@@ -124,3 +124,62 @@ browserTest("inventory keeps responsive metadata, keyboard navigation, local fil
     expect(errors).toEqual([]);
   }finally{await browser.close()}
 },45000);
+
+browserTest("team material view renders compact rows, deep links and paging at all widths",async()=>{
+  const compiler=await compile(["theme","preflight","utilities"].map(part=>
+    readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n"));
+  const source=readFileSync(resolve("lib/club-operations/TeamInventoryOverview.tsx"),"utf8");
+  const css=compiler.build(source.split(/[\s"'<>\x60]+/));
+  const bundle=await build({bundle:true,write:false,platform:"browser",jsx:"automatic",alias:{"@":resolve(".")},
+    define:{"process.env.NODE_ENV":'"production"'},
+    stdin:{loader:"tsx",resolveDir:resolve("."),contents:`
+      import {createRoot} from "react-dom/client";
+      import {InventoryViewNav,TeamInventoryOverview} from "./lib/club-operations/TeamInventoryOverview";
+      const groups=Array.from({length:28},(_,i)=>({id:"team-"+i,name:i===0?"Junioren F2":"Testteam "+i,
+        isActive:true,quantity:i===0?12:0,late:i===0?2:0,soon:i===0?4:0,undated:0,items:i===0?[
+        {id:"balls",title:"Trainingsball Grösse 4",category:"Sport",location:"Lager Nord",sample:true,quantity:12,late:2,soon:4,undated:0,dates:[["2026-12-27",2],["2026-12-30",4],["2027-02-01",6]]}]:[]}));
+      const root=createRoot(document.getElementById("root"));
+      const render=(selected="",query="",page=1)=>root.render(<><InventoryViewNav teams/><TeamInventoryOverview result={{ok:true,groups,unresolvedQuantity:3}} selected={selected} query={query} page={page}/></>);
+      window.showTeam=render;render();
+    `},
+  });
+  const browser=await chromium.launch({executablePath,headless:true});
+  try{
+    const page=await browser.newPage({locale:"de-CH",reducedMotion:"reduce",viewport:{width:320,height:800}});
+    const errors:string[]=[];page.on("pageerror",error=>errors.push(error.message));
+    await page.route("**/*",r=>r.abort());
+    await page.setContent('<!doctype html><html lang="de"><body><div id="root"></div></body></html>');
+    await page.addStyleTag({content:css+"\n:root{--sce-primary:#925024;--foreground:#18304a;--text-2:#52606f;--surface:#fff;--surface-2:#f8f6f3;--border:#c8d1dc;--border-strong:#8594a3;--sce-color-surface-selected:#f9f0e8}body{padding:16px;color:var(--foreground)}"});
+    await page.addScriptTag({content:bundle.outputFiles[0]!.text});
+    const region=page.getByRole("region",{name:"Team-Material"});
+    await region.waitFor();
+    const rows=region.locator('a[href*="&team="]');
+    expect(await rows.count()).toBe(25);
+    expect(await rows.first().getAttribute("href")).toBe("/vereinsleitung/material?sicht=teams&team=team-0");
+    expect(await rows.first().innerText()).toContain("12 Stk.");
+    expect(await rows.first().innerText()).toContain("2 überfällig");
+    expect(await region.getByText("3 Stück sind", {exact:false}).count()).toBe(1);
+    for(const width of [320,390,768,1180,1600,2560,3440,5120]){
+      await page.setViewportSize({width,height:850});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+      expect((await page.getByRole("link",{name:"Teams",exact:true}).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await page.setViewportSize({width:390,height:850});
+    await rows.first().focus();
+    expect(await rows.first().evaluate(e=>document.activeElement===e)).toBe(true);
+    await page.evaluate(()=>{(window as unknown as {showTeam:(selected:string)=>void}).showTeam("team-0")});
+    const article=region.getByRole("link",{name:/Trainingsball Grösse 4/});
+    await article.waitFor();
+    expect(await article.getAttribute("href")).toBe("/vereinsleitung/material?item=balls&sicht=teams&team=team-0#ausleihen");
+    expect(await region.getByText("1 Artikel · 12 Stück ausgegeben").count()).toBe(1);
+    expect(await article.innerText()).toContain("27.12.2026");
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+    await page.evaluate(()=>{(window as unknown as {showTeam:(selected:string,query:string,page:number)=>void}).showTeam("","",2)});
+    await region.getByText("Testteam 27").waitFor();
+    expect(await rows.count()).toBe(3);
+    await page.evaluate(()=>{(window as unknown as {showTeam:(selected:string,query:string,page:number)=>void}).showTeam("","Junioren",1)});
+    await region.getByText("Junioren F2",{exact:true}).waitFor();
+    expect(await rows.count()).toBe(1);
+    expect(errors).toEqual([]);
+  }finally{await browser.close()}
+},45000);

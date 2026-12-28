@@ -1,0 +1,96 @@
+import { ChevronRight, Package, Users } from "lucide-react";
+import type { TeamInventoryGroup, TeamInventoryResult } from "./team-inventory";
+
+const path = "/vereinsleitung/material";
+const button = "fca-button-secondary min-h-11";
+const countFormat = new Intl.NumberFormat("de-CH");
+const n = (value: number) => countFormat.format(value);
+const day = (value: string) => value ? value.split("-").reverse().join(".") : "Ohne Frist";
+const pageSize = 25;
+function href(params: Record<string, string>) { return path + "?" + new URLSearchParams({ sicht: "teams", ...params }); }
+
+export function InventoryViewNav({ teams }: { teams: boolean }) {
+  const selected = "bg-[var(--sce-color-surface-selected)] font-semibold text-[var(--sce-primary)] ring-1 ring-[var(--sce-primary)]";
+  const base = "inline-flex min-h-11 items-center gap-2 rounded-xl px-4 focus-visible:outline-2";
+  return <nav aria-label="Materialansichten" className="flex flex-wrap gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-1">
+    <a href={path} aria-current={!teams ? "page" : undefined} className={base + (!teams ? " " + selected : "")}><Package size={17} aria-hidden/>Artikel</a>
+    <a href={href({})} aria-current={teams ? "page" : undefined} className={base + (teams ? " " + selected : "")}><Users size={17} aria-hidden/>Teams</a>
+  </nav>;
+}
+
+function Urgency({ late, soon, undated }: Pick<TeamInventoryGroup, "late" | "soon" | "undated">) {
+  return <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
+    {late > 0 && <span data-sce-status-tone="danger" className="rounded-full px-2 py-1 font-semibold">{n(late)} überfällig</span>}
+    {soon > 0 && <span data-sce-status-tone="waiting" className="rounded-full px-2 py-1 font-semibold">{n(soon)} bald fällig</span>}
+    {undated > 0 && <span className="rounded-full bg-[var(--surface-2)] px-2 py-1">{n(undated)} ohne Frist</span>}
+  </div>;
+}
+
+export function TeamInventoryOverview({ result, selected = "", query = "", page = 1 }: {
+  result: TeamInventoryResult; selected?: string; query?: string; page?: number;
+}) {
+  if (!result.ok) return <section className="rounded-2xl border border-[var(--border)] p-4" role="alert">
+    <h2 className="font-semibold">Teamübersicht nicht verfügbar</h2>
+    <p className="mt-1 text-sm text-[var(--text-2)]">{result.reason === "limit"
+      ? "Der Bestand ist für die aktuelle Übersicht zu gross. Es werden keine unvollständigen Zahlen angezeigt."
+      : "Der Bestand enthält widersprüchliche Angaben. Bitte den Artikelbestand prüfen."}</p>
+    <a className={button + " mt-3"} href={path}>Zum Artikelbestand</a>
+  </section>;
+  const group = selected ? result.groups.find(t => t.id === selected) : undefined;
+  if (selected && !group) return <section className="rounded-2xl border border-[var(--border)] p-4" role="alert">
+    <h2 className="font-semibold">Team nicht verfügbar</h2><a className={button + " mt-3"} href={href({})}>Alle Teams</a>
+  </section>;
+  const filteredTeams = group ? [] : result.groups.filter(t => t.name.toLocaleLowerCase("de-CH").includes(query.toLocaleLowerCase("de-CH")));
+  const matches = group ? group.items : filteredTeams;
+  const pages = Math.max(1, Math.ceil(matches.length / pageSize));
+  const current = Math.min(Math.max(1, page), pages);
+  const paging = { ...(query && !group ? { q: query } : {}), ...(group ? { team: group.id } : {}) };
+  const position = (current - 1) * pageSize;
+  return <section aria-label="Team-Material" className="min-w-0 space-y-3 [overflow-wrap:anywhere]">
+    {group ? <div className="flex flex-wrap items-center justify-between gap-2">
+      <div><a href={href({})} className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--sce-primary)]">← Alle Teams</a>
+        <h2 className="text-lg font-semibold">{group.name}</h2>
+        <p className="text-sm text-[var(--text-2)]">{n(group.items.length)} Artikel · {n(group.quantity)} Stück ausgegeben{!group.isActive && " · Inaktives Team"}</p>
+        <Urgency {...group}/></div>
+      <a href={path} className={button}>Zum Artikelbestand</a>
+    </div> : <div className="flex flex-wrap items-center justify-between gap-2">
+      <div><h2 className="text-base font-semibold">{n(result.groups.length)} Teams · {n(result.groups.filter(t => t.quantity > 0).length)} mit Material</h2>
+        <p className="text-sm text-[var(--text-2)]">Offene Team-Ausgaben, saisonübergreifend</p></div>
+      <form action={path} method="get" className="flex w-full min-w-0 flex-wrap gap-2 sm:w-auto">
+        <input type="hidden" name="sicht" value="teams"/>
+        <input aria-label="Team suchen" type="search" name="q" defaultValue={query} maxLength={100} placeholder="Team suchen" className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3"/>
+        <button className={button}>Suchen</button>
+        {query && <a className={button} href={href({})}>Zurücksetzen</a>}
+      </form>
+    </div>}
+    {!group && result.unresolvedQuantity > 0 && <p role="status" data-sce-status-tone="waiting" className="rounded-xl p-3 text-sm">
+      {n(result.unresolvedQuantity)} Stück sind einem nicht verfügbaren Team zugeordnet. <a href={path + "?bestand=out"} className="font-semibold underline">Ausleihen prüfen</a>
+    </p>}
+    <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+      <div className="flex items-center justify-between bg-[var(--surface-2)] px-4 py-3">
+        <h3 className="font-semibold">{group ? "Ausgegebenes Material" : "Teams"} · {n(matches.length)}</h3>
+      </div>
+      {!matches.length && <p className="p-4 text-sm text-[var(--text-2)]">{group ? "Dieses Team hat aktuell kein Material ausgeliehen." : "Keine Teams in dieser Ansicht."}</p>}
+      {group ? group.items.slice(position, position + pageSize).map(item => <a key={item.id}
+        href={path + "?" + new URLSearchParams({ item: item.id, sicht: "teams", team: group.id }) + "#ausleihen"}
+        className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-[var(--border)] px-4 py-3 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
+        <div className="min-w-0"><strong>{item.title}</strong><p className="text-xs text-[var(--text-2)]">{[item.sample && "Testartikel", item.category, item.location].filter(Boolean).join(" · ")}</p></div>
+        <div className="min-w-0 col-start-1 row-start-2 md:col-start-2 md:row-start-1">
+          <Urgency {...item}/>
+          <p className="text-xs text-[var(--text-2)]">{item.dates.slice(0, 2).map(([d, q]) => n(q) + " · " + day(d)).join(" / ")}{item.dates.length > 2 && " · +" + (item.dates.length - 2) + " Fristen"}</p>
+        </div>
+        <div className="col-start-2 row-span-2 row-start-1 flex items-center gap-2 tabular-nums md:col-start-3 md:row-span-1"><strong>{n(item.quantity)} Stk.</strong><ChevronRight size={17} aria-hidden/></div>
+      </a>) : filteredTeams.slice(position, position + pageSize).map(team => <a key={team.id}
+        href={href({ team: team.id })} className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-[var(--border)] px-4 py-3 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
+        <div className="min-w-0"><strong>{team.name}</strong>{!team.isActive && <p className="text-xs text-[var(--text-2)]">Inaktiv</p>}</div>
+        <div className="col-start-1 row-start-2 min-w-0 md:col-start-2 md:row-start-1"><Urgency {...team}/>{!team.quantity && <span className="text-xs text-[var(--text-2)]">Kein Material ausgegeben</span>}</div>
+        <div className="col-start-2 row-span-2 row-start-1 flex items-center gap-2 md:col-start-3 md:row-span-1"><span className="text-right text-xs tabular-nums"><strong className="block text-sm">{n(team.quantity)} Stk.</strong>{n(team.items.length)} Artikel</span><ChevronRight size={17} aria-hidden/></div>
+      </a>)}
+    </div>
+    {pages > 1 && <nav aria-label="Team-Material Seiten" className="flex flex-wrap items-center justify-between gap-2">
+      {current > 1 ? <a className={button} href={href({ ...paging, seite: String(current - 1) })}>Zurück</a> : <span/>}
+      <span className="text-sm tabular-nums">{n(position + 1)}–{n(Math.min(position + pageSize, matches.length))} von {n(matches.length)}</span>
+      {current < pages ? <a className={button} href={href({ ...paging, seite: String(current + 1) })}>Weiter</a> : <span/>}
+    </nav>}
+  </section>;
+}

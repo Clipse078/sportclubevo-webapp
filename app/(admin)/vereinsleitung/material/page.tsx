@@ -12,6 +12,8 @@ import { available } from "@/lib/club-operations/workflows";
 import { StockHistory, StockList, StockMovement, Stocktake } from "@/lib/club-operations/StockControls";
 import { shiftDay, stockFilter, returnWindow, byBorrower, type Inventory } from "@/lib/club-operations/inventory";
 import { PersonPicker } from "@/lib/club-operations/PersonPicker";
+import { InventoryViewNav, TeamInventoryOverview } from "@/lib/club-operations/TeamInventoryOverview";
+import { readTeamInventory } from "@/lib/club-operations/team-inventory-reader";
 
 export const dynamic = "force-dynamic";
 type Row={id:string;revision:number;body:Inventory};
@@ -27,13 +29,26 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const {t,user,today}=ctx;
   const pick=(name:string)=>typeof params[name]==="string"?String(params[name]):"";
   const id=pick("item"),creating=pick("new")==="1"&&!id,notice=pick("notice");
+  const teamView=pick("sicht")==="teams";
+  if(teamView&&(!ctx.teams||(pick("team")&&!/^[\w-]{1,110}$/.test(pick("team")))))notFound();
+  if(teamView&&!id&&!creating) {
+    const team=pick("team"), query=pick("q").trim().slice(0,100), page=pick("seite");
+    const result=await readTeamInventory(ctx);
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
+      header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
+      <div id="inventory" className="min-w-0 space-y-4 text-sm">
+        <InventoryViewNav teams/><TeamInventoryOverview result={result} selected={team} query={query}
+          page={/^\d{1,5}$/.test(page)?Number(page):1}/>
+      </div>
+    </SceWorkspaceChrome>;
+  }
   const rows=creating?[]:await prisma.$queryRaw<Row[]>`
     SELECT id,revision,CASE WHEN ${id}='' THEN body - 'note' - 'movementNote' - 'detail' ELSE body END AS body FROM (
     SELECT DISTINCT ON (id) id,revision,body FROM "ClubOperation"
     WHERE tenant=${t} AND kind='stock' AND (${id}='' OR id=${id})
     ORDER BY id,revision DESC) latest`;
   const filter=stockFilter(pick("bestand"));
-  const listHref=path+(filter==="all"?"":"?bestand="+filter);
+  const listHref=teamView?path+"?"+new URLSearchParams({sicht:"teams",...(pick("team")?{team:pick("team")}:{})}):path+(filter==="all"?"":"?bestand="+filter);
   const row=id?rows[0]:undefined;
   if(id && !row)notFound();
   const b=row?.body;
@@ -101,6 +116,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     }}
   >
     <div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="min-w-0 scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
+    {!b&&!creating&&ctx.teams&&<InventoryViewNav teams={false}/>}
     {Object.hasOwn(notices,notice)&&<div role="alert" data-sce-status-tone="waiting" className="rounded-xl p-3">{notices[notice as keyof typeof notices]}</div>}
     {creating?<section className={panel}><h2 className="text-lg font-semibold">Artikel erfassen</h2>{editor}</section>:b?
     <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">

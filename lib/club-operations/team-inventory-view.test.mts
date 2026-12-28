@@ -1,0 +1,47 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { InventoryViewNav, TeamInventoryOverview } from "./TeamInventoryOverview";
+import type { TeamInventoryResult } from "./team-inventory";
+
+const result: TeamInventoryResult = {ok:true,unresolvedQuantity:3,groups:Array.from({length:28},(_,i)=>({
+  id:"team-"+i,name:i===0?"Junioren F2":"Testteam "+i,isActive:true,quantity:i===0?12:0,
+  late:i===0?2:0,soon:i===0?4:0,undated:0,items:i===0?[{
+    id:"ball",title:"Trainingsball",category:"Sport",location:"Lager",sample:true,quantity:12,late:2,soon:4,undated:0,
+    dates:[["2026-12-27",2],["2026-12-30",4],["2027-02-01",6]],
+  }]:[],
+}))};
+const render=(selected="",query="",page=1)=>renderToStaticMarkup(createElement(TeamInventoryOverview,{result,selected,query,page}));
+
+describe("team inventory server presentation",()=>{
+  it("shows the two views, current team allocations and bounded pagination",()=>{
+    const nav=renderToStaticMarkup(createElement(InventoryViewNav,{teams:true}));
+    expect(nav).toContain('aria-current="page"');
+    expect(nav).toContain("Materialansichten");
+    const html=render();
+    expect(html).toContain("28 Teams · 1 mit Material");
+    expect(html).toContain("12 Stk.");
+    expect(html).toContain("2 überfällig");
+    expect(html).toContain("3 Stück sind einem nicht verfügbaren Team");
+    expect(html).toContain("team=team-24");
+    expect(html).not.toContain("team=team-25");
+    expect(html).toContain("seite=2");
+    expect(render("","",2)).toContain("team=team-27");
+  });
+  it("shows reverse lookup, selected and encoded article anchors, and explicit season limitations",()=>{
+    expect(render()).toContain("saisonübergreifend");
+    const html=render("team-0");
+    expect(html).toContain("1 Artikel · 12 Stück ausgegeben");
+    expect(html).toContain("item=ball&amp;sicht=teams&amp;team=team-0#ausleihen");
+    expect(html).toContain("27.12.2026");
+    expect(html).toContain("+1 Fristen");
+    expect(html).not.toContain("Testteam 1");
+    expect(render("foreign")).toContain("Team nicht verfügbar");
+    expect(render("team-1")).toContain("kein Material ausgeliehen");
+  });
+  it("filters team names and reports an integrity limit without partial numbers",()=>{
+    expect(render("","Junioren")).not.toContain("Testteam");
+    expect(render("","Junioren")).toContain("Junioren F2");
+    expect(renderToStaticMarkup(createElement(TeamInventoryOverview,{result:{ok:false,reason:"limit"}}))).toContain("keine unvollständigen Zahlen");
+  });
+});

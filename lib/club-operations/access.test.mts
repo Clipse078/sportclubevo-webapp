@@ -49,7 +49,7 @@ test("a club's deadlines and movement history agree across midnight, DST and inv
   }finally{vi.useRealTimers()}
 });
 test("effective identity and active tenant membership precede stock reads",async()=>{
-  for(const user of [{id:"a",effectiveUserId:"x"},{id:"a",isImpersonating:true}]){
+  for(const user of [{id:"a",effectiveUserId:"x"},{id:"a",actorUserId:"x"},{id:"a",isImpersonating:true}]){
     m.admin.mockResolvedValueOnce({user});
     await expect(save()).rejects.toThrow("denied");
   }

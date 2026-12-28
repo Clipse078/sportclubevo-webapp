@@ -11,7 +11,7 @@ export const moves = {
   repair: "Repariert", loss: "Verlust im Lager", missing: "Verlust bei Ausleihe",
   broken: "Defekt zurück", discard: "Reparatur ausgebucht", extend: "Frist verlängert"
 };
-export function loans(item: Inventory) {
+export function loans(item: Pick<Inventory, "stock" | "lots">) {
   const entries = item.lots ?? Object.entries(item.stock.loans).map(([holder,quantity])=>({holder,quantity,due:""}));
   const totals = new Map<string,number>();
   for (const lot of entries) {

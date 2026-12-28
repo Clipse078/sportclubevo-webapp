@@ -15,7 +15,7 @@ export {activeAdmin} from "./operation-roles";
 export async function operator() {
   const t = await requireActiveTenantId();
   const {user} = await requireAnyPermission(TENANT_ADMINISTRATION_PERMISSIONS,t);
-  if(user.isImpersonating || (user.effectiveUserId && user.effectiveUserId!==user.id)) notFound();
+  if(user.isImpersonating || (user.effectiveUserId && user.effectiveUserId!==user.id) || (user.actorUserId && user.actorUserId!==user.id)) notFound();
   if(!await prisma.user.findFirst({where:{id:user.id,...activeAdmin(t)},select:{id:true}})) notFound();
   return {t,user:user.id};
 }
