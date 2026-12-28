@@ -713,6 +713,7 @@ enum NotificationType {
   MELDUNG_MENTION
   TENANT_DOCUMENTATION_MENTION
   INTERNAL_COMMENT_MENTION
+  TARGET_ASSIGNED
 }
 
 enum NotificationEntityType {

@@ -1,3 +1,4 @@
+import { notifyTargetOwner } from "@/lib/notifications/target-producer";
 import { z } from "zod";
 import {auth} from "@/auth";
 import {writeAuditRecord} from "@/lib/audit/audit-record";
@@ -200,6 +201,14 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
         beforeJson: "responsiblePersonId" in value ? { responsiblePersonId: current.responsiblePersonId } :
           { startsAt: current.startsAt?.toISOString() ?? null, endsAt: current.endsAt?.toISOString() ?? null },
       });
+      if ("responsiblePersonId" in value) {
+        // Exactly one writer can consume this version via updateMany above.
+        await notifyTargetOwner(tx, {
+          tenantId, targetId: id, actorUserId: actor.userId,
+          previousPersonId: current.responsiblePersonId, personId: value.responsiblePersonId,
+          eventId: where.updatedAt.toISOString(),
+        });
+      }
       return true;
     });
     return result ? NextResponse.json({ ok: true }) :

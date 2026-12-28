@@ -7,6 +7,7 @@ export type NotificationChannelDefaults = {
 };
 
 const DEFAULTS: Record<NotificationType, NotificationChannelDefaults> = {
+  TARGET_ASSIGNED: { inAppEnabled: true, emailEnabled: false, pushEnabled: false },
   TASK_ASSIGNED: { inAppEnabled: true, emailEnabled: true, pushEnabled: false },
   SUBTASK_ASSIGNED: { inAppEnabled: true, emailEnabled: true, pushEnabled: false },
   TASK_DUE_SOON: { inAppEnabled: true, emailEnabled: true, pushEnabled: false },
@@ -57,7 +58,7 @@ export function resolveEffectivePreference(
 ): NotificationChannelDefaults {
   const base = DEFAULTS[type];
   if (!stored) return base;
-  if(type==="SPONSOR_INVOICE_WORKFLOW")return {inAppEnabled:stored.inAppEnabled,emailEnabled:false,pushEnabled:false};
+  if(type==="SPONSOR_INVOICE_WORKFLOW" || type==="TARGET_ASSIGNED")return {inAppEnabled:stored.inAppEnabled,emailEnabled:false,pushEnabled:false};
   return {
     inAppEnabled: stored.inAppEnabled,
     emailEnabled: stored.emailEnabled,
