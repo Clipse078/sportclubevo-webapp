@@ -9,7 +9,7 @@ import { PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION } from "@/lib/dashboard/r
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { buildTrainingActivityPresentation } from "@/lib/sporting-activity-presentation/builders";
 import { accessDatabase } from "../../../../scripts/stage/access-memory.mjs";
-import { resolvePersonalContext } from "../resolve-personal-context";
+import { resolvePersonalContext, resolvePersonalContextFresh } from "../resolve-personal-context";
 import { buildPersonProgrammeScope } from "@/lib/programme-engine/person-programme-scope";
 import { queryProgramme } from "@/lib/programme-engine/query-programme";
 import { programmeItemsToPersonalProgrammeItems } from "@/lib/programme-engine/programme-item-personal-adapter";
@@ -202,7 +202,7 @@ it("uses bounded model reads and withholds projections when membership is revoke
   } } } }) as unknown as PrismaClient;
   try {
     expect((await scope()).relevantTeamIds).toHaveLength(5);
-    expect(operations).toBe(9); // Prisma operations, not SQL count or end-to-end performance
+    expect(operations).toBe(8); // Prisma operations, not SQL count or end-to-end performance
   } finally { holder.db = db; }
   let revoked = false;
   holder.db = db.$extends({ query: { personAssignment: { async findMany({ args, query }) {
@@ -331,7 +331,9 @@ it("revalidates each cached training resource and retains an unrelated valid row
     }))));
     expect(new Set(operations.warm).size).toBe(1);
     expect(new Set(operations.fresh).size).toBe(1);
-    expect(JSON.parse(operations.warm[0])).toEqual({ total: 16, training: 1, teamSeason: 0 });
+    // Fresh trainer/org relationship sources plus one final account/link read.
+    // No meeting-specific branding lookup on this sporting-only fixture.
+    expect(JSON.parse(operations.warm[0])).toEqual({ total: 19, training: 1, teamSeason: 0 });
     // One source read and one identity ref batch; no extra team metadata read.
     // BB/BC avoid unrelated match and tournament reads for a training-only actor.
     expect(JSON.parse(operations.fresh[0])).toEqual({ total: 5, training: 2, teamSeason: 0 });
@@ -377,7 +379,13 @@ it("withholds stored family attention immediately on guardian, roster and policy
     v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
     scopeHints: { hasActiveTenantMembership: true, hasLinkedPerson: true, participationNavCapable: true, requirementRecipientCapable: false,
       currentScopeFingerprint: personalScopeFingerprint(context, keys, participationScope!) },
-    programme: { supported: true, items: [] },
+    programme: { supported: true, items: [{
+      id: "training-session:persist-own-session", sourceType: "TRAINING", programmeScopeTeamId: "own",
+      startsAt: new Date(now), title: "Synthetic own training", typeLabel: "Training", ariaLabel: "Training",
+      deepLink: "/training/synthetic",
+      activityPresentation: buildTrainingActivityPresentation({ resourceKey: "training-session:persist-own-session",
+        title: "Synthetic own training", typeLabel: "Training", startAt: new Date(now) }),
+    }] },
     personalWork: { attentionItems: [{ id: "synthetic-child-attention", sourceType: "ATTENDANCE_RESPONSE", title: "Synthetic child activity",
       summary: null, dueAt: null, urgency: "action_required", contextLabel: "Synthetic team", deepLink: "/dashboard",
       actionLabel: null, presentationStatus: null, urgent: false }], attentionTotalCount: 1,
@@ -401,7 +409,7 @@ it("withholds stored family attention immediately on guardian, roster and policy
   expect(await read()).toEqual({ status: "miss", reason: "scope_changed" });
   await db.tenantCommunicationSafeguardingPolicy.update({ where: policyKey, data: { guardianResponseAuthorityEnabled: true } });
   let revokedDuringHydration = false;
-  holder.db = db.$extends({ query: { tenant: { async findUnique({ args, query }) {
+  holder.db = db.$extends({ query: { trainingSession: { async findMany({ args, query }) {
     const result = await query(args);
     await db.guardianRelationship.deleteMany({ where: link });
     revokedDuringHydration = true;
@@ -868,4 +876,103 @@ it("checks live match ownership and provider-side tenant identity before persona
   finally { holder.db = db; }
   const planner = await queryProgramme({ ...params, permissionKeys: [PERMISSIONS.EVENTS_MANAGE], scope: { kind: "CLUB" } });
   expect(planner.items.map(item => item.domainId)).toContain("bd-manual");
+});
+
+it("withholds a persisted personal dashboard when trainer or org authority changes during hydration", async () => {
+  const db = fixture.db;
+  const keys = [PERMISSIONS.TRAININGS_VIEW];
+  const context = await load();
+  const startAt = new Date(now);
+  const payloadJson = encodePersonalDashboardReadModelPayload({
+    v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
+    scopeHints: { hasLinkedPerson: true, hasActiveTenantMembership: true,
+      participationNavCapable: false, requirementRecipientCapable: false,
+      currentScopeFingerprint: personalScopeFingerprint(context, keys, (await loadLivePersonalParticipationScope(context))!) },
+    programme: { supported: true, items: [{
+      id: "training-session:persist-own-session", sourceType: "TRAINING", programmeScopeTeamId: "own",
+      startsAt: startAt, title: "Synthetic own training", deepLink: "/training/synthetic", typeLabel: "Training", ariaLabel: "Training",
+      activityPresentation: buildTrainingActivityPresentation({ resourceKey: "training-session:persist-own-session",
+        title: "Synthetic own training", typeLabel: "Training", startAt }),
+    }] },
+    personalWork: { attentionItems: [], attentionTotalCount: 0, viewAllHref: null,
+      operationalSourcesDegraded: false, taskCount: 0, taskPreview: [] },
+  });
+  const where = { tenantId_userId: { tenantId: "alpha", userId: "actor" } };
+  await db.personalDashboardReadModel.upsert({ where,
+    create: { tenantId: "alpha", userId: "actor", personId: "actor-person", projectionVersion: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
+      payloadJson: payloadJson as Prisma.InputJsonObject, horizonStart: yesterday, horizonEnd: tomorrow },
+    update: { payloadJson: payloadJson as Prisma.InputJsonObject } });
+  const read = () => readPersonalDashboardProjection({ tenantId: "alpha", userId: "actor", permissionKeys: keys,
+    fmtCfg: { locale: "de-CH", timezone: "Europe/Zurich" }, now: startAt });
+  expect(await read()).toMatchObject({ status: "hit", data: { programmeItems: [{ id: "training-session:persist-own-session" }] } });
+  const trainer = { personId: "actor-person", teamSeasonId: "own-season" };
+  const org = { tenantId: "alpha", userId: "actor", orgUnitId: "direct-user" };
+  const personOrg = { tenantId: "alpha", personId: "actor-person", orgUnitId: "primary" };
+  const assignment = { tenantId: "alpha", personId: "actor-person", orgUnitId: "independent" };
+  const changes = [
+    { name: "trainer", revoke: () => db.trainerTeamMember.updateMany({ where: trainer, data: { status: "ARCHIVED" } }),
+      restore: () => db.trainerTeamMember.updateMany({ where: trainer, data: { status: "ACTIVE" } }) },
+    { name: "user org", revoke: () => db.orgUnitMembership.updateMany({ where: org, data: { endsAt: yesterday } }),
+      restore: () => db.orgUnitMembership.updateMany({ where: org, data: { endsAt: null } }) },
+    { name: "person org", revoke: () => db.orgUnitMembership.updateMany({ where: personOrg, data: { status: "INACTIVE" } }),
+      restore: () => db.orgUnitMembership.updateMany({ where: personOrg, data: { status: "ACTIVE" } }) },
+    { name: "assignment", revoke: () => db.personAssignment.updateMany({ where: assignment, data: { status: "INACTIVE" } }),
+      restore: () => db.personAssignment.updateMany({ where: assignment, data: { status: "ACTIVE" } }) },
+  ];
+  for (const change of changes) {
+    let changed = false;
+    holder.db = db.$extends({ query: { trainingSession: { async findMany({ args, query }) {
+      const rows = await query(args);
+      if (!changed) {
+        changed = true;
+        expect((await change.revoke()).count).toBe(1);
+      }
+      return rows;
+    } } } }) as unknown as PrismaClient;
+    try {
+      expect.soft(await read(), change.name).toEqual({ status: "miss", reason: "scope_changed" });
+      expect(changed).toBe(true);
+    } finally {
+      holder.db = db;
+      await change.restore();
+    }
+    expect(await read()).toMatchObject({ status: "hit" });
+  }
+});
+
+
+it("renews an unchanged linked or user-only identity without trusting a cached actor", async () => {
+  const db = fixture.db;
+  const actor = await load();
+  const userOnly = await load("user-only");
+  const inactiveProfile = await load("inactive-person");
+  expect(userOnly).toMatchObject({ hasActiveTenantMembership: true, personId: null });
+  expect(inactiveProfile).toMatchObject({ hasActiveTenantMembership: true, personId: null });
+  expect(await resolvePersonalContextFresh(actor)).toEqual(actor);
+  expect(await resolvePersonalContextFresh(userOnly)).toEqual(userOnly);
+  const dual = await db.orgUnitMembership.create({ data: { tenantId: "alpha", userId: "actor",
+    personId: "actor-person", orgUnitId: "primary" } });
+  try {
+    const current = await load();
+    expect(current.orgUnits.find(row => row.orgUnitId === "primary")?.sources).toEqual(expect.arrayContaining(["PERSON_MEMBERSHIP", "USER_MEMBERSHIP"]));
+    expect(await resolvePersonalContextFresh(current)).toEqual(current);
+  } finally { await db.orgUnitMembership.update({ where: { id: dual.id }, data: { status: "INACTIVE" } }); }
+  expect(await resolvePersonalContextFresh(inactiveProfile)).toEqual(inactiveProfile);
+  const membership = { tenantId: "alpha", userId: "actor" };
+  await db.tenantMembership.updateMany({ where: membership, data: { isActive: false } });
+  try {
+    expect(await resolvePersonalContextFresh(actor)).toMatchObject({ hasActiveTenantMembership: false, personId: null, teams: [], orgUnits: [] });
+  } finally { await db.tenantMembership.updateMany({ where: membership, data: { isActive: true } }); }
+
+  await db.person.update({ where: { id: "actor-person" }, data: { isActive: false } });
+  try {
+    expect(await resolvePersonalContextFresh(actor)).toMatchObject({ hasActiveTenantMembership: false, personId: null, teams: [], orgUnits: [] });
+  } finally { await db.person.update({ where: { id: "actor-person" }, data: { isActive: true } }); }
+
+  // A user-only view must not silently acquire new person authority using
+  // its old relationship scope or persisted fingerprint.
+  await db.person.update({ where: { id: "inactive-person-person" }, data: { isActive: true } });
+  try {
+    expect(await resolvePersonalContextFresh(inactiveProfile)).toMatchObject({ hasActiveTenantMembership: false, teams: [], orgUnits: [] });
+  } finally { await db.person.update({ where: { id: "inactive-person-person" }, data: { isActive: false } }); }
 });

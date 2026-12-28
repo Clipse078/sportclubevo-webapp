@@ -8,9 +8,9 @@ import { PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION } from "../read-model/con
 import type { PersonalDashboardReadModelPayloadV1 } from "../read-model/types";
 import { buildTrainingActivityPresentation } from "@/lib/sporting-activity-presentation/builders";
 
-const mock = vi.hoisted(() => ({ find: vi.fn(), training: vi.fn(), scope: vi.fn(), family: vi.fn(), rebuild: vi.fn(), schedule: vi.fn(), actor: vi.fn() }));
+const mock = vi.hoisted(() => ({ find: vi.fn(), training: vi.fn(), scope: vi.fn(), fresh: vi.fn(), family: vi.fn(), rebuild: vi.fn(), schedule: vi.fn(), actor: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { personalDashboardReadModel: { findUnique: mock.find }, trainingSession: { findMany: mock.training }, tenant: { findUnique: vi.fn().mockResolvedValue({ name: "Synthetic" }) } } }));
-vi.mock("@/lib/dashboard/personal-context", () => ({ resolvePersonalContext: mock.scope }));
+vi.mock("@/lib/dashboard/personal-context", () => ({ resolvePersonalContext: mock.scope, resolvePersonalContextFresh: mock.fresh }));
 vi.mock("../read-model/personal-participation-scope", () => ({ loadLivePersonalParticipationScope: mock.family }));
 vi.mock("../read-model/rebuild", () => ({ rebuildPersonalDashboardReadModel: mock.rebuild }));
 vi.mock("../read-model/invalidate", () => ({ schedulePersonalDashboardReadModelRebuild: mock.schedule }));
@@ -45,6 +45,7 @@ beforeEach(() => {
   mock.training.mockReset().mockResolvedValue([{ id: "one", teamSeasonId: "own-current", trainingSeriesId: "series-one",
     teamSeason: { teamId: "own", team: { orgUnitId: null } }, trainingSeries: { teamSeasonId: "own-current" } }]);
   mock.scope.mockResolvedValue(context());
+  mock.fresh.mockReset().mockResolvedValue(context());
   mock.family.mockReset().mockResolvedValue(family());
   mock.actor.mockResolvedValue({ userId: "user", permissionKeys: keys, roleKeys: [], orgUnitIds: [], targetGroupIds: [] });
 });
@@ -55,6 +56,24 @@ describe("CR075 — persisted dashboard current-scope guard", () => {
     expect(result.status).toBe("hit");
     if (result.status === "hit") expect(result.data.programmeItems.map(item => item.title)).toEqual(["Scoped synthetic training"]);
     expect(mock.rebuild).not.toHaveBeenCalled();
+    expect(mock.training).toHaveBeenCalledTimes(1);
+    expect(mock.actor).not.toHaveBeenCalled(); // no meeting cards
+  });
+  it.each(["trainer", "org", "inactive-account", "new-person"])("withholds a warm row after hydration changes %s", async change => {
+    const final = context();
+    if (change === "trainer") final.teams.shift();
+    if (change === "org") final.orgUnits = [];
+    if (change === "inactive-account") final.hasActiveTenantMembership = false;
+    if (change === "new-person") final.personId = "different";
+    mock.fresh.mockResolvedValue(final);
+    expect(await readPersonalDashboardProjection(args)).toEqual({ status: "miss", reason: "scope_changed" });
+    expect(mock.training).toHaveBeenCalledTimes(1);
+    expect(mock.scope).toHaveBeenCalledTimes(1);
+    expect(mock.fresh).toHaveBeenCalledTimes(1);
+  });
+  it("fails closed on a fresh relationship lookup outage after successful hydration", async () => {
+    mock.fresh.mockRejectedValueOnce(new Error("Synthetic relationship lookup unavailable"));
+    expect(await readPersonalDashboardProjection(args)).toEqual({ status: "miss", reason: "scope_unverified" });
     expect(mock.training).toHaveBeenCalledTimes(1);
   });
   it("fails closed when the current resource lookup is unavailable", async () => {

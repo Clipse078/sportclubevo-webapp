@@ -92,8 +92,9 @@ function mergeOrgRelationship(
 async function resolvePersonalContextUncached(
   tenantId: string,
   userId: string,
+  revalidate?: { personId: string | null },
 ): Promise<PersonalContext> {
-  recordSceHotfixLogin01DuplicateProbe("resolvePersonalContext");
+  recordSceHotfixLogin01DuplicateProbe(revalidate ? "resolvePersonalContextFresh" : "resolvePersonalContext");
   const now = new Date();
   const liveUser = {
     id: userId, isActive: true,
@@ -111,36 +112,28 @@ async function resolvePersonalContextUncached(
     { OR: [{ seasonId: null }, { season: { isActive: true } }] },
   ] satisfies Prisma.OrgUnitMembershipWhereInput[];
 
-  const [membership, person] = await Promise.all([
-    getActiveRenderMembership(prisma, userId, tenantId),
-    prisma.person.findFirst({
-      where: livePerson,
-      select: { id: true },
-    }),
-  ]);
-
+  const denied = (): PersonalContext => ({
+    tenantId, userId, personId: null, hasLinkedPerson: false,
+    hasActiveTenantMembership: false, teams: [], orgUnits: [], assignments: [],
+  });
+  // Revalidation uses the previously resolved person solely to target the
+  // relationship reads. Each read still filters active account/person and
+  // tenant, and a final uncached account/link lookup must prove that identity.
+  const [membership, person] = revalidate
+    ? [null, revalidate.personId ? { id: revalidate.personId } : null]
+    : await Promise.all([
+      getActiveRenderMembership(prisma, userId, tenantId),
+      prisma.person.findFirst({ where: livePerson, select: { id: true } }),
+    ]);
   const personId = person?.id ?? null;
   const hasLinkedPerson = Boolean(personId);
-
-  if (!membership) {
-    return {
-      tenantId,
-      userId,
-      personId: null,
-      hasLinkedPerson: false,
-      hasActiveTenantMembership: false,
-      teams: [],
-      orgUnits: [],
-      assignments: [],
-    };
-  }
+  if (!membership && !revalidate) return denied();
 
   const [
     trainerRows,
     squadRows,
     assignmentRows,
-    userOrgRows,
-    personOrgRows,
+    orgMembershipRows,
   ] = await Promise.all([
     personId
       ? prisma.trainerTeamMember.findMany({
@@ -211,31 +204,21 @@ async function resolvePersonalContextUncached(
       : Promise.resolve([]),
     prisma.orgUnitMembership.findMany({
       where: {
-        userId,
         tenantId,
         status: "ACTIVE",
-        user: liveUser,
         orgUnit: activeOrg,
         AND: [
           ...orgWindow,
-          { OR: [{ personId: null }, ...(personId ? [{ personId, person: livePerson }] : [])] },
+          { OR: [
+            { userId, user: liveUser,
+              OR: [{ personId: null }, ...(personId ? [{ personId, person: livePerson }] : [])] },
+            ...(personId ? [{ personId, person: livePerson,
+              OR: [{ userId: null }, { userId }] }] : []),
+          ] },
         ],
       },
-      select: { orgUnitId: true, orgUnit: { select: { name: true } } },
+      select: { userId: true, personId: true, orgUnitId: true, orgUnit: { select: { name: true } } },
     }),
-    personId
-      ? prisma.orgUnitMembership.findMany({
-          where: {
-            personId,
-            tenantId,
-            status: "ACTIVE",
-            person: livePerson,
-            orgUnit: activeOrg,
-            AND: [...orgWindow, { OR: [{ userId: null }, { userId }] }],
-          },
-          select: { orgUnitId: true, orgUnit: { select: { name: true } } },
-        })
-      : Promise.resolve([]),
   ]);
 
   const teamMap = new Map<string, PersonalTeamRelationship>();
@@ -307,36 +290,44 @@ async function resolvePersonalContextUncached(
     }
   }
 
-  for (const row of userOrgRows) {
-    mergeOrgRelationship(orgMap, {
-      orgUnitId: row.orgUnitId,
-      orgUnitName: row.orgUnit.name,
-      source: "USER_MEMBERSHIP",
-    });
-  }
-
-  for (const row of personOrgRows) {
-    mergeOrgRelationship(orgMap, {
-      orgUnitId: row.orgUnitId,
-      orgUnitName: row.orgUnit.name,
-      source: "PERSON_MEMBERSHIP",
-    });
+  for (const row of orgMembershipRows) {
+    // Both source predicates were checked by the combined tenant-scoped
+    // query. A consistently dual-linked membership can contribute both.
+    const relationship = { orgUnitId: row.orgUnitId, orgUnitName: row.orgUnit.name };
+    if (row.userId === userId && (row.personId == null || row.personId === personId)) {
+      mergeOrgRelationship(orgMap, { ...relationship, source: "USER_MEMBERSHIP" });
+    }
+    if (personId && row.personId === personId && (row.userId == null || row.userId === userId)) {
+      mergeOrgRelationship(orgMap, { ...relationship, source: "PERSON_MEMBERSHIP" });
+    }
   }
 
   // Reject identities revoked during the multi-source projection. This
   // preflight is not transaction-atomic through downstream resource reads.
-  const liveMembership = await prisma.tenantMembership.findFirst({
-    where: { ...activeTenantMembershipWhere(userId, tenantId), id: membership.id },
-    select: { id: true },
-  });
-  if (!liveMembership) {
-    return { tenantId, userId, personId: null, hasLinkedPerson: false,
-      hasActiveTenantMembership: false, teams: [], orgUnits: [], assignments: [] };
-  }
-  if (personId && !await prisma.person.findFirst({ where: { ...livePerson, id: personId }, select: { id: true } })) {
-    // A re-linked/disabled person may invalidate mixed role and org projections.
-    return { tenantId, userId, personId: null, hasLinkedPerson: false,
-      hasActiveTenantMembership: true, teams: [], orgUnits: [], assignments: [] };
+  if (revalidate) {
+    // One targeted final read instead of redoing the initial membership/person
+    // preflight plus separate end checks. Only identity fields are selected.
+    // A newly linked, disabled, foreign or removed person cannot validate the
+    // old context even if the remaining relationship rows are unchanged.
+    const liveMembership = await prisma.tenantMembership.findFirst({
+      where: activeTenantMembershipWhere(userId, tenantId),
+      select: { id: true, user: { select: { person: { select: { id: true, tenantId: true, isActive: true } } } } },
+    });
+    const linked = liveMembership?.user.person;
+    const livePersonId = linked?.tenantId === tenantId && linked.isActive ? linked.id : null;
+    if (!liveMembership || livePersonId !== personId) return denied();
+  } else {
+    if (!membership) return denied();
+    const liveMembership = await prisma.tenantMembership.findFirst({
+      where: { ...activeTenantMembershipWhere(userId, tenantId), id: membership.id },
+      select: { id: true },
+    });
+    if (!liveMembership) return denied();
+    if (personId && !await prisma.person.findFirst({ where: { ...livePerson, id: personId }, select: { id: true } })) {
+      // A re-linked/disabled person may invalidate mixed role and org projections.
+      return { tenantId, userId, personId: null, hasLinkedPerson: false,
+        hasActiveTenantMembership: true, teams: [], orgUnits: [], assignments: [] };
+    }
   }
 
   const teams = Array.from(teamMap.values()).sort((a, b) =>
@@ -362,6 +353,13 @@ async function resolvePersonalContextUncached(
 const readPersonalContext = cache(resolvePersonalContextUncached);
 export function resolvePersonalContext({ tenantId, userId }: ResolvePersonalContextInput) {
   return readPersonalContext(tenantId, userId);
+}
+
+/** Re-resolve the canonical account, trainer, roster, assignment and org
+ * relationships after awaited protected hydration. Neither React's render
+ * memoization nor its cached membership is authoritative for that boundary. */
+export function resolvePersonalContextFresh(context: PersonalContext) {
+  return resolvePersonalContextUncached(context.tenantId, context.userId, { personId: context.personId });
 }
 
 /** Backwards-compatible alias for implementation plan naming. */

@@ -105,3 +105,7 @@ Personal tournament programme and stored cards verify current canonical owner, e
 ## Batch BD · Live match/provider personal programme identity
 
 Fresh and persisted personal match cards require live tenant, seasonal owner, canonical participant and consistent original source revision. Legacy/mismatched proofs and revoked/foreign provider or event identities are withheld, not replaced with newly authorized labels. Native calendar/work must use this shared server boundary, not a cached client's team label or proof. The proof is internal and additive; no new endpoint, grant or changed client API required. Remaining trainer/org renewal, club-event recipients, guardian authority, atomic/offline/queued scope, device/export and performance acceptance remain blocking.
+
+## Batch BE · Post-hydration actor relationship renewal
+
+Persisted personal dashboard read and rebuild renew all five canonical relationship sources plus active account and linked person after protected aggregation. A changed trainer, org or person scope cannot disclose/persist the previous payload. Initial and final combined org source queries preserve separate sources; no meeting-only hydration when no meeting card exists. Native shared server consumers must use current relationship authority before response and persist, not render-cached or client state. No native route/contract/grant change. Fresh standalone calendar/programme readers, remaining resource recipients, permission changes, guardian authority, atomic/offline/device and measured latency remain release-blocking.

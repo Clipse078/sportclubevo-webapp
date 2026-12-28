@@ -2002,3 +2002,11 @@ Batch BC verifies exact current canonical owner and scoped participant pair, pre
 ### 28 December 2026 · Live personal match resource and provider scope (CR075)
 
 Batch BD revalidates exact live tenant, current season, provider mapping and source identity for fresh and cached personal match display. Old, changed and unverified resource proofs are withheld rather than relabelled; unknown read fails closed. Independent planner and public channels unchanged. Next: renew trainer/org authority after asynchronous hydration and rebuild, remaining recipient and personal work scope, verified guardian authority and atomic/offline/device acceptance. See [BD evidence](SCE-INTERACTIVE-CR-20261227.md#batch-bd--live-personal-match-identity-and-provider-mapping-cr075-28-december).
+
+### 28 December 2026 · Post-hydration trainer and organisation scope (CR075)
+
+Batch BE rechecks canonical current trainer/player, assignment and direct/person org relationships and the account/person linkage after saved personal dashboard hydration and rebuild; stale scope does not authorize display or persistence. Combined org source read and omitted unused meeting hydration reduce redundant work, but measured local warm p75 remains worse than baseline. No new access or API. Next P0: standalone fresh personal programme/calendar actor renewal, individual club-event/meeting audience/resource and other personal work scope, fresh effective role permissions, verified guardian authority and transaction/offline/device acceptance. See [BE evidence](SCE-INTERACTIVE-CR-20261227.md#batch-be--renew-trainer-and-organisation-scope-after-dashboard-hydration-cr075-28-december).
+
+### 28 December 2026 · Interim release checkpoint requested
+
+Michael requested an interim STAGE merge and PROD promotion and green checks. Treat as release intent, not waiver of exact-candidate, current-role, migration, isolated STAGE/UAT and quality gates. Live FC Allschwil remains linked to the STAGE Git branch; isolated STAGE alias is separate. Do not merge directly as a test. Record failures and remediate without reducing coverage. See the interim release request in the interactive CR history.

@@ -36,7 +36,7 @@ import { filterTrainingProgrammeItemsForLiveActor } from "@/lib/personal-agenda/
 import { filterMatchProgrammeItemsForLiveActor } from "@/lib/programme-engine/person-match-relevance";
 import { filterTournamentProgrammeItemsForLiveActor } from "@/lib/programme-engine/person-tournament-relevance";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
-import { resolvePersonalContext } from "@/lib/dashboard/personal-context";
+import { resolvePersonalContext, resolvePersonalContextFresh } from "@/lib/dashboard/personal-context";
 import { personalScopeFingerprint } from "./personal-scope-fingerprint";
 import { loadLivePersonalParticipationScope } from "./personal-participation-scope";
 
@@ -253,25 +253,22 @@ export async function readPersonalDashboardProjection(args: {
     const feedRange = resolvePersonalProgrammeRange({ timeZone, now });
     const monthParam = monthGrid.monthWindow.param;
 
-    const tenantBranding = await loadTenantProgrammeBranding(args.tenantId);
-    const visibilityActor = await getActorContext(
-      {
-        id: args.userId,
-        roleKeys: [],
-        permissionKeys: [...args.permissionKeys],
-      },
-      args.tenantId,
-    );
-    const brandingEnriched = enrichPersonalProgrammeItemsTenantBranding(
-      payload.programme.items,
-      tenantBranding,
-    );
-    const meetingSafeProgrammeItems = await filterMeetingProgrammeItemsForLiveActor(
-      brandingEnriched,
-      visibilityActor,
-    );
     let visibilitySafeProgrammeItems: PersonalDashboardReadModelPayloadV1["programme"]["items"];
     try {
+      // The branding enrichment and general meeting actor are exclusively
+      // used for meeting cards. Avoid those reads for a sporting-only or empty
+      // dashboard; meeting scope is never skipped when a meeting is present.
+      let meetingSafeProgrammeItems = payload.programme.items;
+      if (meetingSafeProgrammeItems.some(item => item.sourceType === "MEETING")) {
+        const [tenantBranding, visibilityActor] = await Promise.all([
+          loadTenantProgrammeBranding(args.tenantId),
+          getActorContext({ id: args.userId, roleKeys: [], permissionKeys: [...args.permissionKeys] }, args.tenantId),
+        ]);
+        meetingSafeProgrammeItems = await filterMeetingProgrammeItemsForLiveActor(
+          enrichPersonalProgrammeItemsTenantBranding(meetingSafeProgrammeItems, tenantBranding),
+          visibilityActor,
+        );
+      }
       const trainingSafe = await filterTrainingProgrammeItemsForLiveActor(
         meetingSafeProgrammeItems, context, args.permissionKeys,
       );
@@ -334,10 +331,14 @@ export async function readPersonalDashboardProjection(args: {
     };
 
     // Recheck after awaited hydration (including failed presentation refresh).
-    // A stale payload is never a fallback across a family/roster scope change.
+    // A stale payload is never a fallback across a family, trainer or org scope change.
     try {
       const liveScope = await loadLivePersonalParticipationScope(context);
       if (!liveScope || personalScopeFingerprint(context, args.permissionKeys, liveScope) !== currentFingerprint) {
+        return { status: "miss", reason: "scope_changed" };
+      }
+      const liveContext = await resolvePersonalContextFresh(context);
+      if (!liveContext.hasActiveTenantMembership || personalScopeFingerprint(liveContext, args.permissionKeys, liveScope) !== currentFingerprint) {
         return { status: "miss", reason: "scope_changed" };
       }
     } catch {

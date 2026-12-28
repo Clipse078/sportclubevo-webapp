@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import { loadPersonalProgramme } from "@/lib/personal-agenda/load-personal-programme";
-import { resolvePersonalContext } from "@/lib/dashboard/personal-context";
+import { resolvePersonalContext, resolvePersonalContextFresh } from "@/lib/dashboard/personal-context";
 import { loadDashboardPersonalWork } from "@/lib/dashboard/personal-attention";
 import {
   resolvePersonalParticipationNavCapability,
@@ -42,9 +42,9 @@ function mergeProgrammeRanges(
   };
 }
 
-export async function buildPersonalDashboardReadModelPayload(
+async function buildAuthorizedPersonalDashboardPayload(
   input: RebuildPersonalDashboardReadModelInput,
-): Promise<PersonalDashboardReadModelPayloadV1> {
+): Promise<{ payload: PersonalDashboardReadModelPayloadV1; personId: string | null }> {
   const now = input.now ?? new Date();
   const timeZone = input.fmtCfg?.timezone ?? "Europe/Zurich";
   const locale = input.fmtCfg?.locale ?? "de-CH";
@@ -69,7 +69,7 @@ export async function buildPersonalDashboardReadModelPayload(
   if (!initialScope) throw new Error("Personal dashboard scope changed before rebuild");
   const scopeFingerprint = personalScopeFingerprint(personalContext, permissionKeys, initialScope);
 
-  const [programme, personalWork, participationNavCapable, requirementRecipientCapable, person] =
+  const [programme, personalWork, participationNavCapable, requirementRecipientCapable] =
     await Promise.all([
       loadPersonalProgramme({
         tenantId: input.tenantId,
@@ -99,24 +99,24 @@ export async function buildPersonalDashboardReadModelPayload(
         tenantId: input.tenantId,
         userId: input.userId,
       }),
-      prisma.person.findFirst({
-        where: { tenantId: input.tenantId, userId: input.userId },
-        select: { id: true },
-      }),
     ]);
 
   const finalScope = await loadLivePersonalParticipationScope(personalContext);
   if (!finalScope || personalScopeFingerprint(personalContext, permissionKeys, finalScope) !== scopeFingerprint) {
     throw new Error("Personal dashboard scope changed during rebuild");
   }
+  const finalContext = await resolvePersonalContextFresh(personalContext);
+  if (!finalContext.hasActiveTenantMembership || personalScopeFingerprint(finalContext, permissionKeys, finalScope) !== scopeFingerprint) {
+    throw new Error("Personal dashboard scope changed during rebuild");
+  }
 
-  return {
+  const payload: PersonalDashboardReadModelPayloadV1 = {
     v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
     scopeHints: {
       participationNavCapable,
       requirementRecipientCapable,
-      hasLinkedPerson: person != null,
-      hasActiveTenantMembership: personalContext.hasActiveTenantMembership,
+      hasLinkedPerson: finalContext.hasLinkedPerson,
+      hasActiveTenantMembership: finalContext.hasActiveTenantMembership,
       currentScopeFingerprint: scopeFingerprint,
     },
     programme: {
@@ -133,12 +133,19 @@ export async function buildPersonalDashboardReadModelPayload(
       taskPreview: personalWork.tasks.preview,
     },
   };
+  return { payload, personId: finalContext.personId };
+}
+
+export async function buildPersonalDashboardReadModelPayload(
+  input: RebuildPersonalDashboardReadModelInput,
+): Promise<PersonalDashboardReadModelPayloadV1> {
+  return (await buildAuthorizedPersonalDashboardPayload(input)).payload;
 }
 
 export async function rebuildPersonalDashboardReadModel(
   input: RebuildPersonalDashboardReadModelInput,
 ): Promise<{ id: string; rebuilt: boolean }> {
-  const payload = await buildPersonalDashboardReadModelPayload(input);
+  const { payload, personId } = await buildAuthorizedPersonalDashboardPayload(input);
   const now = input.now ?? new Date();
   const timeZone = input.fmtCfg?.timezone ?? "Europe/Zurich";
   const feedRange = resolvePersonalProgrammeRange({ timeZone, now });
@@ -150,11 +157,6 @@ export async function rebuildPersonalDashboardReadModel(
   const horizon = mergeProgrammeRanges(feedRange, {
     rangeStart: monthGrid.rangeStart,
     rangeEnd: monthGrid.rangeEnd,
-  });
-
-  const person = await prisma.person.findFirst({
-    where: { tenantId: input.tenantId, userId: input.userId },
-    select: { id: true },
   });
 
   const encoded = encodePersonalDashboardReadModelPayload(payload);
@@ -173,14 +175,14 @@ export async function rebuildPersonalDashboardReadModel(
     create: {
       tenantId: input.tenantId,
       userId: input.userId,
-      personId: person?.id ?? null,
+      personId,
       projectionVersion: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
       payloadJson: encoded as object,
       horizonStart: horizon.rangeStart,
       horizonEnd: horizon.rangeEnd,
     },
     update: {
-      personId: person?.id ?? null,
+      personId,
       projectionVersion: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
       payloadJson: encoded as object,
       horizonStart: horizon.rangeStart,

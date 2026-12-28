@@ -27,7 +27,7 @@ const prismaMock = vi.hoisted(() => ({
 
 const rebuildMock = vi.hoisted(() => vi.fn());
 const scopeMock = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/dashboard/personal-context", () => ({ resolvePersonalContext: scopeMock }));
+vi.mock("@/lib/dashboard/personal-context", () => ({ resolvePersonalContext: scopeMock, resolvePersonalContextFresh: scopeMock }));
 const currentScope: PersonalContext = { tenantId: "tenant-a", userId: "user-a", personId: "person-a",
   hasLinkedPerson: true, hasActiveTenantMembership: true, teams: [{ teamId: "team-a", teamName: "Synthetic", kinds: ["PLAYER"], teamSeasonIds: ["team-season-a"], assignmentFunctionKeys: [] }], orgUnits: [], assignments: [] };
 const participationScope = { personIds: ["person-a"], rosterPairs: [] };
