@@ -70,6 +70,7 @@ export type MeetingSubEntities = {
     proposedStartAt?: Date | string | null;
     userId: string | null;
     personId: string | null;
+    resolvedPerson?: boolean;
     imageUrl?: string | null;
   }>;
 };

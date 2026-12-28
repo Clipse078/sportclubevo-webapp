@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "module-review",
+    "membership",
+    "privacy",
+    "branding",
+    "schedule"
+  ],
+  "impact": "web-only",
+  "compatibility": "additive",
+  "reason": "Show a responsive person preview in web meeting minutes, retaining the original printed label.",
+  "access": "Only active club identities already resolved in minutes. No lookup by name, extra profile fields or contact actions.",
+  "verification": "Local Chrome fixture at 1440, 390 and 320 px checked hover or tap, bounds, 96 px fallback, Escape and print. Authenticated STAGE and device checks pending."
+}
