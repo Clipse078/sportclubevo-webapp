@@ -113,6 +113,51 @@ export async function POST(req:Request){
   const session=await getRequestAuthSession();
   if (!session?.user || session.user.isImpersonating) return new Response(null,{status:403});
   const body=await req.json().catch(()=>null);
+  if(body?.scope==="backlog:rank"){
+    const {before,orderedIds}=body;
+    if(!Array.isArray(before)||before.length<2||new Set(before).size!==before.length||
+       before.some(k=>typeof k!=="string"||!/^(ClubStrategy|Target|Task):[^:]{1,128}$/.test(k)))
+      return new Response(null,{status:400});
+    const access=await requireStrategicApiContext([P.TARGETS_MANAGE,P.TASKS_MANAGE]);
+    if(!access.ok)return access.response;
+    const {actor,tenantId,actorUserId}=access.context;
+    const can=(p:typeof P.TARGETS_MANAGE|typeof P.TASKS_MANAGE|typeof P.TARGETS_VIEW)=>actor.permissionKeys.includes(p);
+    if(tenantId!==session.user.activeTenantId||actorUserId!==session.user.id||actor.tenantId!==tenantId||
+       !(can(P.TARGETS_VIEW)||can(P.TARGETS_MANAGE))||
+       before.some(k=>!can(k.startsWith("Task:")?P.TASKS_MANAGE:P.TARGETS_MANAGE)))
+      return new Response(null,{status:403});
+    const allowed=new Set<string>();
+    if(before.some(k=>k.startsWith("ClubStrategy:")))
+      for(const b of await listClubStrategies(actor,{skipDelivery:true}))allowed.add("ClubStrategy:"+b.id);
+    if(before.some(k=>!k.startsWith("ClubStrategy:"))){
+      const overview=await loadStrategyOverview(actor,undefined,{includeStrategyMetadata:false,includeTicketIndex:before.some(k=>k.startsWith("Task:"))});
+      for(const g of overview.targets){
+        allowed.add("Target:"+g.id);
+        for(const id of g.indexedTaskIds??[])allowed.add("Task:"+id);
+      }
+    }
+    if(before.some(k=>!allowed.has(k)))return new Response(null,{status:404});
+    const scope="backlog:rank";
+    const saved=await prisma.$transaction(async tx=>{
+      await tx.$executeRaw`INSERT INTO "DevelopmentOrder" ("tenantId","scope","ids") VALUES (${tenantId},${scope},ARRAY[]::text[]) ON CONFLICT DO NOTHING`;
+      const orders=await tx.$queryRaw<{scope:string;ids:string[]}[]>`SELECT scope,ids FROM "DevelopmentOrder" WHERE "tenantId"=${tenantId} AND scope LIKE 'backlog:%' ORDER BY scope FOR UPDATE`;
+      const membership=new Set(orders.filter(r=>r.scope!==scope).flatMap(r=>r.ids.map(id=>r.scope.slice(8)+":"+id)));
+      if(before.some(k=>!membership.has(k)))return false;
+      const stored=orders.find(r=>r.scope===scope)!.ids.filter(k=>membership.has(k));
+      const ids=mergeOrder(stored,before,before,orderedIds);
+      if(!ids)return false;
+      await tx.$executeRaw`UPDATE "DevelopmentOrder" SET ids=${ids}::text[] WHERE "tenantId"=${tenantId} AND scope=${scope}`;
+      const positions=new Map(orderedIds.map((id:string,i:number)=>[id,i] as const));
+      const changes=before.flatMap((key:string,i:number)=>{
+        const [entityType,entityId]=key.split(":");
+        const next=positions.get(key) as number;
+        return next===i?[]:[{tenantId,actorUserId,moduleKey:"targets",entityType,entityId,action:"ORDER_CHANGED",beforeJson:{position:i+1},afterJson:{position:next+1},metadataJson:{scope}}];
+      });
+      if(changes.length)await tx.auditLog.createMany({data:changes});
+      return true;
+    });
+    return new Response(null,{status:saved?204:409});
+  }
   const kind=body?.kind, id=body?.id, parked=body?.parked;
   if ((kind!=="ClubStrategy" && kind!=="Target" && kind!=="Task") ||
       typeof id!=="string" || !id || id.length>128 || typeof parked!=="boolean")

@@ -247,3 +247,9 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
 .tree [data-branch="task"] > .line .title > :first-child {margin-inline-end:calc(var(--depth) * var(--step) + 16px)}
 .tree [data-branch="task"] > .line::before {width:calc(var(--step) - 4px)}
 .tree [data-rank]:not([data-branch]) > .line[data-level="1"] .title {padding-inline-start:0}
+
+.tree [data-backlog] > div > .list > [data-rank] > .line .title {padding-inline-start:0}
+.tree [data-backlog] .controls > button {display:grid;place-items:center;min-height:40px;min-width:24px}
+.tree [data-backlog] .head {background:var(--surface)}
+.tree [data-backlog] .line {background:var(--surface)}
+.tree [data-backlog] .line:hover {background:var(--surface-2)}

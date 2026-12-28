@@ -28,7 +28,7 @@ export async function loadTargetConnectedTasks(actor: ActorContext, targetId: st
 
 export async function loadTargetTaskOverview(actor: ActorContext, targetId: string, returnTo: string) {
   const targetDelivery = await computeTargetDeliveryProgress(actor, targetId);
-  const connectedTasks = await loadRows(actor, targetDelivery.contributingTaskIds, returnTo);
+  const connectedTasks = await loadVisibleTaskRows(actor, targetDelivery.contributingTaskIds, returnTo);
   if (actor.tenantId && connectedTasks.length > 1) {
     const orderedIds = orderedVisibleTasks(connectedTasks.map(t => t.id), await taskRanks(prisma, actor.tenantId, targetId));
     const positions = new Map(orderedIds.map((id, index) => [id, index]));
@@ -37,7 +37,8 @@ export async function loadTargetTaskOverview(actor: ActorContext, targetId: stri
   return { connectedTasks, targetDelivery };
 }
 
-async function loadRows(
+/** Only pass task IDs from the actor-scoped delivery index. */
+export async function loadVisibleTaskRows(
   actor: ActorContext,
   taskIds: string[],
   returnTo: string,

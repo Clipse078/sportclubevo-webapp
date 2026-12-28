@@ -1,10 +1,11 @@
 {
   "areas": [
-    "module-review"
+    "module-review",
+    "schedule"
   ],
   "impact": "web-only",
   "compatibility": "unchanged",
-  "reason": "Responsive CSS spacing for the web strategy, goal and task hierarchy.",
-  "access": "No changes to data, permissions, native screens or shared contracts.",
-  "verification": "Chromium fixture for dated and undated rows, long task titles, counters and ticket controls."
+  "reason": "Responsive CSS spacing for the web strategy, goal and task hierarchy. Show matching hierarchy icons in backlog totals and rows. Web backlog shows nested task metadata and saves a separate mixed order.",
+  "access": "Existing tenant and item management permissions verified on the server. No native changes. Task due dates remain read-only in the web backlog and do not modify scheduling or reminders.",
+  "verification": "Chromium fixture for dated and undated rows, long task titles, counters and ticket controls. Check icon counts in expanded and collapsed backlog."
 }
