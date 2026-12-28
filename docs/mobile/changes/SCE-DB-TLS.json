@@ -1,0 +1,10 @@
+{
+  "areas": [
+    "module-review"
+  ],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Pin current node-postgres TLS verification on the shared runtime connection.",
+  "access": "No changes to tenant binding, user identity, API or grants.",
+  "verification": "Synthetic TLS alias and credential preservation tests with installed driver."
+}
