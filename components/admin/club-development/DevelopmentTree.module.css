@@ -136,9 +136,9 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
  .line .title > svg {margin-top:11px}
  .line .priorityCell {order:1;justify-content:center;flex:0 0 40px}
  .line .ownerCell {order:2;flex:1 1 116px}
- .line .statusCell {order:3;flex:0 0 96px}
- .line .dateCell {order:4}
- .line .progressCell {flex:1 0 112px}
+ .line .statusCell {order:4;flex:0 0 96px}
+ .line .dateCell {order:5}
+ .line .progressCell {order:3;flex:1 0 112px}
  .line .ownerCell {max-width:100%}
  .line .statusCell {justify-content:flex-end}
  .line .ticketCell {white-space:nowrap;flex:0 0 auto}
@@ -161,13 +161,13 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
 
 
  .head,.line {
-   grid-template-columns:minmax(0,1fr) 118px 104px 44px clamp(132px,13cqi,168px) 110px 76px 40px;
+   grid-template-columns:minmax(0,1fr) 104px 44px clamp(132px,13cqi,168px) 118px 110px 76px 40px;
    column-gap:clamp(8px,1cqi,14px);
    padding-inline:4px;
  }
  .head {padding-block:10px}
  .line {padding-block:10px}
- .head>span:nth-child(4) {text-align:center}
+ .head>span:nth-child(3) {text-align:center}
  .line .priorityCell {justify-content:center}
  .line .dateCell {font-variant-numeric:tabular-nums}
  .line .title {line-height:1.45}
@@ -177,15 +177,15 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
 @container (min-width:1040px) {
  /* Reclaim unused date space for titles across the entire tree. */
  .tree:not(:has(.dateCell:not(:empty))) :is(.head,.line) {
-   grid-template-columns:minmax(0,1fr) 118px 104px 44px clamp(132px,13cqi,168px) 110px 40px;
+   grid-template-columns:minmax(0,1fr) 104px 44px clamp(132px,13cqi,168px) 118px 110px 40px;
  }
  .tree:not(:has(.dateCell:not(:empty))) :is(.head>span:nth-child(7),.line .dateCell) {display:none}
 }
 @container (min-width:851px) and (width < 1040px) {
  .head,.line {grid-template-columns:minmax(0,1fr) 104px 44px minmax(110px,15cqi) 106px 40px;row-gap:2px}
- .head>span:nth-child(2),.head>span:nth-child(7){display:none}
+ .head>span:nth-child(5),.head>span:nth-child(7){display:none}
  .line .progressCell,.line .dateCell {grid-row:2;font-size:12px}
- .line .progressCell {grid-column:1;padding-inline-start:calc(63px + var(--depth,0) * var(--step,32px))}
+ .line .progressCell {grid-column:4}
  .line .dateCell {grid-column:2}
  .line .progressCell:empty,.line .dateCell:empty {display:none}
 }
@@ -194,9 +194,11 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
    parent rail runs alongside expanded descendants up to the last sibling. */
 .tree {
   --grip: 28px;
-  --step: 32px;
+  --step: 36px;
   --rail: calc(4px + var(--grip) + 5px + var(--grip) / 2);
-  --stroke: 1px dashed color-mix(in srgb,var(--text-2) 58%,var(--border));
+  --branch-ink:color-mix(in srgb,var(--text-2) 82%,var(--border));
+  --branch-rail:repeating-linear-gradient(to bottom,var(--branch-ink) 0 5px,transparent 5px 8px);
+  --branch-arm:repeating-linear-gradient(to right,var(--branch-ink) 0 5px,transparent 5px 8px);
 }
 .tree .line .title {gap:5px}
 .tree .title > .controls,.tree .title > button,.tree .title > .space {width:var(--grip)}
@@ -207,23 +209,38 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
 .tree[data-detail="true"] [data-branch="goal"] {--depth:0}
 .tree[data-detail="true"] [data-branch="task"],
 .tree [data-rank]:not([data-branch]) > .nest [data-branch="task"] {--depth:1}
-.tree [data-branch] > .line {position:relative}
+.tree [data-branch] > .line {
+  position:relative;
+  --joint:50%;
+  --axis:calc(var(--rail) + (var(--depth) - 1) * var(--step));
+  border-image:linear-gradient(to right,transparent calc(var(--axis) + var(--step)),var(--border) 0) 1;
+}
 .tree [data-branch] > .line .title {padding-inline-start:0}
 .tree [data-branch] > .line .title > :first-child {margin-inline-end:calc(var(--depth) * var(--step))}
 .tree [data-branch]::before,.tree [data-branch] > .line::before {
   content:"";position:absolute;pointer-events:none;z-index:1;
   left:calc(var(--rail) + (var(--depth) - 1) * var(--step));
-  top:0;border-left:var(--stroke)
+  top:0;
 }
-.tree [data-branch]::before {bottom:0}
+.tree [data-branch]::before {bottom:0;width:2px;background:var(--branch-rail)}
 .tree [data-branch] > .line::before {
-  height:50%;width:calc(var(--step) - 19px);
-  border-bottom:var(--stroke);border-bottom-left-radius:5px;
+  height:var(--joint);width:calc(var(--step) - 15px);
+  background:var(--branch-arm) left bottom / 100% 2px no-repeat;
 }
+.tree [data-branch][data-last="true"] > .line::before {
+  background:var(--branch-rail) left top / 2px calc(100% - 8px) no-repeat,
+             var(--branch-arm) 8px bottom / calc(100% - 8px) 2px no-repeat;
+}
+.tree [data-branch][data-last="true"] > .line::after {
+  content:"";position:absolute;pointer-events:none;
+  left:var(--axis);top:calc(var(--joint) - 9px);
+  width:9px;height:9px;border:solid var(--branch-ink);border-width:0 0 2px 2px;border-bottom-left-radius:8px;
+}
+.tree[data-detail="true"] [data-branch="goal"] > .line::after,
 .tree [data-branch][data-last="true"]::before,
 .tree[data-detail="true"] [data-branch="goal"]::before,
 .tree[data-detail="true"] [data-branch="goal"] > .line::before {display:none}
-.tree [data-branch][data-last="false"] > .line::before {border-left:0;border-radius:0}
+
 .tree .line .title > a {color:var(--foreground)}
 .tree .line[data-level="1"] .title > a {font-weight:600}
 
@@ -239,7 +256,7 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
 .line .actionCell details[open] > summary {border-radius:999px;background:var(--surface-2)}
 @container (max-width:850px) {
  .tree [data-rank] {--grip:24px;--step:27px;--rail:45px}
- .tree [data-branch] > .line::before {height:34px;width:12px}
+ .tree [data-branch] > .line {--joint:34px}
  .tree .tools .search {width:100%}
  .tree .tools .search input {width:100%}
 }
@@ -248,8 +265,8 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
 .tree [data-branch="task"] > .line::before {width:calc(var(--step) - 4px)}
 .tree [data-rank]:not([data-branch]) > .line[data-level="1"] .title {padding-inline-start:0}
 
-.tree [data-backlog] > div > .list > [data-rank] > .line .title {padding-inline-start:0}
+.tree [data-backlog] > div > div > [data-rank] > .line .title {padding-inline-start:0}
 .tree [data-backlog] .controls > button {display:grid;place-items:center;min-height:40px;min-width:24px}
 .tree [data-backlog] .head {background:var(--surface)}
-.tree [data-backlog] .line {background:var(--surface)}
+.tree [data-backlog] > div:last-child {background:var(--surface)}
 .tree [data-backlog] .line:hover {background:var(--surface-2)}

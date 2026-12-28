@@ -81,7 +81,7 @@ function List<T extends Item>({rows,scope,edit,render,all=rows}:{all?:T[];rows:T
  </div>;
 }
 
-function ColumnHead(){return <div className={s.head}><span>Titel</span><span>Fortschritt</span><span>Ticket-Nr.</span><span>Prio</span><span>Verantwortlich</span><span>Status</span><span>Termin</span></div>;}
+function ColumnHead(){return <div className={s.head}><span>Titel</span><span>Ticket-Nr.</span><span>Prio</span><span>Verantwortlich</span><span>Fortschritt</span><span>Status</span><span>Termin</span></div>;}
 
 function Line({parent,priority,reference,remove,level,handle,title,href,owner,image,status,date,open,toggle,done,progress}:{parent?:string;priority?:ReactNode;reference?:string|null;remove?:ReactNode;level:number;handle:ReactNode;title:string;href:string;owner?:string|null;image?:string|null;status?:ReactNode;date?:string|null;open?:boolean;toggle?:()=>void;done?:boolean;progress?:ReactNode}){
  const Icon=[Flag,Target,done?CheckSquare:Square][level];
@@ -89,9 +89,9 @@ function Line({parent,priority,reference,remove,level,handle,title,href,owner,im
  <div className={s.title}>{handle??<span className={s.space}/>}
  {toggle&&<button aria-expanded={open} onClick={toggle} aria-label={title+(open?" einklappen":" ausklappen")}><ChevronRight size={16} style={{transform:open?"rotate(90deg)":""}}/></button>}
  <Icon size={17} className={s.hierarchyIcon} data-icon-tone="inherit" aria-hidden/><a href={href}>{title}{parent&&<span className="block text-xs font-normal text-[var(--text-2)]">{parent}</span>}</a></div>
- <span className={s.progressCell}>{progress}</span><span className={s.ticketCell}><DevelopmentTicket reference={reference}/></span><span className={s.priorityCell}>{priority}</span>
+ <span className={s.ticketCell}><DevelopmentTicket reference={reference}/></span><span className={s.priorityCell}>{priority}</span>
  <span className={s.ownerCell}>{owner&&<PersonAvatar name={owner} imageUrl={image} size={20}/>}{owner||"Nicht zugewiesen"}</span>
- <span className={s.statusCell}>{status}</span><span className={s.dateCell}>{date&&new Date(date).toLocaleDateString("de-CH",{timeZone:"Europe/Zurich"})}</span><span className={s.actionCell}>{remove}</span></div>;
+ <span className={s.progressCell}>{progress}</span><span className={s.statusCell}>{status}</span><span className={s.dateCell}>{date&&new Date(date).toLocaleDateString("de-CH",{timeZone:"Europe/Zurich"})}</span><span className={s.actionCell}>{remove}</span></div>;
 }
 
 export function StrategyStatus({group,manage}:{group:Group;manage:boolean}){
