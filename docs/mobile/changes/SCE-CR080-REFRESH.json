@@ -8,7 +8,7 @@
   ],
   "impact": "web-only",
   "compatibility": "unchanged",
-  "reason": "Refresh web bell counts on return, reconnect and tab changes. Periodic refresh off by default.",
-  "access": "Each tab queries the authenticated summary. No personal data is broadcast.",
-  "verification": "Five local tests cover invalidation, cross-tab reads, scheduling and foreground changes."
+  "reason": "Refresh web bell counts on return, reconnect and tab changes. Periodic refresh off by default. Adds a side-effect-free recipient resolver for goal assignments. Delivery integration remains pending.",
+  "access": "Each tab queries the authenticated summary. No personal data is broadcast. Match the active owner and club membership, then require a recipient-specific visibility check.",
+  "verification": "Five local tests cover invalidation, cross-tab reads, scheduling and foreground changes. Eleven mocked assignment resolver tests passed. Verify delivery and permission revocation on STAGE before release."
 }
