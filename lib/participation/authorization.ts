@@ -11,7 +11,7 @@ import { prisma } from "@/lib/db/prisma";
 import type { ParticipationResponseSource, Prisma } from "@prisma/client";
 import { ParticipationUnauthorizedError } from "./errors";
 import { collectUserIdsAuthorizedToRespondForSubjectPerson } from "./subject-responder-users";
-import { loadTenantCommunicationSafeguardingPolicy } from "@/lib/communication/platform/safeguarding/tenant-safeguarding-policy";
+import { defaultTenantCommunicationSafeguardingPolicy, loadTenantCommunicationSafeguardingPolicy, type TenantCommunicationSafeguardingPolicyConfig } from "@/lib/communication/platform/safeguarding/tenant-safeguarding-policy";
 import { isPersonMinorUnderTenantPolicy } from "@/lib/communication/platform/safeguarding/subject-age-policy";
 
 /** Exact active account, tenant membership and canonical profile link.
@@ -34,105 +34,114 @@ function activeResponderPersonWhere(tenantId: string, userId?: string): Prisma.P
   };
 }
 
+/**
+ * The existing tenant switch restricts proxy responses for minors. Unknown
+ * age must not bypass a switched-off safeguard. This is only a restriction on
+ * existing relationships; neither a policy flag nor a relationship proves
+ * verified general guardian authority. That is a separate release gate.
+ */
+type GuardianResponsePolicy = Pick<TenantCommunicationSafeguardingPolicyConfig,
+  "safeguardingEnabled" | "minorAgeThresholdYears" | "guardianResponseAuthorityEnabled">;
+
+const guardianResponsePolicySelect = {
+  safeguardingEnabled: true, minorAgeThresholdYears: true, guardianResponseAuthorityEnabled: true,
+} as const;
+
+function existingGuardianResponseAllowed(
+  policy: GuardianResponsePolicy,
+  dateOfBirth: Date | null,
+  referenceDate: Date,
+): boolean {
+  if (!policy.safeguardingEnabled || policy.guardianResponseAuthorityEnabled) return true;
+  if (!dateOfBirth || !Number.isFinite(dateOfBirth.getTime()) ||
+    !Number.isInteger(policy.minorAgeThresholdYears) || policy.minorAgeThresholdYears <= 0) return false;
+  return !isPersonMinorUnderTenantPolicy({
+    dateOfBirth,
+    minorAgeThresholdYears: policy.minorAgeThresholdYears,
+    referenceDate,
+  });
+}
+
 export type ParticipationActorContext = {
   source: ParticipationResponseSource;
   actorPersonId: string | null;
 };
 
 /**
- * Resolves whether an authenticated user may respond for a given player.
- * Fails closed when no valid player/parent relationship exists.
+ * One bounded actor read for both the single command and the forward list.
+ * Binding the tenant policy and exact child relationships to that active
+ * account read avoids the former separate actor/relationship/policy waterfall.
  */
+async function loadActiveResponderScope(tenantId: string, actorUserId: string, subjectId?: string) {
+  const actor = await prisma.person.findFirst({
+    where: activeResponderPersonWhere(tenantId, actorUserId),
+    select: {
+      id: true,
+      tenant: { select: { communicationSafeguardingPolicy: { select: guardianResponsePolicySelect } } },
+      guardianRelationshipsAsGuardian: {
+        where: { tenantId, ...(subjectId === undefined ? {} : { childPersonId: subjectId }),
+          childPerson: { tenantId, isActive: true } },
+        select: { childPersonId: true, childPerson: { select: { dateOfBirth: true } } },
+      },
+    },
+  });
+  if (!actor) return null;
+  const policy = actor.tenant.communicationSafeguardingPolicy ??
+    defaultTenantCommunicationSafeguardingPolicy(tenantId);
+  const referenceDate = new Date();
+  const personIds = new Set<string>([actor.id]);
+  for (const link of actor.guardianRelationshipsAsGuardian) {
+    if (existingGuardianResponseAllowed(policy, link.childPerson.dateOfBirth, referenceDate)) {
+      personIds.add(link.childPersonId);
+    }
+  }
+  return { actorPersonId: actor.id, personIds };
+}
+
 export async function assertActorCanRespondForPerson(
   tenantId: string,
   actorUserId: string,
   personId: string,
 ): Promise<ParticipationActorContext> {
-  const actorPerson = await prisma.person.findFirst({
-    where: activeResponderPersonWhere(tenantId, actorUserId),
-    select: { id: true },
-  });
-
-  if (actorPerson?.id === personId) {
-    return { source: "PLAYER", actorPersonId: actorPerson.id };
-  }
-
-  if (actorPerson) {
-    const guardianLink = await prisma.guardianRelationship.findFirst({
-      where: {
-        tenantId,
-        childPersonId: personId,
-        guardianPersonId: actorPerson.id,
-        guardianPerson: activeResponderPersonWhere(tenantId, actorUserId),
-        childPerson: { tenantId, isActive: true },
-      },
-      select: { childPerson: { select: { dateOfBirth: true } } },
-    });
-
-    if (guardianLink) {
-      const child = guardianLink.childPerson;
-      const policy = await loadTenantCommunicationSafeguardingPolicy(tenantId);
-      const isMinor =
-        policy.safeguardingEnabled &&
-        isPersonMinorUnderTenantPolicy({
-          dateOfBirth: child.dateOfBirth,
-          minorAgeThresholdYears: policy.minorAgeThresholdYears,
-          referenceDate: new Date(),
-        });
-      if (isMinor && !policy.guardianResponseAuthorityEnabled) {
-        throw new ParticipationUnauthorizedError();
-      }
-      return { source: "PARENT", actorPersonId: actorPerson.id };
-    }
-  }
-
-  throw new ParticipationUnauthorizedError();
+  const scope = await loadActiveResponderScope(tenantId, actorUserId, personId);
+  if (!scope?.personIds.has(personId)) throw new ParticipationUnauthorizedError();
+  return {
+    source: scope.actorPersonId === personId ? "PLAYER" : "PARENT",
+    actorPersonId: scope.actorPersonId,
+  };
 }
 
-/**
- * Returns person IDs the authenticated user may respond for (self + guardian children).
- */
 export async function getAuthorizedPersonIdsForUser(
   tenantId: string,
   actorUserId: string,
 ): Promise<string[]> {
-  const actorPerson = await prisma.person.findFirst({
-    where: activeResponderPersonWhere(tenantId, actorUserId),
-    select: { id: true },
-  });
-
-  if (!actorPerson) {
-    return [];
-  }
-
-  const guardianChildren = await prisma.guardianRelationship.findMany({
-    where: {
-      tenantId,
-      guardianPersonId: actorPerson.id,
-      guardianPerson: activeResponderPersonWhere(tenantId, actorUserId),
-      childPerson: { tenantId, isActive: true },
-    },
-    select: { childPersonId: true },
-  });
-
-  const personIds = new Set<string>([actorPerson.id]);
-  for (const link of guardianChildren) {
-    personIds.add(link.childPersonId);
-  }
-
-  return [...personIds];
+  const scope = await loadActiveResponderScope(tenantId, actorUserId);
+  return scope ? [...scope.personIds] : [];
 }
 
+export type ActiveSubjectResponderContext = {
+  personId: string;
+  displayName: string;
+  selfUserId: string | null;
+  guardianUserIds: string[];
+};
+
 /**
- * Inverse of getAuthorizedPersonIdsForUser — users who may respond for a player (self + guardians).
+ * Batched inverse of getAuthorizedPersonIdsForUser, including the existing
+ * safeguarding restriction. Never project raw relationship rows to a
+ * notification consumer. One subject read plus at most one policy read, with
+ * no per-subject queries. Projection is not a durable delivery grant.
  */
-export async function getUserIdsAuthorizedToRespondForPerson(
+export async function loadActiveSubjectResponderContexts(
   tenantId: string,
-  personId: string,
-): Promise<string[]> {
-  const person = await prisma.person.findFirst({
-    where: { id: personId, tenantId, isActive: true, tenant: { status: "ACTIVE" } },
+  subjectPersonIds: readonly string[],
+): Promise<Map<string, ActiveSubjectResponderContext>> {
+  const uniqueIds = [...new Set(subjectPersonIds)];
+  if (!uniqueIds.length) return new Map();
+  const people = await prisma.person.findMany({
+    where: { id: { in: uniqueIds }, tenantId, isActive: true, tenant: { status: "ACTIVE" } },
     select: {
+      id: true, firstName: true, lastName: true, displayName: true, dateOfBirth: true,
       user: { select: { id: true, isActive: true,
         tenantMemberships: { where: { tenantId, isActive: true }, select: { id: true } } } },
       guardianRelationshipsAsChild: {
@@ -142,10 +151,37 @@ export async function getUserIdsAuthorizedToRespondForPerson(
     },
   });
 
-  if (!person) return [];
+  const policy = people.some(person => person.guardianRelationshipsAsChild.length)
+    ? await loadTenantCommunicationSafeguardingPolicy(tenantId)
+    : null;
+  const referenceDate = new Date();
+  const contexts = new Map<string, ActiveSubjectResponderContext>();
+  for (const person of people) {
+    const selfUserId = person.user?.isActive && person.user.tenantMemberships.length > 0
+      ? person.user.id : null;
+    const allowedLinks = policy && existingGuardianResponseAllowed(policy, person.dateOfBirth, referenceDate)
+      ? person.guardianRelationshipsAsChild : [];
+    const userIds = collectUserIdsAuthorizedToRespondForSubjectPerson({
+      userId: selfUserId,
+      guardianRelationshipsAsChild: allowedLinks,
+    });
+    contexts.set(person.id, {
+      personId: person.id,
+      displayName: person.displayName?.trim() || `${person.firstName} ${person.lastName}`.trim(),
+      selfUserId,
+      guardianUserIds: userIds.filter(id => id !== selfUserId),
+    });
+  }
+  return contexts;
+}
 
-  return collectUserIdsAuthorizedToRespondForSubjectPerson({
-    userId: person.user?.isActive && person.user.tenantMemberships.length > 0 ? person.user.id : null,
-    guardianRelationshipsAsChild: person.guardianRelationshipsAsChild,
-  });
+export async function getUserIdsAuthorizedToRespondForPerson(
+  tenantId: string,
+  personId: string,
+): Promise<string[]> {
+  const context = (await loadActiveSubjectResponderContexts(tenantId, [personId])).get(personId);
+  if (!context) return [];
+  return context.selfUserId
+    ? [context.selfUserId, ...context.guardianUserIds]
+    : context.guardianUserIds;
 }

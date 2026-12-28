@@ -198,7 +198,7 @@ it("reads only exact active roster of own two children, including injured/absent
     row.event.eventId ?? row.event.trainingSessionId).sort()).toEqual(["event-one", "event-two", "training-own"]);
 });
 
-it("adds a constant five live authorization queries rather than one recheck per event", async () => {
+it("adds four live authorization model operations including policy rather than one recheck per event", async () => {
   signIn();
   let reads = 0;
   const measured = fixture.db.$extends({ query: { $allModels: {
@@ -218,7 +218,7 @@ it("adds a constant five live authorization queries rather than one recheck per 
     const candidate = await requestsGet();
     expect(candidate.status).toBe(200);
     expect((await candidate.json()).requests).toEqual(baseline);
-    expect(reads - baselineReads).toBe(5);
+    expect(reads - baselineReads).toBe(4);
   } finally {
     holder.db = fixture.db;
   }
@@ -349,6 +349,27 @@ it("withholds a child whose recorded relationship changed while projecting event
     await db.guardianRelationship.update({
       where: { childPersonId_guardianPersonId: { childPersonId: "child-two", guardianPersonId: "revoked" } },
       data: { guardianPersonId: "parent" },
+    });
+  }
+});
+
+it("withholds guardian projections when the live tenant response policy changes mid-read", async () => {
+  const db = fixture.db;
+  signIn();
+  const policy = await db.tenantCommunicationSafeguardingPolicy.create({
+    data: { tenantId: "alpha", guardianResponseAuthorityEnabled: true },
+  });
+  holder.afterProjection = () => db.tenantCommunicationSafeguardingPolicy.update({
+    where: { id: policy.id }, data: { guardianResponseAuthorityEnabled: false },
+  });
+  try {
+    const result = await requestsGet();
+    expect(result.status).toBe(200);
+    expect((await result.json()).requests).toEqual([]);
+  } finally {
+    holder.afterProjection = null;
+    await db.tenantCommunicationSafeguardingPolicy.update({
+      where: { id: policy.id }, data: { guardianResponseAuthorityEnabled: true },
     });
   }
 });

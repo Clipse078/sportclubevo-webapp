@@ -1,8 +1,8 @@
 /**
- * Canonical subject Person → authorised responder User ids (self + guardians).
- * Shared by participation responses, Requirements, and notifications.
- *
- * Future CHILD-PRIVACY-01 verified/active guardian filtering should apply here centrally.
+ * Deduplication of already-authorised responder User ids (self + guardians).
+ * This pure helper does not authorize raw relationship rows. Server callers
+ * must use the live scope in authorization.ts before collecting recipients.
+ * Verified general guardian authority remains a separate release gate.
  */
 
 export type SubjectPersonResponderFields = {

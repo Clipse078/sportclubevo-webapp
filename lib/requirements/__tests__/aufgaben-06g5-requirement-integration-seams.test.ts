@@ -317,7 +317,10 @@ describe("AUFGABEN-06G5 — inverse responder lookup uses shared collector", () 
       /collectUserIdsAuthorizedToRespondForSubjectPerson/,
     );
     expect(read("lib/notifications/requirement-recipient-resolution.ts")).toMatch(
-      /collectUserIdsAuthorizedToRespondForSubjectPerson/,
+      /return loadActiveSubjectResponderContexts\(tenantId, subjectPersonIds\)/,
+    );
+    expect(read("lib/participation/authorization.ts")).toMatch(
+      /await loadActiveSubjectResponderContexts\(tenantId, \[personId\]\)/,
     );
     void getUserIdsAuthorizedToRespondForPerson;
   });

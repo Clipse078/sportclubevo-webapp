@@ -1,0 +1,8 @@
+{
+  "areas": ["membership", "schedule", "module-review"],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Participation command, forward scope, individual inverse and Requirements notification projections use the same current tenant safeguarding response restriction. Native family work must later consume the same canonical scope.",
+  "access": "Existing active identity and relationship only, no inferred verified authority, no new grants or native endpoints. Deny restricted minor and unknown-age proxy; retain self and existing known-adult/configuration semantics.",
+  "verification": "Real disposable database policy, identity, tenant, revocation and 250-distinct-subject batch tests, mid-read toggle test, requirement and reminder/participation regressions. Native export and physical device access pending."
+}

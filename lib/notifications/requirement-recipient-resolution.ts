@@ -1,65 +1,19 @@
-import { prisma } from "@/lib/db/prisma";
 import {
-  collectUserIdsAuthorizedToRespondForSubjectPerson,
-  isGuardianResponderUser,
-} from "@/lib/participation/subject-responder-users";
+  loadActiveSubjectResponderContexts,
+  type ActiveSubjectResponderContext,
+} from "@/lib/participation/authorization";
+import { isGuardianResponderUser } from "@/lib/participation/subject-responder-users";
 
-export type SubjectPersonNotificationContext = {
-  personId: string;
-  displayName: string;
-  selfUserId: string | null;
-  guardianUserIds: string[];
-};
+export type SubjectPersonNotificationContext = ActiveSubjectResponderContext;
 
-function formatPersonDisplayName(input: {
-  firstName: string;
-  lastName: string;
-  displayName: string | null;
-}): string {
-  const named = input.displayName?.trim();
-  if (named) return named;
-  return `${input.firstName} ${input.lastName}`.trim();
-}
-
-/**
- * Batch inverse of getUserIdsAuthorizedToRespondForPerson — maps subject Person
- * to authorised notification User ids (self account + linked guardians).
+/** Requirements reuse the live participation identity and safeguarding scope.
+ * Never derive recipients from unfiltered guardian relationship rows.
  */
 export async function loadSubjectPersonNotificationContexts(
   tenantId: string,
   subjectPersonIds: string[],
 ): Promise<Map<string, SubjectPersonNotificationContext>> {
-  const uniqueIds = [...new Set(subjectPersonIds)];
-  if (uniqueIds.length === 0) return new Map();
-
-  const rows = await prisma.person.findMany({
-    where: { tenantId, id: { in: uniqueIds } },
-    select: {
-      id: true,
-      firstName: true,
-      lastName: true,
-      displayName: true,
-      userId: true,
-      guardianRelationshipsAsChild: {
-        select: { guardianPerson: { select: { userId: true } } },
-      },
-    },
-  });
-
-  const map = new Map<string, SubjectPersonNotificationContext>();
-  for (const row of rows) {
-    const responderUserIds = collectUserIdsAuthorizedToRespondForSubjectPerson(row);
-    const guardianUserIds = responderUserIds.filter(
-      (userId) => userId !== row.userId,
-    );
-    map.set(row.id, {
-      personId: row.id,
-      displayName: formatPersonDisplayName(row),
-      selfUserId: row.userId,
-      guardianUserIds,
-    });
-  }
-  return map;
+  return loadActiveSubjectResponderContexts(tenantId, subjectPersonIds);
 }
 
 export function resolveNotificationUserIdsForSubject(
