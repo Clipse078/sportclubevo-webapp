@@ -206,7 +206,7 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
        <button key={kind} className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-[var(--surface-2)]" type="button" onClick={()=>{
          if(menu.current)menu.current.open=false;
          show(kind==="Strategie");setMode(kind==="Strategie"?null:kind);pick("");
-       }}>{kind==="Strategie"?<Flag size={17} className={s.strategyIcon} aria-hidden/>:kind==="Ziel"?<Target size={17} className={s.goalIcon} aria-hidden/>:<Square size={17} className={s.taskIcon} aria-hidden/>}{kind}</button>)}
+       }}>{kind==="Strategie"?<Flag size={17} data-icon-tone="inherit" className={s.strategyIcon} aria-hidden/>:kind==="Ziel"?<Target size={17} data-icon-tone="inherit" className={s.goalIcon} aria-hidden/>:<Square size={17} data-icon-tone="inherit" className={s.taskIcon} aria-hidden/>}{kind}</button>)}
    </div>
  </details>}</div>}
  {!detail&&mode&&canAssign&&(mode==="Ziel"?manage:editTasks)&&<div className="mb-4 rounded-xl border border-[var(--border)] p-3">
@@ -223,7 +223,7 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
  {(!detail||visible.some(group=>group.goals.length>0))&&<ColumnHead/>}
  <List all={groups} rows={visible} scope="root" edit={edit&&!detail} render={(b,h)=>{
  const open=detail||filtered||expanded.includes(b.id)||focus===b.id||b.goals.some(g=>g.id===focus);
- return <>{!detail&&<Line priority={<DevelopmentPriority compact kind="ClubStrategy" label={b.title} value={b.priority} id={b.id} editable={manage&&canAssign}/>} level={0} reference={b.publicReference} remove={<RowMenu row={strategyRow(b)}>{deleteGoals&&manage&&<DeleteRow kind="Strategie" id={b.id} title={b.title}/>}</RowMenu>} handle={h} title={b.title} href={home+"?strategyId="+encodeURIComponent(b.id)} owner={b.owner} image={b.image} progress={<div className={s.countStack}><span className={s.count}>{b.progress||"0/0 Ziele"}</span>{readTasks&&<CompletionCount count={b.taskProgress}/>}</div>} status={<StrategyStatus group={b} manage={manage&&canAssign}/>} open={open} toggle={()=>toggle(b.id)}/>}
+ return <>{!detail&&<Line priority={<DevelopmentPriority compact kind="ClubStrategy" label={b.title} value={b.priority} id={b.id} editable={manage&&canAssign}/>} level={0} reference={b.publicReference} remove={<RowMenu row={strategyRow(b)}>{deleteGoals&&manage&&<DeleteRow kind="Strategie" id={b.id} title={b.title}/>}</RowMenu>} handle={h} title={b.title} href={home+"?strategyId="+encodeURIComponent(b.id)} owner={b.owner} image={b.image} progress={<span className={s.count}>{b.progress}</span>} status={<StrategyStatus group={b} manage={manage&&canAssign}/>} open={open} toggle={()=>toggle(b.id)}/>}
  {open&&(b.goals.length?goals(b.goals,"strategy:"+b.id):<p>Noch keine Ziele</p>)}{open&&manage&&!filtered&&<InlineAdd kind="Ziel" parent={b.id} existing={detail&&canAssign&&availableGoals ? <ExistingGoalPicker strategyId={b.id} goals={availableGoals}/> : undefined} details={<GoalCreator group={b}/>}/>}</>;
  }}/>
  {!detail&&manage&&canAssign&&!filtered&&<InlineAdd kind="Strategie" org={org}/>}
@@ -247,7 +247,7 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
          image={b?.image??g?.ownerImage??t?.people?.[0]?.imageUrl} date={g?.endsAt??t?.dueAt}
          done={t?.status==="DONE"} open={open} toggle={canExpand?()=>toggle(key):undefined}
          priority={<DevelopmentPriority compact kind={row.kind} id={row.id} label={row.title} value={item.priority} editable={row.edit}/>}
-         progress={b?<div className={s.countStack}><span className={s.count}>{b.progress}</span>{readTasks&&<CompletionCount count={b.taskProgress}/>}</div>:g&&readTasks?<CompletionCount count={g.deliveryProgressCount}/>:null}
+         progress={b?<span className={s.count}>{b.progress}</span>:g&&readTasks?<CompletionCount count={g.deliveryProgressCount}/>:null}
          status={b?<StrategyStatus group={b} manage={row.edit}/>:g?<GoalStatus id={g.id} title={g.title} status={g.status} editable={row.edit}/>:t?<span className={s.status} data-sce-status-tone={sceStatusTone(t.status)}>{t.statusLabel}</span>:null}
          remove={<RowMenu parked row={row}/>}/>
        {open&&b&&children?.length?goals(children,"strategy:"+b.id,true,b.goals):null}
