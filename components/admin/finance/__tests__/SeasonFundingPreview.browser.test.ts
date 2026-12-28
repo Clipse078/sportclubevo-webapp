@@ -39,9 +39,9 @@ browserTest("supports keyboard and touch-sized, responsive local-only planning a
     const region=page.getByRole("region",{name:"Saisonbudgets planen"});
     await region.getByRole("button",{name:"Vorschau öffnen"}).focus();
     await page.keyboard.press("Enter");
-    await region.getByLabel("Saison").waitFor();
-    await region.getByLabel("Team",{exact:true}).selectOption("first");
-    await region.getByLabel("Aufwandskonto").selectOption("line");
+    await region.getByRole("combobox",{name:"Saison",exact:true}).waitFor();
+    await region.getByRole("combobox",{name:"Team",exact:true}).selectOption("first");
+    await region.getByRole("combobox",{name:"Aufwandskonto",exact:true}).selectOption("line");
     await region.getByLabel("Betrag (CHF)").fill("250");
     await region.getByRole("button",{name:"In Vorschau aufnehmen"}).click();
     expect(await region.getByText(/250.*CHF vorgeschlagen/).count()).toBe(1);
@@ -52,11 +52,11 @@ browserTest("supports keyboard and touch-sized, responsive local-only planning a
     for(const width of [320,390,768,1180,1600,2560,5120]){
       await page.setViewportSize({width,height:850});
       expect(await region.evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(Math.ceil((await region.boundingBox())!.width)+1);
-      expect(await region.getByLabel("Team",{exact:true}).evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+      expect(await region.getByRole("combobox",{name:"Team",exact:true}).evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
       expect(await region.getByRole("button",{name:"In Vorschau aufnehmen"}).evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     }
-    await region.getByLabel("Saison").selectOption("s2");
-    await region.getByLabel("Team",{exact:true}).selectOption("second");
+    await region.getByRole("combobox",{name:"Saison",exact:true}).selectOption("s2");
+    await region.getByRole("combobox",{name:"Team",exact:true}).selectOption("second");
     await region.getByLabel("Betrag (CHF)").fill("200");
     expect(await region.getByText(/übersteigen den gespeicherten Jahresanteil/).count()).toBe(1);
     expect(await region.getByRole("button",{name:"In Vorschau aufnehmen"}).isDisabled()).toBe(true);

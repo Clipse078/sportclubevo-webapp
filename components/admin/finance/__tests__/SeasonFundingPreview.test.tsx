@@ -18,7 +18,11 @@ it("loads only on demand, selects real teams and accounts, validates the annual 
   render(<SeasonFundingPreview yearId="year" baselineId="baseline" load={load} locale="de-CH" />);
   expect(load).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button",{name:"Vorschau öffnen"}));
-  await screen.findByLabelText("Saison");
+  await screen.findByRole("combobox",{name:/^Saison$/});
+  for(const label of ["Saison","Team","Aufwandskonto"]) {
+    expect(screen.getAllByRole("combobox",{name:new RegExp("^"+label+"$")})).toHaveLength(1);
+    expect(screen.getByRole("combobox",{name:new RegExp("^"+label+"$")})).toBe(screen.getByLabelText(label,{exact:true}));
+  }
   expect(load).toHaveBeenCalledWith("year","baseline");
   expect((within(screen.getByLabelText("Team")).getByRole("option", {name:/Synthetic ended/}) as HTMLOptionElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole("button", {name:"Teamzuordnungen prüfen · 1"}));

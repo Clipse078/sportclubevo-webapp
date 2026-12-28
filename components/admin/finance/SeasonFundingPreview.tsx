@@ -88,14 +88,14 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load }: Props
           {!context.teams.length ? <p>Keine Team-Saisons mit Überschneidung im Finanzjahr.</p> : !context.lines.length ? <p>Keine planbaren Aufwandskonten im freigegebenen Budget.</p> : (
             <>
               <div className={s.fundingFields}>
-                <label>Saison<select value={seasonId} onChange={e => { setSeasonId(e.target.value); setTeamId(""); setFrom(""); setThrough(""); setReviewPage(0); setReviewOpen(false); }}>
+                <label>Saison<select aria-label="Saison" value={seasonId} onChange={e => { setSeasonId(e.target.value); setTeamId(""); setFrom(""); setThrough(""); setReviewPage(0); setReviewOpen(false); }}>
                   {seasons.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                 </select></label>
-                <label>Team<select value={teamId} onChange={e => { const next = teams.find(value => value.id === e.target.value); setTeamId(e.target.value); setFrom(next?.from ?? ""); setThrough(next?.through ?? ""); }}>
+                <label>Team<select aria-label="Team" value={teamId} onChange={e => { const next = teams.find(value => value.id === e.target.value); setTeamId(e.target.value); setFrom(next?.from ?? ""); setThrough(next?.through ?? ""); }}>
                   <option value="">Team wählen</option>
                   {teams.map(value => <option key={value.id} value={value.id} disabled={value.state !== "ELIGIBLE"}>{value.name}{value.state !== "ELIGIBLE" ? " · " + seasonFundingStateLabel[value.state] : ""}</option>)}
                 </select></label>
-                <label>Aufwandskonto<select value={lineId} onChange={e => setLineId(e.target.value)}>
+                <label>Aufwandskonto<select aria-label="Aufwandskonto" value={lineId} onChange={e => setLineId(e.target.value)}>
                   <option value="">Konto wählen</option>
                   {context.lines.map(line => <option key={line.id} value={line.id}>{line.name} · {money(line.amountMinor)} geplant</option>)}
                 </select></label>
