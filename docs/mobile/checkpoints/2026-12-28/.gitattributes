@@ -5,3 +5,9 @@ SCE-Phase1*.html -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 SCE-Shared-*.patch -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 *.zip binary
 *.png binary
+# Final handoff members extracted unchanged from the final ZIP.
+SCE-Unified-Final.patch -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+Family-increment.patch -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+HANDOFF.md -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+Comparison.csv -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+*-results.txt -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol

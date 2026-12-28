@@ -1,0 +1,1569 @@
+diff --git a/.github/pull_request_template.md b/.github/pull_request_template.md
+index b2673c5946..8490bbdc81 100644
+--- a/.github/pull_request_template.md
++++ b/.github/pull_request_template.md
+@@ -2,6 +2,11 @@
+ 
+ <!-- What changed and why -->
+ 
++## Mobile impact
++
++- [ ] Linked mobile assessment and shared backlog entry, including web-only rationale when applicable
++- [ ] Checked existing clients, roles, tenant and team boundaries, plus device evidence or pending checks
++
+ ## SCE Design System
+ 
+ Automation is authoritative — run `npm run test:design-system` locally before review.
+diff --git a/AGENTS.md b/AGENTS.md
+index 12214186e9..03c8fd2517 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -71,3 +71,7 @@ Read [the SCE performance manifest](docs/roadmap/PERFORMANCE-MANIFEST.md) before
+ ## Required module access review
+ 
+ For every new or changed module, feature, route or permission, review navigation and authoritative page/API gates together, tenant/scope and active membership, view versus write/delete/send rights, and existing user/role gaps. Use `lib/roles/board-module-access-policy.ts` for the approved additive FCA board read supplement. Never grant administration or sensitive-domain access simply to reveal a destination; provide an appropriate read path where possible. Update `docs/roadmap/MODULE-ACCESS-REVIEW.md` and the explicit access-inventory test when a new destination or permission is introduced. Test authorized and unauthorized users, cross-tenant denial, inactive membership, and migration/reconciliation of existing roles. Do not automatically apply new grants to users or tenants. Record owner-authorized role reconciliation and preview evidence before release.
++
++## Shared web and mobile development
++
++For every new or changed module, follow docs/mobile/DELIVERY.md. Record mobile impact and test old-client compatibility alongside web access checks. Use the same backlog and server authorization services. Run node scripts/mobile-impact.cjs --staged before committing.
+diff --git a/app/api/mobile/club/route.ts b/app/api/mobile/club/route.ts
+new file mode 100644
+index 0000000000..2b58f6b6d5
+--- /dev/null
++++ b/app/api/mobile/club/route.ts
+@@ -0,0 +1,23 @@
++import { auth } from "@/auth";
++import { prisma } from "@/lib/db/prisma";
++
++export async function GET() {
++  const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
++  const u = (await auth())?.user;
++  if (!u?.id) return new Response(null, { status: 401, headers });
++  if (!u.activeMembershipId || !u.activeTenantId || u.isImpersonating ||
++      (u.effectiveUserId && u.effectiveUserId !== u.id)) {
++    return new Response(null, { status: 403, headers });
++  }
++  const row = await prisma.tenantMembership.findFirst({
++    where: {
++      id: u.activeMembershipId, userId: u.id, tenantId: u.activeTenantId,
++      isActive: true, user: { isActive: true }, tenant: { status: "ACTIVE" }
++    },
++    select: { tenant: { select: {
++      id: true, key: true, name: true, logoUrl: true, primaryColor: true, secondaryColor: true
++    } } }
++  });
++  if (!row) return new Response(null, { status: 403, headers });
++  return Response.json({ ...row.tenant, membership: u.activeMembershipId, userId: u.id }, { headers });
++}
+diff --git a/app/api/mobile/privacy/route.ts b/app/api/mobile/privacy/route.ts
+new file mode 100644
+index 0000000000..513caefa6e
+--- /dev/null
++++ b/app/api/mobile/privacy/route.ts
+@@ -0,0 +1,41 @@
++import { auth } from "@/auth";
++import { prisma } from "@/lib/db/prisma";
++import { inspectConsentCampaignPolicies } from "@/lib/consent/campaign-policy-readiness";
++import { readAuthorityPolicyWording } from "@/lib/consent/authority-policy";
++import { verifyConsentTemplateVersion } from "@/lib/consent/template-version";
++
++const headers = { "Cache-Control":"private, no-store", Vary:"Cookie" };
++const stop = (status:number) => new Response(null,{status,headers});
++
++export async function GET(){
++ try {
++  const u=(await auth())?.user;
++  if(!u?.id)return stop(401);
++  const tenantId=u.activeTenantId, membership=u.activeMembershipId, userId=u.id;
++  if(!tenantId||!membership||u.isImpersonating||(u.effectiveUserId&&u.effectiveUserId!==userId))return stop(403);
++  const select={id:true,tenantId:true,status:true,locale:true,wordingJson:true,wordingHash:true,approvedAt:true,approvedByPersonId:true};
++  const where={tenantId,status:"APPROVED"};
++  const snapshot=await prisma.$transaction(async tx=>{
++   const access=await tx.tenantMembership.findFirst({where:{id:membership,tenantId,userId,isActive:true,user:{isActive:true},tenant:{status:"ACTIVE"}},select:{id:true}});
++   if(!access)return null;
++   const templates=await tx.personConsentTemplateVersion.findMany({where:{...where,wordingJson:{path:["choiceMode"],equals:"CLUB_MEDIA"}},select,take:2});
++   const authorities=await tx.personConsentAuthorityPolicyVersion.findMany({where,select,take:2});
++   return {templates,authorities};
++  },{isolationLevel:"RepeatableRead"});
++  if(!snapshot)return stop(403);
++  const unavailable=()=>Response.json({tenantId,membership,userId,notice:null},{headers});
++  const {templates,authorities}=snapshot;
++  if(templates.length!==1||authorities.length!==1)return unavailable();
++  const t=templates[0],a=authorities[0];
++  if(!t.approvedAt||!a.approvedAt||!t.approvedByPersonId||!a.approvedByPersonId||t.locale!==a.locale)return unavailable();
++  const check=inspectConsentCampaignPolicies({tenantId,templateVersionId:t.id,templateWordingHash:t.wordingHash,policyVersionId:a.id,policyWordingHash:a.wordingHash},snapshot);
++  if(!check.policiesReady)return unavailable();
++  const media=verifyConsentTemplateVersion({tenantId,versionId:t.id},{tenantId:t.tenantId,versionId:t.id,wording:t.wordingJson,wordingHash:t.wordingHash}).wording;
++  const authority=readAuthorityPolicyWording(a.wordingJson);
++  return Response.json({tenantId,membership,userId,notice:{
++   controller:media.controller,privacyNotice:media.privacyNotice,authorityNotice:authority.privacyNotice,
++   withdrawal:media.withdrawalInstructions,locale:t.locale,
++   approvedAt:new Date(Math.max(t.approvedAt.getTime(),a.approvedAt.getTime())).toISOString()
++  }},{headers});
++ }catch{return stop(503)}
++}
+diff --git a/app/api/mobile/work/route.ts b/app/api/mobile/work/route.ts
+new file mode 100644
+index 0000000000..ede601a036
+--- /dev/null
++++ b/app/api/mobile/work/route.ts
+@@ -0,0 +1,156 @@
++import {auth} from "@/auth";
++import {prisma} from "@/lib/db/prisma";
++import {buildTaskServiceContextForActor} from "@/lib/tasks/server-context";
++import {buildTaskReadWhere,canReadTask} from "@/lib/tasks/visibility";
++import {completeTask} from "@/lib/tasks/task-service";
++import {createTaskComment} from "@/lib/tasks/task-comment-service";
++import {assertActorCanRespondForPerson} from "@/lib/participation/authorization";
++import {respondToParticipation} from "@/lib/participation/participation-service";
++import {toParticipationEventRef} from "@/lib/participation/event-reference";
++import {updateTrainingSessionParticipationRequestConfig} from "@/lib/participation/participation-request-config-service";
++import {coordinator,decideMove} from "@/lib/training/training-move-requests";
++
++const headers={"Cache-Control":"private, no-store",Vary:"Cookie"};
++const deny=(status=403)=>new Response(null,{status,headers});
++type Item={id:string;title:string;label:string;ambiguous?:boolean;location?:string;allDay?:boolean;startAt?:string;endAt?:string;due?:string;proposedEnd?:string;state?:string;actions:string[];version:string};
++type Command={tenantId:string;id:string;action:string;version:string;note?:string;membership:string;userId:string};
++async function work(command?:Command){
++ const u=(await auth())?.user;
++ if(!u?.id)return deny(401);
++ if(!u.activeMembershipId||!u.activeTenantId||u.isImpersonating||(u.effectiveUserId&&u.effectiveUserId!==u.id))return deny();
++ const tenantId=u.activeTenantId,userId=u.id,membership=u.activeMembershipId;
++ if(command&&(command.tenantId!==tenantId||command.userId!==userId||command.membership!==membership))return deny();
++ const valid=()=>prisma.tenantMembership.findFirst({where:{id:membership,tenantId,userId,isActive:true,user:{isActive:true},tenant:{status:"ACTIVE"}},select:{id:true,tenant:{select:{timezone:true}}}});
++ const access=await valid();if(!access)return deny();
++ const ctx=await buildTaskServiceContextForActor(userId,tenantId,{includeReferenceCode:false});
++ if(!ctx||ctx.tenantId!==tenantId||ctx.userId!==userId)return deny();
++ const can=(p:string)=>ctx.permissionKeys.includes(p);
++ const now=new Date(),until=new Date(now.getTime()+45*86400000);
++ const season={isActive:true,startDate:{lte:now},endDate:{gte:now}};
++ const active={status:"ACTIVE" as const,season,team:{tenantId,isActive:true}};
++ const actor=await prisma.person.findFirst({where:{tenantId,userId,isActive:true},select:{id:true,firstName:true,lastName:true}});
++ const units=await prisma.orgUnitMembership.findMany({where:{tenantId,status:"ACTIVE",orgUnit:{tenantId,status:"ACTIVE",archivedAt:null},
++  AND:[{OR:[{userId},...(actor?[{personId:actor.id,userId:null}]:[])]},{OR:[{startsAt:null},{startsAt:{lte:now}}]},{OR:[{endsAt:null},{endsAt:{gt:now}}]},{OR:[{seasonId:null},{season}]}]},select:{orgUnitId:true,seasonId:true}});
++ const ids=units.map(x=>x.orgUnitId);
++ const items:Item[]=[];
++ const writes=new Map<string,(cmd:Command)=>Promise<unknown>>();
++ function add(item:Item,fn?:(cmd:Command)=>Promise<unknown>){items.push(item);if(fn)writes.set(item.id,fn)}
++ const needsSchedule=!command||!command.id.startsWith("task:");
++ if(needsSchedule){
++ const children=actor?await prisma.guardianRelationship.findMany({where:{tenantId,guardianPersonId:actor.id,childPerson:{tenantId,isActive:true},
++  relationshipType:{in:["MOTHER","FATHER","LEGAL_GUARDIAN","FOSTER_GUARDIAN"]}},select:{childPerson:{select:{id:true,firstName:true,lastName:true}}}}):[];
++ const people=actor?[actor]:[];
++ for(const {childPerson} of children){
++  try{await assertActorCanRespondForPerson(tenantId,userId,childPerson.id);people.push(childPerson)}catch{continue}
++ }
++ // Disambiguate linked people only when needed. Never rely on a list position.
++ const normalize=(value:string)=>value.trim().normalize("NFKC").toLocaleLowerCase("de-CH").replace(/\s+/g," ");
++ const full=(p:typeof people[number])=>[p.firstName,p.lastName].filter(Boolean).join(" ").trim();
++ function recipient(p:typeof people[number]){
++  const same=people.filter(other=>normalize(other.firstName)===normalize(p.firstName));
++  const name=same.length>1?full(p):p.firstName.trim();
++  const ambiguous=!name||same.some(other=>other.id!==p.id&&normalize(full(other))===normalize(full(p)));
++  return {name:name||"Mitglied",ambiguous};
++ }
++ const members=people.length?await prisma.playerSquadMember.findMany({where:{personId:{in:people.map(x=>x.id)},status:"ACTIVE",teamSeason:active},select:{teamSeasonId:true,personId:true}}):[];
++ const trainers=actor&&can("trainings.manage")?await prisma.trainerTeamMember.findMany({where:{personId:actor.id,status:"ACTIVE",teamSeason:active},select:{teamSeasonId:true}}):[];
++ const coaching=new Set(trainers.map(x=>x.teamSeasonId));
++ const teamIds=[...new Set([...members.map(x=>x.teamSeasonId),...coaching])];
++ const reviewing=ids.length>0&&can("planning.allocations.manage")&&await coordinator(tenantId,userId);
++ const extra=reviewing?await prisma.teamSeasonOrgUnit.findMany({where:{tenantId,orgUnitId:{in:ids},teamSeason:active},select:{orgUnitId:true,teamSeasonId:true,teamSeason:{select:{seasonId:true}}}}):[];
++ const reviewTeams=new Set(extra.filter(x=>units.some(a=>a.orgUnitId===x.orgUnitId&&(!a.seasonId||a.seasonId===x.teamSeason.seasonId))).map(x=>x.teamSeasonId));
++ // Return venue names only. Never publish dressing-room assignments or access codes.
++ const venues={where:{tenantId,facilityResource:{tenantId,status:"ACTIVE" as const,type:{not:"DRESSING_ROOM" as const},facility:{tenantId,status:"ACTIVE" as const}}},
++  select:{facilityResource:{select:{type:true,name:true,facility:{select:{name:true}}}}}};
++ type Venue={facilityResource:{type:string;name:string;facility:{name:string}}};
++ function trainingLocation(session:Venue[]=[],series:Venue[]=[]){
++  const pitch=(x:Venue)=>["HALF_PITCH","FULL_PITCH"].includes(x.facilityResource.type);
++  const available=[...session,...series.filter(r=>!session.some(s=>pitch(s)===pitch(r)))];
++  const names=available.filter(r=>r.facilityResource.type!=="DRESSING_ROOM").map(({facilityResource:r})=>r.facility.name+" · "+r.name);
++  return [...new Set(names)].sort().join(", ")||undefined;
++ }
++ const slots=await prisma.trainingSession.findMany({where:{tenantId,teamSeasonId:{in:[...new Set([...teamIds,...reviewTeams])]},teamSeason:active,status:"SCHEDULED",
++  trainingSeries:{tenantId,status:"ACTIVE",archivedAt:null,planningStage:"PUBLISHED"},
++  OR:[{overrideStartAt:null,startAt:{gte:now,lt:until}},{overrideStartAt:{gte:now,lt:until}}]},
++  select:{id:true,teamSeasonId:true,updatedAt:true,startAt:true,endAt:true,overrideStartAt:true,overrideEndAt:true,participationResponseDueAt:true,
++  teamSeason:{select:{displayName:true}},sessionAllocations:venues,trainingSeries:{select:{title:true,teamSeasonId:true,allocations:venues}}},take:250,orderBy:{startAt:"asc"}});
++ const safe=slots.filter(x=>x.trainingSeries.teamSeasonId===x.teamSeasonId);
++ const matches=await prisma.event.findMany({where:{tenantId,teamSeasonId:{in:teamIds},teamSeason:active,reviewStage:"PUBLISHED",status:"SCHEDULED",type:{in:["MATCH","TOURNAMENT"]},startAt:{gte:now,lt:until}},
++  select:{id:true,type:true,location:true,allDay:true,teamId:true,seasonId:true,teamSeasonId:true,teamSeason:{select:{teamId:true,seasonId:true,displayName:true}},title:true,startAt:true,endAt:true,updatedAt:true,participationResponseDueAt:true},take:150,orderBy:{startAt:"asc"}});
++ const dates=[...safe.filter(x=>teamIds.includes(x.teamSeasonId)).map(x=>({...x,kind:"TRAINING" as const,location:trainingLocation(x.sessionAllocations,x.trainingSeries.allocations),title:x.trainingSeries.title,startAt:x.overrideStartAt??x.startAt,endAt:x.overrideEndAt??x.endAt})),
++ ...matches.filter(x=>x.teamSeason&&x.teamSeason.teamId===x.teamId&&x.teamSeason.seasonId===x.seasonId).map(x=>({...x,kind:x.type as "MATCH"|"TOURNAMENT"}))];
++ const responses=await prisma.participationResponse.findMany({where:{tenantId,personId:{in:people.map(x=>x.id)},teamSeasonId:{in:teamIds},OR:[{trainingSessionId:{in:safe.map(x=>x.id)}},{eventId:{in:matches.map(x=>x.id)}}]},
++  select:{personId:true,teamSeasonId:true,eventKind:true,trainingSessionId:true,eventId:true,status:true,note:true,updatedAt:true}});
++ for(const x of dates){
++  const teamSeasonId=x.teamSeasonId;if(!teamSeasonId||!x.teamSeason)continue;
++  const base={title:x.title,location:x.location??undefined,allDay:"allDay" in x&&x.allDay,startAt:x.startAt.toISOString(),endAt:x.endAt?.toISOString(),due:x.participationResponseDueAt?.toISOString(),version:x.updatedAt.toISOString()};
++  if(coaching.has(teamSeasonId)){
++   const deadline=new Date(x.startAt.getTime()-86400000);
++   const enable=x.kind==="TRAINING"&&!base.due&&deadline>now;
++   add({...base,id:"coach:"+x.kind+":"+x.id,label:x.teamSeason.displayName+" · Trainerteam",actions:enable?["REQUEST"]:[]},
++    async()=>updateTrainingSessionParticipationRequestConfig(tenantId,x.id,{participationResponseDueAt:deadline},userId));
++  }
++  for(const m of members.filter(m=>m.teamSeasonId===teamSeasonId)){
++   const person=people.find(p=>p.id===m.personId);if(!person)continue;
++   const training=x.kind==="TRAINING";
++   const old=responses.find(r=>r.personId===person.id&&r.teamSeasonId===teamSeasonId&&r.eventKind===x.kind&&(training?r.trainingSessionId:r.eventId)===x.id);
++   const {name,ambiguous}=recipient(person);
++   const allowed=!ambiguous&&x.participationResponseDueAt&&x.participationResponseDueAt>now;
++   add({...base,id:["reply",x.kind,x.id,person.id].join(":"),ambiguous,label:name+" · "+x.teamSeason.displayName,
++    state:base.due?old?.status??"OPEN":undefined,version:base.version+"/"+(old?.updatedAt.toISOString()??"-"),actions:allowed?["YES","NO","MAYBE"].filter(a=>a!==old?.status):[]},
++    async cmd=>{
++     if(!x.participationResponseDueAt||x.participationResponseDueAt<=new Date())throw Error();
++     const actor=await assertActorCanRespondForPerson(tenantId,userId,person.id);
++     const event=toParticipationEventRef({eventKind:x.kind,trainingSessionId:training?x.id:undefined,eventId:training?undefined:x.id});
++     return respondToParticipation(tenantId,userId,{event,teamSeasonId,personId:person.id,status:cmd.action as "YES"|"NO"|"MAYBE",note:old?.note??null,responseSource:actor.source});
++    });
++  }
++ }
++ const eligible=safe.filter(x=>reviewTeams.has(x.teamSeasonId)||coaching.has(x.teamSeasonId));
++ const moves=await prisma.trainingMoveRequest.findMany({where:{tenantId,status:"PENDING",sessionId:{in:eligible.map(x=>x.id)}},take:100});
++ for(const move of moves){
++  const slot=eligible.find(x=>x.id===move.sessionId);if(!slot)continue;
++  const mine=move.requesterId===userId;
++  if(mine?!coaching.has(slot.teamSeasonId):!reviewTeams.has(slot.teamSeasonId))continue;
++  add({id:"move:"+move.id,title:slot.trainingSeries.title,label:slot.teamSeason.displayName+" · Verschiebung",startAt:move.originalStart.toISOString(),endAt:move.originalEnd.toISOString(),
++   due:move.targetStart.toISOString(),proposedEnd:move.targetEnd.toISOString(),
++   version:[move.requestedAt,move.originalStart,move.originalEnd,move.targetStart,move.targetEnd,move.sessionVersion,slot.updatedAt].map(d=>d.toISOString()).join("/"),
++   actions:mine?["WITHDRAWN"]:move.targetStart>now&&move.targetEnd>move.targetStart&&slot.updatedAt.getTime()===move.sessionVersion.getTime()?["APPROVED","REJECTED"]:["REJECTED"]},
++   async cmd=>decideMove(tenantId,userId,move.id,cmd.action));
++ }
++ }
++ if(can("tasks.view")&&(!command||command.id.startsWith("task:"))){
++  const tasks=await prisma.task.findMany({where:{tenantId,AND:[buildTaskReadWhere(ctx)],...(command?{id:command.id.slice(5)}:{}),status:{in:["OPEN","IN_PROGRESS"]},assignees:{some:{tenantId,userId}},
++   parentTaskId:null,primaryInitiativeId:null,contextType:null,contextId:null,OR:[{orgUnitId:null,visibilityScope:"ASSIGNEES_ONLY"},{orgUnitId:{in:ids}}]},
++   select:{id:true,tenantId:true,status:true,title:true,dueAt:true,updatedAt:true,visibilityScope:true,orgUnitId:true,createdByUserId:true,contextType:true,contextId:true,parentTaskId:true,primaryInitiativeId:true,assignees:{where:{tenantId,userId},select:{userId:true}}},take:command?1:30,orderBy:[{dueAt:"asc"},{id:"asc"}]});
++  for(const t of tasks){
++   if(!["OPEN","IN_PROGRESS"].includes(t.status)||t.tenantId!==tenantId||!t.assignees.some(a=>a.userId===userId)||t.contextType||t.parentTaskId||t.primaryInitiativeId||t.contextId||
++    (t.orgUnitId?!ids.includes(t.orgUnitId):t.visibilityScope!=="ASSIGNEES_ONLY"))continue;
++   if(!canReadTask(ctx,{tenantId:t.tenantId,orgUnitId:t.orgUnitId,createdByUserId:t.createdByUserId,
++     visibilityScope:t.visibilityScope,assigneeUserIds:t.assignees.map(a=>a.userId)}))continue;
++   add({id:"task:"+t.id,title:t.title,label:"Meine Aufgabe",due:t.dueAt?.toISOString(),version:t.updatedAt.toISOString(),actions:["COMMENT","DONE"]},
++    async cmd=>{
++     if(cmd.action==="DONE")return completeTask(ctx,t.id);
++     if(typeof cmd.note!=="string"||!cmd.note.trim()||cmd.note.length>500)throw Error();
++     return createTaskComment(ctx,t.id,cmd.note.trim());
++    });
++  }
++ }
++ if(!await valid())return deny();
++ if(command){
++  const item=items.find(x=>x.id===command.id),write=writes.get(command.id);
++  if(!item||!write||!item.actions.includes(command.action))return deny();
++  if(item.version!==command.version)return deny(409);
++  await write(command);
++  return Response.json({ok:true},{headers});
++ }
++ return Response.json({contractVersion:1,tenantId,userId,membership,timezone:access.tenant?.timezone??null,items},{headers});
++}
++export async function GET(){try{return await work()}catch{return deny(503)}}
++export async function POST(req:Request){
++ if(req.headers.get("x-sce-mobile")!=="1"||req.headers.get("content-type")?.split(";")[0]!=="application/json")return deny();
++ const origin=req.headers.get("origin");if(origin&&origin!==new URL(req.url).origin)return deny();
++ const cmd=await req.json().catch(()=>null);
++ if(!cmd||typeof cmd.id!=="string"||typeof cmd.action!=="string")return deny(400);
++ try{return await work(cmd)}catch{return deny(409)}
++}
+diff --git a/apps/mobile/.gitignore b/apps/mobile/.gitignore
+new file mode 100644
+index 0000000000..5ca26ae78a
+--- /dev/null
++++ b/apps/mobile/.gitignore
+@@ -0,0 +1,9 @@
++node_modules/
++.expo/
++dist-native/
++android/
++ios/
++.env*
++*.jks
++*.p8
++*.p12
+diff --git a/apps/mobile/App.js b/apps/mobile/App.js
+new file mode 100644
+index 0000000000..a22c065522
+--- /dev/null
++++ b/apps/mobile/App.js
+@@ -0,0 +1,171 @@
++import Privacy from './Privacy';
++import {Alert} from 'react-native';
++import React,{useEffect,useMemo,useRef,useState} from 'react';
++import {View,Text,Pressable,ScrollView,RefreshControl,ActivityIndicator,TextInput,Image,AppState,KeyboardAvoidingView,Platform,StatusBar,useColorScheme,BackHandler} from 'react-native';
++import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
++import Ionicons from '@expo/vector-icons/Ionicons';
++const actions={YES:'Zusagen',NO:'Absagen',MAYBE:'Vielleicht',DONE:'Erledigt',COMMENT:'Kommentar speichern',APPROVED:'Bewilligen',REJECTED:'Ablehnen',WITHDRAWN:'Zurückziehen',REQUEST:'Rückmeldung anfordern'};
++const states={YES:'Zugesagt',NO:'Abgesagt',MAYBE:'Vielleicht',OPEN:'Offen'};
++const {calendar,choices,visible}=require('./calendar');
++const api=require('./client').client();
++const pages=['Start','Kalender','Aktionen','Profil'];
++const symbols=['home-outline','calendar-outline','checkbox-outline','person-outline'];
++
++export default function App(){return <SafeAreaProvider><Screen/></SafeAreaProvider>}
++function Screen(){
++ const [data,setData]=useState(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[page,setPage]=useState(0);
++ const [detail,setDetail]=useState(null),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[query,setQuery]=useState('');
++ const [hidden,setHidden]=useState(AppState.currentState==='background'),[badLogo,setBadLogo]=useState(false),[locked,setLocked]=useState(false);
++ const [note,setNote]=useState(''),[message,setMessage]=useState('');
++ const [filter,setFilter]=useState('');
++ const [recover,setRecover]=useState(false);
++ const clock=useMemo(()=>calendar(data?.timezone),[data?.timezone]);
++ const {date,when}=clock;
++ // Keep unsent task notes only in this mounted app and revalidate after each load.
++ const drafts=useRef(new Map());
++ function draftKey(user,item){
++  if(!user?.id||!user.club?.id||!user.membership||!item?.version||!item.id.startsWith('task:')||!item.actions.includes('COMMENT'))return null;
++  return JSON.stringify([user.id,user.club.id,user.membership,item.id,item.version]);
++ }
++ function editNote(value){
++  const key=draftKey(data.user,detail.item);
++  if(!key||background.current||pending.current)return;
++  if(value.trim())drafts.current.set(key,value);else drafts.current.delete(key);
++  setNote(value);
++ }
++ const epoch=useRef(0);
++ const pending=useRef(false),signed=useRef(false),resumeQueued=useRef(false),background=useRef(false);
++ const dark=useColorScheme()==='dark',paper=dark?'#101723':'#ffffff',ink=dark?'#f3f6fb':'#111a28',sub=dark?'#bac6da':'#566073',soft=dark?'#202c3b':'#f1f4f8';
++ const theme=data?.theme||{bg:'#183d72',fg:'white'};
++ const club=data?.user.club;
++ function navigate(n){epoch.current++;setFilter('');setPage(n);setDetail(null);setQuery('');setNote('');setMessage('')}
++ async function run(mode,operation){
++  if(pending.current)return;
++  epoch.current++;pending.current=true;setBusy(true);setError('');setRecover(false);setPassword('');setDetail(null);setNote('');setMessage('');if(mode==='resume'||mode==='action'||mode==='refresh')setData(null);
++  if(mode==='out'||mode==='in')drafts.current.clear();
++  if(mode==='out'){signed.current=false;setData(null);setLocked(true);setEmail('')}
++  try{
++   if(mode==='out'){await api.logout();setLocked(false);return}
++   let failed=false;
++   if(operation){try{await api.act(...operation);drafts.current.delete(draftKey(operation[0],operation[1]))}catch{failed=true}}
++   const next=mode==='in'?await api.login(email,password):await api.load();
++   const allowed=new Set(next.inbox.map(item=>draftKey(next.user,item)));
++   for(const key of drafts.current.keys())if(!allowed.has(key))drafts.current.delete(key);
++   setEmail('');setBadLogo(false);setData(next);signed.current=true;setLocked(false);
++   setFilter('');if(mode!=='refresh'||data?.user.membership!==next.user.membership)navigate(0);
++   if(operation)setMessage(failed?'Keine Bestätigung. Aktuellen Stand prüfen.':'Gespeichert · '+operation[1].label);
++  }catch(e){
++   if([401,403,409,426].includes(e.code))drafts.current.clear();
++   signed.current=false;setData(null);navigate(0);
++   if(mode==='out'){setError('Abmeldung noch nicht bestätigt. Verbindung prüfen und erneut versuchen.');return}
++   if(mode==='boot'&&e.code===401)return;
++   if(mode!=='in'&&![401,403,409].includes(e.code))setRecover(true);
++   setError(e.code===426?'Diese Version ist nicht mehr kompatibel. Bitte aktualisiere die App.':operation?'Status unklar. Bitte vor einer weiteren Antwort den aktuellen Stand prüfen.':e.code===404?'Der mobile Zugang ist auf STAGE noch nicht eingerichtet.':e.code===401?'Bitte erneut anmelden.':e.code===403?'Keine aktive Vereinsmitgliedschaft.':e.code===409?'Vereinszugang hat sich geändert. Bitte erneut anmelden.':'STAGE ist nicht erreichbar. Bitte Verbindung prüfen.');
++  }finally{
++   pending.current=false;
++   if(resumeQueued.current&&!background.current){
++    resumeQueued.current=false;
++    if(signed.current){setData(null);await run('resume');return}
++    setHidden(false);
++   }
++   if(mode==='resume'&&!background.current)setHidden(false);
++   setBusy(false);
++  }
++ }
++ useEffect(()=>{run('boot');const l=AppState.addEventListener('change',state=>{
++  background.current=state!=='active';
++  if(background.current){epoch.current++;setHidden(true);setEmail('');setNote('');setQuery('');setPassword('');return}
++  if(pending.current){resumeQueued.current=true;return}
++  resumeQueued.current=false;
++  if(signed.current)run('resume');else setHidden(false);
++ });return ()=>l.remove()},[]);
++ useEffect(()=>{const l=BackHandler.addEventListener('hardwareBackPress',()=>{if(detail){epoch.current++;setNote('');setDetail(null);return true}if(page){navigate(0);return true}return false});return ()=>l.remove()},[detail,page]);
++ const conflicts=item=>require('./conflicts').conflicts(item,data?.events||[]);
++ const privacy=<Privacy api={api} user={data?.user} club={club?.name} ink={ink} paper={paper} soft={soft}/>;
++ function confirm(item,key){
++  const issued=epoch.current;
++  const summary=[item.label,item.title,item.startAt&&date(item),item.location,clock.timeZone,item.id.startsWith('move:')&&'Neu · '+date({startAt:item.due,endAt:item.proposedEnd}),key==='REQUEST'&&'Frist 24 Stunden vor Beginn',key==='DONE'&&note.trim()&&'Der ungesendete Entwurf wird beim Abschliessen verworfen.',key==='COMMENT'&&note.trim()].filter(Boolean).join('\n');
++  Alert.alert(actions[key]+'?',summary,[{text:'Abbrechen',style:'cancel'},{text:actions[key],onPress:()=>issued===epoch.current&&!background.current&&run('action',[data.user,item,key,key==='COMMENT'?note.trim():''])}]);
++ }
++ const label=(v,size=15,color=ink,weight='500')=><Text style={{color,fontSize:size,fontWeight:weight,letterSpacing:size>=22?-0.8:0}}>{v}</Text>;
++ const title=v=><Text accessibilityRole="header" style={{fontSize:29,fontWeight:'700',letterSpacing:-0.8,color:ink}}>{v}</Text>;
++ const line={flexDirection:'row',alignItems:'center',gap:12};
++ const field={backgroundColor:soft,borderRadius:16,minHeight:54,paddingHorizontal:16,color:ink,fontSize:16};
++ const button=(v,onPress,disabled=false)=><Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>({backgroundColor:theme.bg,borderRadius:16,padding:17,alignItems:'center',opacity:disabled||pressed?0.6:1})}>{label(v,16,theme.fg,'700')}</Pressable>;
++ const heading=(name,tab)=><View style={{...line,justifyContent:'space-between',marginTop:8}}>{label(name,21,ink,'700')}{tab!=null&&<Pressable accessibilityRole="button" accessibilityLabel={tab===1?"Alle Termine":"Alle Aktionen"} onPress={()=>navigate(tab)} style={{padding:12}}>{label('Alle →',14,sub)}</Pressable>}</View>;
++ const row=(item,event)=><Pressable key={item.id} accessibilityLabel={[item.title,item.label,item.startAt?date(item):item.due?when(item.due):'',item.location,item.state&&states[item.state]].filter(Boolean).join(', ')} accessibilityRole="button" onPress={()=>{setNote(drafts.current.get(draftKey(data.user,item))||'');setDetail({item,event})}} style={({pressed})=>({...line,paddingVertical:16,borderBottomWidth:1,borderColor:soft,opacity:pressed?0.55:1})}>
++  <View style={{width:46,height:50,borderRadius:14,backgroundColor:soft,alignItems:'center',justifyContent:'center'}}>
++   {event?<>{label(clock.day(item.startAt),18,ink,'700')}{label(clock.month(item.startAt),11,sub)}</>:<Ionicons accessible={false} name={'checkbox-outline'} size={21} color={ink}/>}
++  </View>
++  <View style={{flex:1,gap:5}}>{label(item.title,16,ink,'600')}{label(item.label+(item.startAt?' · '+date(item):'')+(item.state?' · '+states[item.state]:item.due&&!item.startAt?' · '+when(item.due):''),13,sub)}</View>
++  <Ionicons accessible={false} name="chevron-forward" size={16} color={sub}/>
++ </Pressable>;
++ const events=data?.events||[],first=events.find(e=>e.state!=='NO')||events[0],filtered=visible(events,filter,query);
++ const related=require('./conflicts').otherInvitations(detail?.item,events);
++ const queue=visible(data?.inbox||[],filter,'');
++ function filters(items){
++  const options=choices(items);
++  if(options.length<2)return null;
++  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}>
++   {[{key:'',title:'Alle'},...options].map(({key:k,title:name})=><Pressable key={k||'all'} accessibilityRole="button" accessibilityState={{selected:k===filter}} onPress={()=>setFilter(k)} style={{backgroundColor:k===filter?theme.bg:soft,borderRadius:24,paddingHorizontal:16,minHeight:44,justifyContent:'center'}}>{label(name,14,k===filter?theme.fg:ink,'600')}</Pressable>)}
++  </ScrollView>
++ }
++ const empty=label(data?.events?'Keine passenden Vereinstermine.':'Der Vereinskalender ist derzeit nicht verfügbar.',15,sub);
++ const header=club&&<View style={{...line,paddingHorizontal:20,paddingVertical:14}}>
++  {data.logo&&!badLogo?<Image accessibilityLabel={club.name} source={{uri:data.logo}} resizeMode="contain" onError={()=>setBadLogo(true)} style={{width:46,height:46}}/>:<View style={{backgroundColor:theme.bg,borderRadius:12,padding:11}}>{label(club.name.split(/\s+/).slice(0,3).map(x=>x[0]).join('').toUpperCase(),16,theme.fg,'800')}</View>}
++  <View style={{flex:1}}>{label(club.name,19,ink,'700')}</View>
++  <Pressable accessibilityRole="button" accessibilityLabel={'Aktionen, '+data.count+' offen'} onPress={()=>navigate(2)} style={{padding:11,backgroundColor:soft,borderRadius:26}}><Ionicons accessible={false} name="notifications-outline" size={22} color={ink}/>{data.count>0&&<View style={{position:'absolute',top:4,right:4,width:10,height:10,borderRadius:5,backgroundColor:data.accent}}/>}</Pressable>
++ </View>;
++ return <SafeAreaView style={{flex:1,backgroundColor:paper}}>
++ <StatusBar barStyle={dark?'light-content':'dark-content'}/>
++ {hidden||busy&&!data?<View style={{flex:1,justifyContent:'center'}}><ActivityIndicator color={ink}/></View>:!data?
++ <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{flexGrow:1,justifyContent:'center',padding:26,gap:16}}>
++ {label('SportClubEvo   /   STAGE',14,sub,'700')}{title(locked?'Abmeldung ausstehend':recover?'Verbindung unterbrochen':'Willkommen zurück')}
++ {error?<Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{fontSize:15,color:ink}}>{error}</Text>:label('Mit deinem Vereinskonto anmelden.',16,sub)}
++ {locked?button('Abmeldung wiederholen',()=>run('out')):recover?<>{button('Erneut verbinden',()=>run('retry'))}
++ <Pressable accessibilityRole="button" onPress={()=>run('out')} style={{padding:15,alignItems:'center'}}>{label('Sitzung beenden',15,sub)}</Pressable></>:<>
++ <TextInput accessibilityLabel="E-Mail" value={email} onChangeText={setEmail} autoComplete="email" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" style={field} placeholder="E-Mail" placeholderTextColor={sub}/>
++ <TextInput accessibilityLabel="Passwort" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" style={field} placeholder="Passwort" placeholderTextColor={sub} onSubmitEditing={()=>email.trim()&&password&&run('in')}/>
++ {button('Anmelden',()=>run('in'),!email.trim()||!password)}
++ <Pressable accessibilityRole="button" onPress={()=>run('out')} style={{padding:14,alignItems:'center'}}>{label('Gespeicherte Sitzung beenden',14,sub)}</Pressable></>}
++ {privacy}</ScrollView></KeyboardAvoidingView>:<>
++ {header}
++ <ScrollView key={detail?.item.id||page} refreshControl={<RefreshControl refreshing={busy} onRefresh={()=>run('refresh')} tintColor={ink}/>} contentContainerStyle={{padding:21,gap:16,paddingBottom:54}}>
++ {data.newer?label('Einige Funktionen benötigen eine neuere App-Version.',14,sub):null}
++ {message?<Text accessibilityLiveRegion="polite" style={{fontSize:14,color:sub}}>{message}</Text>:null}
++ {detail?<><Pressable accessibilityRole="button" onPress={()=>{epoch.current++;setNote('');setDetail(null)}} style={{paddingVertical:13}}>{label('‹  Zurück',16,sub)}</Pressable>
++ {title(detail.item.title)}
++ {label(detail.item.label,17,sub)}
++ {detail.item.startAt?label(date(detail.item),18):null}{detail.item.startAt||detail.item.due?label(clock.timeZone,13,sub):null}
++ {conflicts(detail.item).map(x=><Pressable accessibilityRole="button" key={x.id} onPress={()=>{epoch.current++;setNote('');setDetail({item:x,event:true})}} style={{backgroundColor:soft,borderRadius:14,padding:15,gap:6}}>{label('Zeitüberschneidung',15,ink,'700')}{label(x.label+' · '+x.title+' · '+when(x.startAt),14,sub)}</Pressable>)}
++ {detail.item.location?<View style={{...line,padding:15,borderRadius:16,backgroundColor:soft}}><Ionicons accessible={false} name="location-outline" size={21} color={ink}/><Text selectable style={{color:ink,fontSize:16,flex:1}}>{detail.item.location}</Text></View>:null}
++ {detail.item.ambiguous?label('Der Name ist nicht eindeutig. Bitte kläre die Zuordnung mit deinem Verein, bevor du antwortest.',15,sub):null}
++ {detail.item.state?label(states[detail.item.state],17):null}
++ {detail.item.due?label(detail.item.id.startsWith('move:')?'Vorgeschlagen · '+date({startAt:detail.item.due,endAt:detail.item.proposedEnd}):'Frist · '+when(detail.item.due),15,sub):null}
++ {detail.item.id.startsWith('move:')&&detail.item.actions.length===1&&detail.item.actions[0]==='REJECTED'?label('Der Termin wurde geändert oder ist bereits verstrichen. Eine Bewilligung ist nicht mehr möglich.',15,sub):null}
++ {related.length>0&&<View style={{gap:6}}>
++ {label('Ebenfalls eingeladen',14,sub)}
++ {related.map(x=><Pressable key={x.id} accessibilityRole="button" onPress={()=>{epoch.current++;setNote('');setDetail({item:x,event:true})}} style={{...line,backgroundColor:soft,borderRadius:14,padding:15,flexWrap:'wrap'}}>
++ {label(x.label,15,ink,'600')}{label(states[x.state]||'Details',14,sub)}
++ </Pressable>)}
++ {label('Deine Antwort gilt nur für '+detail.item.label+'.',14,sub)}
++ </View>}
++ {detail.item.actions.includes('COMMENT')?<TextInput accessibilityLabel="Kommentar" maxLength={500} style={field} placeholder="Übergabe oder fehlendes Material" placeholderTextColor={sub} value={note} onChangeText={editNote}/>:null}
++ {note.trim()?<Pressable accessibilityRole="button" onPress={()=>editNote('')} style={{paddingVertical:13}}>{label('Entwurf verwerfen',15,sub)}</Pressable>:null}
++ {detail.item.actions.map(key=><View key={key}>{button(actions[key],()=>confirm(detail.item,key),busy||key==='COMMENT'&&!note.trim())}</View>)}</>:
++ page===0?<>{title('Hallo '+data.user.first)}{label(clock.today(),15,sub)}
++ {first?<Pressable accessibilityRole="button" onPress={()=>setDetail({item:first,event:true})} style={{backgroundColor:theme.bg,padding:23,borderRadius:26,gap:10,overflow:'hidden'}}>
++ <View style={{position:'absolute',right:-75,top:-105,width:245,height:245,borderRadius:135,borderWidth:32,borderColor:theme.fg,opacity:0.07}}/>
++ {label('DEIN NÄCHSTER TERMIN',12,theme.fg,'700')}<View style={{height:29}}/>{label(first.title,26,theme.fg,'700')}{label(date(first),16,theme.fg)}
++ {label(first.label,14,theme.fg)}{first.location?label(first.location,14,theme.fg):null}<View style={{...line,marginTop:10}}>{label('Details',15,theme.fg,'700')}<Ionicons accessible={false} name="arrow-forward" size={18} color={theme.fg}/></View></Pressable>:empty}
++ {events.length>1&&<>{heading('Demnächst',1)}<View>{events.filter(e=>e.id!==first.id).slice(0,3).map(e=>row(e,true))}</View></>}
++ {heading('Aktionen',2)}{data.inbox.length?row(data.inbox[0],false):label(data.newer?'Keine weiteren unterstützten Aktionen.':'Alles erledigt.',15,sub)}</>:
++ page===1?<>{title('Meine Termine')}{label('Zeitzone · '+clock.timeZone,13,sub)}{filters(events)}<TextInput style={field} accessibilityLabel="Termine suchen" placeholder="Name, Team, Ort oder Termin" placeholderTextColor={sub} value={query} onChangeText={setQuery}/><View>{filtered.length?filtered.map(e=>row(e,true)):empty}</View></>:
++ page===2?<>{title('Aktionen')}{label(queue.length+' offen',14,sub)}{filters(data.inbox)}<View>{queue.length?queue.map(m=>row(m,false)):label(data.newer?'Keine weiteren unterstützten Aktionen.':'Alles erledigt.',15,sub)}</View></>:
++ <>{title('Mein Profil')}<View style={{padding:20,borderRadius:20,backgroundColor:soft,gap:9}}>{label(data.user.first,21,ink,'700')}{label(club.name,16,sub)}</View>{privacy}{button('Abmelden',()=>run('out'),busy)}{label('SportClubEvo · STAGE',13,sub)}</>}
++ </ScrollView>
++ <View style={{...line,gap:0,borderTopWidth:1,borderTopColor:soft}}>{pages.map((n,i)=><Pressable key={n} accessibilityRole="tab" accessibilityLabel={n} accessibilityState={{selected:i===page}} onPress={()=>navigate(i)} style={{flex:1,alignItems:'center',gap:5,paddingVertical:12}}>
++ <View style={{paddingHorizontal:15,paddingVertical:5,borderRadius:20,backgroundColor:i===page?theme.bg:paper}}><Ionicons accessible={false} name={symbols[i]} size={21} color={i===page?theme.fg:sub}/></View>{label(n,12,i===page?ink:sub,i===page?'700':'500')}</Pressable>)}</View>
++ </>}
++ </SafeAreaView>
++}
+diff --git a/apps/mobile/Privacy.js b/apps/mobile/Privacy.js
+new file mode 100644
+index 0000000000..fa609f9281
+--- /dev/null
++++ b/apps/mobile/Privacy.js
+@@ -0,0 +1,51 @@
++import React,{useState,useEffect} from 'react';
++import {Modal,Pressable,Text,ScrollView,View} from 'react-native';
++import {SafeAreaView,SafeAreaProvider} from 'react-native-safe-area-context';
++import Ionicons from '@expo/vector-icons/Ionicons';
++const sections=[
++ ['Anmeldung','Die App sendet deine E-Mail-Adresse und dein Passwort zur Anmeldung an SportClubEvo. Die Sitzung kann auf diesem Gerät gespeichert bleiben. Melde dich auf gemeinsam genutzten Geräten ab.'],
++ ['Verein und Familie','Dein Verein ordnet dir Teams und Aufgaben zu. Bei verknüpften Kindern zeigt die App deren Namen, Termine und Rückmeldungen. Antworten werden deinem Vereinskonto zugeordnet.'],
++ ['Wer sieht meine Angaben?','Berechtigte Personen im Verein können Rückmeldungen und Aufgaben einsehen. Kommentare sind für Personen mit Zugriff auf die Aufgabe sichtbar. Bitte trage keine Gesundheitsdaten ein.'],
++ ['Deine Wahl','Diese Version fordert keinen Zugriff auf Standort, Kontakte oder Fotos an. Das Öffnen dieser Erklärung erteilt keine Einwilligung zur Veröffentlichung von Bildern oder Videos.'],
++ ['Auskunft und Berichtigung','Für Auskunft, Berichtigung oder Löschung wende dich an die Geschäftsstelle deines Vereins.']
++];
++export default function Privacy({api,user,club,ink,sub,paper,soft}){
++ const [visible,show]=useState(false);
++ const [result,setResult]=useState(null),[retry,setRetry]=useState(0);
++ useEffect(()=>{
++  let active=true;
++  setResult(null);
++  if(visible&&user)api.privacy(user).then(notice=>{if(active)setResult({notice,user})}).catch(()=>{if(active)setResult({error:true,user})});
++  return ()=>{active=false};
++ },[visible,user,api,retry]);
++ const current=result?.user===user?result:null;
++ const n=current?.notice;
++ const block=(title,body)=><View key={title} style={{gap:6,borderTopWidth:1,borderColor:soft,paddingTop:14}}>
++  <Text accessibilityRole="header" style={{color:ink,fontSize:17,fontWeight:'600'}}>{title}</Text>
++  <Text selectable style={{color:sub,fontSize:15,lineHeight:23}}>{body}</Text></View>;
++
++ return <><Pressable accessibilityRole="button" onPress={()=>{setResult(null);show(true)}} style={{minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8}}>
++ <Ionicons accessible={false} name="shield-checkmark-outline" size={17} color={sub}/><Text style={{flexShrink:1,fontSize:14,color:sub}}>Datenschutzerklärung</Text></Pressable>
++ {visible&&<Modal visible animationType="slide" onRequestClose={()=>show(false)}>
++ <SafeAreaProvider><SafeAreaView style={{flex:1,backgroundColor:paper}}>
++ <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:20}}>
++ <Text style={{color:sub,flex:1}}>{club||'SportClubEvo'} · STAGE</Text>
++ <Pressable accessibilityRole="button" onPress={()=>show(false)} style={{padding:15}}><Text style={{color:ink,fontWeight:'600'}}>Fertig</Text></Pressable></View>
++ <ScrollView contentContainerStyle={{padding:22,gap:16,paddingBottom:50}}>
++ <Text accessibilityRole="header" style={{flexShrink:1,color:ink,fontSize:24,fontWeight:'700',letterSpacing:-0.8}}>Datenschutzerklärung</Text>
++ {user?(!current?<Text style={{color:sub}}>Vereinshinweise werden geladen …</Text>:n?<>
++
++ {block('Verantwortlich',n.controller)}
++ {block('Datenschutz im Verein',n.privacyNotice)}
++ {n.authorityNotice!==n.privacyNotice&&block('Erklärungsberechtigung',n.authorityNotice)}
++ {block('Widerruf',n.withdrawal)}
++ <Text style={{color:sub}}>Stand · {new Date(n.approvedAt).toLocaleDateString('de-CH')}</Text>
++ </>:<View style={{gap:8}}><Text style={{color:sub}}>{current.error?'Vereinshinweise konnten nicht geladen werden.':'Derzeit ist keine eindeutige, freigegebene Vereinsfassung verfügbar.'}</Text>
++ <Pressable accessibilityRole="button" style={{paddingVertical:14}} onPress={()=>setRetry(v=>v+1)}><Text style={{color:ink}}>Erneut laden</Text></Pressable></View>):<Text style={{color:sub}}>Die Hinweise deines Vereins erscheinen nach der Anmeldung.</Text>}
++ <Text accessibilityRole="header" style={{color:ink,fontSize:21,fontWeight:'700'}}>Nutzung der App</Text>
++ <Text style={{color:sub,fontSize:15,lineHeight:22}}>Die App verwendet dein Vereinskonto, um dir deine Termine zu zeigen und deine Antworten an den Verein zu übermitteln.</Text>
++ {sections.map(([title,body])=><View key={title} style={{gap:6,borderTopWidth:1,borderColor:soft,paddingTop:14}}>
++ <Text accessibilityRole="header" style={{color:ink,fontSize:17,fontWeight:'600'}}>{title}</Text><Text style={{color:sub,fontSize:15,lineHeight:23}}>{body}</Text></View>)}
++ <Text style={{backgroundColor:soft,color:sub,padding:15,borderRadius:14,lineHeight:20}}>App-Hinweise · Entwurf für STAGE. Angaben zu Dienstleistern, Datenstandorten und Aufbewahrung sind vor dem Livebetrieb zu ergänzen.</Text>
++ </ScrollView></SafeAreaView></SafeAreaProvider></Modal>}</>
++}
+diff --git a/apps/mobile/README.md b/apps/mobile/README.md
+new file mode 100644
+index 0000000000..fbd55ad7bc
+--- /dev/null
++++ b/apps/mobile/README.md
+@@ -0,0 +1,9 @@
++# SportClubEvo native client
++
++The Next.js backend at the repository root owns business rules and data. This directory contains only client code and local tests. Install dependencies separately to keep Expo packages out of the web build. No build service is configured. Development points to STAGE.
++
++From the repository root run `node scripts/mobile-impact.cjs --staged` before committing or pass a base ref to compare a branch. Run `npm --prefix apps/mobile test` with Node 22.18+ or 24. Use `npm --prefix apps/mobile run checkpoint` when root web dependencies are installed. Supply a separate dependency checkout as the first argument after -- if necessary. Tests use simulated records and DOM hosts. They do not replace real-device, account, database or accessibility checks.
++
++From apps/mobile use npm install when the registry is accessible, review the lockfile, then run npm run verify:expo. Local builds use npm run android or npm run ios. The Expo install and export remain unverified. No store release, credentials or paid build is included.
++
++See ../../docs/mobile/DELIVERY.md for module ownership and release responsibilities.
+diff --git a/apps/mobile/app.json b/apps/mobile/app.json
+new file mode 100644
+index 0000000000..1774bbab5c
+--- /dev/null
++++ b/apps/mobile/app.json
+@@ -0,0 +1,14 @@
++{
++  "expo": {
++    "name": "SportClubEvo",
++    "slug": "sce-mobile-stage",
++    "version": "0.1.0",
++    "userInterfaceStyle": "automatic",
++    "ios": {
++      "bundleIdentifier": "com.sportclubevo.mobile.stage"
++    },
++    "android": {
++      "package": "com.sportclubevo.mobile.stage"
++    }
++  }
++}
+diff --git a/apps/mobile/calendar.js b/apps/mobile/calendar.js
+new file mode 100644
+index 0000000000..eab735a8d0
+--- /dev/null
++++ b/apps/mobile/calendar.js
+@@ -0,0 +1,44 @@
++function calendar(zone){
++ let timeZone=zone||'UTC';
++ try{new Intl.DateTimeFormat('de-CH',{timeZone})}catch{timeZone='UTC'}
++ const fmt=options=>new Intl.DateTimeFormat('de-CH',{timeZone,...options});
++ const day=fmt({day:'numeric'}),month=fmt({month:'short'}),short=fmt({weekday:'short',day:'numeric',month:'short'}),full=fmt({weekday:'long',day:'numeric',month:'long'}),time=fmt({hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
++ const value=(f,t)=>Number.isFinite(new Date(t).getTime())?f.format(new Date(t)):'–';
++ const when=t=>value(short,t)+' · '+value(time,t);
++ function date(e){
++  if(e.allDay)return value(short,e.startAt)+' · Ganztägig';
++  let label=when(e.startAt);
++  if(e.endAt&&Date.parse(e.endAt)>Date.parse(e.startAt)){
++   label+=' – '+(value(short,e.startAt)===value(short,e.endAt)?value(time,e.endAt):when(e.endAt));
++  }
++  return label;
++ }
++ return {timeZone,day:t=>value(day,t),month:t=>value(month,t),today:()=>value(full,Date.now()),when,date}
++}
++const kind=item=>({reply:'Teilnahme',coach:'Trainerteam',task:'Aufgaben',move:'Spielbetrieb'})[item.id.split(':')[0]];
++function group(item){
++ if(kind(item)==='Teilnahme')return 'person:'+item.id.split(':').at(-1);
++ return kind(item);
++}
++function choices(items){
++ const counts=new Map(),options=new Map();
++ for(const x of items){
++  const key=group(x);
++  if(!key||options.has(key))continue;
++  const title=key.startsWith('person:')?x.label.split(' · ')[0]:key;
++  options.set(key,{key,title,label:x.label});
++  counts.set(title,(counts.get(title)||0)+1);
++ }
++ const duplicate=new Map();
++ return [...options.values()].map(o=>{
++  if(counts.get(o.title)===1)return o;
++  const index=(duplicate.get(o.label)||0)+1;
++  duplicate.set(o.label,index);
++  return {...o,title:o.label+(index>1?' ('+index+')':'')};
++ });
++}
++function visible(items,filter,query){
++ const term=query.trim().toLocaleLowerCase('de-CH');
++ return items.filter(x=>(!filter||kind(x)===filter||group(x)===filter)&&[x.title,x.label,x.location].join(' ').toLocaleLowerCase('de-CH').includes(term))
++}
++module.exports={calendar,kind,visible,choices};
+diff --git a/apps/mobile/client.js b/apps/mobile/client.js
+new file mode 100644
+index 0000000000..aaf8f73ad0
+--- /dev/null
++++ b/apps/mobile/client.js
+@@ -0,0 +1,85 @@
++const {readWork,supported}=require('./contract');
++const origin='https://stage.sportclubevo.com';
++const apiError=(code)=>Object.assign(new Error('SCE '+code),{code});
++function identity(session){
++ const u=session?.user;
++ if(!u?.id || u.isImpersonating || (u.effectiveUserId && u.effectiveUserId!==u.id))throw apiError(401);
++ const club=u.availableTenants?.find(t=>t.id===u.activeTenantId);
++ if(!club?.id || !club.name || !u.activeMembershipId || !/^[a-zA-Z0-9_-]+$/.test(club.key))throw apiError(403);
++ return {id:u.id,first:u.firstName||'',membership:u.activeMembershipId,club};
++}
++function palette(color){
++ const bg=/^#[0-9a-f]{6}$/i.test(color)?color:'#184885';
++ const values=bg.slice(1).match(/../g).map(h=>parseInt(h,16)/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);
++ return {bg,fg:values[0]*0.2126+values[1]*0.7152+values[2]*0.0722>0.179?'#000000':'#ffffff'};
++}
++function client(transport=fetch){
++ async function request(path,form,json){
++  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
++  try{
++   const response=await transport(origin+path,{credentials:'include',signal:controller.signal,redirect:'error',
++    method:form||json?'POST':'GET',headers:{Accept:'application/json','Cache-Control':'no-store',
++    ...(json?{'Content-Type':'application/json','X-SCE-Mobile':'1'}:{}),...(form?{'Content-Type':'application/x-www-form-urlencoded','X-Auth-Return-Redirect':'1'}:{})},
++    ...(json?{body:JSON.stringify(json)}:{}),...(form?{body:Object.entries(form).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&')}:{})});
++   if(response.url && !response.url.startsWith(origin+'/'))throw apiError(502);
++   if(!response.ok)throw apiError(response.status);
++   return await response.json();
++  }finally{clearTimeout(timer)}
++ }
++ async function post(action,fields={}){
++  const {csrfToken}=await request('/api/auth/csrf');
++  if(!csrfToken)throw apiError(401);
++  const result=await request('/api/auth/'+action,{...fields,csrfToken,callbackUrl:origin+'/'});
++  if(!result?.url || /[?&]error=/.test(result.url))throw apiError(401);
++ }
++ const session=()=>request('/api/auth/session');
++ async function load(email){
++  const raw=await session(), user=identity(raw), club=user.club;
++  if(email && raw.user.email?.toLowerCase()!==email.toLowerCase())throw apiError(401);
++  const base='/api/public/'+encodeURIComponent(club.key)+'/website/';
++  async function publicData(path){
++   const x=await request(base+path);
++   if(x.tenant?.key!==club.key)throw apiError(409);
++   return x.data;
++  }
++  async function branding(){
++   try{
++    const data=await request('/api/mobile/club');
++    if(data.id!==club.id || data.key!==club.key || data.membership!==user.membership || data.userId!==user.id)throw apiError(409);
++    return data;
++   }catch(e){
++    if(e.code!==404)return Promise.reject(e);
++    const theme=await publicData('design-system').catch(e=>{if([403,404].includes(e.code))return null;throw e});
++    const colors=theme?.designSystem?.colors;
++    return {primaryColor:colors?.primary,secondaryColor:colors?.secondary};
++   }
++  }
++  const [brand,work]=await Promise.all([branding(),request('/api/mobile/work')]);
++  if(work.tenantId!==club.id||work.userId!==user.id||work.membership!==user.membership||!Array.isArray(work.items))throw apiError(409);
++  const {items,newer}=readWork(work);
++  const last=identity(await session());
++  if(last.id!==user.id||last.membership!==user.membership||last.club.id!==club.id||last.club.key!==club.key)throw apiError(409);
++  const url=brand.logoUrl||'';
++  const logo=url.startsWith(origin+'/')?url:/^\/(?!\/)/.test(url)?origin+url:null;
++  return {user,newer,timezone:work.timezone,logo,theme:palette(brand.primaryColor),accent:palette(brand.secondaryColor||brand.primaryColor).bg,
++   events:items.filter(x=>x.startAt&&!x.id.startsWith('move:')).sort((a,b)=>Date.parse(a.startAt)-Date.parse(b.startAt)),
++   inbox:items.filter(x=>x.actions.length&&(x.state==null||x.state==='OPEN')).sort((a,b)=>(a.due||a.startAt||'z').localeCompare(b.due||b.startAt||'z')),
++   count:items.filter(x=>x.actions.length&&(!x.state||x.state==='OPEN')).length};
++ }
++ return {load,async privacy(user){
++  const result=await request('/api/mobile/privacy');
++  if(!user||result?.tenantId!==user.club.id||result.userId!==user.id||result.membership!==user.membership)throw apiError(409);
++  const n=result.notice;
++  if(n===null)return null;
++  if(!n||![n.controller,n.privacyNotice,n.authorityNotice,n.withdrawal].every(t=>typeof t==='string'&&t.trim())||!Number.isFinite(Date.parse(n.approvedAt)))throw apiError(502);
++  return n;
++ },async act(user,item,action,note){
++  if(!supported(item,action)||!item.actions.includes(action))throw apiError(403);
++  const live=identity(await session());
++  if(live.id!==user.id||live.membership!==user.membership||live.club.id!==user.club.id)throw apiError(409);
++  const result=await request('/api/mobile/work',null,{id:item.id,action,version:item.version,tenantId:user.club.id,userId:user.id,membership:user.membership,...(action==='COMMENT'?{note}:{})});
++  if(result.ok!==true)throw apiError(409);
++ },async login(email,password){email=email.trim();await post('callback/credentials',{email,password});return load(email)},
++ async logout(){await post('signout');if((await session())?.user)throw apiError(409)}};
++}
++module.exports={client,palette,identity};
+diff --git a/apps/mobile/conflicts.js b/apps/mobile/conflicts.js
+new file mode 100644
+index 0000000000..1a1a9d1865
+--- /dev/null
++++ b/apps/mobile/conflicts.js
+@@ -0,0 +1,27 @@
++// The server keys coach and reply cards by kind and event ID.
++// Different teams may use the same title and start time.
++function eventKey(item){
++ const [role,kind,id]=item.id.split(':');
++ return ['coach','reply'].includes(role)&&kind&&id ? kind+':'+id : null;
++}
++function conflicts(item,events){
++ const key=eventKey(item);
++ if(!key||item.state==='NO')return [];
++ const seen=new Set([key]);
++ return events.filter(other=>{
++  const ref=eventKey(other);
++  if(!ref||seen.has(ref)||other.state==='NO')return false;
++  const a=Date.parse(item.startAt),b=Date.parse(item.endAt);
++  const c=Date.parse(other.startAt),d=Date.parse(other.endAt);
++  if(!(a<b&&c<d&&a<d&&c<b))return false;
++  seen.add(ref);
++  return true;
++ });
++}
++// Use only the current scoped response. Never infer invitations from title or time.
++function otherInvitations(item,events){
++ const eligible=x=>/^reply:[^:]+:[^:]+:[^:]+$/.test(x?.id)&&!x.ambiguous;
++ if(!eligible(item))return [];
++ return events.filter(x=>eligible(x)&&x.id!==item.id&&eventKey(x)===eventKey(item));
++}
++module.exports={conflicts,otherInvitations};
+diff --git a/apps/mobile/contract.js b/apps/mobile/contract.js
+new file mode 100644
+index 0000000000..e9012873dd
+--- /dev/null
++++ b/apps/mobile/contract.js
+@@ -0,0 +1,37 @@
++// A newer server can add optional fields. Only known commands are rendered.
++const commands=new Map([
++ ['reply',new Set(['YES','NO','MAYBE'])],
++ ['coach',new Set(['REQUEST'])],
++ ['task',new Set(['COMMENT','DONE'])],
++ ['move',new Set(['WITHDRAWN','APPROVED','REJECTED'])]
++]);
++function supported(item,key){
++ if(typeof item?.id!=='string'||typeof key!=='string')return false;
++ return commands.get(item.id.split(':')[0])?.has(key)===true;
++}
++const string=v=>typeof v==='string'&&v.trim().length>0;
++const instant=v=>string(v)&&Number.isFinite(Date.parse(v));
++function readWork(work){
++ const invalid=()=>{throw Object.assign(new Error('Invalid work response'),{code:502})};
++ if(work?.contractVersion!==undefined&&work.contractVersion!==1)throw Object.assign(new Error('Unsupported work version'),{code:426});
++ if(!Array.isArray(work?.items))invalid();
++ const seen=new Set(),items=[];
++ let newer=false;
++ for(const row of work.items){
++  if(!string(row?.id)||seen.has(row.id))invalid();
++  seen.add(row.id);
++  const type=row.id.split(':')[0];
++  if(!commands.has(type)){newer=true;continue}
++  if(!string(row.title)||!string(row.label)||!string(row.version)||!Array.isArray(row.actions))invalid();
++  if(type!=='task'&&!instant(row.startAt))invalid();
++  if(type==='move'&&!instant(row.due))invalid();
++  for(const k of ['startAt','endAt','due','proposedEnd'])if(row[k]!=null&&!instant(row[k]))invalid();
++  if(row.location!=null&&typeof row.location!=='string')invalid();
++  const knownState=row.state==null||['OPEN','YES','NO','MAYBE'].includes(row.state);
++  const actions=[...new Set(row.actions.filter(key=>supported(row,key)))];
++  if(actions.length!==row.actions.length||!knownState)newer=true;
++  items.push({...row,state:knownState?row.state:undefined,actions:knownState&&!row.ambiguous?actions:[]});
++ }
++ return {items,newer}
++}
++module.exports={readWork,supported};
+diff --git a/apps/mobile/index.js b/apps/mobile/index.js
+new file mode 100644
+index 0000000000..a756250d7f
+--- /dev/null
++++ b/apps/mobile/index.js
+@@ -0,0 +1,3 @@
++import {registerRootComponent} from 'expo';
++import App from './App';
++registerRootComponent(App);
+diff --git a/apps/mobile/package.json b/apps/mobile/package.json
+new file mode 100644
+index 0000000000..e3cc953f22
+--- /dev/null
++++ b/apps/mobile/package.json
+@@ -0,0 +1,22 @@
++{
++  "name": "sce-native",
++  "version": "0.1.0",
++  "private": true,
++  "main": "index.js",
++  "scripts": {
++    "start": "expo start --offline",
++    "android": "expo run:android",
++    "ios": "expo run:ios",
++    "test": "node --test tests/*.check.cjs",
++    "verify:expo": "node scripts/verify-expo.cjs",
++    "checkpoint": "node scripts/checkpoint.cjs"
++  },
++  "dependencies": {
++    "expo": "~55.0.32",
++    "react": "19.2.0",
++    "react-native": "0.83.10",
++    "react-native-safe-area-context": "~5.6.2",
++    "@expo/vector-icons": "^15.0.2",
++    "expo-font": "~55.0.8"
++  }
++}
+diff --git a/apps/mobile/scripts/checkpoint.cjs b/apps/mobile/scripts/checkpoint.cjs
+new file mode 100644
+index 0000000000..b7fcc82d0d
+--- /dev/null
++++ b/apps/mobile/scripts/checkpoint.cjs
+@@ -0,0 +1,14 @@
++const path=require('node:path'),fs=require('node:fs'),{spawnSync}=require('node:child_process');
++const root=path.resolve(__dirname,'../../..'),deps=process.argv[2]?path.resolve(process.argv[2]):root;
++process.chdir(path.resolve(__dirname,'..'));
++let failed=false;
++function check(args){
++ const result=spawnSync(process.execPath,args,{stdio:'inherit',timeout:180000});
++ if(result.status!==0){failed=true;console.error('Failed:',args[0])}
++}
++check(['--test',...fs.readdirSync('tests').filter(n=>n.endsWith('.check.cjs')).map(n=>'tests/'+n),'../../scripts/mobile-impact.test.cjs']);
++check(['tests/screens.cjs',deps]);
++check(['tests/privacy-integration.cjs',root,deps]);
++if(fs.existsSync('node_modules/expo/bin/cli'))check(['scripts/verify-expo.cjs']);
++else console.log('BLOCKED: Expo installation missing. Native export pending.');
++if(failed)process.exitCode=1;
+diff --git a/apps/mobile/scripts/verify-expo.cjs b/apps/mobile/scripts/verify-expo.cjs
+new file mode 100644
+index 0000000000..7a366cb698
+--- /dev/null
++++ b/apps/mobile/scripts/verify-expo.cjs
+@@ -0,0 +1,12 @@
++// Only project-local binaries. No npx downloads or cloud build.
++const fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:child_process');
++const root=path.resolve(__dirname,'..');
++process.chdir(root);
++const pkg=require('../package.json');
++const missing=Object.keys(pkg.dependencies).filter(name=>!fs.existsSync(path.join(root,'node_modules',name,'package.json')));
++if(missing.length){console.error('Missing native packages:',missing.join(', '));process.exit(1)}
++const expo=path.resolve('node_modules/expo/bin/cli');
++for(const args of [['install','--check'],['config','--type','public'],['export','--platform','all','--output-dir','dist-native']]){
++ const result=spawnSync(process.execPath,[expo,...args],{stdio:'inherit',env:{...process.env,EXPO_OFFLINE:'1',EXPO_NO_TELEMETRY:'1',CI:'1'}});
++ if(result.status!==0)process.exit(result.status||1)
++}
+diff --git a/apps/mobile/tests/calendar.check.cjs b/apps/mobile/tests/calendar.check.cjs
+new file mode 100644
+index 0000000000..8875b3b878
+--- /dev/null
++++ b/apps/mobile/tests/calendar.check.cjs
+@@ -0,0 +1,33 @@
++const test=require('node:test'),assert=require('node:assert/strict');
++const {calendar,visible}=require('../calendar');
++const swiss=calendar('Europe/Zurich');
++test('club time crosses UTC day boundary',()=>assert.equal(+swiss.day('2027-01-04T23:30:00Z'),5));
++test('spring clock change is applied to both endpoints',()=>{
++ const result=swiss.date({startAt:'2027-03-28T00:30:00Z',endAt:'2027-03-28T01:30:00Z'});
++ assert.match(result,/01:30.*03:30/);
++});
++test('all-day event has no invented time',()=>{
++ const text=swiss.date({startAt:'2027-01-05T00:00:00Z',allDay:true});
++ assert.match(text,/Ganztägig/);assert.doesNotMatch(text,/:00/)
++});
++test('unknown zone uses explicit UTC',()=>assert.equal(calendar('missing/test').timeZone,'UTC'));
++test('event crossing midnight shows both dates',()=>{
++ const v=swiss.date({startAt:'2027-01-04T22:00:00Z',endAt:'2027-01-05T01:00:00Z'});
++ assert.match(v,/4.*23:00.*5.*02:00/)
++});
++test('filters separate relatives and trainer assignments',()=>{
++ const rows=[{id:'reply:TRAINING:one:p',title:'Training',label:'Mila · F2'},{id:'coach:TRAINING:one',title:'Training',label:'Trainerteam · F2'}];
++ assert.deepEqual(visible(rows,'Teilnahme','F2'),[rows[0]]);
++ assert.deepEqual(visible(rows,'Trainerteam','Mila'),[]);
++ assert.deepEqual(visible(rows,'','f2'),rows);
++});
++
++test('children sharing a name and a parent with two teams',()=>{
++ const {choices}=require('../calendar');
++ const rows=[{id:'reply:TRAINING:a:one',label:'Alex · F2'},{id:'reply:TRAINING:b:two',label:'Alex · U12'},{id:'reply:MATCH:c:one',label:'Alex · U11'},{id:'coach:TRAINING:a',label:'F2 · Trainerteam'}];
++ const chips=choices(rows);
++ assert.deepEqual(chips.map(c=>c.title),['Alex · F2','Alex · U12','Trainerteam']);
++ assert.deepEqual(visible(rows,chips[0].key,''),[rows[0],rows[2]]);
++ assert.deepEqual(visible(rows,chips[1].key,''),[rows[1]]);
++ assert.deepEqual(choices([]),[]);
++});
+diff --git a/apps/mobile/tests/client.check.cjs b/apps/mobile/tests/client.check.cjs
+new file mode 100644
+index 0000000000..01e00517fb
+--- /dev/null
++++ b/apps/mobile/tests/client.check.cjs
+@@ -0,0 +1,80 @@
++const test=require('node:test'),assert=require('node:assert/strict');
++const {client,identity,palette}=require('../client');
++const club={id:'t1',key:'red',name:'Red Club'};
++const user={id:'u1',email:'m@example.org',firstName:'M',activeTenantId:'t1',activeMembershipId:'a',availableTenants:[club]};
++const member={...club,userId:'u1',membership:'a',primaryColor:'#cc0000',logoUrl:'/logo.png'};
++function fixture(options={}){
++ let calls=[],sessions=0;
++ const api=client(async(url,init)=>{
++  assert.equal(new URL(url).origin,'https://stage.sportclubevo.com');
++  assert.equal(init.credentials,'include');
++  const path=new URL(url).pathname;calls.push([path,init.body]);
++  let body,status=200;
++  switch(path){
++   case '/api/auth/csrf':body={csrfToken:'test&token'};break;
++   case '/api/auth/callback/credentials':
++   case '/api/auth/signout':body={url:options.bad?'/login?error=CredentialsSignin':'/'};break;
++   case '/api/auth/session':body=options.out?null:{user:sessions++&&options.changed?{...user,id:'other'}:user};break;
++   case '/api/mobile/club':body=options.brand||member;status=options.status||200;break;
++   case '/api/public/red/website/design-system':body={tenant:club,data:{designSystem:{colors:{primary:'#aa33cc'}}}};break;
++   case '/api/public/red/website/events':body={tenant:options.wrong?{key:'blue'}:club,data:{events:[]}};break;
++   case '/api/mobile/work':body={tenantId:options.wrong?'other':'t1',userId:'u1',membership:'a',items:[]};break;
++   default:throw Error(path)
++  }
++  return {ok:status===200,status,json:async()=>body,url}
++ });
++ return {api,calls}
++}
++test('credentials with CSRF and special characters',async()=>{
++ const {api,calls}=fixture(),result=await api.login(user.email,'a& +ä');
++ assert.equal(new URLSearchParams(calls[1][1]).get('password'),'a& +ä');
++ assert.equal(new URLSearchParams(calls[1][1]).get('csrfToken'),'test&token');
++ assert.equal(result.logo,'https://stage.sportclubevo.com/logo.png');
++ assert.equal(result.theme.bg,'#cc0000')
++});
++test('reject failed sign-in even with stale session',async()=>assert.rejects(fixture({bad:true}).api.login(user.email,'x'),{code:401}));
++test('reject stale user',async()=>assert.rejects(fixture().api.login('other@example.org','x'),{code:401}));
++test('no session',async()=>assert.rejects(fixture({out:true}).api.load(),{code:401}));
++test('no membership',()=>assert.throws(()=>identity({user:{...user,activeMembershipId:null}})));
++test('no impersonation',()=>assert.throws(()=>identity({user:{...user,isImpersonating:true}})));
++test('no forged club slug',()=>assert.throws(()=>identity({user:{...user,availableTenants:[{...club,key:'../blue'}]}})));
++test('member route unavailable',async()=>assert.equal((await fixture({status:404}).api.load()).theme.bg,'#aa33cc'));
++test('no fallback after denied membership',async()=>assert.rejects(fixture({status:403}).api.load(),{code:403}));
++test('cross tenant feed',async()=>assert.rejects(fixture({wrong:true}).api.load(),{code:409}));
++test('cross tenant branding',async()=>assert.rejects(fixture({brand:{...member,id:'other'}}).api.load(),{code:409}));
++test('changed session',async()=>assert.rejects(fixture({changed:true}).api.load(),{code:409}));
++test('external logo not requested',async()=>assert.equal((await fixture({brand:{...member,logoUrl:'https://example.org/icon'}}).api.load()).logo,null));
++test('readable colours',()=>{assert.equal(palette('#ffffff').fg,'#000000');assert.equal(palette('#000000').fg,'#ffffff')});
++test('signout rechecks session',async()=>assert.rejects(fixture().api.logout(),{code:409}));
++test('signout complete',async()=>fixture({out:true}).api.logout());
++
++test('no club-wide event or notification fallback',async()=>{
++ const {api,calls}=fixture();await api.load();
++ assert.equal(calls.some(([p])=>p.includes('/events')||p.includes('/notifications')),false);
++ assert.ok(calls.some(([p])=>p==='/api/mobile/work'))
++});
++test('unsupported action blocked before network',async()=>{
++ let sent=false;
++ await assert.rejects(client(async()=>{sent=true}).act(identity({user}),{actions:['YES']},'APPROVED'),{code:403});
++ assert.equal(sent,false)
++});
++test('session change blocks write',async()=>{
++ const {api,calls}=fixture();
++ await assert.rejects(api.act({...identity({user}),membership:'old'},{id:'reply:TRAINING:id:p',actions:['YES']},'YES'),{code:409});
++ assert.equal(calls.length,1)
++});
++test('sends only a versioned command, no note on participation',async()=>{
++ let sent;
++ const api=client(async(url,init)=>{
++  if(init.method==='POST'){
++   assert.equal(init.headers['X-SCE-Mobile'],'1');sent=JSON.parse(init.body)
++  }
++  return {ok:true,url,json:async()=>init.method==='POST'?{ok:true}:{user}}
++ });
++ await api.act(identity({user}),{id:'reply:TRAINING:id:p',version:'v',actions:['YES']},'YES','private draft');
++ assert.deepEqual(sent,{id:'reply:TRAINING:id:p',version:'v',action:'YES',membership:'a',tenantId:'t1',userId:'u1'})
++});
++test('missing scoped route fails closed',async()=>{
++ const api=client(async(url)=>({ok:!url.endsWith('/work'),status:404,url,json:async()=>url.endsWith('session')?{user}:member}));
++ await assert.rejects(api.load(),{code:404})
++});
+diff --git a/apps/mobile/tests/conflicts.check.cjs b/apps/mobile/tests/conflicts.check.cjs
+new file mode 100644
+index 0000000000..97e7ead5f9
+--- /dev/null
++++ b/apps/mobile/tests/conflicts.check.cjs
+@@ -0,0 +1,10 @@
++const test=require('node:test'),assert=require('node:assert/strict');
++const {conflicts}=require('../conflicts');
++const a={id:'reply:TRAINING:a:child',title:'Training',startAt:'2027-01-04T17:00:00Z',endAt:'2027-01-04T18:00:00Z'};
++const b={...a,id:'reply:TRAINING:b:parent'};
++test('same title and time, distinct teams',()=>assert.deepEqual(conflicts(a,[a,b]),[b]));
++test('same event in two roles',()=>assert.deepEqual(conflicts(a,[{...a,id:'coach:TRAINING:a'}]),[]));
++test('declined event',()=>assert.deepEqual(conflicts(a,[{...b,state:'NO'}]),[]));
++test('back-to-back with timezone offsets',()=>assert.deepEqual(conflicts(a,[{...b,startAt:'2027-01-04T19:00:00+01:00',endAt:'2027-01-04T20:00:00+01:00'}]),[]));
++test('no duplicate warnings',()=>assert.deepEqual(conflicts(a,[b,{...b,id:'coach:TRAINING:b'}]),[b]));
++test('task and unknown duration',()=>assert.deepEqual(conflicts(a,[{...b,id:'task:abc'},{...b,endAt:null}]),[]));
+diff --git a/apps/mobile/tests/contract.check.cjs b/apps/mobile/tests/contract.check.cjs
+new file mode 100644
+index 0000000000..434b275621
+--- /dev/null
++++ b/apps/mobile/tests/contract.check.cjs
+@@ -0,0 +1,20 @@
++const test=require('node:test'),assert=require('node:assert/strict');
++const {readWork,supported}=require('../contract');
++const base={id:'reply:TRAINING:x:p',version:'1',title:'Training',label:'Family',startAt:'2027-01-02T17:00:00Z',actions:['YES','NO'],state:'OPEN'};
++test('legacy envelope and additive metadata remain readable',()=>{
++ assert.deepEqual(readWork({items:[base]}),{items:[base],newer:false});
++ assert.equal(readWork({contractVersion:1,extra:true,items:[{...base,extra:1}]}).items[0].title,base.title)
++});
++test('unknown features do not become actionable',()=>{
++ const result=readWork({items:[{id:'future:1'}, {...base,actions:['YES','APPROVED','FUTURE']}]});
++ assert.equal(result.newer,true);assert.deepEqual(result.items[0].actions,['YES']);assert.equal(result.items.length,1);
++ assert.equal(supported(base,'APPROVED'),false)
++});
++test('unrecognised response state does not offer old actions',()=>{
++ const result=readWork({items:[{...base,state:'FUTURE'}]});
++ assert.equal(result.newer,true);assert.deepEqual(result.items[0].actions,[])
++});
++test('invalid card or duplicate key is rejected',()=>{
++ for(const items of [[base,base],[null],[{...base,title:null}],[{...base,startAt:'bad'}],[{...base,actions:null}]])assert.throws(()=>readWork({items}),{code:502})
++});
++test('breaking change requires upgrade',()=>assert.throws(()=>readWork({contractVersion:2,items:[]}),{code:426}));
+diff --git a/apps/mobile/tests/privacy-integration.cjs b/apps/mobile/tests/privacy-integration.cjs
+new file mode 100644
+index 0000000000..36ad7eefb0
+--- /dev/null
++++ b/apps/mobile/tests/privacy-integration.cjs
+@@ -0,0 +1,44 @@
++// Run with node tests/privacy-integration.cjs <local webapp checkout>
++const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
++const root=path.resolve(process.argv[2]),ts=require(path.join(process.argv[3]||root,'node_modules/typescript'));
++let actor={id:'user',activeTenantId:'club',activeMembershipId:'member'},valid=true,templates=[],authorities=[];
++const tx={
++ tenantMembership:{findFirst:async({where})=>valid&&where.isActive&&where.tenantId==='club'&&where.userId==='user'&&where.id==='member'?{id:'member'}:null},
++ personConsentTemplateVersion:{findMany:async({where})=>templates.filter(x=>x.tenantId===where.tenantId&&x.status===where.status)},
++ personConsentAuthorityPolicyVersion:{findMany:async({where})=>authorities.filter(x=>x.tenantId===where.tenantId&&x.status===where.status)}
++};
++function load(file){
++ const out={};
++ const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
++ new Function('require','exports',js)(name=>{
++  if(name==='@/auth')return {auth:async()=>({user:actor})};
++  if(name==='@/lib/db/prisma')return {prisma:{$transaction:fn=>fn(tx)}};
++  if(name.startsWith('@/'))return load(path.join(root,name.slice(2)+'.ts'));
++  if(name.startsWith('.'))return load(path.resolve(path.dirname(file),name+'.ts'));
++  return require(name)
++ },out);
++ return out
++}
++const {GET}=load('../../app/api/mobile/privacy/route.ts');
++const consent=n=>load(path.join(root,'lib/consent',n+'.ts'));
++const {createClubImageTemplate}=consent('club-image-template'),{authorityPolicyHash}=consent('authority-policy');
++const base={tenantId:'club',id:'v1',locale:'de-CH',status:'APPROVED',approvedAt:new Date(),approvedByPersonId:'private'};
++const m=createClubImageTemplate({tenantId:'club',versionId:'v1'},{clubName:'Testverein',controller:'Verein',privacyNotice:'Testtext',withdrawalInstructions:'Kontakt',officialChannels:'Web'});
++const w={privacyNotice:'Hinweise',locale:'de-CH',title:'Titel',emailNotice:'Mail',selfDeclaration:'Selbst',guardianDeclaration:'Eltern',intentDeclaration:'Ziel',reviewNotice:'Prüfung',allowSelfDeclarations:true,allowGuardianDeclarations:true};
++const media={...base,wordingJson:m.wording,wordingHash:m.wordingHash},policy={...base,wordingJson:w,wordingHash:authorityPolicyHash(w)};
++async function read(){const r=await GET();assert.equal(r.status,200);assert.match(r.headers.get('cache-control'),/no-store/);return (await r.json()).notice}
++(async()=>{
++ templates=[media];authorities=[policy];
++ const mobile=require('../client').client(async()=>GET());
++ const rendered=await mobile.privacy({id:'user',membership:'member',club:{id:'club'}});
++ assert.equal(rendered.privacyNotice,'Testtext');
++ const n=await read();assert.equal(n.privacyNotice,'Testtext');assert.equal(n.authorityNotice,'Hinweise');assert.ok(!JSON.stringify(n).includes('private'));
++ for(const rows of [[],[media,media],[{...media,status:'DRAFT'}],[{...media,tenantId:'other'}],[{...media,approvedAt:null}],[{...media,wordingHash:'0'.repeat(64)}]]){
++  templates=rows;assert.equal(await read(),null)
++ }
++ templates=[media];authorities=[policy,policy];assert.equal(await read(),null);
++ authorities=[{...policy,wordingJson:{...w,privacyNotice:'changed'}}];assert.equal(await read(),null);
++ valid=false;assert.equal((await GET()).status,403);
++ actor=null;assert.equal((await GET()).status,401);
++ console.log('Privacy integration checks passed')
++})().catch(e=>{console.error(e);process.exitCode=1})
+diff --git a/apps/mobile/tests/privacy.check.cjs b/apps/mobile/tests/privacy.check.cjs
+new file mode 100644
+index 0000000000..59068aff08
+--- /dev/null
++++ b/apps/mobile/tests/privacy.check.cjs
+@@ -0,0 +1,19 @@
++const test=require('node:test'),assert=require('node:assert/strict');
++const {client}=require('../client');
++const user={id:'u',membership:'m',club:{id:'t'}};
++const payload={tenantId:'t',membership:'m',userId:'u',notice:{controller:'Club',privacyNotice:'Text',authorityNotice:'Authority',withdrawal:'Contact',approvedAt:'2026-12-28'}};
++const mock=value=>client(async(url,options)=>{
++ assert.equal(options.method,'GET');assert.equal(url,'https://stage.sportclubevo.com/api/mobile/privacy');
++ return {ok:true,url,json:async()=>value}
++});
++test('read only, no cached club notice',async()=>{
++ const data=structuredClone(payload),api=mock(data);
++ assert.equal((await api.privacy(user)).privacyNotice,'Text');
++ data.notice={...data.notice,privacyNotice:'Revision'};
++ assert.equal((await api.privacy(user)).privacyNotice,'Revision')
++});
++for(const key of ['tenantId','userId','membership'])test('reject changed '+key,async()=>{
++ await assert.rejects(mock({...payload,[key]:'other'}).privacy(user),{code:409})
++});
++test('missing notice remains unavailable',async()=>assert.equal(await mock({...payload,notice:null}).privacy(user),null));
++test('malformed response',async()=>assert.rejects(mock({...payload,notice:{}}).privacy(user),{code:502}));
+diff --git a/apps/mobile/tests/screens.cjs b/apps/mobile/tests/screens.cjs
+new file mode 100644
+index 0000000000..38c2995194
+--- /dev/null
++++ b/apps/mobile/tests/screens.cjs
+@@ -0,0 +1,94 @@
++// Exercise real React components with local DOM host doubles. No device or network.
++const path=require('path'),fs=require('fs'),assert=require('node:assert/strict');
++const deps=path.resolve(process.argv[2],'node_modules');
++const lib=name=>require(path.join(deps,name));
++const React=lib('react'),ts=lib('typescript'),{JSDOM}=lib('jsdom');
++const dom=new JSDOM('<main></main>',{url:'https://example.invalid'});
++global.window=dom.window;global.document=window.document;global.IS_REACT_ACT_ENVIRONMENT=true;
++const {act}=React,root=lib('react-dom/client').createRoot(document.querySelector('main'));
++const tag=name=>({children,onPress,disabled,accessibilityRole,accessibilityState,accessibilityLabel,value,onChangeText})=>React.createElement(name,{role:accessibilityRole,'aria-selected':accessibilityState?.selected,'aria-disabled':accessibilityState?.disabled,'aria-label':accessibilityLabel,onClick:onPress,disabled,value,onChange:onChangeText?e=>onChangeText(e.target.value):undefined},children);
++const View=tag('div'),Text=tag('span'),none=()=>null;
++let state,back,dialog,privacyReads=0,writes=0,load,mode='light';
++const failure=()=>Promise.reject(Object.assign(Error(),{code:401}));
++const event={title:'Junioren',location:'Halle 4',label:'Kind A · F2',id:'reply:TRAINING:a:p',actions:['YES','NO'],state:'OPEN',startAt:'2027-01-04T10:00:00Z',endAt:'2027-01-04T11:00:00Z'};
++const staff={...event,id:'coach:TRAINING:c',label:'U16 · Trainerteam',title:'Trainerturnier',state:undefined,actions:['REQUEST']};
++const fixture=name=>({events:[event,staff],inbox:[event,staff],count:2,theme:{bg:'#000000',fg:'#ffffff'},user:{first:'Test',club:{name,id:name},membership:name}});
++load=failure;
++const api={load:()=>load(),login:async()=>fixture('Club A'),logout:async()=>{},privacy:async user=>{privacyReads++;return {controller:user.club.name+' Office',privacyNotice:'Approved wording',authorityNotice:'Guardian',withdrawal:'Contact',approvedAt:new Date().toISOString()}},act:async()=>{writes++}};
++const native={View,Text,TextInput:tag('input'),ScrollView:View,Pressable:tag('button'),Modal:View,Image:none,RefreshControl:none,StatusBar:none,ActivityIndicator:none,KeyboardAvoidingView:View,Platform:{OS:'ios'},useColorScheme:()=>mode,AppState:{currentState:'active',addEventListener:(_,fn)=>{state=fn;return {remove(){}}}},BackHandler:{addEventListener:(_,fn)=>{back=fn;return {remove(){}}}},Alert:{alert:(title,body,buttons)=>dialog={title,body,buttons}}};
++function compile(file){
++ const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{fileName:file+'x',compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;
++ const out={};new Function('exports','require',js)(out,key=>{
++ if(key==='react')return React;if(key==='react-native')return native;if(key==='react-native-safe-area-context')return {SafeAreaProvider:View,SafeAreaView:View};
++ if(key==='./calendar')return require('../calendar');if(key==='./Privacy')return compile('Privacy.js');if(key==='./client')return {client:()=>api};if(key==='./conflicts')return require('../conflicts');
++ if(key==='@expo/vector-icons/Ionicons')return none;throw Error(key)
++ });return out;
++}
++const text=()=>document.body.textContent;
++async function click(name){
++ const button=[...document.querySelectorAll('button')].find(x=>x.textContent===name||x.getAttribute('aria-label')===name);
++ assert.ok(button&&!button.disabled,'Missing '+name+' in '+text());await act(async()=>button.click());
++}
++async function type(index,value){
++ const el=document.querySelectorAll('input')[index];await act(async()=>{Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(el,value);el.dispatchEvent(new window.Event('input',{bubbles:true}))})
++}
++(async()=>{
++ const App=compile('App.js').default;
++ await act(async()=>root.render(React.createElement(App)));assert.match(text(),/Willkommen/);
++ assert.ok(document.querySelector('[role="button"][aria-disabled="true"]'));
++ await click('Datenschutzerklärung');assert.equal(privacyReads,0);await click('Fertig');
++ await type(0,'demo@example.invalid');await type(1,'fake');await click('Anmelden');assert.match(text(),/Club A/);
++ assert.ok(document.querySelector('[aria-label="Alle Aktionen"]'));
++ assert.ok(document.querySelector('[aria-label="Alle Termine"]'));
++ const task={id:'task:t',version:'v1',label:'Material',title:'Bälle',actions:['COMMENT','DONE']};
++ const tasks=(id='one',item=task)=>({...fixture('Club A'),user:{...fixture('Club A').user,id},inbox:[item,event,staff]});
++ const resume=async()=>{await act(async()=>state('background'));await act(async()=>state('active'))};
++ const openTask=async()=>{await click('Aktionen');await act(async()=>[...document.querySelectorAll('button')].find(x=>x.textContent.includes('Bälle')).click())};
++ const value=()=>document.querySelector('input').value;
++ load=async()=>tasks();await resume();await openTask();await type(0,'Drei fehlen');await act(async()=>{back()});
++ await openTask();assert.equal(value(),'Drei fehlen');load=async()=>{throw Object.assign(Error(),{code:503})};await resume();assert.equal(document.querySelectorAll('input').length,0);
++ load=async()=>tasks();await click('Erneut verbinden');await openTask();assert.equal(value(),'Drei fehlen');assert.equal(writes,0);
++ await click('Erledigt');assert.match(dialog.body,/verworfen/);
++ await resume();await openTask();assert.equal(value(),'Drei fehlen');await click('Entwurf verwerfen');assert.equal(value(),'');
++ await type(0,'private');load=async()=>tasks('two');await resume();await openTask();assert.equal(value(),'');
++ await type(0,'version');load=async()=>tasks('two',{...task,version:'v2'});await resume();await openTask();assert.equal(value(),'');assert.equal(writes,0);
++ await act(async()=>{back()});
++ await click('Kalender');await click('Trainerteam');
++ assert.equal(document.querySelector('[role="tab"][aria-selected="true"]').textContent,'Kalender');
++ assert.equal(document.querySelector('[role="button"][aria-selected="true"]').textContent,'Trainerteam');
++ assert.ok(document.querySelector('[role="header"]').textContent.includes('Meine Termine'));
++ assert.match(text(),/Trainerturnier/);assert.doesNotMatch(text(),/Junioren/);
++ await click('Kind A');assert.ok(document.querySelector('[aria-label*="Kind A"][aria-label*="Halle 4"]'));assert.doesNotMatch(text(),/Trainerturnier/);await click('Alle');await type(0,'other');assert.doesNotMatch(text(),/Junioren/);await type(0,'F2');assert.match(text(),/Junioren/);await type(0,'Halle 4');assert.match(text(),/Junioren/);
++ await click('Aktionen');await act(async()=>[...document.querySelectorAll('button')].find(x=>x.textContent.includes('Junioren')).click());
++ assert.match(text(),/Halle 4/);await click('Zusagen');assert.match(dialog.body,/Kind A/);assert.match(dialog.body,/Halle 4/);assert.equal(writes,0);await act(async()=>{back()});
++ mode='dark';await click('Profil');await click('Datenschutzerklärung');assert.match(text(),/Club A Office/);assert.equal(privacyReads,1);
++ await act(async()=>state('background'));assert.doesNotMatch(text(),/Club A|Approved wording/);
++ load=async()=>({...fixture('Club B'),events:[],inbox:[],count:0});
++ await act(async()=>state('active'));assert.match(text(),/Club B/);await act(async()=>{dialog.buttons[1].onPress()});assert.equal(writes,0);assert.doesNotMatch(text(),/Club A|Approved wording|Kind A/);
++ await click('Profil');await click('Datenschutzerklärung');assert.match(text(),/Club B Office/);assert.equal(privacyReads,2);
++ await act(async()=>state('background'));load=async()=>{throw Object.assign(Error(),{code:503})};
++ await act(async()=>state('active'));assert.match(text(),/Verbindung unterbrochen/);
++ assert.doesNotMatch(text(),/Club B|Approved wording/);assert.equal(document.querySelectorAll('input').length,0);
++ load=async()=>fixture('Club B');await click('Erneut verbinden');assert.match(text(),/Club B/);assert.equal(writes,0);
++ await act(async()=>state('background'));load=failure;await act(async()=>state('active'));assert.doesNotMatch(text(),/Club B|Approved wording/);assert.match(text(),/Willkommen/);
++ const sibling={...event,id:'reply:TRAINING:a:q',label:'Kind B · F2',state:'YES'};
++ const family={...fixture('Family'),events:[event,sibling,{...event,id:'reply:MATCH:a:r',label:'Kind C · F2'},{...event,id:'reply:TRAINING:a:s',ambiguous:true,label:'Unklar',actions:[]}]};
++ api.login=async()=>family;load=async()=>family;
++ let sent;api.act=async(_,card,key)=>{sent=[card.id,key];writes++};
++ await type(0,'demo@example.invalid');await type(1,'fake');await click('Anmelden');
++ await click('Kalender');await act(async()=>document.querySelector('[aria-label*="Kind A"][aria-label*="Halle 4"]').click());
++ assert.match(text(),/Ebenfalls eingeladen/);assert.doesNotMatch(text().split('Ebenfalls eingeladen')[1],/Unklar|Kind C/);
++ await click('Zusagen');const stale=dialog;await click('Kind B · F2Zugesagt');
++ await act(async()=>stale.buttons[1].onPress());assert.equal(writes,0);
++ await click('Absagen');assert.match(dialog.body,/Kind B/);assert.doesNotMatch(dialog.body,/Kind A/);
++ await act(async()=>dialog.buttons[1].onPress());assert.deepEqual(sent,[sibling.id,'NO']);assert.equal(writes,1);
++ await act(async()=>root.unmount());
++ // A delayed pre-background result must not be displayed after revocation.
++ let finish;load=()=>new Promise(resolve=>{finish=resolve});
++ const second=lib('react-dom/client').createRoot(document.querySelector('main'));
++ await act(async()=>second.render(React.createElement(App)));
++ await act(async()=>state('background'));await act(async()=>state('active'));
++ load=failure;await act(async()=>finish(fixture('Expired Team')));
++ assert.doesNotMatch(text(),/Expired Team|Kind A/);assert.match(text(),/Willkommen/);
++ await act(async()=>second.unmount());dom.window.close();console.log('React screen flows passed')
++})().catch(e=>{console.error(e);process.exitCode=1})
+diff --git a/apps/mobile/tests/work.check.cjs b/apps/mobile/tests/work.check.cjs
+new file mode 100644
+index 0000000000..0cd00a0f0c
+--- /dev/null
++++ b/apps/mobile/tests/work.check.cjs
+@@ -0,0 +1,174 @@
++const test=require('node:test'),assert=require('node:assert/strict');
++const fs=require('node:fs'),{stripTypeScriptTypes}=require('node:module');
++const route=stripTypeScriptTypes(fs.readFileSync('../../app/api/mobile/work/route.ts','utf8')).replace(/import .*?from .*?;/g,'').replaceAll('export async','async');
++function setup(opts={}){
++ const user={id:'actor',activeMembershipId:'member',activeTenantId:'club',...opts.user},writes=[];
++ let membershipChecks=0;
++ const ctx={tenantId:opts.contextClub||'club',userId:opts.contextUser||'actor',permissionKeys:opts.permissions||[]};
++ const start=new Date(opts.start||Date.now()+4*86400000),deadline=new Date(Date.now()+86400000);
++ const slot=(id,teamSeasonId)=>({id,teamSeasonId,sessionAllocations:opts.session,trainingSeries:{teamSeasonId,title:id,allocations:opts.series},teamSeason:{displayName:teamSeasonId},updatedAt:new Date(0),startAt:start,endAt:start,participationResponseDueAt:id==='family'?deadline:null});
++ const rows=[slot('family','A'),slot('staff','B'),slot('other','C')];
++ const prisma={
++ tenantMembership:{findFirst:async({where})=>where.tenantId==='club'&&where.userId==='actor'&&where.id==='member'&&where.isActive&&!opts.revoked&&(!opts.revokedDuring||++membershipChecks===1)?{id:'member'}:null},
++ person:{findFirst:async()=>({id:'p',firstName:'Parent'})},
++ orgUnitMembership:{findMany:async()=>opts.org?[{orgUnitId:'unitB',seasonId:null}]:[]},
++ guardianRelationship:{findMany:async({where})=>opts.parent&&where.guardianPersonId==='p'&&where.tenantId==='club'?[{childPerson:{id:'child',firstName:'Sam',lastName:'Meier'}},...(opts.twin?[{childPerson:{id:'child2',firstName:'Sam',lastName:opts.twin}}]:[])]:[]},
++ playerSquadMember:{findMany:async({where})=>where.personId.in.includes('child')&&where.status==='ACTIVE'&&where.teamSeason.season.isActive?where.personId.in.filter(id=>id.startsWith('child')).map(personId=>({personId,teamSeasonId:'A'})):[]},
++ trainerTeamMember:{findMany:async({where})=>opts.trainer&&where.status==='ACTIVE'&&where.personId==='p'?[{teamSeasonId:'B'}]:[]},
++ teamSeasonOrgUnit:{findMany:async({where})=>where.orgUnitId.in.includes('unitB')?[{orgUnitId:'unitB',teamSeasonId:'B',teamSeason:{seasonId:'s'}}]:[]},
++ trainingSession:{findMany:async({where})=>(opts.queries?.push("calendar"),rows).filter(x=>where.tenantId==='club'&&where.teamSeasonId.in.includes(x.teamSeasonId)&&where.trainingSeries.planningStage==='PUBLISHED')},
++ event:{findMany:async()=>[]},participationResponse:{findMany:async()=>[]},
++ trainingMoveRequest:{findMany:async()=>[{sessionId:'staff',id:'m1',originalStart:start,originalEnd:start,targetStart:start,targetEnd:new Date(start.getTime()+(opts.minutes??90)*60000),sessionVersion:new Date(opts.stale?1:0),requestedAt:new Date(0),requesterId:'another'}]},
++ task:{findMany:async query=>{
++  opts.queries?.push(query);
++  return ['allowed','outside'].filter(id=>!query.where.id||query.where.id===id).map(id=>({status:opts.taskStatus||'OPEN',tenantId:'club',assignees:opts.unassigned?[]:[{userId:'actor'}],id,title:id,orgUnitId:id==='allowed'?'unitB':'unitC',updatedAt:new Date(0)}))
++ }}
++ };
++ const mocks={prisma,auth:async()=>opts.signedOut?null:{user},buildTaskServiceContextForActor:async()=>ctx,
++ coordinator:async()=>!!opts.review,assertActorCanRespondForPerson:async()=>{if(opts.block)throw Error();return {source:'PARENT'}},
++ toParticipationEventRef:x=>x,respondToParticipation:async(t,u,v)=>writes.push(v),
++ updateTrainingSessionParticipationRequestConfig:async(t,id)=>writes.push(id),decideMove:async(t,u,id,action)=>writes.push(action),
++ buildTaskReadWhere:()=>({tenantId:'club'}),canReadTask:()=>!opts.denyTask,
++ completeTask:async(ctx,id)=>writes.push(id),createTaskComment:async(ctx,id,body)=>writes.push(body)};
++ const {GET,POST}=new Function(...Object.keys(mocks),route+';return {GET,POST}')( ...Object.values(mocks));
++ return {writes,GET,POST,items:async()=>{const res=await GET();assert.equal(res.status,200);assert.match(res.headers.get('cache-control'),/no-store/);return (await res.json()).items},
++ submit:(item,action,more={})=>POST(new Request('https://stage.sportclubevo.com/api/mobile/work',{method:'POST',headers:{'content-type':'application/json','x-sce-mobile':'1'},body:JSON.stringify({...item,action,tenantId:'club',userId:'actor',membership:'member',...more})}))};
++}
++const dual={parent:true,trainer:true,permissions:['trainings.manage']};
++test('signed out',async()=>assert.equal((await setup({signedOut:true}).GET()).status,401));
++test('inactive membership',async()=>assert.equal((await setup({revoked:true}).GET()).status,403));
++test('impersonation',async()=>assert.equal((await setup({user:{isImpersonating:true}}).GET()).status,403));
++test('parent sees linked child only',async()=>assert.deepEqual((await setup({parent:true}).items()).map(x=>x.label),['Sam · A']));
++test('safeguarding restriction',async()=>assert.deepEqual(await setup({parent:true,block:true}).items(),[]));
++test('trainer only gets allocated team',async()=>assert.deepEqual((await setup({...dual,parent:false}).items()).map(x=>x.title),['staff']));
++test('permission alone is insufficient',async()=>assert.deepEqual(await setup({permissions:dual.permissions}).items(),[]));
++test('parent and trainer capabilities never combine',async()=>{
++ const app=setup(dual),items=await app.items();assert.equal(items.length,2);
++ const a=items.find(x=>x.title==='family'),b=items.find(x=>x.title==='staff');
++ assert.equal((await app.submit(a,'REQUEST')).status,403);
++ assert.equal((await app.submit(b,'YES')).status,403);
++ assert.equal((await app.submit({...b,id:'coach:TRAINING:other'},'REQUEST')).status,403);
++ assert.deepEqual(app.writes,[]);
++ assert.equal((await app.submit(a,'YES',{personId:'someone'})).status,200);
++ assert.equal(app.writes[0].personId,'child');
++ assert.equal((await app.submit(b,'REQUEST')).status,200);assert.equal(app.writes[1],'staff')
++});
++test('removed guardian cannot use old card',async()=>{
++ const [item]=await setup({parent:true}).items(),fresh=setup();
++ assert.equal((await fresh.submit(item,'YES')).status,403);assert.equal(fresh.writes.length,0)
++});
++test('stale or switched session cannot write',async()=>{
++ const app=setup({parent:true}),[item]=await app.items();
++ assert.equal((await app.submit(item,'NO',{version:'old'})).status,409);
++ assert.equal((await app.submit(item,'NO',{membership:'other'})).status,403);
++ assert.deepEqual(app.writes,[])
++});
++test('coordinator needs permission, assignment and org; no calendar inheritance',async()=>{
++ const opts={review:true,org:true,permissions:['planning.allocations.manage']};
++ for(const del of ['org','review','permissions'])assert.deepEqual(await setup({...opts,[del]:undefined}).items(),[]);
++ const app=setup(opts),items=await app.items();assert.deepEqual(items.map(x=>x.id),['move:m1']);
++ assert.equal((await app.submit(items[0],'APPROVED')).status,200);assert.deepEqual(app.writes,['APPROVED'])
++});
++test('equipment work only for linked unit',async()=>{
++ const app=setup({permissions:['tasks.view'],org:true}),items=await app.items();
++ assert.deepEqual(items.map(x=>x.id),['task:allowed']);
++ assert.equal((await app.submit(items[0],'COMMENT',{note:'  Received  '})).status,200);
++ assert.equal((await app.submit(items[0],'DONE')).status,200);
++ assert.deepEqual(app.writes,['Received','allowed'])
++});
++test('venue overrides match allocation group and exclude changing rooms',async()=>{
++ const v=(name,type)=>({facilityResource:{name,type,facility:{name:'Sportzentrum'}}});
++ const app=setup({parent:true,session:[v('B','HALF_PITCH')],series:[v('A','FULL_PITCH'),v('Private','DRESSING_ROOM'),v('Halle','OTHER')]});
++ const [item]=await app.items();assert.equal(item.location,'Sportzentrum · B, Sportzentrum · Halle')
++});
++
++test('stale move cannot be approved',async()=>{
++ const app=setup({review:true,org:true,permissions:['planning.allocations.manage'],stale:true});
++ const [item]=await app.items();assert.deepEqual(item.actions,['REJECTED']);
++ assert.equal((await app.submit(item,'APPROVED')).status,403);
++ assert.deepEqual(app.writes,[]);
++});
++test('changed end time requires fresh confirmation',async()=>{
++ const opts={start:Date.now()+86400000,review:true,org:true,permissions:['planning.allocations.manage']};
++ const [item]=await setup(opts).items();
++ const changed=setup({...opts,minutes:120});
++ assert.equal((await changed.submit(item,'APPROVED')).status,409);
++ assert.deepEqual(changed.writes,[]);
++});
++test('completed equipment task no longer actionable',async()=>{
++ const opts={permissions:['tasks.view'],org:true};
++ const [item]=await setup(opts).items();
++ const changed=setup({...opts,taskStatus:'DONE'});
++ assert.equal((await changed.submit(item,'COMMENT',{note:'test'})).status,403);assert.deepEqual(changed.writes,[]);
++});
++test('same given name in one team adds the surname only as needed',async()=>{
++ const app=setup({parent:true,twin:'Roth'}),items=await app.items();
++ assert.deepEqual(items.map(x=>x.label),['Sam Meier · A','Sam Roth · A']);
++ assert.equal((await app.submit(items[1],'YES')).status,200);
++ assert.equal(app.writes[0].personId,'child2')
++});
++test('indistinguishable names block response on the server',async()=>{
++ const app=setup({parent:true,twin:' MEIER '}),items=await app.items();
++ assert.ok(items.every(x=>x.ambiguous&&!x.actions.length));
++ assert.equal((await app.submit(items[0],'YES')).status,403);
++ assert.equal(app.writes.length,0);
++});
++test('one scoped task query, no schedule read on task commands',async()=>{
++ const queries=[],app=setup({permissions:['tasks.view'],org:true,queries});
++ const [task]=await app.items();assert.equal(queries.length,2);queries.length=0;
++ assert.equal((await app.submit(task,'DONE')).status,200);
++ assert.equal(queries.length,1);
++ const [request]=queries;
++ assert.equal(request.where.id,'allowed');
++ assert.deepEqual(request.where.AND,[{tenantId:'club'}]);
++ assert.deepEqual(request.select.assignees.where,{tenantId:'club',userId:'actor'});
++ assert.equal(request.select.description,undefined);
++});
++test('task access rejects removed assignee or visibility denial',async()=>{
++ for(const key of ['unassigned','denyTask'])assert.deepEqual(await setup({permissions:['tasks.view'],org:true,[key]:true}).items(),[]);
++});
++test('membership removed during read withholds the entire response',async()=>{
++ const res=await setup({...dual,revokedDuring:true}).GET();
++ assert.equal(res.status,403);assert.equal(await res.text(),'')
++});
++test('membership removed during a pending action prevents write',async()=>{
++ const [item]=await setup({parent:true}).items();
++ const revoked=setup({parent:true,revokedDuring:true});
++ assert.equal((await revoked.submit(item,'YES')).status,403);assert.deepEqual(revoked.writes,[])
++});
++test('service context must match active member and tenant',async()=>{
++ for(const change of [{contextClub:'other'},{contextUser:'other'}]){
++  const res=await setup({...dual,...change}).GET();assert.equal(res.status,403)
++ }
++});
++test('wrong tenant in a command is never used to select data',async()=>{
++ const app=setup({parent:true}),[item]=await app.items();
++ assert.equal((await app.submit(item,'YES',{tenantId:'other'})).status,403);
++ assert.deepEqual(app.writes,[])
++});
++test('web routes and installed client agree on club, agenda, responses and staff writes',async()=>{
++ const club={id:'club',key:'demo',name:'Test',primaryColor:'#006633',secondaryColor:'#abcdef',logoUrl:'/logo.png'};
++ const user={id:'actor',activeTenantId:club.id,activeMembershipId:'member',availableTenants:[club]};
++ const source=stripTypeScriptTypes(fs.readFileSync('../../app/api/mobile/club/route.ts','utf8')).replace(/import .*?from .*?;/g,'').replaceAll('export async','async');
++ const branding=new Function('auth','prisma',source+';return GET')(async()=>({user}),{tenantMembership:{findFirst:async()=>({tenant:club})}});
++ const work=setup({...dual,org:true,permissions:['trainings.manage','tasks.view']});
++ const api=require('../client').client(async(url,options)=>{
++  switch(new URL(url).pathname){
++   case '/api/auth/session':return Response.json({user});
++   case '/api/mobile/club':return branding();
++   case '/api/mobile/work':return options.method==='POST'?work.POST(new Request(url,options)):work.GET();
++   default:throw Error('Unexpected route')
++  }
++ });
++ const view=await api.load();
++ assert.equal(view.theme.bg,club.primaryColor);
++ assert.equal(view.events.length,2);
++ const family=view.events.find(e=>e.label==='Sam · A');
++ assert.ok(view.inbox.some(i=>i.id===family.id));
++ await api.act(view.user,family,'YES');
++ const equipment=view.inbox.find(i=>i.id==='task:allowed');
++ await api.act(view.user,equipment,'COMMENT','Handed over');
++ assert.equal(work.writes[0].personId,'child');
++ assert.equal(work.writes[0].status,'YES');
++ assert.equal(work.writes[1],'Handed over');
++});
+diff --git a/docs/mobile/DELIVERY.md b/docs/mobile/DELIVERY.md
+new file mode 100644
+index 0000000000..5e7e8d8321
+--- /dev/null
++++ b/docs/mobile/DELIVERY.md
+@@ -0,0 +1,23 @@
++# Shared delivery for existing and new SCE modules
++
++Each request has one owner, a single entry in docs/roadmap/SCE-BACKLOG.md and one acceptance record for web and native. Keep the authoritative rules in the web application. A mobile screen may hide a button, but server access checks must decide each read and command.
++
++| Capability | Shared source | Native responsibility |
++| --- | --- | --- |
++| Login, club identity | Auth.js, live tenant membership, /api/mobile/club | Verify session and show brand |
++| Team, family and staff actions | /api/mobile/work, roster, guardian, role and task services | Display eligible cards, collect confirmation, refresh |
++| Datenschutz | /api/mobile/privacy, approved member policy and template | Show verified wording separately from app information |
++| Inventory | Assigned equipment tasks only | Stock ledger awaits a real shared inventory module |
++| Finance, communications and future modules | Existing module owner and its permission model | Review mobile journeys before implementation. Never expose an unrestricted management feed |
++
++## Every proposed change
++
++1. List mobile users, relevant roles and team or unit restrictions. Decide whether the change is shared data, a native change, web-only or a tracked follow-up. New or unfamiliar source folders under app and lib trigger review.
++2. Add a small JSON record under docs/mobile/changes using SCE-MOBILE-SHARED-01.json as the format. Use the area names reported by node scripts/mobile-impact.cjs --staged. Use shared-data, native-change, web-only or follow-up for impact. Include a backlog reference for follow-up work. Document the old-client migration path for versioned endpoints.
++3. Check the staged change locally and compare the complete branch with node scripts/mobile-impact.cjs origin/STAGE. The tool reads Git objects, not uncommitted working copies. Run the tests in apps/mobile. This is a local review check. No new hosted workflow, branch protection or billing change is installed.
++4. Verify positive and negative access cases for member, guardian, coach, material staff and coordinator. Test removal of access mid-session and a user with two roles. Check the approved privacy version and retention expectations for sensitive fields.
++5. Deploy additive server changes first. Preserve existing fields for installed clients. Test the old app and current app against STAGE. Release native changes through separate build and device checks. Do not remove a field until the oldest supported client has migrated. For a rollback disable the new capability and preserve old reads.
++
++## What updates automatically
++
++Supported data and settings appear on a successful refresh, sign-in or foreground revalidation. Approved privacy wording reloads when opened. New screens, navigation, OS permissions and incompatible contracts need mobile engineering and a compatible release. No background push or remote update channel is assumed.
+diff --git a/docs/mobile/changes/SCE-MOBILE-ACCESSIBILITY.json b/docs/mobile/changes/SCE-MOBILE-ACCESSIBILITY.json
+new file mode 100644
+index 0000000000..f12d95c11d
+--- /dev/null
++++ b/docs/mobile/changes/SCE-MOBILE-ACCESSIBILITY.json
+@@ -0,0 +1,11 @@
++{
++  "areas": [
++    "native",
++    "privacy"
++  ],
++  "impact": "native-change",
++  "compatibility": "unchanged",
++  "reason": "Identify calendar and task destinations, status messages and family event context to screen readers. Let the privacy heading wrap at larger text sizes. Privacy data and wording unchanged.",
++  "access": "Existing scoped work responses only. No additional rights or persistent storage.",
++  "verification": "Mounted tests for selected tab and filter, disabled login, child and venue labels. Native screen reader checks pending."
++}
+diff --git a/docs/mobile/changes/SCE-MOBILE-CONTRACT-01.json b/docs/mobile/changes/SCE-MOBILE-CONTRACT-01.json
+new file mode 100644
+index 0000000000..baa9c0e84e
+--- /dev/null
++++ b/docs/mobile/changes/SCE-MOBILE-CONTRACT-01.json
+@@ -0,0 +1,15 @@
++{
++  "areas": [
++    "api",
++    "native",
++    "privacy",
++    "schedule",
++    "module-review",
++    "membership"
++  ],
++  "impact": "native-change",
++  "compatibility": "additive",
++  "reason": "Handle unsupported card types, actions and explicitly incompatible API versions.",
++  "access": "Commands still require matching actor, membership and club plus server permission checks.",
++  "verification": "Legacy envelope, new fields, mismatched version and invalid card tests in apps/mobile/tests/contract.check.cjs."
++}
+diff --git a/docs/mobile/changes/SCE-MOBILE-DRAFTS.json b/docs/mobile/changes/SCE-MOBILE-DRAFTS.json
+new file mode 100644
+index 0000000000..42dc1a09a5
+--- /dev/null
++++ b/docs/mobile/changes/SCE-MOBILE-DRAFTS.json
+@@ -0,0 +1,10 @@
++{
++  "areas": [
++    "native"
++  ],
++  "impact": "native-change",
++  "compatibility": "unchanged",
++  "reason": "Restore task drafts after navigation and temporary connection loss only within the same authorized task version.",
++  "access": "Existing scoped work responses only. No additional rights or persistent storage.",
++  "verification": "Mounted screen tests cover reconnect, user switch, version change and explicit discard. Device validation remains pending."
++}
+diff --git a/docs/mobile/changes/SCE-MOBILE-FAMILY.json b/docs/mobile/changes/SCE-MOBILE-FAMILY.json
+new file mode 100644
+index 0000000000..878c3cebc0
+--- /dev/null
++++ b/docs/mobile/changes/SCE-MOBILE-FAMILY.json
+@@ -0,0 +1 @@
++{"areas":["native","membership"],"impact":"native-change","compatibility":"unchanged","reason":"Show other authorized invitations for the same event and invalidate obsolete confirmations.","access":"Existing scoped response only. No additional queries, writes or permissions.","verification":"Mounted synthetic family flow checks targeting and stale confirmations. Device validation pending."}
+diff --git a/docs/mobile/changes/SCE-MOBILE-SHARED-01.json b/docs/mobile/changes/SCE-MOBILE-SHARED-01.json
+new file mode 100644
+index 0000000000..6b91178776
+--- /dev/null
++++ b/docs/mobile/changes/SCE-MOBILE-SHARED-01.json
+@@ -0,0 +1,17 @@
++{
++  "areas": [
++    "native",
++    "api",
++    "module-review",
++    "privacy",
++    "membership",
++    "schedule",
++    "branding"
++  ],
++  "impact": "native-change",
++  "compatibility": "additive",
++  "reason": "Introduce the native app and three member endpoints alongside the existing webapp.",
++  "access": "Live club membership, direct team or unit assignments and guardian checks. No additional grants.",
++  "verification": "Local simulated checks and isolated route type checks. STAGE, database-backed denial and device checks are pending.",
++  "backlog": "docs/roadmap/SCE-BACKLOG.md#sce-mobile-shared-01"
++}
+diff --git a/docs/roadmap/SCE-BACKLOG.md b/docs/roadmap/SCE-BACKLOG.md
+index 23692a2d7c..0fbe2a28c4 100644
+--- a/docs/roadmap/SCE-BACKLOG.md
++++ b/docs/roadmap/SCE-BACKLOG.md
+@@ -1,5 +1,9 @@
+ # SCE product backlog
+ 
++## SCE-MOBILE-SHARED-01
++
++Coordinate every web module change with apps/mobile. Review changes together under docs/mobile/DELIVERY.md. Local simulated flows and scope checks pass. Pending STAGE integration, old-client regression checks, device QA, Expo dependencies and final privacy review. No production release or new grants.
++
+ ## Family contributions · Finance draft #1162
+ 
+ Review mixed adult and child discounts independently of grouping. Preview only. Verify separate payer cases, durable seasonal settings, membership dates, cross-tenant denial, QR rendering, duplicate races and responsive performance before release. No grants or migration requested.
+diff --git a/scripts/mobile-impact.cjs b/scripts/mobile-impact.cjs
+new file mode 100644
+index 0000000000..b6a478959d
+--- /dev/null
++++ b/scripts/mobile-impact.cjs
+@@ -0,0 +1,55 @@
++const {execFileSync}=require('node:child_process');
++const areas=[
++ ['membership',/auth[./]|tenant|permission|guardian|person|access|role|org-unit/i],
++ ['privacy',/consent|privacy|datenschutz/i],
++ ['schedule',/event|calendar|training|match|participation|team|facility|task|move-request/i],
++ ['branding',/branding|design-system|logo/i],
++ ['native',/^apps\/mobile\//],
++ ['api',/^app\/api\/mobile\//],
++ ['schema',/^prisma\//]
++];
++function classify(paths){
++ const result=new Set();
++ for(const p of paths){
++  if(!/^(app\/|pages\/|src\/|apps\/mobile\/|lib\/|components\/|hooks\/|i18n\/|messages\/|types\/|prisma\/|auth\.|middleware\.|proxy\.|packages\/|package\.json|scripts\/mobile-)/.test(p))continue;
++  const hits=areas.filter(([,match])=>match.test(p));
++  if(!hits.length)result.add('module-review');
++  for(const [area] of hits)result.add(area);
++ }
++ return [...result].sort()
++}
++function review(paths,read){
++ const affected=classify(paths);
++ if(!affected.length)return {affected,errors:[]};
++ const files=paths.filter(p=>/^docs\/mobile\/changes\/[a-zA-Z0-9_-]+\.json$/.test(p));
++ const errors=[],covered=new Set();
++ for(const file of files){
++  const entry=read(file);
++  if(!entry)continue;
++  if(!Array.isArray(entry.areas)||!['shared-data','native-change','web-only','follow-up'].includes(entry.impact)||
++    !['unchanged','additive','versioned'].includes(entry.compatibility)||
++    !['reason','access','verification'].every(key=>typeof entry[key]==='string'&&entry[key].trim().length>=12)){
++    errors.push('Incomplete mobile assessment: '+file);continue
++  }
++  if(entry.impact==='follow-up'&&!entry.backlog)errors.push('Follow-up needs a backlog reference');
++  if(entry.impact==='native-change'&&!paths.some(p=>/^apps\/mobile\/.+\.(js|jsx|tsx|ts)$/.test(p)&&!p.includes('/tests/')))errors.push('Missing native source change');
++  if(entry.compatibility==='versioned'&&!entry.migration)errors.push('Describe older app support');
++  entry.areas.forEach(x=>covered.add(x))
++ }
++ for(const area of affected)if(!covered.has(area))errors.push('Review mobile impact for '+area);
++ return {affected,errors}
++}
++module.exports={classify,review};
++if(require.main===module){
++ const git=(...args)=>execFileSync('git',args,{encoding:'utf8'});
++ const base=process.argv[2]||'--staged';
++
++ const staged=base==='--staged';
++ const resolved=staged?null:git('rev-parse','--verify','--end-of-options',base+'^{commit}').trim();
++ const paths=git('diff','--no-renames','--name-only','-z',staged?'--cached':resolved+'...HEAD','--').split('\0').filter(Boolean);
++ const result=review(paths,file=>{
++  try{return JSON.parse(git('show',(staged?':':'HEAD:')+file))}catch{return null}
++ });
++ console.log('Mobile impact:',result.affected.join(', ')||'none');
++ if(result.errors.length){console.error(result.errors.join('\n'));process.exitCode=1}
++}
+diff --git a/scripts/mobile-impact.test.cjs b/scripts/mobile-impact.test.cjs
+new file mode 100644
+index 0000000000..df09181a46
+--- /dev/null
++++ b/scripts/mobile-impact.test.cjs
+@@ -0,0 +1,11 @@
++const {review,classify}=require('./mobile-impact.cjs');
++const test=require('node:test'),assert=require('node:assert/strict');
++const file='docs/mobile/changes/feature.json';
++const entry={areas:['module-review'],impact:'web-only',compatibility:'unchanged',reason:'Admin-only layout',access:'No data access change',verification:'Web UI checked locally'};
++test('new domains require review',()=>assert.ok(review(['app/api/new-module/route.ts'],()=>null).errors.length));
++test('existing roles, schema and privacy are detected',()=>assert.deepEqual(classify(['lib/roles/access.ts','prisma/schema.prisma','app/api/consent/route.ts']),['membership','privacy','schema']));
++test('unrelated documentation is ignored',()=>assert.deepEqual(classify(['docs/notes.md']),[]));
++test('clear web-only reasoning passes',()=>assert.deepEqual(review(['components/finance/Card.tsx',file],()=>entry).errors,[]));
++test('follow-up requires backlog link',()=>assert.ok(review(['lib/billing/bill.ts',file],()=>({...entry,impact:'follow-up'})).errors.length));
++test('unrelated record cannot cover scheduling',()=>assert.ok(review(['lib/training/plans.ts',file],()=>entry).errors.length));
++test('native claim needs source change',()=>assert.ok(review(['lib/billing/bill.ts',file],()=>({...entry,impact:'native-change'})).errors.length));

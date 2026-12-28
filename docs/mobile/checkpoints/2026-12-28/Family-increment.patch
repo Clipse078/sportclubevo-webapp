@@ -1,0 +1,78 @@
+diff --git a/apps/mobile/App.js b/apps/mobile/App.js
+index fd6f4756df..a22c065522 100644
+--- a/apps/mobile/App.js
++++ b/apps/mobile/App.js
+@@ -101,6 +101,7 @@ function Screen(){
+   <Ionicons accessible={false} name="chevron-forward" size={16} color={sub}/>
+  </Pressable>;
+  const events=data?.events||[],first=events.find(e=>e.state!=='NO')||events[0],filtered=visible(events,filter,query);
++ const related=require('./conflicts').otherInvitations(detail?.item,events);
+  const queue=visible(data?.inbox||[],filter,'');
+  function filters(items){
+   const options=choices(items);
+@@ -136,12 +137,19 @@ function Screen(){
+  {title(detail.item.title)}
+  {label(detail.item.label,17,sub)}
+  {detail.item.startAt?label(date(detail.item),18):null}{detail.item.startAt||detail.item.due?label(clock.timeZone,13,sub):null}
+- {conflicts(detail.item).map(x=><Pressable accessibilityRole="button" key={x.id} onPress={()=>{setNote('');setDetail({item:x,event:true})}} style={{backgroundColor:soft,borderRadius:14,padding:15,gap:6}}>{label('Zeitüberschneidung',15,ink,'700')}{label(x.label+' · '+x.title+' · '+when(x.startAt),14,sub)}</Pressable>)}
++ {conflicts(detail.item).map(x=><Pressable accessibilityRole="button" key={x.id} onPress={()=>{epoch.current++;setNote('');setDetail({item:x,event:true})}} style={{backgroundColor:soft,borderRadius:14,padding:15,gap:6}}>{label('Zeitüberschneidung',15,ink,'700')}{label(x.label+' · '+x.title+' · '+when(x.startAt),14,sub)}</Pressable>)}
+  {detail.item.location?<View style={{...line,padding:15,borderRadius:16,backgroundColor:soft}}><Ionicons accessible={false} name="location-outline" size={21} color={ink}/><Text selectable style={{color:ink,fontSize:16,flex:1}}>{detail.item.location}</Text></View>:null}
+  {detail.item.ambiguous?label('Der Name ist nicht eindeutig. Bitte kläre die Zuordnung mit deinem Verein, bevor du antwortest.',15,sub):null}
+  {detail.item.state?label(states[detail.item.state],17):null}
+  {detail.item.due?label(detail.item.id.startsWith('move:')?'Vorgeschlagen · '+date({startAt:detail.item.due,endAt:detail.item.proposedEnd}):'Frist · '+when(detail.item.due),15,sub):null}
+  {detail.item.id.startsWith('move:')&&detail.item.actions.length===1&&detail.item.actions[0]==='REJECTED'?label('Der Termin wurde geändert oder ist bereits verstrichen. Eine Bewilligung ist nicht mehr möglich.',15,sub):null}
++ {related.length>0&&<View style={{gap:6}}>
++ {label('Ebenfalls eingeladen',14,sub)}
++ {related.map(x=><Pressable key={x.id} accessibilityRole="button" onPress={()=>{epoch.current++;setNote('');setDetail({item:x,event:true})}} style={{...line,backgroundColor:soft,borderRadius:14,padding:15,flexWrap:'wrap'}}>
++ {label(x.label,15,ink,'600')}{label(states[x.state]||'Details',14,sub)}
++ </Pressable>)}
++ {label('Deine Antwort gilt nur für '+detail.item.label+'.',14,sub)}
++ </View>}
+  {detail.item.actions.includes('COMMENT')?<TextInput accessibilityLabel="Kommentar" maxLength={500} style={field} placeholder="Übergabe oder fehlendes Material" placeholderTextColor={sub} value={note} onChangeText={editNote}/>:null}
+  {note.trim()?<Pressable accessibilityRole="button" onPress={()=>editNote('')} style={{paddingVertical:13}}>{label('Entwurf verwerfen',15,sub)}</Pressable>:null}
+  {detail.item.actions.map(key=><View key={key}>{button(actions[key],()=>confirm(detail.item,key),busy||key==='COMMENT'&&!note.trim())}</View>)}</>:
+diff --git a/apps/mobile/conflicts.js b/apps/mobile/conflicts.js
+index 56d986bea6..1a1a9d1865 100644
+--- a/apps/mobile/conflicts.js
++++ b/apps/mobile/conflicts.js
+@@ -18,4 +18,10 @@ function conflicts(item,events){
+   return true;
+  });
+ }
+-module.exports={conflicts};
++// Use only the current scoped response. Never infer invitations from title or time.
++function otherInvitations(item,events){
++ const eligible=x=>/^reply:[^:]+:[^:]+:[^:]+$/.test(x?.id)&&!x.ambiguous;
++ if(!eligible(item))return [];
++ return events.filter(x=>eligible(x)&&x.id!==item.id&&eventKey(x)===eventKey(item));
++}
++module.exports={conflicts,otherInvitations};
+diff --git a/apps/mobile/tests/screens.cjs b/apps/mobile/tests/screens.cjs
+index 1d6929c7e0..38c2995194 100644
+--- a/apps/mobile/tests/screens.cjs
++++ b/apps/mobile/tests/screens.cjs
+@@ -71,6 +71,17 @@ async function type(index,value){
+  assert.doesNotMatch(text(),/Club B|Approved wording/);assert.equal(document.querySelectorAll('input').length,0);
+  load=async()=>fixture('Club B');await click('Erneut verbinden');assert.match(text(),/Club B/);assert.equal(writes,0);
+  await act(async()=>state('background'));load=failure;await act(async()=>state('active'));assert.doesNotMatch(text(),/Club B|Approved wording/);assert.match(text(),/Willkommen/);
++ const sibling={...event,id:'reply:TRAINING:a:q',label:'Kind B · F2',state:'YES'};
++ const family={...fixture('Family'),events:[event,sibling,{...event,id:'reply:MATCH:a:r',label:'Kind C · F2'},{...event,id:'reply:TRAINING:a:s',ambiguous:true,label:'Unklar',actions:[]}]};
++ api.login=async()=>family;load=async()=>family;
++ let sent;api.act=async(_,card,key)=>{sent=[card.id,key];writes++};
++ await type(0,'demo@example.invalid');await type(1,'fake');await click('Anmelden');
++ await click('Kalender');await act(async()=>document.querySelector('[aria-label*="Kind A"][aria-label*="Halle 4"]').click());
++ assert.match(text(),/Ebenfalls eingeladen/);assert.doesNotMatch(text().split('Ebenfalls eingeladen')[1],/Unklar|Kind C/);
++ await click('Zusagen');const stale=dialog;await click('Kind B · F2Zugesagt');
++ await act(async()=>stale.buttons[1].onPress());assert.equal(writes,0);
++ await click('Absagen');assert.match(dialog.body,/Kind B/);assert.doesNotMatch(dialog.body,/Kind A/);
++ await act(async()=>dialog.buttons[1].onPress());assert.deepEqual(sent,[sibling.id,'NO']);assert.equal(writes,1);
+  await act(async()=>root.unmount());
+  // A delayed pre-background result must not be displayed after revocation.
+  let finish;load=()=>new Promise(resolve=>{finish=resolve});
+diff --git a/docs/mobile/changes/SCE-MOBILE-FAMILY.json b/docs/mobile/changes/SCE-MOBILE-FAMILY.json
+new file mode 100644
+index 0000000000..878c3cebc0
+--- /dev/null
++++ b/docs/mobile/changes/SCE-MOBILE-FAMILY.json
+@@ -0,0 +1 @@
++{"areas":["native","membership"],"impact":"native-change","compatibility":"unchanged","reason":"Show other authorized invitations for the same event and invalidate obsolete confirmations.","access":"Existing scoped response only. No additional queries, writes or permissions.","verification":"Mounted synthetic family flow checks targeting and stale confirmations. Device validation pending."}
