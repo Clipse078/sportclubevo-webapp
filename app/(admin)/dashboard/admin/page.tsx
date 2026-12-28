@@ -13,7 +13,10 @@ export default async function AdminHubPage() {
   const tenantId = session.user.activeTenantId ?? undefined;
   const { platform, tenant } = await getRequestEffectivePermissions(session.user.id, tenantId);
   const permissionKeys = [...new Set([...platform, ...tenant])] as PermissionKey[];
-  const groups = buildAdminHubGroupsForUser(permissionKeys);
+  const user = session.user;
+  const isOwnTenantSession = !!tenantId && !user.isImpersonating &&
+    (!user.effectiveUserId || user.effectiveUserId === user.id) && (!user.actorUserId || user.actorUserId === user.id);
+  const groups = buildAdminHubGroupsForUser(permissionKeys, isOwnTenantSession ? tenant : []);
 
   return (
     <PageShell>

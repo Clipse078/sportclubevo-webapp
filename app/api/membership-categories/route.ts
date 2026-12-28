@@ -5,7 +5,7 @@ import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
 import { isLegacyMembershipClass, parseCategoryInput } from "@/lib/people/membership-category-policy";
-import { listMembershipCategories, mutateMembershipCategory } from "@/lib/people/membership-category-service";
+import { initializeMembershipCategories, listMembershipCategories, mutateMembershipCategory } from "@/lib/people/membership-category-service";
 
 import { suggestMembershipCategory } from "@/lib/people/membership-category-suggestion";
 import { readMembershipCategoryReview } from "@/lib/people/membership-category-review";
@@ -67,6 +67,15 @@ export async function POST(request: NextRequest) {
   const tenant = await requireApiActiveTenantId();
   if (!tenant.ok || tenant.tenantId !== access.session.user.activeTenantId) return NextResponse.json({ error: "Kein Mandanten-Kontext." }, { status: 403 });
   const body = await request.json().catch(() => null);
+  if (body?.action === "initialize") {
+    if (Object.keys(body).length !== 2 || !Object.hasOwn(body, "categories")) return privateInboxJson({ error: "Eingaben prüfen." }, 400);
+    try {
+      const result = await initializeMembershipCategories(tenant.tenantId, access.session.user, body.categories);
+      return result.ok ? privateInboxJson({ categories: result.categories }, 201) : privateInboxJson({ error: result.error }, result.status);
+    } catch {
+      return privateInboxJson({ error: "Die Einrichtung konnte nicht gespeichert werden." }, 503);
+    }
+  }
   const values = parseCategoryInput(body);
   if (!values || !isLegacyMembershipClass(body.legacyType)) return invalid();
   const result = await mutateMembershipCategory(tenant.tenantId, access.session.user, { type: "create", values, legacyType: body.legacyType });

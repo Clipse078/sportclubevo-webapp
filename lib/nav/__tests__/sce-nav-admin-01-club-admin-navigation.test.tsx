@@ -201,6 +201,15 @@ describe("SCE-NAV-ADMIN-01 Club Admin navigation", () => {
     }
   });
 
+  it("exposes catalogue setup only with all own-tenant authorities, not platform equivalents", () => {
+    const own = [PERMISSIONS.USERS_MANAGE_MEMBERSHIPS, PERMISSIONS.ORG_MANAGE, PERMISSIONS.PEOPLE_MANAGE];
+    const hasSetup = (tenantKeys: readonly string[]) => buildAdminHubGroupsForUser(own, tenantKeys)
+      .some(group => group.cards.some(card => card.href === "/dashboard/org-units?view=mitgliedschaftstypen"));
+    expect(hasSetup(own)).toBe(true);
+    expect(hasSetup([])).toBe(false);
+    expect(hasSetup(own.slice(0, 2))).toBe(false);
+  });
+
   it("Admin Hub page requires tenant administration", () => {
     const source = readAdminHubPageSource();
     expect(source).toContain("requireTenantAdministration");

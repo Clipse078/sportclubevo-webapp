@@ -42,3 +42,31 @@ export function membershipCategoryPaint(value: string): { backgroundColor: strin
   const whiteRatio = 1.05 / (luminance + 0.05);
   return { backgroundColor, color: blackRatio >= whiteRatio ? "#000000" : "#FFFFFF" };
 }
+
+export type MembershipCategoryDraft = { name: string; colorHex: string; legacyType: LegacyMembershipClass };
+export const MAX_MEMBERSHIP_STARTER_TYPES = 8;
+
+/** Optional sport-neutral suggestions. Creating these types has no effect on
+ * existing membership records, permissions, club sport or contribution rates. */
+export const MEMBERSHIP_STARTER_TYPES: readonly MembershipCategoryDraft[] = [
+  { name: "Aktivmitglied", colorHex: "#275D73", legacyType: "ACTIVE_MEMBER" },
+  { name: "Passivmitglied", colorHex: "#6D6478", legacyType: "PASSIVE_MEMBER" },
+  { name: "Ehrenmitglied", colorHex: "#D1B178", legacyType: "HONORARY_MEMBER" },
+  { name: "Fördermitglied", colorHex: "#925024", legacyType: "OTHER" },
+];
+
+export function parseMembershipStarterTypes(raw: unknown): (MembershipCategoryInput & { legacyType: LegacyMembershipClass })[] | null {
+  if (!Array.isArray(raw) || !raw.length || raw.length > MAX_MEMBERSHIP_STARTER_TYPES) return null;
+  const names = new Set<string>();
+  const rows: (MembershipCategoryInput & { legacyType: LegacyMembershipClass })[] = [];
+  for (const row of raw) {
+    if (!row || typeof row !== "object" || Array.isArray(row) ||
+        Object.keys(row).length !== 3 || !Object.keys(row).every(key => ["name", "colorHex", "legacyType"].includes(key)) ||
+        !isLegacyMembershipClass(row.legacyType)) return null;
+    const values = parseCategoryInput(row);
+    if (!values || names.has(values.normalizedName)) return null;
+    names.add(values.normalizedName);
+    rows.push({ ...values, legacyType: row.legacyType });
+  }
+  return rows;
+}

@@ -1,18 +1,16 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "./membership-category-access";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
-import type { LegacyMembershipClass, MembershipCategoryInput } from "./membership-category-policy";
+import { parseMembershipStarterTypes, type LegacyMembershipClass, type MembershipCategoryInput } from "./membership-category-policy";
 
 const categorySelect = {
   id: true, name: true, colorHex: true, legacyType: true, archivedAt: true,
   updatedAt: true,
 } as const;
 export type MembershipCategoryRecord = Prisma.MembershipCategoryGetPayload<{ select: typeof categorySelect }>;
-export const MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS = [
-  PERMISSIONS.USERS_MANAGE_MEMBERSHIPS, PERMISSIONS.ORG_MANAGE, PERMISSIONS.PEOPLE_MANAGE,
-] as const;
+export { MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "./membership-category-access";
 
 export async function listMembershipCategories(tenantId: string) {
   return prisma.membershipCategory.findMany({
@@ -21,7 +19,13 @@ export async function listMembershipCategories(tenantId: string) {
   });
 }
 
-type Actor = { id?: string; effectiveUserId?: string | null; actorUserId?: string | null; isImpersonating?: boolean };
+type Actor = { id?: string; activeTenantId?: string | null; effectiveUserId?: string | null; actorUserId?: string | null; isImpersonating?: boolean };
+
+function ownTenantActor(tenantId: string, actor: Actor): string | null {
+  return actor.id && actor.activeTenantId === tenantId && !actor.isImpersonating &&
+    (!actor.effectiveUserId || actor.effectiveUserId === actor.id) &&
+    (!actor.actorUserId || actor.actorUserId === actor.id) ? actor.id : null;
+}
 type Mutation = { type: "create"; values: MembershipCategoryInput; legacyType: LegacyMembershipClass }
   | { type: "edit"; id: string; version: string; values: MembershipCategoryInput }
   | { type: "archive" | "restore"; id: string; version: string };
@@ -29,11 +33,12 @@ type Result = { ok: true; category: MembershipCategoryRecord }
   | { ok: false; status: 403 | 404 | 409; error: string };
 
 export async function mutateMembershipCategory(tenantId: string, actor: Actor, mutation: Mutation): Promise<Result> {
+  const effectiveUserId = ownTenantActor(tenantId, actor);
+  if (!effectiveUserId) return { ok: false, status: 403, error: "Die Verwaltung erfordert eine eigene Vereinssitzung." };
   try {
     return await prisma.$transaction(async tx => {
       const tenant = await tx.tenant.findFirst({ where: { id: tenantId, status: "ACTIVE" }, select: { id: true, key: true } });
-      const effectiveUserId = actor.effectiveUserId ?? actor.id;
-      if (!tenant || !effectiveUserId || actor.isImpersonating) return { ok: false, status: 403, error: "Kein Zugriff." };
+      if (!tenant) return { ok: false, status: 403, error: "Kein Zugriff." };
       const rights = await readFreshRecordPermissions(tx, { tenantId, tenantKey: tenant.key, userId: effectiveUserId });
       // Configuring tenant taxonomy is an administration action, not an
       // implicit right granted by a roster, platform role, or organisation view.
@@ -59,7 +64,7 @@ export async function mutateMembershipCategory(tenantId: string, actor: Actor, m
           select: categorySelect,
         });
       await writeAuditRecord(tx, {
-        tenantId, actorUserId: actor.id ?? effectiveUserId, effectiveUserId,
+        tenantId, actorUserId: effectiveUserId, effectiveUserId,
         moduleKey: "persons", entityType: "MembershipCategory", entityId: category.id,
         action: "MEMBERSHIP_CATEGORY_" + mutation.type.toUpperCase(),
         beforeJson: before, afterJson: category,
@@ -69,6 +74,50 @@ export async function mutateMembershipCategory(tenantId: string, actor: Actor, m
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code)) {
       return { ok: false, status: 409, error: "Name bereits vergeben oder gleichzeitig geändert. Bitte neu laden." };
+    }
+    throw error;
+  }
+}
+
+/**
+ * Explicit, one-time configuration for an empty tenant catalogue. No automatic
+ * setup, membership assignment, tariff, access policy or fee creation.
+ * Serializable empty-catalogue check and inserts protect concurrent setup;
+ * archived categories also disqualify the initializer.
+ */
+export async function initializeMembershipCategories(tenantId: string, actor: Actor, raw: unknown): Promise<
+  { ok: true; categories: MembershipCategoryRecord[] } | { ok: false; status: 400 | 403 | 409; error: string }
+> {
+  const rows = parseMembershipStarterTypes(raw);
+  if (!rows) return { ok: false, status: 400, error: "Bezeichnungen, Grundtypen und Farben prüfen." };
+  const userId = ownTenantActor(tenantId, actor);
+  if (!userId) {
+    return { ok: false, status: 403, error: "Die Einrichtung erfordert eine eigene Vereinssitzung." };
+  }
+  try {
+    return await prisma.$transaction(async tx => {
+      const tenant = await tx.tenant.findFirst({ where: { id: tenantId, status: "ACTIVE" }, select: { id: true, key: true } });
+      const rights = tenant && await readFreshRecordPermissions(tx, { tenantId, tenantKey: tenant.key, userId });
+      if (!rights || !MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS.every(permission => rights.tenant.includes(permission))) {
+        return { ok: false, status: 403, error: "Keine Berechtigung zur Einrichtung von Mitgliedschaftstypen." };
+      }
+      const existing = await tx.membershipCategory.findFirst({ where: { tenantId }, select: { id: true } });
+      if (existing) return { ok: false, status: 409, error: "Es gibt bereits eigene Typen. Bitte neu laden und einzeln ergänzen." };
+      const categories: MembershipCategoryRecord[] = [];
+      for (const row of rows) {
+        const category = await tx.membershipCategory.create({ data: { tenantId, ...row }, select: categorySelect });
+        await writeAuditRecord(tx, {
+          tenantId, actorUserId: userId, effectiveUserId: userId,
+          moduleKey: "persons", entityType: "MembershipCategory", entityId: category.id,
+          action: "MEMBERSHIP_CATEGORY_CREATE", afterJson: category, metadataJson: { source: "catalogue-initialization" },
+        });
+        categories.push(category);
+      }
+      return { ok: true, categories };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code)) {
+      return { ok: false, status: 409, error: "Die Einrichtung wurde gleichzeitig geändert. Bitte neu laden." };
     }
     throw error;
   }

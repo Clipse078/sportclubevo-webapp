@@ -2,11 +2,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GET, POST, PATCH } from "../route";
-const mocks = vi.hoisted(() => ({ any:vi.fn(), auth:vi.fn(), tenant:vi.fn(), list:vi.fn(), mutate:vi.fn(), suggest:vi.fn(), review:vi.fn() }));
+const mocks = vi.hoisted(() => ({ any:vi.fn(), auth:vi.fn(), tenant:vi.fn(), list:vi.fn(), mutate:vi.fn(), initialize:vi.fn(), suggest:vi.fn(), review:vi.fn() }));
 vi.mock("@/lib/permissions/require-api-any-permission", () => ({ requireApiAnyPermission:mocks.any }));
 vi.mock("@/lib/permissions/require-api-permission", () => ({ requireApiPermission:mocks.auth }));
 vi.mock("@/lib/tenants/active-tenant", () => ({ requireApiActiveTenantId:mocks.tenant }));
-vi.mock("@/lib/people/membership-category-service", () => ({ listMembershipCategories:mocks.list,mutateMembershipCategory:mocks.mutate }));
+vi.mock("@/lib/people/membership-category-service", () => ({ listMembershipCategories:mocks.list,mutateMembershipCategory:mocks.mutate,initializeMembershipCategories:mocks.initialize }));
 vi.mock("@/lib/people/membership-category-suggestion", () => ({ suggestMembershipCategory: mocks.suggest }));
 vi.mock("@/lib/people/membership-category-review", () => ({ readMembershipCategoryReview: mocks.review }));
 const actor={id:"admin",activeTenantId:"tenant-a"};
@@ -120,4 +120,26 @@ it("does not turn unavailable legacy data into a zero count or expose storage er
   const response = await GET(reviewRequest());
   expect(response.status).toBe(503);
   expect(await response.json()).toEqual({ error: "Der Bestand konnte nicht geprüft werden." });
+});
+
+it("initialises an empty catalogue only through explicit tenant-bound input", async () => {
+  mocks.initialize.mockResolvedValueOnce({ ok: true, categories: [{ id: "c1", ...body }] });
+  const payload = { action: "initialize", categories: [body] };
+  const response = await POST(req("POST", payload));
+  expect(response.status).toBe(201);
+  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  expect(mocks.initialize).toHaveBeenCalledExactlyOnceWith("tenant-a", actor, [body]);
+  expect(mocks.mutate).not.toHaveBeenCalled();
+  expect((await POST(req("POST", { ...payload, tenantId: "tenant-b" }))).status).toBe(400);
+  expect(mocks.initialize).toHaveBeenCalledTimes(1);
+});
+
+it("does not publish partial starter results or internal error details", async () => {
+  mocks.initialize.mockRejectedValueOnce(new Error("Protected synthetic storage error"));
+  const payload = { action: "initialize", categories: [body] };
+  const failed = await POST(req("POST", payload));
+  expect(failed.status).toBe(503);
+  expect(await failed.json()).toEqual({ error: "Die Einrichtung konnte nicht gespeichert werden." });
+  mocks.initialize.mockResolvedValueOnce({ ok: false, status: 409, error: "Changed" });
+  expect((await POST(req("POST", payload))).status).toBe(409);
 });

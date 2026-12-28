@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Archive, Pencil, Plus, RotateCcw, X } from "lucide-react";
 import { MembershipCategoryReview } from "./MembershipCategoryReview";
+import { MembershipCategoryStarterSet } from "./MembershipCategoryStarterSet";
 import { DEFAULT_MEMBERSHIP_COLOR, LEGACY_MEMBERSHIP_CLASSES, membershipCategoryPaint, parseCategoryInput, type LegacyMembershipClass } from "@/lib/people/membership-category-policy";
 
 export type CategoryRow = {
@@ -25,6 +26,10 @@ export default function MembershipCategoryManager({ initialCategories, canManage
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [showStarter, setShowStarter] = useState(false);
+  const [denied, setDenied] = useState(false);
+  const canEdit = canManage && !denied;
+  const starterOpen = canEdit && showStarter && categories.length === 0;
 
   function open(row: CategoryRow | "new") {
     setEditing(row);
@@ -34,13 +39,14 @@ export default function MembershipCategoryManager({ initialCategories, canManage
   }
 
   async function save(payload: Record<string, unknown>, method: "POST" | "PATCH") {
-    if (!canManage || busy) return;
+    if (!canEdit || busy) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch("/api/membership-categories", {
         method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
       });
       const data = await response.json().catch(() => null);
+      if (response.status === 403) { setDenied(true); setEditing(null); setError("Keine Berechtigung zur Verwaltung von Mitgliedschaftstypen."); return; }
       if (!response.ok || !data?.category) throw new Error(data?.error ?? "Änderung konnte nicht gespeichert werden.");
       const category: CategoryRow = data.category;
       setCategories(current => [...current.filter(row => row.id !== category.id), category]);
@@ -76,10 +82,10 @@ export default function MembershipCategoryManager({ initialCategories, canManage
             <span className={`size-4 rounded-full bg-white shadow ${showArchived ? "translate-x-[18px]" : "translate-x-0.5"}`} />
           </span> Archivierte anzeigen
         </button>
-        {canManage && <button type="button" className="fca-button-primary min-h-11 gap-2" onClick={() => open("new")} disabled={busy}><Plus size={16} aria-hidden/> Typ hinzufügen</button>}
+        {canEdit && <button type="button" className="fca-button-primary min-h-11 gap-2" onClick={() => open("new")} disabled={busy || starterOpen}><Plus size={16} aria-hidden/> Typ hinzufügen</button>}
       </div>
     </div>
-    {editing && canManage && <form onSubmit={submit} className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+    {editing && canEdit && <form onSubmit={submit} className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">{editing === "new" ? "Neuer Mitgliedschaftstyp" : "Mitgliedschaftstyp bearbeiten"}</h3>
         <button type="button" className="inline-flex size-11 items-center justify-center rounded-xl focus-visible:outline-2" onClick={() => setEditing(null)} disabled={busy} aria-label="Bearbeitung schliessen"><X size={17}/></button>
@@ -106,23 +112,30 @@ export default function MembershipCategoryManager({ initialCategories, canManage
       </div>
       {editing !== "new" && <p className="text-xs text-[var(--text-2)]">Der Grundtyp bleibt für bestehende Mitgliedschaften und spätere Beitragszuordnungen unverändert.</p>}
     </form>}
+    {starterOpen && <MembershipCategoryStarterSet
+      onCancel={() => setShowStarter(false)}
+      onSaved={rows => { setCategories(rows); setShowStarter(false); setNotice("Mitgliedschaftstypen erstellt."); }}
+      onDenied={() => { setShowStarter(false); setDenied(true); setError("Keine Berechtigung zur Einrichtung von Mitgliedschaftstypen."); }}
+    />}
     {error && <p role="alert" className="rounded-lg border border-[var(--sce-danger-border)] bg-[var(--sce-danger-light)] p-3 text-sm text-[var(--sce-danger)]">{error}</p>}
     {notice && <p role="status" className="text-sm text-[var(--sce-success)]">{notice}</p>}
-    <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-      {rows.length === 0 ? <div className="p-6 text-sm text-[var(--text-2)]">Noch keine eigenen Typen. Bestehende Grundtypen bleiben verfügbar.</div> :
+    {!starterOpen && <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+      {rows.length === 0 ? <div className="p-6 text-sm text-[var(--text-2)]">Noch keine eigenen Typen. Bestehende Grundtypen bleiben verfügbar.
+          {canEdit && categories.length === 0 && !editing && <div className="mt-3"><button type="button" className="fca-button-secondary min-h-11" disabled={busy} onClick={() => { setShowStarter(true); setNotice(""); setError(""); }}>Mit Vorschlägen starten</button></div>}
+        </div> :
         rows.map(row => <div key={row.id} className="flex min-w-0 items-center gap-3 px-4 py-2.5">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
             <MembershipCategoryPill name={row.name} colorHex={row.colorHex}/>
             <span className="text-xs text-[var(--text-2)] sm:ml-auto">{LEGACY_MEMBERSHIP_CLASSES.find(item => item.value === row.legacyType)?.label}</span>
             {row.archivedAt && <span className="rounded-lg bg-[var(--surface-2)] px-2 py-1 text-xs text-[var(--text-2)]">Archiviert</span>}
           </div>
-          {canManage && <div className="flex shrink-0 gap-1">
+          {canEdit && <div className="flex shrink-0 gap-1">
             <button type="button" title="Bearbeiten" aria-label={row.name + " bearbeiten"} className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-[var(--surface-2)] focus-visible:outline-2" disabled={busy} onClick={() => open(row)}><Pencil size={16} aria-hidden/></button>
             <button type="button" title={row.archivedAt ? "Wiederherstellen" : "Archivieren – bestehende Mitgliedschaften bleiben erhalten"} aria-label={row.name + (row.archivedAt ? " wiederherstellen" : " archivieren")} className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-[var(--surface-2)] focus-visible:outline-2" disabled={busy || editing !== null} onClick={() => void save({ action: row.archivedAt ? "restore" : "archive", id: row.id, version: row.updatedAt }, "PATCH")}>{row.archivedAt ? <RotateCcw size={16} aria-hidden/> : <Archive size={16} aria-hidden/>}</button>
           </div>}
         </div>)}
-    </div>
-    {canManage && <MembershipCategoryReview key={categories.map(row => row.updatedAt).join(":")} />}
+    </div>}
+    {canEdit && <MembershipCategoryReview key={categories.map(row => row.updatedAt).join(":")} />}
     <p className="text-xs text-[var(--text-2)]">Archivierte Typen bleiben mit ihren bisherigen Mitgliedschaften verknüpft. Keine Beitragsrechnung wird ausgelöst.</p>
   </section>;
 }

@@ -21,7 +21,7 @@ run("tenant membership category management: create, edit custom colour, archive,
         {id:"c2",name:"Passivmitglied",colorHex:"#486695",legacyType:"PASSIVE_MEMBER",archivedAt:null,updatedAt:"2026-12-27T16:00:00.000Z"},
         {id:"c3",name:"Ehrenmitglied",colorHex:"#E3C778",legacyType:"HONORARY_MEMBER",archivedAt:null,updatedAt:"2026-12-27T16:00:00.000Z"},
       ];
-      createRoot(document.getElementById("root")).render(<><IconPaint/><main style={{maxWidth:1120,margin:"auto"}}><MembershipCategoryManager initialCategories={initialCategories} canManage={!location.search.includes("readonly")}/></main></>);
+      createRoot(document.getElementById("root")).render(<><IconPaint/><main style={{maxWidth:1120,margin:"auto"}}><MembershipCategoryManager initialCategories={location.search.includes("empty")?[]:initialCategories} canManage={!location.search.includes("readonly")}/></main></>);
     `}});
   const base = ["theme","preflight","utilities"].map(x=>readFileSync(resolve("node_modules/tailwindcss",x+".css"),"utf8")).join("\n");
   const compiler = await compile(base);
@@ -39,6 +39,7 @@ run("tenant membership category management: create, edit custom colour, archive,
       if(path==="/fixture") return route.fulfill({contentType:"text/html",body:'<!doctype html><html lang="de"><body data-sce-theme="white"><div id="root"></div></body></html>'});
       if(path==="/api/membership-categories"){
         const data=route.request().postDataJSON();mutations.push(data);
+        if(data.action==="initialize") return route.fulfill({status:201,json:{categories:data.categories.map((row:Record<string,unknown>,i:number)=>({...row,id:"starter-"+i,archivedAt:null,updatedAt:"2026-12-28T00:00:00.000Z"}))}});
         current={...current,...(data.name?{name:data.name,colorHex:data.colorHex}:{}),...(data.action==="archive"?{archivedAt:"2026-12-27T16:01:00.000Z"}:data.action==="restore"?{archivedAt:null}:{}),updatedAt:"2026-12-27T16:01:00.000Z"};
         return route.fulfill({json:{category:current}});
       }
@@ -49,7 +50,7 @@ run("tenant membership category management: create, edit custom colour, archive,
       await page.goto("http://fixture.local/fixture"+path);
       await page.addStyleTag({content:utilities+"\n"+global+"\n"+["app/icon-paint.css","app/status-colors.css","app/warm-layout.css"].map(x=>readFileSync(x,"utf8")).join("\n")+"\nbody{background:#fff!important;background-image:none!important;padding:12px;color:var(--foreground)}"});
       await page.addScriptTag({content:bundle.outputFiles[0]!.text});
-      await page.getByText("3 aktive Mitgliedschaftstypen").waitFor();
+      await page.getByText(path.includes("empty")?"0 aktive Mitgliedschaftstypen":"3 aktive Mitgliedschaftstypen", {exact:true}).waitFor();
     }
     await load("");
     await page.getByRole("button",{name:"Typ hinzufügen"}).click();
@@ -81,6 +82,25 @@ run("tenant membership category management: create, edit custom colour, archive,
     expect(await page.getByRole("button",{name:"Typ hinzufügen"}).count()).toBe(0);
     expect(await page.getByRole("button",{name:/bearbeiten|archivieren/}).count()).toBe(0);
     expect(mutations.length).toBe(4);
+    await load("?empty");
+    await page.getByRole("button",{name:"Mit Vorschlägen starten"}).press("Enter");
+    expect(mutations.length).toBe(4);
+    await page.getByLabel("Bezeichnung 1").fill("Basketball Jugend");
+    await page.getByLabel("Farbe 1").fill("#123abc");
+    await page.getByRole("button",{name:"Typ 4 aus Entwurf entfernen"}).click();
+    for(const width of [320,390,768,1180,1440,3440,5120]){
+      await page.setViewportSize({width,height:900});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+      expect((await page.getByRole("button",{name:"3 Typen erstellen"}).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      if(width===390||width===1440) await page.screenshot({path:`test-results/sce-membership-catalogue/starter-${width}.png`,fullPage:true});
+    }
+    expect(mutations.length).toBe(4);
+    await page.getByRole("button",{name:"3 Typen erstellen"}).press("Enter");
+    await page.getByText("Mitgliedschaftstypen erstellt.").waitFor();
+    expect(mutations.length).toBe(5);
+    expect(mutations[4]).toMatchObject({action:"initialize",categories:[{name:"Basketball Jugend",colorHex:"#123ABC"},{name:"Passivmitglied"},{name:"Ehrenmitglied"}]});
+    await load("?empty&readonly");
+    expect(await page.getByRole("button",{name:"Mit Vorschlägen starten"}).count()).toBe(0);
     expect(errors).toEqual([]);
   } finally {await browser.close();}
 },60_000);

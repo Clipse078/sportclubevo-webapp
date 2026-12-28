@@ -14,7 +14,7 @@ vi.mock("@/lib/audit/audit-record", () => ({ writeAuditRecord: mocks.audit }));
 const version = "2026-12-27T16:38:00.000Z";
 const row = { id: "category-a", name: "Passivmitglied", colorHex: "#626262", legacyType: "PASSIVE_MEMBER", archivedAt: null, updatedAt: new Date(version) };
 const values = parseCategoryInput({ name: "Passivmitglied", colorHex: "#626262" })!;
-const actor = { id: "fixture-admin" };
+const actor = { id: "fixture-admin", activeTenantId: "tenant-a" };
 const create = { type: "create", values, legacyType: "PASSIVE_MEMBER" } as const;
 
 beforeEach(() => {
@@ -58,6 +58,14 @@ describe("membership catalogue transaction guards", () => {
     mocks.tenant.mockResolvedValue(null);
     expect(await mutateMembershipCategory("tenant-a", actor, create)).toMatchObject({status:403});
     expect(mocks.create).not.toHaveBeenCalled();
+  });
+  it.each([
+    { activeTenantId: "tenant-b" }, { activeTenantId: null },
+    { actorUserId: "other" }, { effectiveUserId: "other" }, { id: undefined },
+  ])("rejects non-own tenant context before any transaction: %j", async patch => {
+    expect(await mutateMembershipCategory("tenant-a", { ...actor, ...patch }, create)).toMatchObject({ status: 403 });
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
   });
   it("does not edit a foreign or missing category", async () => {
     mocks.find.mockResolvedValue(null);

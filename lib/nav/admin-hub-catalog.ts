@@ -1,5 +1,6 @@
 import { PERMISSIONS, type PermissionKey } from "@/lib/permissions/permissions";
 import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-administration";
+import { MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "@/lib/people/membership-category-access";
 
 export type AdminHubCardDef = {
   key: string;
@@ -8,6 +9,7 @@ export type AdminHubCardDef = {
   href: string;
   permissionKeys: PermissionKey[];
   groupId: AdminHubGroupId;
+  requireAllOwnTenant?: boolean;
 };
 
 export type AdminHubGroupId =
@@ -69,6 +71,15 @@ export const ADMIN_HUB_CARD_CATALOG: AdminHubCardDef[] = [
     groupId: "organisation",
   },
   {
+    key: "membership-types",
+    title: "Mitgliedschaftstypen",
+    description: "Eigene Typen und Farben für den Verein einrichten und pflegen.",
+    href: "/dashboard/org-units?view=mitgliedschaftstypen",
+    permissionKeys: [...MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS],
+    requireAllOwnTenant: true,
+    groupId: "organisation",
+  },
+  {
     key: "branding",
     title: "Darstellung",
     description: "Logo, Farben und vereinseigene Darstellung anpassen.",
@@ -104,9 +115,11 @@ export type AdminHubGroupViewModel = AdminHubGroupDef & {
 
 export function buildAdminHubGroupsForUser(
   permissionKeys: readonly PermissionKey[],
+  ownTenantKeys: readonly string[] = [],
 ): AdminHubGroupViewModel[] {
-  const visibleCards = ADMIN_HUB_CARD_CATALOG.filter((card) =>
-    hasAnyPermission(permissionKeys, card.permissionKeys),
+  const visibleCards = ADMIN_HUB_CARD_CATALOG.filter((card) => card.requireAllOwnTenant
+    ? card.permissionKeys.every(key => ownTenantKeys.includes(key))
+    : hasAnyPermission(permissionKeys, card.permissionKeys),
   );
 
   return ADMIN_HUB_GROUPS.map((group) => ({

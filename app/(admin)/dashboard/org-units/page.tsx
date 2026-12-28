@@ -45,15 +45,17 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
 
   if (view === "mitgliedschaftstypen") {
     const session = await auth();
-    const userId = session?.user?.effectiveUserId ?? session?.user?.id;
-    const rights = userId && !session?.user?.isImpersonating
+    const user = session?.user;
+    const userId = user?.id;
+    const rights = userId && user.activeTenantId === tenant.id && !user.isImpersonating &&
+      (!user.effectiveUserId || user.effectiveUserId === userId) && (!user.actorUserId || user.actorUserId === userId)
       ? await readFreshRecordPermissions(prisma, { tenantId: tenant.id, tenantKey: tenant.key, userId })
       : null;
     const canManageCategories = !!rights && MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS.every(permission => rights.tenant.includes(permission));
     const categories = await listMembershipCategories(tenant.id);
     return <PageShell fullWidth><ListPagePattern title="Mitgliedschaftstypen"
       breadcrumbs={[{label:"Dashboard",href:"/dashboard"},{label:"Vereinsorganisation",href:"/dashboard/org-units"},{label:"Mitgliedschaftstypen"}]}>
-      <MembershipCategoryManager canManage={canManageCategories} initialCategories={categories.map(row => ({
+      <MembershipCategoryManager key={JSON.stringify([tenant.id, userId, canManageCategories])} canManage={canManageCategories} initialCategories={categories.map(row => ({
         ...row, archivedAt: row.archivedAt?.toISOString() ?? null, updatedAt: row.updatedAt.toISOString()
       }))}/>
     </ListPagePattern></PageShell>;
