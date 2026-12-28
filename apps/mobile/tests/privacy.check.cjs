@@ -17,3 +17,19 @@ for(const key of ['tenantId','userId','membership'])test('reject changed '+key,a
 });
 test('missing notice remains unavailable',async()=>assert.equal(await mock({...payload,notice:null}).privacy(user),null));
 test('malformed response',async()=>assert.rejects(mock({...payload,notice:{}}).privacy(user),{code:502}));
+
+test('incomplete local identity prevents any request',async()=>{
+ let requests=0;
+ const api=client(async()=>{requests++});
+ for(const partial of [null,{}, {...user,id:''},{...user,club:null},{...user,membership:' '}])
+  await assert.rejects(api.privacy(partial),{code:409});
+ assert.equal(requests,0);
+});
+test('reject invalid approval dates even if the JS parser normalizes them',async()=>{
+ for(const approvedAt of [0,['2026-12-28'],'2026-02-29','2026-04-31','12/28/2026','2026-12-28T24:00:00Z','2026-12-28T10:00:00'])
+  await assert.rejects(mock({...payload,notice:{...payload.notice,approvedAt}}).privacy(user),{code:502});
+});
+test('accept leap days and timestamps with explicit zones',async()=>{
+ for(const approvedAt of ['2024-02-29','2026-12-28T00:00:00.000Z','2026-12-28T00:30:00+01:00'])
+  assert.equal((await mock({...payload,notice:{...payload.notice,approvedAt}}).privacy(user)).approvedAt,approvedAt);
+});

@@ -13,6 +13,11 @@ function palette(color){
  const values=bg.slice(1).match(/../g).map(h=>parseInt(h,16)/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);
  return {bg,fg:values[0]*0.2126+values[1]*0.7152+values[2]*0.0722>0.179?'#000000':'#ffffff'};
 }
+function validApproval(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(value))return false;
+ const day=value.slice(0,10);
+ return Number.isFinite(Date.parse(value))&&new Date(day).toISOString().slice(0,10)===day;
+}
 function client(transport=fetch){
  async function request(path,form,json){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
@@ -67,11 +72,12 @@ function client(transport=fetch){
    count:items.filter(x=>x.actions.length&&(!x.state||x.state==='OPEN')).length};
  }
  return {load,async privacy(user){
+  if(![user?.id,user?.membership,user?.club?.id].every(id=>typeof id==='string'&&id.trim()))throw apiError(409);
   const result=await request('/api/mobile/privacy');
   if(!user||result?.tenantId!==user.club.id||result.userId!==user.id||result.membership!==user.membership)throw apiError(409);
   const n=result.notice;
   if(n===null)return null;
-  if(!n||![n.controller,n.privacyNotice,n.authorityNotice,n.withdrawal].every(t=>typeof t==='string'&&t.trim())||!Number.isFinite(Date.parse(n.approvedAt)))throw apiError(502);
+  if(!n||![n.controller,n.privacyNotice,n.authorityNotice,n.withdrawal].every(t=>typeof t==='string'&&t.trim())||!validApproval(n.approvedAt))throw apiError(502);
   return n;
  },async act(user,item,action,note){
   if(!supported(item,action)||!item.actions.includes(action))throw apiError(403);

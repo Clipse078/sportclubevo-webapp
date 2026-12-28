@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "native",
+    "privacy",
+    "membership"
+  ],
+  "impact": "native-change",
+  "compatibility": "unchanged",
+  "reason": "Reject malformed approval dates and incomplete mobile identity before displaying club disclosures.",
+  "access": "Requires a matching user, membership and tenant. This read never records consent.",
+  "verification": "32 local client and privacy tests passed. Device and approved server notice verification pending."
+}
