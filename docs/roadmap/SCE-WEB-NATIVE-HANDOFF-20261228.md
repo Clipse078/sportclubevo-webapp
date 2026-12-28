@@ -8,6 +8,10 @@
 - The old chat's hourly fallback was paused (no future independent scheduler launches); an active manual or goal-driven worker in that chat cannot be inferred stopped from this. Owner to request final handoff/pause there and confirm newer work, if any. Existing source remains immutable. Unified work here may review and test an isolated copy; do not edit or overwrite concurrent native work before confirmation. No automatic native store submission, separate database, forced monorepo migration or new paid services.
 - The three mobile routes are NOT part of the feature head or STAGE. No operational writes, grants or deployment authorized.
 
+## Durable source preservation (owner follow-up, 10:45 CET)
+
+All 14 available mobile folder/root development artifacts are preserved byte-for-byte in [the repository mobile checkpoint directory](../mobile/checkpoints/2026-12-28/README.md), including both newer full shared-delivery/contract patches (10:33 and 10:36 CET), seven historic ZIP source/test bundles, roadmap, design studies, research and design concept. Integrity checks passed for each artifact. Newest contract patch SHA-256 `b418c0968738e23fb6462d3a3d693f056034f0ce46055168df829dae04e9326f`. This supersedes the *available source* identification above without changing earlier independent 58/58 evidence. Neither patch was applied and its newest changes are not certified tested. No runtime root changes. Continue with the proposed isolated native package after final handoff/overlap check and reviewed exact-head source integration; all future native code changes must be tracked durably in Git alongside the shared CR acceptance (not just saved as ZIPs). No forced migration, live endpoint activation or release.
+
 ## Shared capability and release matrix
 | Capability | Web / canonical source | Native checkpoint | Next shared acceptance |
 |---|---|---|---|

@@ -1,0 +1,7 @@
+# Imported historical source artifacts must retain exact bytes/whitespace.
+ROADMAP.md -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+SCE-Competitors.md -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+SCE-Phase1*.html -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+SCE-Shared-*.patch -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+*.zip binary
+*.png binary
