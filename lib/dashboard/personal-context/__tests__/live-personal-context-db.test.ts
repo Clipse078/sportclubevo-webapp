@@ -11,6 +11,7 @@ import { buildTrainingActivityPresentation } from "@/lib/sporting-activity-prese
 import { accessDatabase } from "../../../../scripts/stage/access-memory.mjs";
 import { resolvePersonalContext } from "../resolve-personal-context";
 import { buildPersonProgrammeScope } from "@/lib/programme-engine/person-programme-scope";
+import { queryProgramme } from "@/lib/programme-engine/query-programme";
 
 const holder = vi.hoisted(() => ({ db: null as PrismaClient | null }));
 vi.mock("@/lib/db/prisma", () => ({
@@ -119,6 +120,18 @@ beforeAll(async () => {
     { personId: childId, teamSeasonId: "foreign-team-season" },
     { personId: childId, teamSeasonId: "player-season", status: "INACTIVE" },
   ] });
+  const series = [
+    { id: "persist-own", teamSeasonId: "own-season", planningStage: "APPROVED" as const },
+    { id: "persist-second", teamSeasonId: "second-season", planningStage: "APPROVED" as const },
+    { id: "persist-draft", teamSeasonId: "own-season", planningStage: "DRAFT" as const },
+    { id: "persist-corrupt", teamSeasonId: "unrelated-season", planningStage: "APPROVED" as const },
+  ];
+  await db.trainingSeries.createMany({ data: series.map(row => ({ ...row, tenantId: "alpha", title: row.id, startsAt: "17:00", endsAt: "18:00" })) });
+  await db.trainingSession.createMany({ data: series.map(row => ({
+    id: row.id + "-session", trainingSeriesId: row.id, tenantId: "alpha",
+    teamSeasonId: row.id === "persist-corrupt" ? "own-season" : row.teamSeasonId,
+    date: new Date(now), weekday: "MONDAY" as const, startAt: new Date(now), endAt: new Date(now + 3600000), timezone: "UTC",
+  })) });
 }, 45_000);
 afterAll(async () => { if (fixture) await fixture.close(); });
 
@@ -214,8 +227,8 @@ it("withholds a real fresh persisted programme on roster revocation without wait
     v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
     scopeHints: { hasActiveTenantMembership: true, hasLinkedPerson: true, participationNavCapable: false, requirementRecipientCapable: false,
       currentScopeFingerprint: personalScopeFingerprint(await load(), keys, (await loadLivePersonalParticipationScope(await load()))!) },
-    programme: { supported: true, items: [{ id: "training-session:synthetic", sourceType: "TRAINING", startsAt: startAt, title: "Synthetic own training", typeLabel: "Training", ariaLabel: "Training", deepLink: "/training/synthetic",
-      activityPresentation: buildTrainingActivityPresentation({ resourceKey: "training-session:synthetic", title: "Synthetic own training", typeLabel: "Training", startAt }) }] },
+    programme: { supported: true, items: [{ id: "training-session:persist-own-session", sourceType: "TRAINING", programmeScopeTeamId: "own", startsAt: startAt, title: "Synthetic own training", typeLabel: "Training", ariaLabel: "Training", deepLink: "/training/synthetic",
+      activityPresentation: buildTrainingActivityPresentation({ resourceKey: "training-session:persist-own-session", title: "Synthetic own training", typeLabel: "Training", startAt }) }] },
     personalWork: { attentionItems: [], attentionTotalCount: 0, viewAllHref: null, operationalSourcesDegraded: false, taskCount: 0, taskPreview: [] },
   });
   await db.personalDashboardReadModel.create({ data: { tenantId: "alpha", userId: "actor", personId: "actor-person",
@@ -233,6 +246,117 @@ it("withholds a real fresh persisted programme on roster revocation without wait
     // No background job or projection edit was needed to withhold the old row.
     expect(await db.personalDashboardReadModel.count({ where: { tenantId: "alpha", userId: "actor" } })).toBe(1);
   } finally { await db.trainerTeamMember.updateMany({ where: trainer, data: { status: "ACTIVE" } }); }
+});
+
+it("excludes draft and misowned trainings from fresh personal programme but preserves independent planning scope", async () => {
+  const common = {
+    tenantId: "alpha", userId: "actor", timeZone: "UTC",
+    from: yesterday, to: tomorrow, permissionKeys: [PERMISSIONS.TRAININGS_VIEW],
+    filters: { activityKinds: ["TRAINING"] as const },
+  };
+  const result = await queryProgramme({ ...common, scope: await scope() });
+  expect(result.items.map(item => item.domainId).sort()).toEqual(["persist-own-session", "persist-second-session"]);
+  const planner = await queryProgramme({ ...common, permissionKeys: [PERMISSIONS.TRAININGS_MANAGE],
+    scope: { kind: "TEAM", teamId: "own", teamSeasonId: "own-season", orgUnitId: null } });
+  expect(planner.items.map(item => item.domainId)).toContain("persist-draft-session");
+  // A published but cancelled occurrence remains visible for information;
+  // separate participant request eligibility is scheduled-only.
+  await fixture.db.trainingSession.update({ where: { id: "persist-own-session" }, data: { status: "CANCELLED" } });
+  try {
+    const cancelled = await queryProgramme({ ...common, scope: await scope() });
+    expect(cancelled.items.find(item => item.domainId === "persist-own-session")?.status).toBe("cancelled");
+  } finally { await fixture.db.trainingSession.update({ where: { id: "persist-own-session" }, data: { status: "SCHEDULED" } }); }
+});
+
+it("revalidates each cached training resource and retains an unrelated valid row without a rebuild", async () => {
+  const db = fixture.db;
+  const keys = [PERMISSIONS.TRAININGS_VIEW];
+  const context = await load();
+  const startAt = new Date(now);
+  const items = [{ series: "persist-own", team: "own" }, { series: "persist-second", team: "second" }].map(({ series, team }) => ({
+    id: "training-session:" + series + "-session", sourceType: "TRAINING" as const, programmeScopeTeamId: team,
+    startsAt: startAt, title: series, typeLabel: "Training", ariaLabel: series, deepLink: "/training/" + series,
+    activityPresentation: buildTrainingActivityPresentation({ resourceKey: "training-session:" + series + "-session", title: series, typeLabel: "Training", startAt }),
+  }));
+  const payloadJson = encodePersonalDashboardReadModelPayload({
+    v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
+    scopeHints: { hasActiveTenantMembership: true, hasLinkedPerson: true, participationNavCapable: false, requirementRecipientCapable: false,
+      currentScopeFingerprint: personalScopeFingerprint(context, keys, (await loadLivePersonalParticipationScope(context))!) },
+    programme: { supported: true, items },
+    personalWork: { attentionItems: [], attentionTotalCount: 0, viewAllHref: null, operationalSourcesDegraded: false, taskCount: 0, taskPreview: [] },
+  });
+  const where = { tenantId_userId: { tenantId: "alpha", userId: "actor" } };
+  await db.personalDashboardReadModel.upsert({ where,
+    create: { tenantId: "alpha", userId: "actor", personId: "actor-person", projectionVersion: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
+      payloadJson: payloadJson as Prisma.InputJsonObject, horizonStart: yesterday, horizonEnd: tomorrow },
+    update: { payloadJson: payloadJson as Prisma.InputJsonObject } });
+  const read = () => readPersonalDashboardProjection({ tenantId: "alpha", userId: "actor", permissionKeys: keys,
+    fmtCfg: { locale: "de-CH", timezone: "Europe/Zurich" }, now: startAt });
+  const ids = async () => {
+    const result = await read();
+    expect(result.status).toBe("hit");
+    return result.status === "hit" ? result.data.programmeItems.map(item => item.id).sort() : [];
+  };
+  expect(await ids()).toEqual(["training-session:persist-own-session", "training-session:persist-second-session"]);
+  // Warm and fresh actual local DB workload; model operations, not hosted SQL.
+  const counts: Record<string, number> = {};
+  holder.db = db.$extends({ query: { $allModels: { async $allOperations({ model, args, query }) {
+    counts[model] = (counts[model] ?? 0) + 1;
+    return query(args);
+  } } } }) as unknown as PrismaClient;
+  const liveScope = buildPersonProgrammeScope(context);
+  const workloads = [
+    ["warm", async () => { await ids(); }],
+    ["fresh", async () => { await queryProgramme({ tenantId: "alpha", userId: "actor", timeZone: "UTC", from: yesterday, to: tomorrow,
+      scope: liveScope, permissionKeys: keys, filters: { activityKinds: ["TRAINING"] } }); }],
+  ] as const;
+  const durations = Object.fromEntries(workloads.map(([name]) => [name, [] as number[]]));
+  const operations = Object.fromEntries(workloads.map(([name]) => [name, [] as string[]]));
+  try {
+    for (let i = 0; i < 33; i++) {
+      for (const [name, fn] of workloads) {
+        for (const key of Object.keys(counts)) delete counts[key];
+        const start = performance.now(); await fn();
+        if (i >= 3) {
+          durations[name].push(performance.now() - start);
+          operations[name].push(JSON.stringify({ total: Object.values(counts).reduce((sum, n) => sum + n, 0),
+            training: counts.TrainingSession ?? 0, teamSeason: counts.TeamSeason ?? 0 }));
+        }
+      }
+    }
+    console.info("BA local PGlite programme", JSON.stringify(Object.fromEntries(workloads.map(([name]) => {
+      const ms = durations[name].sort((a, b) => a - b);
+      return [name, { n: ms.length, median: +ms[14].toFixed(2), p75: +ms[22].toFixed(2), worst: +ms[29].toFixed(2), operations: [...new Set(operations[name])] }];
+    }))));
+    expect(new Set(operations.warm).size).toBe(1);
+    expect(new Set(operations.fresh).size).toBe(1);
+    expect(JSON.parse(operations.warm[0])).toEqual({ total: 16, training: 1, teamSeason: 0 });
+    // One source read and one identity ref batch; no extra team metadata read.
+    expect(JSON.parse(operations.fresh[0])).toEqual({ total: 10, training: 2, teamSeason: 0 });
+  } finally { holder.db = db; }
+  const own = { id: "persist-own" };
+  const session = { id: "persist-own-session" };
+  const onlySecond = ["training-session:persist-second-session"];
+  try {
+    await db.trainingSeries.update({ where: own, data: { planningStage: "DRAFT" } });
+    expect(await ids()).toEqual(onlySecond);
+    await db.trainingSeries.update({ where: own, data: { planningStage: "APPROVED", archivedAt: yesterday } });
+    expect(await ids()).toEqual(onlySecond);
+    await db.trainingSeries.update({ where: own, data: { archivedAt: null, teamSeasonId: "second-season" } });
+    expect(await ids()).toEqual(onlySecond);
+    await db.trainingSeries.update({ where: own, data: { teamSeasonId: "own-season", tenantId: "beta" } });
+    expect(await ids()).toEqual(onlySecond);
+    await db.trainingSeries.update({ where: own, data: { tenantId: "alpha" } });
+    await db.trainingSession.update({ where: session, data: { status: "RECURRENCE_REMOVED" } });
+    expect(await ids()).toEqual(onlySecond);
+    await db.trainingSession.update({ where: session, data: { status: "SCHEDULED", teamSeasonId: "second-season" } });
+    expect(await ids()).toEqual(onlySecond);
+    await db.trainingSeries.update({ where: own, data: { teamSeasonId: "second-season" } });
+    expect(await ids()).toEqual(onlySecond); // moved to another valid team: old cached label still denied
+  } finally {
+    await db.trainingSession.update({ where: session, data: { status: "SCHEDULED", teamSeasonId: "own-season" } });
+    await db.trainingSeries.update({ where: own, data: { tenantId: "alpha", teamSeasonId: "own-season", archivedAt: null, planningStage: "APPROVED" } });
+  }
 });
 
 it("withholds stored family attention immediately on guardian, roster and policy changes", async () => {

@@ -22,13 +22,14 @@ const prismaMock = vi.hoisted(() => ({
   tenant: {
     findUnique: vi.fn(),
   },
+  trainingSession: { findMany: vi.fn() },
 }));
 
 const rebuildMock = vi.hoisted(() => vi.fn());
 const scopeMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/dashboard/personal-context", () => ({ resolvePersonalContext: scopeMock }));
 const currentScope: PersonalContext = { tenantId: "tenant-a", userId: "user-a", personId: "person-a",
-  hasLinkedPerson: true, hasActiveTenantMembership: true, teams: [], orgUnits: [], assignments: [] };
+  hasLinkedPerson: true, hasActiveTenantMembership: true, teams: [{ teamId: "team-a", teamName: "Synthetic", kinds: ["PLAYER"], teamSeasonIds: ["team-season-a"], assignmentFunctionKeys: [] }], orgUnits: [], assignments: [] };
 const participationScope = { personIds: ["person-a"], rosterPairs: [] };
 vi.mock("@/lib/dashboard/read-model/personal-participation-scope", () => ({
   loadLivePersonalParticipationScope: vi.fn().mockResolvedValue({ personIds: ["person-a"], rosterPairs: [] }),
@@ -56,6 +57,8 @@ describe("SCE-ACTIVITY-UX-01R5 — personal dashboard presentation refresh", () 
     vi.clearAllMocks();
     scopeMock.mockResolvedValue(currentScope);
     prismaMock.tenant.findUnique.mockResolvedValue({ name: "FC Allschwil" });
+    prismaMock.trainingSession.findMany.mockResolvedValue([{ id: "1", teamSeasonId: "team-season-a", trainingSeriesId: "series-a",
+      teamSeason: { teamId: "team-a", team: { orgUnitId: null } }, trainingSeries: { teamSeasonId: "team-season-a" } }]);
   });
 
   it("detects cached meeting rows missing tenant club branding", () => {
@@ -232,6 +235,7 @@ describe("SCE-ACTIVITY-UX-01R5 — personal dashboard presentation refresh", () 
         items: [
           {
             ...oldPresentationPayload.programme.items[0],
+            id: "training-session:1", programmeScopeTeamId: "team-a",
             activityPresentation,
           },
         ],

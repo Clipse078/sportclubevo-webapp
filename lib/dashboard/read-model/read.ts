@@ -32,6 +32,7 @@ import {
   personalProgrammeMeetingItemMissingTenantBranding,
 } from "@/lib/personal-agenda/tenant-programme-branding";
 import { filterMeetingProgrammeItemsForLiveActor } from "@/lib/personal-agenda/meeting-projection-access";
+import { filterTrainingProgrammeItemsForLiveActor } from "@/lib/personal-agenda/live-training-programme-access";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import { resolvePersonalContext } from "@/lib/dashboard/personal-context";
 import { personalScopeFingerprint } from "./personal-scope-fingerprint";
@@ -262,10 +263,18 @@ export async function readPersonalDashboardProjection(args: {
       payload.programme.items,
       tenantBranding,
     );
-  const visibilitySafeProgrammeItems = await filterMeetingProgrammeItemsForLiveActor(
+    const meetingSafeProgrammeItems = await filterMeetingProgrammeItemsForLiveActor(
       brandingEnriched,
       visibilityActor,
     );
+    let visibilitySafeProgrammeItems: PersonalDashboardReadModelPayloadV1["programme"]["items"];
+    try {
+      visibilitySafeProgrammeItems = await filterTrainingProgrammeItemsForLiveActor(
+        meetingSafeProgrammeItems, context, args.permissionKeys,
+      );
+    } catch {
+      return { status: "miss", reason: "scope_unverified" };
+    }
     const hydratedPayload: PersonalDashboardReadModelPayloadV1 = {
       ...payload,
       programme: {

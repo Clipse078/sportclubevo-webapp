@@ -1986,3 +1986,7 @@ Batch AY shares approved/published review eligibility across existing member/pub
 ### 28 December 2026 · Live participant resource scope (CR075)
 
 Batch AZ withholds now-ineligible individual matches, tournaments or training following projection, before final live subject, roster and account checks; unavailable resource read returns private no-store 503. Reuses verified canonical roster metadata and per-request same-team activity query with independent child replies. No new grant or contract. Next: stored personal dashboard individual resources and remaining reader/command authority; complete general verified guardian authority, transactional/offline and device acceptance. See [AZ evidence](SCE-INTERACTIVE-CR-20261227.md#batch-az--live-participant-resource-revocation-cr075-28-december).
+
+### 28 December 2026 · Live personal training programme scope (CR075)
+
+Batch BA verifies exact current published training session/series ownership on fresh PERSON programme and persisted personal dashboard rows, with a bounded identity lookup and fail-closed cache miss on outage. Planner draft visibility remains independent. Focused synthetic regressions pass; existing wider suite debt and local latency risk remain blocking. Next: exact seasonal match/tournament and other cached resource/recipient scope, fresh trainer/org authority, general guardian verification and device/atomic/offline acceptance. See [BA evidence](SCE-INTERACTIVE-CR-20261227.md#batch-ba--fresh-and-cached-personal-training-programme-scope-cr075-28-december).

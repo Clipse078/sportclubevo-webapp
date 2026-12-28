@@ -8,8 +8,8 @@ import { PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION } from "../read-model/con
 import type { PersonalDashboardReadModelPayloadV1 } from "../read-model/types";
 import { buildTrainingActivityPresentation } from "@/lib/sporting-activity-presentation/builders";
 
-const mock = vi.hoisted(() => ({ find: vi.fn(), scope: vi.fn(), family: vi.fn(), rebuild: vi.fn(), schedule: vi.fn(), actor: vi.fn() }));
-vi.mock("@/lib/db/prisma", () => ({ prisma: { personalDashboardReadModel: { findUnique: mock.find }, tenant: { findUnique: vi.fn().mockResolvedValue({ name: "Synthetic" }) } } }));
+const mock = vi.hoisted(() => ({ find: vi.fn(), training: vi.fn(), scope: vi.fn(), family: vi.fn(), rebuild: vi.fn(), schedule: vi.fn(), actor: vi.fn() }));
+vi.mock("@/lib/db/prisma", () => ({ prisma: { personalDashboardReadModel: { findUnique: mock.find }, trainingSession: { findMany: mock.training }, tenant: { findUnique: vi.fn().mockResolvedValue({ name: "Synthetic" }) } } }));
 vi.mock("@/lib/dashboard/personal-context", () => ({ resolvePersonalContext: mock.scope }));
 vi.mock("../read-model/personal-participation-scope", () => ({ loadLivePersonalParticipationScope: mock.family }));
 vi.mock("../read-model/rebuild", () => ({ rebuildPersonalDashboardReadModel: mock.rebuild }));
@@ -32,7 +32,7 @@ const payload = (): PersonalDashboardReadModelPayloadV1 => ({
   v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
   scopeHints: { hasLinkedPerson: true, hasActiveTenantMembership: true, participationNavCapable: true, requirementRecipientCapable: false,
     currentScopeFingerprint: personalScopeFingerprint(context(), keys, family()) },
-  programme: { supported: true, items: [{ id: "training-session:one", sourceType: "TRAINING", startsAt: now,
+  programme: { supported: true, items: [{ id: "training-session:one", sourceType: "TRAINING", programmeScopeTeamId: "own", startsAt: now,
     title: "Scoped synthetic training", deepLink: "/training/one", typeLabel: "Training", ariaLabel: "Training",
     activityPresentation: buildTrainingActivityPresentation({ resourceKey: "training-session:one", title: "Synthetic training", typeLabel: "Training", startAt: now }) }] },
   personalWork: { attentionItems: [], attentionTotalCount: 0, viewAllHref: null, operationalSourcesDegraded: false, taskCount: 0, taskPreview: [] },
@@ -42,6 +42,8 @@ const row = (body = payload()) => ({ tenantId: "alpha", userId: "user", updatedA
 beforeEach(() => {
   vi.clearAllMocks();
   mock.find.mockResolvedValue(row());
+  mock.training.mockReset().mockResolvedValue([{ id: "one", teamSeasonId: "own-current", trainingSeriesId: "series-one",
+    teamSeason: { teamId: "own", team: { orgUnitId: null } }, trainingSeries: { teamSeasonId: "own-current" } }]);
   mock.scope.mockResolvedValue(context());
   mock.family.mockReset().mockResolvedValue(family());
   mock.actor.mockResolvedValue({ userId: "user", permissionKeys: keys, roleKeys: [], orgUnitIds: [], targetGroupIds: [] });
@@ -53,6 +55,17 @@ describe("CR075 — persisted dashboard current-scope guard", () => {
     expect(result.status).toBe("hit");
     if (result.status === "hit") expect(result.data.programmeItems.map(item => item.title)).toEqual(["Scoped synthetic training"]);
     expect(mock.rebuild).not.toHaveBeenCalled();
+    expect(mock.training).toHaveBeenCalledTimes(1);
+  });
+  it("fails closed when the current resource lookup is unavailable", async () => {
+    mock.training.mockRejectedValueOnce(new Error("Synthetic resource unavailable"));
+    expect(await readPersonalDashboardProjection(args)).toEqual({ status: "miss", reason: "scope_unverified" });
+  });
+  it("never queries training for an empty stored programme", async () => {
+    const p = payload(); p.programme.items = [];
+    mock.find.mockResolvedValue(row(p));
+    expect((await readPersonalDashboardProjection(args)).status).toBe("hit");
+    expect(mock.training).not.toHaveBeenCalled();
   });
   it.each(["lost-team", "changed-season", "lost-org", "relinked-person", "revoked-membership", "changed-role"])("denies even fresh stored data after %s", async change => {
     const current = context();

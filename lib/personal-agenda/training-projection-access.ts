@@ -15,7 +15,9 @@ const HIDDEN_TRAINING_SESSION_STATUSES = new Set<TrainingSessionStatus>(["RECURR
  * Canonical personal programme training visibility (authorization layer).
  * Call only after personal TeamSeason relevance is established for the row.
  *
- * Publication / website / infoboard flags must not gate this path.
+ * External website / infoboard flags must not gate this base path. The
+ * member-facing PERSON reader separately verifies the current series review
+ * and exact session/series ownership; planning retains its own access.
  */
 export function canIncludeTrainingSessionInPersonalProjection(
   actor: PersonalEventProjectionActor,

@@ -7,8 +7,9 @@ import {
 import type { ReviewWorkflowStage } from "@prisma/client";
 import { listTournaments } from "@/lib/tournaments/tournament-service";
 import { getTournamentParticipatingTeams } from "@/lib/tournaments/team-participation";
-import { canIncludeEventInPersonalProjection } from "@/lib/personal-agenda/event-projection-access";
+import { canActorReadEventType, canIncludeEventInPersonalProjection } from "@/lib/personal-agenda/event-projection-access";
 import { canIncludeTrainingSessionInPersonalProjection } from "@/lib/personal-agenda/training-projection-access";
+import { loadPublishedPersonalTrainingRefs } from "@/lib/personal-agenda/live-training-programme-access";
 import { normalizeEventProgrammeStatus } from "@/lib/personal-agenda/programme-status";
 import { resolveTrainingSessionDateBoundsForProgrammeRange } from "@/lib/personal-agenda/training-programme-range";
 import { clubEventManagementVisibilityWhere } from "@/lib/events/club-event-published-visibility";
@@ -26,7 +27,6 @@ import { buildClubIdentity } from "@/lib/sporting-activity-design";
 import { resolveTenantClubCrestUrl } from "@/lib/sporting-data/sce-club-crest-resolution";
 import { attachSceClubEventTenantClubIdentity } from "@/lib/sporting-activity-presentation/canonical/club-event-visual-identity";
 import type {
-  SceClubEventPresentationModel,
   SceTrainingPresentationModel,
 } from "@/lib/sporting-activity-presentation/canonical/types";
 import { resolveSceClubEventPresentationFromLegacy } from "@/lib/sporting-activity-presentation/canonical/adapters/club-event";
@@ -105,18 +105,32 @@ async function loadTrainingProgrammeItems(
         ? [...scope.relevantTeamSeasonIds]
         : undefined;
 
+  if (scope.kind === "PERSON" && (!teamSeasonIds?.length || !canActorReadEventType(ctx.actor, "TRAINING"))) return [];
+
   const { dateFrom, dateTo } = resolveTrainingSessionDateBoundsForProgrammeRange({
     rangeStart: ctx.rangeStart,
     rangeEnd: ctx.rangeEnd,
     timeZone: ctx.timeZone,
   });
 
-  const sessions = await listTrainingSessions(ctx.tenantId, {
+  const loadedSessions = await listTrainingSessions(ctx.tenantId, {
     teamSeasonIds,
     dateFrom,
     dateTo,
   });
 
+  if (loadedSessions.length === 0) return [];
+  // PERSON is the member-facing surface, not the independent planner. Review
+  // status belongs to the series; the occurrence and series must still agree.
+  const refs = scope.kind === "PERSON" ? await loadPublishedPersonalTrainingRefs(
+    ctx.actor, loadedSessions.map(session => session.id), scope.relevantTeamSeasonIds,
+  ) : null;
+  const sessions = refs ? loadedSessions.filter(session => {
+    const current = refs.get(session.id);
+    return current != null && current.teamSeasonId === session.teamSeasonId &&
+      current.trainingSeriesId === session.trainingSeriesId &&
+      (scope.kind !== "PERSON" || scope.relevantTeamIds.includes(current.teamSeason.teamId));
+  }) : loadedSessions;
   if (sessions.length === 0) return [];
 
   const facilityHints = await loadTrainingSessionFacilityHints(
@@ -124,13 +138,17 @@ async function loadTrainingProgrammeItems(
     sessions.map((s) => ({ id: s.id, trainingSeriesId: s.trainingSeriesId })),
   );
 
-  const teamSeasonRows = await prisma.teamSeason.findMany({
-    where: {
-      id: { in: [...new Set(sessions.map((s) => s.teamSeasonId))] },
-      team: { tenantId: ctx.tenantId },
-    },
-    select: { id: true, teamId: true, team: { select: { orgUnitId: true } } },
-  });
+  // The live PERSON ref lookup already verified current team-season identity;
+  // reuse it rather than adding another metadata query to the render path.
+  const teamSeasonRows = refs
+    ? [...refs.values()].map(row => ({ id: row.teamSeasonId, ...row.teamSeason }))
+    : await prisma.teamSeason.findMany({
+      where: {
+        id: { in: [...new Set(sessions.map((s) => s.teamSeasonId))] },
+        team: { tenantId: ctx.tenantId },
+      },
+      select: { id: true, teamId: true, team: { select: { orgUnitId: true } } },
+    });
   const teamContextBySeasonId = new Map(
     teamSeasonRows.map((row) => [
       row.id,

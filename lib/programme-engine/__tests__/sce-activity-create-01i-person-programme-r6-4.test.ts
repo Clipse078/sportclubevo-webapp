@@ -14,6 +14,7 @@ import type { ClubEventOrganisationalAudienceSnapshot } from "@/lib/events/club-
 
 const mocks = vi.hoisted(() => ({
   listTrainingSessions: vi.fn(),
+  trainingSessionFindMany: vi.fn(),
   listMatchcenterMatches: vi.fn(),
   listTournaments: vi.fn(),
   eventFindMany: vi.fn(),
@@ -39,6 +40,7 @@ vi.mock("@/lib/tournaments/tournament-service", () => ({
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     event: { findMany: mocks.eventFindMany },
+    trainingSession: { findMany: mocks.trainingSessionFindMany },
     teamSeason: { findMany: mocks.teamSeasonFindMany },
     team: { findMany: mocks.teamFindMany },
     playerSquadMember: { findFirst: mocks.playerSquadFindFirst },
@@ -116,7 +118,7 @@ function matchSummary(overrides: Partial<MatchcenterMatchSummary> & { id: string
     kickoffKnown: true,
     endAt: null,
     operationalEndAtOverride: null,
-    operationalEndAt: null,
+    operationalEndAt: new Date(+(overrides.startAt ?? new Date("2026-10-17T13:00:00.000Z")) + 2 * 3600000),
     location: "Pitch",
     competitionLabel: null,
     homeAway: "HOME",
@@ -187,6 +189,7 @@ describe("SCE-ACTIVITY-CREATE-01I R6.4 — PERSON programme scope", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.listTrainingSessions.mockResolvedValue([]);
+    mocks.trainingSessionFindMany.mockResolvedValue([]);
     mocks.listMatchcenterMatches.mockResolvedValue([]);
     mocks.listTournaments.mockResolvedValue([]);
     mocks.eventFindMany.mockResolvedValue([]);
@@ -206,10 +209,17 @@ describe("SCE-ACTIVITY-CREATE-01I R6.4 — PERSON programme scope", () => {
     permissionKeys: [
       PERMISSIONS.EVENTS_VIEW,
       PERMISSIONS.TRAININGS_VIEW,
-      PERMISSIONS.TOURNAMENTS_VIEW,
     ],
     tenantClubName: "FC Test",
   };
+
+  it("does not load all tenant training when personal team-season scope is empty", async () => {
+    const empty = buildPersonProgrammeScope(personalContext({ teams: [] }));
+    const result = await queryProgramme({ ...queryArgs, scope: empty });
+    expect(result.items.filter(item => item.kind === "TRAINING")).toEqual([]);
+    expect(mocks.listTrainingSessions).not.toHaveBeenCalled();
+    expect(mocks.trainingSessionFindMany).not.toHaveBeenCalled();
+  });
 
   it("includes complete authorized activity projection for multi-team person", async () => {
     mocks.listTrainingSessions.mockResolvedValue([
@@ -248,6 +258,10 @@ describe("SCE-ACTIVITY-CREATE-01I R6.4 — PERSON programme scope", () => {
       },
     ]);
 
+    mocks.trainingSessionFindMany.mockResolvedValue([
+      { id: "tr-a", teamSeasonId: TS_A, trainingSeriesId: "series-a", teamSeason: { teamId: TEAM_A, team: { orgUnitId: null } }, trainingSeries: { teamSeasonId: TS_A } },
+      { id: "tr-b", teamSeasonId: TS_B, trainingSeriesId: "series-b", teamSeason: { teamId: TEAM_B, team: { orgUnitId: null } }, trainingSeries: { teamSeasonId: TS_B } },
+    ]);
     mocks.teamSeasonFindMany.mockResolvedValue([
       { id: TS_A, teamId: TEAM_A, team: { orgUnitId: null } },
       { id: TS_B, teamId: TEAM_B, team: { orgUnitId: null } },
@@ -475,7 +489,7 @@ describe("SCE-ACTIVITY-CREATE-01I R6.4 — PERSON programme scope", () => {
 
     it("selected team matching membership is included", () => {
       const audience: ClubEventOrganisationalAudienceSnapshot = {
-        scope: "SELECTED_TEAMS",
+        scope: "SELECTED_ORG_UNITS",
         teamIds: [TEAM_A],
         orgUnitIds: [],
       };
@@ -484,7 +498,7 @@ describe("SCE-ACTIVITY-CREATE-01I R6.4 — PERSON programme scope", () => {
 
     it("unrelated selected team is excluded", () => {
       const audience: ClubEventOrganisationalAudienceSnapshot = {
-        scope: "SELECTED_TEAMS",
+        scope: "SELECTED_ORG_UNITS",
         teamIds: [TEAM_C],
         orgUnitIds: [],
       };

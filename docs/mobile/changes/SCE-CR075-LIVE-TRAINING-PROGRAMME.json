@@ -1,0 +1,8 @@
+{
+  "areas": ["membership", "schedule", "module-review"],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Fresh personal programme and cached dashboard training rows verify live canonical session/series ownership and member review-stage eligibility. Future installed mobile programme consumers require the same server rule.",
+  "access": "Withhold invalid, missing, changed-owner, removed or unpublished training rows; unavailable lookup produces an unverified cache miss. Informational cancellation and independent staff planner drafts remain distinct. No grant or API shape changes.",
+  "verification": "75 focused tests, real disposable PGlite baseline failures reproduced and fixed, scoped strict TypeScript, ESLint, 28 performance safeguards and 54 native client tests plus mounted flows. Wide baseline failures and local latency risk documented. Full hosted build, remaining scope/guardian/atomic/offline and device gates remain."
+}
