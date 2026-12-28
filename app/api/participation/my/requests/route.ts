@@ -16,8 +16,11 @@ export async function GET() {
   }
 
   const actorUserId = session.session.user.id;
+  if (!actorUserId || (session.session.user.effectiveUserId && session.session.user.effectiveUserId !== actorUserId)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
   const personIds = await getAuthorizedPersonIdsForUser(tenantId, actorUserId);
   const requests = await getMyUpcomingParticipationRequests(tenantId, personIds);
 
-  return NextResponse.json({ requests });
+  return NextResponse.json({ requests }, { headers: { "Cache-Control": "private, no-store" } });
 }

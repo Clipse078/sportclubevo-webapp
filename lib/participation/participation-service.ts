@@ -12,6 +12,7 @@ import {
   ParticipationTenantMismatchError,
   ParticipationValidationError,
 } from "./errors";
+import { selfServiceParticipationRosterWhere } from "./self-service-roster-scope";
 import { PARTICIPATION_STATUSES } from "./types";
 import type { ParticipationResponseInput } from "./types";
 import { notifyPersonalDashboardDomainMutation } from "@/lib/dashboard/read-model/invalidate";
@@ -92,14 +93,15 @@ async function assertPersonOnRoster(
   tenantId: string,
   teamSeasonId: string,
   personId: string,
+  selfService = false,
 ): Promise<void> {
   const [person, squadMember] = await Promise.all([
     prisma.person.findFirst({
-      where: { id: personId, tenantId },
+      where: { id: personId, tenantId, ...(selfService ? { isActive: true } : {}) },
       select: { id: true, isPlayer: true },
     }),
     prisma.playerSquadMember.findFirst({
-      where: { teamSeasonId, personId },
+      where: { teamSeasonId, personId, ...(selfService ? selfServiceParticipationRosterWhere(tenantId, teamSeasonId) : {}) },
       select: { id: true },
     }),
   ]);
@@ -122,17 +124,30 @@ export async function respondToParticipation(
     throw new ParticipationValidationError("Ungültiger Teilnahme-Status.");
   }
 
+  const selfService = input.responseSource === "PLAYER" || input.responseSource === "PARENT";
+  if (selfService) {
+    if (input.event.eventKind === "CLUB_EVENT") {
+      // Club events have separate invitation/audience authority, not roster access.
+      throw new ParticipationValidationError("Vereinsveranstaltungen erfordern eine berechtigte Einladung.");
+    }
+    // Derive exact current roster scope before inspecting an arbitrary event ID.
+    await assertPersonOnRoster(tenantId, input.teamSeasonId, input.personId, true);
+  }
+
   const eventContext = await resolveParticipationEventContext(
     tenantId,
     input.teamSeasonId,
     input.event,
+    { strictTeamScope: selfService },
   );
 
   if (eventContext.teamSeasonId !== input.teamSeasonId) {
     throw new ParticipationValidationError("Team-Saison stimmt nicht mit dem Event überein.");
   }
 
-  await assertPersonOnRoster(tenantId, input.teamSeasonId, input.personId);
+  if (!selfService) {
+    await assertPersonOnRoster(tenantId, input.teamSeasonId, input.personId);
+  }
 
   const note =
     input.note === null || input.note === undefined ? null : String(input.note).trim() || null;

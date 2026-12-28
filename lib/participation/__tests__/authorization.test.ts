@@ -39,7 +39,7 @@ describe("TEAM-COCKPIT-03A — participation authorization", () => {
 
   it("allows parent to respond for child via guardian relationship", async () => {
     vi.mocked(prisma.person.findFirst).mockResolvedValue({ id: PARENT_PERSON } as never);
-    vi.mocked(prisma.guardianRelationship.findFirst).mockResolvedValue({ id: "gr-01" } as never);
+    vi.mocked(prisma.guardianRelationship.findFirst).mockResolvedValue({ childPerson: { dateOfBirth: null } } as never);
 
     const result = await assertActorCanRespondForPerson(TENANT_A, ACTOR_USER, PLAYER_PERSON);
     expect(result.source).toBe("PARENT");

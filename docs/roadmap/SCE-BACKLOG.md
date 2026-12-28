@@ -1,6 +1,6 @@
 # SCE product backlog
 
-[Consolidated interactive CR001–074 status, dependencies and next work](SCE-CHANGE-REQUEST-REGISTER.md). Existing broader product requests below remain authoritative for their separate scope.
+[Consolidated interactive CR001–077 status, dependencies and next work](SCE-CHANGE-REQUEST-REGISTER.md). Existing broader product requests below remain authoritative for their separate scope.
 
 ## 27 December 2026 · Teams and organisation change requests
 

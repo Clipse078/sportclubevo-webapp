@@ -6,6 +6,7 @@
 
 import type { AttendanceEventKind } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { selfServiceParticipationRosterWhere } from "./self-service-roster-scope";
 import { structuralPlayerSquadMemberWhere } from "@/lib/teams/player-squad-structural-filter";
 import {
   getParticipationEventKindLabel,
@@ -136,7 +137,7 @@ export async function listUpcomingParticipationEvents(
   tenantId: string,
   teamSeasonId: string,
   teamId: string,
-  options?: { limit?: number; from?: Date },
+  options?: { limit?: number; from?: Date; selfService?: boolean },
 ): Promise<UpcomingParticipationEvent[]> {
   const from = options?.from ?? new Date();
   const limit = options?.limit ?? 10;
@@ -161,6 +162,7 @@ export async function listUpcomingParticipationEvents(
         teamSeasonId,
         status: "SCHEDULED",
         startAt: { gte: from },
+        ...(options?.selfService ? { trainingSeries: { tenantId, teamSeasonId } } : {}),
       },
       select: {
         id: true,
@@ -181,6 +183,12 @@ export async function listUpcomingParticipationEvents(
         seasonId: teamSeason.seasonId,
         type: { in: ["MATCH", "TOURNAMENT"] },
         startAt: { gte: from },
+        ...(options?.selfService ? {
+          OR: [
+            { type: "MATCH", OR: [{ teamSeasonId: null }, { teamSeasonId }] },
+            { type: "TOURNAMENT", teamSeasonId },
+          ],
+        } : {}),
       },
       select: {
         id: true,
@@ -238,11 +246,8 @@ export async function getMyUpcomingParticipationRequests(
 
   const squadMemberships = await prisma.playerSquadMember.findMany({
     where: {
+      ...selfServiceParticipationRosterWhere(tenantId),
       personId: { in: personIds },
-      teamSeason: {
-        team: { tenantId },
-        status: "ACTIVE",
-      },
     },
     select: {
       personId: true,
@@ -275,7 +280,7 @@ export async function getMyUpcomingParticipationRequests(
       tenantId,
       membership.teamSeasonId,
       membership.teamSeason.teamId,
-      { limit: 5, from: now },
+      { limit: 5, from: now, selfService: true },
     );
 
     if (events.length === 0) {

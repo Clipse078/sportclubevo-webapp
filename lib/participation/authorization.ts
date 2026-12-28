@@ -8,11 +8,31 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
-import type { ParticipationResponseSource } from "@prisma/client";
+import type { ParticipationResponseSource, Prisma } from "@prisma/client";
 import { ParticipationUnauthorizedError } from "./errors";
 import { collectUserIdsAuthorizedToRespondForSubjectPerson } from "./subject-responder-users";
 import { loadTenantCommunicationSafeguardingPolicy } from "@/lib/communication/platform/safeguarding/tenant-safeguarding-policy";
 import { isPersonMinorUnderTenantPolicy } from "@/lib/communication/platform/safeguarding/subject-age-policy";
+
+/** Exact active account, tenant membership and canonical profile link.
+ * Relationship metadata alone does not establish verified guardian authority;
+ * that separate release gate must not be inferred from consent evidence.
+ */
+function activeResponderUserWhere(tenantId: string): Prisma.UserWhereInput {
+  return {
+    isActive: true,
+    tenantMemberships: { some: { tenantId, isActive: true, tenant: { status: "ACTIVE" } } },
+  };
+}
+
+function activeResponderPersonWhere(tenantId: string, userId?: string): Prisma.PersonWhereInput {
+  return {
+    tenantId,
+    isActive: true,
+    ...(userId === undefined ? {} : { userId }),
+    user: activeResponderUserWhere(tenantId),
+  };
+}
 
 export type ParticipationActorContext = {
   source: ParticipationResponseSource;
@@ -29,7 +49,7 @@ export async function assertActorCanRespondForPerson(
   personId: string,
 ): Promise<ParticipationActorContext> {
   const actorPerson = await prisma.person.findFirst({
-    where: { userId: actorUserId, tenantId },
+    where: activeResponderPersonWhere(tenantId, actorUserId),
     select: { id: true },
   });
 
@@ -43,18 +63,16 @@ export async function assertActorCanRespondForPerson(
         tenantId,
         childPersonId: personId,
         guardianPersonId: actorPerson.id,
+        guardianPerson: activeResponderPersonWhere(tenantId, actorUserId),
+        childPerson: { tenantId, isActive: true },
       },
-      select: { id: true },
+      select: { childPerson: { select: { dateOfBirth: true } } },
     });
 
     if (guardianLink) {
-      const child = await prisma.person.findFirst({
-        where: { id: personId, tenantId },
-        select: { dateOfBirth: true, userId: true },
-      });
+      const child = guardianLink.childPerson;
       const policy = await loadTenantCommunicationSafeguardingPolicy(tenantId);
       const isMinor =
-        child &&
         policy.safeguardingEnabled &&
         isPersonMinorUnderTenantPolicy({
           dateOfBirth: child.dateOfBirth,
@@ -79,7 +97,7 @@ export async function getAuthorizedPersonIdsForUser(
   actorUserId: string,
 ): Promise<string[]> {
   const actorPerson = await prisma.person.findFirst({
-    where: { userId: actorUserId, tenantId },
+    where: activeResponderPersonWhere(tenantId, actorUserId),
     select: { id: true },
   });
 
@@ -91,6 +109,8 @@ export async function getAuthorizedPersonIdsForUser(
     where: {
       tenantId,
       guardianPersonId: actorPerson.id,
+      guardianPerson: activeResponderPersonWhere(tenantId, actorUserId),
+      childPerson: { tenantId, isActive: true },
     },
     select: { childPersonId: true },
   });
@@ -111,10 +131,12 @@ export async function getUserIdsAuthorizedToRespondForPerson(
   personId: string,
 ): Promise<string[]> {
   const person = await prisma.person.findFirst({
-    where: { id: personId, tenantId },
+    where: { id: personId, tenantId, isActive: true, tenant: { status: "ACTIVE" } },
     select: {
-      userId: true,
+      user: { select: { id: true, isActive: true,
+        tenantMemberships: { where: { tenantId, isActive: true }, select: { id: true } } } },
       guardianRelationshipsAsChild: {
+        where: { tenantId, guardianPerson: activeResponderPersonWhere(tenantId) },
         select: { guardianPerson: { select: { userId: true } } },
       },
     },
@@ -122,5 +144,8 @@ export async function getUserIdsAuthorizedToRespondForPerson(
 
   if (!person) return [];
 
-  return collectUserIdsAuthorizedToRespondForSubjectPerson(person);
+  return collectUserIdsAuthorizedToRespondForSubjectPerson({
+    userId: person.user?.isActive && person.user.tenantMemberships.length > 0 ? person.user.id : null,
+    guardianRelationshipsAsChild: person.guardianRelationshipsAsChild,
+  });
 }

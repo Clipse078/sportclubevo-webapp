@@ -35,6 +35,7 @@ export async function resolveAttendanceEventContext(
   tenantId: string,
   teamSeasonId: string,
   event: AttendanceEventRef,
+  options?: { strictTeamScope?: boolean },
 ): Promise<{
   teamSeasonId: string;
   eventKind: AttendanceEventKind;
@@ -91,6 +92,7 @@ export async function resolveAttendanceEventContext(
         id: event.trainingSessionId,
         tenantId,
         teamSeasonId,
+        ...(options?.strictTeamScope ? { trainingSeries: { tenantId, teamSeasonId } } : {}),
       },
       select: {
         id: true,
@@ -130,6 +132,9 @@ export async function resolveAttendanceEventContext(
       type: expectedType,
       teamId: teamSeason.teamId,
       ...teamSeasonConstraint,
+      ...(options?.strictTeamScope && event.eventKind === "MATCH"
+        ? { OR: [{ teamSeasonId: null }, { teamSeasonId }] }
+        : {}),
     },
     select: {
       id: true,

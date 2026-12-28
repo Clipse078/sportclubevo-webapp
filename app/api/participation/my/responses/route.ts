@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { AttendanceEventKind, ParticipationResponseStatus } from "@prisma/client";
+import type { ParticipationResponseStatus } from "@prisma/client";
 import { requireApiSession } from "@/lib/auth/require-api-session";
 import {
   assertActorCanRespondForPerson,
@@ -13,17 +13,23 @@ import {
   ParticipationValidationError,
 } from "@/lib/participation/errors";
 
+import {
+  AttendanceEventNotFoundError,
+  AttendanceTenantMismatchError,
+  AttendanceValidationError,
+} from "@/lib/attendance/errors";
+
 function mapParticipationError(error: unknown) {
-  if (error instanceof ParticipationValidationError) {
+  if (error instanceof ParticipationValidationError || error instanceof AttendanceValidationError) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
   if (error instanceof ParticipationUnauthorizedError) {
     return NextResponse.json({ error: error.message }, { status: 403 });
   }
-  if (error instanceof ParticipationTenantMismatchError) {
+  if (error instanceof ParticipationTenantMismatchError || error instanceof AttendanceTenantMismatchError) {
     return NextResponse.json({ error: error.message }, { status: 403 });
   }
-  if (error instanceof ParticipationEventNotFoundError) {
+  if (error instanceof ParticipationEventNotFoundError || error instanceof AttendanceEventNotFoundError) {
     return NextResponse.json({ error: error.message }, { status: 404 });
   }
   throw error;
@@ -42,6 +48,9 @@ export async function POST(request: NextRequest) {
   }
 
   const actorUserId = session.session.user.id;
+  if (!actorUserId || (session.session.user.effectiveUserId && session.session.user.effectiveUserId !== actorUserId)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   try {
     const body = await request.json();
@@ -50,7 +59,10 @@ export async function POST(request: NextRequest) {
 
     const actor = await assertActorCanRespondForPerson(tenantId, actorUserId, personId);
 
-    const eventKind = String(body.eventKind ?? "") as AttendanceEventKind;
+    const eventKind = body.eventKind;
+    if (eventKind !== "TRAINING" && eventKind !== "MATCH" && eventKind !== "TOURNAMENT") {
+      throw new ParticipationValidationError("Ungültige Teilnahme-Anfrage.");
+    }
     const event = toParticipationEventRef({
       eventKind,
       trainingSessionId: body.trainingSessionId,
@@ -66,7 +78,7 @@ export async function POST(request: NextRequest) {
       responseSource: actor.source,
     });
 
-    return NextResponse.json(response);
+    return NextResponse.json(response, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return mapParticipationError(error);
   }

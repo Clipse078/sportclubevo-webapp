@@ -79,6 +79,9 @@ case "$1" in
       components/admin/facilities/__tests__/FacilitySportIcons.test.tsx \
       components/admin/meetings/__tests__/MeetingLocationGlyph.test.tsx \
       components/admin/branding/__tests__/SportProfileSettingsForm.test.tsx
+    # Self-service tenant/subject/roster boundary uses only the disposable DB.
+    safe_env node_modules/.bin/vitest run --maxWorkers=2 \
+      lib/participation/__tests__ lib/attendance/__tests__ lib/personal-actions/__tests__
     ;;
   club-development-regression)
     # The integration files self-gate where a disposable database is required.
