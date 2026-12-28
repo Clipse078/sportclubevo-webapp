@@ -36,8 +36,12 @@ describe("SECURITY-GO-LIVE-01H-C — public Event tenant isolation", () => {
           AND: expect.arrayContaining([
             {
               OR: [
-                { teamId: null },
-                { team: { tenantId: "tenant-a" } },
+                { teamId: null, teamSeasonId: null },
+                { team: {
+                  tenantId:"tenant-a", isActive:true, tenant:{status:"ACTIVE"},
+                  OR:[{teamSeasons:{some:{status:"ACTIVE",infoboardVisible:true}}},
+                    {teamSeasons:{none:{}},infoboardVisible:true}],
+                } },
               ],
             },
           ]),
@@ -144,5 +148,38 @@ describe("SECURITY-GO-LIVE-01H-C — public Event tenant isolation", () => {
         }),
       }),
     );
+  });
+});
+
+describe("CR021 seasonal publication", () => {
+  const team = { id:"t", name:"Team", teamSeasons:[{id:"ts",seasonId:"s"}] };
+  const row = {id:"valid",team,season:{id:"s"},teamSeasonId:"ts",websiteVisible:true};
+  it("keeps private seasons out and fills the requested page", async () => {
+    mocks.eventFindMany.mockReset()
+      .mockResolvedValueOnce([{...row,id:"hidden",season:{id:"past"},teamSeasonId:null}])
+      .mockResolvedValueOnce([{...row,id:"wrong",teamSeasonId:"another"}])
+      .mockResolvedValueOnce([row]);
+    const events = await getPublicEvents({tenantId:"tenant-a",surface:"homepage",limit:1});
+    expect(events.map(e=>e.id)).toEqual(["valid"]);
+    expect(events[0].team).not.toHaveProperty("teamSeasons");
+    expect(mocks.eventFindMany.mock.calls[0][0].select.team.select.teamSeasons.where)
+      .toEqual({status:"ACTIVE",websiteVisible:true});
+    expect(mocks.eventFindMany.mock.calls[2][0].cursor).toEqual({id:"wrong"});
+  });
+  it("keeps the channel fallback only for teams without any seasonal records", async () => {
+    mocks.eventFindMany.mockReset().mockResolvedValue([
+      {...row,id:"legacy",teamSeasonId:null,team:{...team,teamSeasons:[]}},
+      {...row,id:"broken",team:{...team,teamSeasons:[]}},
+    ]);
+    const results=await getPublicEvents({tenantId:"tenant-a",surface:"all"});
+    expect(results.map(e=>e.id)).toEqual(["legacy"]);
+    const guard=mocks.eventFindMany.mock.calls[0][0].where.AND.at(-1).OR[1].team;
+    expect(guard.OR).toContainEqual({teamSeasons:{none:{}},websiteVisible:true});
+  });
+  it("checks Infoboard independently of website visibility", async () => {
+    mocks.eventFindMany.mockReset().mockResolvedValue([]);
+    await getPublicEvents({tenantId:"tenant-a",surface:"infoboard"});
+    expect(mocks.eventFindMany.mock.calls[0][0].select.team.select.teamSeasons.where)
+      .toEqual({status:"ACTIVE",infoboardVisible:true});
   });
 });

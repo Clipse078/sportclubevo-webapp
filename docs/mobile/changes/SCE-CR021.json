@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "privacy",
+    "membership",
+    "branding"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Filter public event feeds by published team season and selected channel.",
+  "access": "Keep tenant scope, active team checks, and separate seasonal publication rules.",
+  "verification": "Compare hidden seasons, legacy team fallback and Infoboard vs website reads."
+}

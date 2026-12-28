@@ -267,6 +267,9 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
     return [];
   }
 
+  const channel = input.surface === "infoboard"
+    ? { infoboardVisible: true } : { websiteVisible: true };
+  const publishedSeason = { status: "ACTIVE" as const, ...channel };
   const surfaceWhere = buildSurfaceWhere(input.surface);
   const surfaceAndClauses = Array.isArray(surfaceWhere.AND)
     ? (surfaceWhere.AND as Record<string, unknown>[])
@@ -284,8 +287,14 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
       ...surfaceAndClauses,
       {
         OR: [
-          { teamId: null },
-          { team: { tenantId: input.tenantId } },
+          { teamId: null, teamSeasonId: null },
+          { team: {
+            tenantId, isActive: true, tenant: { status: "ACTIVE" },
+            OR: [
+              { teamSeasons: { some: publishedSeason } },
+              { teamSeasons: { none: {} }, ...channel },
+            ],
+          } },
         ],
       },
     ],
@@ -340,17 +349,20 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
     where.startAt = startAt;
   }
 
-  const events = await prisma.event.findMany({
+  const readPage = (cursor?: string) => prisma.event.findMany({
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     where,
     orderBy: [
       { startAt: "asc" },
       { sortOrder: "asc" },
       { title: "asc" },
+      { id: "asc" },
     ],
     take: limit,
     select: {
       id: true,
       tenantId: true,
+      teamSeasonId: true,
       title: true,
       description: true,
       location: true,
@@ -394,15 +406,38 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
           category: true,
           genderGroup: true,
           ageGroup: true,
+          teamSeasons: { where: publishedSeason, select: { id: true, seasonId: true } },
         },
       },
     },
   });
 
-  const eligibleEvents = input.surface === "infoboard"
-    ? events.filter((event) => evaluatePublication(event, "INFOBOARD_SCREEN_1", tenantId).eligible)
-    : events;
-  return eligibleEvents.map((event) => toPublicEventItem(event));
+  // A team may be public in one season and private in another. Check the
+  // exact pair before projecting public fields. Refill pages after filtering.
+  const result: PublicEventItem[] = [];
+  let cursor: string | undefined;
+  while (result.length < limit) {
+    const page = await readPage(cursor);
+    for (const event of page) {
+      const team = event.team;
+      // Only a team with no seasonal records can pass the second query branch.
+      const legacy = team && team.teamSeasons.length === 0 && !event.teamSeasonId;
+      if (team && !legacy && !team.teamSeasons.some(season =>
+        season.seasonId === event.season?.id &&
+        (!event.teamSeasonId || event.teamSeasonId === season.id)
+      )) continue;
+      if (input.surface === "infoboard" && !evaluatePublication(event, "INFOBOARD_SCREEN_1", tenantId).eligible) continue;
+      result.push(toPublicEventItem({ ...event, team: team ? {
+        id: team.id, name: team.name, slug: team.slug, category: team.category,
+        genderGroup: team.genderGroup, ageGroup: team.ageGroup,
+      } : null }));
+      if (result.length === limit) break;
+    }
+    const last = page.at(-1)?.id;
+    if (page.length < limit || !last || last === cursor) break;
+    cursor = last;
+  }
+  return result;
 }
 
 /**
