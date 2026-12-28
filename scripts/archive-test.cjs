@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
  const run=q=>db.exec(q);
  await run('CREATE TABLE "AuditLog"(id text,"tenantId" text,"entityType" text,"entityId" text,"moduleKey" text,action text,"actorUserId" text,"beforeJson" jsonb,"afterJson" jsonb,"metadataJson" jsonb,"createdAt" timestamp default now())');
  for(const name of new Set([...sql.matchAll(/ ON "([a-zA-Z]+)" /g)].map(m=>m[1]))){
- if(name!=='AuditLog')await run('CREATE TABLE "'+name+'"(id text,"tenantId" text default \'x\',status text,lifecycle text,"contextType" text,"contextId" text,"parentTaskId" text,"targetId" text,"clubStrategyId" text,"taskId" text,title text,ids text[],scope text)');
+ if(name!=='AuditLog')await run('CREATE TABLE "'+name+'"(id text,"tenantId" text default \'x\',status text,lifecycle text,"contextType" text,"contextId" text,"parentTaskId" text,"targetId" text,"clubStrategyId" text,"taskId" text,title text,rank int,ids text[],scope text)');
  }
  await run(sql);
  await run(`INSERT INTO "ClubStrategy"(id,lifecycle) VALUES('s','Aktiv'); INSERT INTO "Target"(id,status) VALUES('g','ACTIVE'); INSERT INTO "ClubStrategyFocusTarget"("targetId","clubStrategyId") VALUES('g','s'); INSERT INTO "Task"(id,status,"contextType","contextId") VALUES('t','OPEN','TARGET','g')`);
@@ -16,12 +16,20 @@ const assert=require('node:assert/strict');
  for(const q of [reopen,'DELETE FROM "Task"',`UPDATE "Task" SET title='x'`,`INSERT INTO "TaskComment"("taskId") VALUES('t')`]) await assert.rejects(run(q),/ARCHIVED/);
  await assert.rejects(run(`INSERT INTO "DevelopmentOrder"(scope,ids) VALUES('backlog:Task',ARRAY['t'])`),/ARCHIVED/);
  await assert.rejects(run(`INSERT INTO "AuditLog" ("tenantId","entityType","entityId","moduleKey",action) VALUES ('x','Task','t','tasks','ORDER_CHANGED')`),/ARCHIVED/);
+ for(const name of ['TaskAssignee','TaskDocumentReference','TaskFollower']){
+   await assert.rejects(run(`INSERT INTO "${name}"("tenantId","taskId") VALUES('x','t')`),/ARCHIVED/);
+ }
+ await assert.rejects(run(`INSERT INTO "GoalTaskRank"("tenantId","targetId","taskId",rank) VALUES('x','g','t',1)`),/ARCHIVED/);
+ await assert.rejects(run(`UPDATE "ClubStrategy" SET lifecycle='Abgeschlossen'`),/OPEN_CHILDREN/);
  const unlock=`SELECT set_config('sce.reopen','Task:t',true),set_config('sce.actor','u',true);`;
  await assert.rejects(run(unlock+reopen),/ARCHIVED/);
  await run(unlock+`SELECT set_config('sce.reason','Test',true);`+reopen+'; SET CONSTRAINTS sce_dev_journal IMMEDIATE');
  assert.equal((await db.query(`SELECT * FROM "AuditLog" WHERE action='REOPENED' AND "afterJson"->>'reason'='Test'`)).rows.length,1);
  await run(`UPDATE "Task" SET status='DONE';`+goal);
  await assert.rejects(run(unlock+`SELECT set_config('sce.reason','Test',true);`+reopen),/ARCHIVED_PARENT/);
+ await assert.rejects(run(`INSERT INTO "TargetDocumentReference"("tenantId","targetId") VALUES('x','g')`),/ARCHIVED/);
+ await assert.rejects(run(`DELETE FROM "ClubStrategyFocusTarget" WHERE "targetId"='g'`),/ARCHIVED/);
+ await assert.rejects(run(`UPDATE "Target" SET title='changed' WHERE id='g'`),/ARCHIVED/);
  await assert.rejects(run('DELETE FROM "AuditLog"'),/IMMUTABLE/);
  await run(`ALTER TABLE "AuditLog" ADD CHECK(action!='CLOSED' OR "entityId"!='s')`);
  await assert.rejects(run(`UPDATE "ClubStrategy" SET lifecycle='Abgeschlossen'`),/check constraint/);

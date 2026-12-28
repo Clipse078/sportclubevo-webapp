@@ -157,7 +157,7 @@ CREATE TRIGGER sce_dev_clubstrategy BEFORE INSERT OR UPDATE OR DELETE ON "ClubSt
 CREATE TRIGGER sce_dev_clubstrategy BEFORE INSERT OR UPDATE OR DELETE ON "ClubStrategyOrgUnitAssignment" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('ClubStrategy','clubStrategyId');
 
 CREATE TRIGGER sce_dev_rank AFTER INSERT OR UPDATE OR DELETE ON "GoalTaskRank" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
-CREATE TRIGGER sce_dev_task_rank BEFORE UPDATE OR DELETE ON "GoalTaskRank" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
+CREATE TRIGGER sce_dev_task_rank AFTER INSERT OR UPDATE OR DELETE ON "GoalTaskRank" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
 
 CREATE FUNCTION sce_dev_order_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE

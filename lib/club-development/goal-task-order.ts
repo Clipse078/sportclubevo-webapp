@@ -43,6 +43,8 @@ export async function saveGoalTaskOrder(actor: ActorContext, goal:string, before
       const ids = JSON.stringify(mergeTaskOrder(ranked,after));
       await tx.$executeRaw`INSERT INTO "GoalTaskRank" ("tenantId","targetId","taskId",rank)
         SELECT ${tenant},${goal},v.id,v.n::int FROM jsonb_array_elements_text(${ids}::jsonb) WITH ORDINALITY v(id,n)
+        JOIN "Task" t ON t.id=v.id AND t."tenantId"=${tenant}
+        WHERE t."contextType" IS DISTINCT FROM 'TARGET' OR t.status <> 'DONE'
         ON CONFLICT ("tenantId","targetId","taskId") DO UPDATE SET rank=excluded.rank
         WHERE "GoalTaskRank".rank IS DISTINCT FROM excluded.rank`;
       const previous=new Map(before.map((id,i)=>[id,i+1]));
