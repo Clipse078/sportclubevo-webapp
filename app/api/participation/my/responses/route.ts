@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
       status: body.status as ParticipationResponseStatus,
       note: body.note ?? null,
       responseSource: actor.source,
-    });
+    }, scope);
 
     return NextResponse.json(response, { headers });
   } catch (error) {

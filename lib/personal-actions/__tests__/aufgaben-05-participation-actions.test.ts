@@ -54,7 +54,7 @@ import { logAction } from "@/lib/audit/log-action";
 import { prisma } from "@/lib/db/prisma";
 import { loadPersonalActions } from "../load-personal-actions";
 import { countPersonalActions } from "../count-personal-actions";
-import { submitParticipationPersonalAction } from "../submit-participation-response";
+import { submitParticipationPersonalAction as submitWithScope, type SubmitParticipationPersonalActionInput } from "../submit-participation-response";
 import { buildParticipationPersonalActionId } from "../identity";
 import { mapPersonalActionToListItem } from "../presentation";
 import { resolvePersonalActionsModuleCapabilities } from "../access";
@@ -62,6 +62,9 @@ import { ParticipationUnauthorizedError } from "@/lib/participation/errors";
 
 const TENANT = "tenant-a";
 const PARENT_USER = "user-parent";
+const accountScope = (tenantId: string, userId: string) => ({ tenantId, userId, membershipId: "membership" });
+const submitParticipationPersonalAction = (tenantId: string, userId: string, input: SubmitParticipationPersonalActionInput) =>
+  submitWithScope(tenantId, userId, input, accountScope(tenantId, userId));
 const TS = "ts-1";
 const TEAM = "team-1";
 const SEASON = "season-1";
@@ -136,6 +139,7 @@ describe("AUFGABEN-05-PARTICIPATION — mutation adapter", () => {
         status: "YES",
         event: { eventKind: "TRAINING", trainingSessionId: "sess-1" },
       }),
+      accountScope(TENANT, PARENT_USER),
     );
   });
 
@@ -157,6 +161,7 @@ describe("AUFGABEN-05-PARTICIPATION — mutation adapter", () => {
       TENANT,
       PARENT_USER,
       expect.objectContaining({ event: { eventKind: "MATCH", eventId: "match-1" } }),
+      accountScope(TENANT, PARENT_USER),
     );
   });
 
@@ -224,6 +229,7 @@ describe("AUFGABEN-05-PARTICIPATION — mutation adapter", () => {
       TENANT,
       PARENT_USER,
       expect.objectContaining({ status: "NO" }),
+      accountScope(TENANT, PARENT_USER),
     );
   });
 

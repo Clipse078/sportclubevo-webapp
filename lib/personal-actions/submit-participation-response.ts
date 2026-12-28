@@ -3,6 +3,7 @@
  * Reuses respondToParticipation; does not create Task rows or duplicate write logic.
  */
 
+import type { OwnAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
 import type { ParticipationResponseStatus } from "@prisma/client";
 import { assertActorCanRespondForPerson } from "@/lib/participation/authorization";
 import { toParticipationEventRef } from "@/lib/participation/event-reference";
@@ -12,6 +13,7 @@ import {
   ParticipationUnauthorizedError,
   ParticipationValidationError,
 } from "@/lib/participation/errors";
+import { AttendanceEventNotFoundError, AttendanceTenantMismatchError, AttendanceValidationError } from "@/lib/attendance/errors";
 import { respondToParticipation } from "@/lib/participation/participation-service";
 import { buildParticipationPersonalActionId } from "./identity";
 import { parseParticipationPersonalActionId } from "./parse-participation-action-id";
@@ -42,13 +44,13 @@ function mapParticipationError(error: unknown): SubmitParticipationPersonalActio
   if (error instanceof ParticipationUnauthorizedError) {
     return { ok: false, message: USER_MESSAGES.unauthorized };
   }
-  if (error instanceof ParticipationTenantMismatchError) {
+  if (error instanceof ParticipationTenantMismatchError || error instanceof AttendanceTenantMismatchError) {
     return { ok: false, message: USER_MESSAGES.unauthorized };
   }
-  if (error instanceof ParticipationEventNotFoundError) {
+  if (error instanceof ParticipationEventNotFoundError || error instanceof AttendanceEventNotFoundError) {
     return { ok: false, message: USER_MESSAGES.notFound };
   }
-  if (error instanceof ParticipationValidationError) {
+  if (error instanceof ParticipationValidationError || error instanceof AttendanceValidationError) {
     return { ok: false, message: USER_MESSAGES.validation };
   }
   throw error;
@@ -84,6 +86,7 @@ export async function submitParticipationPersonalAction(
   tenantId: string,
   actorUserId: string,
   input: SubmitParticipationPersonalActionInput,
+  scope: OwnAccountMembershipScope,
 ): Promise<SubmitParticipationPersonalActionResult> {
   try {
     assertIdentityMatchesInput(input);
@@ -103,7 +106,7 @@ export async function submitParticipationPersonalAction(
       status: input.status,
       note: null,
       responseSource: actor.source,
-    });
+    }, scope);
 
     return { ok: true, responseId: response.id, status: response.status };
   } catch (error) {

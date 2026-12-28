@@ -1,13 +1,14 @@
 import { notifyMeetingChange } from "@/lib/calendar/event-invitations";
+import type { InvitationChoice } from "@/lib/calendar/invitation-choices";
 import { invitationDestination } from "@/lib/calendar/invitation-choices";
-import { invitationContext, proposalTime, recordInvitationReply } from "@/lib/calendar/invitation-reply";
+import { invitationContext, proposalTime, recordInvitationReply as recordWithScope } from "@/lib/calendar/invitation-reply";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/dashboard/event-invitations/route";
 import { eventInvitationEmail } from "@/lib/email/templates/event-invitation";
 import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 
 const mocks = vi.hoisted(() => ({
-  cancelled:vi.fn(), open: vi.fn(), receipt: vi.fn(), save: vi.fn(), respond: vi.fn(), sender: vi.fn(), access: vi.fn(), guard: vi.fn(), participants: vi.fn(), sent: vi.fn(), record: vi.fn(),
+  membership:vi.fn(), event:vi.fn(), clubReply:vi.fn(), cancelled:vi.fn(), open: vi.fn(), receipt: vi.fn(), save: vi.fn(), respond: vi.fn(), sender: vi.fn(), access: vi.fn(), guard: vi.fn(), participants: vi.fn(), sent: vi.fn(), record: vi.fn(),
   programme: vi.fn(), mail: vi.fn(), recipients: vi.fn(), users: vi.fn(), sports: vi.fn(),
   permissions: vi.fn(), preferences: vi.fn(),
 }));
@@ -30,15 +31,19 @@ vi.mock("@/lib/events/domain-audience/club-event-participation-anchor", () => ({
 vi.mock("@/lib/participation/participation-audience-resolution", () => ({ listParticipationSubjectPersonIds: mocks.recipients }));
 vi.mock("@/lib/participation/authorization", () => ({ assertActorCanRespondForPerson: async()=>({source:"PARENT"}), getUserIdsAuthorizedToRespondForPerson: async () => ["a"] }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
+  tenantMembership: {findFirst:mocks.membership},
   meetingParticipant: {findFirst:mocks.open,findMany:async()=>[{id:"m",name:"Lisa Keller"}], updateMany:mocks.save},
-  participationResponse:{findFirst:async()=>({note:"Existing"})},
+  participationResponse:{findFirst:async()=>({note:"Existing"}),upsert:mocks.clubReply},
   meeting: { findFirst: mocks.participants },
   tenant: { findUniqueOrThrow: async () => ({ name: "SCE Club", timezone: "Europe/Zurich" }) },
   user: { findFirst:async()=>({id:"a"}), findMany: mocks.users, findUnique: async () => ({ firstName: "FC Test", lastName: "Admin" }) }, person: { findFirst: mocks.sender, findMany: async ({where}:{where:{id:{in:string[]}}}) => where.id.in.map(id=>({id,firstName:"Lisa",lastName:"Keller"})) },
   auditLog: { findFirst:mocks.receipt, findMany: mocks.sent, upsert: mocks.record },
-  event: { findFirst: async () => ({ type: "MATCH", teamId: "team", teamSeasonId: "season", startAt: start }) },
+  event: { findFirst: mocks.event },
 } }));
 
+const accountScope = (tenantId: string, userId: string) => ({ tenantId, userId, membershipId: "membership" });
+const recordInvitationReply = (tenantId:string, userId:string, receipt:string, subject:string, choice:InvitationChoice, local:string) =>
+  recordWithScope(tenantId,userId,receipt,subject,choice,local,accountScope(tenantId,userId));
 const start = new Date("2099-01-14T18:00:00Z");
 const meeting = { id: "meeting:vl", sourceType: "MEETING", startsAt: start, status: "scheduled",
   title: "VL-Sitzung", deepLink: "/vereinsleitung/meetings/vl", venue: "Internal meeting code" };
@@ -51,6 +56,8 @@ function action(version?: string, resourceKey = "meeting:vl", reminder = false) 
 describe("SCE event invitations", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mocks.membership.mockResolvedValue({ id: "membership" });
+    mocks.event.mockResolvedValue({ type: "MATCH", teamId: "team", teamSeasonId: "season", startAt: start });
     mocks.access.mockResolvedValue({ ok: true, context: { actor: {}, tenantId: "club", actorUserId: "manager" } });
     mocks.sender.mockResolvedValue({ firstName: "Lisa", lastName: "Keller", imageUrl: "https://demo.public.blob.vercel-storage.com/person-photos/club/p.png" });
     mocks.guard.mockResolvedValue({ ok: true });
@@ -151,6 +158,12 @@ describe("SCE event invitations", () => {
     expect(await recordInvitationReply("club","a",receipt,"m","YES","")).toBe(false);
     expect(mocks.save).not.toHaveBeenCalled();
   });
+  it("does not write a meeting response after the exact membership is revoked", async () => {
+    const receipt = await invite();
+    mocks.membership.mockResolvedValueOnce({ id: "membership" }).mockResolvedValueOnce(null);
+    expect(await recordInvitationReply("club","a",receipt,"m","YES","")).toBe(false);
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
   it("keeps attendance intact, records a tentative proposal and clears it on revision", async () => {
     const receipt = await invite();
     mocks.save.mockResolvedValue({count:1});
@@ -180,7 +193,21 @@ describe("SCE event invitations", () => {
     expect(await recordInvitationReply("club","a",sent.id,"child","NO","")).toBe(true);
     expect(mocks.respond).toHaveBeenCalledWith("club","a",expect.objectContaining({
       event:{eventKind:"MATCH",eventId:"game"},status:"NO",personId:"child",note:"Existing",responseSource:"PARENT",
-    }));
+    }), accountScope("club","a"));
+  });
+  it("rechecks the current club-event audience before saving a prior invitation", async () => {
+    mocks.event.mockResolvedValue({ type: "OTHER", teamId: null, teamSeasonId: null, startAt: start });
+    mocks.recipients.mockResolvedValue(["child"]);
+    mocks.programme.mockResolvedValue({items:[{...meeting,id:"event:club-event",sourceType:"EVENT"}]});
+    const preview = await (await action(undefined,"event:club-event")).json();
+    await action(preview.version,"event:club-event");
+    const sent = mocks.record.mock.calls[0]![0].create;
+    mocks.receipt.mockResolvedValue(sent);
+    mocks.recipients.mockResolvedValueOnce(["child"]).mockResolvedValueOnce([]);
+    expect(await recordInvitationReply("club","a",sent.id,"child","NO","")).toBe(false);
+    expect(mocks.clubReply).not.toHaveBeenCalled();
+    expect(await recordInvitationReply("club","a",sent.id,"child","NO","")).toBe(true);
+    expect(mocks.clubReply).toHaveBeenCalledTimes(1);
   });
   it("requires meeting write access and a current recipient review", async () => {
     mocks.guard.mockResolvedValueOnce({ ok: false, response: new Response(null, { status: 403 }) });

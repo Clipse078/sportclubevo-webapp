@@ -25,8 +25,11 @@ const mocks = vi.hoisted(() => ({
   resolveParticipationEventContext: vi.fn(),
 }));
 
+vi.mock("@/lib/participation/authorization", () => ({ assertActorCanRespondForPerson: async () => ({ source: "PLAYER", actorPersonId: "p1" }) }));
+
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    tenantMembership: { findFirst: async () => ({ id: "membership" }) },
     event: { findFirst: mocks.eventFindFirst },
     teamSeason: { findFirst: mocks.teamSeasonFindFirst },
     playerSquadMember: {
@@ -170,6 +173,7 @@ describe("match squad combined availability × selection", () => {
       eventId: EVENT,
       trainingSessionId: null,
       teamSeasonId: TS,
+      date: new Date("2026-08-20T17:00:00Z"),
     });
   });
 
@@ -266,7 +270,7 @@ describe("match squad combined availability × selection", () => {
       event: { eventKind: "MATCH", eventId: EVENT },
       status: "YES",
       responseSource: "PLAYER",
-    });
+    }, { tenantId: TENANT, userId: "user-1", membershipId: "membership" });
 
     expect(mocks.matchSquadMemberCreateMany).not.toHaveBeenCalled();
   });
@@ -286,7 +290,7 @@ describe("match squad combined availability × selection", () => {
       event: { eventKind: "MATCH", eventId: EVENT },
       status: "NO",
       responseSource: "PLAYER",
-    });
+    }, { tenantId: TENANT, userId: "user-1", membershipId: "membership" });
 
     expect(mocks.matchSquadMemberDeleteMany).not.toHaveBeenCalled();
     mocks.participationResponseFindMany.mockResolvedValue([participation("p1", "NO")]);

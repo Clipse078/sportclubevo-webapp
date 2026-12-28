@@ -4,6 +4,8 @@ import { NextRequest } from "next/server";
 import { accessDatabase } from "../../../scripts/stage/access-memory.mjs";
 import { GET as requestsGet } from "@/app/api/participation/my/requests/route";
 import { POST as responsesPost } from "@/app/api/participation/my/responses/route";
+import { respondToPersonalParticipationAction } from "@/app/(admin)/dashboard/aufgaben/personal-participation-actions";
+import { buildParticipationPersonalActionId } from "@/lib/personal-actions/identity";
 import {
   assertActorCanRespondForPerson,
   getAuthorizedPersonIdsForUser,
@@ -15,6 +17,7 @@ import { resolveAttendanceEventContext } from "@/lib/attendance/event-reference"
 
 const holder = vi.hoisted(() => ({ db: null as PrismaClient | null, auth: vi.fn(), afterProjection: null as (() => Promise<unknown>) | null, afterAuthorization: null as (() => Promise<unknown>) | null }));
 vi.mock("@/auth", () => ({ auth: holder.auth }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({
   get prisma() {
     if (!holder.db) throw new Error("Disposable database unavailable");
@@ -406,6 +409,83 @@ it("rejects a command when its exact membership is revoked after domain authoriz
     holder.afterAuthorization = null;
     await db.tenantMembership.update({ where: { id: "member-parent-user" }, data: { isActive: true } });
   }
+});
+
+it.each(["membership", "relationship", "policy", "roster", "publication"] as const)(
+  "denies a self-service response after %s revocation at the existing response lookup", async boundary => {
+    const db = fixture.db;
+    signIn();
+    const before = await db.participationResponse.findMany({ orderBy: { id: "asc" } });
+    const policy = await db.tenantCommunicationSafeguardingPolicy.findUniqueOrThrow({ where: { tenantId: "alpha" } });
+    const membership = (isActive: boolean) => db.tenantMembership.update({
+      where: { id: "member-parent-user" }, data: { isActive },
+    });
+    const relink = (from: string, to: string) => db.guardianRelationship.update({
+      where: { childPersonId_guardianPersonId: { childPersonId: "child-two", guardianPersonId: from } },
+      data: { guardianPersonId: to },
+    });
+    const guardianPolicy = (enabled: boolean) => db.tenantCommunicationSafeguardingPolicy.update({
+      where: { id: policy.id }, data: { guardianResponseAuthorityEnabled: enabled },
+    });
+    const roster = (status: PlayerSquadStatus) => db.playerSquadMember.update({
+      where: { teamSeasonId_personId: { teamSeasonId: "two", personId: "child-two" } }, data: { status },
+    });
+    const publication = (planningStage: "APPROVED" | "DRAFT") => db.trainingSeries.update({
+      where: { id: "series-one" }, data: { planningStage },
+    });
+    const revoke = {
+      membership: () => membership(false), relationship: () => relink("parent", "revoked"),
+      policy: () => guardianPolicy(false), roster: () => roster("ARCHIVED"), publication: () => publication("DRAFT"),
+    }[boundary];
+    const restore = {
+      membership: () => membership(true), relationship: () => relink("revoked", "parent"),
+      policy: () => guardianPolicy(true), roster: () => roster("ABSENT"), publication: () => publication("APPROVED"),
+    }[boundary];
+    let revoked = false;
+    holder.db = db.$extends({ query: { participationResponse: {
+      async findFirst({ args, query }) {
+        const row = await query(args);
+        if (!revoked) { await revoke(); revoked = true; }
+        return row;
+      },
+    } } }) as unknown as PrismaClient;
+    try {
+      const result = boundary === "publication"
+        ? await response("child-one", "one", "training-own", "TRAINING")
+        : await response("child-two", "two", "event-two");
+      expect(revoked).toBe(true);
+      expect([400, 403, 404]).toContain(result.status);
+      expect(await db.participationResponse.findMany({ orderBy: { id: "asc" } })).toEqual(before);
+    } finally {
+      holder.db = db;
+      if (revoked) await restore();
+    }
+  },
+);
+
+it("binds the personal task action to the exact account and returns a safe stale-event message", async () => {
+  const db = fixture.db;
+  const input = {
+    personId: "child-one", teamSeasonId: "one", eventKind: "TRAINING", trainingSessionId: "training-own",
+    personalActionId: buildParticipationPersonalActionId("child-one", { eventKind: "TRAINING", trainingSessionId: "training-own" }),
+    status: "NO",
+  } as const;
+  const before = await db.participationResponse.findMany({ orderBy: { id: "asc" } });
+  for (const patch of [{ activeMembershipId: null }, { activeMembershipId: "member-self-user" }, { isImpersonating: true }]) {
+    signIn("parent-user", "alpha", undefined, patch);
+    expect(await respondToPersonalParticipationAction(input)).toMatchObject({ ok: false });
+    expect(await db.participationResponse.findMany({ orderBy: { id: "asc" } })).toEqual(before);
+  }
+  signIn();
+  await db.trainingSeries.update({ where: { id: "series-one" }, data: { planningStage: "DRAFT" } });
+  try {
+    expect(await respondToPersonalParticipationAction(input)).toEqual({ ok: false, message: "Diese Teilnahme-Anfrage ist nicht mehr verfügbar." });
+    expect(await db.participationResponse.findMany({ orderBy: { id: "asc" } })).toEqual(before);
+  } finally {
+    await db.trainingSeries.update({ where: { id: "series-one" }, data: { planningStage: "APPROVED" } });
+  }
+  expect(await respondToPersonalParticipationAction(input)).toEqual({ ok: true });
+  expect((await db.participationResponse.findFirst({ where: { personId: "child-one", trainingSessionId: "training-own" } }))?.status).toBe("NO");
 });
 
 it("revocation takes effect on subsequent requests without a new login", async () => {

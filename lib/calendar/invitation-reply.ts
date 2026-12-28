@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db/prisma";
+import { isOwnAccountMembershipActive, type OwnAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
 import { invitationReceipt, resolveAudience } from "./event-invitations";
 import { replyLabels, type InvitationChoice } from "./invitation-choices";
 import { loadPersonalProgramme } from "@/lib/personal-agenda/load-personal-programme";
@@ -57,8 +58,9 @@ export async function invitationContext(tenantId: string, userId: string, receip
   return { id, start, revision:audience.revision, eventKind, teamSeasonId, view: { title, when, tenant:tenant.name, timeZone, people } };
 }
 
-export async function recordInvitationReply(tenantId:string, userId:string, receipt:string, subjectId:string, choice:InvitationChoice, local:string) {
+export async function recordInvitationReply(tenantId:string, userId:string, receipt:string, subjectId:string, choice:InvitationChoice, local:string, scope:OwnAccountMembershipScope) {
   if (typeof choice !== "string" || !Object.hasOwn(replyLabels, choice)) return false;
+  if (!scope || scope.tenantId !== tenantId || scope.userId !== userId || !(await isOwnAccountMembershipActive(prisma,scope))) return false;
   const context = await invitationContext(tenantId,userId,receipt);
   if (!context || !context.view.people.some(p => p.id === subjectId)) return false;
   const { id, start, eventKind, teamSeasonId, view:{timeZone} } = context;
@@ -66,6 +68,7 @@ export async function recordInvitationReply(tenantId:string, userId:string, rece
   if (choice === "PROPOSE" && !proposed) return false;
   const status = choice === "PROPOSE" ? "MAYBE" : choice;
   if (!eventKind) {
+    if (!(await isOwnAccountMembershipActive(prisma,scope))) return false;
     const result = await prisma.meetingParticipant.updateMany({
       where: { id:subjectId, meetingId:id, status:"INVITED", meeting:{tenantId,status:"PLANNED",meetingDate:start,calendarRevision:context.revision} },
       data: { invitationReply:status, invitationStartsAt:start, invitationRepliedAt:new Date(), proposedStartAt:proposed },
@@ -82,6 +85,13 @@ export async function recordInvitationReply(tenantId:string, userId:string, rece
     ...(proposed ? [marker + proposed.toLocaleString("de-CH",{timeZone,dateStyle:"medium",timeStyle:"short"}) + " (" + timeZone + ")"] : []),
   ].join("\n") || null;
   if (eventKind === "CLUB_EVENT") {
+    // Club-event participation has its own audience rule, not team-roster authority.
+    const current = await invitationContext(tenantId,userId,receipt);
+    if (!current || !current.view.people.some(p => p.id === subjectId) ||
+        current.eventKind !== eventKind || current.revision !== context.revision || +current.start !== +start) return false;
+    const latestActor = await assertActorCanRespondForPerson(tenantId,userId,subjectId);
+    if (latestActor.source !== actor.source || latestActor.actorPersonId !== actor.actorPersonId ||
+        !(await isOwnAccountMembershipActive(prisma,scope))) return false;
     const data = {status,note,respondedAt:new Date(),responseSource:actor.source,respondedByUserId:userId,updatedByUserId:userId};
     await prisma.participationResponse.upsert({
       where:{personId_eventId:{personId:subjectId,eventId:id},tenantId},
@@ -90,7 +100,7 @@ export async function recordInvitationReply(tenantId:string, userId:string, rece
   } else {
     if (!teamSeasonId) return false;
     await respondToParticipation(tenantId,userId,{personId:subjectId,teamSeasonId,status,note,responseSource:actor.source,
-      event:eventKind === "TRAINING" ? {eventKind, trainingSessionId:id} : {eventKind,eventId:id}});
+      event:eventKind === "TRAINING" ? {eventKind, trainingSessionId:id} : {eventKind,eventId:id}},scope);
   }
   return true;
 }

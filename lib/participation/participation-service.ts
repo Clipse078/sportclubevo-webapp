@@ -6,10 +6,13 @@
 
 import { Prisma, type ParticipationResponseStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { isOwnAccountMembershipActive, type OwnAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
+import { assertActorCanRespondForPerson } from "./authorization";
 import { logAction } from "@/lib/audit/log-action";
 import { resolveParticipationEventContext } from "./event-reference";
 import {
   ParticipationTenantMismatchError,
+  ParticipationUnauthorizedError,
   ParticipationValidationError,
 } from "./errors";
 import { selfServiceParticipationRosterWhere } from "./self-service-roster-scope";
@@ -119,12 +122,27 @@ export async function respondToParticipation(
   tenantId: string,
   actorUserId: string | null,
   input: ParticipationResponseInput,
+  ownAccountScope?: OwnAccountMembershipScope,
 ): Promise<{ id: string; status: ParticipationResponseStatus }> {
   if (!isParticipationStatus(input.status)) {
     throw new ParticipationValidationError("Ungültiger Teilnahme-Status.");
   }
 
   const selfService = input.responseSource === "PLAYER" || input.responseSource === "PARENT";
+  // Do not trust the supplied source label: every self-service entry point
+  // must bind its authenticated, non-impersonated exact membership.
+  const verifyActor = async () => {
+    if (!ownAccountScope || !actorUserId || ownAccountScope.userId !== actorUserId ||
+        ownAccountScope.tenantId !== tenantId || !ownAccountScope.membershipId) {
+      throw new ParticipationUnauthorizedError();
+    }
+    const actor = await assertActorCanRespondForPerson(tenantId, actorUserId, input.personId);
+    if (actor.source !== input.responseSource || !(await isOwnAccountMembershipActive(prisma, ownAccountScope))) {
+      throw new ParticipationUnauthorizedError();
+    }
+    return actor.actorPersonId;
+  };
+  const initialActorPersonId = selfService ? await verifyActor() : null;
   if (selfService) {
     if (input.event.eventKind === "CLUB_EVENT") {
       // Club events have separate invitation/audience authority, not roster access.
@@ -175,6 +193,27 @@ export async function respondToParticipation(
       note: true,
     },
   });
+
+  // Revalidate the exact actor, subject, roster and event after the last
+  // response lookup (also for a unique-race retry). Not an atomic transaction:
+  // concurrent revocation after this check remains a release gate.
+  const verifyBeforeWrite = async () => {
+    if (!selfService) return;
+    const [currentActorPersonId, , currentEvent] = await Promise.all([
+      verifyActor(),
+      assertPersonOnRoster(tenantId, input.teamSeasonId, input.personId, true),
+      resolveParticipationEventContext(tenantId, input.teamSeasonId, input.event, { strictTeamScope: true }),
+    ]);
+    if (initialActorPersonId !== currentActorPersonId ||
+        currentEvent.teamSeasonId !== eventContext.teamSeasonId ||
+        currentEvent.eventKind !== eventContext.eventKind ||
+        currentEvent.trainingSessionId !== eventContext.trainingSessionId ||
+        currentEvent.eventId !== eventContext.eventId ||
+        +currentEvent.date !== +eventContext.date) {
+      throw new ParticipationUnauthorizedError();
+    }
+  };
+  await verifyBeforeWrite();
 
   const writeContext: ParticipationResponseWriteContext = {
     tenantId,
@@ -254,6 +293,7 @@ export async function respondToParticipation(
       throw error;
     }
 
+    await verifyBeforeWrite();
     return applyParticipationResponseUpdate(raced, writeContext);
   }
 }
@@ -262,8 +302,9 @@ export async function updateParticipationResponse(
   tenantId: string,
   actorUserId: string | null,
   input: ParticipationResponseInput,
+  ownAccountScope?: OwnAccountMembershipScope,
 ): Promise<{ id: string; status: ParticipationResponseStatus }> {
-  return respondToParticipation(tenantId, actorUserId, input);
+  return respondToParticipation(tenantId, actorUserId, input, ownAccountScope);
 }
 
 export async function getParticipationResponseById(tenantId: string, responseId: string) {
