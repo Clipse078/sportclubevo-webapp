@@ -1998,3 +1998,7 @@ Batch BB establishes exact current active tenant TeamSeason for personal match p
 ### 28 December 2026 · Seasonal tournament personal programme and cache (CR075)
 
 Batch BC verifies exact current canonical owner and scoped participant pair, preserves valid legacy display and teamless seasonal participant semantics without new response rights, restricts personal card team identities, and rechecks cached tournament resource/participant/status before disclosure. Unavailable identity lookup gives cache miss. Real synthetic negative/positive and bounded tests; wider baseline failures, local latency risk and additional revocation/guardian/device gates remain blocking. See [BC evidence](SCE-INTERACTIVE-CR-20261227.md#batch-bc--live-seasonal-tournament-programme-and-cache-scope-cr075-28-december).
+
+### 28 December 2026 · Live personal match resource and provider scope (CR075)
+
+Batch BD revalidates exact live tenant, current season, provider mapping and source identity for fresh and cached personal match display. Old, changed and unverified resource proofs are withheld rather than relabelled; unknown read fails closed. Independent planner and public channels unchanged. Next: renew trainer/org authority after asynchronous hydration and rebuild, remaining recipient and personal work scope, verified guardian authority and atomic/offline/device acceptance. See [BD evidence](SCE-INTERACTIVE-CR-20261227.md#batch-bd--live-personal-match-identity-and-provider-mapping-cr075-28-december).

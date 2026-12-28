@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import type { PersonalContext } from "@/lib/dashboard/personal-context";
 import type { MatchcenterMatchSummary } from "@/lib/matchcenter/types";
+import { personalMatchSourceProof } from "@/lib/matchcenter/personal-match-source-proof";
 import { buildProgrammeResourceKey } from "@/lib/programme-engine/programme-item-id";
 import {
   isClubEventRelevantToPersonProgrammeContext,
@@ -106,6 +107,7 @@ function personScope(ctx = personalContext()) {
 function matchSummary(overrides: Partial<MatchcenterMatchSummary> & { id: string }): MatchcenterMatchSummary {
   return {
     id: overrides.id,
+    programmeScopeProof: overrides.programmeScopeProof,
     tenantId: TENANT,
     teamId: overrides.teamId === undefined ? TEAM_A : overrides.teamId,
     teamSeasonId: overrides.teamSeasonId === undefined ? TS_A : overrides.teamSeasonId,
@@ -267,10 +269,31 @@ describe("SCE-ACTIVITY-CREATE-01I R6.4 — PERSON programme scope", () => {
       { id: TS_B, teamId: TEAM_B, seasonId: "season-1", team: { orgUnitId: null } },
     ]);
 
+    const ownMatchTeam = { id: TEAM_A, name: "A", tenantId: TENANT, isActive: true, tenant: { status: "ACTIVE" },
+      teamSeasons: [{ id: TS_A, teamId: TEAM_A, seasonId: "season-1" }] };
+    const awayMatchTeam = { id: TEAM_B, name: "B", tenantId: TENANT, isActive: true, tenant: { status: "ACTIVE" },
+      teamSeasons: [{ id: TS_B, teamId: TEAM_B, seasonId: "season-1" }] };
+    const sourceBase = {
+      type: "MATCH", tenantId: TENANT, seasonId: "season-1", status: "SCHEDULED", reviewStage: "APPROVED",
+      updatedAt: new Date("2026-10-17T12:00:00Z"), startAt: new Date("2026-10-17T13:00:00Z"), endAt: null,
+      homeAway: "HOME", title: "Match", opponentName: "Opp", opponentExternalClubId: null, opponentExternalClub: null,
+    };
+    const matchRows = [
+      { ...sourceBase, id: "m-home", teamId: TEAM_A, teamSeasonId: TS_A, team: ownMatchTeam,
+        teamSeason: { id: TS_A, teamId: TEAM_A, seasonId: "season-1", status: "ACTIVE", season: { isActive: true }, team: ownMatchTeam },
+        matchExternalMapping: null },
+      { ...sourceBase, id: "m-away", teamId: null, teamSeasonId: null, team: null, teamSeason: null,
+        matchExternalMapping: { id: "mapping", tenantId: TENANT, updatedAt: sourceBase.updatedAt,
+          provider: "SFV", externalMatchId: 1, externalSeasonId: 1, homeTeamId: null, awayTeamId: TEAM_B,
+          providerHomeTeamId: 1, providerAwayTeamId: 2, providerHomeTeamName: "Ext", providerAwayTeamName: "B",
+          homeTeam: null, awayTeam: awayMatchTeam, homeExternalTeamId: null, awayExternalTeamId: null } },
+    ];
+    const sourceProof = (id: string) => personalMatchSourceProof(matchRows.find(row => row.id === id)!);
     mocks.listMatchcenterMatches.mockResolvedValue([
-      matchSummary({ id: "m-home", home: { providerTeamId: null, providerTeamName: "A", canonicalTeamId: TEAM_A, canonicalTeamName: "A", displayName: "A", resolution: "RESOLVED", isOwnTeam: true }, away: { providerTeamId: null, providerTeamName: "Opp", canonicalTeamId: null, canonicalTeamName: null, displayName: "Opp", resolution: "UNRESOLVED", isOwnTeam: false } }),
+      matchSummary({ id: "m-home", programmeScopeProof: sourceProof("m-home"), home: { providerTeamId: null, providerTeamName: "A", canonicalTeamId: TEAM_A, canonicalTeamName: "A", displayName: "A", resolution: "RESOLVED", isOwnTeam: true }, away: { providerTeamId: null, providerTeamName: "Opp", canonicalTeamId: null, canonicalTeamName: null, displayName: "Opp", resolution: "UNRESOLVED", isOwnTeam: false } }),
       matchSummary({
         id: "m-away",
+        programmeScopeProof: sourceProof("m-away"),
         teamSeasonId: null,
         teamId: null,
         home: { providerTeamId: null, providerTeamName: "Ext", canonicalTeamId: null, canonicalTeamName: null, displayName: "Ext", resolution: "UNRESOLVED", isOwnTeam: false },
@@ -389,7 +412,7 @@ describe("SCE-ACTIVITY-CREATE-01I R6.4 — PERSON programme scope", () => {
     const ownTeam = { id: TEAM_A, name: "Team A", tenantId: TENANT, isActive: true, tenant: { status: "ACTIVE" },
       teamSeasons: [{ id: TS_A, teamId: TEAM_A, seasonId: "season-1" }] };
     mocks.eventFindMany.mockImplementation(async (args: { where?: { type?: string } }) =>
-      args.where?.type === "TOURNAMENT" ? [{
+      args.where?.type === "MATCH" ? matchRows : args.where?.type === "TOURNAMENT" ? [{
         id: "t-a", tenantId: TENANT, type: "TOURNAMENT", status: "SCHEDULED", reviewStage: "APPROVED",
         teamId: TEAM_A, teamSeasonId: TS_A, seasonId: null, team: ownTeam,
         teamSeason: { id: TS_A, teamId: TEAM_A, seasonId: "season-1", status: "ACTIVE", season: { isActive: true }, team: ownTeam },

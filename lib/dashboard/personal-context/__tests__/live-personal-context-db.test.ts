@@ -504,8 +504,10 @@ it("requires exact current personal match season and consistent canonical anchor
   };
   const personalScope = await scope();
   const reads: Record<string, number> = {};
+  let matchIdentityReads = 0;
   holder.db = db.$extends({ query: { $allModels: { async $allOperations({ model, args, query }) {
     reads[model] = (reads[model] ?? 0) + 1;
+    if (model === "Event" && "select" in args && "where" in args && (args.where as { type?: string })?.type === "MATCH") matchIdentityReads++;
     return query(args);
   } } } }) as unknown as PrismaClient;
   const workload = () => queryProgramme({ ...params, scope: personalScope });
@@ -531,7 +533,8 @@ it("requires exact current personal match season and consistent canonical anchor
     }
     result = await workload();
   } finally { holder.db = db; }
-  expect(reads.TeamSeason).toBe(1); // one match identity batch regardless of fixture count
+  expect(reads.TeamSeason ?? 0).toBe(0); // no redundant TeamSeason lookup
+  if (process.env.SCE_MATCH_PROGRAMME_BENCHMARK !== "1") expect(matchIdentityReads).toBe(1);
   const ownMatches = result.items.filter(item => item.domainId.startsWith("bb-"));
   expect(ownMatches.map(item => [item.domainId, item.teamId, item.teamSeasonId]).sort()).toEqual([
     ["bb-anchor-only", "own", "own-season"], ["bb-cancelled", "own", "own-season"],
@@ -711,4 +714,158 @@ it("uses live exact tournament ownership and tenant-scoped participants in the p
   } } } }) as unknown as PrismaClient;
   try { expect(await read()).toMatchObject({ status: "miss", reason: "scope_unverified" }); }
   finally { holder.db = db; }
+});
+
+it("checks live match ownership and provider-side tenant identity before personal projection and cached disclosure", async () => {
+  const db = fixture.db;
+  const startAt = new Date(now + 3600000);
+  const events = [
+    { id: "bd-manual", teamId: "own", teamSeasonId: "own-season" },
+    { id: "bd-provider", teamId: "unrelated", teamSeasonId: "unrelated-season" },
+    { id: "bd-other", teamId: "second", teamSeasonId: "second-season" },
+    { id: "bd-foreign-mapping", teamId: "own", teamSeasonId: "own-season" },
+    { id: "bd-foreign-side", teamId: "own", teamSeasonId: "own-season" },
+    { id: "bd-foreign-club", teamId: "own", teamSeasonId: "own-season", opponentExternalClubId: "bd-foreign-club" },
+    { id: "bd-same-tenant-club", teamId: "own", teamSeasonId: "own-season", opponentExternalClubId: "bd-own-club" },
+  ];
+  await db.externalClub.createMany({ data: [
+    { id: "bd-foreign-club", tenantId: "beta", name: "Synthetic foreign club" },
+    { id: "bd-own-club", tenantId: "alpha", name: "Synthetic opponent club" },
+  ] });
+  await db.event.createMany({ data: events.map(event => ({
+    tenantId: "alpha", type: "MATCH" as const, source: "MANUAL" as const, status: "SCHEDULED" as const,
+    reviewStage: "APPROVED" as const, seasonId: "current", title: "Synthetic fixture", startAt, ...event,
+  })) });
+  await db.matchExternalMapping.createMany({ data: [
+    { eventId: "bd-provider", tenantId: "alpha", homeTeamId: "unrelated", awayTeamId: "second" },
+    { eventId: "bd-foreign-mapping", tenantId: "beta", homeTeamId: "own", awayTeamId: null },
+    { eventId: "bd-foreign-side", tenantId: "alpha", homeTeamId: "own", awayTeamId: "foreign-team" },
+  ].map((row, index) => ({
+    ...row, provider: "SFV", externalMatchId: 20001 + index, externalSeasonId: 100,
+    providerHomeTeamId: 201, providerAwayTeamId: 202, providerAwayTeamName: "Synthetic opponent", lastSyncedAt: startAt,
+  })) });
+  const context = await load();
+  const keys = [PERMISSIONS.EVENTS_VIEW];
+  const params = { tenantId: "alpha", userId: "actor", timeZone: "UTC", from: yesterday, to: tomorrow,
+    permissionKeys: keys, filters: { activityKinds: ["MATCH"] as const }, scope: buildPersonProgrammeScope(context) };
+  const fresh = () => queryProgramme(params);
+  const freshResult = await fresh();
+  const items = programmeItemsToPersonalProgrammeItems(freshResult.items.filter(item =>
+    ["bd-manual", "bd-provider", "bd-other"].includes(item.domainId)), context);
+  const payloadJson = encodePersonalDashboardReadModelPayload({
+    v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
+    scopeHints: { hasActiveTenantMembership: true, hasLinkedPerson: true, participationNavCapable: false,
+      requirementRecipientCapable: false,
+      currentScopeFingerprint: personalScopeFingerprint(context, keys, (await loadLivePersonalParticipationScope(context))!) },
+    programme: { supported: true, items },
+    personalWork: { attentionItems: [], attentionTotalCount: 0, viewAllHref: null, operationalSourcesDegraded: false, taskCount: 0, taskPreview: [] },
+  });
+  const where = { tenantId_userId: { tenantId: "alpha", userId: "actor" } };
+  await db.personalDashboardReadModel.upsert({ where,
+    create: { tenantId: "alpha", userId: "actor", personId: "actor-person", projectionVersion: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
+      payloadJson: payloadJson as Prisma.InputJsonObject, horizonStart: yesterday, horizonEnd: tomorrow },
+    update: { payloadJson: payloadJson as Prisma.InputJsonObject } });
+  const read = () => readPersonalDashboardProjection({ tenantId: "alpha", userId: "actor", permissionKeys: keys,
+    fmtCfg: { locale: "de-CH", timezone: "Europe/Zurich" }, now: new Date(now) });
+  const ids = async () => {
+    const hit = await read();
+    expect(hit.status).toBe("hit");
+    return hit.status === "hit" ? hit.data.programmeItems.map(item => item.id).sort() : [];
+  };
+  const warmIds = ["event:bd-manual", "event:bd-other", "event:bd-provider"];
+  const ops: Record<string, number> = {};
+  let liveReads = 0;
+  const instrumented = db.$extends({ query: { $allModels: { async $allOperations({ model, args, query }) {
+    ops[model] = (ops[model] ?? 0) + 1;
+    if (model === "Event" && "select" in args && "where" in args && (args.where as { type?: string })?.type === "MATCH") liveReads++;
+    return query(args);
+  } } } }) as unknown as PrismaClient;
+  const benchmark = async (name: string, work: () => Promise<unknown>) => {
+    if (process.env.SCE_MATCH_CACHE_BENCHMARK !== "1") return;
+    const durations: number[] = [];
+    const operations = new Set<string>();
+    for (let i = 0; i < 33; i++) {
+      for (const key of Object.keys(ops)) delete ops[key];
+      liveReads = 0;
+      const start = performance.now();
+      await work();
+      if (i >= 3) {
+        durations.push(performance.now() - start);
+        operations.add(JSON.stringify({ total: Object.values(ops).reduce((a, b) => a + b, 0), liveReads }));
+      }
+    }
+    durations.sort((a, b) => a - b);
+    console.info("BD local PGlite match " + name, JSON.stringify({
+      n: durations.length, median: +durations[14].toFixed(2), p75: +durations[22].toFixed(2), worst: +durations[29].toFixed(2), operations: [...operations],
+    }));
+  };
+  holder.db = instrumented;
+  try {
+    await benchmark("fresh", fresh);
+    await benchmark("warm", ids);
+    liveReads = 0;
+    expect(await ids()).toEqual(warmIds);
+  } finally { holder.db = db; }
+  // Cached permission revocation must work even before a fresh source fix.
+  await db.event.update({ where: { id: "bd-manual" }, data: { reviewStage: "DRAFT" } });
+  const afterReview = await ids();
+  await db.matchExternalMapping.update({ where: { eventId: "bd-provider" }, data: { tenantId: "beta" } });
+  const afterMapping = await ids();
+  const visibleFresh = freshResult.items.filter(item => item.domainId.startsWith("bd-")).map(item => item.domainId).sort();
+  expect.soft(afterReview).toEqual(["event:bd-other", "event:bd-provider"]);
+  expect.soft(afterMapping).toEqual(["event:bd-other"]);
+  expect.soft(visibleFresh).toEqual(["bd-manual", "bd-other", "bd-provider", "bd-same-tenant-club"]);
+  expect.soft(liveReads).toBe(1);
+  // Both the attacker-controlled mapping-tenant change and a legitimate
+  // remap to a different currently allocated team invalidate the old card.
+  await db.matchExternalMapping.update({ where: { eventId: "bd-provider" }, data: { tenantId: "alpha", awayTeamId: "own" } });
+  expect(await ids()).toEqual(["event:bd-other"]);
+  const moved = (await fresh()).items.find(item => item.domainId === "bd-provider");
+  expect(moved?.teamId).toBe("own");
+  expect(moved?.matchScopeProof).not.toBe(items.find(item => item.id === "event:bd-provider")?.matchScopeProof);
+  await db.event.update({ where: { id: "bd-other" }, data: { teamId: "own", teamSeasonId: "own-season" } });
+  expect(await ids()).toEqual([]);
+  await db.event.update({ where: { id: "bd-other" }, data: { status: "CANCELLED" } });
+  expect(await ids()).toEqual([]);
+  expect((await fresh()).items.find(item => item.domainId === "bd-other")?.status).toBe("cancelled");
+
+  // Proofs are additive. Existing rows cannot become authoritative merely
+  // because their personal scope fingerprint or payload version is valid.
+  const oldPayload = { ...payloadJson, programme: { supported: true,
+    items: (payloadJson.programme as { items: Record<string, unknown>[] }).items.map(item => {
+      const legacy = { ...item };
+      delete legacy.matchScopeProof;
+      return legacy;
+    }) } };
+  await db.personalDashboardReadModel.update({ where, data: { payloadJson: oldPayload as Prisma.InputJsonObject } });
+  const legacy = await read();
+  expect(legacy.status).toBe("stale");
+  if (legacy.status === "stale") expect(legacy.data.programmeItems).toEqual([]);
+  await db.personalDashboardReadModel.update({ where, data: { payloadJson: payloadJson as Prisma.InputJsonObject } });
+
+  // Alter the mapping after the matchcenter list was acquired, before the
+  // final live resource recheck. The source must not borrow the newer proof.
+  let changed = false;
+  holder.db = db.$extends({ query: { event: { async findMany({ args, query }) {
+    const rows = await query(args);
+    if (!changed && args.where?.type === "MATCH" && args.include?.matchExternalMapping) {
+      changed = true;
+      await db.matchExternalMapping.update({ where: { eventId: "bd-provider" }, data: { awayTeamId: "second" } });
+    }
+    return rows;
+  } } } }) as unknown as PrismaClient;
+  try {
+    expect((await fresh()).items.some(item => item.domainId === "bd-provider")).toBe(false);
+    expect(changed).toBe(true);
+  } finally { holder.db = db; }
+  expect((await fresh()).items.find(item => item.domainId === "bd-provider")?.teamId).toBe("second");
+
+  holder.db = db.$extends({ query: { event: { async findMany({ args, query }) {
+    if (args.where?.type === "MATCH" && args.select) throw new Error("synthetic match identity unavailable");
+    return query(args);
+  } } } }) as unknown as PrismaClient;
+  try { expect(await read()).toMatchObject({ status: "miss", reason: "scope_unverified" }); }
+  finally { holder.db = db; }
+  const planner = await queryProgramme({ ...params, permissionKeys: [PERMISSIONS.EVENTS_MANAGE], scope: { kind: "CLUB" } });
+  expect(planner.items.map(item => item.domainId)).toContain("bd-manual");
 });

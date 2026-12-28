@@ -1,0 +1,8 @@
+{
+  "areas": ["membership", "schedule", "module-review"],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Fresh and persisted personal match display needs exact live tenant, current canonical team-season and consistent original provider/event revision.",
+  "access": "Reject foreign mapping, side or directory club ownership, changed resource/status/review and missing or mismatched cache/source proof. Unknown identity read fails closed. Independent planner and public channels unchanged; no new grant.",
+  "verification": "Local real disposable source/mid-read/cache revocation, scope and bounded operation regression; broader baseline debt unchanged; scoped strict TS, lint, performance safeguards and native client. Full hosted, device, transactional and offline gates remain separate."
+}

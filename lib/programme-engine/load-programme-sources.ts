@@ -40,7 +40,7 @@ import {
 } from "./match-team-relevance";
 import { loadTeamSeasonIdByTeamAndSeasonForMatches } from "@/lib/weekplanner/match-team-season-resolution";
 import { isClubEventRelevantToPersonProgrammeScope } from "./person-club-event-relevance";
-import { loadCurrentPersonalMatchTeamSeasons, resolvePersonalMatchProgrammeTeamSeason } from "./person-match-relevance";
+import { loadCurrentPersonalMatchRefs, resolveLivePersonalMatchRef } from "./person-match-relevance";
 import { loadCurrentPersonalTournamentRefs, resolvePersonalTournamentProgrammeTeamSeason, restrictPersonalTournamentPresentation } from "./person-tournament-relevance";
 import { buildProgrammeItemId, buildProgrammeResourceKey } from "./programme-item-id";
 import type { ProgrammeItem, ProgrammeScope } from "./types";
@@ -240,28 +240,22 @@ async function loadMatchProgrammeItems(
     tenantId: ctx.tenantId,
     from: ctx.rangeStart,
     to: ctx.rangeEnd,
+    ...(scope.kind === "PERSON" ? { includeProgrammeScopeProof: true } : {}),
   });
 
   const teamSeasonIdByTeamAndSeason = scope.kind === "TEAM"
     ? await loadTeamSeasonIdByTeamAndSeasonForMatches(ctx.tenantId, matches)
     : new Map<string, string>();
-  const personTeamSeasons = new Map<string, { teamId: string; id: string }>();
-  if (scope.kind === "PERSON") {
-    const current = await loadCurrentPersonalMatchTeamSeasons(ctx.tenantId, matches, scope);
-    for (const match of matches) {
-      if (match.tenantId !== ctx.tenantId) continue;
-      const selected = resolvePersonalMatchProgrammeTeamSeason(match, scope, current);
-      if (selected) personTeamSeasons.set(match.id, selected);
-    }
-  }
-
   const filtered =
     scope.kind === "TEAM"
       ? matches.filter((m) =>
           isMatchRelevantToTeamProgrammeScope(m, scope, teamSeasonIdByTeamAndSeason),
         )
       : scope.kind === "PERSON"
-        ? matches.filter((m) => personTeamSeasons.has(m.id))
+        ? matches.filter(match => match.tenantId === ctx.tenantId && match.programmeScopeProof &&
+            (scope.relevantTeamIds.includes(match.home.canonicalTeamId ?? "") ||
+             scope.relevantTeamIds.includes(match.away.canonicalTeamId ?? "") ||
+             scope.relevantTeamIds.includes(match.teamId ?? "")))
         : matches;
 
   if (filtered.length === 0) return [];
@@ -276,9 +270,16 @@ async function loadMatchProgrammeItems(
     ctx.tenantId,
   );
 
+  // Recheck after data/venue hydration, just before constructing the cards.
+  const personalRefs = scope.kind === "PERSON"
+    ? await loadCurrentPersonalMatchRefs(ctx.actor, filtered.map(match => match.id), scope)
+    : new Map();
+
   const items: ProgrammeItem[] = [];
 
   filtered.forEach((match, index) => {
+    const liveRef = scope.kind === "PERSON" ? resolveLivePersonalMatchRef(match, personalRefs) : null;
+    if (scope.kind === "PERSON" && !liveRef) return;
     if (
       !canIncludeEventInPersonalProjection(ctx.actor, {
         id: match.id,
@@ -305,7 +306,7 @@ async function loadMatchProgrammeItems(
     const domainId = match.id;
     const resourceKey = buildProgrammeResourceKey("MATCH", domainId);
 
-    const personTeamSeason = personTeamSeasons.get(match.id);
+    const personTeamSeason = liveRef?.selected;
 
     const programmeTeamId =
       scope.kind === "TEAM"
@@ -335,6 +336,7 @@ async function loadMatchProgrammeItems(
       presentation,
       teamId: programmeTeamId,
       teamSeasonId: programmeTeamSeasonId,
+      ...(scope.kind === "PERSON" && match.programmeScopeProof ? { matchScopeProof: match.programmeScopeProof } : {}),
       orgUnitId: null,
       status,
       navigationTarget:

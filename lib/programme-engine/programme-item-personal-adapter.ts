@@ -94,6 +94,7 @@ export function programmeItemToPersonalProgrammeItem(
     activityPresentation: resolveLegacySportingActivityPresentationFromSce(item.presentation),
     canonicalPresentation: item.presentation,
     programmeScopeTeamId: item.teamId,
+    ...(item.matchScopeProof ? { matchScopeProof: item.matchScopeProof } : {}),
   };
 }
 

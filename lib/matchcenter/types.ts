@@ -92,6 +92,8 @@ export interface MatchcenterVisibility {
 
 export interface MatchcenterMatchSummary {
   id: string;
+  /** Opt-in server-side personal programme source comparison. Never a permission. */
+  programmeScopeProof?: string | null;
   tenantId: string;
   /** Canonical Event.teamId — the tenant-owned team assigned to this match. */
   teamId: string | null;
@@ -152,6 +154,8 @@ export interface MatchcenterMatchDetail
 
 export interface MatchcenterListInput {
   tenantId: string;
+  /** Internal personal programme only; other match consumers are unchanged. */
+  includeProgrammeScopeProof?: boolean;
   from?: Date;
   to?: Date;
   limit?: number;

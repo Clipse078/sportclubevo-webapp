@@ -71,6 +71,8 @@ export type ProgrammeItem = {
   presentation: SceActivityPresentationModel;
   teamId: string | null;
   teamSeasonId: string | null;
+  /** Opaque exact-match source proof for the persisted personal programme. */
+  matchScopeProof?: string;
   orgUnitId: string | null;
   status?: PersonalProgrammePresentationStatus | string;
   /** Canonical consume navigation target (activity detail). */

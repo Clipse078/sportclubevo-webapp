@@ -3,7 +3,10 @@ import { teamSeasonLookupKey } from "@/lib/weekplanner/match-team-season-resolut
 
 /** Canonical tenant Team ids participating in a match (home or away). */
 export function matchParticipatingCanonicalTeamIds(
-  match: MatchcenterMatchSummary,
+  match: Pick<MatchcenterMatchSummary, "teamId"> & {
+    home: Pick<MatchcenterMatchSummary["home"], "canonicalTeamId">;
+    away: Pick<MatchcenterMatchSummary["away"], "canonicalTeamId">;
+  },
 ): readonly string[] {
   const ids: string[] = [];
   if (match.home.canonicalTeamId) ids.push(match.home.canonicalTeamId);

@@ -33,6 +33,7 @@ import {
 } from "@/lib/personal-agenda/tenant-programme-branding";
 import { filterMeetingProgrammeItemsForLiveActor } from "@/lib/personal-agenda/meeting-projection-access";
 import { filterTrainingProgrammeItemsForLiveActor } from "@/lib/personal-agenda/live-training-programme-access";
+import { filterMatchProgrammeItemsForLiveActor } from "@/lib/programme-engine/person-match-relevance";
 import { filterTournamentProgrammeItemsForLiveActor } from "@/lib/programme-engine/person-tournament-relevance";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import { resolvePersonalContext } from "@/lib/dashboard/personal-context";
@@ -67,6 +68,7 @@ export function personalDashboardPayloadNeedsPresentationRefresh(
     payload.programme.items.some(
       (item) => !item.activityPresentation && !item.canonicalPresentation,
     ) ||
+    payload.programme.items.some(item => item.sourceType === "MATCH" && !item.matchScopeProof) ||
     payload.programme.items.some(personalProgrammeItemHasLegacyEnglishMeetingLabel) ||
     payload.programme.items.some(personalProgrammeMeetingItemMissingTenantBranding)
   );
@@ -273,8 +275,14 @@ export async function readPersonalDashboardProjection(args: {
       const trainingSafe = await filterTrainingProgrammeItemsForLiveActor(
         meetingSafeProgrammeItems, context, args.permissionKeys,
       );
+      const matchSafe = await filterMatchProgrammeItemsForLiveActor(trainingSafe, context, args.permissionKeys);
+      if (matchSafe.length < trainingSafe.length && !ageStale) {
+        // Recover changed but still authorised fixtures through the existing
+        // deduplicated rebuild; never display the old card in the meantime.
+        void schedulePersonalDashboardReadModelRebuild({ tenantId: args.tenantId, userId: args.userId });
+      }
       visibilitySafeProgrammeItems = await filterTournamentProgrammeItemsForLiveActor(
-        trainingSafe, context, args.permissionKeys,
+        matchSafe, context, args.permissionKeys,
       );
     } catch {
       return { status: "miss", reason: "scope_unverified" };

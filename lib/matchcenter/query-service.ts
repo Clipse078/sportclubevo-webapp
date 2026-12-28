@@ -1,3 +1,4 @@
+import { personalMatchSourceProof } from "./personal-match-source-proof";
 import { isKnownKickoffForMatch } from "@/lib/match/kickoff-semantics";
 import {
   matchTimingToOperationalInput,
@@ -68,6 +69,9 @@ interface MatchcenterExternalTeamRecord extends MatchExternalTeamLogoRecord {
 }
 
 interface MatchcenterMappingRecord {
+  id?: string;
+  tenantId?: string;
+  updatedAt?: Date;
   provider: string;
   externalMatchId: number;
   externalSeasonId: number;
@@ -109,6 +113,7 @@ interface MatchcenterExternalClubRecord {
 }
 
 interface MatchcenterEventRecord {
+  updatedAt?: Date;
   id: string;
   tenantId: string | null;
   seasonId: string | null;
@@ -567,6 +572,7 @@ function toSummary(
   event: MatchcenterEventRecord,
   matchOperationalPolicy: TenantMatchOperationalPolicyResolved | undefined,
   crestContext: MatchExternalCrestResolutionContext,
+  includeProgrammeScopeProof = false,
 ): MatchcenterMatchSummary {
   if (event.tenantId === null) {
     throw new Error(
@@ -594,6 +600,7 @@ function toSummary(
 
   return {
     id: event.id,
+    ...(includeProgrammeScopeProof ? { programmeScopeProof: personalMatchSourceProof(event) } : {}),
     tenantId: event.tenantId,
     teamId: event.teamId,
     teamSeasonId: event.teamSeasonId,
@@ -766,7 +773,7 @@ export async function listMatchcenterMatchesPage(
       : EMPTY_MATCH_EXTERNAL_CREST_RESOLUTION_CONTEXT;
 
   const items = events.map((event) =>
-    toSummary(event, matchOperationalPolicy, crestContext),
+    toSummary(event, matchOperationalPolicy, crestContext, input.includeProgrammeScopeProof),
   );
 
   return {

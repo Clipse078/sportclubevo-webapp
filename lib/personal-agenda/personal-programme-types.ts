@@ -54,6 +54,8 @@ export type PersonalProgrammeItem = {
   canonicalPresentation?: SceActivityPresentationModel;
   /** Participating / scoped SCE team id for PERSON-scope match opponent resolution (01I R6.5). */
   programmeScopeTeamId?: string | null;
+  /** Server-derived personal match revision comparison; absent legacy rows require refresh. */
+  matchScopeProof?: string;
 };
 
 export function eventTypeToProgrammeSourceType(type: EventType): PersonalProgrammeSourceType {
