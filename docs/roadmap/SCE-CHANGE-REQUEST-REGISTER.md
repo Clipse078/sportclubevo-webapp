@@ -95,6 +95,12 @@ All 77 IDs reviewed against the deployed revision. Live means the requested visi
 | CR065 | Tenant setup for sport, purchasing rules, catalogs and team budgets | P2 · Queued | [SCE-MATERIAL-WORKSPACE-20261228.md](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/docs/design/SCE-MATERIAL-WORKSPACE-20261228.md) — Complete purchasing setup |
 | CR066 | End-to-end procurement role workflow and independent 9.5 target | P2 · Gate | [SCE-MATERIAL-WORKSPACE-20261228.md](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/docs/design/SCE-MATERIAL-WORKSPACE-20261228.md) — Require independent role and procurement journey tests |
 
+## Global navigation follow-up · CR081
+
+| CR | Scope | Priority · PROD | Evidence and acceptance |
+|---|---|---|---|
+| CR081 | [SCE Suche](SCE-CR081-SEARCH.md) across permitted club content and actions | P1 · Queued | Global header search on desktop and mobile. Exact references, German queries, permission-filtered results, keyboard and accessible touch workflows. Benchmark goals and release checks in design brief. |
+
 ## 6. Workspace (files) and Documentation (knowledge pages) (CR067–074)
 
 | CR | Scope | Priority · PROD | Deployed source or plan · finding / remaining work |

@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "privacy",
+    "membership",
+    "branding"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Initial web search intent parser and responsive navigation design. No new endpoint.",
+  "access": "Search terms never grant access. Source-specific checks remain required.",
+  "verification": "Unit test German queries, exact ticket references, names and numeric team codes."
+}
