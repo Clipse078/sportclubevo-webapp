@@ -60,6 +60,7 @@ function Editor({ assignment, title, owner, close }: {
   const [error, setError] = useState("");
   useEffect(() => {
     const dialog = ref.current!;
+    const previous = document.activeElement;
     if (!dialog.open) dialog.showModal();
     let active = true;
     async function load() {
@@ -79,7 +80,11 @@ function Editor({ assignment, title, owner, close }: {
       if (active) setReady(true);
     }
     load().catch(() => { if (active) setError("Zuweisung nicht verfügbar. Bitte Berechtigung prüfen."); });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      if (dialog.open) dialog.close();
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({preventScroll:true});
+    };
   }, [kind, id]);
 
   async function save(clear = false) {
@@ -127,7 +132,12 @@ function Editor({ assignment, title, owner, close }: {
     </fieldset>}
     {error && <p role="alert" className="mt-2 text-sm">{error}</p>}
     </div>
-    <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--border)] px-4 py-2 text-sm">
+    {/* Keep the list from collapsing and shifting footer buttons before click. */}
+    <div onMouseDown={event => {
+      if (event.target instanceof Element && event.target.closest("button")) {
+        event.preventDefault(); event.stopPropagation();
+      }
+    }} className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--border)] px-4 py-2 text-sm">
       {ready && kind !== "Task" && owner && <button type="button" className="mr-auto min-h-11 underline" disabled={busy} onClick={() => save(true)}>Zuweisung entfernen</button>}
       <button type="button" className="min-h-11" disabled={busy} onClick={close}>Abbrechen</button>
       <button type="button" className="min-h-11 rounded-lg bg-[var(--sce-primary)] px-4 font-semibold text-white disabled:opacity-50"

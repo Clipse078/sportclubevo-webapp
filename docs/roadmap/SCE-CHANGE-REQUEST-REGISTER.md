@@ -130,7 +130,7 @@ Signed-in checks on the released revision covered the FC Allschwil strategy and 
 
 | CR | Scope | Priority · PROD | Evidence and acceptance |
 |---|---|---|---|
-| CR078 | Vereinsentwicklung · Verantwortlich dialog in active and backlog rows | P1 · Partial | Production screenshot shows clipped person matches, nested scrollbars and dark surface on a light page. Use the surrounding theme and one scroll area. Keep actions reachable, including with long names, keyboard navigation and small screens. Check strategy, goal and task assignment, reassignment, cancellation and removal at 390 and 1440 px. Verify permissions and persistence. |
+| CR078 | Vereinsentwicklung · Verantwortlich dialog in active and backlog rows | P1 · Partial | Production screenshot shows clipped person matches, nested scrollbars and dark surface on a light page. Use the surrounding theme and one scroll area. Keep actions reachable, including with long names, keyboard navigation and small screens. Check strategy, goal and task assignment, reassignment, cancellation and removal at 390 and 1440 px. Local Chrome fixture with 25 synthetic results passed at 320, 390 and 1440 px for all three types. Checked keyboard scroll, footer reachability, cancellation, focus return and stale-response handling. Verify live permissions and persistence on STAGE. |
 
 ## 8. Execution order and gates
 

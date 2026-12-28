@@ -88,10 +88,21 @@ function PeoplePickerLegacySearch({
   const excludeRef = useRef(excludeIds);
   excludeRef.current = excludeIds;
 
+  const keyboardMove = useRef(false);
+  useEffect(() => {
+    if (!open || !keyboardMove.current) return;
+    keyboardMove.current = false;
+    document.getElementById(listboxId + "-" + focusedIndex)?.scrollIntoView?.({block:"nearest"});
+  }, [focusedIndex, listboxId, open]);
+
   // Debounced search effect
   useEffect(() => {
     clearTimeout(debounceRef.current);
     setError(null);
+    setResults([]);
+    setOpen(false);
+    setLoading(false);
+    keyboardMove.current = false;
 
     if (query.trim().length < 2) {
       setResults([]);
@@ -99,32 +110,35 @@ function PeoplePickerLegacySearch({
       return;
     }
 
+    const controller = new AbortController();
     debounceRef.current = setTimeout(async () => {
       setLoading(true);
       try {
         let url = `/api/people/search?q=${encodeURIComponent(query.trim())}&mode=${mode}`;
         if (teamSeasonId) url += `&teamSeasonId=${encodeURIComponent(teamSeasonId)}`;
 
-        const res = await fetch(url, { cache: "no-store" });
+        const res = await fetch(url, { cache: "no-store", signal:controller.signal });
         const data = await res.json().catch(() => null);
+        if (controller.signal.aborted) return;
         if (!res.ok) throw new Error(data?.error ?? "Personensuche fehlgeschlagen.");
 
         const all = Array.isArray(data) ? (data as PersonPickerResult[]) : [];
         const filtered = all.filter((p) => !excludeRef.current.includes(p.id));
 
         setResults(filtered);
-        setOpen(true);
+        setOpen(filtered.length > 0);
         setFocusedIndex(0);
       } catch (err) {
+        if (controller.signal.aborted) return;
         setError(err instanceof Error ? err.message : "Fehler bei der Suche.");
         setResults([]);
         setOpen(false);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }, 300);
 
-    return () => clearTimeout(debounceRef.current);
+    return () => { clearTimeout(debounceRef.current); controller.abort(); };
   }, [query, mode, teamSeasonId]);
 
   // Close dropdown on click outside
@@ -150,6 +164,8 @@ function PeoplePickerLegacySearch({
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
+        if (!results.length) return;
+        keyboardMove.current = true;
         if (!open && results.length > 0) {
           setOpen(true);
         } else {
@@ -158,6 +174,8 @@ function PeoplePickerLegacySearch({
         break;
       case "ArrowUp":
         e.preventDefault();
+        if (!results.length) return;
+        keyboardMove.current = true;
         setFocusedIndex((prev) => Math.max(prev - 1, 0));
         break;
       case "Enter":
@@ -167,6 +185,8 @@ function PeoplePickerLegacySearch({
         }
         break;
       case "Escape":
+        if (!open && !query) return;
+        e.stopPropagation();
         e.preventDefault();
         setOpen(false);
         setQuery("");
@@ -233,7 +253,8 @@ function PeoplePickerLegacySearch({
             aria-expanded={open}
             aria-haspopup="listbox"
             aria-autocomplete="list"
-            aria-controls={listboxId}
+            aria-controls={open ? listboxId : undefined}
+            aria-activedescendant={open && results[focusedIndex] ? listboxId + "-" + focusedIndex : undefined}
             role="combobox"
           />
           {query.length > 0 ? (
@@ -287,7 +308,7 @@ function PeoplePickerLegacySearch({
             const isFocused = index === focusedIndex;
 
             return (
-              <li key={person.id} role="option" aria-selected={isFocused}>
+              <li key={person.id} id={listboxId + "-" + index} role="option" aria-selected={isFocused}>
                 <button
                   type="button"
                   onMouseDown={(e) => {
@@ -295,7 +316,7 @@ function PeoplePickerLegacySearch({
                     e.preventDefault();
                     handleSelect(person);
                   }}
-                  onMouseEnter={() => setFocusedIndex(index)}
+                  onMouseMove={() => { keyboardMove.current = false; setFocusedIndex(index); }}
                   className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors${
                     isFocused ? " bg-[var(--surface-2)]" : " hover:bg-[var(--surface-2)]"
                   }`}
