@@ -1,3 +1,4 @@
+import {loadVisibleTaskRows} from "@/lib/club-development/target-connected-tasks";
 import DevelopmentDetail, { developmentHeader } from "@/components/admin/club-development/DevelopmentDetail";
 import DevelopmentPriority from "@/components/admin/club-development/DevelopmentPriority";
 import { StrategyHeading } from "@/components/admin/club-development/DevelopmentGoalFields";
@@ -107,12 +108,17 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
         ? targets.filter(goal => !linkedGoalIds.has(goal.id)).map(({id,title,publicReference}) => ({id,title,publicReference}))
         : undefined;
       const visibleGoals = [...new Map([...groups.flatMap(b=>b.goals),...(strategyId?[]:independent)].map(g=>[g.id,g])).values()];
-      const taskBacklog = new Set(order.get("backlog:Task"));
+      const taskBacklog = new Set(permissions.includes(P.TASKS_VIEW)||common.canCreateTargetTasks?order.get("backlog:Task"):[]);
       const parkedTasks = [...new Set(visibleGoals.flatMap(g=>g.indexedTaskIds??[]))].filter(id=>taskBacklog.has(id));
+      const visibleKeys = new Set([
+        ...groups.map(b=>"ClubStrategy:"+b.id), ...visibleGoals.map(g=>"Target:"+g.id),
+        ...parkedTasks.map(id=>"Task:"+id)
+      ]);
       const backlog = {
         strategies: groups.filter(b=>order.get("backlog:ClubStrategy")?.includes(b.id)).map(b=>b.id),
         goals: visibleGoals.filter(g=>order.get("backlog:Target")?.includes(g.id)).map(g=>g.id),
-        tasks: parkedTasks.length ? await prisma.task.findMany({where:{tenantId,id:{in:parkedTasks}},select:{id:true,title:true}}) : [],
+        tasks: await loadVisibleTaskRows(actor,parkedTasks,"/vereinsleitung/club-entwicklung"),
+        order: (order.get("backlog:rank")??[]).filter(key=>visibleKeys.has(key)),
       };
       const hierarchy = ((!strategyId||authoring)&&<DevelopmentTree backlog={backlog} availableGoals={availableGoals} canAssign={!session.user.isImpersonating} deleteGoals={deleteGoals} deleteTasks={deleteTasks} key={strategyId??"root"} groups={groups}
           independent={strategyId?[]:arrange(independent,order.get("independent"))}

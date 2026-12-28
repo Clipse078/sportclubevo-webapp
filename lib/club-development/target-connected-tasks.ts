@@ -28,7 +28,7 @@ export async function loadTargetConnectedTasks(actor: ActorContext, targetId: st
 
 export async function loadTargetTaskOverview(actor: ActorContext, targetId: string, returnTo: string) {
   const targetDelivery = await computeTargetDeliveryProgress(actor, targetId);
-  const connectedTasks = await loadRows(actor, targetDelivery.contributingTaskIds, returnTo);
+  const connectedTasks = await loadVisibleTaskRows(actor, targetDelivery.contributingTaskIds, returnTo);
   if (actor.tenantId && connectedTasks.length > 1) {
     const orderedIds = orderedVisibleTasks(connectedTasks.map(t => t.id), await taskRanks(prisma, actor.tenantId, targetId));
     const positions = new Map(orderedIds.map((id, index) => [id, index]));
@@ -37,7 +37,8 @@ export async function loadTargetTaskOverview(actor: ActorContext, targetId: stri
   return { connectedTasks, targetDelivery };
 }
 
-async function loadRows(
+/** Only pass task IDs from the actor-scoped delivery index. */
+export async function loadVisibleTaskRows(
   actor: ActorContext,
   taskIds: string[],
   returnTo: string,
@@ -57,7 +58,7 @@ async function loadRows(
       priority: true, status: true, dueAt:true,
       assignees: {
         select: {
-          user: { select: { firstName: true, lastName: true, isActive: true, person: { select: {tenantId:true, isActive:true, imageUrl:true} } } },
+          user: { select: { firstName: true, lastName: true, isActive: true, person: { select: {tenantId:true, isActive:true, firstName:true, lastName:true, imageUrl:true} } } },
         },
       },
     },
@@ -70,21 +71,21 @@ async function loadRows(
     .map((id) => byId.get(id))
     .filter((row): row is NonNullable<typeof row> => Boolean(row))
     .map((row) => {
-      const assignee = row.assignees[0];
-      const responsibleLabel = assignee
-        ? `${assignee.user.firstName} ${assignee.user.lastName}`.trim() || null
-        : null;
+      const people = row.assignees.map(({user}) => {
+        const person = user.isActive && user.person?.isActive && user.person.tenantId === tenantId
+          ? user.person : null;
+        const name = [person?.firstName, person?.lastName].join(" ").trim()
+          || [user.firstName, user.lastName].join(" ").trim();
+        return {name, imageUrl:person?.imageUrl ?? null};
+      });
       return {
         id: row.id,
         publicReference: resolveTenantPublicReferenceDisplay({tenantShortCode:row.tenant?.publicReferenceShortCode,tenantPublicNumber:row.tenantPublicNumber,legacyScePublicNumber:row.scePublicNumber}),
         title: row.title,
         priority: row.priority, status: row.status, dueAt:row.dueAt?.toISOString() ?? null,
         statusLabel: TASK_STATUS_LABELS[row.status] ?? row.status,
-        responsibleLabel,
-        people: row.assignees.map(({user}) => ({
-          name: [user.firstName, user.lastName].join(" ").trim(),
-          imageUrl: user.isActive && user.person?.isActive && user.person.tenantId === tenantId ? user.person.imageUrl : null,
-        })),
+        responsibleLabel: people[0]?.name || null,
+        people,
         href: taskWorkspaceHref(row.id, { returnTo }),
       };
     });
