@@ -272,7 +272,7 @@ export async function createWorkspaceActorContext(input: {
   const { isTenantClubAdmin } = await import("@/lib/roles/is-tenant-club-admin");
 
   const [membership, graph, tenant] = await Promise.all([
-    loadWorkspaceActorMembership(input.tenantId, input.personId),
+    loadWorkspaceActorMembership(input.tenantId, input.personId, input.userId),
     input.graph ?? loadWorkspaceResourceGraph(input.tenantId),
     prisma.tenant.findUnique({
       where: { id: input.tenantId },
@@ -293,7 +293,7 @@ export async function createWorkspaceActorContext(input: {
     identity: {
       tenantId: input.tenantId,
       userId: input.userId,
-      personId: input.personId,
+      personId: membership.personId,
     },
     membership,
     permissionKeys: input.permissionKeys,

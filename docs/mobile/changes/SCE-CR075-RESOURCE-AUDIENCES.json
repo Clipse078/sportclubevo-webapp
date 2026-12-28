@@ -1,0 +1,8 @@
+{
+  "areas": ["membership", "module-review", "schedule"],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Keep the shared Workspace and documentation audience predicates current, using live person identity, active org membership and canonical team-season placements. No changed API response shape or mobile release.",
+  "access": "Resource ACL and independent module capability remain required. No inferred child, sibling, parent unit or new trainer rights; historical or missing seasonal placement fails closed before resource identity is granted.",
+  "verification": "Synthetic disposable database Workspace and knowledge grant tests, regression suites and bounded Prisma operations; no real tenant data, native documents or scanner bypass."
+}

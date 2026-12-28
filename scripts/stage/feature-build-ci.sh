@@ -106,6 +106,7 @@ case "$1" in
       'app/(admin)/dashboard/dokumentation/__tests__' 'app/(admin)/dashboard/dokumentation/p/[pageId]/__tests__' \
       app/api/tenant-documentation/spaces/__tests__ components/admin/knowledge/__tests__ \
       components/admin/workspace/__tests__ components/admin/tenant-documentation/__tests__ \
+      lib/workspace/access/__tests__ \
       lib/tenant-documentation/__tests__/initialize-documentation-db.test.ts \
       lib/tenant-documentation/__tests__/documentation-read-api-db.test.ts \
       lib/tenant-documentation/__tests__/page-tree-batch.test.ts \
