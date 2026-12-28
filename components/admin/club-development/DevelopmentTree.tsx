@@ -5,7 +5,7 @@ import DevelopmentPriority from "@/components/admin/club-development/Development
 import ExistingGoalPicker, { type GoalOption } from "@/components/admin/targets/ExistingGoalPicker";
 import GoalStrategyPicker from "@/components/admin/targets/GoalStrategyPicker";
 import {useEffect,useRef,useState,type ReactNode} from "react";
-import {ChevronRight,GripVertical,Flag,Target,Square,CheckSquare,Plus,Search,ArrowUp,ArrowDown} from "lucide-react";
+import {ChevronRight,GripVertical,Flag,Target,Square,CheckSquare,Search,ArrowUp,ArrowDown} from "lucide-react";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
 import {SceContextDirtyGuardProvider} from "@/lib/context-tabs";
 import {useRouter} from "next/navigation";
@@ -197,7 +197,7 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
  {!detail&&<div className={s.tools}><label className={s.search}><Search size={17} aria-hidden/><input type="search" placeholder="Titel, Person oder Ticketnummer suchen" aria-label="Titel, Person oder Ticketnummer suchen" value={search} onChange={e=>find(e.target.value)}/></label>
  <select aria-label="Filter" value={filter} onChange={e=>choose(e.target.value)}><option value="">Alle anzeigen</option><option value="none">Ohne Verantwortung</option><option value="late">Überfällige Ziele</option><option value="PAUSED">Pausierte Ziele</option><option value="COMPLETED">Erreichte Ziele</option></select>
  {canAssign&&(manage||editTasks)&&<details ref={menu} className="relative" onKeyDown={e=>{if(e.key==="Escape")e.currentTarget.open=false;}}>
-   <summary className={s.primary+" flex cursor-pointer list-none items-center gap-2"}><Plus size={18} aria-hidden/>Erstellen</summary>
+   <summary className={s.primary+" flex cursor-pointer list-none items-center gap-2"}><span aria-hidden="true" className="text-xl leading-none">+</span>Erstellen</summary>
    <div className="absolute right-0 z-30 grid w-48 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-lg">
      {(["Strategie","Ziel","Aufgabe"] as const).map(kind=>(kind==="Aufgabe"?editTasks:manage)&&
        <button key={kind} className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-[var(--surface-2)]" type="button" onClick={()=>{

@@ -10,5 +10,5 @@
   "compatibility": "unchanged",
   "reason": "Club development web hierarchy and action menus plus roadmap audit.",
   "access": "Existing per-row permissions and server actions preserved.",
-  "verification": "Check expanded branches, action labels and create menu icons in the web tree."
+  "verification": "Check expanded branches, action labels and create menu icons and white plus contrast in the web tree."
 }
