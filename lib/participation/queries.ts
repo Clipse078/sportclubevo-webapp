@@ -156,7 +156,21 @@ export async function listUpcomingParticipationEvents(
   if (!teamSeason) {
     return [];
   }
+  return listUpcomingForVerifiedTeamSeason(tenantId, teamSeasonId, teamId, teamSeason.seasonId, {
+    from, limit, selfService: options?.selfService,
+  });
+}
 
+/** Internal only: caller has resolved exact tenant/team/season identity in the
+ * same request. The own-account projection obtains it from the canonical roster. */
+async function listUpcomingForVerifiedTeamSeason(
+  tenantId: string,
+  teamSeasonId: string,
+  teamId: string,
+  seasonId: string,
+  options: { from: Date; limit: number; selfService?: boolean },
+): Promise<UpcomingParticipationEvent[]> {
+  const { from, limit } = options;
   const [trainingSessions, calendarEvents] = await Promise.all([
     prisma.trainingSession.findMany({
       where: {
@@ -164,7 +178,7 @@ export async function listUpcomingParticipationEvents(
         teamSeasonId,
         status: "SCHEDULED",
         startAt: { gte: from },
-        ...(options?.selfService
+        ...(options.selfService
           ? { trainingSeries: { tenantId, teamSeasonId, ...trainingSeriesPublishedVisibilityWhere() } }
           : {}),
       },
@@ -186,14 +200,14 @@ export async function listUpcomingParticipationEvents(
         teamId,
         type: { in: ["MATCH", "TOURNAMENT"] },
         startAt: { gte: from },
-        ...(options?.selfService ? {
+        ...(options.selfService ? {
           ...scheduledMemberEventWhere(),
           OR: [
-            { type: "MATCH", seasonId: teamSeason.seasonId, OR: [{ teamSeasonId: null }, { teamSeasonId }] },
+            { type: "MATCH", seasonId, OR: [{ teamSeasonId: null }, { teamSeasonId }] },
             // Canonical tournament ownership does not require a duplicate legacy season ID.
             { type: "TOURNAMENT", teamSeasonId },
           ],
-        } : { seasonId: teamSeason.seasonId }),
+        } : { seasonId }),
       },
       select: {
         id: true,
@@ -268,6 +282,7 @@ export async function getMyUpcomingParticipationRequests(
         select: {
           displayName: true,
           teamId: true,
+          seasonId: true,
           team: {
             select: {
               name: true,
@@ -279,14 +294,22 @@ export async function getMyUpcomingParticipationRequests(
   });
 
   const requests: MyParticipationRequest[] = [];
+  const eventsByTeamSeason = new Map<string, UpcomingParticipationEvent[]>();
 
   for (const membership of squadMemberships) {
-    const events = await listUpcomingParticipationEvents(
-      tenantId,
-      membership.teamSeasonId,
-      membership.teamSeason.teamId,
-      { limit: 5, from: now, selfService: true },
-    );
+    let events = eventsByTeamSeason.get(membership.teamSeasonId);
+    if (!events) {
+      events = await listUpcomingForVerifiedTeamSeason(
+        tenantId,
+        membership.teamSeasonId,
+        membership.teamSeason.teamId,
+        membership.teamSeason.seasonId,
+        { limit: 5, from: now, selfService: true },
+      );
+      // Multiple current subjects on one team share the activity list within
+      // this request only. Individual responses remain separately scoped.
+      eventsByTeamSeason.set(membership.teamSeasonId, events);
+    }
 
     if (events.length === 0) {
       continue;

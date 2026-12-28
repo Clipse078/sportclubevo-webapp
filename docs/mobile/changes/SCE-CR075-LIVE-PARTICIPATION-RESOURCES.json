@@ -1,0 +1,8 @@
+{
+  "areas": ["membership", "schedule", "module-review"],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Existing self-service participation GET revalidates exact live sporting resources and reuses current canonical team-season metadata to preserve the bounded query budget. Future native work/feed must consume the same domain constraints.",
+  "access": "Fail closed on no longer scheduled, review-ineligible, foreign or reassigned event/session/series or unavailable resource reads. Recheck subject, exact roster and account after resource lookup. Keep individual family responses independent; no new grants, endpoint or API shape.",
+  "verification": "Disposable real fixture revocation, read-outage, ordering and bounded-query tests; 390 affected regressions, scoped strict TypeScript, ESLint, performance and native client checks. Full hosted build, general verified guardianship, atomic/offline revocation and physical device gates remain separate."
+}

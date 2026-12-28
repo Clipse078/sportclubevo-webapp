@@ -233,12 +233,13 @@ it("measures warm participant reads and strict resolver on the same synthetic tw
       const ms = samples[name].sort((a, b) => a - b);
       return [name, { n: ms.length, median: +ms[14].toFixed(2), p75: +ms[22].toFixed(2), worst: +ms[29].toFixed(2), operations: [...new Set(counts[name])] }];
     }));
-    console.info("AY warm local PGlite evidence", JSON.stringify(summary));
+    console.info("AZ warm local PGlite evidence", JSON.stringify(summary));
     for (const [name] of paths) expect(new Set(counts[name]).size).toBe(1);
+    expect([...new Set(counts.list)]).toEqual([14]);
   } finally { holder.db = db; }
 }, 45_000);
 
-it("adds four live authorization model operations including policy rather than one recheck per event", async () => {
+it("adds six live authorization model operations including both resource kinds rather than one recheck per event", async () => {
   signIn();
   let reads = 0;
   const measured = fixture.db.$extends({ query: { $allModels: {
@@ -258,7 +259,7 @@ it("adds four live authorization model operations including policy rather than o
     const candidate = await requestsGet();
     expect(candidate.status).toBe(200);
     expect((await candidate.json()).requests).toEqual(baseline);
-    expect(reads - baselineReads).toBe(4);
+    expect(reads - baselineReads).toBe(6);
   } finally {
     holder.db = fixture.db;
   }
@@ -350,6 +351,180 @@ it.each([
   expect(post.status).toBe(403);
   expect(post.headers.get("cache-control")).toBe("private, no-store");
   expect(await fixture.db.participationResponse.count()).toBe(before);
+});
+
+it.each([
+  "match-review", "match-status", "match-team", "match-season", "match-anchor", "match-kind", "match-tenant",
+  "training-review", "training-status", "training-owner", "training-series",
+] as const)("withholds a %s change during a real projected read while retaining the other child's cards", async boundary => {
+  const db = fixture.db;
+  signIn();
+  const match = boundary.startsWith("match");
+  const changeEvent = (data: Parameters<typeof db.event.update>[0]["data"]) =>
+    db.event.update({ where: { id: "event-one" }, data });
+  const changeSession = (data: Parameters<typeof db.trainingSession.update>[0]["data"]) =>
+    db.trainingSession.update({ where: { id: "training-own" }, data });
+  const changeSeries = (data: Parameters<typeof db.trainingSeries.update>[0]["data"]) =>
+    db.trainingSeries.update({ where: { id: "series-one" }, data });
+  const revoke = {
+    "match-review": () => changeEvent({ reviewStage: "DRAFT" }),
+    "match-status": () => changeEvent({ status: "CANCELLED" }),
+    "match-team": () => changeEvent({ teamId: "team-two" }),
+    "match-season": () => changeEvent({ seasonId: "old-season" }),
+    "match-anchor": () => changeEvent({ teamSeasonId: "sibling" }),
+    "match-kind": () => changeEvent({ type: "TOURNAMENT", teamSeasonId: "one" }),
+    "match-tenant": () => changeEvent({ tenantId: "beta" }),
+    "training-review": () => changeSeries({ planningStage: "DRAFT" }),
+    "training-status": () => changeSession({ status: "CANCELLED" }),
+    "training-owner": () => changeSession({ teamSeasonId: "two" }),
+    "training-series": () => changeSeries({ teamSeasonId: "two" }),
+  }[boundary];
+  const restore = {
+    "match-review": () => changeEvent({ reviewStage: "APPROVED" }),
+    "match-status": () => changeEvent({ status: "SCHEDULED" }),
+    "match-team": () => changeEvent({ teamId: "team-one" }),
+    "match-season": () => changeEvent({ seasonId: "season" }),
+    "match-anchor": () => changeEvent({ teamSeasonId: null }),
+    "match-kind": () => changeEvent({ type: "MATCH", teamSeasonId: null }),
+    "match-tenant": () => changeEvent({ tenantId: "alpha" }),
+    "training-review": () => changeSeries({ planningStage: "APPROVED" }),
+    "training-status": () => changeSession({ status: "SCHEDULED" }),
+    "training-owner": () => changeSession({ teamSeasonId: "one" }),
+    "training-series": () => changeSeries({ teamSeasonId: "one" }),
+  }[boundary];
+  holder.afterProjection = revoke;
+  try {
+    const result = await requestsGet();
+    expect(result.status).toBe(200);
+    expect(result.headers.get("cache-control")).toBe("private, no-store");
+    const items = (await result.json()).requests as Array<{ event: { eventId?: string; trainingSessionId?: string } }>;
+    const ids = items.map(row => row.event.eventId ?? row.event.trainingSessionId).sort();
+    expect(ids).toEqual(match ? ["event-two", "training-own"] : ["event-one", "event-two"]);
+  } finally {
+    holder.afterProjection = null;
+    await restore();
+  }
+});
+
+it("rechecks guardian authority after the new event-ref read has completed", async () => {
+  const db = fixture.db;
+  signIn();
+  let projected = false;
+  let revoked = false;
+  holder.afterProjection = async () => { projected = true; };
+  holder.db = db.$extends({ query: { event: {
+    async findMany({ args, query }) {
+      const events = await query(args);
+      if (projected && !revoked) {
+        await db.guardianRelationship.update({
+          where: { childPersonId_guardianPersonId: { childPersonId: "child-two", guardianPersonId: "parent" } },
+          data: { guardianPersonId: "revoked" },
+        });
+        revoked = true;
+      }
+      return events;
+    },
+  } } }) as unknown as PrismaClient;
+  try {
+    const result = await requestsGet();
+    expect(result.status).toBe(200);
+    expect(revoked).toBe(true);
+    expect(JSON.stringify(await result.json())).not.toContain("event-two");
+  } finally {
+    holder.afterProjection = null;
+    holder.db = db;
+    if (revoked) await db.guardianRelationship.update({
+      where: { childPersonId_guardianPersonId: { childPersonId: "child-two", guardianPersonId: "revoked" } },
+      data: { guardianPersonId: "parent" },
+    });
+  }
+});
+
+it("fails closed with a private retry response when the live resource read is unavailable", async () => {
+  const db = fixture.db;
+  signIn();
+  let projected = false;
+  holder.afterProjection = async () => { projected = true; };
+  holder.db = db.$extends({ query: { event: {
+    async findMany({ args, query }) {
+      if (projected) throw new Error("synthetic resource read outage");
+      return query(args);
+    },
+  } } }) as unknown as PrismaClient;
+  try {
+    const result = await requestsGet();
+    expect(result.status).toBe(503);
+    expect(result.headers.get("cache-control")).toBe("private, no-store");
+    expect(await result.json()).toEqual({ error: "Teilnahmen konnten nicht aktualisiert werden." });
+  } finally {
+    holder.afterProjection = null;
+    holder.db = db;
+  }
+});
+
+it("revalidates many projected event cards in two batch queries, not one query per card", async () => {
+  const db = fixture.db;
+  signIn();
+  const extras = Array.from({ length: 8 }, (_, index) => ({
+    id: "batch-match-" + index, tenantId: "alpha", teamId: index < 4 ? "team-one" : "team-two",
+    seasonId: "season", type: "MATCH" as const, source: "MANUAL" as const, reviewStage: "APPROVED" as const,
+    status: "SCHEDULED" as const, title: "Synthetic extra match " + index,
+    startAt: new Date(Date.now() + (index === 3 ? 5 * 86400000 : (index + 1) * 120_000)),
+  }));
+  await db.event.createMany({ data: extras });
+  let projected = false;
+  const reads: Record<string, number> = {};
+  holder.afterProjection = async () => { projected = true; };
+  holder.db = db.$extends({ query: { $allModels: {
+    async $allOperations({ model, operation, args, query }) {
+      if (projected && operation === "findMany") reads[model] = (reads[model] ?? 0) + 1;
+      return query(args);
+    },
+  } } }) as unknown as PrismaClient;
+  try {
+    const result = await requestsGet();
+    expect(result.status).toBe(200);
+    const body = await result.json();
+    // Per-roster bounded list: five for each independent child.
+    expect(body.requests).toHaveLength(10);
+    expect(reads.Event).toBe(1);
+    expect(reads.TrainingSession).toBe(1);
+  } finally {
+    holder.afterProjection = null;
+    holder.db = db;
+    await db.event.updateMany({ where: { id: { in: extras.map(event => event.id) } }, data: { status: "ARCHIVED" } });
+  }
+});
+
+it("reuses verified team-season metadata and one activity list for two current subjects of the same team, not their replies", async () => {
+  const db = fixture.db;
+  signIn();
+  await db.playerSquadMember.create({ data: { personId: "child-two", teamSeasonId: "one", status: "ACTIVE" } });
+  let projected = false;
+  const reads: Record<string, number> = {};
+  holder.afterProjection = async () => { projected = true; };
+  holder.db = db.$extends({ query: { $allModels: {
+    async $allOperations({ model, operation, args, query }) {
+      if (!projected && (operation === "findMany" || operation === "findFirst")) reads[model] = (reads[model] ?? 0) + 1;
+      return query(args);
+    },
+  } } }) as unknown as PrismaClient;
+  try {
+    const result = await requestsGet();
+    expect(result.status).toBe(200);
+    const ownTeam = (await result.json()).requests.filter((row: { teamSeasonId: string; event: { eventId?: string } }) => row.teamSeasonId === "one" && row.event.eventId === "event-one");
+    expect(ownTeam.map((row: { personId: string }) => row.personId).sort()).toEqual(["child-one", "child-two"]);
+    expect(ownTeam.find((row: { personId: string }) => row.personId === "child-two").status).toBe("OPEN");
+    expect(reads.TeamSeason ?? 0).toBe(0);
+    expect(reads.Event).toBe(2);
+    expect(reads.TrainingSession).toBe(2);
+  } finally {
+    holder.afterProjection = null;
+    holder.db = db;
+    await db.playerSquadMember.update({
+      where: { teamSeasonId_personId: { teamSeasonId: "one", personId: "child-two" } }, data: { status: "ARCHIVED" },
+    });
+  }
 });
 
 it("withholds a roster pair revoked during a real read, without hiding an independently assigned child", async () => {
