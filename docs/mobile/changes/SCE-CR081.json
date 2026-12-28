@@ -8,7 +8,7 @@
   ],
   "impact": "web-only",
   "compatibility": "unchanged",
-  "reason": "Initial web search intent parser and responsive navigation design. No new endpoint.",
+  "reason": "Header dialog searches the filtered navigation model locally, including child pages. No remote search or query storage.",
   "access": "Search terms never grant access. Source-specific checks remain required.",
-  "verification": "Unit test German queries, exact ticket references, names and numeric team codes."
+  "verification": "17 Vitest tests and scoped Chrome fixture at 1440, 390 and 320 px passed. Validate header layout, real roles and season context on STAGE."
 }

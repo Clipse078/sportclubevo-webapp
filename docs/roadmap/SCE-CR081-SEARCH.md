@@ -1,6 +1,6 @@
 # CR081 · SCE Suche
 
-Target 9.5/10. Proposed design and release checks. The first code increment is a query interpreter without live result sources.
+Target 9.5/10. Proposed design and release checks. Draft implementation includes a compact header button, keyboard shortcut and responsive dialog for authorised navigation destinations. The intent parser is tested independently. Record providers, expanded desktop field, recent items and actions remain pending.
 
 ## A single entry in the navigation
 

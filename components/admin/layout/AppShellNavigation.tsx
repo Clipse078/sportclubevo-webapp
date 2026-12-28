@@ -2,6 +2,7 @@
 
 /** SCE-DS2-05B-R9 — primary header plus portalled mega menu. No persistent L2/L3 rows. */
 
+import { NavigationSearch } from "@/components/sce/navigation/NavigationSearch";
 import { CopperGlyph, isCopperIconName } from "@/components/design-system/icons/CopperGlyph";
 import Link from "@/components/sce/navigation/IntentLink";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -372,6 +373,9 @@ function AppShellNavigationInner({
           }
           utilities={
             <SceGlobalUtilities
+              trailingSlot={<NavigationSearch key={pathname} domains={model.domains}
+                domainLabel={domainLabel} resolveHref={resolveHref} navigate={href => router.push(href)}
+                beforeOpen={() => { closeDomainPanel(); setOverflowOpen(false); setGlobalNavDrawerOpen(false); }} />}
               platformWorkspace={isPlatformWorkspace}
               firstName={firstName}
               lastName={lastName}
