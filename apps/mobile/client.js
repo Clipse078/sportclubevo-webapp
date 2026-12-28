@@ -1,0 +1,85 @@
+const {readWork,supported}=require('./contract');
+const origin='https://stage.sportclubevo.com';
+const apiError=(code)=>Object.assign(new Error('SCE '+code),{code});
+function identity(session){
+ const u=session?.user;
+ if(!u?.id || u.isImpersonating || (u.actorUserId && u.actorUserId!==u.id) || (u.effectiveUserId && u.effectiveUserId!==u.id))throw apiError(401);
+ const club=u.availableTenants?.find(t=>t.id===u.activeTenantId);
+ if(!club?.id || !club.name || !u.activeMembershipId || !/^[a-zA-Z0-9_-]+$/.test(club.key))throw apiError(403);
+ return {id:u.id,first:u.firstName||'',membership:u.activeMembershipId,club};
+}
+function palette(color){
+ const bg=/^#[0-9a-f]{6}$/i.test(color)?color:'#184885';
+ const values=bg.slice(1).match(/../g).map(h=>parseInt(h,16)/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);
+ return {bg,fg:values[0]*0.2126+values[1]*0.7152+values[2]*0.0722>0.179?'#000000':'#ffffff'};
+}
+function client(transport=fetch){
+ async function request(path,form,json){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  try{
+   const response=await transport(origin+path,{credentials:'include',signal:controller.signal,redirect:'error',
+    method:form||json?'POST':'GET',headers:{Accept:'application/json','Cache-Control':'no-store',
+    ...(json?{'Content-Type':'application/json','X-SCE-Mobile':'1'}:{}),...(form?{'Content-Type':'application/x-www-form-urlencoded','X-Auth-Return-Redirect':'1'}:{})},
+    ...(json?{body:JSON.stringify(json)}:{}),...(form?{body:Object.entries(form).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&')}:{})});
+   if(response.url && !response.url.startsWith(origin+'/'))throw apiError(502);
+   if(!response.ok)throw apiError(response.status);
+   return await response.json();
+  }finally{clearTimeout(timer)}
+ }
+ async function post(action,fields={}){
+  const {csrfToken}=await request('/api/auth/csrf');
+  if(!csrfToken)throw apiError(401);
+  const result=await request('/api/auth/'+action,{...fields,csrfToken,callbackUrl:origin+'/'});
+  if(!result?.url || /[?&]error=/.test(result.url))throw apiError(401);
+ }
+ const session=()=>request('/api/auth/session');
+ async function load(email){
+  const raw=await session(), user=identity(raw), club=user.club;
+  if(email && raw.user.email?.toLowerCase()!==email.toLowerCase())throw apiError(401);
+  const base='/api/public/'+encodeURIComponent(club.key)+'/website/';
+  async function publicData(path){
+   const x=await request(base+path);
+   if(x.tenant?.key!==club.key)throw apiError(409);
+   return x.data;
+  }
+  async function branding(){
+   try{
+    const data=await request('/api/mobile/club');
+    if(data.id!==club.id || data.key!==club.key || data.membership!==user.membership || data.userId!==user.id)throw apiError(409);
+    return data;
+   }catch(e){
+    if(e.code!==404)return Promise.reject(e);
+    const theme=await publicData('design-system').catch(e=>{if([403,404].includes(e.code))return null;throw e});
+    const colors=theme?.designSystem?.colors;
+    return {primaryColor:colors?.primary,secondaryColor:colors?.secondary};
+   }
+  }
+  const [brand,work]=await Promise.all([branding(),request('/api/mobile/work')]);
+  if(work.tenantId!==club.id||work.userId!==user.id||work.membership!==user.membership||!Array.isArray(work.items))throw apiError(409);
+  const {items,newer}=readWork(work);
+  const last=identity(await session());
+  if(last.id!==user.id||last.membership!==user.membership||last.club.id!==club.id||last.club.key!==club.key)throw apiError(409);
+  const url=brand.logoUrl||'';
+  const logo=url.startsWith(origin+'/')?url:/^\/(?!\/)/.test(url)?origin+url:null;
+  return {user,newer,timezone:work.timezone,logo,theme:palette(brand.primaryColor),accent:palette(brand.secondaryColor||brand.primaryColor).bg,
+   events:items.filter(x=>x.startAt&&!x.id.startsWith('move:')).sort((a,b)=>Date.parse(a.startAt)-Date.parse(b.startAt)),
+   inbox:items.filter(x=>x.actions.length&&(x.state==null||x.state==='OPEN')).sort((a,b)=>(a.due||a.startAt||'z').localeCompare(b.due||b.startAt||'z')),
+   count:items.filter(x=>x.actions.length&&(!x.state||x.state==='OPEN')).length};
+ }
+ return {load,async privacy(user){
+  const result=await request('/api/mobile/privacy');
+  if(!user||result?.tenantId!==user.club.id||result.userId!==user.id||result.membership!==user.membership)throw apiError(409);
+  const n=result.notice;
+  if(n===null)return null;
+  if(!n||![n.controller,n.privacyNotice,n.authorityNotice,n.withdrawal].every(t=>typeof t==='string'&&t.trim())||!Number.isFinite(Date.parse(n.approvedAt)))throw apiError(502);
+  return n;
+ },async act(user,item,action,note){
+  if(!supported(item,action)||!item.actions.includes(action))throw apiError(403);
+  const live=identity(await session());
+  if(live.id!==user.id||live.membership!==user.membership||live.club.id!==user.club.id)throw apiError(409);
+  const result=await request('/api/mobile/work',null,{id:item.id,action,version:item.version,tenantId:user.club.id,userId:user.id,membership:user.membership,...(action==='COMMENT'?{note}:{})});
+  if(result.ok!==true)throw apiError(409);
+ },async login(email,password){email=email.trim();await post('callback/credentials',{email,password});return load(email)},
+ async logout(){await post('signout');if((await session())?.user)throw apiError(409)}};
+}
+module.exports={client,palette,identity};

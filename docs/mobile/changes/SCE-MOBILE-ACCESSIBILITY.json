@@ -1,0 +1,11 @@
+{
+  "areas": [
+    "native",
+    "privacy"
+  ],
+  "impact": "native-change",
+  "compatibility": "unchanged",
+  "reason": "Identify calendar and task destinations, status messages and family event context to screen readers. Let the privacy heading wrap at larger text sizes. Privacy data and wording unchanged.",
+  "access": "Existing scoped work responses only. No additional rights or persistent storage.",
+  "verification": "Mounted tests for selected tab and filter, disabled login, child and venue labels. Native screen reader checks pending."
+}

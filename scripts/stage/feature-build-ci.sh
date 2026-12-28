@@ -6,8 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 case "${1:-}" in
-  install|typecheck|build|cron-denial|shape-rehearsal|finance-regression|ledger-audit|communication-regression|scanner-protocol|scanner-engine|rights-postgres|organisation-regression|club-development-regression|consent-browser|club-postgres) ;;
-  *) echo 'Expected install, typecheck, build, cron-denial, shape-rehearsal, finance-regression, ledger-audit, communication-regression, scanner-protocol scanner-engine, rights-postgres, organisation-regression, club-development-regression, consent-browser or club-postgres' >&2; exit 2 ;;
+  install|typecheck|build|cron-denial|shape-rehearsal|finance-regression|ledger-audit|communication-regression|scanner-protocol|scanner-engine|rights-postgres|organisation-regression|club-development-regression|consent-browser|club-postgres|native-client) ;;
+  *) echo 'Expected install, typecheck, build, cron-denial, shape-rehearsal, finance-regression, ledger-audit, communication-regression, scanner-protocol scanner-engine, rights-postgres, organisation-regression, club-development-regression, consent-browser, club-postgres or native-client' >&2; exit 2 ;;
 esac
 # dotenv/Next must not discover credentials even if this utility is run by
 # hand in a working copy. CI has only the tracked .env.example.
@@ -211,6 +211,12 @@ case "$1" in
       'app/api/targets/[id]/__tests__/route.put-metrics.integration.test.ts' \
       lib/targets/__tests__/target-document-references.integration.test.ts \
       lib/permissions/__tests__/strategic-api-live-rights.integration.test.ts
+    ;;
+  native-client)
+    # Isolated source + DOM host checks only; no Expo binaries, server
+    # activation, real user or hosted API calls in this gate.
+    safe_env node apps/mobile/scripts/checkpoint.cjs --client
+    safe_env node_modules/.bin/eslint apps/mobile scripts/mobile-impact.cjs scripts/mobile-impact.test.cjs eslint.config.mjs --max-warnings=0
     ;;
   typecheck)
     safe_env node_modules/.bin/next typegen

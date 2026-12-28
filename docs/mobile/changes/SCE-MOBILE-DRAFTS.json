@@ -1,0 +1,10 @@
+{
+  "areas": [
+    "native"
+  ],
+  "impact": "native-change",
+  "compatibility": "unchanged",
+  "reason": "Restore task drafts after navigation and temporary connection loss only within the same authorized task version.",
+  "access": "Existing scoped work responses only. No additional rights or persistent storage.",
+  "verification": "Mounted screen tests cover reconnect, user switch, version change and explicit discard. Device validation remains pending."
+}

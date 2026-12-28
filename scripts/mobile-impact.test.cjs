@@ -1,0 +1,11 @@
+const {review,classify}=require('./mobile-impact.cjs');
+const test=require('node:test'),assert=require('node:assert/strict');
+const file='docs/mobile/changes/feature.json';
+const entry={areas:['module-review'],impact:'web-only',compatibility:'unchanged',reason:'Admin-only layout',access:'No data access change',verification:'Web UI checked locally'};
+test('new domains require review',()=>assert.ok(review(['app/api/new-module/route.ts'],()=>null).errors.length));
+test('existing roles, schema and privacy are detected',()=>assert.deepEqual(classify(['lib/roles/access.ts','prisma/schema.prisma','app/api/consent/route.ts']),['membership','privacy','schema']));
+test('unrelated documentation is ignored',()=>assert.deepEqual(classify(['docs/notes.md']),[]));
+test('clear web-only reasoning passes',()=>assert.deepEqual(review(['components/finance/Card.tsx',file],()=>entry).errors,[]));
+test('follow-up requires backlog link',()=>assert.ok(review(['lib/billing/bill.ts',file],()=>({...entry,impact:'follow-up'})).errors.length));
+test('unrelated record cannot cover scheduling',()=>assert.ok(review(['lib/training/plans.ts',file],()=>entry).errors.length));
+test('native claim needs source change',()=>assert.ok(review(['lib/billing/bill.ts',file],()=>({...entry,impact:'native-change'})).errors.length));

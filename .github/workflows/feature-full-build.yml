@@ -53,6 +53,8 @@ jobs:
         run: bash scripts/stage/feature-build-ci.sh club-development-regression
       - name: Verify synthetic consent, signed receipt, email and Finance register in real Chromium
         run: bash scripts/stage/feature-build-ci.sh consent-browser
+      - name: Native client source, shared contract and simulated component flows (no device claim)
+        run: bash scripts/stage/feature-build-ci.sh native-client
       - name: Full strict TypeScript including generated Next route types
         run: bash scripts/stage/feature-build-ci.sh typecheck
       - name: Full Next.js build using the existing unmodified build command

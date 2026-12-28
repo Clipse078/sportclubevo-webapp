@@ -1,0 +1,45 @@
+// Client tests require no Expo, credentials, network, or backend route.
+// Server simulation is explicit; missing routes are a blocked gate, never a pass.
+const path = require('node:path');
+const fs = require('node:fs');
+const { spawnSync } = require('node:child_process');
+const root = path.resolve(__dirname, '../../..');
+const mobile = path.resolve(__dirname, '..');
+const mode = process.argv[2] || '--client';
+const serverRoot = mode === '--server' && process.argv[3] ? path.resolve(process.argv[3]) : root;
+const dependencyRoot = mode === '--server' && process.argv[4] ? path.resolve(process.argv[4]) : root;
+process.chdir(mobile);
+
+let failed = false;
+function check(args, env = {}) {
+  const result = spawnSync(process.execPath, args, {
+    stdio: 'inherit', timeout: 180000, env: { ...process.env, ...env },
+  });
+  if (result.status !== 0) {
+    failed = true;
+    console.error('Failed:', args[0]);
+  }
+}
+
+if (mode === '--client' || mode === '--client-unit') {
+  const files = fs.readdirSync('tests').filter(n => n.endsWith('.check.cjs') && n !== 'work.check.cjs');
+  check(['--test', ...files.map(n => 'tests/' + n), '../../scripts/mobile-impact.test.cjs']);
+  if (mode === '--client') check(['tests/screens.cjs', root]);
+  console.log('Client-only verification; server authorization and native export are separate gates.');
+} else if (mode === '--server') {
+  for (const name of ['club', 'work', 'privacy']) {
+    if (!fs.existsSync(path.join(serverRoot, 'app/api/mobile', name, 'route.ts'))) {
+      console.error('BLOCKED: server route missing:', name, 'in', serverRoot);
+      process.exit(2);
+    }
+  }
+  console.log(serverRoot === root
+    ? 'Testing integrated server source with simulated DB; not actual authorization acceptance.'
+    : 'Testing explicitly selected separate server source. Not integrated or authorized for release.');
+  check(['--test', 'tests/work.check.cjs'], { SCE_MOBILE_SERVER_ROOT: serverRoot });
+  check(['tests/privacy-integration.cjs', serverRoot, dependencyRoot]);
+} else {
+  console.error('Use --client, --client-unit or --server [server checkout] [dependency checkout].');
+  process.exit(2);
+}
+if (failed) process.exitCode = 1;

@@ -1,0 +1,17 @@
+{
+  "areas": [
+    "native",
+    "api",
+    "module-review",
+    "privacy",
+    "membership",
+    "schedule",
+    "branding"
+  ],
+  "impact": "native-change",
+  "compatibility": "additive",
+  "reason": "Integrate the maintained native source package and a client-only CI gate; preserve the three proposed endpoints in the reviewed handoff, not in runtime routes.",
+  "access": "No new server route, entitlement, data access or grant. Real tenant, guardian, trainer and policy validation remains blocked until canonical service review and DB tests.",
+  "verification": "54 client/impact checks, mounted React DOM host flows and scoped lint; 25 proposed server checks and privacy validators in separate review checkout. Integrated routes and Expo dependencies absent; separate gates fail closed.",
+  "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
+}

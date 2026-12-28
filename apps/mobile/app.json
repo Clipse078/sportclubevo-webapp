@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "SportClubEvo",
+    "slug": "sce-mobile-stage",
+    "version": "0.1.0",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.sportclubevo.mobile.stage"
+    },
+    "android": {
+      "package": "com.sportclubevo.mobile.stage"
+    }
+  }
+}

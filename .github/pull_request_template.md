@@ -25,3 +25,9 @@ Follow the [SCE performance manifest](../docs/roadmap/PERFORMANCE-MANIFEST.md). 
 - [ ] Link before/after evidence by revision, device or job, environment and sample size. Separate cold and repeat visits.
 - [ ] Record click and tap feedback, scrolling smoothness, layout stability, transfer, query growth, correctness and access checks as applicable.
 - [ ] Report the lowest verified score and pending checks. Document regressions and the next improvement.
+
+## Shared web + native delivery (CR077)
+
+- [ ] Mobile impact recorded for changed app/backend modules in `docs/mobile/changes/` with reasoned web-only or follow-up scope where applicable; `node scripts/mobile-impact.cjs --staged` passed before commit.
+- [ ] Canonical server authorization, older app compatibility, and separate web/native acceptance identified.
+- [ ] Client simulation, real server/DB checks, native export and device checks reported separately; any blocked gate and rollout dependencies explicit.

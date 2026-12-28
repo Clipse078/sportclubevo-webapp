@@ -1,0 +1,23 @@
+{
+  "name": "sce-native",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start --offline",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "test": "node scripts/checkpoint.cjs --client-unit",
+    "verify:expo": "node scripts/verify-expo.cjs",
+    "checkpoint": "node scripts/checkpoint.cjs",
+    "test:server": "node scripts/checkpoint.cjs --server"
+  },
+  "dependencies": {
+    "expo": "~55.0.32",
+    "react": "19.2.0",
+    "react-native": "0.83.10",
+    "react-native-safe-area-context": "~5.6.2",
+    "@expo/vector-icons": "^15.0.2",
+    "expo-font": "~55.0.8"
+  }
+}

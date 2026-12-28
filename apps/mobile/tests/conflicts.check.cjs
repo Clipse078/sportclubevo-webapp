@@ -1,0 +1,10 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {conflicts}=require('../conflicts');
+const a={id:'reply:TRAINING:a:child',title:'Training',startAt:'2027-01-04T17:00:00Z',endAt:'2027-01-04T18:00:00Z'};
+const b={...a,id:'reply:TRAINING:b:parent'};
+test('same title and time, distinct teams',()=>assert.deepEqual(conflicts(a,[a,b]),[b]));
+test('same event in two roles',()=>assert.deepEqual(conflicts(a,[{...a,id:'coach:TRAINING:a'}]),[]));
+test('declined event',()=>assert.deepEqual(conflicts(a,[{...b,state:'NO'}]),[]));
+test('back-to-back with timezone offsets',()=>assert.deepEqual(conflicts(a,[{...b,startAt:'2027-01-04T19:00:00+01:00',endAt:'2027-01-04T20:00:00+01:00'}]),[]));
+test('no duplicate warnings',()=>assert.deepEqual(conflicts(a,[b,{...b,id:'coach:TRAINING:b'}]),[b]));
+test('task and unknown duration',()=>assert.deepEqual(conflicts(a,[{...b,id:'task:abc'},{...b,endAt:null}]),[]));

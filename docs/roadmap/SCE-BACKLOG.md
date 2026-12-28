@@ -1938,3 +1938,7 @@ Batch AF reports aggregate multi-membership and same-tariff overlaps; optional f
 ### 28 December 2026 · Season funding planning (CR058)
 
 Batch AJ adds a read-only, approved-annual-baseline-bound planning preview with canonical team-season and primary organisation review, capped proposals and explicit not-saved state. Full-season committed/actual/remaining figures, persistent funding approvals and trainer spending authority remain open. See [interactive CR batch AJ](SCE-INTERACTIVE-CR-20261227.md).
+
+### 28 December 2026 · Shared maintained native source (CR077)
+
+Batch AP incorporates the final reviewed native source into `apps/mobile` without runtime server route activation, with an explicit client/contract + simulated screen check in existing feature CI and separate blocked backend/native export gates. Continue CR075 canonical participant/guardian/trainer scope, CR076 approved policy and isolated API authorization, local native package lock/export and actual phone acceptance. The original source archive remains preserved, no deployments. See [shared delivery](../mobile/DELIVERY.md) and [consolidated handoff](SCE-WEB-NATIVE-HANDOFF-20261228.md).

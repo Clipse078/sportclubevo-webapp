@@ -1,0 +1,15 @@
+{
+  "areas": [
+    "api",
+    "native",
+    "privacy",
+    "schedule",
+    "module-review",
+    "membership"
+  ],
+  "impact": "native-change",
+  "compatibility": "additive",
+  "reason": "Handle unsupported card types, actions and explicitly incompatible API versions.",
+  "access": "Commands still require matching actor, membership and club plus server permission checks.",
+  "verification": "Legacy envelope, new fields, mismatched version and invalid card tests in apps/mobile/tests/contract.check.cjs."
+}
