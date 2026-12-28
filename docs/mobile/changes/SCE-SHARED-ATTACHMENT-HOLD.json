@@ -1,0 +1,10 @@
+{
+  "areas": [
+    "module-review"
+  ],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Pause shared composer uploads and enforce CLEAN for attachment release, selection and linking. Text-only messaging remains available.",
+  "access": "No new grants. Pending attachments stay private, including previously READY files. Native clients must handle unavailable attachments.",
+  "verification": "Upload pause before multipart parsing, denied pending downloads and delivery, clean fixture selection and authorization regression."
+}

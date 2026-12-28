@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 
 const mocks = vi.hoisted(() => ({
-  tenant: vi.fn(), route: vi.fn(), fresh: vi.fn(), upload: vi.fn(),
+  available: vi.fn(), tenant: vi.fn(), route: vi.fn(), fresh: vi.fn(), upload: vi.fn(),
+}));
+vi.mock("@/lib/communication/composer-upload-policy", async (original) => ({
+  ...await original<typeof import("@/lib/communication/composer-upload-policy")>(),
+  composerUploadsAvailable: mocks.available,
 }));
 vi.mock("@/lib/tenants/active-tenant", () => ({ getActiveTenant: mocks.tenant }));
 vi.mock("@/lib/permissions/resolve-request-any-permission", () => ({ resolveRequestAnyPermission: mocks.route }));
@@ -29,6 +33,7 @@ function request(...purposes: string[]) {
 describe("private composer attachment staging", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mocks.available.mockReturnValue(true);
     mocks.tenant.mockResolvedValue({ id: "club-a", key: "a" });
     mocks.route.mockResolvedValue({ kind: "granted", session });
     mocks.fresh.mockResolvedValue(snapshot([P.COMMUNICATION_INBOX_REPLY]));
@@ -36,6 +41,19 @@ describe("private composer attachment staging", () => {
       id: "file", sanitizedFilename: "synthetic.pdf", contentType: "application/pdf",
       sizeBytes: 8, lifecycleStatus: "READY", scanStatus: "PENDING", storageKey: "private/object",
     });
+  });
+
+  it("blocks paused uploads before reading any file bytes", async () => {
+    const actual = await vi.importActual<typeof import("@/lib/communication/composer-upload-policy")>("@/lib/communication/composer-upload-policy");
+    expect(actual.composerUploadsAvailable()).toBe(false);
+    mocks.available.mockReturnValue(false);
+    const input = request("INBOX_REPLY");
+    const read = vi.spyOn(input, "formData");
+    const response = await POST(input);
+    expect(response.status).toBe(503);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(read).not.toHaveBeenCalled();
+    expect(mocks.upload).not.toHaveBeenCalled();
   });
 
   it("stages only for authorized purpose and returns no object locator", async () => {

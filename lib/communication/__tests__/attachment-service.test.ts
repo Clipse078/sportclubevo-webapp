@@ -277,7 +277,7 @@ describe("communication attachment domain service", () => {
     expect(mocks.linkCreate).not.toHaveBeenCalled();
   });
 
-  it("allows validated PENDING and CLEAN selections while preserving client order", async () => {
+  it("allows CLEAN selections while preserving client order", async () => {
     mocks.attachmentFindMany.mockResolvedValueOnce([
       {
         id: "clean",
@@ -287,7 +287,7 @@ describe("communication attachment domain service", () => {
         platformCommunicationLinks: [],
       },
       {
-        id: "pending",
+        id: "first",
         createdByUserId: "user-a",
         messageLinks: [],
         communicationCenterMessageLinks: [],
@@ -302,9 +302,9 @@ describe("communication attachment domain service", () => {
         sizeBytes: 2,
       },
       {
-        id: "pending",
+        id: "first",
         lifecycleStatus: "READY",
-        scanStatus: "PENDING",
+        scanStatus: "CLEAN",
         sizeBytes: 1,
       },
     ]);
@@ -313,15 +313,15 @@ describe("communication attachment domain service", () => {
       validateOutboundAttachmentSelection({
         tenantId: "tenant-a",
         actorUserId: "user-a",
-        attachmentIds: ["pending", "clean"],
+        attachmentIds: ["first", "clean"],
       }),
-    ).resolves.toEqual(["pending", "clean"]);
+    ).resolves.toEqual(["first", "clean"]);
     expect(mocks.attachmentFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tenantId: "tenant-a", id: { in: ["pending", "clean"] } } }),
+      expect.objectContaining({ where: { tenantId: "tenant-a", id: { in: ["first", "clean"] } } }),
     );
   });
 
-  it.each(["QUARANTINED", "FAILED"] as const)(
+  it.each(["PENDING", "QUARANTINED", "FAILED"] as const)(
     "blocks %s attachments from outbound delivery",
     async (scanStatus) => {
       mocks.attachmentFindMany.mockResolvedValueOnce([
@@ -396,7 +396,7 @@ describe("communication attachment domain service", () => {
       {
         id: "a",
         lifecycleStatus: "READY",
-        scanStatus: "PENDING",
+        scanStatus: "CLEAN",
         sizeBytes: 10 * 1024 * 1024 + 1,
       },
       {
@@ -430,7 +430,7 @@ describe("communication attachment domain service", () => {
           sizeBytes: bytes.byteLength,
           checksumSha256: createHash("sha256").update(bytes).digest("hex"),
           lifecycleStatus: "READY",
-          scanStatus: "PENDING",
+          scanStatus: "CLEAN",
         },
       },
     ]});
@@ -490,7 +490,7 @@ describe("communication attachment domain service", () => {
       expect(provider.download).not.toHaveBeenCalled();
     });
 
-    it.each(["foreign-link","foreign-file","foreign-key","other-file-key","blocked","oversized","empty","staged","invalid-checksum"] as const)(
+    it.each(["foreign-link","foreign-file","foreign-key","other-file-key","blocked","pending","oversized","empty","staged","invalid-checksum"] as const)(
       "rejects %s anywhere in the snapshot before reading even the first valid private object", async kind => {
         const provider = storage();
         const bad = link("other");
@@ -499,6 +499,7 @@ describe("communication attachment domain service", () => {
         if(kind==="foreign-file") bad.attachment.tenantId="tenant-b";
         if(kind==="foreign-key") bad.attachment.storageKey="communication/tenant-b/other/file.txt";
         if(kind==="other-file-key") bad.attachment.storageKey="communication/tenant-a/different/file.txt";
+        if(kind==="pending") bad.attachment.scanStatus="PENDING";
         if(kind==="blocked") bad.attachment.scanStatus="QUARANTINED";
         if(kind==="oversized") bad.attachment.sizeBytes=10*1024*1024+1;
         if(kind==="empty") bad.attachment.sizeBytes=0;
@@ -575,7 +576,7 @@ describe("communication attachment domain service", () => {
     function linked(id:string,sortOrder:number){
       return {tenantId:"tenant-a",attachmentId:id,sortOrder,attachment:{tenantId:"tenant-a",
         storageKey:"communication/tenant-a/"+id+"/file.txt",sanitizedFilename:"file.txt",contentType:"text/plain",
-        sizeBytes:bytes.length,checksumSha256:createHash("sha256").update(bytes).digest("hex"),lifecycleStatus:"READY",scanStatus:"PENDING"}};
+        sizeBytes:bytes.length,checksumSha256:createHash("sha256").update(bytes).digest("hex"),lifecycleStatus:"READY",scanStatus:"CLEAN"}};
     }
     it("requires scoped parent (even if no attachments), never a standalone link lookup",async()=>{
       const provider=storage();

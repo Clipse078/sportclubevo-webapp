@@ -218,9 +218,7 @@ function requireUniqueAttachmentIds(attachmentIds: string[]): string[] {
 /**
  * Resolves a composer selection from persistence before a message is created.
  *
- * Transitional scan policy: READY attachments with PENDING are eligible while
- * no malware scanner is configured. PENDING means validated, not malware-safe.
- * CLEAN is eligible; QUARANTINED and FAILED are always blocked.
+ * Only CLEAN attachments can leave private storage.
  */
 export async function validateOutboundAttachmentSelection(input: {
   tenantId: string;
@@ -272,7 +270,7 @@ export async function validateOutboundAttachmentSelection(input: {
         "Eine Datei wurde gesperrt und darf nicht versendet werden.",
       );
     }
-    if (attachment.scanStatus === "FAILED") {
+    if (attachment.scanStatus !== "CLEAN") {
       throw new CommunicationAttachmentServiceError(
         "ATTACHMENT_UNAVAILABLE",
         "Eine Datei konnte nicht geprüft werden und darf nicht versendet werden.",
@@ -464,7 +462,7 @@ export async function attachToMessage(input: {
           id: required(input.attachmentId, "attachmentId"),
           tenantId,
           lifecycleStatus: "READY",
-          scanStatus: { notIn: ["QUARANTINED", "FAILED"] },
+          scanStatus: "CLEAN",
         },
         select: { id: true, sizeBytes: true, ingestionMetadata: true },
       }),
@@ -557,7 +555,7 @@ export async function attachToPlatformCommunication(input: {
           id: required(input.attachmentId, "attachmentId"),
           tenantId,
           lifecycleStatus: "READY",
-          scanStatus: { notIn: ["QUARANTINED", "FAILED"] },
+          scanStatus: "CLEAN",
         },
         select: { id: true, sizeBytes: true, ingestionMetadata: true },
       }),
@@ -739,7 +737,7 @@ export async function attachToCommunicationCenterMessage(input: {
           id: required(input.attachmentId, "attachmentId"),
           tenantId,
           lifecycleStatus: "READY",
-          scanStatus: { notIn: ["QUARANTINED", "FAILED"] },
+          scanStatus: "CLEAN",
         },
         select: { id: true, sizeBytes: true, ingestionMetadata: true },
       }),

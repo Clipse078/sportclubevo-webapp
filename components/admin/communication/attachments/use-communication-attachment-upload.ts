@@ -1,5 +1,6 @@
 "use client";
 
+import { composerUploadsAvailable, UPLOAD_PAUSED } from "@/lib/communication/composer-upload-policy";
 import { useCallback, useState } from "react";
 import {
   MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES,
@@ -75,6 +76,10 @@ export function useCommunicationAttachmentUpload(purpose?: ComposerAttachmentPur
   const addFiles = useCallback(
     (files: File[]) => {
       if (files.length === 0) return;
+      if (!composerUploadsAvailable()) {
+        setError(UPLOAD_PAUSED);
+        return;
+      }
       setError(null);
       const next = [...attachments];
       const seen = new Set(

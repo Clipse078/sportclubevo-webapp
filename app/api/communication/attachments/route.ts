@@ -1,3 +1,4 @@
+import { composerUploadsAvailable, UPLOAD_PAUSED } from "@/lib/communication/composer-upload-policy";
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
@@ -55,6 +56,7 @@ export async function POST(request: NextRequest) {
     if (!effective || !canStageComposerAttachment(effective, null)) {
       return privateInboxJson({ error: "Nicht autorisiert." }, 403);
     }
+    if (!composerUploadsAvailable()) return privateInboxJson({ error: UPLOAD_PAUSED }, 503);
     const formData = await request.formData();
     const values = formData.getAll("purpose");
     const purpose = values[0] ?? null;
