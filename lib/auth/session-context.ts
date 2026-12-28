@@ -28,6 +28,7 @@
  */
 
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { activeTenantMembershipWhere } from "./active-tenant-membership";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 
 export type SessionTenantContext = {
@@ -67,7 +68,7 @@ export async function resolveTenantMembershipContext(
   }
 
   const memberships = await prisma.tenantMembership.findMany({
-    where: { userId, isActive: true, user: { isActive: true }, tenant: { status: "ACTIVE" } },
+    where: activeTenantMembershipWhere(userId),
     orderBy: { joinedAt: "asc" },
     select: {
       id: true,

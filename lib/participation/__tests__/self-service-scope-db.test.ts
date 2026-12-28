@@ -10,8 +10,10 @@ import {
   getUserIdsAuthorizedToRespondForPerson,
 } from "../authorization";
 import { ParticipationUnauthorizedError } from "../errors";
+import { getMyUpcomingParticipationRequests, listUpcomingParticipationEvents } from "../queries";
+import { resolveAttendanceEventContext } from "@/lib/attendance/event-reference";
 
-const holder = vi.hoisted(() => ({ db: null as PrismaClient | null, auth: vi.fn() }));
+const holder = vi.hoisted(() => ({ db: null as PrismaClient | null, auth: vi.fn(), afterProjection: null as (() => Promise<unknown>) | null, afterAuthorization: null as (() => Promise<unknown>) | null }));
 vi.mock("@/auth", () => ({ auth: holder.auth }));
 vi.mock("@/lib/db/prisma", () => ({
   get prisma() {
@@ -19,13 +21,34 @@ vi.mock("@/lib/db/prisma", () => ({
     return holder.db;
   },
 }));
+// Simulate revocation after the actual database-backed projection, before
+// the last live scope check. The production reader is never replaced.
+vi.mock("../queries", async importOriginal => {
+  const actual = await importOriginal<typeof import("../queries")>();
+  return { ...actual, getMyUpcomingParticipationRequests: async (tenantId: string, personIds: string[]) => {
+    const rows = await actual.getMyUpcomingParticipationRequests(tenantId, personIds);
+    await holder.afterProjection?.();
+    return rows;
+  } };
+});
+vi.mock("../authorization", async importOriginal => {
+  const actual = await importOriginal<typeof import("../authorization")>();
+  return { ...actual, assertActorCanRespondForPerson: async (tenantId: string, actorId: string, personId: string) => {
+    const context = await actual.assertActorCanRespondForPerson(tenantId, actorId, personId);
+    await holder.afterAuthorization?.();
+    return context;
+  } };
+});
 // No external effects or shared dashboard cache in this disposable fixture.
 vi.mock("@/lib/audit/log-action", () => ({ logAction: vi.fn() }));
 vi.mock("@/lib/dashboard/read-model/invalidate", () => ({ notifyPersonalDashboardDomainMutation: vi.fn() }));
 
 let fixture: Awaited<ReturnType<typeof accessDatabase>>;
-const signIn = (id = "parent-user", activeTenantId = "alpha", effectiveUserId?: string) =>
-  holder.auth.mockResolvedValue({ user: { id, activeTenantId, effectiveUserId } });
+const signIn = (id = "parent-user", activeTenantId = "alpha", effectiveUserId?: string,
+  overrides: { activeMembershipId?: string | null; actorUserId?: string; isImpersonating?: boolean } = {}) =>
+  holder.auth.mockResolvedValue({ user: {
+    id, activeTenantId, effectiveUserId, activeMembershipId: "member-" + id, ...overrides,
+  } });
 
 const response = (personId: string, teamSeasonId: string, eventId: string, eventKind = "MATCH") =>
   responsesPost(new NextRequest("https://fixture.invalid/responses", {
@@ -60,7 +83,7 @@ beforeAll(async () => {
     passwordHash: "fixture-not-a-login", isActive: id !== "inactive-user",
   })) });
   await db.tenantMembership.createMany({ data: ["parent-user", "revoked-user", "inactive-user", "disabled-profile-user", "self-user", "foreign-user"].map(userId => ({
-    userId, tenantId: userId === "foreign-user" ? "beta" : "alpha", isActive: userId !== "revoked-user",
+    id: "member-" + userId, userId, tenantId: userId === "foreign-user" ? "beta" : "alpha", isActive: userId !== "revoked-user",
   })) });
   await db.person.createMany({ data: [
     { id: "parent", userId: "parent-user" },
@@ -103,12 +126,18 @@ beforeAll(async () => {
   await db.teamSeason.create({ data: { id: "old-one", teamId: "team-one", seasonId: "old-season", displayName: "Former season" } });
   await db.playerSquadMember.createMany({ data: rosters });
   await db.trainingSeries.createMany({ data: [
-    { id: "series-one", tenantId: "alpha", teamSeasonId: "one", title: "Own training", startsAt: "17:00", endsAt: "18:00" },
-    { id: "series-foreign", tenantId: "beta", teamSeasonId: "foreign", title: "Foreign training", startsAt: "17:00", endsAt: "18:00" },
+    { id: "series-one", tenantId: "alpha", teamSeasonId: "one", title: "Own training", planningStage: "APPROVED", startsAt: "17:00", endsAt: "18:00" },
+    { id: "series-foreign", tenantId: "beta", teamSeasonId: "foreign", title: "Foreign training", planningStage: "APPROVED", startsAt: "17:00", endsAt: "18:00" },
+    { id: "series-draft", tenantId: "alpha", teamSeasonId: "one", title: "Draft training", planningStage: "DRAFT", startsAt: "17:00", endsAt: "18:00" },
+    { id: "series-submitted", tenantId: "alpha", teamSeasonId: "one", title: "Submitted training", planningStage: "SUBMITTED", startsAt: "17:00", endsAt: "18:00" },
+    { id: "series-archived", tenantId: "alpha", teamSeasonId: "one", title: "Archived training", planningStage: "APPROVED", archivedAt: new Date(now), startsAt: "17:00", endsAt: "18:00" },
   ] });
   await db.trainingSession.createMany({ data: [
     { id: "training-own", trainingSeriesId: "series-one" },
     { id: "training-conflicting-series", trainingSeriesId: "series-foreign" },
+    { id: "training-draft", trainingSeriesId: "series-draft" },
+    { id: "training-submitted", trainingSeriesId: "series-submitted" },
+    { id: "training-archived", trainingSeriesId: "series-archived" },
   ].map(row => ({
     ...row, tenantId: "alpha", teamSeasonId: "one", date: future, weekday: "MONDAY",
     startAt: future, endAt: new Date(+future + 3_600_000), timezone: "UTC",
@@ -146,7 +175,14 @@ it.each(["revoked-user", "inactive-user", "disabled-profile-user", "foreign-user
   expect(await getAuthorizedPersonIdsForUser("alpha", userId)).toEqual([]);
   await expect(assertActorCanRespondForPerson("alpha", userId, "child-one")).rejects.toBeInstanceOf(ParticipationUnauthorizedError);
   signIn(userId);
-  expect((await (await requestsGet()).json()).requests).toEqual([]);
+  const result = await requestsGet();
+  if (userId === "disabled-profile-user") {
+    expect(result.status).toBe(200);
+    expect((await result.json()).requests).toEqual([]);
+  } else {
+    expect(result.status).toBe(403);
+    expect(await result.json()).toEqual({ error: "Forbidden" });
+  }
   expect((await response("child-one", "one", "event-one")).status).toBe(403);
 });
 
@@ -160,6 +196,32 @@ it("reads only exact active roster of own two children, including injured/absent
     [row.personId, row.teamSeasonId].join(":")).sort()).toEqual(["child-one:one", "child-one:one", "child-two:two"]);
   expect(body.requests.map((row: { event: { eventId?: string; trainingSessionId?: string } }) =>
     row.event.eventId ?? row.event.trainingSessionId).sort()).toEqual(["event-one", "event-two", "training-own"]);
+});
+
+it("adds a constant five live authorization queries rather than one recheck per event", async () => {
+  signIn();
+  let reads = 0;
+  const measured = fixture.db.$extends({ query: { $allModels: {
+    async $allOperations({ args, query }) {
+      reads += 1;
+      return query(args);
+    },
+  } } });
+  holder.db = measured as unknown as PrismaClient;
+  try {
+    // The previous route's read path (same real fixture and canonical reader).
+    const ids = await getAuthorizedPersonIdsForUser("alpha", "parent-user");
+    const baseline = await getMyUpcomingParticipationRequests("alpha", ids);
+    const baselineReads = reads;
+    expect(baseline).toHaveLength(3);
+    reads = 0;
+    const candidate = await requestsGet();
+    expect(candidate.status).toBe(200);
+    expect((await candidate.json()).requests).toEqual(baseline);
+    expect(reads - baselineReads).toBe(5);
+  } finally {
+    holder.db = fixture.db;
+  }
 });
 
 it.each([
@@ -190,6 +252,23 @@ it("rejects club event and unknown discriminants on team-only response API", asy
   expect(await fixture.db.participationResponse.count()).toBe(0);
 });
 
+it("does not expose or accept unpublished training, while preserving the separate planning read path", async () => {
+  signIn();
+  const before = await fixture.db.participationResponse.count();
+  const read = await requestsGet();
+  expect(read.status).toBe(200);
+  const feed = await read.json();
+  for (const key of ["draft", "submitted", "archived"]) {
+    expect(JSON.stringify(feed)).not.toContain("training-" + key);
+    expect((await response("child-one", "one", "training-" + key, "TRAINING")).status).toBe(404);
+  }
+  expect(await fixture.db.participationResponse.count()).toBe(before);
+  const planner = await listUpcomingParticipationEvents("alpha", "one", "team-one");
+  expect(JSON.stringify(planner)).toContain("training-draft");
+  await expect(resolveAttendanceEventContext("alpha", "one", { eventKind: "TRAINING", trainingSessionId: "training-draft" }))
+    .resolves.toMatchObject({ trainingSessionId: "training-draft" });
+});
+
 it("saves legitimate parent and own-player responses without exposing other players", async () => {
   signIn();
   expect((await response("child-one", "one", "event-one")).status).toBe(200);
@@ -206,11 +285,106 @@ it("rejects anonymous, wrong tenant and impersonated sessions", async () => {
   expect((await requestsGet()).status).toBe(401);
   expect((await response("child-one", "one", "event-one")).status).toBe(401);
   signIn("parent-user", "beta");
-  expect((await (await requestsGet()).json()).requests).toEqual([]);
+  expect((await requestsGet()).status).toBe(403);
   expect((await response("child-one", "one", "event-one")).status).toBe(403);
   signIn("parent-user", "alpha", "self-user");
   expect((await requestsGet()).status).toBe(403);
   expect((await response("child-one", "one", "event-one")).status).toBe(403);
+});
+
+it.each([
+  { activeMembershipId: null },
+  { activeMembershipId: "member-self-user" },
+  { activeMembershipId: "member-foreign-user" },
+  { activeMembershipId: "unrecognized-membership" },
+  { actorUserId: "self-user" },
+  { isImpersonating: true },
+])("rejects stale/substituted own-account identity %j before protected read or write", async patch => {
+  signIn("parent-user", "alpha", undefined, patch);
+  const before = await fixture.db.participationResponse.count();
+  const get = await requestsGet();
+  expect(get.status).toBe(403);
+  expect(get.headers.get("cache-control")).toBe("private, no-store");
+  expect(await get.json()).toEqual({ error: "Forbidden" });
+  const post = await response("child-one", "one", "event-one");
+  expect(post.status).toBe(403);
+  expect(post.headers.get("cache-control")).toBe("private, no-store");
+  expect(await fixture.db.participationResponse.count()).toBe(before);
+});
+
+it("withholds a roster pair revoked during a real read, without hiding an independently assigned child", async () => {
+  const db = fixture.db;
+  const key = { teamSeasonId: "one", personId: "child-one" };
+  signIn();
+  holder.afterProjection = () => db.playerSquadMember.update({
+    where: { teamSeasonId_personId: key }, data: { status: "ARCHIVED" },
+  });
+  try {
+    const result = await requestsGet();
+    expect(result.status).toBe(200);
+    const body = await result.json();
+    expect(body.requests.map((row: { personId: string }) => row.personId)).toEqual(["child-two"]);
+    expect(JSON.stringify(body)).not.toContain("training-own");
+  } finally {
+    holder.afterProjection = null;
+    await db.playerSquadMember.update({ where: { teamSeasonId_personId: key }, data: { status: "INJURED" } });
+  }
+});
+
+it("withholds a child whose recorded relationship changed while projecting events", async () => {
+  const db = fixture.db;
+  signIn();
+  holder.afterProjection = () => db.guardianRelationship.update({
+    where: { childPersonId_guardianPersonId: { childPersonId: "child-two", guardianPersonId: "parent" } },
+    data: { guardianPersonId: "revoked" },
+  });
+  try {
+    const result = await requestsGet();
+    expect(result.status).toBe(200);
+    const body = await result.json();
+    expect(body.requests.map((row: { personId: string }) => row.personId)).toEqual(["child-one", "child-one"]);
+    expect(JSON.stringify(body)).not.toContain("event-two");
+  } finally {
+    holder.afterProjection = null;
+    await db.guardianRelationship.update({
+      where: { childPersonId_guardianPersonId: { childPersonId: "child-two", guardianPersonId: "revoked" } },
+      data: { guardianPersonId: "parent" },
+    });
+  }
+});
+
+it("withholds the complete response if the exact membership is revoked mid-read", async () => {
+  const db = fixture.db;
+  signIn();
+  holder.afterProjection = () => db.tenantMembership.update({
+    where: { id: "member-parent-user" }, data: { isActive: false },
+  });
+  try {
+    const result = await requestsGet();
+    expect(result.status).toBe(403);
+    expect(await result.json()).toEqual({ error: "Forbidden" });
+  } finally {
+    holder.afterProjection = null;
+    await db.tenantMembership.update({ where: { id: "member-parent-user" }, data: { isActive: true } });
+  }
+});
+
+it("rejects a command when its exact membership is revoked after domain authorization", async () => {
+  const db = fixture.db;
+  signIn();
+  const before = await db.participationResponse.count();
+  holder.afterAuthorization = () => db.tenantMembership.update({
+    where: { id: "member-parent-user" }, data: { isActive: false },
+  });
+  try {
+    const result = await response("child-one", "one", "event-one");
+    expect(result.status).toBe(403);
+    expect(await result.json()).toEqual({ error: "Forbidden" });
+    expect(await db.participationResponse.count()).toBe(before);
+  } finally {
+    holder.afterAuthorization = null;
+    await db.tenantMembership.update({ where: { id: "member-parent-user" }, data: { isActive: true } });
+  }
 });
 
 it("revocation takes effect on subsequent requests without a new login", async () => {
@@ -225,13 +399,13 @@ it("revocation takes effect on subsequent requests without a new login", async (
   await db.tenantMembership.update({
     where: { tenantId_userId: { tenantId: "alpha", userId: "parent-user" } }, data: { isActive: false },
   });
-  expect((await (await requestsGet()).json()).requests).toEqual([]);
+  expect((await requestsGet()).status).toBe(403);
   expect((await response("child-two", "two", "event-two")).status).toBe(403);
   expect(await getUserIdsAuthorizedToRespondForPerson("alpha", "child-two")).toEqual([]);
   await db.tenantMembership.update({
     where: { tenantId_userId: { tenantId: "alpha", userId: "parent-user" } }, data: { isActive: true },
   });
   await db.tenant.update({ where: { id: "alpha" }, data: { status: "INACTIVE" } });
-  expect((await (await requestsGet()).json()).requests).toEqual([]);
+  expect((await requestsGet()).status).toBe(403);
   expect((await response("child-two", "two", "event-two")).status).toBe(403);
 });

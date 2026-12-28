@@ -6,6 +6,7 @@
 
 import type { AttendanceEventKind, EventType } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { trainingSeriesPublishedVisibilityWhere } from "@/lib/training/training-published-visibility";
 import type { AttendanceEventRef } from "./types";
 import {
   AttendanceEventNotFoundError,
@@ -92,7 +93,9 @@ export async function resolveAttendanceEventContext(
         id: event.trainingSessionId,
         tenantId,
         teamSeasonId,
-        ...(options?.strictTeamScope ? { trainingSeries: { tenantId, teamSeasonId } } : {}),
+        ...(options?.strictTeamScope
+          ? { trainingSeries: { tenantId, teamSeasonId, ...trainingSeriesPublishedVisibilityWhere() } }
+          : {}),
       },
       select: {
         id: true,

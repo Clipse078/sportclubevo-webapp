@@ -1942,3 +1942,8 @@ Batch AJ adds a read-only, approved-annual-baseline-bound planning preview with 
 ### 28 December 2026 · Shared maintained native source (CR077)
 
 Batch AP incorporates the final reviewed native source into `apps/mobile` without runtime server route activation, with an explicit client/contract + simulated screen check in existing feature CI and separate blocked backend/native export gates. Continue CR075 canonical participant/guardian/trainer scope, CR076 approved policy and isolated API authorization, local native package lock/export and actual phone acceptance. The original source archive remains preserved, no deployments. See [shared delivery](../mobile/DELIVERY.md) and [consolidated handoff](SCE-WEB-NATIVE-HANDOFF-20261228.md).
+
+
+### 28 December 2026 · Exact own-account membership and participant visibility (CR075)
+
+Batch AQ reuses the live membership predicate across session resolution and own-account self-service participation, with repeat exact membership on sensitive read/command preflight, latest subject/roster read scope and the existing approved-training visibility rule. Still P0: actual verified guardian authority lifecycle (not inferred from a relationship label/consent), explicit trainer capabilities, all remaining event/communication/document/material scopes, transaction-level concurrent revocation/publication, native API identity/contract and device acceptance. No new rights or routes. See [consolidated handoff](SCE-WEB-NATIVE-HANDOFF-20261228.md) and [CR register](SCE-CHANGE-REQUEST-REGISTER.md).

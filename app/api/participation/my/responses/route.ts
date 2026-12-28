@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { ParticipationResponseStatus } from "@prisma/client";
-import { requireApiSession } from "@/lib/auth/require-api-session";
+import { requireOwnAccountMembership } from "@/lib/auth/require-own-account-membership";
+import { isOwnAccountMembershipActive } from "@/lib/auth/active-tenant-membership";
+import { prisma } from "@/lib/db/prisma";
 import {
   assertActorCanRespondForPerson,
 } from "@/lib/participation/authorization";
@@ -19,38 +21,31 @@ import {
   AttendanceValidationError,
 } from "@/lib/attendance/errors";
 
+const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
+
 function mapParticipationError(error: unknown) {
   if (error instanceof ParticipationValidationError || error instanceof AttendanceValidationError) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ error: error.message }, { status: 400, headers });
   }
   if (error instanceof ParticipationUnauthorizedError) {
-    return NextResponse.json({ error: error.message }, { status: 403 });
+    return NextResponse.json({ error: error.message }, { status: 403, headers });
   }
   if (error instanceof ParticipationTenantMismatchError || error instanceof AttendanceTenantMismatchError) {
-    return NextResponse.json({ error: error.message }, { status: 403 });
+    return NextResponse.json({ error: error.message }, { status: 403, headers });
   }
   if (error instanceof ParticipationEventNotFoundError || error instanceof AttendanceEventNotFoundError) {
-    return NextResponse.json({ error: error.message }, { status: 404 });
+    return NextResponse.json({ error: error.message }, { status: 404, headers });
   }
   throw error;
 }
 
 export async function POST(request: NextRequest) {
-  const session = await requireApiSession();
-
-  if (!session.ok) {
-    return NextResponse.json({ error: session.error }, { status: session.status });
+  const own = await requireOwnAccountMembership();
+  if (!own.ok) {
+    return NextResponse.json({ error: own.error }, { status: own.status, headers });
   }
-
-  const tenantId = session.session.user.activeTenantId;
-  if (!tenantId) {
-    return NextResponse.json({ error: "Kein Mandant aktiv." }, { status: 400 });
-  }
-
-  const actorUserId = session.session.user.id;
-  if (!actorUserId || (session.session.user.effectiveUserId && session.session.user.effectiveUserId !== actorUserId)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const { scope } = own;
+  const { tenantId, userId: actorUserId } = scope;
 
   try {
     const body = await request.json();
@@ -69,6 +64,11 @@ export async function POST(request: NextRequest) {
       eventId: body.eventId,
     });
 
+    // Bind this command to the exact membership; do not substitute another
+    // active membership after a longer validation or old session.
+    if (!(await isOwnAccountMembershipActive(prisma, scope))) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403, headers });
+    }
     const response = await respondToParticipation(tenantId, actorUserId, {
       personId,
       teamSeasonId,
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
       responseSource: actor.source,
     });
 
-    return NextResponse.json(response, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json(response, { headers });
   } catch (error) {
     return mapParticipationError(error);
   }

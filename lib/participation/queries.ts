@@ -6,6 +6,7 @@
 
 import type { AttendanceEventKind } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { trainingSeriesPublishedVisibilityWhere } from "@/lib/training/training-published-visibility";
 import { selfServiceParticipationRosterWhere } from "./self-service-roster-scope";
 import { structuralPlayerSquadMemberWhere } from "@/lib/teams/player-squad-structural-filter";
 import {
@@ -162,7 +163,9 @@ export async function listUpcomingParticipationEvents(
         teamSeasonId,
         status: "SCHEDULED",
         startAt: { gte: from },
-        ...(options?.selfService ? { trainingSeries: { tenantId, teamSeasonId } } : {}),
+        ...(options?.selfService
+          ? { trainingSeries: { tenantId, teamSeasonId, ...trainingSeriesPublishedVisibilityWhere() } }
+          : {}),
       },
       select: {
         id: true,

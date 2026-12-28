@@ -1,0 +1,8 @@
+{
+  "areas": ["membership", "schedule"],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Share live exact own-account membership and published training eligibility with future mobile API entry points; no native endpoint activation or valid response shape change. Invalid or missing membership now denies rather than relying on a stale session.",
+  "access": "Bind exact active user, tenant, membership and domain-authorized subject/roster; deny impersonation and unpublished training. Separate trainer, verified guardian, transactional revocation and other event publication gates remain.",
+  "verification": "Disposable Prisma self-service route tests, membership/session and attendance/participation regressions, constant bounded live-read query count. Native server integration and real-device acceptance pending."
+}
