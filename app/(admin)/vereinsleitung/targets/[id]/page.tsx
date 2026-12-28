@@ -1,3 +1,4 @@
+import { DetailPagePattern } from "@/components/ui/patterns";
 import DevelopmentPriority from "@/components/admin/club-development/DevelopmentPriority";
 import DevelopmentHistory from "@/components/admin/club-development/DevelopmentHistory";
 import { GoalHeading, GoalStatus, GoalTextField } from "@/components/admin/club-development/DevelopmentGoalFields";
@@ -41,7 +42,7 @@ import {
 import DevelopmentTicket from "@/components/admin/club-development/DevelopmentTicket";
 import Section from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
 import { PageShell } from "@/components/ui/page";
-import DevelopmentDetail from "@/components/admin/club-development/DevelopmentDetail";
+import DevelopmentDetail, { developmentHeader } from "@/components/admin/club-development/DevelopmentDetail";
 import CompletionCount from "@/components/admin/club-development/CompletionCount";
 import { resolveTenantPublicReferenceDisplay } from "@/lib/tenant-public-reference/sce-tenant-public-reference";
 import { Edit, Tag } from "lucide-react";
@@ -142,17 +143,17 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
 
   return (
     <PageShell fullWidth>
-      <DevelopmentDetail kind="Ziel" org={orgUnitId ?? undefined}
-        ticket={<DevelopmentTicket kind="Ziel" reference={targetPublicReference} testId="target-detail-public-reference"/>}
+      <DetailPagePattern {...developmentHeader("Ziel", orgUnitId)}
+        eyebrow={<DevelopmentTicket kind="Ziel" reference={targetPublicReference} testId="target-detail-public-reference"/>}
         title={target.title}
         heading={canManageTarget ? <GoalHeading key={id} id={id} title={target.title} /> : undefined}
-        notice=
+      >
       {qp.status === "saved" ? (
         <div className="rounded-[20px] border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-medium text-emerald-800">
           Änderungen wurden gespeichert.
         </div>
       ) : null}
-        description={<>
+        <DevelopmentDetail description={<>
             <GoalTextField id={id} field="description" value={target.description} editable={canManageTarget}/>
           {canReadGoalDocuments && <GoalDocumentsSection key={id} targetId={id} canManage={canManageTarget} /> }
         </>}
@@ -373,6 +374,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
           </section>
           </details>
       </DevelopmentDetail>
+      </DetailPagePattern>
     </PageShell>
   );
 }

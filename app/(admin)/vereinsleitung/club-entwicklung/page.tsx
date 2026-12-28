@@ -1,4 +1,4 @@
-import DevelopmentDetail from "@/components/admin/club-development/DevelopmentDetail";
+import DevelopmentDetail, { developmentHeader } from "@/components/admin/club-development/DevelopmentDetail";
 import DevelopmentPriority from "@/components/admin/club-development/DevelopmentPriority";
 import { StrategyHeading } from "@/components/admin/club-development/DevelopmentGoalFields";
 import DevelopmentTicket from "@/components/admin/club-development/DevelopmentTicket";
@@ -123,11 +123,12 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
       if (strategyId && authoring && group) {
         const canEditStrategy = common.canManageTargets && !session.user.isImpersonating;
         return <PageShell fullWidth>
-          <DevelopmentDetail kind="Strategie" org={org?.id}
-            ticket={<DevelopmentTicket kind="Strategie" reference={group.publicReference}/>}
+          <DetailPagePattern {...developmentHeader("Strategie", org?.id)}
+            eyebrow={<DevelopmentTicket kind="Strategie" reference={group.publicReference}/>}
             title={group.title}
             heading={canEditStrategy ? <StrategyHeading key={strategyId} id={strategyId} title={group.title} storedTitle={authoring.title} /> : undefined}
-            description={
+          >
+            <DevelopmentDetail description={
                   <StrategieUndZieleWorkspaceClient {...common} embedded="strategie" selectedStrategyId={strategyId}
           canManageTargets={canEditStrategy} titleInHeading={canEditStrategy} authoring={authoring} availableMeetings={[]} availableDecisions={[]} orgUnitOptions={orgUnitOptions}/>
             }
@@ -142,6 +143,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
                 <DetailSection title="Ziele">{hierarchy}</DetailSection>
                 <DetailSection title="Aktivität"><DevelopmentHistory tenantId={tenantId} id={strategyId} strategy/></DetailSection>
           </DevelopmentDetail>
+      </DetailPagePattern>
         </PageShell>;
       }
       return <PageShell fullWidth><ListPagePattern title="Vereinsentwicklung">

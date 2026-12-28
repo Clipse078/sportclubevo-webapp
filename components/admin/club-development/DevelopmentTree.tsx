@@ -197,7 +197,7 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
  {!detail&&<div className={s.tools}><input type="search" placeholder="Titel, Person oder Ticketnummer suchen" aria-label="Titel, Person oder Ticketnummer suchen" value={search} onChange={e=>find(e.target.value)}/>
  <select aria-label="Filter" value={filter} onChange={e=>choose(e.target.value)}><option value="">Alle anzeigen</option><option value="none">Ohne Verantwortung</option><option value="late">Überfällige Ziele</option><option value="PAUSED">Pausierte Ziele</option><option value="COMPLETED">Erreichte Ziele</option></select>
  {canAssign&&(manage||editTasks)&&<details ref={menu} className="relative" onKeyDown={e=>{if(e.key==="Escape")e.currentTarget.open=false;}}>
-   <summary className={s.primary+" cursor-pointer list-none"}>+ Erstellen</summary>
+   <summary className={s.primary+" cursor-pointer list-none"}><span aria-hidden="true">+ </span>Erstellen</summary>
    <div className="absolute right-0 z-30 grid w-48 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-lg">
      {(["Strategie","Ziel","Aufgabe"] as const).map(kind=>(kind==="Aufgabe"?editTasks:manage)&&
        <button key={kind} className="min-h-11 rounded-lg px-3 text-left text-sm hover:bg-[var(--surface-2)]" type="button" onClick={()=>{
@@ -206,9 +206,9 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
        }}>{kind}</button>)}
    </div>
  </details>}</div>}
- {!detail&&mode&&<div className="mb-4 rounded-xl border border-[var(--border)] p-3">
+ {!detail&&mode&&canAssign&&(mode==="Ziel"?manage:editTasks)&&<div className="mb-4 rounded-xl border border-[var(--border)] p-3">
    <label className="text-sm">{mode==="Ziel"?"Strategie":"Ziel"}
-     <select className="fca-input ml-2 max-w-full" value={parent} onChange={e=>pick(e.target.value)}>
+     <select aria-label={mode==="Ziel"?"Strategie":"Ziel"} className="fca-input ml-2 max-w-full" value={parent} onChange={e=>pick(e.target.value)}>
        <option value="">{mode==="Ziel"&&!org?"Ohne Strategie":"Bitte auswählen"}</option>
        {(mode==="Ziel"?activeGroups:activeGoals).map(x=><option key={x.id} value={x.id}>{x.title}</option>)}
      </select>
@@ -216,14 +216,14 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
    {parent||mode==="Ziel"&&!org?<InlineAdd key={mode} autoOpen kind={mode} parent={parent||undefined} onClose={()=>setMode(null)}/>:
      <button className="ml-3 min-h-11" onClick={()=>setMode(null)}>Abbrechen</button>}
  </div>}
- {!detail&&manage&&<Create canCreate hideToolbarTrigger expanded={creating} onExpandedChange={show} orgUnitOptions={options} timeZone={zone}/>}
+ {!detail&&manage&&canAssign&&<Create canCreate hideToolbarTrigger expanded={creating} onExpandedChange={show} orgUnitOptions={options} timeZone={zone}/>}
  {(!detail||visible.some(group=>group.goals.length>0))&&<div className={s.head}><span>Titel</span><span>Fortschritt</span><span>Ticket-Nr.</span><span>Prio</span><span>Verantwortlich</span><span>Status</span><span>Termin</span></div>}
  <List all={groups} rows={visible} scope="root" edit={edit&&!detail} render={(b,h)=>{
  const open=detail||filtered||expanded.includes(b.id)||focus===b.id||b.goals.some(g=>g.id===focus);
  return <>{!detail&&<Line priority={<DevelopmentPriority compact kind="ClubStrategy" label={b.title} value={b.priority} id={b.id} editable={manage&&canAssign}/>} level={0} reference={b.publicReference} remove={<RowMenu row={strategyRow(b)}>{deleteGoals&&manage&&<DeleteRow kind="Strategie" id={b.id} title={b.title}/>}</RowMenu>} handle={h} title={b.title} href={home+"?strategyId="+encodeURIComponent(b.id)} owner={b.owner} image={b.image} progress={<div className={s.countStack}><span className={s.count}>{b.progress||"0/0 Ziele"}</span>{readTasks&&<CompletionCount count={b.taskProgress}/>}</div>} status={<StrategyStatus group={b} manage={manage&&canAssign}/>} open={open} toggle={()=>toggle(b.id)}/>}
  {open&&(b.goals.length?goals(b.goals,"strategy:"+b.id):<p>Noch keine Ziele</p>)}{open&&manage&&!filtered&&<InlineAdd kind="Ziel" parent={b.id} existing={detail&&canAssign&&availableGoals ? <ExistingGoalPicker strategyId={b.id} goals={availableGoals}/> : undefined} details={<GoalCreator group={b}/>}/>}</>;
  }}/>
- {!detail&&manage&&!filtered&&<InlineAdd kind="Strategie" org={org}/>}
+ {!detail&&manage&&canAssign&&!filtered&&<InlineAdd kind="Strategie" org={org}/>}
  {!!loose.length&&<><h3>Noch nicht zugeordnet</h3>{goals(loose,"independent")}{manage&&!filtered&&!org&&<InlineAdd kind="Ziel"/>}</>}
  {!visible.length&&!loose.length&&<p>{filtered?"Keine Treffer":"Noch keine Strategien"}</p>}
  {(!detail||parkedRows.length>0)&&<BacklogPanel rows={parkedRows} storageKey={storageKey} counts={[detail?0:parkedStrategies.size,allGoals.length-activeGoals.length,taskCount]} choices={[...(!detail?activeGroups.map(strategyRow):[]),...activeGoals.map(goalRow)].filter(r=>r.edit)}/>}

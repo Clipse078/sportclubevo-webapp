@@ -1,29 +1,25 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { DetailPagePattern } from "@/components/ui/patterns";
 import Section from "./SceClubDevelopmentSectionShell";
 
+export function developmentHeader(kind: "Strategie" | "Ziel", org?: string | null) {
+  const home = "/vereinsleitung/club-entwicklung" + (org ? "?orgEinheit=" + encodeURIComponent(org) : "");
+  return {
+    breadcrumbs: [{label:"Vereinsleitung",href:"/vereinsleitung"},{label:"Vereinsentwicklung",href:home},{label:kind}],
+    headerActions: <Link href={home} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-sm text-[var(--text-2)] hover:bg-[var(--surface-2)]">
+      <ArrowLeft size={16} aria-hidden /> Zurück zur Übersicht
+    </Link>
+  };
+}
+
 export default function DevelopmentDetail(props: {
-  kind: "Strategie" | "Ziel";
-  title: string;
-  heading?: ReactNode;
-  ticket: ReactNode;
   description: ReactNode;
   summary: ReactNode;
   children: ReactNode;
   extra?: ReactNode;
-  notice?: ReactNode;
-  org?: string;
 }) {
-  const home = "/vereinsleitung/club-entwicklung" + (props.org ? "?orgEinheit=" + encodeURIComponent(props.org) : "");
   return (
-    <DetailPagePattern title={props.title} eyebrow={props.ticket} heading={props.heading}
-      breadcrumbs={[{label:"Vereinsleitung",href:"/vereinsleitung"},{label:"Vereinsentwicklung",href:home},{label:props.kind}]}
-      headerActions={<Link href={home} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border)] px-4 text-sm text-[var(--text-2)] hover:bg-[var(--surface-2)]">
-        <ArrowLeft size={16} aria-hidden /> Zurück zur Übersicht
-      </Link>}>
-      {props.notice}
       <div className="grid min-w-0 gap-5 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_minmax(16rem,19rem)]">
         <div className="min-w-0 space-y-4">
           <Section title="Beschreibung">{props.description}</Section>
@@ -38,6 +34,5 @@ export default function DevelopmentDetail(props: {
           {props.extra}
         </aside>
       </div>
-    </DetailPagePattern>
   );
 }
