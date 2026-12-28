@@ -86,6 +86,15 @@ describe("CreateRootFolderDialog", () => {
     ).toBeTruthy();
   });
 
+  it("offers a labelled, touch-sized primary action in the directory", () => {
+    render(<CreateRootFolderDialog prominent />);
+    const button = screen.getByRole("button", { name: "Workspace.createFolder.buttonLabel" });
+    expect(button).toHaveTextContent("Workspace.createFolder.buttonLabel");
+    expect(button).toHaveClass("fca-button-primary", "min-h-11");
+    fireEvent.click(button);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
   it("does not show the dialog before the trigger is clicked", () => {
     renderDialog();
 

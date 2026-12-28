@@ -35,3 +35,9 @@ it("only offers creation to managers when the directory is empty",()=>{
   ui.rerender(<WorkspaceNoFolderSelectedPanel folders={[]} canManage />);
   expect(screen.getByText("Create")).toBeTruthy();
 });
+
+it("offers a new root folder even when folders already exist",()=>{
+  render(<WorkspaceNoFolderSelectedPanel folders={[folder("a","Sport")]} canManage />);
+  expect(screen.getByText("Create")).toBeTruthy();
+  expect(screen.getByRole("link",{name:"Sport"})).toBeInTheDocument();
+});

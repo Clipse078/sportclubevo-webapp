@@ -1,3 +1,4 @@
+import { KnowledgeWorkspaceNav } from "@/components/admin/knowledge/KnowledgeWorkspaceNav";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
@@ -282,10 +283,9 @@ export default async function WorkspacePage({
           { label: "Dashboard", href: "/dashboard" },
           { label: t("page.title") },
         ]}
+        contextTabs={await KnowledgeWorkspaceNav({ active: "files", permissionKeys: session.user.permissionKeys ?? [] })}
         header={{
-          eyebrow: t("page.eyebrow"),
           title: t("page.title"),
-          description: t("page.description"),
         }}
       >
       <WorkspaceCollaborationProvider>

@@ -46,6 +46,7 @@ export function WorkspaceNoFolderSelectedPanel({ folders, canManage }: Props) {
           {nav("foldersSection")}{" "}
           <span aria-live="polite" className="text-sm font-normal tabular-nums text-[var(--text-2)]">{matches.length}</span>
         </h2>
+        {canManage && folders.length > 0 && <CreateRootFolderDialog prominent />}
         {folders.length > 0 && <input type="search" aria-label={label("search")} placeholder={label("search")}
           value={query} onChange={event => search(event.target.value)}
           onKeyDown={event => { if (event.key === "Escape") search(""); }}
@@ -63,7 +64,7 @@ export function WorkspaceNoFolderSelectedPanel({ folders, canManage }: Props) {
         <div className="mx-auto max-w-md px-5 py-10 text-center">
           <h3 className="font-semibold">{t("welcomeTitle")}</h3>
           <p className="my-3 text-sm leading-6 text-[var(--text-2)]">{canManage ? t("welcomeDescription") : t("noPermissionNote")}</p>
-          {canManage && <CreateRootFolderDialog />}
+          {canManage && <CreateRootFolderDialog prominent />}
         </div>
       ) : matches.length === 0 ? (
         <div className="p-6 text-center text-sm">

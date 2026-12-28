@@ -17,7 +17,7 @@ import {
   trashDocumentationPage,
 } from "@/lib/tenant-documentation/page-lifecycle-service";
 import { publishPageDraft } from "@/lib/tenant-documentation/publish-service";
-import { createDocumentationPage, ensureDefaultSpace } from "@/lib/tenant-documentation/page-tree-service";
+import { createDocumentationPage, initializeDocumentation } from "@/lib/tenant-documentation/page-tree-service";
 import { searchPublishedDocumentation } from "@/lib/tenant-documentation/search-service";
 import { listAccessiblePageTree } from "@/lib/tenant-documentation/page-tree-service";
 
@@ -153,8 +153,8 @@ describe.skipIf(!dbReady)("tenant documentation page lifecycle", () => {
       ],
     });
 
-    const space = await ensureDefaultSpace(TENANT_ID, user.id);
-    spaceId = space.id;
+    const firstPage = await initializeDocumentation(actor, "Startseite");
+    spaceId = firstPage.spaceId;
 
     const parent = await createDocumentationPage({
       actor,

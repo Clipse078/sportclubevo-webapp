@@ -1,5 +1,10 @@
 {
   "Workspace": {
+    "knowledge": {
+      "label": "Conoscenze e documenti",
+      "files": "File e cartelle",
+      "documentation": "Documentazione"
+    },
     "directory": {
       "more": "Mostra altro",
       "search": "Cerca in tutte le cartelle",

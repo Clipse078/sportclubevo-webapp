@@ -1,3 +1,4 @@
+import { KnowledgeWorkspaceNav } from "@/components/admin/knowledge/KnowledgeWorkspaceNav";
 import { TenantDocumentationAccessLevel } from "@prisma/client";
 import { notFound, redirect } from "next/navigation";
 import { format, isValid } from "date-fns";
@@ -30,9 +31,9 @@ import {
 } from "@/lib/tenant-documentation/publish-audience";
 import { resolveTenantDocumentationHubRouteAccess } from "@/lib/tenant-documentation/route-access";
 
-type PageProps = { params: Promise<{ pageId: string }> };
+type PageProps = { params: Promise<{ pageId: string }>; searchParams?: Promise<{ edit?: string | string[] }> };
 
-export default async function TenantDocumentationPage({ params }: PageProps) {
+export default async function TenantDocumentationPage({ params, searchParams }: PageProps) {
   const access = await resolveTenantDocumentationHubRouteAccess();
 
   if (access.kind === "unauthenticated") {
@@ -119,9 +120,11 @@ export default async function TenantDocumentationPage({ params }: PageProps) {
     access.permissionKeys.includes(PERMISSIONS.TENANT_DOCUMENTATION_MANAGE) &&
     accessLevelPermits(pageAccess, TenantDocumentationAccessLevel.MANAGE);
 
+  const knowledgeNav = await KnowledgeWorkspaceNav({ active: "documentation", permissionKeys });
   return (
     <PageShell fullWidth>
       <TenantDocumentationWhiteSurface>
+        {knowledgeNav && <div className="mb-4">{knowledgeNav}</div>}
         <TenantDocumentationWorkspaceClient
         pageId={page.id}
         spaceId={page.spaceId}
@@ -141,6 +144,7 @@ export default async function TenantDocumentationPage({ params }: PageProps) {
         }
         publishedMeta={publishedMeta}
         publishedContent={publishedContent}
+        initialEdit={(await searchParams)?.edit === "1" && page.publishedVersionId === null && lifecycleState === "ACTIVE" && accessLevelPermits(pageAccess, TenantDocumentationAccessLevel.EDIT)}
         canEdit={accessLevelPermits(pageAccess, TenantDocumentationAccessLevel.EDIT)}
         canPublish={accessLevelPermits(pageAccess, TenantDocumentationAccessLevel.PUBLISH)}
         displayName={displayName}

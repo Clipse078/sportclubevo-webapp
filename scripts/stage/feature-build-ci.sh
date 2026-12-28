@@ -96,6 +96,14 @@ case "$1" in
       app/api/targets app/api/initiatives app/api/meetings lib/email/templates/__tests__ \
       components/admin/targets/__tests__/GoalDocumentsSection.test.tsx \
       lib/workspace/malware-scan/__tests__/content-delivery-clean-only.test.ts
+    # Knowledge workspace and read-only landing: synthetic database only, no hosted setup.
+    safe_env node_modules/.bin/vitest run --maxWorkers=2 \
+      'app/(admin)/dashboard/dokumentation/__tests__' 'app/(admin)/dashboard/dokumentation/p/[pageId]/__tests__' \
+      app/api/tenant-documentation/spaces/__tests__ components/admin/knowledge/__tests__ \
+      components/admin/workspace/__tests__ components/admin/tenant-documentation/__tests__ \
+      lib/tenant-documentation/__tests__/initialize-documentation-db.test.ts \
+      lib/tenant-documentation/__tests__/page-tree-batch.test.ts \
+      lib/tenant-documentation/__tests__/sce-tenant-documentation-route-access.test.ts
     ;;
   consent-browser)
     # Explicit launch proof prevents browser specs' local missing-binary

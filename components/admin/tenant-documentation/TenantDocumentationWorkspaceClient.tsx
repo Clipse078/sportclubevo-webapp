@@ -59,6 +59,7 @@ type Props = {
   publishedHtml: string | null;
   publishedMeta: string | null;
   canEdit: boolean;
+  initialEdit?: boolean;
   canPublish: boolean;
   canCreatePages: boolean;
   canManage: boolean;
@@ -141,7 +142,7 @@ export function TenantDocumentationWorkspaceClient(props: Props) {
 function DocumentationPage(props: Props) {
   const router = useRouter();
   const [publishError, setPublishError] = useState(false);
-  const [mode, setMode] = useState<"read" | "edit">("read");
+  const [mode, setMode] = useState<"read" | "edit">(props.initialEdit && props.canEdit && props.lifecycleState === "ACTIVE" && !props.versionView ? "edit" : "read");
   const [publishing, setPublishing] = useState(false);
   const [tree, setTree] = useState<PageTreeNode[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -225,7 +226,7 @@ function DocumentationPage(props: Props) {
       });
       const payload = await res.json();
       if (!res.ok || !payload.page?.id) throw new Error();
-      router.push("/dashboard/dokumentation/p/" + encodeURIComponent(payload.page.id));
+      router.push("/dashboard/dokumentation/p/" + encodeURIComponent(payload.page.id) + "?edit=1");
       setDraft(null);
     } catch {
       setError("Seite konnte nicht erstellt werden. Bitte erneut versuchen.");

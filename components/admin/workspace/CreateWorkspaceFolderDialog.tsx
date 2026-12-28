@@ -3,6 +3,7 @@
 import { FolderPlus } from "lucide-react";
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   useTransition,
@@ -24,6 +25,7 @@ type CreateWorkspaceFolderDialogProps = {
   parentId?: string;
   destinationLabel?: string;
   trigger?: ReactNode;
+  prominent?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 };
@@ -33,6 +35,7 @@ export function CreateWorkspaceFolderDialog({
   parentId,
   destinationLabel,
   trigger,
+  prominent = false,
   open: controlledOpen,
   onOpenChange,
 }: CreateWorkspaceFolderDialogProps) {
@@ -114,7 +117,7 @@ export function CreateWorkspaceFolderDialog({
   }
 
   const canSubmit = name.trim().length > 0 && !isPending;
-  const inputId = `create-folder-name-${mode}-${parentId ?? "root"}`;
+  const inputId = `create-folder-name-${useId()}`;
   const errorId = `${inputId}-error`;
 
   const dialogTitle =
@@ -141,9 +144,10 @@ export function CreateWorkspaceFolderDialog({
           onClick={openDialog}
           title={t("buttonLabel")}
           aria-label={t("buttonLabel")}
-          className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+          className={prominent ? "fca-button-primary inline-flex min-h-11 items-center gap-2" : "flex size-11 items-center justify-center rounded-md text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"}
         >
-          <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
+          <FolderPlus className="size-4" aria-hidden="true" />
+          {prominent && t("buttonLabel")}
         </button>
       ) : null}
 

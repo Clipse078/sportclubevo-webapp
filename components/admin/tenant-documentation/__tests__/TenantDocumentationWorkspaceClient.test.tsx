@@ -109,3 +109,19 @@ it("separates failed and empty searches and restores the tree for readers",async
   expect(screen.getByRole("link",{name:"Start"})).toBeInTheDocument();
   expect(screen.queryByText("Papierkorb")).toBeNull();
 });
+
+it("opens an explicitly created active draft directly in authoring, but not a read-only draft", () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ok:true,json:async()=>({tree:[]})}));
+  const props = {
+    pageId:"new-draft",spaceId:"test-space",pageTitle:"New draft",spaceTitle:"Knowledge",
+    breadcrumb:["Knowledge"],publishedHtml:null,publishedMeta:null,publishedContent:null,
+    canEdit:true,canPublish:true,canCreatePages:true,canManage:true,displayName:"Synthetic editor",
+    lifecycleState:"ACTIVE" as const,initialEdit:true,
+    visibilitySummary:{inheritedLabel:"Gesamtverein",effectiveLabel:"Gesamtverein",hasExplicit:false},
+  };
+  const ui=render(<TenantDocumentationWorkspaceClient {...props}/>);
+  expect(screen.getByTestId("edit-panel-stub")).toBeInTheDocument();
+  ui.unmount();
+  render(<TenantDocumentationWorkspaceClient {...props} canEdit={false}/>);
+  expect(screen.queryByTestId("edit-panel-stub")).toBeNull();
+});

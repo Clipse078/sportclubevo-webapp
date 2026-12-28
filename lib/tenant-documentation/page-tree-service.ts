@@ -1,11 +1,11 @@
 import {
   TenantDocumentationAccessLevel,
-  TenantDocumentationAccessSubjectType,
   TenantDocumentationResourceType,
   TenantDocumentationDraftSaveStatus,
 } from "@prisma/client";
 
 import { prisma } from "@/lib/db/prisma";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 import type { TenantDocumentationActorContext } from "@/lib/tenant-documentation/authorization";
 import { accessLevelPermits, resolveEffectivePageAccess } from "@/lib/tenant-documentation/authorization";
 import {
@@ -244,79 +244,6 @@ export async function moveDocumentationPage(input: {
   });
 }
 
-async function seedDocumentationPageDraft(
-  tx: Pick<typeof prisma, "tenantDocumentationPageDraft">,
-  tenantId: string,
-  pageId: string,
-) {
-  const initialState = emptyYjsState();
-  const contentJson = yjsStateToRichTextSnapshot(initialState);
-  await tx.tenantDocumentationPageDraft.create({
-    data: {
-      pageId,
-      tenantId,
-      contentJson,
-      yjsState: Buffer.from(initialState),
-      revision: BigInt(0),
-      saveStatus: TenantDocumentationDraftSaveStatus.SAVED,
-    },
-  });
-}
-
-async function seedDefaultVereinsleitungPages(
-  tx: Pick<
-    typeof prisma,
-    | "tenantDocumentationPage"
-    | "tenantDocumentationAccessGrant"
-    | "tenantDocumentationPageDraft"
-  >,
-  tenantId: string,
-  spaceId: string,
-) {
-  const pageCount = await tx.tenantDocumentationPage.count({
-    where: { tenantId, spaceId },
-  });
-  if (pageCount > 0) return;
-
-  const grantCount = await tx.tenantDocumentationAccessGrant.count({
-    where: { tenantId, spaceId, resourceType: TenantDocumentationResourceType.SPACE },
-  });
-  if (grantCount === 0) {
-    await tx.tenantDocumentationAccessGrant.create({
-      data: {
-        tenantId,
-        resourceType: TenantDocumentationResourceType.SPACE,
-        spaceId,
-        subjectType: TenantDocumentationAccessSubjectType.CLUB,
-        accessLevel: TenantDocumentationAccessLevel.VIEW,
-      },
-    });
-  }
-
-  const folder = await tx.tenantDocumentationPage.create({
-    data: {
-      tenantId,
-      spaceId,
-      title: "Sitzungsprotokolle",
-      slug: "sitzungsprotokolle",
-      sortOrder: 0,
-    },
-  });
-  await seedDocumentationPageDraft(tx, tenantId, folder.id);
-
-  const child = await tx.tenantDocumentationPage.create({
-    data: {
-      tenantId,
-      spaceId,
-      parentId: folder.id,
-      title: "Sitzung vom 15. Dezember",
-      slug: "sitzung-vom-15-dezember",
-      sortOrder: 0,
-    },
-  });
-  await seedDocumentationPageDraft(tx, tenantId, child.id);
-}
-
 const DEFAULT_SPACE_SLUG = "vereinsleitung";
 
 /** Read-only lookup for management lists that must not initialize a workspace. */
@@ -327,34 +254,65 @@ export function findExistingDefaultSpace(tenantId: string) {
   });
 }
 
-export async function ensureDefaultSpace(
-  tenantId: string,
-  ownerUserId: string | null,
-) {
-  const existing = await prisma.tenantDocumentationSpace.findFirst({
-    where: { tenantId, slug: DEFAULT_SPACE_SLUG },
-  });
+export function canInitializeDocumentation(actor: TenantDocumentationActorContext) {
+  return actor.permissionKeys.includes(PERMISSIONS.TENANT_DOCUMENTATION_MANAGE)
+    && actor.permissionKeys.includes(PERMISSIONS.TENANT_DOCUMENTATION_EDIT)
+    && actor.permissionKeys.includes(PERMISSIONS.TENANT_DOCUMENTATION_VIEW);
+}
 
-  if (existing) {
-    await prisma.$transaction(async (tx) => {
-      await seedDefaultVereinsleitungPages(tx, tenantId, existing.id);
+/** No button for an empty existing space whose resource ACL denies the actor. */
+export async function canInitializeExistingEmptySpace(actor: TenantDocumentationActorContext, spaceId: string) {
+  if (!canInitializeDocumentation(actor)) return false;
+  const tenantId = actor.identity.tenantId;
+  const [space, count, grants] = await prisma.$transaction([
+    prisma.tenantDocumentationSpace.findFirst({ where: { tenantId, id: spaceId, slug: DEFAULT_SPACE_SLUG }, select: { id: true } }),
+    prisma.tenantDocumentationPage.count({ where: { tenantId, spaceId } }),
+    prisma.tenantDocumentationAccessGrant.findMany({ where: { tenantId, spaceId, resourceType: TenantDocumentationResourceType.SPACE } }),
+  ], { isolationLevel: "RepeatableRead" });
+  if (!space || count !== 0) return false;
+  return accessLevelPermits(resolveEffectivePageAccess(actor, {
+    spaceGrants: grants, pageGrants: [], spaceHasExplicitGrants: grants.length > 0,
+  }), TenantDocumentationAccessLevel.MANAGE);
+}
+
+/** Explicit first-page creation only. Never seed sample content, publish or create grants. */
+export async function initializeDocumentation(actor: TenantDocumentationActorContext, rawTitle: string) {
+  if (!canInitializeDocumentation(actor)) throw new Error("Forbidden");
+  const title = rawTitle.trim();
+  if (!title || title.length > 120) throw new Error("Invalid title");
+  const tenantId = actor.identity.tenantId;
+  const actorUserId = actor.identity.userId;
+  if (!tenantId || !actorUserId) throw new Error("Forbidden");
+
+  return prisma.$transaction(async tx => {
+    let space = await tx.tenantDocumentationSpace.findFirst({
+      where: { tenantId, slug: DEFAULT_SPACE_SLUG },
     });
-    return existing;
-  }
-
-  return prisma.$transaction(async (tx) => {
-    const space = await tx.tenantDocumentationSpace.create({
-      data: {
-        tenantId,
-        slug: DEFAULT_SPACE_SLUG,
-        title: "Vereinsleitung",
-        ownerUserId,
-        description: "Dokumentation der Vereinsleitung",
-      },
-    });
-
-    await seedDefaultVereinsleitungPages(tx, tenantId, space.id);
-
-    return space;
-  });
+    if (space) {
+      // Never reset an existing knowledge base, including archived or inaccessible contents.
+      const count = await tx.tenantDocumentationPage.count({ where: { tenantId, spaceId: space.id } });
+      if (count !== 0) throw new Error("Already initialized");
+      const grants = await tx.tenantDocumentationAccessGrant.findMany({
+        where: { tenantId, spaceId: space.id, resourceType: TenantDocumentationResourceType.SPACE },
+      });
+      const effective = resolveEffectivePageAccess(actor, {
+        spaceGrants: grants, pageGrants: [], spaceHasExplicitGrants: grants.length > 0,
+      });
+      if (!accessLevelPermits(effective, TenantDocumentationAccessLevel.MANAGE)) throw new Error("Forbidden");
+    } else {
+      space = await tx.tenantDocumentationSpace.create({ data: {
+        tenantId, slug: DEFAULT_SPACE_SLUG, title: "Vereinsleitung", ownerUserId: actorUserId,
+      } });
+    }
+    const page = await tx.tenantDocumentationPage.create({ data: {
+      tenantId, spaceId: space.id, title, slug: slugifyDocumentationTitle(title), sortOrder: 0,
+    } });
+    const initialState = emptyYjsState();
+    await tx.tenantDocumentationPageDraft.create({ data: {
+      pageId: page.id, tenantId, contentJson: yjsStateToRichTextSnapshot(initialState),
+      yjsState: Buffer.from(initialState), revision: BigInt(0), saveStatus: TenantDocumentationDraftSaveStatus.SAVED,
+      updatedByUserId: actorUserId,
+    } });
+    return page;
+  }, { isolationLevel: "Serializable" });
 }

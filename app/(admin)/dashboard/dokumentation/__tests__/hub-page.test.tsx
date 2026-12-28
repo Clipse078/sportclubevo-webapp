@@ -1,85 +1,87 @@
-/**
- * @vitest-environment jsdom
- */
-
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+/** @vitest-environment jsdom */
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const mocks = vi.hoisted(() => ({
-  resolveTenantDocumentationHubRouteAccess: vi.fn(),
-  getActiveTenant: vi.fn(),
-  ensureDefaultSpace: vi.fn(),
-  findFirst: vi.fn(),
-  redirect: vi.fn((path: string) => {
-    throw new Error(`REDIRECT:${path}`);
-  }),
-  notFound: vi.fn(() => {
-    throw new Error("NOT_FOUND");
-  }),
+  access: vi.fn(), resolveActor: vi.fn(), defaultSpace: vi.fn(), tree: vi.fn(), spaces: vi.fn(), canInitializeExisting: vi.fn(),
+  redirect: vi.fn((path: string) => { throw new Error(`REDIRECT:${path}`); }),
 }));
-
-vi.mock("@/lib/tenant-documentation/route-access", () => ({
-  resolveTenantDocumentationHubRouteAccess: mocks.resolveTenantDocumentationHubRouteAccess,
-}));
-
-vi.mock("@/lib/tenants/active-tenant", () => ({
-  getActiveTenant: mocks.getActiveTenant,
-}));
-
+vi.mock("@/lib/tenant-documentation/route-access", () => ({ resolveTenantDocumentationHubRouteAccess: mocks.access }));
+vi.mock("@/lib/tenant-documentation/authorization", () => ({ resolveTenantDocumentationActor: mocks.resolveActor }));
 vi.mock("@/lib/tenant-documentation/page-tree-service", () => ({
-  ensureDefaultSpace: mocks.ensureDefaultSpace,
+  findExistingDefaultSpace: mocks.defaultSpace, listAccessiblePageTree: mocks.tree, canInitializeExistingEmptySpace: mocks.canInitializeExisting,
+  canInitializeDocumentation: (actor: { permissionKeys: string[] }) => actor.permissionKeys.includes("tenant_documentation.manage") && actor.permissionKeys.includes("tenant_documentation.edit") && actor.permissionKeys.includes("tenant_documentation.view"),
 }));
-
-vi.mock("@/lib/db/prisma", () => ({
-  prisma: {
-    tenantDocumentationPage: { findFirst: mocks.findFirst },
-  },
-}));
-
-vi.mock("next/navigation", () => ({
-  redirect: mocks.redirect,
-  notFound: mocks.notFound,
-}));
+vi.mock("@/lib/db/prisma", () => ({ prisma: {
+  tenantDocumentationSpace: { findMany: mocks.spaces },
+} }));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("@/components/admin/knowledge/KnowledgeWorkspaceNav", () => ({ KnowledgeWorkspaceNav: async () => <nav>Wissen</nav> }));
+vi.mock("@/components/admin/tenant-documentation/DocumentationInitialPageForm", () => ({ DocumentationInitialPageForm: () => <button>Erste Seite erstellen</button> }));
 
 import TenantDocumentationHubPage from "../page";
-
+const reader = [PERMISSIONS.TENANT_DOCUMENTATION_VIEW];
+const manager = [...reader, PERMISSIONS.TENANT_DOCUMENTATION_MANAGE, PERMISSIONS.TENANT_DOCUMENTATION_EDIT];
+function grant(permissionKeys: string[] = reader, actorUserId = "synthetic-user", sessionUserId = actorUserId) {
+  mocks.access.mockResolvedValue({ kind: "granted", tenantId: "synthetic-tenant", actorUserId, permissionKeys, session: { user: { id: sessionUserId } } });
+  mocks.resolveActor.mockResolvedValue({ identity: { tenantId: "synthetic-tenant", userId: actorUserId }, permissionKeys });
+}
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
+  mocks.redirect.mockImplementation(path => { throw new Error(`REDIRECT:${path}`); });
+  mocks.defaultSpace.mockResolvedValue({ id: "default" });
+  mocks.tree.mockResolvedValue([]);
+  mocks.spaces.mockResolvedValue([]);
+  mocks.canInitializeExisting.mockResolvedValue(true);
 });
+afterEach(cleanup);
 
-describe("TenantDocumentationHubPage", () => {
-  it("renders explicit forbidden state instead of redirecting to /dashboard", async () => {
-    mocks.resolveTenantDocumentationHubRouteAccess.mockResolvedValue({ kind: "forbidden" });
-
-    const ui = await TenantDocumentationHubPage();
-    render(ui);
-
-    expect(screen.getByTestId("tenant-documentation-unauthorized")).toHaveAttribute(
-      "data-reason",
-      "forbidden",
-    );
+describe("documentation landing", () => {
+  it("renders denial without loading any space", async () => {
+    mocks.access.mockResolvedValue({ kind: "forbidden" });
+    render(await TenantDocumentationHubPage());
+    expect(screen.getByTestId("tenant-documentation-unauthorized")).toHaveAttribute("data-reason", "forbidden");
+    expect(mocks.defaultSpace).not.toHaveBeenCalled();
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
-
-  it("redirects to login for unauthenticated access", async () => {
-    mocks.resolveTenantDocumentationHubRouteAccess.mockResolvedValue({ kind: "unauthenticated" });
-
+  it("redirects unauthenticated access to login", async () => {
+    mocks.access.mockResolvedValue({ kind: "unauthenticated" });
     await expect(TenantDocumentationHubPage()).rejects.toThrow("REDIRECT:/login");
+    expect(mocks.defaultSpace).not.toHaveBeenCalled();
   });
-
-  it("redirects to first page when access is granted", async () => {
-    mocks.resolveTenantDocumentationHubRouteAccess.mockResolvedValue({
-      kind: "granted",
-      actorUserId: "user-1",
-      tenantId: "tenant-1",
-      permissionKeys: [],
-      session: { user: { id: "user-1" } },
-    });
-    mocks.getActiveTenant.mockResolvedValue({ id: "tenant-1" });
-    mocks.findFirst.mockResolvedValue({ id: "page-first" });
-
-    await expect(TenantDocumentationHubPage()).rejects.toThrow(
-      "REDIRECT:/dashboard/dokumentation/p/page-first",
-    );
+  it("uses the canonical authorized tree for the default space", async () => {
+    grant(); mocks.tree.mockResolvedValueOnce([{ id: "visible" }]);
+    await expect(TenantDocumentationHubPage()).rejects.toThrow("REDIRECT:/dashboard/dokumentation/p/visible");
+    expect(mocks.defaultSpace).toHaveBeenCalledWith("synthetic-tenant");
+    expect(mocks.resolveActor).toHaveBeenCalledWith({ tenantId: "synthetic-tenant", userId: "synthetic-user", permissionKeys: reader });
+    expect(mocks.spaces).not.toHaveBeenCalled();
+  });
+  it("falls back to another accessible space without exposing hidden pages", async () => {
+    grant(); mocks.spaces.mockResolvedValue([{ id: "restricted-space" }, { id: "open-space" }]);
+    mocks.tree.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "visible-other" }]);
+    await expect(TenantDocumentationHubPage()).rejects.toThrow("REDIRECT:/dashboard/dokumentation/p/visible-other");
+    expect(mocks.spaces).toHaveBeenCalledWith(expect.objectContaining({ where: { tenantId: "synthetic-tenant", id: { not: "default" } } }));
+  });
+  it("shows a neutral empty state to a reader and performs no setup", async () => {
+    grant(); mocks.defaultSpace.mockResolvedValue(null);
+    render(await TenantDocumentationHubPage());
+    expect(screen.getByText("Keine zugängliche Seite vorhanden.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Erste Seite erstellen" })).toBeNull();
+    expect(mocks.canInitializeExisting).not.toHaveBeenCalled();
+  });
+  it("offers explicit setup only to a capable own-account manager", async () => {
+    grant(manager); mocks.defaultSpace.mockResolvedValue(null);
+    const ui = render(await TenantDocumentationHubPage());
+    expect(screen.getByRole("button", { name: "Erste Seite erstellen" })).toBeInTheDocument();
+    grant(manager, "effective", "actual");
+    ui.rerender(await TenantDocumentationHubPage());
+    expect(screen.queryByRole("button", { name: "Erste Seite erstellen" })).toBeNull();
+  });
+  it("never offers reinitialization of an existing nonempty or archived knowledge base", async () => {
+    grant(manager); mocks.canInitializeExisting.mockResolvedValue(false);
+    render(await TenantDocumentationHubPage());
+    expect(mocks.canInitializeExisting).toHaveBeenCalledWith(expect.objectContaining({ identity: { tenantId: "synthetic-tenant", userId: "synthetic-user" } }), "default");
+    expect(screen.queryByRole("button", { name: "Erste Seite erstellen" })).toBeNull();
   });
 });
