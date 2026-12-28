@@ -111,12 +111,21 @@ export async function assertActorCanRespondForPerson(
   };
 }
 
+/** The exact actor identity matters as well as the set of allowed subjects
+ * when comparing persisted projections across account relinking. */
+export async function loadAuthorizedParticipationSubjectScope(
+  tenantId: string,
+  actorUserId: string,
+): Promise<{ actorPersonId: string; personIds: string[] } | null> {
+  const scope = await loadActiveResponderScope(tenantId, actorUserId);
+  return scope ? { actorPersonId: scope.actorPersonId, personIds: [...scope.personIds] } : null;
+}
+
 export async function getAuthorizedPersonIdsForUser(
   tenantId: string,
   actorUserId: string,
 ): Promise<string[]> {
-  const scope = await loadActiveResponderScope(tenantId, actorUserId);
-  return scope ? [...scope.personIds] : [];
+  return (await loadAuthorizedParticipationSubjectScope(tenantId, actorUserId))?.personIds ?? [];
 }
 
 export type ActiveSubjectResponderContext = {

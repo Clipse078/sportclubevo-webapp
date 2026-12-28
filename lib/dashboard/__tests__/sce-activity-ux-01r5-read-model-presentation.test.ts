@@ -29,7 +29,11 @@ const scopeMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/dashboard/personal-context", () => ({ resolvePersonalContext: scopeMock }));
 const currentScope: PersonalContext = { tenantId: "tenant-a", userId: "user-a", personId: "person-a",
   hasLinkedPerson: true, hasActiveTenantMembership: true, teams: [], orgUnits: [], assignments: [] };
-const fingerprint = personalScopeFingerprint(currentScope, [PERMISSIONS.TRAININGS_VIEW]);
+const participationScope = { personIds: ["person-a"], rosterPairs: [] };
+vi.mock("@/lib/dashboard/read-model/personal-participation-scope", () => ({
+  loadLivePersonalParticipationScope: vi.fn().mockResolvedValue({ personIds: ["person-a"], rosterPairs: [] }),
+}));
+const fingerprint = personalScopeFingerprint(currentScope, [PERMISSIONS.TRAININGS_VIEW], participationScope);
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: prismaMock,

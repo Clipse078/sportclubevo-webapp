@@ -8,9 +8,10 @@ import { PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION } from "../read-model/con
 import type { PersonalDashboardReadModelPayloadV1 } from "../read-model/types";
 import { buildTrainingActivityPresentation } from "@/lib/sporting-activity-presentation/builders";
 
-const mock = vi.hoisted(() => ({ find: vi.fn(), scope: vi.fn(), rebuild: vi.fn(), schedule: vi.fn(), actor: vi.fn() }));
+const mock = vi.hoisted(() => ({ find: vi.fn(), scope: vi.fn(), family: vi.fn(), rebuild: vi.fn(), schedule: vi.fn(), actor: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { personalDashboardReadModel: { findUnique: mock.find }, tenant: { findUnique: vi.fn().mockResolvedValue({ name: "Synthetic" }) } } }));
 vi.mock("@/lib/dashboard/personal-context", () => ({ resolvePersonalContext: mock.scope }));
+vi.mock("../read-model/personal-participation-scope", () => ({ loadLivePersonalParticipationScope: mock.family }));
 vi.mock("../read-model/rebuild", () => ({ rebuildPersonalDashboardReadModel: mock.rebuild }));
 vi.mock("../read-model/invalidate", () => ({ schedulePersonalDashboardReadModelRebuild: mock.schedule }));
 vi.mock("@/lib/server/request-cache", () => ({ getTenantClubCrestUrlCached: vi.fn().mockResolvedValue(null) }));
@@ -23,13 +24,14 @@ const context = (): PersonalContext => ({
   orgUnits: [{ orgUnitId: "org", orgUnitName: "Org", sources: ["PERSON_MEMBERSHIP"], assignmentFunctionKeys: [] }],
   assignments: [],
 });
+const family = () => ({ personIds: ["person", "child"], rosterPairs: [["child", "child-current"]] as const });
 const keys = [PERMISSIONS.TRAININGS_VIEW];
 const now = new Date("2026-12-28T12:00:00Z");
 const args = { tenantId: "alpha", userId: "user", permissionKeys: keys, fmtCfg: { locale: "de-CH", timezone: "Europe/Zurich" }, now };
 const payload = (): PersonalDashboardReadModelPayloadV1 => ({
   v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
   scopeHints: { hasLinkedPerson: true, hasActiveTenantMembership: true, participationNavCapable: true, requirementRecipientCapable: false,
-    currentScopeFingerprint: personalScopeFingerprint(context(), keys) },
+    currentScopeFingerprint: personalScopeFingerprint(context(), keys, family()) },
   programme: { supported: true, items: [{ id: "training-session:one", sourceType: "TRAINING", startsAt: now,
     title: "Scoped synthetic training", deepLink: "/training/one", typeLabel: "Training", ariaLabel: "Training",
     activityPresentation: buildTrainingActivityPresentation({ resourceKey: "training-session:one", title: "Synthetic training", typeLabel: "Training", startAt: now }) }] },
@@ -41,6 +43,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mock.find.mockResolvedValue(row());
   mock.scope.mockResolvedValue(context());
+  mock.family.mockReset().mockResolvedValue(family());
   mock.actor.mockResolvedValue({ userId: "user", permissionKeys: keys, roleKeys: [], orgUnitIds: [], targetGroupIds: [] });
 });
 
@@ -82,17 +85,43 @@ describe("CR075 — persisted dashboard current-scope guard", () => {
   });
   it("rejects a presentation refresh that returns a differently scoped row", async () => {
     const stalePresentation = payload(); delete stalePresentation.programme.items[0].activityPresentation;
-    const refreshed = payload(); refreshed.scopeHints.currentScopeFingerprint = personalScopeFingerprint({ ...context(), personId: "different" }, keys);
+    const refreshed = payload(); refreshed.scopeHints.currentScopeFingerprint = personalScopeFingerprint({ ...context(), personId: "different" }, keys, family());
     mock.find.mockResolvedValueOnce(row(stalePresentation)).mockResolvedValueOnce(row(refreshed));
     mock.rebuild.mockResolvedValue({ id: "synthetic", rebuilt: true });
     expect(await readPersonalDashboardProjection(args)).toEqual({ status: "miss", reason: "scope_changed" });
     expect(mock.rebuild).toHaveBeenCalledTimes(1);
   });
+  it.each([
+    { personIds: ["person"], rosterPairs: [] },
+    { personIds: ["person", "child"], rosterPairs: [] },
+    { personIds: ["person", "child"], rosterPairs: [["child", "new-season"]] },
+    null,
+  ])("rejects stale family or roster scope: %j", async current => {
+    mock.family.mockResolvedValue(current);
+    expect(await readPersonalDashboardProjection(args)).toEqual({ status: "miss", reason: "scope_changed" });
+    expect(mock.actor).not.toHaveBeenCalled();
+  });
+  it("rejects a v5 projection even when its former fingerprint is present", async () => {
+    mock.find.mockResolvedValue({ ...row(), payloadJson: { ...row().payloadJson, v: 5 } });
+    expect(await readPersonalDashboardProjection(args)).toEqual({ status: "miss", reason: "scope_unverified" });
+    expect(mock.family).not.toHaveBeenCalled();
+  });
+  it("does not fall back after a failed presentation rebuild and lost guardian scope", async () => {
+    const p = payload(); delete p.programme.items[0].activityPresentation;
+    mock.find.mockResolvedValue(row(p));
+    mock.rebuild.mockRejectedValueOnce(new Error("Synthetic failed rebuild"));
+    mock.family.mockResolvedValueOnce(family()).mockResolvedValueOnce({ personIds: ["person"], rosterPairs: [] });
+    expect(await readPersonalDashboardProjection(args)).toEqual({ status: "miss", reason: "scope_changed" });
+  });
+  it("withholds a warm row if the final live scope read fails", async () => {
+    mock.family.mockResolvedValueOnce(family()).mockRejectedValueOnce(new Error("Synthetic scope unavailable"));
+    expect(await readPersonalDashboardProjection(args)).toEqual({ status: "miss", reason: "scope_unverified" });
+  });
   it("fingerprints reorder and dedup stably, but binds tenant, user and permissions", () => {
     const a = context(), b = context(); b.teams.reverse(); b.teams[0].teamSeasonIds.push(b.teams[0].teamSeasonIds[0]);
-    expect(personalScopeFingerprint(a, keys)).toBe(personalScopeFingerprint(b, [...keys, ...keys]));
-    expect(personalScopeFingerprint({ ...a, tenantId: "other" }, keys)).not.toBe(personalScopeFingerprint(a, keys));
-    expect(personalScopeFingerprint({ ...a, userId: "other" }, keys)).not.toBe(personalScopeFingerprint(a, keys));
-    expect(personalScopeFingerprint(a, [])).not.toBe(personalScopeFingerprint(a, keys));
+    expect(personalScopeFingerprint(a, keys, family())).toBe(personalScopeFingerprint(b, [...keys, ...keys], { personIds: ["child", "person", "child"], rosterPairs: [["child", "child-current"], ["child", "child-current"]] }));
+    expect(personalScopeFingerprint({ ...a, tenantId: "other" }, keys, family())).not.toBe(personalScopeFingerprint(a, keys, family()));
+    expect(personalScopeFingerprint({ ...a, userId: "other" }, keys, family())).not.toBe(personalScopeFingerprint(a, keys, family()));
+    expect(personalScopeFingerprint(a, [], family())).not.toBe(personalScopeFingerprint(a, keys, family()));
   });
 });

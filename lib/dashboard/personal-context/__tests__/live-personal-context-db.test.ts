@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { readPersonalDashboardProjection } from "@/lib/dashboard/read-model/read";
+import { loadLivePersonalParticipationScope } from "@/lib/dashboard/read-model/personal-participation-scope";
+import { loadAttendanceObligationCandidates } from "@/lib/personal-actions/sources/attendance-obligations";
 import { personalScopeFingerprint } from "@/lib/dashboard/read-model/personal-scope-fingerprint";
 import { encodePersonalDashboardReadModelPayload } from "@/lib/dashboard/read-model/payload-codec";
 import { PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION } from "@/lib/dashboard/read-model/constants";
@@ -106,6 +108,17 @@ beforeAll(async () => {
     { orgUnitId: "foreign-unit", teamId: "foreign-team", seasonId: "current", functionKey: "TRAINER" },
     { orgUnitId: "hidden-child", functionKey: "VORSTANDSMITGLIED" },
   ].map(row => ({ tenantId: "alpha", personId: "actor-person", ...row })) });
+  const childId = "synthetic-family-child";
+  const roster = { personId: childId, teamSeasonId: "unrelated-season" };
+  await db.person.create({ data: { id: childId, tenantId: "alpha", firstName: "Synthetic", lastName: "Child",
+    isPlayer: true, dateOfBirth: new Date("2020-01-01") } });
+  await db.playerSquadMember.createMany({ data: [roster,
+    { personId: childId, teamSeasonId: "old-season" },
+    { personId: childId, teamSeasonId: "archived-season" },
+    { personId: childId, teamSeasonId: "disabled-team-season" },
+    { personId: childId, teamSeasonId: "foreign-team-season" },
+    { personId: childId, teamSeasonId: "player-season", status: "INACTIVE" },
+  ] });
 }, 45_000);
 afterAll(async () => { if (fixture) await fixture.close(); });
 
@@ -200,7 +213,7 @@ it("withholds a real fresh persisted programme on roster revocation without wait
   const payloadJson = encodePersonalDashboardReadModelPayload({
     v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
     scopeHints: { hasActiveTenantMembership: true, hasLinkedPerson: true, participationNavCapable: false, requirementRecipientCapable: false,
-      currentScopeFingerprint: personalScopeFingerprint(await load(), keys) },
+      currentScopeFingerprint: personalScopeFingerprint(await load(), keys, (await loadLivePersonalParticipationScope(await load()))!) },
     programme: { supported: true, items: [{ id: "training-session:synthetic", sourceType: "TRAINING", startsAt: startAt, title: "Synthetic own training", typeLabel: "Training", ariaLabel: "Training", deepLink: "/training/synthetic",
       activityPresentation: buildTrainingActivityPresentation({ resourceKey: "training-session:synthetic", title: "Synthetic own training", typeLabel: "Training", startAt }) }] },
     personalWork: { attentionItems: [], attentionTotalCount: 0, viewAllHref: null, operationalSourcesDegraded: false, taskCount: 0, taskPreview: [] },
@@ -220,4 +233,106 @@ it("withholds a real fresh persisted programme on roster revocation without wait
     // No background job or projection edit was needed to withhold the old row.
     expect(await db.personalDashboardReadModel.count({ where: { tenantId: "alpha", userId: "actor" } })).toBe(1);
   } finally { await db.trainerTeamMember.updateMany({ where: trainer, data: { status: "ACTIVE" } }); }
+});
+
+it("withholds stored family attention immediately on guardian, roster and policy changes", async () => {
+  const db = fixture.db;
+  const childId = "synthetic-family-child";
+  const roster = { personId: childId, teamSeasonId: "unrelated-season" };
+  const link = { tenantId: "alpha", childPersonId: childId, guardianPersonId: "actor-person" };
+  await db.guardianRelationship.create({ data: link });
+  await db.tenantCommunicationSafeguardingPolicy.create({ data: { tenantId: "alpha", guardianResponseAuthorityEnabled: true } });
+  const context = await load();
+  const participationScope = await loadLivePersonalParticipationScope(context);
+  expect(await loadLivePersonalParticipationScope({ ...context, personId: childId })).toBeNull();
+  expect(participationScope).toEqual({ personIds: expect.arrayContaining(["actor-person", childId]), rosterPairs: [[childId, "unrelated-season"]] });
+  const keys = [PERMISSIONS.TRAININGS_VIEW];
+  const payloadJson = encodePersonalDashboardReadModelPayload({
+    v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
+    scopeHints: { hasActiveTenantMembership: true, hasLinkedPerson: true, participationNavCapable: true, requirementRecipientCapable: false,
+      currentScopeFingerprint: personalScopeFingerprint(context, keys, participationScope!) },
+    programme: { supported: true, items: [] },
+    personalWork: { attentionItems: [{ id: "synthetic-child-attention", sourceType: "ATTENDANCE_RESPONSE", title: "Synthetic child activity",
+      summary: null, dueAt: null, urgency: "action_required", contextLabel: "Synthetic team", deepLink: "/dashboard",
+      actionLabel: null, presentationStatus: null, urgent: false }], attentionTotalCount: 1,
+      viewAllHref: null, operationalSourcesDegraded: false, taskCount: 0, taskPreview: [] },
+  });
+  const rowKey = { tenantId_userId: { tenantId: "alpha", userId: "actor" } };
+  await db.personalDashboardReadModel.upsert({ where: rowKey,
+    create: { tenantId: "alpha", userId: "actor", personId: "actor-person", projectionVersion: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
+      payloadJson: payloadJson as Prisma.InputJsonObject, horizonStart: yesterday, horizonEnd: tomorrow },
+    update: { payloadJson: payloadJson as Prisma.InputJsonObject },
+  });
+  const read = () => readPersonalDashboardProjection({ tenantId: "alpha", userId: "actor", permissionKeys: keys,
+    fmtCfg: { locale: "de-CH", timezone: "Europe/Zurich" }, now: new Date() });
+  const first = await read();
+  expect(first).toMatchObject({ status: "hit", data: { personalAttention: { totalCount: 1, items: [{ title: "Synthetic child activity" }] } } });
+  await db.playerSquadMember.updateMany({ where: roster, data: { status: "ARCHIVED" } });
+  expect(await read()).toEqual({ status: "miss", reason: "scope_changed" });
+  await db.playerSquadMember.updateMany({ where: roster, data: { status: "ACTIVE" } });
+  const policyKey = { tenantId: "alpha" };
+  await db.tenantCommunicationSafeguardingPolicy.update({ where: policyKey, data: { guardianResponseAuthorityEnabled: false } });
+  expect(await read()).toEqual({ status: "miss", reason: "scope_changed" });
+  await db.tenantCommunicationSafeguardingPolicy.update({ where: policyKey, data: { guardianResponseAuthorityEnabled: true } });
+  let revokedDuringHydration = false;
+  holder.db = db.$extends({ query: { tenant: { async findUnique({ args, query }) {
+    const result = await query(args);
+    await db.guardianRelationship.deleteMany({ where: link });
+    revokedDuringHydration = true;
+    return result;
+  } } } }) as unknown as PrismaClient;
+  try {
+    expect(await read()).toEqual({ status: "miss", reason: "scope_changed" });
+    expect(revokedDuringHydration).toBe(true);
+  } finally { holder.db = db; }
+  expect(await read()).toEqual({ status: "miss", reason: "scope_changed" });
+  expect(await db.personalDashboardReadModel.count({ where: { tenantId: "alpha", userId: "actor" } })).toBe(1);
+  // Existing valid user-only membership remains eligible with an empty scope.
+  expect(await loadLivePersonalParticipationScope(await load("user-only"))).toEqual({ personIds: [], rosterPairs: [] });
+});
+
+it("only reads obligations from current active rosters and exact event ownership", async () => {
+  const db = fixture.db;
+  const childId = "synthetic-family-child";
+  const startAt = new Date(Date.now() + 3600000);
+  await db.event.createMany({ data: [
+    { id: "fixture-match-legacy", teamId: "unrelated", seasonId: "current", type: "MATCH" as const, teamSeasonId: null },
+    { id: "fixture-match-canonical", teamId: "unrelated", seasonId: "current", type: "MATCH" as const, teamSeasonId: "unrelated-season" },
+    { id: "fixture-tournament-canonical", teamId: "unrelated", seasonId: null, type: "TOURNAMENT" as const, teamSeasonId: "unrelated-season" },
+    { id: "fixture-tournament-unowned", teamId: "unrelated", seasonId: "current", type: "TOURNAMENT" as const, teamSeasonId: null },
+    { id: "fixture-tournament-other", teamId: "unrelated", seasonId: "current", type: "TOURNAMENT" as const, teamSeasonId: "player-season" },
+    { id: "fixture-match-other", teamId: "unrelated", seasonId: "current", type: "MATCH" as const, teamSeasonId: "player-season" },
+    { id: "fixture-former", teamId: "old", seasonId: "former", type: "MATCH" as const, teamSeasonId: null },
+    { id: "fixture-disabled", teamId: "disabled-team", seasonId: "current", type: "MATCH" as const, teamSeasonId: null },
+    { id: "fixture-inactive", teamId: "player", seasonId: "current", type: "MATCH" as const, teamSeasonId: null },
+  ].map(event => ({ ...event, tenantId: "alpha", source: "MANUAL" as const, startAt, title: "Synthetic activity" })) });
+  await db.trainingSeries.createMany({ data: [
+    { id: "fixture-series-valid", teamSeasonId: "unrelated-season", planningStage: "APPROVED" as const },
+    { id: "fixture-series-other-team", teamSeasonId: "player-season", planningStage: "APPROVED" as const },
+    { id: "fixture-series-draft", teamSeasonId: "unrelated-season", planningStage: "DRAFT" as const },
+    { id: "fixture-series-archived", teamSeasonId: "unrelated-season", planningStage: "APPROVED" as const, archivedAt: yesterday },
+  ].map(value => ({ ...value, tenantId: "alpha", title: "Synthetic training", startsAt: "17:00", endsAt: "18:00" })) });
+  await db.trainingSession.createMany({ data: [
+    { id: "fixture-session-valid", trainingSeriesId: "fixture-series-valid" },
+    { id: "fixture-session-other-team", trainingSeriesId: "fixture-series-other-team" },
+    { id: "fixture-session-draft", trainingSeriesId: "fixture-series-draft" },
+    { id: "fixture-session-archived", trainingSeriesId: "fixture-series-archived" },
+  ].map(value => ({ ...value, tenantId: "alpha", teamSeasonId: "unrelated-season", date: startAt,
+    weekday: "MONDAY" as const, startAt, endAt: new Date(+startAt + 3600000), timezone: "UTC" })) });
+  const rows = await loadAttendanceObligationCandidates("alpha", [childId]);
+  expect(rows.map(row => row.trainingSessionId ?? row.eventId).sort()).toEqual([
+    "fixture-match-canonical", "fixture-match-legacy", "fixture-session-valid", "fixture-tournament-canonical",
+  ]);
+  expect(rows.every(row => row.teamSeasonId === "unrelated-season" && row.personId === childId)).toBe(true);
+
+  // Two authorised subjects with different active team seasons: a corrupted
+  // cross-series or calendar owner cannot borrow the other child's team scope.
+  const secondChildId = "synthetic-second-child";
+  await db.person.create({ data: { id: secondChildId, tenantId: "alpha", isPlayer: true, firstName: "Synthetic", lastName: "Second child" } });
+  await db.playerSquadMember.create({ data: { personId: secondChildId, teamSeasonId: "player-season" } });
+  const twoChildren = await loadAttendanceObligationCandidates("alpha", [childId, secondChildId]);
+  expect(twoChildren.filter(row => row.personId === childId).map(row => row.trainingSessionId ?? row.eventId).sort()).toEqual(
+    rows.map(row => row.trainingSessionId ?? row.eventId).sort(),
+  );
+  expect(twoChildren.filter(row => row.personId === secondChildId).map(row => row.eventId)).toEqual(["fixture-inactive"]);
 });

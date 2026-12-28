@@ -21,6 +21,7 @@ import {
 } from "./payload-codec";
 import { PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION } from "./constants";
 import { personalScopeFingerprint } from "./personal-scope-fingerprint";
+import { loadLivePersonalParticipationScope } from "./personal-participation-scope";
 
 export type RebuildPersonalDashboardReadModelInput = {
   tenantId: string;
@@ -63,25 +64,23 @@ export async function buildPersonalDashboardReadModelPayload(
     rangeEnd: monthGrid.rangeEnd,
   });
 
-  const personalContextPromise = resolvePersonalContext({
-    tenantId: input.tenantId,
-    userId: input.userId,
-  });
+  const personalContext = await resolvePersonalContext({ tenantId: input.tenantId, userId: input.userId });
+  const initialScope = await loadLivePersonalParticipationScope(personalContext);
+  if (!initialScope) throw new Error("Personal dashboard scope changed before rebuild");
+  const scopeFingerprint = personalScopeFingerprint(personalContext, permissionKeys, initialScope);
 
-  const [programme, personalWork, participationNavCapable, requirementRecipientCapable, person, personalContext] =
+  const [programme, personalWork, participationNavCapable, requirementRecipientCapable, person] =
     await Promise.all([
-      personalContextPromise.then((personalContext) =>
-        loadPersonalProgramme({
-          tenantId: input.tenantId,
-          userId: input.userId,
-          timeZone,
-          now,
-          from: queryRange.rangeStart,
-          to: queryRange.rangeEnd,
-          permissionKeys,
-          personalContext,
-        }),
-      ),
+      loadPersonalProgramme({
+        tenantId: input.tenantId,
+        userId: input.userId,
+        timeZone,
+        now,
+        from: queryRange.rangeStart,
+        to: queryRange.rangeEnd,
+        permissionKeys,
+        personalContext,
+      }),
       loadDashboardPersonalWork({
         tenantId: input.tenantId,
         userId: input.userId,
@@ -90,6 +89,7 @@ export async function buildPersonalDashboardReadModelPayload(
         timeZone,
         now,
         permissionKeys,
+        freshParticipationScope: true,
       }),
       resolvePersonalParticipationNavCapability({
         tenantId: input.tenantId,
@@ -103,8 +103,12 @@ export async function buildPersonalDashboardReadModelPayload(
         where: { tenantId: input.tenantId, userId: input.userId },
         select: { id: true },
       }),
-      personalContextPromise,
     ]);
+
+  const finalScope = await loadLivePersonalParticipationScope(personalContext);
+  if (!finalScope || personalScopeFingerprint(personalContext, permissionKeys, finalScope) !== scopeFingerprint) {
+    throw new Error("Personal dashboard scope changed during rebuild");
+  }
 
   return {
     v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
@@ -113,7 +117,7 @@ export async function buildPersonalDashboardReadModelPayload(
       requirementRecipientCapable,
       hasLinkedPerson: person != null,
       hasActiveTenantMembership: personalContext.hasActiveTenantMembership,
-      currentScopeFingerprint: personalScopeFingerprint(personalContext, permissionKeys),
+      currentScopeFingerprint: scopeFingerprint,
     },
     programme: {
       supported: programme.supported,

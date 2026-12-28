@@ -317,7 +317,7 @@ describe("AUFGABEN-05-FOUNDATION-A1", () => {
         id: `session-${i}`,
         teamSeasonId: TS_ID,
         startAt,
-        trainingSeries: { title: `Training ${i}` },
+        trainingSeries: { teamSeasonId: TS_ID, title: `Training ${i}` },
       };
     });
     vi.mocked(prisma.trainingSession.findMany).mockResolvedValue(sessions as never);
@@ -329,7 +329,7 @@ describe("AUFGABEN-05-FOUNDATION-A1", () => {
         orderBy: [{ startAt: "asc" }],
       }),
     );
-    expect(prisma.trainingSession.findMany.mock.calls[0][0]).not.toHaveProperty("take");
+    expect(vi.mocked(prisma.trainingSession.findMany).mock.calls[0][0]).not.toHaveProperty("take");
   });
 
   it("21 — limit applies after merge (not per-source cap)", async () => {
@@ -393,7 +393,7 @@ describe("AUFGABEN-05-FOUNDATION-A1", () => {
         id: `session-${i}`,
         teamSeasonId: TS_ID,
         startAt: new Date(NOW.getTime() + (i + 1) * 86400000),
-        trainingSeries: { title: `T${i}` },
+        trainingSeries: { teamSeasonId: TS_ID, title: `T${i}` },
       })) as never,
     );
 

@@ -51,6 +51,8 @@ export async function loadDashboardPersonalWork(args: {
   now?: Date;
   /** Pre-resolved tenant/platform permission keys (avoids duplicate resolver work on dashboard SSR). */
   permissionKeys?: readonly string[];
+  /** Persisted projections must bypass request-cached family authorization. */
+  freshParticipationScope?: boolean;
 }): Promise<DashboardPersonalWorkSnapshot> {
   const empty: DashboardPersonalWorkSnapshot = {
     attention: {
@@ -146,6 +148,7 @@ export async function loadDashboardPersonalWork(args: {
         userId: args.userId,
         permissionKeys: mergedPermissionKeys,
         limit: DASHBOARD_PERSONAL_WORK_AGGREGATE_LIMIT,
+        ...(args.freshParticipationScope ? { freshParticipationScope: true } : {}),
         now,
       });
     } finally {

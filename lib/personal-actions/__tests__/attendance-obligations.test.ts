@@ -160,7 +160,7 @@ describe("AUFGABEN-05 — batched attendance obligations", () => {
         id: "session-1",
         teamSeasonId: TS_ID,
         startAt: new Date("2026-09-22T17:00:00.000Z"),
-        trainingSeries: { title: "Technik" },
+        trainingSeries: { teamSeasonId: TS_ID, title: "Technik" },
       },
     ] as never);
 
@@ -186,6 +186,7 @@ describe("AUFGABEN-05 — batched attendance obligations", () => {
         teamId: TEAM_ID,
         seasonId: SEASON_ID,
         type: "TOURNAMENT",
+        teamSeasonId: TS_ID,
         title: "Cup",
         startAt: new Date("2026-09-26T18:00:00.000Z"),
       },
@@ -200,7 +201,10 @@ describe("AUFGABEN-05 — batched attendance obligations", () => {
     expect(prisma.event.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          type: { in: ["MATCH", "TOURNAMENT"] },
+          OR: [
+            { type: "MATCH", seasonId: { in: [SEASON_ID] }, OR: [{ teamSeasonId: null }, { teamSeasonId: { in: [TS_ID] } }] },
+            { type: "TOURNAMENT", teamSeasonId: { in: [TS_ID] } },
+          ],
         }),
       }),
     );
@@ -257,7 +261,7 @@ describe("AUFGABEN-05 — batched attendance obligations", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           teamSeason: expect.objectContaining({
-            team: { tenantId: TENANT },
+            team: expect.objectContaining({ tenantId: TENANT, isActive: true }),
           }),
         }),
       }),
@@ -282,7 +286,7 @@ describe("AUFGABEN-05 — batched attendance obligations", () => {
         teamSeasonId: TS_ID,
         startAt: new Date("2026-09-22T18:00:00.000Z"),
         participationResponseDueAt: null,
-        trainingSeries: { title: "Training" },
+        trainingSeries: { teamSeasonId: TS_ID, title: "Training" },
       },
     ] as never);
 

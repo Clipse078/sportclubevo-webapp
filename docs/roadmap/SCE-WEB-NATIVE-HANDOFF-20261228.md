@@ -67,3 +67,7 @@ Canonical personal context now excludes historical trainer/player and inconsiste
 ## Batch AU · Shared guardian response policy and live recipients
 
 Participation single-command/forward subject list and inverse/Requirements batch use identical existing active tenant/identity/relationship and minor guardian-response restriction. Unknown age is not an adult exception to a disabled restriction. Preserve independent self and existing explicitly configured policy semantics; this is not verified general authority. The native family work contract must consume this shared scope only after general authority verification and resource-level access gates. No new native route, grant, API contract or delivery. Cache/command-time and queued revocation and actual phone acceptance remain open.
+
+## Batch AV · Family-safe persisted projection and attendance source
+
+Internal dashboard payload v6 refuses old/mismatched family subject and exact person/team-season tokens, checks current subject/roster both before and after hydration and around rebuild, and uses the existing active roster, approved training, exact match/tournament ownership in live personal obligations. Reuse these canonical service scopes in future native work/feed, not a cached claim or a parent link alone. New local tests include actual two-child independent scope and revocation; no native API activation or device/build claim. Individual resource change invalidation, actual verified guardian authority, write-time and offline revocation remain explicit gates.

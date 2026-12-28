@@ -4,6 +4,8 @@
 
 import type { AttendanceEventKind, ParticipationResponseStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { trainingSeriesPublishedVisibilityWhere } from "@/lib/training/training-published-visibility";
+import { selfServiceParticipationRosterWhere } from "@/lib/participation/self-service-roster-scope";
 import {
   PERSONAL_ACTION_ATTENDANCE_HORIZON_DAYS,
   resolveDashboardAttendanceEventFetchCap,
@@ -81,11 +83,8 @@ export async function loadAttendanceObligationCandidates(
 
   const squadMemberships = await prisma.playerSquadMember.findMany({
     where: {
+      ...selfServiceParticipationRosterWhere(tenantId),
       personId: { in: personIds },
-      teamSeason: {
-        status: "ACTIVE",
-        team: { tenantId },
-      },
     },
     select: {
       personId: true,
@@ -143,6 +142,7 @@ export async function loadAttendanceObligationCandidates(
         tenantId,
         teamSeasonId: { in: teamSeasonIds },
         status: "SCHEDULED",
+        trainingSeries: { tenantId, teamSeasonId: { in: teamSeasonIds }, ...trainingSeriesPublishedVisibilityWhere() },
         startAt: { gte: now, lte: until },
       },
       select: {
@@ -150,7 +150,7 @@ export async function loadAttendanceObligationCandidates(
         teamSeasonId: true,
         startAt: true,
         participationResponseDueAt: true,
-        trainingSeries: { select: { title: true } },
+        trainingSeries: { select: { title: true, teamSeasonId: true } },
       },
       orderBy: [{ startAt: "asc" }],
       ...(dashboardEventFetchCap != null ? { take: dashboardEventFetchCap } : {}),
@@ -159,8 +159,11 @@ export async function loadAttendanceObligationCandidates(
       where: {
         tenantId,
         teamId: { in: teamIds },
-        seasonId: { in: seasonIds },
-        type: { in: ["MATCH", "TOURNAMENT"] },
+        OR: [
+          { type: "MATCH", seasonId: { in: seasonIds },
+            OR: [{ teamSeasonId: null }, { teamSeasonId: { in: teamSeasonIds } }] },
+          { type: "TOURNAMENT", teamSeasonId: { in: teamSeasonIds } },
+        ],
         status: { not: "CANCELLED" },
         startAt: { gte: now, lte: until },
       },
@@ -168,6 +171,7 @@ export async function loadAttendanceObligationCandidates(
         id: true,
         teamId: true,
         seasonId: true,
+        teamSeasonId: true,
         type: true,
         title: true,
         startAt: true,
@@ -247,7 +251,7 @@ export async function loadAttendanceObligationCandidates(
 
   for (const session of trainingSessions) {
     const list = eventsByTeamSeason.get(session.teamSeasonId);
-    if (!list) continue;
+    if (!list || session.trainingSeries.teamSeasonId !== session.teamSeasonId) continue;
     list.push({
       eventKind: "TRAINING",
       trainingSessionId: session.id,
@@ -267,11 +271,19 @@ export async function loadAttendanceObligationCandidates(
 
   for (const calendarEvent of calendarEvents) {
     const pairKey = `${calendarEvent.teamId}:${calendarEvent.seasonId}`;
-    if (!allowedSeasonTeamPairs.has(pairKey)) continue;
     if (calendarEvent.type !== "MATCH" && calendarEvent.type !== "TOURNAMENT") continue;
 
-    const matchingTeamSeasonIds = teamSeasonIdsByTeamSeasonPair.get(pairKey) ?? [];
+    // Tournament ownership is canonical TeamSeason; legacy MATCH alone may
+    // fall back to its team/season pair when no explicit owner is present.
+    const canonicalOwner = calendarEvent.teamSeasonId;
+    if (calendarEvent.type === "MATCH" && !allowedSeasonTeamPairs.has(pairKey)) continue;
+    const matchingTeamSeasonIds = canonicalOwner
+      ? [canonicalOwner]
+      : calendarEvent.type === "MATCH" ? teamSeasonIdsByTeamSeasonPair.get(pairKey) ?? [] : [];
     for (const teamSeasonId of matchingTeamSeasonIds) {
+      const meta = teamSeasonMeta.get(teamSeasonId);
+      if (!meta || meta.teamId !== calendarEvent.teamId ||
+        (calendarEvent.type === "MATCH" && meta.seasonId !== calendarEvent.seasonId)) continue;
       const list = eventsByTeamSeason.get(teamSeasonId);
       if (!list) continue;
       list.push({

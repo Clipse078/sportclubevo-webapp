@@ -1,6 +1,7 @@
 import { dedupePersonalActionsById, sortPersonalActions } from "./ordering";
 import { resolvePersonalActionSourceContext } from "./load-context";
 import { personalActionSources } from "./sources";
+import { getAuthorizedPersonIdsForUser } from "@/lib/participation/authorization";
 import { getAuthorizedPersonIdsForUserInRequest } from "@/lib/participation/request-scoped-person-ids";
 import { taskPersonalActionSource } from "./sources/task-source";
 import { attendancePersonalActionSource } from "./sources/attendance-source";
@@ -47,7 +48,7 @@ export async function loadDashboardPersonalActions(
  * Avoids duplicate adapter/DB work from parallel count + load.
  */
 export async function loadPersonalActionsWithCounts(
-  args: LoadPersonalActionsArgs,
+  args: LoadPersonalActionsArgs & { freshParticipationScope?: boolean },
 ): Promise<{ actions: PersonalAction[]; counts: PersonalActionCounts }> {
   const trace = sceHotfixLogin01TraceEnabled();
   if (trace) {
@@ -59,10 +60,9 @@ export async function loadPersonalActionsWithCounts(
   if (trace) {
     markSceHotfixLogin01StepStart("personal-actions:authorized-persons");
   }
-  const authorizedPersonIds = await getAuthorizedPersonIdsForUserInRequest(
-    ctx.tenantId,
-    ctx.userId,
-  );
+  const loadAuthorizedPersonIds = args.freshParticipationScope
+    ? getAuthorizedPersonIdsForUser : getAuthorizedPersonIdsForUserInRequest;
+  const authorizedPersonIds = await loadAuthorizedPersonIds(ctx.tenantId, ctx.userId);
   if (trace) {
     logSceHotfixLogin01StepFinished("personal-actions:authorized-persons", {
       candidateCount: authorizedPersonIds.length,

@@ -35,6 +35,7 @@ import { filterMeetingProgrammeItemsForLiveActor } from "@/lib/personal-agenda/m
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import { resolvePersonalContext } from "@/lib/dashboard/personal-context";
 import { personalScopeFingerprint } from "./personal-scope-fingerprint";
+import { loadLivePersonalParticipationScope } from "./personal-participation-scope";
 
 function personalProgrammeItemHasLegacyEnglishMeetingLabel(
   item: PersonalDashboardReadModelPayloadV1["programme"]["items"][number],
@@ -166,10 +167,13 @@ export async function readPersonalDashboardProjection(args: {
       return { status: "miss", reason: "scope_unverified" };
     }
     let currentFingerprint: string;
+    let context: Awaited<ReturnType<typeof resolvePersonalContext>>;
     try {
-      const context = await resolvePersonalContext({ tenantId: args.tenantId, userId: args.userId });
+      context = await resolvePersonalContext({ tenantId: args.tenantId, userId: args.userId });
       if (!context.hasActiveTenantMembership) return { status: "miss", reason: "scope_changed" };
-      currentFingerprint = personalScopeFingerprint(context, args.permissionKeys);
+      const participationScope = await loadLivePersonalParticipationScope(context);
+      if (!participationScope) return { status: "miss", reason: "scope_changed" };
+      currentFingerprint = personalScopeFingerprint(context, args.permissionKeys, participationScope);
     } catch {
       return { status: "miss", reason: "scope_unverified" };
     }
@@ -307,6 +311,17 @@ export async function readPersonalDashboardProjection(args: {
       newsItems: [],
       activitySources: [],
     };
+
+    // Recheck after awaited hydration (including failed presentation refresh).
+    // A stale payload is never a fallback across a family/roster scope change.
+    try {
+      const liveScope = await loadLivePersonalParticipationScope(context);
+      if (!liveScope || personalScopeFingerprint(context, args.permissionKeys, liveScope) !== currentFingerprint) {
+        return { status: "miss", reason: "scope_changed" };
+      }
+    } catch {
+      return { status: "miss", reason: "scope_unverified" };
+    }
 
     if (isStale) {
       return { status: "stale", projectionAgeMs, data };

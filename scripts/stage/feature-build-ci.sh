@@ -88,6 +88,7 @@ case "$1" in
       lib/notifications/__tests__/aufgaben-06g10-requirement-notification-reminder-polish.test.ts \
       lib/match-squad/__tests__ lib/dashboard/personal-context/__tests__ \
       lib/dashboard/__tests__/live-dashboard-projection-scope.test.ts \
+      lib/dashboard/__tests__/live-dashboard-rebuild-scope.test.ts \
       lib/dashboard/__tests__/sce-activity-ux-01r5-read-model-presentation.test.ts \
       lib/dashboard/__tests__/sce-perf-dashboard-02-read-model.test.ts \
       lib/auth/__tests__/session-context.test.ts lib/auth/__tests__/trusted-session-state.test.ts \

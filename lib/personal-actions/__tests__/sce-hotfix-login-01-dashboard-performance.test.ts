@@ -32,6 +32,10 @@ vi.mock("@/lib/personal-actions/load-context", () => ({
   }),
 }));
 
+const freshAuthorizedPersonIdsMock = vi.hoisted(() => vi.fn().mockResolvedValue(["live-child"]));
+vi.mock("@/lib/participation/authorization", () => ({
+  getAuthorizedPersonIdsForUser: freshAuthorizedPersonIdsMock,
+}));
 const authorizedPersonIdsMock = vi.fn().mockResolvedValue(["p1"]);
 
 vi.mock("@/lib/participation/request-scoped-person-ids", () => ({
@@ -43,7 +47,6 @@ import { taskPersonalActionSource } from "@/lib/personal-actions/sources/task-so
 import { attendancePersonalActionSource } from "@/lib/personal-actions/sources/attendance-source";
 import { requirementPersonalActionSource } from "@/lib/personal-actions/sources/requirement-source";
 import { loadPersonalActionsWithCounts } from "../load-personal-actions";
-import { countPersonalActions } from "../count-personal-actions";
 import { readFileSync as readTaskService } from "node:fs";
 
 describe("SCE-HOTFIX-LOGIN-01 — dashboard personal-actions performance structure", () => {
@@ -88,6 +91,14 @@ describe("SCE-HOTFIX-LOGIN-01 — dashboard personal-actions performance structu
     });
     expect(authorizedPersonIdsMock).toHaveBeenCalledTimes(1);
     expect(authorizedPersonIdsMock).toHaveBeenCalledWith("t1", "u1");
+  });
+
+  it("persisted projections bypass request-cached family scope", async () => {
+    await loadPersonalActionsWithCounts({ tenantId: "t1", userId: "u1", limit: 50, freshParticipationScope: true });
+    expect(authorizedPersonIdsMock).not.toHaveBeenCalled();
+    expect(freshAuthorizedPersonIdsMock).toHaveBeenCalledExactlyOnceWith("t1", "u1");
+    expect(attendancePersonalActionSource.loadActionable).toHaveBeenCalledWith(expect.objectContaining({ authorizedPersonIds: ["live-child"] }));
+    expect(requirementPersonalActionSource.loadActionable).toHaveBeenCalledWith(expect.objectContaining({ authorizedPersonIds: ["live-child"] }));
   });
 
   it("dashboard task path delegates to bounded personal-actions list when limit set", () => {

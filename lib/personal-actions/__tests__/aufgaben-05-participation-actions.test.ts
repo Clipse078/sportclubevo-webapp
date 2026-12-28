@@ -308,7 +308,7 @@ describe("AUFGABEN-05-PARTICIPATION — read model", () => {
         id: "sess-1",
         teamSeasonId: TS,
         startAt: new Date("2026-09-23T15:45:00.000Z"),
-        trainingSeries: { title: "Training" },
+        trainingSeries: { teamSeasonId: TS, title: "Training" },
       },
     ] as never);
     vi.mocked(prisma.event.findMany).mockResolvedValue([] as never);
@@ -341,7 +341,7 @@ describe("AUFGABEN-05-PARTICIPATION — read model", () => {
         id: "sess-1",
         teamSeasonId: TS,
         startAt: new Date("2026-09-23T15:45:00.000Z"),
-        trainingSeries: { title: "Training" },
+        trainingSeries: { teamSeasonId: TS, title: "Training" },
       },
     ] as never);
     vi.mocked(prisma.event.findMany).mockResolvedValue([] as never);
@@ -374,7 +374,7 @@ describe("AUFGABEN-05-PARTICIPATION — read model", () => {
         id: "sess-1",
         teamSeasonId: TS,
         startAt: new Date("2026-09-23T15:45:00.000Z"),
-        trainingSeries: { title: "Training F2" },
+        trainingSeries: { teamSeasonId: TS, title: "Training F2" },
       },
     ] as never);
     vi.mocked(prisma.event.findMany).mockResolvedValue([] as never);
@@ -404,7 +404,7 @@ describe("AUFGABEN-05-PARTICIPATION — read model", () => {
         id: "sess-1",
         teamSeasonId: TS,
         startAt: new Date("2026-09-23T15:45:00.000Z"),
-        trainingSeries: { title: "Training" },
+        trainingSeries: { teamSeasonId: TS, title: "Training" },
       },
     ] as never);
     vi.mocked(prisma.event.findMany).mockResolvedValue([] as never);
@@ -437,7 +437,7 @@ describe("AUFGABEN-05-PARTICIPATION — read model", () => {
         id: "sess-1",
         teamSeasonId: TS,
         startAt: new Date("2026-09-23T15:45:00.000Z"),
-        trainingSeries: { title: "Training" },
+        trainingSeries: { teamSeasonId: TS, title: "Training" },
       },
     ] as never);
     vi.mocked(prisma.event.findMany).mockResolvedValue([] as never);
