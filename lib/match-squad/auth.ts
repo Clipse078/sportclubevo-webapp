@@ -8,8 +8,8 @@ import { createEffectivePermissionResolver } from "@/lib/permissions/services/ef
 import {
   isPlatformSuperAdmin,
   isTenantClubAdmin,
-  resolvePersonIdForUser,
 } from "@/lib/teams/team-document-auth";
+import { hasCurrentTrainerAllocation } from "@/lib/teams/current-trainer-scope";
 import { MatchSquadForbiddenError } from "@/lib/match-squad/errors";
 
 export type MatchSquadAccess = {
@@ -35,18 +35,18 @@ export async function resolveMatchSquadAccess(input: {
     where: {
       id: input.teamSeasonId,
       teamId: input.teamId,
-      team: { tenantId: input.tenantId },
+      team: { tenantId: input.tenantId, tenant: { key: input.tenantKey, status: "ACTIVE" } },
     },
     select: { id: true },
   });
   if (!teamSeason) return null;
 
   const effectiveResolver = createEffectivePermissionResolver(prisma);
-  const [isSuperAdmin, isClubAdmin, personId, permissions] =
+  const [isSuperAdmin, isClubAdmin, isActiveTrainerOnTeamSeason, permissions] =
     await Promise.all([
       isPlatformSuperAdmin(input.userId),
       isTenantClubAdmin(input.userId, input.tenantId, input.tenantKey),
-      resolvePersonIdForUser(input.userId, input.tenantId),
+      hasCurrentTrainerAllocation(input),
       effectiveResolver.getEffectivePermissions({
         userId: input.userId,
         tenantId: input.tenantId,
@@ -58,19 +58,6 @@ export async function resolveMatchSquadAccess(input: {
   const hasEventsView = permissions.tenant.includes(PERMISSIONS.EVENTS_VIEW);
   const hasEventsManage = permissions.tenant.includes(PERMISSIONS.EVENTS_MANAGE);
   const hasTeamsManage = permissions.tenant.includes(PERMISSIONS.TEAMS_MANAGE);
-
-  let isActiveTrainerOnTeamSeason = false;
-  if (personId) {
-    const trainer = await prisma.trainerTeamMember.findFirst({
-      where: {
-        teamSeasonId: input.teamSeasonId,
-        personId,
-        status: "ACTIVE",
-      },
-      select: { id: true },
-    });
-    isActiveTrainerOnTeamSeason = Boolean(trainer);
-  }
 
   const canView =
     isSuperAdmin ||

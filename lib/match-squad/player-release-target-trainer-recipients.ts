@@ -3,6 +3,7 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
+import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 
 export type TargetTrainerRecipientResolution = {
   recipientUserIds: string[];
@@ -19,11 +20,26 @@ export async function resolveTargetTeamTrainerRecipientUserIds(input: {
     where: {
       teamSeasonId: input.targetTeamSeasonId,
       status: "ACTIVE",
-      teamSeason: { team: { tenantId: input.tenantId } },
+      teamSeason: {
+        status: "ACTIVE", ...currentTeamSeasonWhere(),
+        team: { tenantId: input.tenantId, isActive: true, tenant: { status: "ACTIVE" } },
+      },
+      person: { tenantId: input.tenantId, isActive: true },
     },
     select: {
       person: {
-        select: { userId: true },
+        select: {
+          userId: true,
+          user: {
+            select: {
+              isActive: true,
+              tenantMemberships: {
+                where: { tenantId: input.tenantId, isActive: true, tenant: { status: "ACTIVE" } },
+                select: { id: true },
+              },
+            },
+          },
+        },
       },
     },
   });
@@ -38,6 +54,9 @@ export async function resolveTargetTeamTrainerRecipientUserIds(input: {
       withoutAccount += 1;
       continue;
     }
+    // A linked account can remain on a roster after revocation. It is not
+    // a recipient unless the current account and membership are usable.
+    if (!row.person.user?.isActive || row.person.user.tenantMemberships.length === 0) continue;
     if (excluded.has(userId)) continue;
     userIds.add(userId);
   }

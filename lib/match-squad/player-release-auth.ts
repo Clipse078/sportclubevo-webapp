@@ -5,12 +5,12 @@
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import {
   isPlatformSuperAdmin,
   isTenantClubAdmin,
-  resolvePersonIdForUser,
 } from "@/lib/teams/team-document-auth";
+
+import { hasCurrentTrainerAllocation } from "@/lib/teams/current-trainer-scope";
 
 export type PlayerReleaseAccess = {
   userId: string;
@@ -23,18 +23,6 @@ export type PlayerReleaseAccess = {
   canViewAsTarget: boolean;
 };
 
-async function resolveTrainerOnTeamSeason(
-  personId: string | null,
-  teamSeasonId: string,
-): Promise<boolean> {
-  if (!personId) return false;
-  const trainer = await prisma.trainerTeamMember.findFirst({
-    where: { teamSeasonId, personId, status: "ACTIVE" },
-    select: { id: true },
-  });
-  return Boolean(trainer);
-}
-
 export async function resolvePlayerReleaseAccess(input: {
   userId: string;
   tenantId: string;
@@ -42,17 +30,11 @@ export async function resolvePlayerReleaseAccess(input: {
   teamId: string;
   teamSeasonId: string;
 }): Promise<PlayerReleaseAccess | null> {
-  const team = await prisma.team.findFirst({
-    where: { id: input.teamId, tenantId: input.tenantId },
-    select: { id: true },
-  });
-  if (!team) return null;
-
   const teamSeason = await prisma.teamSeason.findFirst({
     where: {
       id: input.teamSeasonId,
       teamId: input.teamId,
-      team: { tenantId: input.tenantId },
+      team: { tenantId: input.tenantId, tenant: { key: input.tenantKey, status: "ACTIVE" } },
     },
     select: { id: true },
   });
@@ -62,8 +44,7 @@ export async function resolvePlayerReleaseAccess(input: {
   const [isSuperAdmin, isClubAdmin, isSourceTrainer, permissions] = await Promise.all([
     isPlatformSuperAdmin(input.userId),
     isTenantClubAdmin(input.userId, input.tenantId, input.tenantKey),
-    resolvePersonIdForUser(input.userId, input.tenantId)
-      .then(personId => resolveTrainerOnTeamSeason(personId, input.teamSeasonId)),
+    hasCurrentTrainerAllocation(input),
     getRequestEffectivePermissions(input.userId, input.tenantId),
   ]);
   const hasEventsView = permissions.tenant.includes(PERMISSIONS.EVENTS_VIEW);
@@ -109,42 +90,27 @@ export async function resolvePlayerReleaseTargetViewAccess(input: {
   tenantId: string;
   tenantKey: string;
   targetTeamSeasonId: string;
+  targetTeamId?: string;
 }): Promise<boolean> {
   const target = await prisma.teamSeason.findFirst({
     where: {
       id: input.targetTeamSeasonId,
-      team: { tenantId: input.tenantId },
+      ...(input.targetTeamId === undefined ? {} : { teamId: input.targetTeamId }),
+      team: { tenantId: input.tenantId, tenant: { key: input.tenantKey, status: "ACTIVE" } },
     },
     select: { id: true, teamId: true },
   });
   if (!target) return false;
 
-  const effectiveResolver = createEffectivePermissionResolver(prisma);
-  const [isSuperAdmin, isClubAdmin, personId, hasEventsView, hasEventsManage, hasTeamsManage] =
-    await Promise.all([
-      isPlatformSuperAdmin(input.userId),
-      isTenantClubAdmin(input.userId, input.tenantId, input.tenantKey),
-      resolvePersonIdForUser(input.userId, input.tenantId),
-      effectiveResolver.hasPermission({
-        userId: input.userId,
-        tenantId: input.tenantId,
-        permission: PERMISSIONS.EVENTS_VIEW,
-      }),
-      effectiveResolver.hasPermission({
-        userId: input.userId,
-        tenantId: input.tenantId,
-        permission: PERMISSIONS.EVENTS_MANAGE,
-      }),
-      effectiveResolver.hasPermission({
-        userId: input.userId,
-        tenantId: input.tenantId,
-        permission: PERMISSIONS.TEAMS_MANAGE,
-      }),
-    ]);
+  const [isSuperAdmin, isClubAdmin, permissions, isTargetTrainer] = await Promise.all([
+    isPlatformSuperAdmin(input.userId),
+    isTenantClubAdmin(input.userId, input.tenantId, input.tenantKey),
+    getRequestEffectivePermissions(input.userId, input.tenantId),
+    hasCurrentTrainerAllocation({ ...input, teamId: target.teamId, teamSeasonId: target.id }),
+  ]);
 
-  if (isSuperAdmin || isClubAdmin || hasEventsView || hasEventsManage || hasTeamsManage) {
-    return true;
-  }
-
-  return resolveTrainerOnTeamSeason(personId, target.id);
+  return isSuperAdmin || isClubAdmin || isTargetTrainer ||
+    permissions.tenant.includes(PERMISSIONS.EVENTS_VIEW) ||
+    permissions.tenant.includes(PERMISSIONS.EVENTS_MANAGE) ||
+    permissions.tenant.includes(PERMISSIONS.TEAMS_MANAGE);
 }

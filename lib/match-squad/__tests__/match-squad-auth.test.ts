@@ -81,7 +81,7 @@ describe("resolveMatchSquadAccess", () => {
       userId: "reader", tenantId: "tenant-b", tenantKey: "other", teamId: "team-1", teamSeasonId: "ts-1",
     })).toBeNull();
     expect(mocks.teamSeasonFindFirst).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: "ts-1", teamId: "team-1", team: { tenantId: "tenant-b" } },
+      where: { id: "ts-1", teamId: "team-1", team: { tenantId: "tenant-b", tenant: { key: "other", status: "ACTIVE" } } },
     }));
     expect(mocks.getEffectivePermissions).not.toHaveBeenCalled();
   });

@@ -110,6 +110,7 @@ export async function resolveInboundPlayerReleaseRouteAccess(input: {
     tenantId: tenant.id,
     tenantKey: tenant.key,
     targetTeamSeasonId: input.teamSeasonId,
+    targetTeamId: input.teamId,
   });
 
   if (!canView) {

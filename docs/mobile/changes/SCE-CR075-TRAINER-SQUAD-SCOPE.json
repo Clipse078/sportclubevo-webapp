@@ -1,0 +1,8 @@
+{
+  "areas": ["membership", "schedule"],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Existing match squad and player release access requires a live current team-season trainer allocation and active same-tenant identity; bind nested inbound paths to their exact team and filter revoked trainers from recipient projection. No installed native API changes.",
+  "access": "Existing allocation-based domain capability is restricted, not expanded. Independent tenant-wide permissions remain separate. No inferred access for parents, players, staff, sibling teams or historical allocations; no grant or legal authority verification.",
+  "verification": "Synthetic disposable database role matrix and notification recipient selection, existing match squad and participation regression suite; no actual notifications, native route activation or real tenant records."
+}

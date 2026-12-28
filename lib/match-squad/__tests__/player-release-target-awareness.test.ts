@@ -46,7 +46,7 @@ vi.mock("@/lib/notifications/preference-service", () => ({
 
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
   createEffectivePermissionResolver: () => ({
-    hasPermission: vi.fn().mockResolvedValue(false),
+    getEffectivePermissions: vi.fn().mockResolvedValue({ tenant: [], platform: [] }),
   }),
 }));
 
@@ -78,7 +78,6 @@ const TARGET_TS = "ts-b2";
 const TEAM_B2 = "team-b2";
 
 function activeRelease(overrides: Record<string, unknown> = {}) {
-  const today = new Date("2026-10-11T12:00:00.000Z");
   const from = new Date("2026-10-01T00:00:00.000Z");
   const until = new Date("2026-11-30T00:00:00.000Z");
   return {
@@ -131,8 +130,8 @@ describe("player-release-target-awareness", () => {
 
   it("ONE TARGETED RELEASE — resolves B2 trainer recipients with user accounts", async () => {
     mocks.trainerTeamMemberFindMany.mockResolvedValue([
-      { person: { userId: "user-trainer-a" } },
-      { person: { userId: "user-trainer-b" } },
+      { person: { userId: "user-trainer-a", user: { isActive: true, tenantMemberships: [{ id: "live" }] } } },
+      { person: { userId: "user-trainer-b", user: { isActive: true, tenantMemberships: [{ id: "live" }] } } },
       { person: { userId: null } },
     ]);
 
@@ -202,7 +201,7 @@ describe("player-release-target-awareness", () => {
   });
 
   it("THREE TARGETED RELEASES — single notification with player count 3", async () => {
-    mocks.trainerTeamMemberFindMany.mockResolvedValue([{ person: { userId: "user-a" } }]);
+    mocks.trainerTeamMemberFindMany.mockResolvedValue([{ person: { userId: "user-a", user: { isActive: true, tenantMemberships: [{ id: "live" }] } } }]);
     mocks.teamSeasonFindMany.mockResolvedValue([
       {
         id: SOURCE_TS,
