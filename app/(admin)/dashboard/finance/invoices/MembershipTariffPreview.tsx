@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useId, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useId, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type {
@@ -34,6 +34,31 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
   const [notice, setNotice] = useState("");
   const [day, setDay] = useState(defaultDay);
   const [mappings, setMappings] = useState([blankMapping]);
+  const [savedSelection, setSavedSelection] = useState(false);
+
+  const clearDenied = useCallback(() => {
+    setShowSettings(false);
+    setOptions(undefined);
+    setResult(undefined);
+    setMappings([blankMapping]);
+    setSavedSelection(false);
+    setNotice("");
+    setError("denied");
+  }, []);
+
+  function resetSavedSelection() {
+    setMappings([blankMapping]);
+    setSavedSelection(false);
+    setNotice("Gespeicherte Zuordnungen für den Stichtag erneut übernehmen.");
+  }
+
+  function openPreview() {
+    if (showSettings) {
+      setResult(undefined);
+      if (savedSelection) resetSavedSelection();
+    }
+    setShowSettings(false);
+  }
 
   async function loadOptions() {
     setPhase("loading");
@@ -41,12 +66,16 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
     setError(undefined);
     setResult(undefined);
     setOptions(undefined);
+    setMappings([blankMapping]);
+    setSavedSelection(false);
     try {
       const response = await loadMembershipTariffOptions(tenantId);
       if (response.ok) {
         setOptions(response.data);
         setDay(response.data.defaultDay);
         setMappings([blankMapping]);
+      } else if (response.reason === "denied") {
+        clearDenied();
       } else {
         setError(response.reason);
       }
@@ -69,8 +98,11 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
       if (response.ok) {
         setResult(response.data);
       } else {
-        setError(response.reason);
-        if (response.reason === "changed" || response.reason === "denied") setOptions(undefined);
+        if (response.reason === "denied") clearDenied();
+        else {
+          setError(response.reason);
+          if (response.reason === "changed") setOptions(undefined);
+        }
       }
     } catch {
       setError("unavailable");
@@ -86,10 +118,14 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
       const response = await loadSavedMembershipTariffMappings(tenantId, { revision: options.revision, day });
       if (response.ok) {
         setMappings(response.data.length ? response.data : [blankMapping]);
+        setSavedSelection(true);
         setNotice(response.data.length ? "Gespeicherte Zuordnungen für den Stichtag übernommen." : "Keine wirksamen gespeicherten Zuordnungen für den Stichtag.");
       } else {
-        setError(response.reason);
-        if (response.reason === "changed" || response.reason === "denied") setOptions(undefined);
+        if (response.reason === "denied") clearDenied();
+        else {
+          setError(response.reason);
+          if (response.reason === "changed") setOptions(undefined);
+        }
       }
     } catch { setError("unavailable"); }
     finally { setPhase("idle"); }
@@ -97,6 +133,7 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
 
   function editMappings(next: MembershipTariffMapping[]) {
     setMappings(next);
+    setSavedSelection(false);
     setNotice("");
     setResult(undefined);
     setError(undefined);
@@ -113,12 +150,12 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
       <div className="space-y-3 border-t border-[var(--border)] p-4 text-sm">
         {error !== "denied" && <div className="flex flex-wrap gap-2" role="group" aria-label="Mitgliedschaftstarife">
           <Button type="button" variant={!showSettings ? "primary" : "secondary"} className="min-h-11" aria-pressed={!showSettings}
-            onClick={() => setShowSettings(false)}>Vorschau</Button>
+            disabled={phase !== "idle"} onClick={openPreview}>Vorschau</Button>
           <Button type="button" variant={showSettings ? "primary" : "secondary"} className="min-h-11" aria-pressed={showSettings}
-            onClick={() => setShowSettings(true)}>Zuordnungen</Button>
+            disabled={phase !== "idle"} onClick={() => setShowSettings(true)}>Zuordnungen</Button>
         </div>}
         {showSettings && error !== "denied" ? <Suspense fallback={<p role="status">Zuordnungen werden geladen …</p>}>
-          <LazyLinkManager key={tenantId} tenantId={tenantId} day={day} />
+          <LazyLinkManager key={tenantId} tenantId={tenantId} day={day} onDenied={clearDenied} />
         </Suspense> : <>
         <p className="text-[var(--muted)]">Aktive Mitgliedschaften zählen. Tarifbedingungen, Familienrabatte und Beträge bleiben unberücksichtigt.</p>
         {phase === "loading" && <p role="status">Auswahl wird geladen …</p>}
@@ -139,7 +176,8 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
                 <input
                   type="date" lang="de-CH" value={day} onChange={(event) => {
                     setDay(event.target.value);
-                    setNotice("");
+                    if (savedSelection) resetSavedSelection();
+                    else setNotice("");
                     setResult(undefined);
                     setError(undefined);
                   }} min={options.firstDay} max={options.lastDay} required className={fieldClass}

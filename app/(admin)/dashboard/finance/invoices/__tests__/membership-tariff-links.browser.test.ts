@@ -113,6 +113,14 @@ browserTest("save, load into preview and end a membership tariff link in the act
     await page.getByText("Gespeicherte Zuordnungen für den Stichtag übernommen.").waitFor();
     await page.getByRole("button", { name: "Vorschau berechnen" }).press("Enter");
     await page.getByText("3 Personen in der Auswahl", { exact: true }).waitFor();
+    await page.getByLabel("Stichtag", { exact: true }).fill("2026-12-29");
+    await page.getByText("Gespeicherte Zuordnungen für den Stichtag erneut übernehmen.").waitFor();
+    expect(await page.getByLabel("Mitgliedschaftstyp", { exact: true }).inputValue()).toBe("");
+    expect(await page.getByRole("region", { name: "Tarifvorschau" }).count()).toBe(0);
+    await page.getByRole("button", { name: "Gespeicherte übernehmen" }).press("Enter");
+    await page.getByText("Gespeicherte Zuordnungen für den Stichtag übernommen.").waitFor();
+    await page.getByRole("button", { name: "Vorschau berechnen" }).press("Enter");
+    await page.getByText("3 Personen in der Auswahl", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Zuordnungen", exact: true }).press("Enter");
     await settings.getByRole("button", { name: /Enddatum für/ }).press("Enter");
     await settings.getByLabel("Letzter gültiger Tag").fill("2027-01-01");
@@ -120,6 +128,9 @@ browserTest("save, load into preview and end a membership tariff link in the act
     await settings.getByText("Enddatum gespeichert. Die Historie bleibt erhalten.").waitFor();
     expect((await calls()).find(call => call.kind === "end")?.input).toMatchObject({ id: "link", endsOn: "2027-01-01" });
     await page.getByRole("button", { name: "Vorschau", exact: true }).press("Enter");
+    await page.getByText("Gespeicherte Zuordnungen für den Stichtag erneut übernehmen.").waitFor();
+    expect(await page.getByLabel("Mitgliedschaftstyp", { exact: true }).inputValue()).toBe("");
+    expect(await page.getByRole("region", { name: "Tarifvorschau" }).count()).toBe(0);
     await page.getByLabel("Stichtag", { exact: true }).fill("2027-01-02");
     await page.getByRole("button", { name: "Gespeicherte übernehmen" }).press("Enter");
     await page.getByText("Keine wirksamen gespeicherten Zuordnungen für den Stichtag.").waitFor();
@@ -127,8 +138,10 @@ browserTest("save, load into preview and end a membership tariff link in the act
     await settings.getByText("Beendet", { exact: true }).waitFor();
     await page.evaluate(() => { (window as unknown as { __deny: boolean }).__deny = true; });
     await settings.getByRole("button", { name: "Aktualisieren" }).press("Enter");
-    await settings.getByRole("alert").getByText("Kein Zugriff auf die Zuordnungen.").waitFor();
-    expect(await settings.getByRole("button", { name: "Zuordnung speichern" }).count()).toBe(0);
+    await page.getByRole("alert").getByText("Sie haben keinen Zugriff auf diese Vorschau.").waitFor();
+    expect(await settings.count()).toBe(0);
+    expect(await page.getByRole("button", { name: "Vorschau berechnen" }).count()).toBe(0);
+    expect(await page.getByRole("region", { name: "Tarifvorschau" }).count()).toBe(0);
     expect(errors).toEqual([]);
   } finally {
     await browser.close();

@@ -17,7 +17,7 @@ function status(link: Link, day: string) {
   return { label: "Wirksam", tone: "text-[var(--sce-color-status-success)]" };
 }
 
-export function MembershipTariffLinkManager({ tenantId, day }: { tenantId: string; day: string }) {
+export function MembershipTariffLinkManager({ tenantId, day, onDenied }: { tenantId: string; day: string; onDenied: () => void }) {
   const [settings, setSettings] = useState<Settings>();
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -32,17 +32,20 @@ export function MembershipTariffLinkManager({ tenantId, day }: { tenantId: strin
     let active = true;
     void loadMembershipTariffLinkSettings(tenantId).then(result => {
       if (!active) return;
-      if (result.ok) setSettings(result.data); else setError(result.error);
+      if (result.ok) setSettings(result.data);
+      else if (result.reason === "denied") onDenied();
+      else setError(result.error);
     }).catch(() => { if (active) setError("Zuordnungen derzeit nicht verfügbar."); })
       .finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
-  }, [tenantId]);
+  }, [tenantId, onDenied]);
 
   async function refresh(afterId?: string) {
     const result = await loadMembershipTariffLinkSettings(tenantId, afterId);
     if (!result.ok) {
       setSettings(undefined);
       setError(result.error);
+      if (result.reason === "denied") onDenied();
       return false;
     }
     setSettings(previous => afterId && previous ? {
@@ -71,7 +74,9 @@ export function MembershipTariffLinkManager({ tenantId, day }: { tenantId: strin
       });
       if (!result.ok) {
         if (result.reason !== "invalid") { setSettings(undefined); setEnding(undefined); }
-        setError(result.error); return;
+        setError(result.error);
+        if (result.reason === "denied") onDenied();
+        return;
       }
       setNotice("Zuordnung gespeichert.");
       setCategoryId(""); setTariffId(""); setEndsOn("");
@@ -90,7 +95,9 @@ export function MembershipTariffLinkManager({ tenantId, day }: { tenantId: strin
       });
       if (!result.ok) {
         if (result.reason !== "invalid") { setSettings(undefined); setEnding(undefined); }
-        setError(result.error); return;
+        setError(result.error);
+        if (result.reason === "denied") onDenied();
+        return;
       }
       setEnding(undefined);
       setNotice("Enddatum gespeichert. Die Historie bleibt erhalten.");
