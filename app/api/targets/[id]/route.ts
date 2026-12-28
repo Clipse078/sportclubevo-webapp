@@ -102,6 +102,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
     }
 
     const updated=await prisma.$transaction(async tx=>{
+    await tx.$queryRaw`SELECT set_config('sce.actor',${actor.userId},true)`;
     const select={id:true,title:true,status:true,startsAt:true,endsAt:true,periodLabel:true,description:true,category:true,reviewStage:true} as const;
     const previous=await tx.target.findUniqueOrThrow({where:{id,tenantId},select});
     const next = await tx.target.update({
@@ -182,6 +183,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     if (!parsed.success) return NextResponse.json({ error: "Ungültige Angaben." }, { status: 400 });
     const { before, value } = parsed.data;
     const result = await prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${actor.userId},true)`;
       const where = { tenantId, id, updatedAt: new Date(before) };
       const current = await tx.target.findFirst({ where, select: {
         responsiblePersonId: true, startsAt: true, endsAt: true,
@@ -220,6 +222,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   const select = { id: true, title: true, description: true, status: true } as const;
   try {
     const target = await prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${actor.userId},true)`;
       const current = await tx.target.findFirst({ where: { id, tenantId }, select });
       if (!current || current[field as "title" | "description" | "status"] !== before) return null;
       const data = field === "title" ? { title: next as string } :

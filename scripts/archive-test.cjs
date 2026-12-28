@@ -1,0 +1,30 @@
+const {PGlite}=require('@electric-sql/pglite');
+const assert=require('node:assert/strict');
+(async()=>{
+ const db=new PGlite();
+ const sql=require('node:fs').readFileSync('prisma/migrations/20261228235000_development_archive_locks/migration.sql','utf8');
+ const run=q=>db.exec(q);
+ await run('CREATE TABLE "AuditLog"(id text,"tenantId" text,"entityType" text,"entityId" text,"moduleKey" text,action text,"actorUserId" text,"beforeJson" jsonb,"afterJson" jsonb,"metadataJson" jsonb,"createdAt" timestamp default now())');
+ for(const name of new Set([...sql.matchAll(/ ON "([a-zA-Z]+)" /g)].map(m=>m[1]))){
+ if(name!=='AuditLog')await run('CREATE TABLE "'+name+'"(id text,"tenantId" text default \'x\',status text,lifecycle text,"contextType" text,"contextId" text,"parentTaskId" text,"targetId" text,"clubStrategyId" text,"taskId" text,title text,ids text[],scope text)');
+ }
+ await run(sql);
+ await run(`INSERT INTO "ClubStrategy"(id,lifecycle) VALUES('s','Aktiv'); INSERT INTO "Target"(id,status) VALUES('g','ACTIVE'); INSERT INTO "ClubStrategyFocusTarget"("targetId","clubStrategyId") VALUES('g','s'); INSERT INTO "Task"(id,status,"contextType","contextId") VALUES('t','OPEN','TARGET','g')`);
+ const goal=`UPDATE "Target" SET status='COMPLETED'`, reopen=`UPDATE "Task" SET status='OPEN'`;
+ await assert.rejects(run(goal),/OPEN_CHILDREN/);
+ await run(`UPDATE "Task" SET status='DONE'`);
+ for(const q of [reopen,'DELETE FROM "Task"',`UPDATE "Task" SET title='x'`,`INSERT INTO "TaskComment"("taskId") VALUES('t')`]) await assert.rejects(run(q),/ARCHIVED/);
+ await assert.rejects(run(`INSERT INTO "DevelopmentOrder"(scope,ids) VALUES('backlog:Task',ARRAY['t'])`),/ARCHIVED/);
+ await assert.rejects(run(`INSERT INTO "AuditLog" ("tenantId","entityType","entityId","moduleKey",action) VALUES ('x','Task','t','tasks','ORDER_CHANGED')`),/ARCHIVED/);
+ const unlock=`SELECT set_config('sce.reopen','Task:t',true),set_config('sce.actor','u',true);`;
+ await assert.rejects(run(unlock+reopen),/ARCHIVED/);
+ await run(unlock+`SELECT set_config('sce.reason','Test',true);`+reopen+'; SET CONSTRAINTS sce_dev_journal IMMEDIATE');
+ assert.equal((await db.query(`SELECT * FROM "AuditLog" WHERE action='REOPENED' AND "afterJson"->>'reason'='Test'`)).rows.length,1);
+ await run(`UPDATE "Task" SET status='DONE';`+goal);
+ await assert.rejects(run(unlock+`SELECT set_config('sce.reason','Test',true);`+reopen),/ARCHIVED_PARENT/);
+ await assert.rejects(run('DELETE FROM "AuditLog"'),/IMMUTABLE/);
+ await run(`ALTER TABLE "AuditLog" ADD CHECK(action!='CLOSED' OR "entityId"!='s')`);
+ await assert.rejects(run(`UPDATE "ClubStrategy" SET lifecycle='Abgeschlossen'`),/check constraint/);
+ assert.equal((await db.query('SELECT lifecycle FROM "ClubStrategy"')).rows[0].lifecycle,'Aktiv');
+ await db.close();console.log('PASS');
+})().catch(e=>{console.error(e.message,e.where);process.exitCode=1});

@@ -1,4 +1,5 @@
 "use client";
+import ArchiveHistory from "@/components/admin/club-development/ArchiveHistory";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 
@@ -759,8 +760,9 @@ export function TaskWorkspacePanel({
       </div>
 
       <div>
+        {bundle.events && <ArchiveHistory kind="Task" id={task.id} locked={task.status==="DONE"} allowed={!!bundle.mayReopen} entries={bundle.events}/>}
         <TaskActivitySection
-          followControl={<TaskFollowControl taskId={task.id} initialState={follow} />}
+          followControl={bundle.events && task.status==="DONE" ? <></> : <TaskFollowControl taskId={task.id} initialState={follow} />}
           taskId={task.id}
           currentUserId={currentUserId}
           canCollaborate={capabilities.canCollaborate}

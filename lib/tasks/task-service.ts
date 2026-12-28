@@ -332,6 +332,7 @@ export async function createTask(
   const reminderSchedule = await resolveReminderScheduleForCreate(ctx.tenantId, input);
 
   const task = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${ctx.userId},true)`;
     const refs = await allocateTaskReferenceFields(tx, ctx.tenantId);
     const created = await tx.task.create({
       data: {
@@ -477,6 +478,7 @@ export async function createQuickTask(
   const orgVisibility = await resolveQuickCreateOrgVisibility(ctx, selfOnly);
 
   const task = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${ctx.userId},true)`;
     const refs = await allocateTaskReferenceFields(tx, ctx.tenantId);
     const created = await tx.task.create({
       data: {
@@ -706,6 +708,7 @@ export async function createSubtask(
   const reminderSchedule = await resolveReminderScheduleForCreate(ctx.tenantId, input);
 
   const task = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${ctx.userId},true)`;
     const refs = await allocateTaskReferenceFields(tx, ctx.tenantId);
     const created = await tx.task.create({
       data: {
@@ -1031,6 +1034,7 @@ export async function updateTask(
   }
 
   const updated = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${ctx.userId},true)`;
     // Compare edited fields at write time to preserve concurrent changes.
     const row = await tx.task.update({
       where: { id: existing.id, tenantId: ctx.tenantId, status: expectedStatus, title: expectedTitle },
@@ -1170,6 +1174,7 @@ export async function assignTask(
   const previousUserIds = existing.assignees.map((a) => a.userId);
 
   const updated = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${ctx.userId},true)`;
     await tx.taskAssignee.deleteMany({
       where: { taskId: existing.id, tenantId: ctx.tenantId },
     });
@@ -1252,6 +1257,7 @@ export async function completeTask(
   const transition = applyStatusTransition(existing.status, TaskStatusEnum.DONE);
 
   const updated = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${ctx.userId},true)`;
     const row = await tx.task.update({
       where: { id: existing.id },
       data: {
@@ -1300,6 +1306,7 @@ export async function cancelTask(
   }
 
   const updated = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${ctx.userId},true)`;
     const row = await tx.task.update({
       where: { id: existing.id },
       data: { status: TaskStatusEnum.CANCELLED, completedAt: null },

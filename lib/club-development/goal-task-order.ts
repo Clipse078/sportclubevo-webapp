@@ -33,6 +33,7 @@ export async function saveGoalTaskOrder(actor: ActorContext, goal:string, before
   if (!validMove(before,after)) return NextResponse.json({error:"Ungültige Reihenfolge."},{status:400});
   try {
     await prisma.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT set_config('sce.actor',${actor.userId},true)`;
       const [lock] = await tx.$queryRaw<{ok:boolean}[]>`SELECT pg_try_advisory_xact_lock(hashtextextended(${"goal-tasks:"+tenant+":"+goal}::text,0)) AS ok`;
       if (!lock?.ok) throw new Conflict();
       const progress = await readTargetDelivery(actor,[goal],tx);
