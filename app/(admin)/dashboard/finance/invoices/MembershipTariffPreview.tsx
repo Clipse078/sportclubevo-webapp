@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { lazy, Suspense, useId, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type {
@@ -8,8 +8,9 @@ import type {
   MembershipTariffOptions,
   MembershipTariffResult,
 } from "@/lib/finance/invoicing/membership-tariff-preview";
-import { loadMembershipTariffOptions, previewMembershipTariffs } from "./membership-tariff-actions";
+import { loadMembershipTariffOptions, loadSavedMembershipTariffMappings, previewMembershipTariffs } from "./membership-tariff-actions";
 
+const LazyLinkManager = lazy(() => import("./MembershipTariffLinkManager").then(module => ({ default: module.MembershipTariffLinkManager })));
 const blankMapping: MembershipTariffMapping = { categoryId: "", tariffName: "" };
 const fieldClass = "min-h-11 min-w-0 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2";
 
@@ -18,22 +19,25 @@ function actionError(reason: string) {
     case "denied": return "Sie haben keinen Zugriff auf diese Vorschau.";
     case "changed": return "Mitgliedschaftstypen, Tarife oder das Finanzjahr wurden geändert.";
     case "invalid": return "Bitte prüfen Sie das Datum und die Zuordnungen.";
-    case "limit": return "Zu viele Mitgliedschaften für eine Vorschau. Wählen Sie weniger Mitgliedschaftstypen.";
+    case "limit": return "Zu viele Zuordnungen oder Mitgliedschaften für eine Vorschau. Wählen Sie weniger Mitgliedschaftstypen.";
     default: return "Die Vorschau ist derzeit nicht verfügbar.";
   }
 }
 
-export function MembershipTariffPreview({ tenantId }: { tenantId: string }) {
+export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: string; defaultDay: string }) {
   const formId = useId();
   const [options, setOptions] = useState<MembershipTariffOptions>();
   const [result, setResult] = useState<MembershipTariffResult>();
   const [error, setError] = useState<string>();
-  const [phase, setPhase] = useState<"idle" | "loading" | "preview">("idle");
-  const [day, setDay] = useState("");
+  const [phase, setPhase] = useState<"idle" | "loading" | "preview" | "saved">("idle");
+  const [showSettings, setShowSettings] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [day, setDay] = useState(defaultDay);
   const [mappings, setMappings] = useState([blankMapping]);
 
   async function loadOptions() {
     setPhase("loading");
+    setNotice("");
     setError(undefined);
     setResult(undefined);
     setOptions(undefined);
@@ -57,6 +61,7 @@ export function MembershipTariffPreview({ tenantId }: { tenantId: string }) {
     event.preventDefault();
     if (!options || phase !== "idle") return;
     setPhase("preview");
+    setNotice("");
     setError(undefined);
     setResult(undefined);
     try {
@@ -74,8 +79,25 @@ export function MembershipTariffPreview({ tenantId }: { tenantId: string }) {
     }
   }
 
+  async function loadSaved() {
+    if (!options || phase !== "idle") return;
+    setPhase("saved"); setError(undefined); setResult(undefined); setNotice("");
+    try {
+      const response = await loadSavedMembershipTariffMappings(tenantId, { revision: options.revision, day });
+      if (response.ok) {
+        setMappings(response.data.length ? response.data : [blankMapping]);
+        setNotice(response.data.length ? "Gespeicherte Zuordnungen für den Stichtag übernommen." : "Keine wirksamen gespeicherten Zuordnungen für den Stichtag.");
+      } else {
+        setError(response.reason);
+        if (response.reason === "changed" || response.reason === "denied") setOptions(undefined);
+      }
+    } catch { setError("unavailable"); }
+    finally { setPhase("idle"); }
+  }
+
   function editMappings(next: MembershipTariffMapping[]) {
     setMappings(next);
+    setNotice("");
     setResult(undefined);
     setError(undefined);
   }
@@ -89,8 +111,18 @@ export function MembershipTariffPreview({ tenantId }: { tenantId: string }) {
     >
       <summary className="min-h-11 cursor-pointer px-4 py-3 font-semibold">Mitgliedschaftstypen und Tarife prüfen</summary>
       <div className="space-y-3 border-t border-[var(--border)] p-4 text-sm">
-        <p className="text-[var(--muted)]">Die Vorschau zählt aktive Mitgliedschaften nach Ihrer Auswahl. Tarifbedingungen wie Alter und Team, Familienrabatte und Beträge werden hier nicht geprüft.</p>
+        {error !== "denied" && <div className="flex flex-wrap gap-2" role="group" aria-label="Mitgliedschaftstarife">
+          <Button type="button" variant={!showSettings ? "primary" : "secondary"} className="min-h-11" aria-pressed={!showSettings}
+            onClick={() => setShowSettings(false)}>Vorschau</Button>
+          <Button type="button" variant={showSettings ? "primary" : "secondary"} className="min-h-11" aria-pressed={showSettings}
+            onClick={() => setShowSettings(true)}>Zuordnungen</Button>
+        </div>}
+        {showSettings && error !== "denied" ? <Suspense fallback={<p role="status">Zuordnungen werden geladen …</p>}>
+          <LazyLinkManager key={tenantId} tenantId={tenantId} day={day} />
+        </Suspense> : <>
+        <p className="text-[var(--muted)]">Aktive Mitgliedschaften zählen. Tarifbedingungen, Familienrabatte und Beträge bleiben unberücksichtigt.</p>
         {phase === "loading" && <p role="status">Auswahl wird geladen …</p>}
+        {notice && <p role="status">{notice}</p>}
         {error && <p role="alert">{actionError(error)}</p>}
         {!options && error && error !== "denied" && (
           <Button type="button" variant="secondary" onClick={() => void loadOptions()}>Auswahl neu laden</Button>
@@ -105,8 +137,9 @@ export function MembershipTariffPreview({ tenantId }: { tenantId: string }) {
               <label className="block max-w-52 space-y-1">
                 <span>Stichtag</span>
                 <input
-                  type="date" value={day} onChange={(event) => {
+                  type="date" lang="de-CH" value={day} onChange={(event) => {
                     setDay(event.target.value);
+                    setNotice("");
                     setResult(undefined);
                     setError(undefined);
                   }} min={options.firstDay} max={options.lastDay} required className={fieldClass}
@@ -143,6 +176,7 @@ export function MembershipTariffPreview({ tenantId }: { tenantId: string }) {
               ))}
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" className="min-h-11">Vorschau berechnen</Button>
+                <Button type="button" variant="secondary" className="min-h-11" onClick={() => void loadSaved()}>Gespeicherte übernehmen</Button>
                 {mappings.length < options.maxMappings && (
                   <Button type="button" variant="secondary" className="min-h-11"
                     onClick={() => editMappings([...mappings, blankMapping])}>Zuordnung hinzufügen</Button>
@@ -152,6 +186,7 @@ export function MembershipTariffPreview({ tenantId }: { tenantId: string }) {
           </form>
         )}
         {phase === "preview" && <p role="status">Vorschau wird berechnet …</p>}
+        {phase === "saved" && <p role="status">Gespeicherte Zuordnungen werden geladen …</p>}
         {result && (
           <section className="rounded-lg border border-[var(--border)] p-3" aria-label="Tarifvorschau">
             <p role="status" className="flex flex-wrap gap-x-3 gap-y-1 font-semibold">
@@ -170,6 +205,7 @@ export function MembershipTariffPreview({ tenantId }: { tenantId: string }) {
             </ul>
           </section>
         )}
+        </>}
       </div>
     </details>
   );

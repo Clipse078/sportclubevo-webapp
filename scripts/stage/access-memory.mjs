@@ -9,7 +9,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 
 // Follow the capacity rehearsal's schema-only diff, with no dotenv or Prisma project config.
-function applicationSchema({ primaryMigration = false } = {}) {
+function applicationSchema({ primaryMigration = false, membershipTariffMigration = false } = {}) {
   const engines = resolve("node_modules/@prisma/engines");
   const binaries = readdirSync(engines).filter(file => file.startsWith("schema-engine-"));
   if (binaries.length !== 1) throw new Error("Expected one installed Prisma schema engine");
@@ -18,17 +18,26 @@ function applicationSchema({ primaryMigration = false } = {}) {
   let schemaPath = resolve("prisma/schema.prisma");
   const rehearsalSchema = join(cwd, "pre-primary.prisma");
   try {
-    if (primaryMigration) {
+    if (primaryMigration || membershipTariffMigration) {
       // Simulate exactly the pre-additive-migration schema, only in this temporary
       // local schema file. Apply the actual migration below to disposable memory.
       let text = readFileSync(schemaPath, "utf8");
-      for (const line of [
+      for (const line of primaryMigration ? [
         '  @@unique([id, seasonId], map: "TeamSeason_id_seasonId_key")',
         '  rosterPrimarySeasonId String?     @ignore',
         '  @@unique([personId, rosterPrimarySeasonId], map: "PlayerSquadMember_personId_rosterPrimarySeasonId_key")',
-      ]) {
+      ] : []) {
         if (text.split(line).length !== 2) throw new Error("Primary rehearsal schema changed");
         text = text.replace(line, "");
+      }
+      if (membershipTariffMigration) {
+        const model = text.match(/\/\/\/ Effective-dated contribution configuration, not a charge or entitlement\.\nmodel MembershipTariffLink \{[\s\S]*?\n\}\n/);
+        if (!model || text.split(model[0]).length !== 2) throw new Error("Membership tariff rehearsal schema changed");
+        text = text.replace(model[0], "");
+        for (const line of ["  tariffLinks MembershipTariffLink[]\n", "  membershipTariffLinks MembershipTariffLink[]\n"]) {
+          if (text.split(line).length !== 2) throw new Error("Membership tariff rehearsal relation changed");
+          text = text.replace(line, "");
+        }
       }
       writeFileSync(rehearsalSchema, text);
       schemaPath = rehearsalSchema;
@@ -47,7 +56,7 @@ function applicationSchema({ primaryMigration = false } = {}) {
     });
   } finally {
     try {
-      if (primaryMigration && readdirSync(cwd).includes("pre-primary.prisma")) unlinkSync(rehearsalSchema);
+      if ((primaryMigration || membershipTariffMigration) && readdirSync(cwd).includes("pre-primary.prisma")) unlinkSync(rehearsalSchema);
       if (readdirSync(cwd).includes("empty.config.ts")) unlinkSync(config);
     } finally { rmdirSync(cwd); }
   }
@@ -73,13 +82,18 @@ function streamFor(memory) {
   });
 }
 
-export async function accessDatabase({ temporaryReads = false, primaryMigration = false } = {}) {
-  const schema = applicationSchema({ primaryMigration });
+/** @param {{temporaryReads?: boolean, primaryMigration?: boolean, membershipTariffMigration?: boolean, beforeMembershipTariffMigration?: (memory: PGlite) => Promise<void>}} options */
+export async function accessDatabase({ temporaryReads = false, primaryMigration = false, membershipTariffMigration = false, beforeMembershipTariffMigration = undefined } = {}) {
+  const schema = applicationSchema({ primaryMigration, membershipTariffMigration });
   const memory = await PGlite.create("memory://");
   try {
     await memory.exec(schema);
     if (primaryMigration) {
       await memory.exec(readFileSync(new URL("../../prisma/migrations/20261226131500_roster_primary_team/migration.sql", import.meta.url), "utf8"));
+    }
+    if (membershipTariffMigration) {
+      if (beforeMembershipTariffMigration) await beforeMembershipTariffMigration(memory);
+      await memory.exec(readFileSync(new URL("../../prisma/migrations/20261228012700_membership_tariff_links/migration.sql", import.meta.url), "utf8"));
     }
     if (temporaryReads) {
       await memory.exec(readFileSync(new URL("./temporary-access.rehearsal.sql", import.meta.url), "utf8"));

@@ -1,6 +1,7 @@
 "use server";
 
 import { createHash } from "node:crypto";
+import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { hasFinancePermission } from "@/lib/finance/finance-authorization";
@@ -10,6 +11,7 @@ import {
   maxMembershipTariffMappings,
   maxMembershipTariffRows,
   membershipTariffPreviewInput,
+  type MembershipTariffMapping,
   type MembershipTariffOptions,
   type MembershipTariffResult,
 } from "@/lib/finance/invoicing/membership-tariff-preview";
@@ -22,7 +24,7 @@ type PreviewResponse<T> = { ok: true; data: T } | PreviewError;
 
 async function previewTenant(requestedTenantId: string) {
   const { ctx, tenant } = await invoiceContext();
-  return ctx.tenantId === requestedTenantId && hasFinancePermission(ctx, PERMISSIONS.PEOPLE_VIEW) ? tenant : null;
+  return ctx.tenantId === requestedTenantId && hasFinancePermission(ctx, PERMISSIONS.PEOPLE_VIEW) ? { tenant, userId: ctx.userId } : null;
 }
 
 async function readOptions(
@@ -62,27 +64,28 @@ async function readOptions(
     defaultDay: today < firstDay ? firstDay : today > lastDay ? lastDay : today,
     maxMappings: maxMembershipTariffMappings,
     categories,
-    tariffs: tariffs.data.map(({ name, kind = "Grundbeitrag", cycle = "Saison" }) => ({ name, kind, cycle })),
+    tariffs: tariffs.data.map(({ id, name, kind = "Grundbeitrag", cycle = "Saison" }) => ({ ...(id ? { id } : {}), name, kind, cycle })),
   };
 }
 
 export async function loadMembershipTariffOptions(tenantId: string): Promise<PreviewResponse<MembershipTariffOptions>> {
-  const tenant = await previewTenant(tenantId).catch(() => null);
-  if (!tenant) return { ok: false, reason: "denied" };
+  const access = await previewTenant(tenantId).catch(() => null);
+  if (!access) return { ok: false, reason: "denied" };
   const options = await prisma.$transaction(
-    tx => readOptions(tx, tenantId, tenant.timezone), { isolationLevel: "RepeatableRead" },
+    tx => readOptions(tx, tenantId, access.tenant.timezone), { isolationLevel: "RepeatableRead" },
   ).catch(() => null);
+  if ((await previewTenant(tenantId).catch(() => null))?.userId !== access.userId) return { ok: false, reason: "denied" };
   return options ? { ok: true, data: options } : { ok: false, reason: "unavailable" };
 }
 
 export async function previewMembershipTariffs(tenantId: string, input: unknown): Promise<PreviewResponse<MembershipTariffResult>> {
-  const tenant = await previewTenant(tenantId).catch(() => null);
-  if (!tenant) return { ok: false, reason: "denied" };
+  const access = await previewTenant(tenantId).catch(() => null);
+  if (!access) return { ok: false, reason: "denied" };
   const parsed = membershipTariffPreviewInput.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "invalid" };
 
-  return prisma.$transaction(async (tx): Promise<PreviewResponse<MembershipTariffResult>> => {
-    const options = await readOptions(tx, tenantId, tenant.timezone);
+  const result = await prisma.$transaction(async (tx): Promise<PreviewResponse<MembershipTariffResult>> => {
+    const options = await readOptions(tx, tenantId, access.tenant.timezone);
     const { revision, day, mappings } = parsed.data;
     if (!options || options.revision !== revision) return { ok: false, reason: "changed" };
 
@@ -107,5 +110,39 @@ export async function previewMembershipTariffs(tenantId: string, input: unknown)
     if (rows.length > maxMembershipTariffRows) return { ok: false, reason: "limit" };
 
     return { ok: true, data: calculateMembershipTariffPreview(rows, mappings, options, day) };
-  }, { isolationLevel: "RepeatableRead" }).catch(() => ({ ok: false, reason: "unavailable" }));
+  }, { isolationLevel: "RepeatableRead" }).catch(() => ({ ok: false as const, reason: "unavailable" as const }));
+  if ((await previewTenant(tenantId).catch(() => null))?.userId !== access.userId) return { ok: false, reason: "denied" };
+  return result;
+}
+
+
+/** Explicitly load saved effective links into the existing counts-only preview.
+ * The stable tariff ID is resolved to the exact current name on the server. */
+export async function loadSavedMembershipTariffMappings(tenantId: string, input: unknown): Promise<PreviewResponse<MembershipTariffMapping[]>> {
+  const access = await previewTenant(tenantId).catch(() => null);
+  if (!access) return { ok: false, reason: "denied" };
+  const parsed = z.strictObject({ revision: z.string().regex(/^[a-f0-9]{64}$/), day: z.iso.date() }).safeParse(input);
+  if (!parsed.success) return { ok: false, reason: "invalid" };
+  const result = await prisma.$transaction(async (tx): Promise<PreviewResponse<MembershipTariffMapping[]>> => {
+    const options = await readOptions(tx, tenantId, access.tenant.timezone);
+    if (!options || options.revision !== parsed.data.revision) return { ok: false, reason: "changed" };
+    const { day } = parsed.data;
+    if (day < options.firstDay || day > options.lastDay) return { ok: false, reason: "invalid" };
+    const effectiveDay = new Date(day + "T00:00:00.000Z");
+    const rows = await tx.membershipTariffLink.findMany({
+      where: {
+        tenantId, startsOn: { lte: effectiveDay },
+        OR: [{ endsOn: null }, { endsOn: { gte: effectiveDay } }],
+        category: { tenantId, archivedAt: null },
+      },
+      select: { categoryId: true, tariffId: true }, orderBy: { id: "asc" },
+      take: maxMembershipTariffMappings + 1,
+    });
+    if (rows.length > maxMembershipTariffMappings) return { ok: false, reason: "limit" };
+    const tariffs = new Map(options.tariffs.flatMap(t => t.id ? [[t.id, t.name] as const] : []));
+    if (rows.some(row => !tariffs.has(row.tariffId))) return { ok: false, reason: "changed" };
+    return { ok: true, data: rows.map(row => ({ categoryId: row.categoryId, tariffName: tariffs.get(row.tariffId)! })) };
+  }, { isolationLevel: "RepeatableRead" }).catch(() => ({ ok: false as const, reason: "unavailable" as const }));
+  if ((await previewTenant(tenantId).catch(() => null))?.userId !== access.userId) return { ok: false, reason: "denied" };
+  return result;
 }

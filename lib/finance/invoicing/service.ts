@@ -60,10 +60,22 @@ export async function saveTariffs(
     throw new InvoiceError("Tarif-Identität geändert. Bitte neu laden und erneut prüfen.");
   }
   const tariffs = proposed.map(t => ({ ...t, id: t.id ?? randomUUID() }));
-  const updated = await db.clubInvoiceProfile.updateMany({
+  const write = (client: Pick<PrismaClient, "clubInvoiceProfile">) => client.clubInvoiceProfile.updateMany({
     where: { tenantId: ctx.tenantId, tariffs: { equals: current } },
     data: { tariffs, updatedBy: ctx.userId },
   });
+  const keptIds = new Set(tariffs.map(t => t.id));
+  const removedIds = [...existingIds].filter(id => !keptIds.has(id));
+  // Only removal needs the same profile lock as link creation. Normal edits
+  // retain their single CAS query and the linked identity.
+  const updated = removedIds.length ? await db.$transaction(async tx => {
+    await tx.$queryRaw`SELECT "tenantId" FROM "ClubInvoiceProfile" WHERE "tenantId"=${ctx.tenantId} FOR UPDATE`;
+    const linked = await tx.membershipTariffLink.findFirst({
+      where: { tenantId: ctx.tenantId, tariffId: { in: removedIds } }, select: { id: true },
+    });
+    if (linked) throw new InvoiceError("Ein Tarif ist mit Mitgliedschaftstypen verknüpft und kann nicht entfernt werden.");
+    return write(tx);
+  }) : await write(db);
   if (!updated.count) throw new InvoiceError(
     "Vereinsdaten fehlen oder Tarife wurden geändert. Bitte neu laden.",
   );

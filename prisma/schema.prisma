@@ -4286,6 +4286,7 @@ model MembershipCategory {
   memberships PersonMembership[]
   defaultForOrgUnits OrgUnit[]
   overridesForTeamPlacements TeamSeasonOrgUnit[]
+  tariffLinks MembershipTariffLink[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, normalizedName])
@@ -13140,6 +13141,26 @@ model ClubInvoiceProfile {
   issuer Json
   updatedBy String
   updatedAt DateTime @updatedAt
+  membershipTariffLinks MembershipTariffLink[]
+}
+
+/// Effective-dated contribution configuration, not a charge or entitlement.
+model MembershipTariffLink {
+  id         String   @id @default(cuid())
+  tenantId   String
+  categoryId String
+  tariffId   String   @db.Uuid
+  startsOn   DateTime @db.Date
+  endsOn     DateTime? @db.Date
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  category MembershipCategory @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  profile  ClubInvoiceProfile @relation(fields: [tenantId], references: [tenantId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, categoryId, tariffId, startsOn], map: "MembershipTariffLink_pair_start_key")
+  @@index([tenantId, tariffId])
+  @@index([tenantId, startsOn, endsOn])
 }
 
 model ClubInvoice {

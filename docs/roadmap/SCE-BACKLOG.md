@@ -1924,3 +1924,7 @@ The goal detail links eligible exact Workspace versions through existing authori
 ### 28 December 2026 · Stable contribution tariff identities
 
 The interactive batch adds durable tariff IDs on explicit catalogue save, preserving identity through renaming and family-template configuration without rebinding legacy invoices. Next implement independently effective-dated category-to-tariff links with tenant/authority constraints, historical identity retention and preview-only reconciliation; then family/multi-membership rules and tenant onboarding. See [interactive CR batch AD](SCE-INTERACTIVE-CR-20261227.md). Exact-hosted gates and actual authenticated/device acceptance remain mandatory.
+
+### 28 December 2026 · Effective-dated contribution configuration
+
+Batch AE now persists tenant-bound category-to-durable-tariff links with inclusive dates, preserved history, audited explicit configuration, and counts-only selected-day preview. Existing rates, invoices and memberships are not changed. The additive migration was rehearsed only on local disposable data. Next: reconcile family and multiple eligible membership tariffs without double counting, define explicit eligibility/exception policy and versioned rate history, then connect flexible catalogue onboarding and governed reconciliation. Scope and proof: [interactive CR batch AE](SCE-INTERACTIVE-CR-20261227.md). The latest exact hosted build, migration review and authenticated device/user acceptance remain release gates.

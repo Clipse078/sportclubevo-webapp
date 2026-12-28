@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import {
   loadMembershipTariffOptions,
+  loadSavedMembershipTariffMappings,
   previewMembershipTariffs,
 } from "@/app/(admin)/dashboard/finance/invoices/membership-tariff-actions";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -9,6 +10,7 @@ import { calculateMembershipTariffPreview, type MembershipTariffOptions } from "
 
 const actor = vi.hoisted(() => ({
   tenant: "club-a",
+  userId: "synthetic-user",
   people: true,
   financeView: true,
   financeAdmin: true,
@@ -20,7 +22,7 @@ const actor = vi.hoisted(() => ({
 vi.mock("@/lib/db/prisma", () => ({ prisma: { $transaction: actor.transaction } }));
 vi.mock("@/lib/auth/get-request-auth-session", () => ({
   getRequestAuthSession: async () => ({ user: {
-    id: "synthetic-user",
+    id: actor.userId,
     activeTenantId: actor.tenant,
     isImpersonating: actor.impersonating,
   } }),
@@ -119,12 +121,13 @@ beforeAll(async () => {
 afterAll(async () => fixture?.close());
 
 beforeEach(() => {
-  Object.assign(actor, { tenant: tenantId, people: true, financeView: true, financeAdmin: true, impersonating: false });
+  Object.assign(actor, { tenant: tenantId, userId: "synthetic-user", people: true, financeView: true, financeAdmin: true, impersonating: false });
   actor.denied.clear();
   actor.transaction.mockReset().mockImplementation((callback, settings) => fixture.db.$transaction(tx => callback({
     financeConfiguration: { findUnique: tx.financeConfiguration.findUnique.bind(tx.financeConfiguration) },
     clubInvoiceProfile: { findUnique: tx.clubInvoiceProfile.findUnique.bind(tx.clubInvoiceProfile) },
     membershipCategory: { findMany: tx.membershipCategory.findMany.bind(tx.membershipCategory) },
+    membershipTariffLink: { findMany: tx.membershipTariffLink.findMany.bind(tx.membershipTariffLink) },
     personMembership: { groupBy: (args: Parameters<typeof tx.personMembership.groupBy>[0]) => {
       actor.groupBy(args);
       return tx.personMembership.groupBy(args);
@@ -220,4 +223,61 @@ it("treats exemptions as a base choice, ignores duplicate mappings and displays 
       { name: "Andere", matches: 0, conflicts: 0, period: "2026-12" },
     ],
   });
+});
+
+
+it("loads only saved effective tenant links and resolves renamed tariffs by stable ID", async () => {
+  const { db } = fixture;
+  const id = "c6cc5a2d-e04a-411d-8eb0-536ab1f038b1";
+  const foreignId = "6208e7ae-cc00-4faf-8ccb-d42e8c53cb55";
+  await db.clubInvoiceProfile.update({ where: { tenantId }, data: { tariffs: [{ ...tariff, id, name: "Kinder neu" }, ...tariffs.slice(1)] } });
+  await db.clubInvoiceProfile.update({ where: { tenantId: other }, data: { tariffs: [{ ...tariff, id: foreignId, name: "Foreign" }] } });
+  await db.membershipTariffLink.createMany({ data: [
+    { tenantId, categoryId: "kids", tariffId: id, startsOn: first, endsOn: new Date(day) },
+    { tenantId, categoryId: "passive", tariffId: id, startsOn: new Date("2026-12-28") },
+    { tenantId, categoryId: "sports-school", tariffId: id, startsOn: first, endsOn: new Date("2026-12-26") },
+    { tenantId, categoryId: "archived", tariffId: id, startsOn: first },
+    { tenantId: other, categoryId: "foreign", tariffId: foreignId, startsOn: first },
+  ] });
+  const available = await options();
+  expect(await loadSavedMembershipTariffMappings(tenantId, { revision: available.revision, day })).toEqual({
+    ok: true, data: [{ categoryId: "kids", tariffName: "Kinder neu" }],
+  });
+  expect(await loadSavedMembershipTariffMappings(tenantId, { revision: available.revision, day: "2026-12-28" })).toEqual({
+    ok: true, data: [{ categoryId: "passive", tariffName: "Kinder neu" }],
+  });
+  expect(await loadSavedMembershipTariffMappings(tenantId, { revision: "a".repeat(64), day })).toEqual({ ok: false, reason: "changed" });
+  expect(await loadSavedMembershipTariffMappings(tenantId, { revision: available.revision, day: "2027-07-01" })).toEqual({ ok: false, reason: "invalid" });
+  expect(actor.groupBy).not.toHaveBeenCalled();
+  // A manual preview still uses the explicit selections, not an automatic charge.
+  expect(await previewMembershipTariffs(tenantId, { revision: available.revision, day, mappings: [{ categoryId: "kids", tariffName: "Kinder neu" }] }))
+    .toMatchObject({ ok: true, data: { people: 2, conflicts: 0 } });
+  expect(await db.clubInvoice.count()).toBe(0);
+});
+
+it("withholds options, saved mappings and counts when authority or identity changes during a read", async () => {
+  const available = await options();
+  const { revision } = available;
+  const transaction = actor.transaction.getMockImplementation()!;
+  actor.transaction.mockImplementationOnce(async (...args) => {
+    const response = await transaction(...args);
+    actor.people = false;
+    return response;
+  });
+  expect(await loadMembershipTariffOptions(tenantId)).toEqual({ ok: false, reason: "denied" });
+  actor.people = true;
+  actor.transaction.mockImplementationOnce(async (...args) => {
+    const response = await transaction(...args);
+    actor.userId = "another-synthetic";
+    return response;
+  });
+  expect(await loadSavedMembershipTariffMappings(tenantId, { revision, day })).toEqual({ ok: false, reason: "denied" });
+  actor.userId = "synthetic-user";
+  actor.transaction.mockImplementationOnce(async (...args) => {
+    const response = await transaction(...args);
+    actor.financeAdmin = false;
+    return response;
+  });
+  expect(await previewMembershipTariffs(tenantId, { revision, day, mappings: [{ categoryId: "kids", tariffName: available.tariffs[0].name }] })).toEqual({ ok: false, reason: "denied" });
+  expect(actor.groupBy).toHaveBeenCalled();
 });

@@ -23,7 +23,7 @@ export type MembershipTariffOptions = {
   defaultDay: string;
   maxMappings: number;
   categories: { id: string; name: string }[];
-  tariffs: { name: string; kind: NonNullable<Tariff["kind"]>; cycle: NonNullable<Tariff["cycle"]> }[];
+  tariffs: { id?: string; name: string; kind: NonNullable<Tariff["kind"]>; cycle: NonNullable<Tariff["cycle"]> }[];
 };
 
 export type MembershipTariffResult = {
