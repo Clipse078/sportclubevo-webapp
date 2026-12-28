@@ -1,0 +1,55 @@
+# CR080 · Benachrichtigungen
+
+Requested 28 December 2026. Proposed product defaults below. No external sends or new provider enabled by this change.
+
+## First journey
+
+A colleague assigns an active Ziel to Michael via list or detail. The assignment and notification intent commit together. With two unread items, Michael now has three. Opening the bell leaves three. Opening the new entry opens the authorised goal and marks that entry read, leaving two. Reading does not imply acceptance or completion.
+
+Example in the signed-in inbox
+
+> **Dir wurde ein Ziel zugewiesen**
+>
+> SportClubEvo Webapp | VL einführen · SCE-000047
+>
+> Vereinsentwicklung · Vor wenigen Sekunden
+
+Show the assigning person only when authorised. Provide Alle, Ungelesen, Mir zugewiesen, Erwähnungen, Später and Alle als gelesen markieren. Support keyboard operation, accessible exact count, mobile full-screen inbox and an unobtrusive live count. Keep manual unread, snooze and follow controls separate from record status.
+
+## Delivery rules
+
+| Event | In app | Email | Push |
+|---|---|---|---|
+| New active strategy, goal, task or approval assignment | Immediate | If unread after 30 min | Optional |
+| Mention or direct reply | Immediate | Unread digest | Optional |
+| Deadline or overdue | Once per threshold | Daily digest | Opt in |
+| Same-day cancellation, venue or time change | Immediate | Fallback if push unavailable | Immediate if opted in |
+| Followed updates and closures | Group by item | Optional digest | Off |
+| Reorder, formatting, own changes | History only | Off | Off |
+
+No standard active-work reminder for a parked item until activation. Do not backfill legacy assignments. Default quiet hours 21:00–07:00 in the recipient zone. Allow opt-in exceptions for urgent same-day schedule changes. Preserve existing explicit choices and separate mandatory security or consent messages. Configure per club, event and channel. No new paid dependency assumed.
+
+## Implementation sequence
+
+1. Extend existing NotificationType and NotificationEntityType for goals and strategies, category maps, preferences, icons and safe routes. Reuse task producers. Cover creation, inline assignment, edit form, bulk changes, backlog activation and reassignment. Resolve a person to one active linked user in this tenant. Never guess by name or email. Explain missing account or access to the assigner without auto-granting access.
+2. Record an immutable transition ID inside the assignment transaction. Deduplicate by tenant, recipient, transition and event across all roles. Same owner, retry or failed transaction adds nothing. A to B to A is a new transition. Reassignment retires obsolete pending alerts. Keep Verlauf independent from read status.
+3. Recheck membership, role, organisation, team-season, guardian relation and entity access where applicable before listing, counting, opening and delivering. Revocation removes stale visibility and stops queued sends. Use minimal external previews, never names of children, medical, disciplinary or financial details. Links require authentication. Separate devices and subscriptions per user and club.
+4. Refresh the existing summary endpoint on focus, reconnect and notification events. Synchronise read changes across same-origin tabs without personal data. For a different user's active session use a server event or bounded visible-tab refresh. Measure delivery latency and Vercel/Neon load before selecting transport. Target 30 seconds or less in a visible tab. No background polling or per-tab duplicate loops.
+5. Add delayed email and grouped digests with a final unread, assignment and permission check. Use retry limits, delivery logs and deduplication. Validate provider configuration and Web Push subscriptions separately. Native delivery requires device registration, token retirement, permission prompts in context and real-device checks. No automatic outbound test traffic.
+6. Expand to approvals, team changes, participation, membership, document reviews, invoices and sponsor expiries. Reuse existing producers where available. Measure missed assignments, duplicate sends, stale deliveries and notification volume.
+
+## Release evidence required
+
+Test two sessions, desktop and mobile, duplicate and concurrent saves, self-assignment, reassignments, missing accounts, tenant switching, revoked access, read while queued, retry, offline recovery, multiple tabs and quiet hours across clock changes. Start in STAGE with synthetic records. Prove 2 → 3 → 2 against persisted counts and verify no outbound traffic during in-app tests.
+
+## Product references
+
+- [Jira schemes and permissions](https://support.atlassian.com/jira-cloud-administration/docs/configure-notification-schemes/)
+- [Jira mobile schedules](https://support.atlassian.com/jira-cloud-android/docs/manage-your-notifications/)
+- [Linear unread email delivery](https://linear.app/docs/notifications)
+- [Asana assignment filters](https://help.asana.com/s/article/collaborating-in-asana)
+- [GitHub inbox](https://docs.github.com/en/subscriptions-and-notifications/how-tos/viewing-and-triaging-notifications/managing-notifications-from-your-inbox)
+- [Slack mobile timing](https://slack.com/help/articles/360025446073-Guide-to-Slack-notifications-Guide-to-mobile-notifications)
+- [Apple permission prompts](https://developer.apple.com/documentation/usernotifications/asking-permission-to-use-notifications)
+- [Android channel controls](https://developer.android.com/design/ui/mobile/guides/home-screen/notifications)
+- [WebKit Home Screen support](https://webkit.org/blog/13966/)

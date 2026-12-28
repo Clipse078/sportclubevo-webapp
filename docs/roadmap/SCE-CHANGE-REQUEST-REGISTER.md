@@ -108,6 +108,12 @@ All 77 IDs reviewed against the deployed revision. Live means the requested visi
 | CR073 | File operations: reliable upload, preview, version, drag/drop, selected details, batch move and share | P1 · Partial | [WorkspaceUploadContext.tsx](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/components/admin/workspace/WorkspaceUploadContext.tsx), [content-delivery-gate.ts](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/lib/workspace/malware-scan/content-delivery-gate.ts) — Exercise upload failures, versions and authorized preview |
 | CR074 | Knowledge/files security, migration parity, performance and independent 9.5 acceptance | P0 · Gate | [content-delivery-gate.ts](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/lib/workspace/malware-scan/content-delivery-gate.ts), [page.tsx](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/app/%28admin%29/dashboard/dokumentation/page.tsx), [SCE-KNOWLEDGE-WORKSPACE-20261228.md](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/docs/design/SCE-KNOWLEDGE-WORKSPACE-20261228.md) — Prove file and page permission parity, migration and performance |
 
+## Notifications follow-up · CR080
+
+| CR | Scope | Priority · PROD | Evidence and acceptance |
+|---|---|---|---|
+| CR080 | [Unified notification centre](SCE-CR080-NOTIFICATIONS.md) for web and mobile | P1 · Queued | Extend existing bell, delivery and preference services. A new eligible goal assignment changes two unread items to three once, without manual refresh. Gate external channels separately. |
+
 ## 7. Parent/trainer isolation, connected native privacy and cross-platform delivery (CR075–077)
 
 | CR | Scope | Priority · PROD | Deployed source or plan · finding / remaining work |
