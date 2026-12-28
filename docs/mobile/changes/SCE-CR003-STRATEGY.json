@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "privacy",
+    "membership",
+    "branding"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Restrict strategy document search and mutations to authorised web sessions.",
+  "access": "Require current Workspace view or manage plus existing strategic access. Changes require own club session.",
+  "verification": "Exercise denied reads and changes, session mismatches, private caching and authorised linking."
+}
