@@ -1,5 +1,6 @@
 "use client";
 
+import { DocumentUploadField } from "@/components/admin/shared/DocumentUploadField";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -255,29 +256,15 @@ export default function NativeBillingReconciliationWorkspace({
       {canManage ? (
         <section className="space-y-4">
           <h2 className="text-base font-semibold">camt.054 importieren</h2>
-          <div
-            className={`rounded-[var(--radius-lg)] border-2 border-dashed px-6 py-10 text-center transition-colors ${
-              file
-                ? "border-[color-mix(in_srgb,var(--sce-primary)_45%,var(--border))] bg-[color-mix(in_srgb,var(--sce-primary)_4%,transparent)]"
-                : "border-[color-mix(in_srgb,var(--border)_70%,transparent)] bg-[color-mix(in_srgb,var(--muted)_8%,transparent)]"
-            }`}
-          >
-            <p className="text-sm font-medium text-[var(--foreground)]">
-              {file ? file.name : "XML-Datei hier ablegen"}
-            </p>
-            {!file ? (
-              <p className="mt-2 text-sm text-[var(--text-2)]">oder</p>
-            ) : null}
-            <label className="mt-3 inline-block cursor-pointer text-sm font-medium text-[var(--sce-primary)] hover:underline">
-              {file ? "Andere Datei wählen" : "Datei wählen"}
-              <input
-                type="file"
+          <div>
+            <DocumentUploadField label="camt.054 · XML" hint="Hier ablegen · max. 5 MB pro Datei" total="5 MB" count={file ? 1 : 0} bytes={file?.size ?? 0}>
+            <input
+                type="file" tabIndex={-1} aria-label="camt.054 · XML"
                 accept=".xml,application/xml,text/xml"
-                className="hidden"
                 onChange={(e) => onFileSelected(e.target.files?.[0] ?? null)}
               />
-            </label>
-            <p className="mt-4 text-xs text-[var(--muted)]">camt.054 · XML · max. 5 MB</p>
+          </DocumentUploadField>
+            {file && <p className="text-xs [overflow-wrap:anywhere]">{file.name}</p>}
             <p className="mt-2 text-xs text-[var(--text-2)] max-w-md mx-auto">
               Zuerst wird eine Vorschau erstellt. Es werden noch keine Zahlungen verbucht.
             </p>

@@ -67,7 +67,7 @@ export function DocumentForm({base,operation,children,title}:{
     onChange={()=>{setNotice("");setError("")}}>
     <input type="hidden" name="action" value={operation}/>
     <fieldset disabled={busy} className={operation==="add"
-      ?"grid min-w-0 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]":"min-w-0"}>
+      ?"grid min-w-0 items-end gap-3 sm:grid-cols-2":"min-w-0"}>
       {children}
       <button type="submit" aria-label={title?captions[operation]+" · "+title:undefined}
         className={(operation==="add"?"fca-button-primary":"fca-button-secondary")+" min-h-11 disabled:opacity-60"}>

@@ -1,3 +1,4 @@
+import { DocumentUploadField } from "@/components/admin/shared/DocumentUploadField";
 import { acceptedFormats, documentCategories } from "@/lib/sponsoring/document-formats";
 import { configuredRecordByteScanner } from "@/lib/communication/record-https-scanner";
 import { DocumentList } from "@/lib/sponsoring/DocumentList";
@@ -30,7 +31,11 @@ export async function SponsorDocuments({id,active,dedicated=false}:{id:string;ac
       <DocumentForm base={base} operation="add" key={id}>
         <label className="min-w-0">Kategorie<select className="block min-h-11 w-full min-w-0 rounded-lg border p-2" name="category">{documentCategories.map(k=><option key={k}>{k}</option>)}</select></label>
         <label className="min-w-0">Titel<input className="block min-h-11 w-full min-w-0 rounded-lg border p-2" required maxLength={100} name="title"/></label>
-        <label className="min-w-0">Datei · bis 3 MB<input className="block min-h-11 w-full min-w-0 py-2" type="file" accept={acceptedFormats} required name="pdf"/></label>
+        <div className="sm:col-span-2">
+          <DocumentUploadField label="Dokument *" hint="Hier ablegen · max. 3 MB pro Datei" total="3 MB">
+            <input type="file" aria-label="Dokument" tabIndex={-1} accept={acceptedFormats} required name="pdf"/>
+          </DocumentUploadField>
+        </div>
       </DocumentForm>
     </details>}
     {!current.length&&<p className="text-[color:var(--text-2)]">Keine aktiven Dokumente.</p>}

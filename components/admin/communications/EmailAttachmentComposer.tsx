@@ -1,7 +1,8 @@
 "use client";
 
-import { AlertCircle, Loader2, Paperclip, UploadCloud, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { DocumentUploadField, formatAttachmentSize } from "@/components/admin/shared/DocumentUploadField";
+import { AlertCircle, Loader2, Paperclip, Trash2 } from "lucide-react";
+import { useRef } from "react";
 
 export type ComposerAttachment = {
   localId: string;
@@ -13,12 +14,7 @@ export type ComposerAttachment = {
   error?: string;
 };
 
-export function formatAttachmentSize(size: number | null): string {
-  if (size === null || !Number.isFinite(size) || size < 0) return "Grösse unbekannt";
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${Math.round(size / 1024)} KB`;
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
-}
+export { formatAttachmentSize };
 
 export function EmailAttachmentComposer({
   attachments,
@@ -33,60 +29,17 @@ export function EmailAttachmentComposer({
   onAddFiles: (files: File[]) => void;
   onRemove: (localId: string) => void;
 }) {
-  const [dragging, setDragging] = useState(false);
   const totalSize = attachments.reduce((sum, attachment) => sum + attachment.size, 0);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
     <fieldset className="mt-4 min-w-0" disabled={disabled}>
-      <div className="flex items-center justify-between gap-3">
-        <legend className="text-xs font-semibold text-[var(--text-2)]">Anhänge</legend>
-        <span className="text-[0.7rem] text-[var(--muted)]">
-          {attachments.length}/10 · {formatAttachmentSize(totalSize)} von 20 MB
-        </span>
-      </div>
-      <div
-        className={dragging && !disabled ? "mt-2 rounded-xl bg-[var(--surface-2)] ring-2 ring-[var(--sce-primary)]" : "mt-2"}
-        onDragOver={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          if (!disabled && event.dataTransfer.types.includes("Files")) setDragging(true);
-        }}
-        onDragLeave={(event) => {
-          if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
-            setDragging(false);
-          }
-        }}
-        onDrop={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          setDragging(false);
-          if (!disabled && event.dataTransfer.files.length) onAddFiles(Array.from(event.dataTransfer.files));
-        }}
-      >
-        <button
-          ref={addButtonRef}
-          type="button"
-          disabled={disabled}
-          onClick={() => fileInputRef.current?.click()}
-          aria-label="Datei hinzufügen"
-          className="flex min-h-20 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--border)] px-3 py-3 text-xs hover:bg-[var(--surface-2)] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <span className="flex items-center gap-2 font-semibold text-[var(--foreground)]">
-            <UploadCloud className="h-4 w-4" aria-hidden />
-            Datei hinzufügen
-          </span>
-          <span className="text-[var(--text-2)]">Hier ablegen · max. 10 MB pro Datei</span>
-        </button>
-      </div>
-      <input
-        ref={fileInputRef}
+      <DocumentUploadField label="Anhänge" hint="Hier ablegen · max. 10 MB pro Datei" maxFiles={10} total="20 MB" count={attachments.length} bytes={totalSize} disabled={disabled} buttonRef={addButtonRef}>
+        <input
         type="file"
         multiple
         disabled={disabled}
         tabIndex={-1}
-        className="hidden"
         aria-label="Dateien hinzufügen"
         accept=".pdf,.docx,.xlsx,.pptx,.txt,.csv,.jpg,.jpeg,.png,.webp,.gif"
         onChange={(event) => {
@@ -96,6 +49,7 @@ export function EmailAttachmentComposer({
           onAddFiles(files);
         }}
       />
+      </DocumentUploadField>
 
       {attachments.length > 0 ? (
         <ul className="mt-3 space-y-2" aria-label="Ausgewählte Anhänge">

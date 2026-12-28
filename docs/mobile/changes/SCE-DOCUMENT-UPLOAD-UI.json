@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "membership",
+    "privacy",
+    "schedule",
+    "branding",
+    "module-review"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Shared web document upload control for records, attachments, files and imports.",
+  "access": "Existing tenant, role, scan and file restrictions remain in force.",
+  "verification": "Browser checks for drag and drop, counters, validation, form reset and phone layout."
+}

@@ -1,4 +1,5 @@
 "use client";
+import { DocumentUploadField } from "@/components/admin/shared/DocumentUploadField";
 import {useState} from "react";
 import {ArrowLeft,ArrowRight,UploadCloud} from "lucide-react";
 import {PersonRolePills} from "./PersonRolePills";
@@ -89,8 +90,8 @@ export function ClubcornerUpload({tenantId,club,onBack}:{tenantId:string;club:st
   <header><div><small>{club} · Mitglieder</small><h2>Clubcorner-Dateien prüfen</h2></div><button type="button" disabled={busy} onClick={onBack}><ArrowLeft size={16} aria-hidden/>Zur CSV-Vorlage</button></header>
   <p>Mitgliederverzeichnis und Spielerexport aus Clubcorner auswählen. Für den Datenschutz genügt die Prüfung der Personen und Kontaktdaten.</p>
   <fieldset disabled={busy} className={c.files}><legend className={c.legend}>Zwei Clubcorner-Exporte</legend>
-   <label>Mitgliederverzeichnis<input type="file" accept=".csv,text/csv" onChange={e=>change("members",e.target.files?.[0]??null)}/></label>
-   <label>Spielerexport<input type="file" accept=".csv,text/csv" onChange={e=>change("players",e.target.files?.[0]??null)}/></label>
+   <DocumentUploadField label="Mitgliederverzeichnis" hint="Hier ablegen · CSV · zusammen max. 750 KB" disabled={busy}><input aria-label="Mitgliederverzeichnis" tabIndex={-1} type="file" accept=".csv,text/csv" onChange={e=>change("members",e.target.files?.[0]??null)}/></DocumentUploadField>
+   <DocumentUploadField label="Spielerexport" hint="Hier ablegen · CSV · zusammen max. 750 KB" disabled={busy}><input aria-label="Spielerexport" tabIndex={-1} type="file" accept=".csv,text/csv" onChange={e=>change("players",e.target.files?.[0]??null)}/></DocumentUploadField>
   </fieldset>
   <p>Original-CSV in UTF-8 oder Windows-1252. Beide Dateien zusammen maximal 750 KB. Dateien werden für diese Vorschau verarbeitet und nicht gespeichert.</p>
   <SwitchToggle id="clubcorner-contacts-only" label="Nur Personen und Kontaktdaten" checked={selection==="contacts"} disabled={busy} onChange={value=>{

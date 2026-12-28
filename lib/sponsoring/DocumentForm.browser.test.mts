@@ -15,7 +15,7 @@ declare global { interface Window { uploadTest: State } }
 browserTest("signed contract form retains failed attempts, prevents duplicate submits and resets only after 204", async () => {
   const compiler = await compile(["theme", "preflight", "utilities"].map(part =>
     readFileSync(resolve("node_modules/tailwindcss", part + ".css"), "utf8")).join("\n"));
-  const css = compiler.build([sponsor, "lib/sponsoring/DocumentForm.tsx"].map(file =>
+  const css = compiler.build([sponsor, "components/admin/shared/DocumentUploadField.tsx", "lib/sponsoring/DocumentForm.tsx"].map(file =>
     readFileSync(file, "utf8")).join(" ").split(/[\s"'<>]+/));
   // Render the actual section with an empty synthetic index. No database, requests or scanner.
   const stubs: Record<string, string> = {
@@ -66,6 +66,17 @@ browserTest("signed contract form retains failed attempts, prevents duplicate su
     expect(await form.getAttribute("enctype")).toBe("multipart/form-data");
     const title = form.getByLabel("Titel");
     const pdf = form.locator('[name="pdf"]');
+    const zone = form.locator("[data-document-upload]");
+    await zone.getByRole("button", {name:"Datei hinzufügen"}).waitFor();
+    expect(await zone.innerText()).toContain("0/1 · 0 B von 3 MB");
+    await zone.evaluate(node => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File(["signed"], "Vertrag.txt", {type:"text/plain"}));
+      node.dispatchEvent(new DragEvent("drop", {dataTransfer, bubbles:true, cancelable:true}));
+    });
+    await zone.getByText("Vertrag.txt").waitFor();
+    expect(await zone.innerText()).toContain("1/1 · 6 B von 3 MB");
+    expect(await pdf.evaluate(node => (node as HTMLInputElement).files?.[0]?.name)).toBe("Vertrag.txt");
     const save = form.locator("button[type=submit]");
     const alert = form.getByRole("alert");
     const attach = (size: number, mimeType = "application/pdf") =>
@@ -109,6 +120,7 @@ browserTest("signed contract form retains failed attempts, prevents duplicate su
     await page.evaluate(() => window.uploadTest.finish(204));
     await form.waitFor({state: "hidden"});
     expect(await summary.evaluate(node => node === document.activeElement)).toBe(true);
+    expect(await zone.textContent()).toContain("0/1 · 0 B von 3 MB");
     expect(await pdf.inputValue()).toBe("");
     expect(await title.inputValue()).toBe("");
     expect(await page.evaluate(() => window.uploadTest.refreshes)).toBe(1);
