@@ -1,5 +1,7 @@
 # Interactive change-request run · 27 December 2026
 
+[Consolidated active and future CR001–074 register](SCE-CHANGE-REQUEST-REGISTER.md) · [Knowledge workspace target](../design/SCE-KNOWLEDGE-WORKSPACE-20261228.md).
+
 Owner: Michael. Draft PR #1165, feature/sce-org-hub-20261225. New interactive run began at 17:25 CET, hard cutoff 22:00 CET. The earlier 16:00 run concluded; no automatic release of this new batch. STAGE last confirmed at 51cfc6aa (all seven hosted workflows green on that SHA only); live last confirmed 33972264. Keep the two persistent environments separate. No PROD merge, migration, publication, real delivery, credentials/grants, payments, new resources, or hosted SQL. Deploy STAGE only after Michael separately requests it and exact-head gates pass.
 
 ## Batch A: local implementation checkpoint

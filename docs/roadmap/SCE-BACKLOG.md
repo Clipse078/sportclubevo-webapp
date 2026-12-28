@@ -1,5 +1,7 @@
 # SCE product backlog
 
+[Consolidated interactive CR001–074 status, dependencies and next work](SCE-CHANGE-REQUEST-REGISTER.md). Existing broader product requests below remain authoritative for their separate scope.
+
 ## 27 December 2026 · Teams and organisation change requests
 
 See the [interactive change register](SCE-INTERACTIVE-CR-20261227.md) for CR001–044, exact draft evidence and remaining acceptance. Bulk season rollover now starts new team seasons with Website and Infoboard off. Review the source season, primary organisation assignment and carry-over of sporting options next. Exercise effective channel rules separately before release.
