@@ -1,6 +1,6 @@
 .tree{margin-block:1rem;color:var(--text-1)}
 .tools,.title,.line>span,.controls,.controls>span{display:flex;align-items:center;gap:.5rem;min-width:0}
-.tools{flex-wrap:wrap;margin-bottom:20px}
+.tools{flex-wrap:wrap;gap:12px;margin-bottom:16px}
 .tools input,.tools select{border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:14px;max-width:100%}
 .tools input{width:320px}.tools select{margin-right:auto}
 .head,.line{display:grid;grid-template-columns:minmax(0,1fr) 122px 44px 18% 14% 10% 44px;gap:8px;align-items:center;border-bottom:1px solid var(--border);padding:8px 4px}
@@ -24,7 +24,7 @@
 @media(max-width:850px){
 .head{display:none}.line{display:flex;flex-wrap:wrap;gap:4px 12px;padding:8px 0}
 .title{width:100%;gap:4px}.line[data-level="1"] .title{padding-left:12px}.line[data-level="2"] .title{padding-left:24px}
-.line>span{font-size:12px;font-weight:400}.line>span:nth-child(2){margin-left:36px}
+.line>span{font-size:12px;font-weight:400}
 .title button,.space{height:40px;width:32px}.controls>span button{width:44px;height:44px}
 .tools input{width:100%}.tools{gap:10px}.tools select{max-width:100%}
 }
@@ -67,7 +67,7 @@
 .title{width:100%;gap:4px}
 .line[data-level="2"] .title{padding-left:24px}
 .line>span{font-size:12px;font-weight:400}
-.line>span:nth-child(2){margin-left:36px}
+
 }
 
 .tree[data-detail="true"]{margin-block:0}
@@ -108,10 +108,9 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
 .editorActions{display:flex;gap:12px;align-items:center}
 .editorActions button{min-height:44px}
 .fieldEditor button:disabled{opacity:.5}
-@container (min-width:720px){
+@container (min-width:851px){
  .head,.line{display:grid;align-items:center}
  .title{width:auto;gap:5px}
- .line>span:nth-child(2){margin-left:0}
  .line>span{font-size:12px}
  .line .trash{position:static;width:36px;min-height:40px}
  .line:has(.trash) .title{padding-right:0}
@@ -119,18 +118,36 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
  .line[data-level="2"] .title{padding-left:18px}
  .tree[data-detail="true"] .line[data-level="1"] .title,.nest .line[data-level="2"] .title{padding-left:0}
 }
-@container (min-width:720px) and (max-width:880px){
+@container (min-width:851px) and (max-width:880px){
  .head,.line{grid-template-columns:minmax(125px,1fr) 89px 70px 38px minmax(78px,.65fr) 101px 68px 34px;gap:4px}
  .countTrack{display:none}
  .line .title button,.line .space{width:24px}
  .line .trash{width:32px}
 }
-@container (max-width:719px){
+@container (max-width:850px){
  .head{display:none}
- .line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:5px 10px;padding:8px 4px;position:relative}
+ .line {
+   --inset:calc(28px + var(--depth,0) * var(--step,27px));
+   display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;
+   padding:8px 4px 12px calc(4px + var(--inset));position:relative
+ }
+ .line .title {align-items:flex-start;padding-block:6px;margin-inline-start:calc(-1 * var(--inset));flex:0 0 calc(100% + var(--inset))}
+ .line .title > a {padding-block:9px}
+ .line .title > svg {margin-top:11px}
+ .line .priorityCell {order:1;justify-content:center;flex:0 0 40px}
+ .line .ownerCell {order:2;flex:1 1 116px}
+ .line .statusCell {order:3;flex:0 0 96px}
+ .line .dateCell {order:4}
+ .line .progressCell {flex:1 0 112px}
+ .line .ownerCell {max-width:100%}
+ .line .statusCell {justify-content:flex-end}
+ .line .ticketCell {white-space:nowrap;flex:0 0 auto}
+ .tree .add[data-depth="2"] {padding-inline-start:80px}
+ .tree .add[data-depth="1"] {padding-inline-start:54px}
+
  .line .title{grid-column:1/-1;min-height:44px;width:100%;padding-right:40px!important}
  .line .progressCell,.line .ticketCell,.line .ownerCell,.line .dateCell,.line .statusCell{margin:0}
- .line .progressCell:empty,.line .ticketCell:has(span:empty),.line .dateCell:empty,.line .priorityCell:empty{display:none}
+ .line .progressCell:empty,.line .ticketCell:empty,.line .ticketCell:has(>span:empty),.line .dateCell:empty,.line .priorityCell:empty{display:none}
  .line .actionCell{position:absolute;right:2px;top:5px}
  .line .trash{position:static}
  .line .status{min-height:40px}
@@ -139,17 +156,36 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
  :global([data-theme="dark"]) .tree,:global([data-theme="dark"]) .nest{--development-strategy:#f2b28c;--development-goal:#7dd3fc;--development-task:#bdc8da}
 }
 
-@container (min-width:720px) {
+@container (min-width:851px) {
  .ticketCell {white-space:nowrap;font-variant-numeric:tabular-nums}
 
 
- .head,.line {grid-template-columns:minmax(0,1fr) 94px 112px 38px minmax(90px,.5fr) 108px 76px 36px;gap:5px}
+ .head,.line {
+   grid-template-columns:minmax(0,1fr) 118px 104px 44px clamp(132px,13cqi,168px) 110px 76px 40px;
+   column-gap:clamp(8px,1cqi,14px);
+   padding-inline:4px;
+ }
+ .head {padding-block:10px}
+ .line {padding-block:10px}
+ .head>span:nth-child(4) {text-align:center}
+ .line .priorityCell {justify-content:center}
+ .line .dateCell {font-variant-numeric:tabular-nums}
+ .line .title {line-height:1.45}
+ .line .count {font-size:12px;white-space:normal;overflow-wrap:normal}
+ .line .countStack {gap:4px}
 }
-@container (min-width:720px) and (max-width:950px) {
- .head,.line {grid-template-columns:minmax(0,1fr) 108px 36px 120px 106px 36px}
+@container (min-width:1040px) {
+ /* Reclaim unused date space for titles across the entire tree. */
+ .tree:not(:has(.dateCell:not(:empty))) :is(.head,.line) {
+   grid-template-columns:minmax(0,1fr) 118px 104px 44px clamp(132px,13cqi,168px) 110px 40px;
+ }
+ .tree:not(:has(.dateCell:not(:empty))) :is(.head>span:nth-child(7),.line .dateCell) {display:none}
+}
+@container (min-width:851px) and (width < 1040px) {
+ .head,.line {grid-template-columns:minmax(0,1fr) 104px 44px minmax(110px,15cqi) 106px 40px;row-gap:2px}
  .head>span:nth-child(2),.head>span:nth-child(7){display:none}
  .line .progressCell,.line .dateCell {grid-row:2;font-size:12px}
- .line .progressCell {grid-column:1}
+ .line .progressCell {grid-column:1;padding-inline-start:calc(63px + var(--depth,0) * var(--step,32px))}
  .line .dateCell {grid-column:2}
  .line .progressCell:empty,.line .dateCell:empty {display:none}
 }
@@ -190,11 +226,10 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
 .tree [data-branch][data-last="false"] > .line::before {border-left:0;border-radius:0}
 .tree .line .title > a {color:var(--foreground)}
 .tree .line[data-level="1"] .title > a {font-weight:600}
-.tree .line .ticketCell {padding-inline-start:5px}
-.tree .line .progressCell {padding-inline-end:5px}
+
 .tree .search {position:relative;max-width:100%;min-width:0}
 .tree .search svg {position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-2);pointer-events:none}
-.tree .search input {padding-inline-start:38px;width:360px}
+.tree .search input {padding-inline-start:38px;width:clamp(320px,36cqi,440px)}
 .strategyIcon {color:var(--development-strategy)}
 .goalIcon {color:var(--development-goal)}
 .taskIcon {color:var(--development-task)}
@@ -202,9 +237,9 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
 .line [data-row-actions] .trash {position:static;width:100%;min-height:44px;justify-content:flex-start;padding:0 12px;color:var(--sce-danger);gap:12px}
 .line [data-row-actions] .deleteLabel {display:inline}
 .line .actionCell details[open] > summary {border-radius:999px;background:var(--surface-2)}
-@container (max-width:719px) {
+@container (max-width:850px) {
  .tree [data-rank] {--grip:24px;--step:27px;--rail:45px}
- .tree [data-branch] > .line::before {height:30px;width:12px}
+ .tree [data-branch] > .line::before {height:34px;width:12px}
  .tree .tools .search {width:100%}
  .tree .tools .search input {width:100%}
 }

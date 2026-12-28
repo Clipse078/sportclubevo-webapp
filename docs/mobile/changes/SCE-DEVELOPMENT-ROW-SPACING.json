@@ -1,0 +1,10 @@
+{
+  "areas": [
+    "module-review"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Responsive CSS spacing for the web strategy, goal and task hierarchy.",
+  "access": "No changes to data, permissions, native screens or shared contracts.",
+  "verification": "Chromium fixture for dated and undated rows, long task titles, counters and ticket controls."
+}
