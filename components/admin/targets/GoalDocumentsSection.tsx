@@ -1,5 +1,6 @@
 "use client";
 
+import SceClubDevelopmentContextualCreateCollapsibleShell from "@/components/sce/club-development/SceClubDevelopmentContextualCreateCollapsibleShell";
 import { Download } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 
@@ -166,9 +167,12 @@ export default function GoalDocumentsSection({ targetId, canManage }: { targetId
         {expanded ? "Schliessen" : "+ Dokument verknüpfen"}
       </button>}
     </div>
-    <div id={panelId} hidden={!expanded}>
+    <SceClubDevelopmentContextualCreateCollapsibleShell
+      actionLabel="Dokument verknüpfen" hideToggle expanded={expanded}
+      onExpandedChange={setExpanded} panelDomId={panelId}
+      cardTestId="goal-document-picker" collapseToggleTestId="goal-document-picker-toggle">
       {expanded && canManage && <DocumentPicker endpoint={endpoint} onLinked={() => { setExpanded(false); void load(); }} />}
-    </div>
+    </SceClubDevelopmentContextualCreateCollapsibleShell>
       {status === "loading" && <p role="status" className="text-sm">Dokumente werden geladen …</p>}
       {status === "failed" && <div className="grid gap-2">
         <p role="alert" className="text-sm">Dokumente konnten nicht geladen werden.</p>
