@@ -126,6 +126,33 @@ All 77 IDs reviewed against the deployed revision. Live means the requested visi
 
 Signed-in checks on the released revision covered the FC Allschwil strategy and goal, Backlog and Erstellen → Strategie, Ziel, Aufgabe. Four legacy links were checked on STAGE. Remaining visual corrections in this branch are outside the PROD baseline. Check continuous dashed elbows through expanded children, last-child stops, search, labelled row actions including link copy, and creation icons. Retain deletion confirmation and permissions. Check compact widths and restricted roles. Design target 9.5/10 remains subject to review.
 
+## Release evidence · 28 December 2026
+
+[STAGE and PROD revision 37713ee](https://github.com/Clipse078/sportclubevo-webapp/commit/37713ee237691d704203c840f2fc1fa5850a32bf) · [16 commits and 20 changed paths since the original review](https://github.com/Clipse078/sportclubevo-webapp/compare/a8c3d2b1e111aafa02915e4106f25b048d0b53ae...37713ee237691d704203c840f2fc1fa5850a32bf). Both branch comparisons returned identical to this revision. This section supersedes the earlier implementation notes below where specified. The original links remain pinned for history.
+
+All 77 original IDs have source references at the earlier revision. Matching those references against the release diff identifies nine rows with direct source changes, CR002–010. The other 68 retain their previous evidence. A direct path comparison does not establish runtime behaviour or rule out indirect effects.
+
+| ID | Release finding | Remaining verification |
+|---|---|---|
+| CR002 | [Tree](https://github.com/Clipse078/sportclubevo-webapp/blob/37713ee237691d704203c840f2fc1fa5850a32bf/components/admin/club-development/DevelopmentTree.tsx) includes hierarchical backlog, creation menu and direct assignment. The STAGE assignment dialog opened. | Restore mixed branches and verify persistence under restricted roles. |
+| CR003 | The link picker opened on STAGE. Direct uploads on strategy, goal and task detail are disabled. | Verify retrieval with an authorised clean version and immediate denial after revocation. The pending test file cannot establish this. [#1179](https://github.com/Clipse078/sportclubevo-webapp/pull/1179) covers strategy session checks separately. |
+| CR004 | Strategy and goal details retain the simplified layout. | Keep underlying records intact. |
+| CR005 | Dashed connectors and colour-coded create icons are implemented. | Check contrast and keyboard navigation in active and backlog rows. |
+| CR006 | Summary controls are present. The inline goal description still uses plain text on PROD. | Verify cancel, conflict and reload with formatted content in CR079. |
+| CR007 | The task detail and hierarchy opened in the STAGE check. | Verify restricted access and failure recovery. |
+| CR008 | Goal progress at strategy level was visible on STAGE. | Check live updates after completion, parking and reopening. |
+| CR009 | The STAGE tree had no horizontal overflow at 390 and 1440 px. | The assignment dialog still needs CR078. Test narrow widths and keyboard scrolling. |
+| CR010 | Inline priority and status controls remain available. | Verify rollback on rejected writes and closed-record behaviour. |
+
+### Overnight queue across draft branches
+
+The combined queue has 79 unique requests, including CR078 and CR079. The counts are 6 P0, 27 P1, 39 P2, 6 P3 and 1 previously confirmed live. Integration of the two draft rows into the main table is pending. No draft is counted as deployed.
+
+- [#1176](https://github.com/Clipse078/sportclubevo-webapp/pull/1176) · Archive, read-only closed records and mandatory Verlauf. Disposable migration replay and local trigger tests passed. Full build and authenticated STAGE testing remain open.
+- [CR078 · #1177](https://github.com/Clipse078/sportclubevo-webapp/pull/1177) · Assignment dialog theme, clipped results and nested scrolling. Verify both pickers on desktop and mobile.
+- [CR079 · #1178](https://github.com/Clipse078/sportclubevo-webapp/pull/1178) · Inline goal lists and checkboxes. Local storage and rendering checks passed. Verify the actual edit and reload journey.
+- [CR003 · #1179](https://github.com/Clipse078/sportclubevo-webapp/pull/1179) · Eight local mocked route tests passed. This does not establish end-to-end file delivery.
+
 ## 8. Execution order and gates
 
 - P0 · Access, privacy and publication checks (6) — 003, 021, 026, 074, 075, 076
