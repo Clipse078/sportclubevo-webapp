@@ -101,7 +101,7 @@ export function DeleteRow({kind,id,title,refresh}:{kind:Kind;id:string;title:str
  }
  return <>
    <button type="button" ref={trigger} className={s.trash} title={kind+" löschen"} aria-label={kind+" löschen · "+title}
-    onClick={()=>void run(false)} aria-disabled={busy}><Trash2 size={16} aria-hidden/></button>
+    onClick={()=>void run(false)} aria-disabled={busy}><Trash2 size={16} aria-hidden/><span className={s.deleteLabel}>Löschen</span></button>
    <dialog ref={dialog} className={s.confirm} aria-labelledby={uid} onCancel={e=>{if(busy&&impact)e.preventDefault();}}>
      <h3 id={uid}>{kind} endgültig löschen?</h3>
      <strong>{title}</strong>
