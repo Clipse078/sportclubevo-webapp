@@ -1,0 +1,8 @@
+{
+  "areas": ["membership", "schedule", "module-review"],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Member-facing PERSON programme resolves an exact live canonical season for each participating match team; future native calendar must reuse the same server identity rules.",
+  "access": "Reject unavailable, foreign, inactive, former or conflicting explicit team-season identity. Valid canonical provider-side season and anchor-only match identity plus independent TEAM/CLUB planner policy remain. No new grant or API shape.",
+  "verification": "Disposable real database negative and positive fixtures, bounded match season lookup, 24 focused and 1719 wider passing regressions with 16 existing failures and two preexisting mock errors. Scoped strict TypeScript, ESLint, performance and native client checks; exact-head full build, provider/resource revocation, other scope and device gates remain."
+}

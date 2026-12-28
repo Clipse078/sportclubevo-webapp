@@ -332,7 +332,8 @@ it("revalidates each cached training resource and retains an unrelated valid row
     expect(new Set(operations.fresh).size).toBe(1);
     expect(JSON.parse(operations.warm[0])).toEqual({ total: 16, training: 1, teamSeason: 0 });
     // One source read and one identity ref batch; no extra team metadata read.
-    expect(JSON.parse(operations.fresh[0])).toEqual({ total: 10, training: 2, teamSeason: 0 });
+    // BB also avoids the match list + count for a training-only actor.
+    expect(JSON.parse(operations.fresh[0])).toEqual({ total: 8, training: 2, teamSeason: 0 });
   } finally { holder.db = db; }
   const own = { id: "persist-own" };
   const session = { id: "persist-own-session" };
@@ -459,4 +460,86 @@ it("only reads obligations from current active rosters and exact event ownership
     rows.map(row => row.trainingSessionId ?? row.eventId).sort(),
   );
   expect(twoChildren.filter(row => row.personId === secondChildId).map(row => row.eventId)).toEqual(["fixture-inactive"]);
+});
+
+it("requires exact current personal match season and consistent canonical anchors, without restricting the independent planner", async () => {
+  const db = fixture.db;
+  await db.teamSeason.create({ data: { id: "own-former-season", teamId: "own", seasonId: "former", displayName: "Synthetic prior season" } });
+  const startAt = new Date(Date.now() + 3600000);
+  const events = [
+    { id: "bb-current", teamId: "own", seasonId: "current", teamSeasonId: "own-season" },
+    { id: "bb-legacy", teamId: "second", seasonId: "current", teamSeasonId: null },
+    { id: "bb-anchor-only", teamId: "own", seasonId: null, teamSeasonId: "own-season" },
+    { id: "bb-former", teamId: "own", seasonId: "former", teamSeasonId: null },
+    { id: "bb-former-anchor", teamId: "own", seasonId: "former", teamSeasonId: "own-former-season" },
+    { id: "bb-conflicting-season", teamId: "own", seasonId: "former", teamSeasonId: "own-season" },
+    { id: "bb-conflicting-team", teamId: "own", seasonId: "current", teamSeasonId: "second-season" },
+    { id: "bb-foreign-anchor", teamId: "own", seasonId: "current", teamSeasonId: "foreign-team-season" },
+    { id: "bb-missing-season", teamId: "own", seasonId: null, teamSeasonId: null },
+    { id: "bb-other-team", teamId: "unrelated", seasonId: "current", teamSeasonId: "unrelated-season" },
+    { id: "bb-cancelled", teamId: "own", seasonId: "current", teamSeasonId: "own-season", status: "CANCELLED" as const },
+    { id: "bb-draft", teamId: "own", seasonId: "current", teamSeasonId: "own-season", reviewStage: "DRAFT" as const },
+    { id: "bb-other-anchor", teamId: "unrelated", seasonId: "current", teamSeasonId: "unrelated-season" },
+    { id: "bb-provider-away", teamId: null, seasonId: "current", teamSeasonId: null },
+    { id: "bb-provider-former", teamId: null, seasonId: "former", teamSeasonId: null },
+    { id: "bb-provider-inconsistent", teamId: "own", seasonId: "current", teamSeasonId: "own-season" },
+  ];
+  await db.event.createMany({ data: events.map(event => ({
+    type: "MATCH" as const, tenantId: "alpha", source: "MANUAL" as const,
+    reviewStage: "APPROVED" as const, startAt, title: "Synthetic fixture", ...event,
+  })) });
+  await db.matchExternalMapping.createMany({ data: [
+    { eventId: "bb-other-anchor", homeTeamId: "unrelated", awayTeamId: "second" },
+    { eventId: "bb-provider-away", homeTeamId: null, awayTeamId: "second" },
+    { eventId: "bb-provider-former", homeTeamId: null, awayTeamId: "second" },
+    { eventId: "bb-provider-inconsistent", homeTeamId: "unrelated", awayTeamId: "second" },
+  ].map((row, index) => ({
+    ...row, tenantId: "alpha", provider: "SFV", externalMatchId: 10001 + index,
+    externalSeasonId: 100, providerHomeTeamId: 101, providerAwayTeamId: 102, lastSyncedAt: startAt,
+  })) });
+  const params = {
+    tenantId: "alpha", userId: "actor", timeZone: "UTC", from: yesterday, to: tomorrow,
+    permissionKeys: [PERMISSIONS.EVENTS_VIEW], filters: { activityKinds: ["MATCH"] as const },
+  };
+  const personalScope = await scope();
+  const reads: Record<string, number> = {};
+  holder.db = db.$extends({ query: { $allModels: { async $allOperations({ model, args, query }) {
+    reads[model] = (reads[model] ?? 0) + 1;
+    return query(args);
+  } } } }) as unknown as PrismaClient;
+  const workload = () => queryProgramme({ ...params, scope: personalScope });
+  let result: Awaited<ReturnType<typeof queryProgramme>>;
+  try {
+    if (process.env.SCE_MATCH_PROGRAMME_BENCHMARK === "1") {
+      const durations: number[] = [];
+      const operations = new Set<string>();
+      for (let i = 0; i < 33; i++) {
+        for (const key of Object.keys(reads)) delete reads[key];
+        const start = performance.now();
+        await workload();
+        if (i >= 3) {
+          durations.push(performance.now() - start);
+          operations.add(JSON.stringify({ total: Object.values(reads).reduce((sum, n) => sum + n, 0), teamSeason: reads.TeamSeason ?? 0 }));
+        }
+      }
+      durations.sort((a, b) => a - b);
+      console.info("BB local PGlite match programme", JSON.stringify({
+        n: durations.length, median: +durations[14].toFixed(2), p75: +durations[22].toFixed(2), worst: +durations[29].toFixed(2), operations: [...operations],
+      }));
+      for (const key of Object.keys(reads)) delete reads[key];
+    }
+    result = await workload();
+  } finally { holder.db = db; }
+  expect(reads.TeamSeason).toBe(1); // one match identity batch regardless of fixture count
+  const ownMatches = result.items.filter(item => item.domainId.startsWith("bb-"));
+  expect(ownMatches.map(item => [item.domainId, item.teamId, item.teamSeasonId]).sort()).toEqual([
+    ["bb-anchor-only", "own", "own-season"], ["bb-cancelled", "own", "own-season"],
+    ["bb-current", "own", "own-season"], ["bb-legacy", "second", "second-season"],
+    ["bb-other-anchor", "second", "second-season"], ["bb-provider-away", "second", "second-season"],
+  ]);
+  expect(ownMatches.find(item => item.domainId === "bb-cancelled")?.status).toBe("cancelled");
+  const planner = await queryProgramme({ ...params, permissionKeys: [PERMISSIONS.EVENTS_MANAGE],
+    scope: { kind: "CLUB" } });
+  expect(planner.items.map(item => item.domainId)).toContain("bb-draft");
+  expect(planner.items.map(item => item.domainId)).toContain("bb-former");
 });

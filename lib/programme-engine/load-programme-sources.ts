@@ -35,13 +35,12 @@ import { buildSceActivityRoute } from "@/lib/sporting-activity-presentation/cano
 import type { PersonalEventProjectionActor } from "@/lib/personal-agenda/event-projection-access";
 import { isClubEventRelevantToTeamProgrammeContext } from "./club-event-team-relevance";
 import {
-  isMatchParticipatingTeam,
   isMatchRelevantToTeamProgrammeScope,
   resolveProgrammeMatchTeamSeasonIdForTeam,
 } from "./match-team-relevance";
 import { loadTeamSeasonIdByTeamAndSeasonForMatches } from "@/lib/weekplanner/match-team-season-resolution";
 import { isClubEventRelevantToPersonProgrammeScope } from "./person-club-event-relevance";
-import { isMatchRelevantToPersonProgrammeScope } from "./person-match-relevance";
+import { loadCurrentPersonalMatchTeamSeasons, resolvePersonalMatchProgrammeTeamSeason } from "./person-match-relevance";
 import { isTournamentRelevantToPersonProgrammeScope } from "./person-tournament-relevance";
 import { buildProgrammeItemId, buildProgrammeResourceKey } from "./programme-item-id";
 import type { ProgrammeItem, ProgrammeScope } from "./types";
@@ -235,16 +234,26 @@ async function loadMatchProgrammeItems(
   ctx: LoadContext,
   scope: ProgrammeScope,
 ): Promise<ProgrammeItem[]> {
+  if (scope.kind === "PERSON" && (!scope.relevantTeamSeasonIds.length || !scope.relevantTeamIds.length ||
+    !canActorReadEventType(ctx.actor, "MATCH"))) return [];
   const matches = await listMatchcenterMatches(prisma as unknown as MatchcenterQueryDatabase, {
     tenantId: ctx.tenantId,
     from: ctx.rangeStart,
     to: ctx.rangeEnd,
   });
 
-  const needsTeamSeasonLookup = scope.kind === "TEAM" || scope.kind === "PERSON";
-  const teamSeasonIdByTeamAndSeason = needsTeamSeasonLookup
+  const teamSeasonIdByTeamAndSeason = scope.kind === "TEAM"
     ? await loadTeamSeasonIdByTeamAndSeasonForMatches(ctx.tenantId, matches)
     : new Map<string, string>();
+  const personTeamSeasons = new Map<string, { teamId: string; id: string }>();
+  if (scope.kind === "PERSON") {
+    const current = await loadCurrentPersonalMatchTeamSeasons(ctx.tenantId, matches, scope);
+    for (const match of matches) {
+      if (match.tenantId !== ctx.tenantId) continue;
+      const selected = resolvePersonalMatchProgrammeTeamSeason(match, scope, current);
+      if (selected) personTeamSeasons.set(match.id, selected);
+    }
+  }
 
   const filtered =
     scope.kind === "TEAM"
@@ -252,9 +261,7 @@ async function loadMatchProgrammeItems(
           isMatchRelevantToTeamProgrammeScope(m, scope, teamSeasonIdByTeamAndSeason),
         )
       : scope.kind === "PERSON"
-        ? scope.relevantTeamIds.length === 0
-          ? []
-          : matches.filter((m) => isMatchRelevantToPersonProgrammeScope(m, scope))
+        ? matches.filter((m) => personTeamSeasons.has(m.id))
         : matches;
 
   if (filtered.length === 0) return [];
@@ -298,16 +305,13 @@ async function loadMatchProgrammeItems(
     const domainId = match.id;
     const resourceKey = buildProgrammeResourceKey("MATCH", domainId);
 
-    const personParticipatingTeamId =
-      scope.kind === "PERSON"
-        ? scope.relevantTeamIds.find((teamId) => isMatchParticipatingTeam(match, teamId))
-        : undefined;
+    const personTeamSeason = personTeamSeasons.get(match.id);
 
     const programmeTeamId =
       scope.kind === "TEAM"
         ? scope.teamId
         : scope.kind === "PERSON"
-          ? (personParticipatingTeamId ?? match.teamId ?? null)
+          ? (personTeamSeason?.teamId ?? null)
           : (match.teamId ?? null);
     const programmeTeamSeasonId =
       scope.kind === "TEAM"
@@ -316,12 +320,8 @@ async function loadMatchProgrammeItems(
             scope.teamId,
             teamSeasonIdByTeamAndSeason,
           )
-        : scope.kind === "PERSON" && programmeTeamId
-          ? resolveProgrammeMatchTeamSeasonIdForTeam(
-              match,
-              programmeTeamId,
-              teamSeasonIdByTeamAndSeason,
-            )
+        : scope.kind === "PERSON"
+          ? (personTeamSeason?.id ?? null)
           : (match.teamSeasonId ?? null);
 
     items.push({

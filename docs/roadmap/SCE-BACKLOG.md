@@ -1990,3 +1990,7 @@ Batch AZ withholds now-ineligible individual matches, tournaments or training fo
 ### 28 December 2026 · Live personal training programme scope (CR075)
 
 Batch BA verifies exact current published training session/series ownership on fresh PERSON programme and persisted personal dashboard rows, with a bounded identity lookup and fail-closed cache miss on outage. Planner draft visibility remains independent. Focused synthetic regressions pass; existing wider suite debt and local latency risk remain blocking. Next: exact seasonal match/tournament and other cached resource/recipient scope, fresh trainer/org authority, general guardian verification and device/atomic/offline acceptance. See [BA evidence](SCE-INTERACTIVE-CR-20261227.md#batch-ba--fresh-and-cached-personal-training-programme-scope-cr075-28-december).
+
+### 28 December 2026 · Exact seasonal personal match relevance (CR075)
+
+Batch BB establishes exact current active tenant TeamSeason for personal match projection, validates explicit owner anchors, preserves canonical provider-side and planner semantics, and skips match list/count without permission. Local synthetic fixture and affected regressions recorded; existing wide-suite failures remain. Next: tournament ownership, cached event/mapping/recipient revocation, fresh actor scope and other P0 gates. See [BB evidence](SCE-INTERACTIVE-CR-20261227.md#batch-bb--exact-current-seasonal-match-relevance-in-personal-programme-cr075-28-december).

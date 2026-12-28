@@ -107,8 +107,8 @@ function matchSummary(overrides: Partial<MatchcenterMatchSummary> & { id: string
   return {
     id: overrides.id,
     tenantId: TENANT,
-    teamId: overrides.teamId ?? TEAM_A,
-    teamSeasonId: overrides.teamSeasonId ?? TS_A,
+    teamId: overrides.teamId === undefined ? TEAM_A : overrides.teamId,
+    teamSeasonId: overrides.teamSeasonId === undefined ? TS_A : overrides.teamSeasonId,
     seasonId: "season-1",
     type: "MATCH",
     title: overrides.title ?? "Match",
@@ -263,8 +263,8 @@ describe("SCE-ACTIVITY-CREATE-01I R6.4 — PERSON programme scope", () => {
       { id: "tr-b", teamSeasonId: TS_B, trainingSeriesId: "series-b", teamSeason: { teamId: TEAM_B, team: { orgUnitId: null } }, trainingSeries: { teamSeasonId: TS_B } },
     ]);
     mocks.teamSeasonFindMany.mockResolvedValue([
-      { id: TS_A, teamId: TEAM_A, team: { orgUnitId: null } },
-      { id: TS_B, teamId: TEAM_B, team: { orgUnitId: null } },
+      { id: TS_A, teamId: TEAM_A, seasonId: "season-1", team: { orgUnitId: null } },
+      { id: TS_B, teamId: TEAM_B, seasonId: "season-1", team: { orgUnitId: null } },
     ]);
 
     mocks.listMatchcenterMatches.mockResolvedValue([
@@ -454,7 +454,7 @@ describe("SCE-ACTIVITY-CREATE-01I R6.4 — PERSON programme scope", () => {
       },
     });
 
-    expect(isMatchRelevantToPersonProgrammeScope(sfvMatch, scope)).toBe(true);
+    expect(isMatchRelevantToPersonProgrammeScope(sfvMatch, scope, new Map([["ts-b1", { id: "ts-b1", teamId: B1, seasonId: "season-1" }]]))).toBe(true);
   });
 
   describe("club event audience regressions", () => {
