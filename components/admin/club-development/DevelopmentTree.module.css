@@ -138,3 +138,18 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
 @media(prefers-color-scheme:dark){
  :global([data-theme="dark"]) .tree,:global([data-theme="dark"]) .nest{--development-strategy:#f2b28c;--development-goal:#7dd3fc;--development-task:#bdc8da}
 }
+
+@container (min-width:720px) {
+ .ticketCell {white-space:nowrap;font-variant-numeric:tabular-nums}
+ .line[data-level="1"] .title {border-inline-start:1px solid var(--border)}
+ .line[data-level="2"] .title {border-inline-start:1px solid var(--border)}
+ .head,.line {grid-template-columns:minmax(0,1fr) 94px 112px 38px minmax(90px,.5fr) 108px 76px 36px;gap:5px}
+}
+@container (min-width:720px) and (max-width:950px) {
+ .head,.line {grid-template-columns:minmax(0,1fr) 108px 36px 120px 106px 36px}
+ .head>span:nth-child(2),.head>span:nth-child(7){display:none}
+ .line .progressCell,.line .dateCell {grid-row:2;font-size:12px}
+ .line .progressCell {grid-column:1}
+ .line .dateCell {grid-column:2}
+ .line .progressCell:empty,.line .dateCell:empty {display:none}
+}

@@ -19,7 +19,6 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import TargetMetricProgress from "@/components/admin/targets/TargetMetricProgress";
 import TargetDataPointForm from "@/components/admin/targets/TargetDataPointForm";
 import TargetStageActions from "@/components/admin/targets/TargetStageActions";
-import TargetLinksPanel from "@/components/admin/targets/TargetLinksPanel";
 import TargetTasksSection from "@/components/admin/targets/TargetTasksSection";
 import { loadTargetTaskOverview } from "@/lib/club-development/target-connected-tasks";
 import GoalDocumentsSection from "@/components/admin/targets/GoalDocumentsSection";
@@ -42,9 +41,10 @@ import {
 import DevelopmentTicket from "@/components/admin/club-development/DevelopmentTicket";
 import Section from "@/components/admin/club-development/SceClubDevelopmentSectionShell";
 import { PageShell } from "@/components/ui/page";
-import { DetailPagePattern } from "@/components/ui/patterns";
+import DevelopmentDetail from "@/components/admin/club-development/DevelopmentDetail";
+import CompletionCount from "@/components/admin/club-development/CompletionCount";
 import { resolveTenantPublicReferenceDisplay } from "@/lib/tenant-public-reference/sce-tenant-public-reference";
-import { Edit, ArrowLeft, Calendar, Tag } from "lucide-react";
+import { Edit, Tag } from "lucide-react";
 
 function formatSwissDate(value: Date | string) {
   return new Intl.DateTimeFormat("de-CH", {
@@ -142,46 +142,143 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
 
   return (
     <PageShell fullWidth>
-      <DetailPagePattern
-        eyebrow={<DevelopmentTicket kind="Ziel" reference={targetPublicReference} testId="target-detail-public-reference"/>}
+      <DevelopmentDetail kind="Ziel" org={orgUnitId ?? undefined}
+        ticket={<DevelopmentTicket kind="Ziel" reference={targetPublicReference} testId="target-detail-public-reference"/>}
         title={target.title}
         heading={canManageTarget ? <GoalHeading key={id} id={id} title={target.title} /> : undefined}
-        breadcrumbs={[
-          { label: "Vereinsleitung", href: "/vereinsleitung" },
-          { label: "Vereinsentwicklung", href: "/vereinsleitung/club-entwicklung" },
-          { label: "Ziel" },
-        ]}
-        headerActions={
-          <div className="flex flex-wrap items-center gap-2">
-            
-            <Link
-              href="/vereinsleitung/club-entwicklung"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm text-[var(--text-2)] hover:bg-[var(--surface-2)]"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Zurück<span className="hidden sm:inline"> zur Übersicht</span>
-            </Link>
-            {canManageTarget && <Link
-              href={`/vereinsleitung/targets/${id}/edit`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-medium hover:bg-[var(--surface-2)]"
-            >
-              <Edit className="h-4 w-4" />
-              Weitere Einstellungen
-            </Link>}
-          </div>
-        }
-      >
+        notice=
       {qp.status === "saved" ? (
         <div className="rounded-[20px] border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-medium text-emerald-800">
           Änderungen wurden gespeichert.
         </div>
       ) : null}
-
-      <div className="grid min-w-0 gap-6 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
-        <div className="min-w-0 space-y-4">
-          <Section title="Beschreibung">
+        description={<>
             <GoalTextField id={id} field="description" value={target.description} editable={canManageTarget}/>
-          </Section>
+          {canReadGoalDocuments && <GoalDocumentsSection key={id} targetId={id} canManage={canManageTarget} /> }
+        </>}
+        summary={<>
+              <div>
+                <dt>Status</dt>
+                <dd>
+                  <GoalStatus id={id} title={target.title} status={target.status} editable={canManageTarget}/>
+                </dd>
+              </div>
+
+              <div>
+                <dt>Priorität</dt><dd><DevelopmentPriority kind="Target" id={id} label={target.title} value={meta?.priority} editable={canManageTarget && !session.user.isImpersonating}/></dd>
+              </div>
+          <div><dt>Verantwortlich</dt><dd>{owner || "Nicht zugewiesen"}</dd></div>
+          <div><dt>Zeitraum</dt><dd>{periodDisplay}
+                    {target.startsAt && target.endsAt ? (
+                      <span className="block text-xs font-normal text-[var(--text-2)]">
+                        {formatSwissDate(target.startsAt)} – {formatSwissDate(target.endsAt)}
+                      </span>
+                    ) : null}
+          </dd></div>
+          {canReadTargetTasks && <div><dt>Fortschritt</dt><dd><CompletionCount count={{completed:targetDelivery.completedCount,total:targetDelivery.totalCount}}/></dd></div>}
+        </>}
+        extra={<>
+          <details open={target.requiresFourEyeReview || target.reviewStage !== "DRAFT"} className="rounded-xl border border-[var(--border)] p-4">
+            <summary className="cursor-pointer text-sm font-semibold">Weitere Einstellungen</summary>
+            <dl className="my-4 space-y-3 text-sm [&_dt]:text-xs [&_dt]:text-[var(--text-2)]">
+              <div>
+                <dt>Strategie</dt>
+                <dd><GoalStrategyPicker goalId={id} choices={choices} editable={canManageTarget && !session.user.isImpersonating}/></dd>
+              </div>
+              <div className="flex items-start gap-3">
+                <Tag className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                <div>
+                  <dt className="text-xs text-slate-400">Kategorie</dt>
+                  <dd className="text-sm font-medium text-[var(--foreground)]">{categoryLabel}</dd>
+                </div>
+              </div>
+
+              {target.sportCategory ? (
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 text-slate-400 text-[13px]">⚽</span>
+                  <div>
+                    <dt className="text-xs text-slate-400">Sportkategorie</dt>
+                    <dd className="text-sm font-medium text-[var(--foreground)]">{target.sportCategory}</dd>
+                  </div>
+                </div>
+              ) : null}
+
+              {creatorDisplayName ? (
+                <div>
+                  <dt className="text-xs text-slate-400 mb-1">{CD_TARGET_COPY.createdByLabel}</dt>
+                  <dd className="text-sm font-medium text-[var(--foreground)]">{creatorDisplayName}</dd>
+                </div>
+              ) : null}
+              <div>
+                <dt className="text-xs text-slate-400 mb-1">Erstellt</dt>
+                <dd className="text-sm font-medium text-[var(--foreground)]">
+                  {formatSwissDate(target.createdAt)}
+                </dd>
+              </div>
+            </dl>
+            {canManageTarget && <Link
+              href={`/vereinsleitung/targets/${id}/edit`}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-medium hover:bg-[var(--surface-2)]"
+            >
+              <Edit className="h-4 w-4" />
+              Ziel bearbeiten
+            </Link>}
+            {canDelete && <div className="mt-5 border-t border-[var(--border)] pt-4"><TargetDeleteButton targetId={id} targetTitle={target.title} /></div>}
+
+          <details open={target.requiresFourEyeReview || target.reviewStage !== "DRAFT" ? true : undefined} className={VEREINSLEITUNG_PANEL_CLASS}>
+            <summary className="mb-4 flex cursor-pointer items-center gap-2">
+              <ProductDomainSceIcon name="roles-access" size={16} className="h-4 w-4 text-slate-400" />
+              <h3 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[var(--text-2)]">
+                {CD_TARGET_COPY.governanceSection}
+              </h3>
+            </summary>
+
+            <div className="space-y-3">
+              <div>
+                <p className="text-xs text-slate-400 mb-1.5">{CD_TARGET_COPY.reviewStatusLabel}</p>
+                <ReviewStageBadge stage={target.reviewStage} />
+              </div>
+
+              {target.reviewedAt ? (
+                <div>
+                  <p className="text-xs text-slate-400 mb-0.5">Geprüft am</p>
+                  <p className="text-sm font-medium text-[var(--foreground)]">
+                    {formatSwissDate(target.reviewedAt)}
+                  </p>
+                </div>
+              ) : null}
+
+              <div>
+                <p className="text-xs text-slate-400 mb-2">Statuswechsel</p>
+                <TargetStageActions
+                  targetId={id}
+                  currentStage={target.reviewStage}
+                />
+              </div>
+            </div>
+          </details>
+          </details>
+          {target.metrics.length > 0 ? (
+            <section className={VEREINSLEITUNG_PANEL_CLASS}>
+              <h3 className="mb-4 text-[13px] font-semibold uppercase tracking-[0.12em] text-[var(--text-2)]">
+                Fortschritt
+              </h3>
+              <div className="space-y-4">
+                {target.metrics.map((metric) => (
+                  <TargetMetricProgress
+                    key={metric.id}
+                    label={metric.label}
+                    type={metric.type}
+                    direction={metric.direction}
+                    targetValue={metric.targetValue}
+                    currentValue={metric.currentValue}
+                    unit={metric.unit}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </>}>
           {canReadTargetTasks && <TargetTasksSection
             targetId={id}
             targetTitle={target.title}
@@ -194,10 +291,9 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
             deliveryProgressPercent={targetDeliveryPercent}
             deliveryProgressCount={ {completed:targetDelivery.completedCount,total:targetDelivery.totalCount} }
           />}
-          {canReadGoalDocuments && <Section title="Dokumente">
-            <GoalDocumentsSection key={id} targetId={id} canManage={canManageTarget} />
-          </Section>}
           {tenantId && <Section title="Aktivität"><DevelopmentHistory tenantId={tenantId} id={id}/></Section>}
+          <details className="rounded-xl border border-[var(--border)] p-4">
+            <summary className="cursor-pointer text-sm font-semibold">Kennzahlen</summary>
           <section className={VEREINSLEITUNG_PANEL_CLASS}>
             <div className="mb-5 flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--text-2)]">
@@ -275,135 +371,8 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
               </div>
             )}
           </section>
-
-
-
-        </div>
-        <aside id="record-summary" tabIndex={-1} className="scroll-mt-24 min-w-0 space-y-4 lg:border-l lg:border-[var(--border)]/60 lg:pl-5">
-          <Section title="Zusammenfassung">
-            <dl className="space-y-3 [&_dt]:text-[11px] [&_dt]:font-semibold [&_dt]:uppercase [&_dt]:text-[var(--text-2)]">
-              <div>
-                <dt className="text-xs text-slate-400 mb-1">{CD_TARGET_COPY.targetStatusLabel}</dt>
-                <dd>
-                  <GoalStatus id={id} title={target.title} status={target.status} editable={canManageTarget}/>
-                </dd>
-              </div>
-
-              <div>
-                <dt>Priorität</dt><dd><DevelopmentPriority kind="Target" id={id} label={target.title} value={meta?.priority} editable={canManageTarget && !session.user.isImpersonating}/></dd>
-              </div>
-              <div>
-                <dt>Strategie</dt>
-                <dd><GoalStrategyPicker goalId={id} choices={choices} editable={canManageTarget && !session.user.isImpersonating}/></dd>
-              </div>
-              <div><dt className="text-xs text-[var(--text-2)]">Verantwortlich</dt><dd className="text-sm">{owner || "Nicht zugewiesen"}</dd></div>
-              <div className="flex items-start gap-3">
-                <Tag className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                <div>
-                  <dt className="text-xs text-slate-400">Kategorie</dt>
-                  <dd className="text-sm font-medium text-[var(--foreground)]">{categoryLabel}</dd>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                <div>
-                  <dt className="text-xs text-slate-400">Zeitraum</dt>
-                  <dd className="text-sm font-medium text-[var(--foreground)]">
-                    {periodDisplay}
-                    {target.startsAt && target.endsAt ? (
-                      <span className="block text-xs font-normal text-[var(--text-2)]">
-                        {formatSwissDate(target.startsAt)} – {formatSwissDate(target.endsAt)}
-                      </span>
-                    ) : null}
-                  </dd>
-                </div>
-              </div>
-
-              {target.sportCategory ? (
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 text-slate-400 text-[13px]">⚽</span>
-                  <div>
-                    <dt className="text-xs text-slate-400">Sportkategorie</dt>
-                    <dd className="text-sm font-medium text-[var(--foreground)]">{target.sportCategory}</dd>
-                  </div>
-                </div>
-              ) : null}
-
-              {creatorDisplayName ? (
-                <div>
-                  <dt className="text-xs text-slate-400 mb-1">{CD_TARGET_COPY.createdByLabel}</dt>
-                  <dd className="text-sm font-medium text-[var(--foreground)]">{creatorDisplayName}</dd>
-                </div>
-              ) : null}
-              <div>
-                <dt className="text-xs text-slate-400 mb-1">Erstellt</dt>
-                <dd className="text-sm font-medium text-[var(--foreground)]">
-                  {formatSwissDate(target.createdAt)}
-                </dd>
-              </div>
-            </dl>
-            {canDelete && <div className="mt-5 border-t border-[var(--border)] pt-4"><TargetDeleteButton targetId={id} targetTitle={target.title} /></div>}
-          </Section>
-
-          <details open={target.requiresFourEyeReview || target.reviewStage !== "DRAFT" ? true : undefined} className={VEREINSLEITUNG_PANEL_CLASS}>
-            <summary className="mb-4 flex cursor-pointer items-center gap-2">
-              <ProductDomainSceIcon name="roles-access" size={16} className="h-4 w-4 text-slate-400" />
-              <h3 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[var(--text-2)]">
-                {CD_TARGET_COPY.governanceSection}
-              </h3>
-            </summary>
-
-            <div className="space-y-3">
-              <div>
-                <p className="text-xs text-slate-400 mb-1.5">{CD_TARGET_COPY.reviewStatusLabel}</p>
-                <ReviewStageBadge stage={target.reviewStage} />
-              </div>
-
-              {target.reviewedAt ? (
-                <div>
-                  <p className="text-xs text-slate-400 mb-0.5">Geprüft am</p>
-                  <p className="text-sm font-medium text-[var(--foreground)]">
-                    {formatSwissDate(target.reviewedAt)}
-                  </p>
-                </div>
-              ) : null}
-
-              <div>
-                <p className="text-xs text-slate-400 mb-2">Statuswechsel</p>
-                <TargetStageActions
-                  targetId={id}
-                  currentStage={target.reviewStage}
-                />
-              </div>
-            </div>
           </details>
-
-          {target.metrics.length > 0 ? (
-            <section className={VEREINSLEITUNG_PANEL_CLASS}>
-              <h3 className="mb-4 text-[13px] font-semibold uppercase tracking-[0.12em] text-[var(--text-2)]">
-                Fortschritt
-              </h3>
-              <div className="space-y-4">
-                {target.metrics.map((metric) => (
-                  <TargetMetricProgress
-                    key={metric.id}
-                    label={metric.label}
-                    type={metric.type}
-                    direction={metric.direction}
-                    targetValue={metric.targetValue}
-                    currentValue={metric.currentValue}
-                    unit={metric.unit}
-                  />
-                ))}
-              </div>
-            </section>
-          ) : null}
-
-          <details className="rounded-xl border border-[var(--border)] p-3"><summary className="cursor-pointer text-sm font-medium">Sitzungsverknüpfungen</summary><div className="mt-3"><TargetLinksPanel targetId={id} linkedMeetingRefsRaw={target.linkedMeetingRefs} /></div></details>
-        </aside>
-      </div>
-      </DetailPagePattern>
+      </DevelopmentDetail>
     </PageShell>
   );
 }

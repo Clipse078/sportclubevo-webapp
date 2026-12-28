@@ -5,10 +5,6 @@ import type { Area } from "./DevelopmentDesk";
 
 const icons: Record<string, SceIconName> = {
   "Strategie & Ziele": "goal",
-  Übersicht: "dashboard",
-  Prioritäten: "tasks",
-  Aufgaben: "tasks",
-  Umsetzungsphasen: "calendar",
   Sitzungen: "calendar",
 };
 

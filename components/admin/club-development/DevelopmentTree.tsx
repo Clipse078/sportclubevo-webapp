@@ -1,4 +1,5 @@
 "use client";
+import {RowMenu,BacklogPanel,type Row,type Backlog} from "./DevelopmentBacklog";
 import CompletionCount from "./CompletionCount";
 import DevelopmentPriority from "@/components/admin/club-development/DevelopmentPriority";
 import ExistingGoalPicker, { type GoalOption } from "@/components/admin/targets/ExistingGoalPicker";
@@ -28,7 +29,7 @@ type Item={id:string;title:string};
 const home="/vereinsleitung/club-entwicklung";
 export { CompletionCount };
 
-function List<T extends Item>({rows,scope,edit,render}:{rows:T[];scope:string;edit:boolean;render:(row:T,handle:ReactNode)=>ReactNode}){
+function List<T extends Item>({rows,scope,edit,render,all=rows}:{all?:T[];rows:T[];scope:string;edit:boolean;render:(row:T,handle:ReactNode)=>ReactNode}){
  const router=useRouter();
  const [order,set]=useState<string[]>(),[busy,lock]=useState(false),[error,fail]=useState(""),[undo,remember]=useState<string[]>(),[over,mark]=useState(-1);
  const drag=useRef(-1);
@@ -40,7 +41,9 @@ function List<T extends Item>({rows,scope,edit,render}:{rows:T[];scope:string;ed
      return x>=box.left&&x<=box.right&&y>=box.top&&y<box.bottom;
    });
  }
- const sorted=arrange(rows,order),before=sorted.map(x=>x.id);
+ const active=new Set(rows.map(x=>x.id));
+ const complete=arrange(all,order);
+ const sorted=complete.filter(x=>active.has(x.id)),before=complete.map(x=>x.id);
  async function save(ids:string[],back=false){
    if(busy||ids.length!==before.length||ids.some(id=>!before.includes(id)))return;
    set(ids);lock(true);fail("");remember(undefined);
@@ -53,8 +56,9 @@ function List<T extends Item>({rows,scope,edit,render}:{rows:T[];scope:string;ed
    finally{lock(false);}
  }
  function move(from:number,to:number){
-   if(from===to||from<0||to<0||to>=before.length)return;
-   const ids=before.slice();ids.splice(to,0,...ids.splice(from,1));void save(ids);
+   if(from===to||from<0||to<0||to>=sorted.length)return;
+   const ids=sorted.map(x=>x.id);ids.splice(to,0,...ids.splice(from,1));
+   let index=0;void save(before.map(id=>active.has(id)?ids[index++]:id));
  }
  return <div className={s.list} aria-busy={busy}>
  {sorted.map((row,i)=><div key={row.id} data-rank={i} className={over===i?(drag.current<i?s.after:s.before):undefined}>
@@ -113,7 +117,7 @@ function GoalCreator({group}:{group:Group}){
  contextualFocus={{onFinished:r=>{if(!r.linkOk)report(r.targetId);router.refresh();}}}/>}</div>
 }
 
-export function TaskList({id,edit,prioritize=edit,initial,create=false,canDelete=false,returnTo}:{prioritize?:boolean;canDelete?:boolean;id:string;edit:boolean;initial?:Task[];create?:boolean;returnTo?:string}){
+export function TaskList({id,edit,parked,prioritize=edit,initial,create=false,canDelete=false,returnTo}:{parked?:Set<string>;prioritize?:boolean;canDelete?:boolean;id:string;edit:boolean;initial?:Task[];create?:boolean;returnTo?:string}){
  const router=useRouter();
  const [rows,set]=useState(initial),[error,fail]=useState(""),[version,retry]=useState(0);
  const [statusError,setStatusError]=useState("");
@@ -134,18 +138,41 @@ export function TaskList({id,edit,prioritize=edit,initial,create=false,canDelete
  return <div className={s.nest}>
  {error&&<div role="alert" className={s.inlineError}>{error} <button onClick={reload}>Erneut laden</button></div>}
  {!rows?(error?null:"Aufgaben laden …"):!rows.length?<p>Noch keine Aufgaben</p>:
- <List rows={rows} scope={"tasks:"+id} edit={edit&&!error} render={(t,h)=><Line priority={<DevelopmentPriority compact kind="Task" label={t.title} value={t.priority} id={t.id} editable={prioritize&&!error}/>} level={2} reference={t.publicReference} remove={canDelete&&<DeleteRow kind="Aufgabe" id={t.id} title={t.title} refresh={changed}/>} handle={h} title={t.title} href={returnTo?taskWorkspaceHref(t.id,{returnTo}):t.href} owner={t.responsibleLabel} image={t.people?.[0]?.imageUrl}
+ <List all={rows} rows={rows.filter(t=>!parked?.has(t.id))} scope={"tasks:"+id} edit={edit&&!error} render={(t,h)=><Line priority={<DevelopmentPriority compact kind="Task" label={t.title} value={t.priority} id={t.id} editable={prioritize&&!error}/>} level={2} reference={t.publicReference} remove={<RowMenu row={{kind:"Task",id:t.id,title:t.title,href:t.href,edit:!!parked&&prioritize&&!error}}>{canDelete&&<DeleteRow kind="Aufgabe" id={t.id} title={t.title} refresh={changed}/>}</RowMenu>} handle={h} title={t.title} href={returnTo?taskWorkspaceHref(t.id,{returnTo}):t.href} owner={t.responsibleLabel} image={t.people?.[0]?.imageUrl}
  status={<VereinsentwicklungTaskStatusControl taskId={t.id} status={t.status} canEdit={edit&&!error} fieldLabel={"Status · "+t.title} onUpdated={next=>{setStatusError("");set(prev=>prev?.map(row=>row.id===t.id?{...row,status:next}:row));changed();}} onError={setStatusError}/>} date={t.dueAt} done={t.status==="DONE"}/>}/>}
  {statusError&&<div role="alert" className={s.inlineError}>{statusError}</div>}
  {create&&edit&&<InlineAdd kind="Aufgabe" parent={id} refresh={changed}/>}
  </div>;
 }
 
-export default function DevelopmentTree({availableGoals,canAssign=false,deleteTasks=false,deleteGoals=false,groups,independent,detail,manage,org,readTasks,editTasks,options,zone,storageKey,focus}:{
- availableGoals?:GoalOption[];canAssign?:boolean;deleteTasks?:boolean;deleteGoals?:boolean;groups:Group[];independent:Goal[];detail:boolean;manage:boolean;org?:string;readTasks:boolean;editTasks:boolean;
+export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[]},availableGoals,canAssign=false,deleteTasks=false,deleteGoals=false,groups,independent,detail,manage,org,readTasks,editTasks,options,zone,storageKey,focus}:{
+ backlog?:Backlog;availableGoals?:GoalOption[];canAssign?:boolean;deleteTasks?:boolean;deleteGoals?:boolean;groups:Group[];independent:Goal[];detail:boolean;manage:boolean;org?:string;readTasks:boolean;editTasks:boolean;
  options:TaskOrgUnitPickerOption[];zone:string;storageKey:string;focus?:string
 }){
  const [creating,show]=useState(false);
+ const [mode,setMode]=useState<"Ziel"|"Aufgabe"|null>(null);
+ const [parent,pick]=useState("");
+ const menu=useRef<HTMLDetailsElement>(null);
+ const parkedStrategies=new Set(backlog.strategies),parkedGoals=new Set(backlog.goals),parkedTasks=new Set(backlog.tasks.map(t=>t.id));
+ const allGoals=[...new Map([...groups.flatMap(b=>b.goals),...independent].map(g=>[g.id,g])).values()];
+ const activeGroups=groups.filter(b=>detail||!parkedStrategies.has(b.id));
+ const activeGoals=[...new Map([...activeGroups.flatMap(b=>b.goals),...independent].filter(g=>!parkedGoals.has(g.id)).map(g=>[g.id,g])).values()];
+ const parents=new Map<string,string>();
+ for(const b of groups)for(const g of b.goals)if(!parents.has(g.id))parents.set(g.id,b.title);
+ const goalRow=(g:Goal):Row=>({kind:"Target",id:g.id,title:g.title,parent:parents.get(g.id),href:buildZielDetailHref(g.id,org??null),edit:manage&&canAssign});
+ const strategyRow=(b:Group):Row=>({kind:"ClubStrategy",id:b.id,title:b.title,href:home+"?strategyId="+encodeURIComponent(b.id)+(org?"&orgEinheit="+encodeURIComponent(org):""),edit:manage&&canAssign});
+ const activeIds=new Set(activeGoals.map(g=>g.id));
+ const taskParents=new Map<string,Goal>();
+ for(const g of [...allGoals,...activeGoals])for(const task of g.indexedTaskIds??[])taskParents.set(task,g);
+ const parkedRows:Row[]=[
+   ...groups.filter(b=>!detail&&parkedStrategies.has(b.id)).map(strategyRow),
+   ...allGoals.filter(g=>parkedGoals.has(g.id)).map(goalRow),
+   ...backlog.tasks.map((t):Row=>{
+     const goal=taskParents.get(t.id);
+     return {...t,kind:"Task",parent:goal?[parents.get(goal.id),goal.title].filter(Boolean).join(" › "):undefined,href:taskWorkspaceHref(t.id,{returnTo:home}),edit:editTasks&&canAssign};
+   })
+ ];
+ const taskCount=Array.from(taskParents).filter(([id,g])=>parkedTasks.has(id)||!activeIds.has(g.id)).length;
  const [expanded,set]=useState<string[]>([]),[search,find]=useState(""),[filter,choose]=useState("");
  const key="development:"+storageKey;
  useEffect(()=>{try{const ids=JSON.parse(sessionStorage.getItem(key)??"[]");if(Array.isArray(ids))set(ids);}catch{}},[key]);
@@ -155,30 +182,50 @@ export default function DevelopmentTree({availableGoals,canAssign=false,deleteTa
  return (title+" "+(owner??"")).toLocaleLowerCase().includes(q)&&(!filter||(filter==="none"?!owner:filter==="late"?date&&Date.parse(date)<Date.now()&&status!=="COMPLETED":status===filter));
  }
  function goals(rows:Goal[],scope:string){
- return <List rows={rows} scope={scope} edit={edit} render={(g,h)=>{
+ return <List all={rows} rows={rows.filter(g=>!parkedGoals.has(g.id))} scope={scope} edit={edit} render={(g,h)=>{
  const id=scope+":"+g.id,open=!!(q&&g.taskReferences?.some(ref=>ref.toLowerCase().includes(q)))||expanded.includes(id)||focus===g.id&&!expanded.includes("hide:"+id);
- return <><Line priority={<DevelopmentPriority compact kind="Target" label={g.title} value={g.priority} id={g.id} editable={manage&&canAssign}/>} level={1} reference={g.publicReference} remove={deleteGoals&&<DeleteRow kind="Ziel" id={g.id} title={g.title}/>} handle={h} title={g.title} href={buildZielDetailHref(g.id,org??null)} owner={g.responsibleLabel} image={g.ownerImage}
+ return <><Line priority={<DevelopmentPriority compact kind="Target" label={g.title} value={g.priority} id={g.id} editable={manage&&canAssign}/>} level={1} reference={g.publicReference} remove={<RowMenu row={goalRow(g)}>{deleteGoals&&<DeleteRow kind="Ziel" id={g.id} title={g.title}/>}</RowMenu>} handle={h} title={g.title} href={buildZielDetailHref(g.id,org??null)} owner={g.responsibleLabel} image={g.ownerImage}
  progress={readTasks&&<CompletionCount count={g.deliveryProgressCount}/>} status={<GoalStatus id={g.id} title={g.title} status={g.status} editable={manage&&canAssign}/>} date={g.endsAt} open={open} toggle={readTasks?()=>toggle(focus===g.id?"hide:"+id:id):undefined}/>
  {scope==="independent"&&canAssign&&manage&&!org&&groups.length>0&&
    <div className="ml-4 max-w-md sm:ml-24"><GoalStrategyPicker compact goalId={g.id} choices={groups} editable/></div>}
- {open&&readTasks&&<TaskList prioritize={editTasks&&canAssign} canDelete={deleteTasks} id={g.id} edit={editTasks&&!filtered&&canAssign} create returnTo={buildZielDetailHref(g.id,org??null)}/>}</>;
+ {open&&readTasks&&<TaskList parked={parkedTasks} prioritize={editTasks&&canAssign} canDelete={deleteTasks} id={g.id} edit={editTasks&&!filtered&&canAssign} create returnTo={buildZielDetailHref(g.id,org??null)}/>}</>;
  }}/>;
  }
- const visible=groups.map(b=>matches(b.title+" "+(b.publicReference??""),b.owner)?b:{...b,goals:b.goals.filter(g=>matches([g.title,g.publicReference,...(g.taskReferences??[])].join(" "),g.responsibleLabel,g.status,g.endsAt))}).filter(b=>b.goals.length||matches(b.title+" "+(b.publicReference??""),b.owner));
+ const visible=activeGroups.map(b=>matches(b.title+" "+(b.publicReference??""),b.owner)?b:{...b,goals:b.goals.filter(g=>matches([g.title,g.publicReference,...(g.taskReferences??[])].join(" "),g.responsibleLabel,g.status,g.endsAt))}).filter(b=>b.goals.length||matches(b.title+" "+(b.publicReference??""),b.owner));
  const loose=independent.filter(g=>matches([g.title,g.publicReference,...(g.taskReferences??[])].join(" "),g.responsibleLabel,g.status,g.endsAt));
  return <SceContextDirtyGuardProvider><section className={s.tree} data-detail={detail}>
  {!detail&&<div className={s.tools}><input type="search" placeholder="Titel, Person oder Ticketnummer suchen" aria-label="Titel, Person oder Ticketnummer suchen" value={search} onChange={e=>find(e.target.value)}/>
  <select aria-label="Filter" value={filter} onChange={e=>choose(e.target.value)}><option value="">Alle anzeigen</option><option value="none">Ohne Verantwortung</option><option value="late">Überfällige Ziele</option><option value="PAUSED">Pausierte Ziele</option><option value="COMPLETED">Erreichte Ziele</option></select>
- {manage&&<button className={s.primary} onClick={()=>show(true)}>Strategie mit Details</button>}</div>}
+ {canAssign&&(manage||editTasks)&&<details ref={menu} className="relative" onKeyDown={e=>{if(e.key==="Escape")e.currentTarget.open=false;}}>
+   <summary className={s.primary+" cursor-pointer list-none"}>+ Erstellen</summary>
+   <div className="absolute right-0 z-30 grid w-48 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-lg">
+     {(["Strategie","Ziel","Aufgabe"] as const).map(kind=>(kind==="Aufgabe"?editTasks:manage)&&
+       <button key={kind} className="min-h-11 rounded-lg px-3 text-left text-sm hover:bg-[var(--surface-2)]" type="button" onClick={()=>{
+         if(menu.current)menu.current.open=false;
+         show(kind==="Strategie");setMode(kind==="Strategie"?null:kind);pick("");
+       }}>{kind}</button>)}
+   </div>
+ </details>}</div>}
+ {!detail&&mode&&<div className="mb-4 rounded-xl border border-[var(--border)] p-3">
+   <label className="text-sm">{mode==="Ziel"?"Strategie":"Ziel"}
+     <select className="fca-input ml-2 max-w-full" value={parent} onChange={e=>pick(e.target.value)}>
+       <option value="">{mode==="Ziel"&&!org?"Ohne Strategie":"Bitte auswählen"}</option>
+       {(mode==="Ziel"?activeGroups:activeGoals).map(x=><option key={x.id} value={x.id}>{x.title}</option>)}
+     </select>
+   </label>
+   {parent||mode==="Ziel"&&!org?<InlineAdd key={mode} autoOpen kind={mode} parent={parent||undefined} onClose={()=>setMode(null)}/>:
+     <button className="ml-3 min-h-11" onClick={()=>setMode(null)}>Abbrechen</button>}
+ </div>}
  {!detail&&manage&&<Create canCreate hideToolbarTrigger expanded={creating} onExpandedChange={show} orgUnitOptions={options} timeZone={zone}/>}
- {(!detail||visible.some(group=>group.goals.length>0))&&<div className={s.head}><span>{detail?"Ziele":"Titel"}</span><span>Fortschritt</span><span>Ticket-Nr.</span><span>Prio</span><span>Verantwortlich</span><span>Stand</span><span>Termin</span></div>}
- <List rows={visible} scope="root" edit={edit&&!detail} render={(b,h)=>{
+ {(!detail||visible.some(group=>group.goals.length>0))&&<div className={s.head}><span>Titel</span><span>Fortschritt</span><span>Ticket-Nr.</span><span>Prio</span><span>Verantwortlich</span><span>Status</span><span>Termin</span></div>}
+ <List all={groups} rows={visible} scope="root" edit={edit&&!detail} render={(b,h)=>{
  const open=detail||filtered||expanded.includes(b.id)||focus===b.id||b.goals.some(g=>g.id===focus);
- return <>{!detail&&<Line priority={<DevelopmentPriority compact kind="ClubStrategy" label={b.title} value={b.priority} id={b.id} editable={manage&&canAssign}/>} level={0} reference={b.publicReference} remove={deleteGoals&&manage&&<DeleteRow kind="Strategie" id={b.id} title={b.title}/>} handle={h} title={b.title} href={home+"?strategyId="+encodeURIComponent(b.id)} owner={b.owner} image={b.image} progress={<div className={s.countStack}><span className={s.count}>{b.progress||"0/0 Ziele"}</span>{readTasks&&<CompletionCount count={b.taskProgress}/>}</div>} status={<StrategyStatus group={b} manage={manage&&canAssign}/>} open={open} toggle={()=>toggle(b.id)}/>}
+ return <>{!detail&&<Line priority={<DevelopmentPriority compact kind="ClubStrategy" label={b.title} value={b.priority} id={b.id} editable={manage&&canAssign}/>} level={0} reference={b.publicReference} remove={<RowMenu row={strategyRow(b)}>{deleteGoals&&manage&&<DeleteRow kind="Strategie" id={b.id} title={b.title}/>}</RowMenu>} handle={h} title={b.title} href={home+"?strategyId="+encodeURIComponent(b.id)} owner={b.owner} image={b.image} progress={<div className={s.countStack}><span className={s.count}>{b.progress||"0/0 Ziele"}</span>{readTasks&&<CompletionCount count={b.taskProgress}/>}</div>} status={<StrategyStatus group={b} manage={manage&&canAssign}/>} open={open} toggle={()=>toggle(b.id)}/>}
  {open&&(b.goals.length?goals(b.goals,"strategy:"+b.id):<p>Noch keine Ziele</p>)}{open&&manage&&!filtered&&<InlineAdd kind="Ziel" parent={b.id} existing={detail&&canAssign&&availableGoals ? <ExistingGoalPicker strategyId={b.id} goals={availableGoals}/> : undefined} details={<GoalCreator group={b}/>}/>}</>;
  }}/>
  {!detail&&manage&&!filtered&&<InlineAdd kind="Strategie" org={org}/>}
  {!!loose.length&&<><h3>Noch nicht zugeordnet</h3>{goals(loose,"independent")}{manage&&!filtered&&!org&&<InlineAdd kind="Ziel"/>}</>}
  {!visible.length&&!loose.length&&<p>{filtered?"Keine Treffer":"Noch keine Strategien"}</p>}
+ {(!detail||parkedRows.length>0)&&<BacklogPanel rows={parkedRows} storageKey={storageKey} counts={[detail?0:parkedStrategies.size,allGoals.length-activeGoals.length,taskCount]} choices={[...(!detail?activeGroups.map(strategyRow):[]),...activeGoals.map(goalRow)].filter(r=>r.edit)}/>}
  </section></SceContextDirtyGuardProvider>;
 }

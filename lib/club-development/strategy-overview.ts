@@ -50,6 +50,7 @@ export type StrategyTargetOverview = {
   createdAt: string;
   publicReference: string | null;
   taskReferences?: string[];
+  indexedTaskIds?: string[];
   title: string;
   priority?: import("@prisma/client").TaskPriority;
   status: string;
@@ -264,6 +265,8 @@ export async function loadStrategyOverview(
       id: target.id,
       createdAt: target.createdAt.toISOString(),
       publicReference: resolveTenantPublicReferenceDisplay({tenantShortCode:target.tenant?.publicReferenceShortCode,tenantPublicNumber:target.tenantPublicNumber,legacyScePublicNumber:target.scePublicNumber}),
+      indexedTaskIds: includeTicketIndex && actor.permissionKeys.some(p => p === "tasks.view" || p === "tasks.manage")
+        ? delivery.contributingTaskIds.filter(id => ticketIndex.has(id)) : undefined,
       taskReferences: delivery.contributingTaskIds.flatMap(id => ticketIndex.get(id) || [] ),
       title: target.title,
       priority: target.priority, status: target.status,

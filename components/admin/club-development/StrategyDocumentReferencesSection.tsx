@@ -135,7 +135,7 @@ export default function StrategyDocumentReferencesSection({
     });
   }
 
-  const wrapperClass = compact ? "space-y-2" : "rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm";
+  const wrapperClass = compact ? "space-y-2 border-t border-[var(--border)] pt-3" : "rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm";
   const Tag = compact ? "div" : "section";
 
   return (
