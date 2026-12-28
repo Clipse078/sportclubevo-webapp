@@ -162,6 +162,13 @@ The combined queue has 79 unique requests, including CR078 and CR079. The counts
 - [CR078 · #1177](https://github.com/Clipse078/sportclubevo-webapp/pull/1177) · Assignment dialog theme, clipped results and nested scrolling. Verify both pickers on desktop and mobile.
 - [CR079 · #1178](https://github.com/Clipse078/sportclubevo-webapp/pull/1178) · Inline goal lists and checkboxes. Local storage and rendering checks passed. Verify the actual edit and reload journey.
 - [CR003 · #1179](https://github.com/Clipse078/sportclubevo-webapp/pull/1179) · Eight local mocked route tests passed. This does not establish end-to-end file delivery.
+- [CR021 · #1182](https://github.com/Clipse078/sportclubevo-webapp/pull/1182) · Seasonal team visibility. Fourteen targeted tests passed. Confirm published season and channel visibility with STAGE users.
+- [CR076 · #1186](https://github.com/Clipse078/sportclubevo-webapp/pull/1186) · Native identity and approval-date validation. 32 mocked client and privacy tests passed. Approved content, backend integration and real device checks remain open.
+- [CR080 · #1181](https://github.com/Clipse078/sportclubevo-webapp/pull/1181) and [#1183](https://github.com/Clipse078/sportclubevo-webapp/pull/1183) · In-app Ziel assignment via summary PATCH. Five refresh tests and 16 recipient and producer tests passed locally. The 2 → 3 count used a simulated inbox. Apply the additive enum only through release review. Verify real delivery, opt-outs, revocation and reconnect. Email and push remain disabled for this type.
+- [CR081 · #1184](https://github.com/Clipse078/sportclubevo-webapp/pull/1184) · Global navigation search. Thirteen parser checks passed. Permission-filtered results and header integration pending.
+- [CR082 · #1185](https://github.com/Clipse078/sportclubevo-webapp/pull/1185) · Person preview design and interaction requirements. Shared component and module rollout pending.
+
+These drafts extend the original 77 requests to 82 tracked IDs across branches. The priority list below describes the original release review. Draft code and local tests do not establish STAGE or PROD delivery.
 
 ## 8. Execution order and gates
 
