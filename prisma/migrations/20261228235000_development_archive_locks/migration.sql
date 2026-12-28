@@ -6,6 +6,14 @@ BEGIN
   IF ident IS NULL THEN RETURN; END IF;
   IF kind='Target' THEN
     SELECT status='COMPLETED' INTO locked FROM "Target" WHERE id=ident AND ("tenantId"=tenant OR tenant IS NULL) FOR UPDATE;
+    -- Cancelled goals can belong to a closed strategy without being completed.
+    -- Serialize new tasks and links against the strategy closure as well.
+    IF NOT locked AND EXISTS (SELECT 1 FROM "Target" WHERE id=ident
+        AND ("tenantId"=tenant OR tenant IS NULL) AND status='CANCELLED') THEN
+      PERFORM sce_dev_guard_parent('ClubStrategy', f."clubStrategyId", f."tenantId")
+        FROM "ClubStrategyFocusTarget" f WHERE f."targetId"=ident
+        AND (f."tenantId"=tenant OR tenant IS NULL) ORDER BY f."clubStrategyId";
+    END IF;
   ELSIF kind='ClubStrategy' THEN
     SELECT lifecycle='Abgeschlossen' INTO locked FROM "ClubStrategy" WHERE id=ident AND "tenantId"=tenant FOR UPDATE;
   ELSIF kind='Task' THEN
@@ -40,7 +48,7 @@ BEGIN
       RAISE EXCEPTION 'SCE_OPEN_CHILDREN' USING ERRCODE='23514';
     END IF;
   ELSIF TG_TABLE_NAME='Target' THEN
-    IF was_closed OR closing THEN
+    IF was_closed OR closing OR oldrow->>'status'='CANCELLED' OR newrow->>'status'='CANCELLED' THEN
       PERFORM sce_dev_guard_parent('ClubStrategy',f."clubStrategyId",tenant) FROM "ClubStrategyFocusTarget" f
       WHERE f."tenantId"=tenant AND f."targetId"=ident ORDER BY f."clubStrategyId";
     END IF;
@@ -50,7 +58,12 @@ BEGIN
     END IF;
   ELSIF closing AND EXISTS (
     SELECT 1 FROM "ClubStrategyFocusTarget" f JOIN "Target" t ON t.id=f."targetId" AND t."tenantId"=tenant
-    WHERE f."tenantId"=tenant AND f."clubStrategyId"=ident AND t.status NOT IN ('COMPLETED','CANCELLED')
+    WHERE f."tenantId"=tenant AND f."clubStrategyId"=ident AND (
+      t.status NOT IN ('COMPLETED','CANCELLED') OR EXISTS (
+        SELECT 1 FROM "Task" work WHERE work."tenantId"=tenant AND work."contextType"='TARGET'
+          AND work."contextId"=t.id AND work.status NOT IN ('DONE','CANCELLED')
+      )
+    )
   ) THEN RAISE EXCEPTION 'SCE_OPEN_CHILDREN' USING ERRCODE='23514';
   END IF;
   IF was_closed THEN

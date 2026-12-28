@@ -12,6 +12,25 @@ const assert=require('node:assert/strict');
  await run(`INSERT INTO "ClubStrategy"(id,lifecycle) VALUES('s','Aktiv'); INSERT INTO "Target"(id,status) VALUES('g','ACTIVE'); INSERT INTO "ClubStrategyFocusTarget"("targetId","clubStrategyId") VALUES('g','s'); INSERT INTO "Task"(id,status,"contextType","contextId") VALUES('t','OPEN','TARGET','g')`);
  const goal=`UPDATE "Target" SET status='COMPLETED'`, reopen=`UPDATE "Task" SET status='OPEN'`;
  await assert.rejects(run(goal),/OPEN_CHILDREN/);
+ const finishStrategy=`UPDATE "ClubStrategy" SET lifecycle='Abgeschlossen' WHERE id='s'`;
+ await run(`UPDATE "Target" SET status='DRAFT' WHERE id='g'`);
+ await assert.rejects(run(finishStrategy),/OPEN_CHILDREN/);
+ await run(`UPDATE "Target" SET status='CANCELLED' WHERE id='g'`);
+ await assert.rejects(run(finishStrategy),/OPEN_CHILDREN/);
+ await run('BEGIN');
+ await run(`UPDATE "Task" SET status='CANCELLED' WHERE id='t'`);
+ await run(finishStrategy);
+ for(const change of [
+   `UPDATE "Target" SET status='ACTIVE' WHERE id='g'`,
+   `UPDATE "Task" SET status='OPEN' WHERE id='t'`,
+   `INSERT INTO "Task"(id,"tenantId",title,status,"contextType","contextId") VALUES('late','x','Late','OPEN','TARGET','g')`
+ ]){
+   await run('SAVEPOINT attempt');
+   await assert.rejects(run(change),/ARCHIVED_PARENT/);
+   await run('ROLLBACK TO SAVEPOINT attempt');
+ }
+ await run('ROLLBACK');
+ await run(`UPDATE "Target" SET status='ACTIVE' WHERE id='g'`);
  await run(`UPDATE "Task" SET status='DONE'`);
  for(const q of [reopen,'DELETE FROM "Task"',`UPDATE "Task" SET title='x'`,`INSERT INTO "TaskComment"("taskId") VALUES('t')`]) await assert.rejects(run(q),/ARCHIVED/);
  await assert.rejects(run(`INSERT INTO "DevelopmentOrder"(scope,ids) VALUES('backlog:Task',ARRAY['t'])`),/ARCHIVED/);
