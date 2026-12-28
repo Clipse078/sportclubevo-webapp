@@ -19,12 +19,12 @@ function ScanStatus({count,configured}:{count:number;configured:boolean}){
   const [busy,start]=useTransition();
   const [requested,setRequested]=useState(false);
   if(!configured)return <p role="status" className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950">
-    <strong className="block">{count===1?"1 PDF ungeprüft":count+" PDFs ungeprüft"}</strong>
+    <strong className="block">{count===1?"1 Dokument ungeprüft":count+" Dokumente ungeprüft"}</strong>
     Kein Scanner eingerichtet. Diese Downloads bleiben gesperrt.
   </p>;
   return <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-[var(--surface-2)] px-3 py-2 text-sm">
     <p role="status" className="min-w-0 flex-1 basis-60">
-      <strong>{count===1?"1 PDF wartet auf Prüfung":count+" PDFs warten auf Prüfung"}</strong>
+      <strong>{count===1?"1 Dokument wartet auf Prüfung":count+" Dokumente warten auf Prüfung"}</strong>
       <span className="block text-[color:var(--text-2)]">
         {busy?"Status wird geladen …":requested?"Noch keine Freigabe für diese Dateien.":"Download erst nach erfolgreicher Sicherheitsprüfung."}
       </span>
@@ -81,7 +81,7 @@ export function DocumentList({rows,base,active,archived=false,scannerConfigured=
         <p className="text-xs text-[color:var(--text-2)]">{row.category} · {row.sizeKb} KB · {row.date}</p>
       </div>
       {active&&!archived&&row.state==="ready"?
-        <a className="fca-button-secondary min-h-11" aria-label={"PDF herunterladen · "+row.title} href={base+"?file="+encodeURIComponent(row.id)}>PDF herunterladen</a>:
+        <a className="fca-button-secondary min-h-11" aria-label={"Dokument herunterladen · "+row.title} href={base+"?file="+encodeURIComponent(row.id)}>Dokument herunterladen</a>:
         <span className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs">{row.state==="pending"&&!scannerConfigured?"Download gesperrt":descriptions[row.state]}</span>}
       {active&&<DocumentForm base={base} operation={archived?"restore":"archive"} title={row.title}>
         <input type="hidden" name="file" value={row.id}/>

@@ -47,7 +47,7 @@ browserTest("private search, archive and download states stay scoped to the sele
     page.setDefaultTimeout(4000);
     const current=page.getByRole("group",{name:"Aktive Dokumente"});
     const archive=page.getByRole("group",{name:"Archiv"});
-    await current.getByText("8 PDFs warten auf Prüfung").waitFor();
+    await current.getByText("8 Dokumente warten auf Prüfung").waitFor();
     const refresh=page.getByRole("button",{name:"Prüfstatus aktualisieren"});
     expect(await refresh.count()).toBe(1);
     await refresh.focus();
@@ -55,7 +55,7 @@ browserTest("private search, archive and download states stay scoped to the sele
     await current.getByText("Noch keine Freigabe für diese Dateien.").waitFor();
     expect(await page.evaluate(()=>(window as FixtureWindow).ops)).toEqual([]);
     await current.getByText(/Weitere anzeigen/).click();
-    expect(await current.getByRole("button",{name:/PDF archivieren/}).count()).toBe(20);
+    expect(await current.getByRole("button",{name:/Dokument archivieren/}).count()).toBe(20);
     expect(await archive.getByRole("link").count()).toBe(0);
     const status=page.getByLabel("Nach Downloadstatus filtern");
     for(const state of ["pending","blocked","ready"]){
@@ -68,14 +68,14 @@ browserTest("private search, archive and download states stay scoped to the sele
     await current.getByLabel(/Kategorie/).selectOption("Nachtrag");
     const base="/dashboard/sponsoring/fixture/documents";
     expect(await current.getByRole("link").getAttribute("href")).toBe(base+"?file=doc21");
-    await current.getByRole("button",{name:/PDF archivieren/}).click();
+    await current.getByRole("button",{name:/Dokument archivieren/}).click();
     await archive.getByRole("searchbox").fill("Beispiel 23");
-    await archive.getByRole("button",{name:/PDF wiederherstellen/}).click();
+    await archive.getByRole("button",{name:/Dokument wiederherstellen/}).click();
     expect(await page.evaluate(()=>(window as FixtureWindow).ops)).toEqual([[base,"archive","doc21"],[base,"restore","doc23"]]);
     await current.getByText("Filter zurücksetzen").click();
-    expect(await current.getByRole("button",{name:/PDF archivieren/}).count()).toBe(10);
+    expect(await current.getByRole("button",{name:/Dokument archivieren/}).count()).toBe(10);
     await page.evaluate("window.noScanner()");
-    await current.getByText("8 PDFs ungeprüft").waitFor();
+    await current.getByText("8 Dokumente ungeprüft").waitFor();
     expect(await refresh.count()).toBe(0);
     await current.getByLabel("Nach Downloadstatus filtern").selectOption("pending");
     expect(await current.getByRole("link").count()).toBe(0);

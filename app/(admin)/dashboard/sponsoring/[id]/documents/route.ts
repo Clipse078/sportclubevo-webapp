@@ -1,3 +1,5 @@
+import { documentContent } from "@/lib/sponsoring/document-content";
+import { declaredFormat, documentCategories } from "@/lib/sponsoring/document-formats";
 import { prisma } from "@/lib/db/prisma";
 import { currentDocumentGrant,documentAccess } from "@/lib/sponsoring/document-access";
 import { writePrivateDocumentChange } from "@/lib/sponsoring/document-change";
@@ -16,15 +18,17 @@ export async function GET(req:Request,ctx:Context) {
       `SELECT d.payload,d.digest FROM "SponsorPrivateDocument" d JOIN "SponsorOrganisation" s ON s.id=d.sponsor AND s."tenantId"=d.tenant
         WHERE d.tenant=${a.tenant.id} AND d.sponsor=${id} AND d.id=${file} AND s.status='ACTIVE' AND d.archived IS NULL AND d.scan='CLEAN' AND d."scannedDigest"=d.digest AND octet_length(d.payload) BETWEEN 8 AND 3145728`;
     if(!row || row.payload.byteLength<8 || row.payload.byteLength>MAX_SPONSOR_PDF_BYTES || hash(row.payload)!==row.digest||!await currentDocumentGrant(a.tenant.id,a.userId)) return fail();
+    const format=await documentContent(row.payload);
+    if(!format)return fail();
     // Reading, hashing and rechecking the role may outlive the file's active
-    // status. Verify the exact approved digest again without refetching the PDF.
+    // status. Verify the exact approved digest again without refetching the document.
     const [release]=await prisma.$queryRaw<{allowed:boolean}[]>
       `SELECT TRUE AS allowed FROM "SponsorPrivateDocument" d
         JOIN "SponsorOrganisation" s ON s.id=d.sponsor AND s."tenantId"=d.tenant
         WHERE d.tenant=${a.tenant.id} AND d.sponsor=${id} AND d.id=${file} AND d.digest=${row.digest}
           AND s.status='ACTIVE' AND d.archived IS NULL AND d.scan='CLEAN' AND d."scannedDigest"=d.digest`;
     if(release?.allowed!==true || !await currentDocumentGrant(a.tenant.id,a.userId)) return fail();
-    return new Response(new Uint8Array(row.payload),{headers:{"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="Dokument-'+row.digest.slice(0,12)+'.pdf"',"X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store","Content-Security-Policy":"sandbox"}});
+    return new Response(new Uint8Array(row.payload),{headers:{"Content-Type":format.mime,"Content-Disposition":'attachment; filename="Dokument-'+row.digest.slice(0,12)+'.'+format.ext+'"',"X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store","Content-Security-Policy":"sandbox"}});
   } catch { return fail(); }
 }
 export async function POST(req:Request,ctx:Context) {
@@ -48,11 +52,11 @@ export async function POST(req:Request,ctx:Context) {
   try {
     if(action==="add"){
       const pdf=data.get("pdf"),title=String(data.get("title")??"").trim(),category=String(data.get("category"));
-      if(typeof data.get("title")!=="string"||!title||title.length>100||/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(title)||!["Unterzeichneter Vertrag","Nachtrag","Offerte","Sonstiges"].includes(category)
-        ||!(pdf instanceof File)||pdf.size<8||pdf.size>MAX_SPONSOR_PDF_BYTES||pdf.type!=="application/pdf") return fail("Titel und PDF prüfen",400);
+      if(typeof data.get("title")!=="string"||!title||title.length>100||/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(title)||!documentCategories.includes(category)
+        ||!(pdf instanceof File)||pdf.size<8||pdf.size>MAX_SPONSOR_PDF_BYTES||!declaredFormat(pdf)) return fail("Titel und Datei prüfen",400);
       const bytes=Buffer.from(await pdf.arrayBuffer());
-      if(!/^%PDF-(?:1\.[0-7]|2\.0)[\r\n]/.test(bytes.subarray(0,10).toString("latin1"))||
-        !/%%EOF[\t\r\n ]*$/.test(bytes.subarray(-1024).toString("latin1")))return fail("PDF prüfen",400);
+      const format=await documentContent(bytes);
+      if(!format || format.mime!==declaredFormat(pdf))return fail("Dateiformat prüfen",400);
       const documentId=randomUUID();
       changed=await writePrivateDocumentChange(t,a.userId,documentId,"uploaded",tx=>tx.$executeRaw`INSERT INTO "SponsorPrivateDocument"(id,tenant,sponsor,title,category,payload,digest,author)
         SELECT ${documentId},${t},${id},${title},${category},${bytes},${hash(bytes)},${a.userId}
@@ -69,5 +73,5 @@ export async function POST(req:Request,ctx:Context) {
   if(req.headers.get("X-SCE-Document-Request")==="inline"){
     return new Response(null,{status:204,headers:{"Cache-Control":"private, no-store"}});
   }
-  return Response.redirect(new URL("/dashboard/sponsoring/"+encodeURIComponent(id)+"#dokumente",url),303);
+  return Response.redirect(new URL("/dashboard/sponsoring/"+encodeURIComponent(id)+"?bereich=dokumente",url),303);
 }

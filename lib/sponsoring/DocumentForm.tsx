@@ -1,12 +1,13 @@
 "use client";
 
+import { declaredFormat } from "./document-formats";
 import {useRef,useState,useTransition,type FormEvent,type ReactNode} from "react";
 import {useRouter} from "next/navigation";
 
 type Operation = "add" | "archive" | "restore";
-const captions = {add:"PDF speichern",archive:"PDF archivieren",restore:"PDF wiederherstellen"};
+const captions = {add:"Dokument speichern",archive:"Dokument archivieren",restore:"Dokument wiederherstellen"};
 const outcomes = {
-  add:"PDF gespeichert.",
+  add:"Dokument gespeichert.",
   archive:"Dokument archiviert.",
   restore:"Dokument wiederhergestellt."
 };
@@ -31,8 +32,8 @@ export function DocumentForm({base,operation,children,title}:{
     setNotice("");setError("");
     if(operation==="add"){
       const file=data.get("pdf");
-      if(!(file instanceof File)||file.type!=="application/pdf"||file.size<8||file.size>3145728){
-        setError("Eine PDF-Datei bis 3 MB wählen.");return;
+      if(!(file instanceof File)||!declaredFormat(file)||file.size<8||file.size>3145728){
+        setError("Eine Datei bis 3 MB wählen.");return;
       }
       if(!String(data.get("title")??"").trim()){
         setError("Bitte einen Titel eingeben.");return;
@@ -45,7 +46,7 @@ export function DocumentForm({base,operation,children,title}:{
       if(response.status!==204){
         setError(response.status===413?"Datei zu gross. Maximal 3 MB.":
           response.status===409?"Dokument bereits vorhanden oder inzwischen geändert. Bestand prüfen.":
-          response.status===400?"Eingaben und PDF prüfen.": "Zugriff oder Dokument nicht mehr verfügbar.");
+          response.status===400?"Titel, Kategorie und Dateiformat prüfen.": "Zugriff oder Dokument nicht mehr verfügbar.");
         return;
       }
       if(operation==="add"){

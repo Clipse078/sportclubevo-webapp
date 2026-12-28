@@ -58,7 +58,7 @@ browserTest("signed contract form retains failed attempts, prevents duplicate su
     await page.addScriptTag({content: result.outputFiles[0]!.text});
     const summary = page.locator("summary").first();
     await summary.press("Enter");
-    await page.getByText(/Kein Scanner eingerichtet/).waitFor();
+    await page.getByText(/Bewahre das Original auf/).waitFor();
     const form = page.locator("form");
     const path = "/dashboard/sponsoring/fixture%2Fspecial/documents";
     expect(await form.getAttribute("action")).toBe(path);
@@ -74,11 +74,11 @@ browserTest("signed contract form retains failed attempts, prevents duplicate su
     await title.fill("Entwurf");
     await attach(10, "text/plain");
     await save.click();
-    expect(await alert.innerText()).toContain("PDF-Datei");
+    expect(await alert.innerText()).toContain("Datei");
     for (const size of [7, 3145729]) {
       await attach(size);
       await save.click();
-      expect(await alert.innerText()).toContain("PDF-Datei");
+      expect(await alert.innerText()).toContain("Datei");
     }
     await attach(24);
     await title.fill("    ");
@@ -87,7 +87,7 @@ browserTest("signed contract form retains failed attempts, prevents duplicate su
     expect(await page.evaluate(() => window.uploadTest.calls)).toEqual([]);
     await title.fill("Testvertrag");
     const failures = [
-      [400, "Eingaben"], [409, "bereits vorhanden"], [413, "zu gross"],
+      [400, "Dateiformat"], [409, "bereits vorhanden"], [413, "zu gross"],
       [403, "Zugriff"], [200, "Zugriff"], [0, "unbestätigt"],
     ] as const;
     for (const [i, [status, expected]] of failures.entries()) {
