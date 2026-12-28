@@ -36,6 +36,14 @@ export async function listAccessiblePageTree(
   actor: TenantDocumentationActorContext,
   spaceId: string,
 ): Promise<TenantDocumentationTreeNode[]> {
+  return (await readAccessiblePageTree(actor, spaceId)).tree;
+}
+
+/** The tree and empty-space visibility use the same resource grant snapshot. */
+export async function readAccessiblePageTree(
+  actor: TenantDocumentationActorContext,
+  spaceId: string,
+): Promise<{ tree: TenantDocumentationTreeNode[]; canViewSpace: boolean }> {
   const tenantId = actor.identity.tenantId;
   const scope = { tenantId, spaceId, ...TENANT_DOCUMENTATION_ACTIVE_PAGE_WHERE };
   // Read page metadata and grants from the same snapshot, without one lookup per node.
@@ -118,7 +126,10 @@ export async function listAccessiblePageTree(
     }
   }
 
-  return roots;
+  const canViewSpace = accessLevelPermits(resolveEffectivePageAccess(actor, {
+    spaceGrants, pageGrants: [], spaceHasExplicitGrants: spaceGrants.length > 0,
+  }), TenantDocumentationAccessLevel.VIEW);
+  return { tree: roots, canViewSpace };
 }
 
 export async function createDocumentationPage(input: {

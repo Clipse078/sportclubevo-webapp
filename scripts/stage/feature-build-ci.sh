@@ -102,6 +102,7 @@ case "$1" in
       app/api/tenant-documentation/spaces/__tests__ components/admin/knowledge/__tests__ \
       components/admin/workspace/__tests__ components/admin/tenant-documentation/__tests__ \
       lib/tenant-documentation/__tests__/initialize-documentation-db.test.ts \
+      lib/tenant-documentation/__tests__/documentation-read-api-db.test.ts \
       lib/tenant-documentation/__tests__/page-tree-batch.test.ts \
       lib/tenant-documentation/__tests__/sce-tenant-documentation-route-access.test.ts
     ;;
