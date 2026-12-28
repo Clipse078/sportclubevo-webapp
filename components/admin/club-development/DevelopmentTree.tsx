@@ -5,7 +5,7 @@ import DevelopmentPriority from "@/components/admin/club-development/Development
 import ExistingGoalPicker, { type GoalOption } from "@/components/admin/targets/ExistingGoalPicker";
 import GoalStrategyPicker from "@/components/admin/targets/GoalStrategyPicker";
 import {useEffect,useRef,useState,type ReactNode} from "react";
-import {ChevronRight,GripVertical,Flag,Target,Square,CheckSquare,ArrowUp,ArrowDown} from "lucide-react";
+import {ChevronRight,GripVertical,Flag,Target,Square,CheckSquare,Plus,Search,ArrowUp,ArrowDown} from "lucide-react";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
 import {SceContextDirtyGuardProvider} from "@/lib/context-tabs";
 import {useRouter} from "next/navigation";
@@ -61,7 +61,7 @@ function List<T extends Item>({rows,scope,edit,render,all=rows}:{all?:T[];rows:T
    let index=0;void save(before.map(id=>active.has(id)?ids[index++]:id));
  }
  return <div className={s.list} aria-busy={busy}>
- {sorted.map((row,i)=><div key={row.id} data-rank={i} className={over===i?(drag.current<i?s.after:s.before):undefined}>
+ {sorted.map((row,i)=><div key={row.id} data-rank={i} data-branch={scope.startsWith("strategy:")?"goal":scope.startsWith("tasks:")?"task":undefined} data-last={i===sorted.length-1} className={over===i?(drag.current<i?s.after:s.before):undefined}>
  {render(row,edit&&rows.length>1?<span className={s.controls} data-moving={over>=0&&over!==i}>
  <button type="button" disabled={busy} aria-label={"Reihenfolge ändern · "+row.title} title="Ziehen oder mit Pfeiltasten verschieben"
  onKeyDown={e=>{if(["ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();move(i,i+(e.key==="ArrowDown"?1:-1));}}}
@@ -138,7 +138,7 @@ export function TaskList({id,edit,parked,prioritize=edit,initial,create=false,ca
  return <div className={s.nest}>
  {error&&<div role="alert" className={s.inlineError}>{error} <button onClick={reload}>Erneut laden</button></div>}
  {!rows?(error?null:"Aufgaben laden …"):!rows.length?<p>Noch keine Aufgaben</p>:
- <List all={rows} rows={rows.filter(t=>!parked?.has(t.id))} scope={"tasks:"+id} edit={edit&&!error} render={(t,h)=><Line priority={<DevelopmentPriority compact kind="Task" label={t.title} value={t.priority} id={t.id} editable={prioritize&&!error}/>} level={2} reference={t.publicReference} remove={<RowMenu row={{kind:"Task",id:t.id,title:t.title,href:t.href,edit:!!parked&&prioritize&&!error}}>{canDelete&&<DeleteRow kind="Aufgabe" id={t.id} title={t.title} refresh={changed}/>}</RowMenu>} handle={h} title={t.title} href={returnTo?taskWorkspaceHref(t.id,{returnTo}):t.href} owner={t.responsibleLabel} image={t.people?.[0]?.imageUrl}
+ <List all={rows} rows={rows.filter(t=>!parked?.has(t.id))} scope={"tasks:"+id} edit={edit&&!error} render={(t,h)=><Line priority={<DevelopmentPriority compact kind="Task" label={t.title} value={t.priority} id={t.id} editable={prioritize&&!error}/>} level={2} reference={t.publicReference} remove={<RowMenu row={{kind:"Task",id:t.id,title:t.title,href:returnTo?taskWorkspaceHref(t.id,{returnTo}):t.href,edit:!!parked&&prioritize&&!error}}>{canDelete&&<DeleteRow kind="Aufgabe" id={t.id} title={t.title} refresh={changed}/>}</RowMenu>} handle={h} title={t.title} href={returnTo?taskWorkspaceHref(t.id,{returnTo}):t.href} owner={t.responsibleLabel} image={t.people?.[0]?.imageUrl}
  status={<VereinsentwicklungTaskStatusControl taskId={t.id} status={t.status} canEdit={edit&&!error} fieldLabel={"Status · "+t.title} onUpdated={next=>{setStatusError("");set(prev=>prev?.map(row=>row.id===t.id?{...row,status:next}:row));changed();}} onError={setStatusError}/>} date={t.dueAt} done={t.status==="DONE"}/>}/>}
  {statusError&&<div role="alert" className={s.inlineError}>{statusError}</div>}
  {create&&edit&&<InlineAdd kind="Aufgabe" parent={id} refresh={changed}/>}
@@ -194,16 +194,16 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
  const visible=activeGroups.map(b=>matches(b.title+" "+(b.publicReference??""),b.owner)?b:{...b,goals:b.goals.filter(g=>matches([g.title,g.publicReference,...(g.taskReferences??[])].join(" "),g.responsibleLabel,g.status,g.endsAt))}).filter(b=>b.goals.length||matches(b.title+" "+(b.publicReference??""),b.owner));
  const loose=independent.filter(g=>matches([g.title,g.publicReference,...(g.taskReferences??[])].join(" "),g.responsibleLabel,g.status,g.endsAt));
  return <SceContextDirtyGuardProvider><section className={s.tree} data-detail={detail}>
- {!detail&&<div className={s.tools}><input type="search" placeholder="Titel, Person oder Ticketnummer suchen" aria-label="Titel, Person oder Ticketnummer suchen" value={search} onChange={e=>find(e.target.value)}/>
+ {!detail&&<div className={s.tools}><label className={s.search}><Search size={17} aria-hidden/><input type="search" placeholder="Titel, Person oder Ticketnummer suchen" aria-label="Titel, Person oder Ticketnummer suchen" value={search} onChange={e=>find(e.target.value)}/></label>
  <select aria-label="Filter" value={filter} onChange={e=>choose(e.target.value)}><option value="">Alle anzeigen</option><option value="none">Ohne Verantwortung</option><option value="late">Überfällige Ziele</option><option value="PAUSED">Pausierte Ziele</option><option value="COMPLETED">Erreichte Ziele</option></select>
  {canAssign&&(manage||editTasks)&&<details ref={menu} className="relative" onKeyDown={e=>{if(e.key==="Escape")e.currentTarget.open=false;}}>
-   <summary className={s.primary+" cursor-pointer list-none"}><span aria-hidden="true">+ </span>Erstellen</summary>
+   <summary className={s.primary+" flex cursor-pointer list-none items-center gap-2"}><Plus size={18} aria-hidden/>Erstellen</summary>
    <div className="absolute right-0 z-30 grid w-48 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-lg">
      {(["Strategie","Ziel","Aufgabe"] as const).map(kind=>(kind==="Aufgabe"?editTasks:manage)&&
-       <button key={kind} className="min-h-11 rounded-lg px-3 text-left text-sm hover:bg-[var(--surface-2)]" type="button" onClick={()=>{
+       <button key={kind} className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-[var(--surface-2)]" type="button" onClick={()=>{
          if(menu.current)menu.current.open=false;
          show(kind==="Strategie");setMode(kind==="Strategie"?null:kind);pick("");
-       }}>{kind}</button>)}
+       }}>{kind==="Strategie"?<Flag size={17} className={s.strategyIcon} aria-hidden/>:kind==="Ziel"?<Target size={17} className={s.goalIcon} aria-hidden/>:<Square size={17} className={s.taskIcon} aria-hidden/>}{kind}</button>)}
    </div>
  </details>}</div>}
  {!detail&&mode&&canAssign&&(mode==="Ziel"?manage:editTasks)&&<div className="mb-4 rounded-xl border border-[var(--border)] p-3">

@@ -2,13 +2,15 @@
 
 import {useRef, useState, useEffect, useTransition, type ReactNode} from "react";
 import {useRouter} from "next/navigation";
-import {Archive, ChevronRight, MoreHorizontal, ArrowUp, Plus} from "lucide-react";
+import {Archive, ChevronRight, MoreHorizontal, Pencil, Link2, Check, ArrowUp, Plus} from "lucide-react";
 
 type Kind="ClubStrategy"|"Target"|"Task";
 type Item={id:string;title:string};
 export type Backlog={strategies:string[];goals:string[];tasks:Item[]};
 export type Row=Item & {kind:Kind;parent?:string;href:string;edit:boolean};
 const labels={ClubStrategy:"Strategie",Target:"Ziel",Task:"Aufgabe"};
+
+const action = "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-[var(--surface-2)] focus-visible:outline-2";
 
 function Move({row,parked,onDone}:{row:Row;parked:boolean;onDone?:()=>void}){
  const router=useRouter();
@@ -29,7 +31,7 @@ function Move({row,parked,onDone}:{row:Row;parked:boolean;onDone?:()=>void}){
    }catch{fail("Status unklar. Bitte neu laden.");}
    finally{wait(false);}
  }
- return <div><button type="button" className="inline-flex min-h-11 items-center gap-2 text-sm text-[var(--sce-primary)] disabled:opacity-50"
+ return <div><button type="button" className={action+" text-[var(--sce-primary)] disabled:opacity-50"}
    aria-label={(parked?"Reaktivieren":"In Backlog verschieben")+" · "+row.title}
    disabled={busy||refreshing} onClick={move}>
    {parked?<ArrowUp size={16}/>:<Archive size={16}/>}{parked?"Reaktivieren":"In Backlog verschieben"}
@@ -38,14 +40,25 @@ function Move({row,parked,onDone}:{row:Row;parked:boolean;onDone?:()=>void}){
 
 export function RowMenu({row,children}:{row:Row;children?:ReactNode}){
  const ref=useRef<HTMLDetailsElement>(null);
+ const [copied,setCopied]=useState<"idle"|"ok"|"error">("idle");
+ async function copyLink(){
+   try{
+     await navigator.clipboard.writeText(new URL(row.href,window.location.origin).href);
+     setCopied("ok");
+   }catch{setCopied("error");}
+ }
  if(!row.edit)return children;
- return <details className="relative" ref={ref}
+ return <details className="relative" ref={ref} onToggle={e=>{if(!e.currentTarget.open)setCopied("idle");}}
    onKeyDown={e=>{if(e.key==="Escape"&&ref.current){ref.current.open=false;ref.current.querySelector("summary")?.focus();}}}
    onBlur={e=>{if(e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node))e.currentTarget.open=false;}}>
    <summary aria-label={"Aktionen · "+row.title} className="flex min-h-11 cursor-pointer list-none items-center justify-center px-2 text-[var(--sce-primary)]"><MoreHorizontal size={20}/></summary>
-   <div className="absolute right-0 z-30 w-60 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-sm shadow-lg">
-     <a href={row.href} className="flex min-h-10 items-center">Öffnen</a>
+   <div data-row-actions="" className="absolute right-0 z-30 w-60 max-w-[80vw] rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 text-sm font-normal shadow-lg">
+     <a href={row.href} className={action}><Pencil size={16} aria-hidden/>Bearbeiten</a>
      <Move row={row} parked={false} onDone={()=>{if(ref.current)ref.current.open=false;}}/>
+     <button type="button" className={action} onClick={copyLink}>
+       {copied==="ok"?<Check size={16} aria-hidden/>:<Link2 size={16} aria-hidden/>}
+       <span role="status">{copied==="ok"?"Link kopiert":copied==="error"?"Kopieren fehlgeschlagen":"Link kopieren"}</span>
+     </button>
      {children}
    </div>
  </details>;

@@ -141,8 +141,8 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
 
 @container (min-width:720px) {
  .ticketCell {white-space:nowrap;font-variant-numeric:tabular-nums}
- .line[data-level="1"] .title {border-inline-start:1px solid var(--border)}
- .line[data-level="2"] .title {border-inline-start:1px solid var(--border)}
+
+
  .head,.line {grid-template-columns:minmax(0,1fr) 94px 112px 38px minmax(90px,.5fr) 108px 76px 36px;gap:5px}
 }
 @container (min-width:720px) and (max-width:950px) {
@@ -153,3 +153,62 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
  .line .dateCell {grid-column:2}
  .line .progressCell:empty,.line .dateCell:empty {display:none}
 }
+
+/* Keep the drag grip in one gutter. Each child owns its elbow. The
+   parent rail runs alongside expanded descendants up to the last sibling. */
+.tree {
+  --grip: 28px;
+  --step: 32px;
+  --rail: calc(4px + var(--grip) + 5px + var(--grip) / 2);
+  --stroke: 1px dashed color-mix(in srgb,var(--text-2) 58%,var(--border));
+}
+.tree .line .title {gap:5px}
+.tree .title > .controls,.tree .title > button,.tree .title > .space {width:var(--grip)}
+.tree .controls > button {width:100%;color:var(--text-2)}
+.tree [data-branch] {position:relative}
+.tree [data-branch="goal"] {--depth:1}
+.tree [data-branch="task"] {--depth:2}
+.tree[data-detail="true"] [data-branch="goal"] {--depth:0}
+.tree[data-detail="true"] [data-branch="task"],
+.tree [data-rank]:not([data-branch]) > .nest [data-branch="task"] {--depth:1}
+.tree [data-branch] > .line {position:relative}
+.tree [data-branch] > .line .title {padding-inline-start:0}
+.tree [data-branch] > .line .title > :first-child {margin-inline-end:calc(var(--depth) * var(--step))}
+.tree [data-branch]::before,.tree [data-branch] > .line::before {
+  content:"";position:absolute;pointer-events:none;z-index:1;
+  left:calc(var(--rail) + (var(--depth) - 1) * var(--step));
+  top:0;border-left:var(--stroke)
+}
+.tree [data-branch]::before {bottom:0}
+.tree [data-branch] > .line::before {
+  height:50%;width:calc(var(--step) - 19px);
+  border-bottom:var(--stroke);border-bottom-left-radius:5px;
+}
+.tree [data-branch][data-last="true"]::before,
+.tree[data-detail="true"] [data-branch="goal"]::before,
+.tree[data-detail="true"] [data-branch="goal"] > .line::before {display:none}
+.tree [data-branch][data-last="false"] > .line::before {border-left:0;border-radius:0}
+.tree .line .title > a {color:var(--foreground)}
+.tree .line[data-level="1"] .title > a {font-weight:600}
+.tree .line .ticketCell {padding-inline-start:5px}
+.tree .line .progressCell {padding-inline-end:5px}
+.tree .search {position:relative;max-width:100%;min-width:0}
+.tree .search svg {position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-2);pointer-events:none}
+.tree .search input {padding-inline-start:38px;width:360px}
+.strategyIcon {color:var(--development-strategy)}
+.goalIcon {color:var(--development-goal)}
+.taskIcon {color:var(--development-task)}
+.deleteLabel {display:none}
+.line [data-row-actions] .trash {position:static;width:100%;min-height:44px;justify-content:flex-start;padding:0 12px;color:var(--sce-danger);gap:12px}
+.line [data-row-actions] .deleteLabel {display:inline}
+.line .actionCell details[open] > summary {border-radius:999px;background:var(--surface-2)}
+@container (max-width:719px) {
+ .tree [data-rank] {--grip:24px;--step:27px;--rail:45px}
+ .tree [data-branch] > .line::before {height:30px;width:12px}
+ .tree .tools .search {width:100%}
+ .tree .tools .search input {width:100%}
+}
+
+.tree [data-branch="task"] > .line .title > :first-child {margin-inline-end:calc(var(--depth) * var(--step) + 16px)}
+.tree [data-branch="task"] > .line::before {width:calc(var(--step) - 4px)}
+.tree [data-rank]:not([data-branch]) > .line[data-level="1"] .title {padding-inline-start:0}
