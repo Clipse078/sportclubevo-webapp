@@ -25,6 +25,8 @@ export type AllocationState = {
   rows: Distribution;
   revision: number;
   teams: Choice[];
+  /** Same-tenant inactive teams referenced by this saved plan, or null above review limits. */
+  inactiveTeams: Choice[] | null;
   departments: string[];
   editable: boolean;
 };

@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import {
+  canManageDraftBudget,
   requireFinanceBudgetManage,
   requireFinanceBudgetView,
   type FinanceAuthContext,
@@ -10,6 +11,7 @@ import {
   distribution,
   type AllocationState,
 } from "./allocations";
+import { TEAM_ALLOCATION_REVIEW_LIMIT } from "./team-allocation-review";
 import { computeBudgetPlanningTotals } from "./budget-planning-totals";
 
 const select = { id: true, name: true };
@@ -29,10 +31,15 @@ export async function loadAllocations(
     select: { allocations: true, allocationRevision: true, status: true },
   });
   if (!version) throw conflict();
-  const [teams, units] = await Promise.all([
+  const rows = distribution.parse(version.allocations ?? []);
+  const referencedIds = [...new Set(rows.flatMap((row) => row.teams.map((team) => team.id)))];
+  const reviewBounded = referencedIds.length <= TEAM_ALLOCATION_REVIEW_LIMIT;
+  const [teamRecords, units] = await Promise.all([
     db.team.findMany({
-      where: { tenantId, isActive: true },
-      select,
+      where: reviewBounded && referencedIds.length
+        ? { tenantId, OR: [{ isActive: true }, { id: { in: referencedIds } }] }
+        : { tenantId, isActive: true },
+      select: { ...select, isActive: true },
       orderBy: { name: "asc" },
     }),
     db.orgUnit.findMany({
@@ -46,11 +53,16 @@ export async function loadAllocations(
       orderBy: { name: "asc" },
     }),
   ]);
+  const teams = teamRecords.filter((team) => team.isActive).map(({ id, name }) => ({ id, name }));
+  const inactiveTeams = reviewBounded && teams.length <= TEAM_ALLOCATION_REVIEW_LIMIT
+    ? teamRecords.filter((team) => !team.isActive).map(({ id, name }) => ({ id, name }))
+    : null;
   return {
-    rows: distribution.parse(version.allocations ?? []),
+    rows,
     revision: version.allocationRevision,
-    editable: version.status === "DRAFT",
+    editable: version.status === "DRAFT" && canManageDraftBudget(ctx),
     teams,
+    inactiveTeams,
     departments: units.map((u) => u.name),
   };
 }

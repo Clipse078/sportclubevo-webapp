@@ -8,6 +8,7 @@ import {
   type AllocationState,
   type Distribution,
 } from "@/lib/finance/budget/allocations";
+import { TeamAllocationReview } from "./TeamAllocationReview";
 import { AllocationGraph } from "./AllocationGraph";
 import s from "./budgetReview.module.css";
 
@@ -84,6 +85,7 @@ export function DepartmentPlan({
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState("");
+  const [reviewStale, setReviewStale] = useState(false);
   const locked = readOnly || data?.editable === false;
   const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const decimal = new Intl.NumberFormat(locale, {
@@ -116,8 +118,10 @@ export function DepartmentPlan({
     try {
       const result = await load(version);
       setData(result);
+      setReviewStale(false);
       replace(display(result.rows), false);
     } catch {
+      setReviewStale(true);
       setError("Aufteilung konnte nicht geladen werden.");
     } finally {
       setBusy(false);
@@ -133,6 +137,8 @@ export function DepartmentPlan({
         return;
       }
       setData({ ...data, ...result });
+      // Team lifecycle can have changed while editing; re-check explicitly.
+      setReviewStale(true);
       replace(display(result.rows), false);
     } catch {
       setError("Speichern fehlgeschlagen. Bitte erneut versuchen.");
@@ -261,6 +267,7 @@ export function DepartmentPlan({
             money={money}
             locale={locale}
           />
+          {data && <TeamAllocationReview data={data} money={money} dirty={dirty} busy={busy} stale={reviewStale} onRefresh={() => void refresh()} />}
           <datalist id={list}>
             {data?.departments.map((name, i) => (
               <option key={i} value={name} />
@@ -347,7 +354,7 @@ export function DepartmentPlan({
                           {team.id &&
                             !data?.teams.some((t) => t.id === team.id) && (
                               <option value={team.id}>
-                                {team.name} · inaktiv
+                                {team.name} · {data?.inactiveTeams?.some((t) => t.id === team.id) ? "inaktiv" : "Zuordnung prüfen"}
                               </option>
                             )}
                           {data?.teams.map((t) => (

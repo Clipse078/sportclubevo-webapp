@@ -109,3 +109,19 @@
 }
 
 .outlook .realized {grid-column:1/-1;font-size:13px;color:var(--muted);font-weight:500;}
+
+.teamReview{border-block:1px solid var(--border);padding:12px 0;margin:18px 0}
+.teamReviewHeader,.teamReviewPager{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.teamReviewHeader h3{font-size:15px;font-weight:650}
+.teamReviewHeader button,.teamReviewToggle{display:inline-flex;align-items:center;gap:7px;color:var(--sce-primary)}
+.teamReviewCounts{display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap;font-size:14px}
+.teamReviewCounts>span{display:inline-flex;align-items:center;gap:6px}
+.teamReviewDone{color:#126749;flex:none}
+.teamReviewAttention{color:#98501b;flex:none}
+.teamReviewList{margin:4px 0;padding:0;list-style:none}
+.teamReviewList li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,auto);align-items:center;gap:8px 16px;border-top:1px solid var(--border);min-height:44px;padding:8px 0;font-size:14px}
+.teamReviewList li small{display:block;color:var(--muted)}
+.teamReviewStatus{color:var(--muted);text-align:right}
+.teamReviewPager{font-size:13px;color:var(--muted)}
+.teamReviewPager button{color:var(--sce-primary)}
+@container(max-width:480px){.teamReviewList li{grid-template-columns:minmax(0,1fr) auto}.teamReviewStatus{grid-column:1/-1;text-align:left}.teamReviewCounts{display:grid;gap:10px}.teamReviewHeader button{padding-inline:0}}
