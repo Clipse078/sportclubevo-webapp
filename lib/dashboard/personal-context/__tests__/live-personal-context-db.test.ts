@@ -12,6 +12,7 @@ import { accessDatabase } from "../../../../scripts/stage/access-memory.mjs";
 import { resolvePersonalContext } from "../resolve-personal-context";
 import { buildPersonProgrammeScope } from "@/lib/programme-engine/person-programme-scope";
 import { queryProgramme } from "@/lib/programme-engine/query-programme";
+import { programmeItemsToPersonalProgrammeItems } from "@/lib/programme-engine/programme-item-personal-adapter";
 
 const holder = vi.hoisted(() => ({ db: null as PrismaClient | null }));
 vi.mock("@/lib/db/prisma", () => ({
@@ -332,8 +333,8 @@ it("revalidates each cached training resource and retains an unrelated valid row
     expect(new Set(operations.fresh).size).toBe(1);
     expect(JSON.parse(operations.warm[0])).toEqual({ total: 16, training: 1, teamSeason: 0 });
     // One source read and one identity ref batch; no extra team metadata read.
-    // BB also avoids the match list + count for a training-only actor.
-    expect(JSON.parse(operations.fresh[0])).toEqual({ total: 8, training: 2, teamSeason: 0 });
+    // BB/BC avoid unrelated match and tournament reads for a training-only actor.
+    expect(JSON.parse(operations.fresh[0])).toEqual({ total: 5, training: 2, teamSeason: 0 });
   } finally { holder.db = db; }
   const own = { id: "persist-own" };
   const session = { id: "persist-own-session" };
@@ -542,4 +543,172 @@ it("requires exact current personal match season and consistent canonical anchor
     scope: { kind: "CLUB" } });
   expect(planner.items.map(item => item.domainId)).toContain("bb-draft");
   expect(planner.items.map(item => item.domainId)).toContain("bb-former");
+});
+
+it("uses live exact tournament ownership and tenant-scoped participants in the personal seasonal programme", async () => {
+  const db = fixture.db;
+  const startAt = new Date(Date.now() + 3600000);
+  const events = [
+    { id: "bc-canonical", teamId: "own", teamSeasonId: "own-season", seasonId: "current" },
+    { id: "bc-anchor-only", teamId: null, teamSeasonId: "own-season", seasonId: null },
+    { id: "bc-legacy-current", teamId: "own", teamSeasonId: null, seasonId: "current" },
+    { id: "bc-legacy-former", teamId: "own", teamSeasonId: null, seasonId: "former" },
+    { id: "bc-conflicting-owner", teamId: "own", teamSeasonId: "second-season", seasonId: "current" },
+    { id: "bc-conflicting-season", teamId: "own", teamSeasonId: "own-season", seasonId: "former" },
+    { id: "bc-foreign-anchor", teamId: "own", teamSeasonId: "foreign-team-season", seasonId: "current" },
+    { id: "bc-secondary", teamId: "unrelated", teamSeasonId: "unrelated-season", seasonId: null },
+    { id: "bc-teamless-current", teamId: null, teamSeasonId: null, seasonId: "current" },
+    { id: "bc-teamless-unverified", teamId: null, teamSeasonId: null, seasonId: null },
+    { id: "bc-foreign-participant", teamId: "unrelated", teamSeasonId: "unrelated-season", seasonId: "current" },
+    { id: "bc-other-team", teamId: "unrelated", teamSeasonId: "unrelated-season", seasonId: "current" },
+    { id: "bc-draft", teamId: "own", teamSeasonId: "own-season", seasonId: "current", reviewStage: "DRAFT" as const },
+    { id: "bc-cancelled", teamId: "own", teamSeasonId: "own-season", seasonId: "current", status: "CANCELLED" as const },
+  ];
+  await db.event.createMany({ data: events.map(event => ({
+    type: "TOURNAMENT" as const, tenantId: "alpha", source: "MANUAL" as const, reviewStage: "APPROVED" as const,
+    startAt, title: "Synthetic tournament", ...event,
+  })) });
+  await db.tournamentParticipant.createMany({ data: [
+    { eventId: "bc-secondary", tenantId: "alpha", teamId: "second" },
+    { eventId: "bc-teamless-current", tenantId: "alpha", teamId: "second" },
+    { eventId: "bc-teamless-unverified", tenantId: "alpha", teamId: "second" },
+    { eventId: "bc-foreign-participant", tenantId: "beta", teamId: "second" },
+    { eventId: "bc-other-team", tenantId: "alpha", teamId: "unrelated" },
+    { eventId: "bc-canonical", tenantId: "beta", teamId: "foreign-team" },
+    { eventId: "bc-canonical", tenantId: "alpha", teamId: "unrelated" },
+  ] });
+  const params = { tenantId: "alpha", userId: "actor", timeZone: "UTC", from: yesterday, to: tomorrow,
+    permissionKeys: [PERMISSIONS.EVENTS_VIEW], filters: { activityKinds: ["TOURNAMENT"] as const } };
+  const personalScope = await scope();
+  let identityReads = 0;
+  const instrumented = db.$extends({ query: { event: { async findMany({ args, query }) {
+    if (args.where?.type === "TOURNAMENT" && args.where.id && typeof args.where.id === "object" && "in" in args.where.id) identityReads++;
+    return query(args);
+  } } } }) as unknown as PrismaClient;
+  const benchmark = async (name: string, workload: () => Promise<unknown>) => {
+    if (process.env.SCE_TOURNAMENT_PROGRAMME_BENCHMARK !== "1") return;
+    const durations: number[] = [];
+    const reads = new Set<number>();
+    for (let i = 0; i < 33; i++) {
+      identityReads = 0;
+      const start = performance.now();
+      await workload();
+      if (i >= 3) { durations.push(performance.now() - start); reads.add(identityReads); }
+    }
+    durations.sort((a, b) => a - b);
+    console.info("BC local PGlite tournament " + name, JSON.stringify({
+      n: durations.length, median: +durations[14].toFixed(2), p75: +durations[22].toFixed(2), worst: +durations[29].toFixed(2), identityReads: [...reads],
+    }));
+    identityReads = 0;
+  };
+  holder.db = instrumented;
+  const result = await (async () => {
+    await benchmark("fresh", () => queryProgramme({ ...params, scope: personalScope }));
+    return queryProgramme({ ...params, scope: personalScope });
+  })().finally(() => { holder.db = db; });
+  expect(identityReads).toBe(1); // one identity batch, not a read per tournament
+  const tournaments = result.items.filter(item => item.domainId.startsWith("bc-"));
+  expect(tournaments.map(item => [item.domainId, item.teamId, item.teamSeasonId]).sort()).toEqual([
+    ["bc-anchor-only", "own", "own-season"], ["bc-cancelled", "own", "own-season"],
+    ["bc-canonical", "own", "own-season"], ["bc-legacy-current", "own", "own-season"],
+    ["bc-secondary", "second", "second-season"], ["bc-teamless-current", "second", "second-season"],
+  ]);
+  expect(tournaments.find(item => item.domainId === "bc-cancelled")?.status).toBe("cancelled");
+  for (const id of ["bc-canonical", "bc-secondary"]) {
+    const card = tournaments.find(item => item.domainId === id)?.presentation;
+    expect(card?.kind).toBe("TOURNAMENT");
+    if (card?.kind === "TOURNAMENT") {
+      expect(card.ownTeams).toEqual([id === "bc-canonical" ? "own" : "second"]);
+      expect(card.hauptteam?.name).toBe(id === "bc-canonical" ? "own" : "second");
+    }
+  }
+  // Reassign a participant between the full programme projection and minimal
+  // live check. The old participant id must not authorize its stale team label.
+  const moved = await db.tournamentParticipant.findFirstOrThrow({ where: { eventId: "bc-canonical", tenantId: "alpha", teamId: "unrelated" } });
+  let changed = false;
+  holder.db = db.$extends({ query: { event: { async findMany({ args, query }) {
+    const rows = await query(args);
+    if (!changed && args.where?.type === "TOURNAMENT" && !args.where.id) {
+      changed = true;
+      await db.tournamentParticipant.update({ where: { id: moved.id }, data: { teamId: "second" } });
+    }
+    return rows;
+  } } } }) as unknown as PrismaClient;
+  try {
+    const midRead = await queryProgramme({ ...params, scope: personalScope });
+    expect(changed).toBe(true);
+    const card = midRead.items.find(item => item.domainId === "bc-canonical")?.presentation;
+    expect(card?.kind).toBe("TOURNAMENT");
+    if (card?.kind === "TOURNAMENT") expect(card.ownTeams).toEqual(["own"]);
+  } finally {
+    holder.db = db;
+    await db.tournamentParticipant.update({ where: { id: moved.id }, data: { teamId: "unrelated" } });
+  }
+
+  const planner = await queryProgramme({ ...params, permissionKeys: [PERMISSIONS.EVENTS_MANAGE], scope: { kind: "CLUB" } });
+  expect(planner.items.map(item => item.domainId)).toContain("bc-draft");
+
+  // Persist actual authorised source cards, then revoke one resource at a
+  // time without an unrelated roster change or waiting for cache invalidation.
+  const context = await load();
+  const keys = [PERMISSIONS.EVENTS_VIEW];
+  const items = programmeItemsToPersonalProgrammeItems(tournaments.filter(item =>
+    ["bc-canonical", "bc-secondary"].includes(item.domainId)), context);
+  const payloadJson = encodePersonalDashboardReadModelPayload({
+    v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
+    scopeHints: { hasActiveTenantMembership: true, hasLinkedPerson: true,
+      participationNavCapable: false, requirementRecipientCapable: false,
+      currentScopeFingerprint: personalScopeFingerprint(context, keys, (await loadLivePersonalParticipationScope(context))!) },
+    programme: { supported: true, items },
+    personalWork: { attentionItems: [], attentionTotalCount: 0, viewAllHref: null, operationalSourcesDegraded: false, taskCount: 0, taskPreview: [] },
+  });
+  const where = { tenantId_userId: { tenantId: "alpha", userId: "actor" } };
+  await db.personalDashboardReadModel.upsert({ where,
+    create: { tenantId: "alpha", userId: "actor", personId: "actor-person", projectionVersion: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
+      payloadJson: payloadJson as Prisma.InputJsonObject, horizonStart: yesterday, horizonEnd: tomorrow },
+    update: { payloadJson: payloadJson as Prisma.InputJsonObject } });
+  const read = () => readPersonalDashboardProjection({ tenantId: "alpha", userId: "actor", permissionKeys: keys,
+    fmtCfg: { locale: "de-CH", timezone: "Europe/Zurich" }, now: new Date(now) });
+  const ids = async () => {
+    const hit = await read();
+    expect(hit.status).toBe("hit");
+    return hit.status === "hit" ? hit.data.programmeItems.map(item => item.id).sort() : [];
+  };
+  identityReads = 0;
+  holder.db = instrumented;
+  try {
+    await benchmark("warm", ids);
+    expect(await ids()).toEqual(["event:bc-canonical", "event:bc-secondary"]);
+  } finally { holder.db = db; }
+  expect(identityReads).toBe(1); // one live identity batch for two cached cards
+  const poisoned = encodePersonalDashboardReadModelPayload({
+    v: PERSONAL_DASHBOARD_READ_MODEL_PAYLOAD_VERSION,
+    scopeHints: { hasActiveTenantMembership: true, hasLinkedPerson: true,
+      participationNavCapable: false, requirementRecipientCapable: false,
+      currentScopeFingerprint: personalScopeFingerprint(context, keys, (await loadLivePersonalParticipationScope(context))!) },
+    programme: { supported: true, items: items.map(item => item.id === "event:bc-canonical" && item.canonicalPresentation?.kind === "TOURNAMENT"
+      ? { ...item, canonicalPresentation: { ...item.canonicalPresentation, ownTeams: ["own", "foreign-team"] } } : item) },
+    personalWork: { attentionItems: [], attentionTotalCount: 0, viewAllHref: null, operationalSourcesDegraded: false, taskCount: 0, taskPreview: [] },
+  });
+  await db.personalDashboardReadModel.update({ where, data: { payloadJson: poisoned as Prisma.InputJsonObject } });
+  expect(await ids()).toEqual(["event:bc-secondary"]);
+  await db.personalDashboardReadModel.update({ where, data: { payloadJson: payloadJson as Prisma.InputJsonObject } });
+  const participant = await db.tournamentParticipant.findFirstOrThrow({ where: { eventId: "bc-secondary", tenantId: "alpha" } });
+  await db.tournamentParticipant.update({ where: { id: participant.id }, data: { tenantId: "beta" } });
+  expect(await ids()).toEqual(["event:bc-canonical"]);
+  await db.tournamentParticipant.update({ where: { id: participant.id }, data: { tenantId: "alpha" } });
+  await db.event.update({ where: { id: "bc-canonical" }, data: { reviewStage: "DRAFT" } });
+  expect(await ids()).toEqual(["event:bc-secondary"]);
+  await db.event.update({ where: { id: "bc-canonical" }, data: { reviewStage: "APPROVED", teamId: "second", teamSeasonId: "second-season" } });
+  expect(await ids()).toEqual(["event:bc-secondary"]); // changed to another authorised team; stale card withheld
+  await db.event.update({ where: { id: "bc-canonical" }, data: { teamId: "own", teamSeasonId: "own-season", status: "CANCELLED" } });
+  expect(await ids()).toEqual(["event:bc-secondary"]);
+  await db.event.update({ where: { id: "bc-canonical" }, data: { status: "SCHEDULED" } });
+  expect(await ids()).toEqual(["event:bc-canonical", "event:bc-secondary"]);
+  holder.db = db.$extends({ query: { event: { async findMany({ args, query }) {
+    if (args.where?.type === "TOURNAMENT") throw new Error("synthetic tournament identity unavailable");
+    return query(args);
+  } } } }) as unknown as PrismaClient;
+  try { expect(await read()).toMatchObject({ status: "miss", reason: "scope_unverified" }); }
+  finally { holder.db = db; }
 });

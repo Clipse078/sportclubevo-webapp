@@ -330,7 +330,7 @@ describe("SCE-ACTIVITY-CREATE-01I R6.4 — PERSON programme scope", () => {
       return null;
     });
 
-    mocks.eventFindMany.mockResolvedValue([
+    const clubEvents = [
       {
         id: "ce-club",
         tenantId: TENANT,
@@ -385,7 +385,16 @@ describe("SCE-ACTIVITY-CREATE-01I R6.4 — PERSON programme scope", () => {
         clubEventOrganisationalAudienceOrgUnits: [],
         team: { id: TEAM_C, orgUnitId: null, name: "Team C" },
       },
-    ]);
+    ];
+    const ownTeam = { id: TEAM_A, name: "Team A", tenantId: TENANT, isActive: true, tenant: { status: "ACTIVE" },
+      teamSeasons: [{ id: TS_A, teamId: TEAM_A, seasonId: "season-1" }] };
+    mocks.eventFindMany.mockImplementation(async (args: { where?: { type?: string } }) =>
+      args.where?.type === "TOURNAMENT" ? [{
+        id: "t-a", tenantId: TENANT, type: "TOURNAMENT", status: "SCHEDULED", reviewStage: "APPROVED",
+        teamId: TEAM_A, teamSeasonId: TS_A, seasonId: null, team: ownTeam,
+        teamSeason: { id: TS_A, teamId: TEAM_A, seasonId: "season-1", status: "ACTIVE", season: { isActive: true }, team: ownTeam },
+        tournamentParticipants: [],
+      }] : clubEvents);
 
     const ctx = personalContext();
     const result = await queryProgramme({

@@ -33,6 +33,7 @@ import {
 } from "@/lib/personal-agenda/tenant-programme-branding";
 import { filterMeetingProgrammeItemsForLiveActor } from "@/lib/personal-agenda/meeting-projection-access";
 import { filterTrainingProgrammeItemsForLiveActor } from "@/lib/personal-agenda/live-training-programme-access";
+import { filterTournamentProgrammeItemsForLiveActor } from "@/lib/programme-engine/person-tournament-relevance";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
 import { resolvePersonalContext } from "@/lib/dashboard/personal-context";
 import { personalScopeFingerprint } from "./personal-scope-fingerprint";
@@ -269,8 +270,11 @@ export async function readPersonalDashboardProjection(args: {
     );
     let visibilitySafeProgrammeItems: PersonalDashboardReadModelPayloadV1["programme"]["items"];
     try {
-      visibilitySafeProgrammeItems = await filterTrainingProgrammeItemsForLiveActor(
+      const trainingSafe = await filterTrainingProgrammeItemsForLiveActor(
         meetingSafeProgrammeItems, context, args.permissionKeys,
+      );
+      visibilitySafeProgrammeItems = await filterTournamentProgrammeItemsForLiveActor(
+        trainingSafe, context, args.permissionKeys,
       );
     } catch {
       return { status: "miss", reason: "scope_unverified" };

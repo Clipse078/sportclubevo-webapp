@@ -1,0 +1,8 @@
+{
+  "areas": ["membership", "schedule", "module-review"],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Fresh/cached personal tournament data requires current exact canonical season and authorised tenant participant ownership, independent from planner and strict response permissions.",
+  "access": "Withhold former, foreign, inconsistent, unverified or revoked resource/participant, wrong scope team/status or stale personal team labels. Exact legacy display only, teamless seasonal participant proof, and no new grants or routes. Lookup outage cache miss.",
+  "verification": "Real disposable scope/participant mid-read/cache revocation cases, 25 focused and 1720 widened passing with 16 baseline failures and two baseline mock errors. Scoped strict TS, lint, performance guard and native client checks. One identity batch; local timing increases remain blocking, full hosted and device/atomic/offline gates separate."
+}

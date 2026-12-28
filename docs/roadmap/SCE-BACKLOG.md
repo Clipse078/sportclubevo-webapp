@@ -1994,3 +1994,7 @@ Batch BA verifies exact current published training session/series ownership on f
 ### 28 December 2026 · Exact seasonal personal match relevance (CR075)
 
 Batch BB establishes exact current active tenant TeamSeason for personal match projection, validates explicit owner anchors, preserves canonical provider-side and planner semantics, and skips match list/count without permission. Local synthetic fixture and affected regressions recorded; existing wide-suite failures remain. Next: tournament ownership, cached event/mapping/recipient revocation, fresh actor scope and other P0 gates. See [BB evidence](SCE-INTERACTIVE-CR-20261227.md#batch-bb--exact-current-seasonal-match-relevance-in-personal-programme-cr075-28-december).
+
+### 28 December 2026 · Seasonal tournament personal programme and cache (CR075)
+
+Batch BC verifies exact current canonical owner and scoped participant pair, preserves valid legacy display and teamless seasonal participant semantics without new response rights, restricts personal card team identities, and rechecks cached tournament resource/participant/status before disclosure. Unavailable identity lookup gives cache miss. Real synthetic negative/positive and bounded tests; wider baseline failures, local latency risk and additional revocation/guardian/device gates remain blocking. See [BC evidence](SCE-INTERACTIVE-CR-20261227.md#batch-bc--live-seasonal-tournament-programme-and-cache-scope-cr075-28-december).

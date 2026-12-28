@@ -41,7 +41,7 @@ import {
 import { loadTeamSeasonIdByTeamAndSeasonForMatches } from "@/lib/weekplanner/match-team-season-resolution";
 import { isClubEventRelevantToPersonProgrammeScope } from "./person-club-event-relevance";
 import { loadCurrentPersonalMatchTeamSeasons, resolvePersonalMatchProgrammeTeamSeason } from "./person-match-relevance";
-import { isTournamentRelevantToPersonProgrammeScope } from "./person-tournament-relevance";
+import { loadCurrentPersonalTournamentRefs, resolvePersonalTournamentProgrammeTeamSeason, restrictPersonalTournamentPresentation } from "./person-tournament-relevance";
 import { buildProgrammeItemId, buildProgrammeResourceKey } from "./programme-item-id";
 import type { ProgrammeItem, ProgrammeScope } from "./types";
 
@@ -361,9 +361,24 @@ async function loadTournamentProgrammeItems(
   ctx: LoadContext,
   scope: ProgrammeScope,
 ): Promise<ProgrammeItem[]> {
+  if (scope.kind === "PERSON" && (!scope.relevantTeamSeasonIds.length || !scope.relevantTeamIds.length ||
+    !canActorReadEventType(ctx.actor, "TOURNAMENT"))) return [];
   const tournaments = await listTournaments(ctx.tenantId, {
     overlapsWindow: { from: ctx.rangeStart, to: ctx.rangeEnd },
   });
+  const personTeamSeasons = new Map<string, { teamId: string; id: string }>();
+  let personalTournamentRefs: Awaited<ReturnType<typeof loadCurrentPersonalTournamentRefs>> = new Map();
+  if (scope.kind === "PERSON") {
+    const eligible = tournaments.filter(t => t.tenantId === ctx.tenantId && (
+      t.teamSeasonId != null && scope.relevantTeamSeasonIds.includes(t.teamSeasonId) ||
+      getTournamentParticipatingTeams(t).some(team => scope.relevantTeamIds.includes(team.id))
+    ));
+    personalTournamentRefs = await loadCurrentPersonalTournamentRefs(ctx.actor, eligible.map(t => t.id), scope);
+    for (const tournament of eligible) {
+      const selected = resolvePersonalTournamentProgrammeTeamSeason(tournament, personalTournamentRefs);
+      if (selected) personTeamSeasons.set(tournament.id, selected);
+    }
+  }
 
   const filtered =
     scope.kind === "TEAM"
@@ -371,7 +386,7 @@ async function loadTournamentProgrammeItems(
           tournamentRelevantToTeam(t, scope.teamId, scope.teamSeasonId),
         )
       : scope.kind === "PERSON"
-        ? tournaments.filter((t) => isTournamentRelevantToPersonProgrammeScope(t, scope))
+        ? tournaments.filter(t => personTeamSeasons.has(t.id))
         : tournaments;
 
   const items: ProgrammeItem[] = [];
@@ -391,7 +406,7 @@ async function loadTournamentProgrammeItems(
     }
 
     const presentation = resolveSceTournamentPresentation({
-      tournament,
+      tournament: scope.kind === "PERSON" ? restrictPersonalTournamentPresentation(tournament, personalTournamentRefs) : tournament,
       tenantClubName: ctx.tenantClubName,
     });
 
@@ -408,8 +423,8 @@ async function loadTournamentProgrammeItems(
       endsAt: tournament.endAt ? new Date(tournament.endAt) : null,
       allDay: false,
       presentation,
-      teamId: tournament.team?.id ?? null,
-      teamSeasonId: tournament.teamSeasonId ?? null,
+      teamId: scope.kind === "PERSON" ? personTeamSeasons.get(tournament.id)?.teamId ?? null : tournament.team?.id ?? null,
+      teamSeasonId: scope.kind === "PERSON" ? personTeamSeasons.get(tournament.id)?.id ?? null : tournament.teamSeasonId ?? null,
       orgUnitId: null,
       status,
       navigationTarget:
