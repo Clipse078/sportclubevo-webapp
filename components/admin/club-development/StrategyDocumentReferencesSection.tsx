@@ -1,7 +1,9 @@
 "use client";
 
+import { RecordDocumentUpload } from "@/components/admin/shared/RecordDocumentUpload";
+
 import Link from "next/link";
-import { FileText, Plus, X } from "lucide-react";
+import { FileText, Paperclip, Plus, X } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import type { ClubStrategyDocumentReferenceDto } from "@/lib/club-development/club-strategy-service";
 import { CD_STRATEGY_AUTHORING_COPY } from "@/lib/club-development/product-copy";
@@ -142,7 +144,7 @@ export default function StrategyDocumentReferencesSection({
     <Tag className={wrapperClass} data-testid="strategy-document-references">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-sm font-semibold text-[var(--foreground)]">
-          {CD_STRATEGY_AUTHORING_COPY.documentsHeading}
+          <Paperclip size={16} className="mr-2 inline" aria-hidden/>Dokumente · {rows.length}
         </h4>
         {manageLinks ? (
           <button
@@ -158,6 +160,14 @@ export default function StrategyDocumentReferencesSection({
         ) : null}
       </div>
 
+      {manageLinks && <RecordDocumentUpload disabled={pending} onLink={async input => {
+        const response = await fetch("/api/club-development/club-strategy/document-references", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...input, kind, clubStrategyId }),
+        });
+        if (!response.ok) throw new Error();
+        await refreshReferencesFromServer();
+      }}/>}
       {error ? (
         <p className="rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-900" role="alert">
           {error}

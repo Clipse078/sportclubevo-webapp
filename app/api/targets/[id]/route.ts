@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {auth} from "@/auth";
 import {writeAuditRecord} from "@/lib/audit/audit-record";
 import { NextRequest, NextResponse } from "next/server";
@@ -155,6 +156,16 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
 }
 
 /** A single-field edit must not clear unrelated fields from the full PUT form. */
+const summaryChange = z.strictObject({
+  field: z.literal("summary"),
+  before: z.string().datetime(),
+  value: z.union([
+    z.strictObject({ responsiblePersonId: z.string().trim().min(1).max(128).nullable() }),
+    z.strictObject({ startsAt: z.string().date().nullable(), endsAt: z.string().date().nullable() })
+      .refine(v => !v.startsAt || !v.endsAt || v.startsAt <= v.endsAt),
+  ]),
+});
+
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
   const session = await auth();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -166,6 +177,34 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   const guard = await requireTargetAccess({ actor, id, access: "write" });
   if (!guard.ok) return guard.response;
   const body = await request.json().catch(() => null);
+  if (body?.field === "summary") {
+    const parsed = summaryChange.safeParse(body);
+    if (!parsed.success) return NextResponse.json({ error: "Ungültige Angaben." }, { status: 400 });
+    const { before, value } = parsed.data;
+    const result = await prisma.$transaction(async tx => {
+      const where = { tenantId, id, updatedAt: new Date(before) };
+      const current = await tx.target.findFirst({ where, select: {
+        responsiblePersonId: true, startsAt: true, endsAt: true,
+      } });
+      if (!current) return false;
+      if ("responsiblePersonId" in value && value.responsiblePersonId &&
+        !await tx.person.findFirst({ where: { id: value.responsiblePersonId, tenantId, isActive: true }, select: { id: true } })) return false;
+      const data = "responsiblePersonId" in value ? value : {
+        startsAt: value.startsAt ? new Date(value.startsAt) : null,
+        endsAt: value.endsAt ? new Date(value.endsAt) : null,
+      };
+      if (!(await tx.target.updateMany({ where, data })).count) return false;
+      await writeAuditRecord(tx, {
+        actorUserId: actor.userId, tenantId, moduleKey: "targets", entityType: "Target", entityId: id,
+        action: "UPDATE", afterJson: value,
+        beforeJson: "responsiblePersonId" in value ? { responsiblePersonId: current.responsiblePersonId } :
+          { startsAt: current.startsAt?.toISOString() ?? null, endsAt: current.endsAt?.toISOString() ?? null },
+      });
+      return true;
+    });
+    return result ? NextResponse.json({ ok: true }) :
+      NextResponse.json({ error: "Ziel oder Person wurde geändert. Bitte neu laden." }, { status: 409 });
+  }
   const field = body?.field;
   const before = body?.before;
   const value = body?.value;

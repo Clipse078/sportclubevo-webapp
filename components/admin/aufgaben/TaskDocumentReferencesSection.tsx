@@ -1,5 +1,7 @@
 "use client";
 
+import { RecordDocumentUpload } from "@/components/admin/shared/RecordDocumentUpload";
+
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -78,6 +80,11 @@ export function TaskDocumentReferencesSection({ taskId, references, canLink }: P
         ) : null}
       </div>
 
+      {canLink && <RecordDocumentUpload disabled={pending} onLink={async input => {
+        const result = await linkTaskDocumentAction(taskId, input);
+        if (!result.ok) throw new Error(result.message);
+        router.refresh();
+      }}/>}
       {count === 0 ? (
         <span className="sr-only">Noch keine Dokumente verknüpft.</span>
       ) : (

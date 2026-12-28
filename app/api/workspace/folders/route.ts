@@ -153,7 +153,7 @@ function parseCreateFolderRequest(
 
 export async function GET(request: NextRequest) {
   const access = await requireWorkspaceApiActor(
-    PERMISSIONS.WORKSPACE_VIEW,
+    request.nextUrl.searchParams.get("upload") === "1" ? PERMISSIONS.WORKSPACE_MANAGE : PERMISSIONS.WORKSPACE_VIEW,
   );
 
   if (!access.ok) {

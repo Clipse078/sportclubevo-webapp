@@ -15,6 +15,7 @@ export class WorkspaceUploadError extends Error {
 export type WorkspaceUploadedDocumentInfo = {
   id: string;
   name: string;
+  currentVersionId?: string | null;
 };
 
 export type WorkspaceUploadResponse = {
