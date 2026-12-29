@@ -75,122 +75,122 @@ function PeoplePickerLegacySearch({
   const listboxId = `people-picker-listbox-${instanceId}`;
 
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<PersonPickerResult[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const [response, setResponse] = useState<{
+    key: string;
+    people: PersonPickerResult[];
+    error?: string;
+  } | null>(null);
   const [focusedIndex, setFocusedIndex] = useState(0);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // Use ref so excludeIds changes don't re-run the search effect
-  const excludeRef = useRef(excludeIds);
-  excludeRef.current = excludeIds;
+  const term = query.trim();
+  const active = !selected && !disabled && !dismissed && term.length >= 2;
+  const key = active
+    ? `/api/people/search?q=${encodeURIComponent(term)}&mode=${mode}` +
+      (teamSeasonId ? `&teamSeasonId=${encodeURIComponent(teamSeasonId)}` : "")
+    : null;
+  // Never render or select candidates belonging to an earlier term or roster.
+  // Drop a settled response when disabling the picker or changing its context.
+  // Re-enabling the same search must still wait for a fresh response.
+  if (response && response.key !== key) setResponse(null);
+  const current = response?.key === key ? response : null;
+  const loading = active && !current;
+  const error = current?.error;
+  const results = current?.people.filter(person => !excludeIds.includes(person.id)) ?? [];
+  const open = results.length > 0;
+  const activeIndex = Math.min(focusedIndex, results.length - 1);
 
   const keyboardMove = useRef(false);
   useEffect(() => {
     if (!open || !keyboardMove.current) return;
     keyboardMove.current = false;
-    document.getElementById(listboxId + "-" + focusedIndex)?.scrollIntoView?.({block:"nearest"});
-  }, [focusedIndex, listboxId, open]);
+    document.getElementById(`${listboxId}-${activeIndex}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [activeIndex, listboxId, open]);
 
-  // Debounced search effect
   useEffect(() => {
-    clearTimeout(debounceRef.current);
-    setError(null);
-    setResults([]);
-    setOpen(false);
-    setLoading(false);
     keyboardMove.current = false;
-
-    if (query.trim().length < 2) {
-      setResults([]);
-      setOpen(false);
-      return;
-    }
-
+    if (!key) return;
     const controller = new AbortController();
-    debounceRef.current = setTimeout(async () => {
-      setLoading(true);
+    const { signal } = controller;
+    const timer = setTimeout(async () => {
       try {
-        let url = `/api/people/search?q=${encodeURIComponent(query.trim())}&mode=${mode}`;
-        if (teamSeasonId) url += `&teamSeasonId=${encodeURIComponent(teamSeasonId)}`;
-
-        const res = await fetch(url, { cache: "no-store", signal:controller.signal });
+        const res = await fetch(key, { cache: "no-store", signal });
         const data = await res.json().catch(() => null);
-        if (controller.signal.aborted) return;
-        if (!res.ok) throw new Error(data?.error ?? "Personensuche fehlgeschlagen.");
-
-        const all = Array.isArray(data) ? (data as PersonPickerResult[]) : [];
-        const filtered = all.filter((p) => !excludeRef.current.includes(p.id));
-
-        setResults(filtered);
-        setOpen(filtered.length > 0);
+        if (signal.aborted) return;
+        if (!res.ok || !Array.isArray(data)) {
+          throw new Error(data?.error ?? "Personensuche fehlgeschlagen.");
+        }
+        setResponse({ key, people: data });
         setFocusedIndex(0);
       } catch (err) {
-        if (controller.signal.aborted) return;
-        setError(err instanceof Error ? err.message : "Fehler bei der Suche.");
-        setResults([]);
-        setOpen(false);
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (signal.aborted) return;
+        setResponse({
+          key,
+          people: [],
+          error: err instanceof Error ? err.message : "Fehler bei der Suche.",
+        });
       }
     }, 300);
 
-    return () => { clearTimeout(debounceRef.current); controller.abort(); };
-  }, [query, mode, teamSeasonId]);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [key]);
 
-  // Close dropdown on click outside
+  function dismiss() {
+    setDismissed(true);
+    setResponse(null);
+  }
+
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) dismiss();
     }
     document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
 
+  function changeQuery(value: string) {
+    if (value.trim() !== term) setResponse(null);
+    setQuery(value);
+    setDismissed(false);
+    setFocusedIndex(0);
+  }
+
   function handleSelect(person: PersonPickerResult) {
     onSelect(person);
-    setQuery("");
-    setResults([]);
-    setOpen(false);
-    setFocusedIndex(0);
+    changeQuery("");
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
-        if (!results.length) return;
-        keyboardMove.current = true;
-        if (!open && results.length > 0) {
-          setOpen(true);
-        } else {
-          setFocusedIndex((prev) => Math.min(prev + 1, results.length - 1));
+        if (!open) {
+          setDismissed(false);
+          return;
         }
+        keyboardMove.current = true;
+        setFocusedIndex(Math.min(activeIndex + 1, results.length - 1));
         break;
       case "ArrowUp":
         e.preventDefault();
-        if (!results.length) return;
+        if (!open) return;
         keyboardMove.current = true;
-        setFocusedIndex((prev) => Math.max(prev - 1, 0));
+        setFocusedIndex(Math.max(activeIndex - 1, 0));
         break;
       case "Enter":
         e.preventDefault();
-        if (open && results[focusedIndex]) {
-          handleSelect(results[focusedIndex]);
-        }
+        if (open && results[activeIndex]) handleSelect(results[activeIndex]);
         break;
       case "Escape":
         if (!open && !query) return;
         e.stopPropagation();
         e.preventDefault();
-        setOpen(false);
-        setQuery("");
-        setResults([]);
+        changeQuery("");
         break;
     }
   }
@@ -214,6 +214,7 @@ function PeoplePickerLegacySearch({
           {onClearSelected ? (
             <button
               type="button"
+              disabled={disabled}
               onClick={() => {
                 onClearSelected();
                 setTimeout(() => inputRef.current?.focus(), 0);
@@ -241,11 +242,10 @@ function PeoplePickerLegacySearch({
             ref={inputRef}
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => changeQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            onFocus={() => {
-              if (results.length > 0) setOpen(true);
-            }}
+            onFocus={() => setDismissed(false)}
+            onBlur={dismiss}
             placeholder={placeholder}
             disabled={disabled}
             autoComplete="off"
@@ -254,7 +254,8 @@ function PeoplePickerLegacySearch({
             aria-haspopup="listbox"
             aria-autocomplete="list"
             aria-controls={open ? listboxId : undefined}
-            aria-activedescendant={open && results[focusedIndex] ? listboxId + "-" + focusedIndex : undefined}
+            aria-busy={loading}
+            aria-activedescendant={open ? `${listboxId}-${activeIndex}` : undefined}
             role="combobox"
           />
           {query.length > 0 ? (
@@ -262,13 +263,12 @@ function PeoplePickerLegacySearch({
               type="button"
               tabIndex={-1}
               onClick={() => {
-                setQuery("");
-                setResults([]);
-                setOpen(false);
+                changeQuery("");
                 inputRef.current?.focus();
               }}
               className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[var(--muted)] transition hover:bg-slate-200"
               aria-label="Suche leeren"
+              disabled={disabled}
             >
               <X className="h-3 w-3" />
             </button>
@@ -277,7 +277,7 @@ function PeoplePickerLegacySearch({
       )}
 
       {/* Hint */}
-      {!selected && !loading && query.length > 0 && query.length < 2 ? (
+      {!selected && !disabled && !dismissed && term.length === 1 ? (
         <p className="mt-1.5 text-[11px] text-[var(--muted)]">
           Mindestens 2 Zeichen eingeben.
         </p>
@@ -289,8 +289,8 @@ function PeoplePickerLegacySearch({
       ) : null}
 
       {/* Empty state */}
-      {!loading && !error && !open && query.trim().length >= 2 && results.length === 0 ? (
-        <p className="mt-1.5 text-xs italic text-[var(--muted)]">
+      {current && !error && !open ? (
+        <p role="status" className="mt-1.5 text-xs italic text-[var(--muted)]">
           Keine Personen gefunden.
         </p>
       ) : null}
@@ -305,12 +305,13 @@ function PeoplePickerLegacySearch({
           {results.map((person, index) => {
             const label = getPersonLabel(person);
             const subtitle = person.email || person.phone || null;
-            const isFocused = index === focusedIndex;
+            const isFocused = index === activeIndex;
 
             return (
-              <li key={person.id} id={listboxId + "-" + index} role="option" aria-selected={isFocused}>
+              <li key={person.id} id={`${listboxId}-${index}`} role="option" aria-selected={isFocused}>
                 <button
                   type="button"
+                  tabIndex={-1}
                   onMouseDown={(e) => {
                     // Prevent input blur before click registers
                     e.preventDefault();
