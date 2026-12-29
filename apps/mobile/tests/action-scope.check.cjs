@@ -191,3 +191,34 @@ test('both legacy and scope-confirmed acknowledgements still work',async()=>{
   assert.equal(calls.filter(([method])=>method==='POST').length,1);
  }
 });
+
+test('conflicting tenantId on public colours blocks the legacy fallback',async()=>{
+ const {api}=scopedResponse({publicClub:{...club,tenantId:'other'}});
+ await assert.rejects(api.load(),{code:409});
+});
+test('malformed logo and colour fields cannot prevent a member from opening work',async()=>{
+ const {api}=scopedResponse({brand:{logoUrl:{url:'/other.png'},primaryColor:['#ffffff'],secondaryColor:42}});
+ const result=await api.load();
+ assert.equal(result.logo,null);
+ assert.equal(result.theme.bg,'#184885');
+ assert.equal(result.accent,result.theme.bg);
+});
+test('a non-string primary colour cannot masquerade as a hex string',async()=>{
+ const {api}=scopedResponse({brand:{primaryColor:['#ffffff']}});
+ assert.equal((await api.load()).theme.bg,'#184885');
+});
+test('invalid secondary colour falls back to the active club colour',async()=>{
+ const {api}=scopedResponse({brand:{primaryColor:'#00AA77',secondaryColor:'unavailable'}});
+ assert.equal((await api.load()).accent,'#00AA77');
+});
+test('same-origin logos remain supported and ambiguous paths are ignored',async()=>{
+ const origin='https://stage.sportclubevo.com';
+ for(const logoUrl of ['/images/logo.png',origin+'/images/logo.png']){
+  const {api}=scopedResponse({brand:{logoUrl}});
+  assert.equal((await api.load()).logo,origin+'/images/logo.png');
+ }
+ for(const logoUrl of ['//other.invalid/logo','/\\other.invalid/logo','/\n/other.invalid/logo',origin+'//other.invalid/logo']){
+  const {api}=scopedResponse({brand:{logoUrl}});
+  assert.equal((await api.load()).logo,null);
+ }
+});

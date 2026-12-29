@@ -26,8 +26,16 @@ function assertScope(live,expected){
 function conflicts(record,key,expected){
  return record?.[key]!==undefined && record[key]!==expected;
 }
+function clubLogo(value){
+ if(typeof value!=='string'||/[\\\s]/.test(value))return null;
+ const path=value.startsWith(origin+'/')?value.slice(origin.length):value;
+ return /^\/(?!\/).+/.test(path)?origin+path:null;
+}
+function validColor(value){
+ return typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
+}
 function palette(color){
- const bg=/^#[0-9a-f]{6}$/i.test(color)?color:'#184885';
+ const bg=validColor(color)?color:'#184885';
  const values=bg.slice(1).match(/../g).map(h=>parseInt(h,16)/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);
  return {bg,fg:values[0]*0.2126+values[1]*0.7152+values[2]*0.0722>0.179?'#000000':'#ffffff'};
 }
@@ -59,7 +67,7 @@ function client(transport=fetch){
   const base='/api/public/'+encodeURIComponent(club.key)+'/website/';
   async function publicData(path){
    const x=await request(base+path);
-   if(x?.tenant?.key!==club.key||conflicts(x.tenant,'id',club.id))throw apiError(409);
+   if(x?.tenant?.key!==club.key||conflicts(x.tenant,'id',club.id)||conflicts(x.tenant,'tenantId',club.id))throw apiError(409);
    return x.data;
   }
   async function branding(){
@@ -81,9 +89,9 @@ function client(transport=fetch){
   const last=identity(await session());
   assertScope(last,user);
   if(pinned){assertScope(last,pinned);assertScope(last,expected)}
-  const url=brand.logoUrl||'';
-  const logo=url.startsWith(origin+'/')?url:/^\/(?!\/)/.test(url)?origin+url:null;
-  return {user,newer,timezone:work.timezone,logo,theme:palette(brand.primaryColor),accent:palette(brand.secondaryColor||brand.primaryColor).bg,
+  const theme=palette(brand.primaryColor);
+  const accent=validColor(brand.secondaryColor)?brand.secondaryColor:theme.bg;
+  return {user,newer,timezone:work.timezone,logo:clubLogo(brand.logoUrl),theme,accent,
    events:items.filter(x=>x.startAt&&!x.id.startsWith('move:')).sort((a,b)=>Date.parse(a.startAt)-Date.parse(b.startAt)),
    inbox:items.filter(x=>x.actions.length&&(x.state==null||x.state==='OPEN')).sort((a,b)=>(a.due||a.startAt||'z').localeCompare(b.due||b.startAt||'z')),
    count:items.filter(x=>x.actions.length&&(!x.state||x.state==='OPEN')).length};
