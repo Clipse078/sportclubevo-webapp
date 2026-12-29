@@ -86,7 +86,7 @@ export async function searchRecords(access: ApiTenantPermissionContext, raw: str
   if (!intent.eligible) return [];
   const { tenantId, actorUserId, permissionKeys } = access;
   const tenant = await prisma.tenant.findUnique({ where: { id: tenantId, status: "ACTIVE" },
-    select: { publicReferenceShortCode: true } });
+    select: { key: true, publicReferenceShortCode: true } });
   if (!tenant) return [];
   const tenantCode = tenant.publicReferenceShortCode;
   const match = intent.reference ? referenceMatch(intent.reference, tenantCode) : null;
@@ -146,7 +146,7 @@ export async function searchRecords(access: ApiTenantPermissionContext, raw: str
           intent.status === "offen" ? { status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } } : {}),
       }, select: { ...COMMON, status: true }, orderBy, take })) : [],
     directoryAllowed ? searchDirectoryRecords(access, text, { people: selected("people"), teams: selected("teams"), orgUnits: selected("orgUnits") }) : [],
-    directoryAllowed && intent.scope === "documents" ? searchDocumentRecords(access, text) : [],
+    directoryAllowed && intent.scope === "documents" ? searchDocumentRecords(access, text, tenant.key) : [],
   ]);
   const results = [
     ...strategies.map(row => result("strategies", row, row.lifecycle)),

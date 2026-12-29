@@ -42,6 +42,8 @@ The new /api/sce/search route exposes only minimal references for records the ef
 
 29 December Workspace metadata follow-up: existing WORKSPACE_VIEW/MANAGE additionally admits the read-only search endpoint; canonical normal ACL and active same-tenant document, matched current version and positive same-tenant CLEAN scan before the candidate limit. Explicit document scope only; no break-glass, content or storage access and no permission grants. [CR081 scope and regression evidence](SCE-CR081-SEARCH.md). Signed-in role/device QA remains HOLD.
 
+29 December document performance follow-up: search-only ID scope uses same canonical normal document-chain ACL and live account/tenant/Person, elides dynamic hydration only if every graph grant (folder and document) is static PERSON/ORGANISATION. Non-static, legacy/unknown grants use original full dynamic resolver. Fresh tenant-wide role keys only exclude possible admin; canonical admin positive access still live verified. No permission, navigation, grant, download, or write change. A/B parity covers active/revoked identity, organisation, team, function and ancestor grants and canonical system role. See [evidence](SCE-CR081-SEARCH.md); hosted/device acceptance HOLD.
+
 ## Candidate UI work
 
 Active-first roles, facilities and accounts; filters preserve history. Read-only role details and appropriate action visibility. Provider mapping retains filters for empty results, corrects search input and reduces navigation history noise. Reference-club create action obeys manage rights. Competitions shows scope and filter reset. Email sender compatibility and technical details are collapsed without deleting active configuration. Seasons uses shorter descriptions and existing searchable status review.
