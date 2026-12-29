@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "membership",
+    "schedule",
+    "privacy"
+  ],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "The existing team document and photo APIs use the session membership. The overview photo control and document page use the same policy. No new permission, migration or native endpoint.",
+  "access": "Match the exact active membership and the current team season, player profile or trainer allocation. Staff document access stays read-only. Club and platform administrator checks remain separate. A guardian link alone grants no team document access.",
+  "verification": "Seven of 11 new synthetic database tests failed before the fix. 117 checks across 12 suites passed after it, including direct download denial following a membership replacement. Storage was mocked. Check authenticated STAGE clients, independent database sessions and device behaviour before release."
+}

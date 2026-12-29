@@ -32,6 +32,7 @@ export default async function TeamOverviewPage({ params }: Props) {
     session?.user?.id != null
       ? await resolveTeamDocumentAccess({
           userId: session.user.id,
+          membershipId: session.user.activeMembershipId,
           tenantId,
           tenantKey,
           teamId,

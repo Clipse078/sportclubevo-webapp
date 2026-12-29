@@ -39,7 +39,7 @@ export async function listStaff(input: Required<Scope>): Promise<StaffRow[] | nu
   }
 }
 
-export async function hasStaffAccess(input: Scope & { userId: string }, key: "readDocuments" | "recordAttendance") {
+export async function hasStaffAccess(input: Scope & { userId: string; membershipId?: string }, key: "readDocuments" | "recordAttendance") {
   const { tenantId, userId } = input;
   if (!userId || !tenantId || !input.teamId || (key === "recordAttendance" && !input.teamSeasonId)) return false;
   const filter = scope(input);
@@ -49,7 +49,8 @@ export async function hasStaffAccess(input: Scope & { userId: string }, key: "re
       select: { id: true },
     });
     return !!grant && !!await prisma.tenantMembership.findFirst({
-      where: { tenantId, userId, isActive: true, tenant: { status: "ACTIVE" }, user: { isActive: true } },
+      where: { ...(input.membershipId !== undefined ? { id: input.membershipId } : {}),
+        tenantId, userId, isActive: true, tenant: { status: "ACTIVE" }, user: { isActive: true } },
       select: { id: true },
     });
   } catch (error) {

@@ -26,8 +26,7 @@ import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
 
 import { usablePlatformSuperAdminWhere } from "@/lib/security/platform-superadmin";
 
-/** Active player statuses — mirrors PlayerSquadStatus semantics in capacity.ts */
-const ACTIVE_PLAYER_STATUSES = ["ACTIVE", "INJURED", "ABSENT"] as const;
+import { CURRENT_ROSTER_PLAYER_STATUSES } from "./player-squad-structural-filter";
 
 export type TeamDocumentAccess = {
   userId: string;
@@ -39,6 +38,7 @@ export type TeamDocumentAccess = {
 };
 
 export type ResolveTeamDocumentAccessInput = {
+  membershipId: string | null;
   userId: string;
   tenantId: string;
   tenantKey: string;
@@ -82,6 +82,7 @@ export async function resolvePersonCurrentTeamAllocation(
   personId: string,
   teamId: string,
   tenantId: string,
+  account: { userId: string; membershipId: string; tenantKey: string },
 ): Promise<TeamDocumentAllocation> {
   const currentTeamSeason = await prisma.teamSeason.findFirst({
     where: {
@@ -97,19 +98,33 @@ export async function resolvePersonCurrentTeamAllocation(
     return { isAllocated: false, isPlayer: false, isTrainer: false };
   }
 
+  // Do not authorize from IDs read before a profile change, membership
+  // replacement or season rollover. Recheck the whole path on each grant.
+  const person = {
+    tenantId, userId: account.userId, isActive: true,
+    user: { isActive: true, tenantMemberships: { some: {
+      id: account.membershipId, tenantId, isActive: true,
+    } } },
+  };
+  const teamSeason = {
+    teamId, status: "ACTIVE" as const, ...currentTeamSeasonWhere(),
+    team: { tenantId, isActive: true, tenant: { key: account.tenantKey, status: "ACTIVE" as const } },
+  };
   const [playerMembership, trainerMembership] = await Promise.all([
     prisma.playerSquadMember.findFirst({
       where: {
         teamSeasonId: currentTeamSeason.id,
         personId,
-        status: { in: [...ACTIVE_PLAYER_STATUSES] },
+        person: { ...person, isPlayer: true },
+        teamSeason,
+        status: { in: [...CURRENT_ROSTER_PLAYER_STATUSES] },
       },
       select: { id: true },
     }),
     prisma.trainerTeamMember.findFirst({
       where: {
         teamSeasonId: currentTeamSeason.id,
-        personId,
+        personId, person, teamSeason,
         status: "ACTIVE",
       },
       select: { id: true },
@@ -135,43 +150,38 @@ export async function resolvePersonCurrentTeamAllocation(
 export async function resolveTeamDocumentAccess(
   input: ResolveTeamDocumentAccessInput,
 ): Promise<TeamDocumentAccess | null> {
+  const { userId, teamId, tenantId, tenantKey, membershipId } = input;
+  if (![userId, teamId, tenantId, tenantKey].every(id => typeof id === "string" && id.trim())) return null;
   const team = await prisma.team.findFirst({
     where: { id: input.teamId, tenantId: input.tenantId, tenant: { key: input.tenantKey, status: "ACTIVE" } },
     select: { id: true },
   });
   if (!team) return null;
 
-  const isSuperAdmin = await isPlatformSuperAdmin(input.userId);
-  if (!isSuperAdmin && !await prisma.tenantMembership.findFirst({
-    where: { tenantId: input.tenantId, userId: input.userId, isActive: true, tenant: { key: input.tenantKey, status: "ACTIVE" }, user: { isActive: true } },
+  const grant = (canManageDocuments: boolean): TeamDocumentAccess => ({
+    userId, tenantId, tenantKey, teamId, canViewDocuments: true, canManageDocuments,
+  });
+  // A platform-only administrator can legitimately have no tenant membership.
+  if (await isPlatformSuperAdmin(userId)) return grant(true);
+  if (!membershipId?.trim()) return null;
+  const activeMembership = () => prisma.tenantMembership.findFirst({
+    where: { id: membershipId, tenantId, userId, isActive: true,
+      tenant: { key: tenantKey, status: "ACTIVE" }, user: { isActive: true } },
     select: { id: true },
-  })) return null;
-
+  });
+  if (!(await activeMembership())) return null;
   const [isClubAdmin, personId] = await Promise.all([
-    isTenantClubAdmin(input.userId, input.tenantId, input.tenantKey),
-    resolvePersonIdForUser(input.userId, input.tenantId),
+    isTenantClubAdmin(userId, tenantId, tenantKey),
+    resolvePersonIdForUser(userId, tenantId),
   ]);
-
-  const allocation = personId
-    ? await resolvePersonCurrentTeamAllocation(personId, input.teamId, input.tenantId)
-    : { isAllocated: false, isPlayer: false, isTrainer: false };
-
-  const canViewDocuments =
-    isSuperAdmin || isClubAdmin || allocation.isAllocated ||
-    (!!personId && await hasStaffAccess(input, "readDocuments"));
-  const canManageDocuments =
-    isSuperAdmin || isClubAdmin || allocation.isTrainer;
-
-  if (!canViewDocuments) return null;
-
-  return {
-    userId: input.userId,
-    tenantId: input.tenantId,
-    tenantKey: input.tenantKey,
-    teamId: input.teamId,
-    canViewDocuments,
-    canManageDocuments,
-  };
+  if (isClubAdmin) return (await activeMembership()) ? grant(true) : null;
+  if (!personId) return null;
+  const allocation = await resolvePersonCurrentTeamAllocation(personId, teamId, tenantId, {
+    userId, tenantKey, membershipId,
+  });
+  if (allocation.isAllocated) return grant(allocation.isTrainer);
+  if (await hasStaffAccess({ userId, tenantId, teamId, membershipId }, "readDocuments")) return grant(false);
+  return null;
 }
 
 /**
@@ -187,12 +197,13 @@ export async function requireTeamDocumentAccess(
   }
 
   const tenant = await getActiveTenant();
-  if (!tenant) {
+  if (!tenant || (session.user.activeTenantId && session.user.activeTenantId !== tenant.id)) {
     notFound();
   }
 
   const access = await resolveTeamDocumentAccess({
     userId: session.user.id,
+    membershipId: session.user.activeMembershipId,
     tenantId: tenant.id,
     tenantKey: tenant.key,
     teamId,
@@ -261,6 +272,7 @@ export async function requireApiTeamDocumentAccess(
 
   const access = await resolveTeamDocumentAccess({
     userId: session.user.id,
+    membershipId: session.user.activeMembershipId,
     tenantId: tenant.id,
     tenantKey: tenant.key,
     teamId,
