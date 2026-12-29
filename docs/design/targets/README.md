@@ -118,10 +118,10 @@ Audit date: 29 December 2026. Scope: CR001–CR083, current STAGE documentation 
 | CR077 | Unified ongoing webapp + native app product development lifecycle | Governance / security release gate; use technical acceptance evidence, not an invented UI. See [native concept](../../mobile/checkpoints/2026-12-28/SCE-Mobile-Design-Concept.png) where relevant. |
 | CR078 | Vereinsentwicklung · Verantwortlich dialog in active and backlog rows | [Verantwortlich – Desktop und Smartphone](CR078/assignment-dialog-v1.webp) |
 | CR079 | Inline Ziel description editor parity with Strategie | [Vereinsentwicklung – Inline Ziel / Aufgabe detail](CR006/development-details-v1.webp) |
-| CR080 | [Unified notification centre](SCE-CR080-NOTIFICATIONS.md) for web and mobile | [Benachrichtigungen – Desktop bell and mobile inbox](CR080/notifications-v1.webp) |
-| CR081 | [SCE Suche](SCE-CR081-SEARCH.md) across permitted club content and actions | [SCE Suche – Global command and authorised results](CR081/global-search-v1.webp) |
-| CR082 | [Person card and target design](../design/CR082-person-preview.md) | [Existing person preview](../CR082-person-preview.png) |
-| CR083 | [Meine Aufgaben — immediate assignment visibility and premium personal task overview](SCE-CR083-MY-TASKS.md) | [Dashboard tasks target (PR #1208)](https://github.com/Clipse078/sportclubevo-webapp/blob/08d96fb89e6fc27a0ca6573c878f4a0c132f7a65/docs/design/targets/CR083/dashboard-desktop-v1.webp) |
+| CR080 | Unified notification centre for web and mobile | [Benachrichtigungen – Desktop bell and mobile inbox](CR080/notifications-v1.webp) |
+| CR081 | SCE Suche across permitted club content and actions | [SCE Suche – Global command and authorised results](CR081/global-search-v1.webp) |
+| CR082 | Person card and target design | [Existing person preview](../CR082-person-preview.png) |
+| CR083 | Meine Aufgaben — immediate assignment visibility and premium personal task overview | [Dashboard tasks target (PR #1208)](https://github.com/Clipse078/sportclubevo-webapp/blob/08d96fb89e6fc27a0ca6573c878f4a0c132f7a65/docs/design/targets/CR083/dashboard-desktop-v1.webp) |
 
 ## Workflow
 
