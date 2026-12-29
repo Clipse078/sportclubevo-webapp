@@ -1,8 +1,18 @@
 # SportClubEvo · Change-request register
 
+29 December 2026 · **82 requests · 81 outstanding · 1 verified live** · [Current priority list](#8-execution-order-and-gates) · [Verification after reconnect](#verification-after-reconnect)
+
+Design briefs on the scoped drafts · [Notifications](https://github.com/Clipse078/sportclubevo-webapp/blob/d51a7b1e782b4b67547e208a5f237fdcd26a127e/docs/roadmap/SCE-CR080-NOTIFICATIONS.md) · [Search](https://github.com/Clipse078/sportclubevo-webapp/blob/6fcc90cd4f28246038d71743a2f33fe4cddb9829/docs/roadmap/SCE-CR081-SEARCH.md) · [Person previews](https://github.com/Clipse078/sportclubevo-webapp/blob/937e74b7a4f6294fcf8ca81262e5cfcf6db630bb/docs/design/CR082-person-preview.md). The corresponding relative links in the tables resolve after integration.
+
 28 December 2026 · Michael · [PROD a8c3d2b1](https://github.com/Clipse078/sportclubevo-webapp/commit/a8c3d2b1e111aafa02915e4106f25b048d0b53ae) · STAGE matched at review. Includes #1165 and #1169. [Previous evidence and original criteria](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md) · [Implementation log](SCE-INTERACTIVE-CR-20261227.md).
 
 All 77 IDs reviewed against the deployed revision. Live means the requested visible change was observed. Verify means implementation found with checks outstanding. Partial means some scope or evidence is missing. Queued and Optional identify planned scope without confirmed delivery. Gate requires explicit checks before the affected rollout. Links include design plans where implementation is pending. This is a source review with selected signed-in checks. No blanket runtime, security or device sign-off.
+
+## Follow-up · Ziel descriptions
+
+| CR | Scope | Priority · PROD | Evidence and acceptance |
+|---|---|---|---|
+| CR079 | Inline Ziel description editor parity with Strategie | P1 · Partial | Plain textarea on the Ziel detail page. Support bullet lists, numbered lists and checkboxes with saved checked state. Verify save, cancel, reload, legacy text, read-only display and desktop/mobile layouts. |
 
 ## 1. Vereinsentwicklung, meetings, global visual system (CR001–013)
 
@@ -48,6 +58,12 @@ All 77 IDs reviewed against the deployed revision. Live means the requested visi
 | CR033 | Tenant self-service sport/club onboarding | P2 · Partial | [SportProfileSettingsForm.tsx](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/components/admin/branding/SportProfileSettingsForm.tsx), [MembershipCategoryStarterSet.tsx](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/components/admin/persons/MembershipCategoryStarterSet.tsx) — Complete guided tenant configuration |
 | CR034 | Team/organisation analytics using canonical scope | P3 · Queued | [TeamsOverviewGrid.tsx](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/components/admin/teams/TeamsOverviewGrid.tsx), [TeamSportingSnapshot.tsx](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/components/admin/teams/overview/TeamSportingSnapshot.tsx) — Build canonical organisation analytics beyond team snapshots |
 | CR035 | Preserve Kaderplanung: drafts, primary/secondary roles, explicit publish | P1 · Verify | [RosterPlan.tsx](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/lib/org/RosterPlan.tsx), [roster-planning.ts](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/lib/org/roster-planning.ts) — Regression test draft, primary and secondary assignments |
+
+## Person previews across SCE · CR082
+
+| CR | Scope | Priority · PROD | Evidence and acceptance |
+|---|---|---|---|
+| CR082 | [Person card and target design](../design/CR082-person-preview.md) | P1 · Queued | Shared hover, keyboard and touch preview for authorised person references. Preserve existing clicks and printed minutes. Verify visibility, fallback avatars, dismissal and responsive positioning. |
 
 ## 3. Flexible membership catalogue and contribution configuration (CR036–044)
 
@@ -95,6 +111,12 @@ All 77 IDs reviewed against the deployed revision. Live means the requested visi
 | CR065 | Tenant setup for sport, purchasing rules, catalogs and team budgets | P2 · Queued | [SCE-MATERIAL-WORKSPACE-20261228.md](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/docs/design/SCE-MATERIAL-WORKSPACE-20261228.md) — Complete purchasing setup |
 | CR066 | End-to-end procurement role workflow and independent 9.5 target | P2 · Gate | [SCE-MATERIAL-WORKSPACE-20261228.md](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/docs/design/SCE-MATERIAL-WORKSPACE-20261228.md) — Require independent role and procurement journey tests |
 
+## Global navigation follow-up · CR081
+
+| CR | Scope | Priority · PROD | Evidence and acceptance |
+|---|---|---|---|
+| CR081 | [SCE Suche](SCE-CR081-SEARCH.md) across permitted club content and actions | P1 · Queued | Global header search on desktop and mobile. Exact references, German queries, permission-filtered results, keyboard and accessible touch workflows. Benchmark goals and release checks in design brief. |
+
 ## 6. Workspace (files) and Documentation (knowledge pages) (CR067–074)
 
 | CR | Scope | Priority · PROD | Deployed source or plan · finding / remaining work |
@@ -107,6 +129,12 @@ All 77 IDs reviewed against the deployed revision. Live means the requested visi
 | CR072 | Reusable page templates and contextual links: org, team, strategy, goal, task, meeting | P3 · Queued | [page.tsx](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/app/%28admin%29/dashboard/dokumentation/p/[pageId]/page.tsx), [SCE-KNOWLEDGE-WORKSPACE-20261228.md](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/docs/design/SCE-KNOWLEDGE-WORKSPACE-20261228.md) — Complete reusable templates and contextual links |
 | CR073 | File operations: reliable upload, preview, version, drag/drop, selected details, batch move and share | P1 · Partial | [WorkspaceUploadContext.tsx](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/components/admin/workspace/WorkspaceUploadContext.tsx), [content-delivery-gate.ts](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/lib/workspace/malware-scan/content-delivery-gate.ts) — Exercise upload failures, versions and authorized preview |
 | CR074 | Knowledge/files security, migration parity, performance and independent 9.5 acceptance | P0 · Gate | [content-delivery-gate.ts](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/lib/workspace/malware-scan/content-delivery-gate.ts), [page.tsx](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/app/%28admin%29/dashboard/dokumentation/page.tsx), [SCE-KNOWLEDGE-WORKSPACE-20261228.md](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/docs/design/SCE-KNOWLEDGE-WORKSPACE-20261228.md) — Prove file and page permission parity, migration and performance |
+
+## Notifications follow-up · CR080
+
+| CR | Scope | Priority · PROD | Evidence and acceptance |
+|---|---|---|---|
+| CR080 | [Unified notification centre](SCE-CR080-NOTIFICATIONS.md) for web and mobile | P1 · Queued | Extend existing bell, delivery and preference services. A new eligible goal assignment changes two unread items to three once, without manual refresh. Gate external channels separately. |
 
 ## 7. Parent/trainer isolation, connected native privacy and cross-platform delivery (CR075–077)
 
@@ -125,6 +153,23 @@ All 77 IDs reviewed against the deployed revision. Live means the requested visi
 ### CR002 / CR004 / CR005 / CR009 · 28 December
 
 Signed-in checks on the released revision covered the FC Allschwil strategy and goal, Backlog and Erstellen → Strategie, Ziel, Aufgabe. Four legacy links were checked on STAGE. Remaining visual corrections in this branch are outside the PROD baseline. Check continuous dashed elbows through expanded children, last-child stops, search, labelled row actions including link copy, and creation icons. Retain deletion confirmation and permissions. Check compact widths and restricted roles. Design target 9.5/10 remains subject to review.
+
+## 7a. Follow-up · 28 December 2026
+
+| CR | Scope | Priority · PROD | Evidence and acceptance |
+|---|---|---|---|
+| CR078 | Vereinsentwicklung · Verantwortlich dialog in active and backlog rows | P1 · Partial | Production screenshot shows clipped person matches, nested scrollbars and dark surface on a light page. Use the surrounding theme and one scroll area. Keep actions reachable, including with long names, keyboard navigation and small screens. Check strategy, goal and task assignment, reassignment, cancellation and removal at 390 and 1440 px. Local Chrome fixture with 25 synthetic results passed at 320, 390 and 1440 px for all three types. Checked keyboard scroll, footer reachability, cancellation, focus return and stale-response handling. Verify live permissions and persistence on STAGE. |
+
+## 8. Execution order and gates
+
+**82 tracked requests, 81 outstanding.** The combined queue has 6 P0, 30 P1, 39 P2 and 6 P3 items. CR004 was previously verified live. P1 includes the 26 items listed below plus CR079 (goal editor), CR080 (notifications), CR081 (search) and CR082 (person previews). Source checks and draft PRs do not establish delivery.
+
+- P0 · Access, privacy and publication checks (6) — 003, 021, 026, 074, 075, 076
+- P1 · Current tree revision, core workflows and prerequisites (26) — 002, 005, 007, 008, 009, 017, 020, 024, 025, 028, 029, 030, 031, 035, 036, 037, 039, 040, 041, 043, 046, 058, 059, 073, 077, 078
+- P2 · Module completion and rollout checks (39) — 001, 006, 010, 011, 012, 013, 014, 015, 016, 018, 019, 022, 023, 027, 032, 033, 038, 042, 044, 045, 047, 048, 049, 050, 051, 056, 057, 060, 061, 062, 063, 064, 065, 066, 067, 068, 069, 070, 071
+- P3 · Later enhancements including optional tracking (6) — 034, 052, 053, 054, 055, 072
+
+Priorities reflect risk and dependency, with no incident implied. Run the visual correction alongside access checks. Resolve funding and commitments before trainer spending, stock balances before fulfilment. Separate work outside these 82 IDs includes #1167 PostgreSQL TLS and #1168 sponsor filing and shared upload UI. Keep message attachments paused. #1160 scanner work remains on hold. Native release is independent of web deployment.
 
 ## Release evidence · 28 December 2026
 
@@ -156,7 +201,7 @@ The harness used STAGE 37713ee tests and relevant source files over a local depe
 
 ### Overnight queue across draft branches
 
-The combined queue has 79 unique requests, including CR078 and CR079. The counts are 6 P0, 27 P1, 39 P2, 6 P3 and 1 previously confirmed live. Integration of the two draft rows into the main table is pending. No draft is counted as deployed.
+CR078 to CR082 are included in the priority totals. The individual draft links below track scope and verification.
 
 - [#1176](https://github.com/Clipse078/sportclubevo-webapp/pull/1176) · Archive, read-only closed records and mandatory Verlauf. At [ff14104](https://github.com/Clipse078/sportclubevo-webapp/commit/ff141044001cbe7d40b008d5dbbaf23bceb94c41), target-task comments and document changes bind the actor. Unlinking and its audit commit together. Duplicate links create no extra history. PGlite and 194 focused tests passed. Full build and authenticated STAGE testing remain open. [f806b32](https://github.com/Clipse078/sportclubevo-webapp/commit/f806b320d482e073f13beea4cb84692f9b10939a) adds signed-in strategy and goal actors, guarded reopening and protection for omitted goal fields. The local migration rehearsal, 246 focused tests, 31 database integration tests and scoped TypeScript passed. The full type check exited 137 twice. Local build preflight passed, then Turbopack could not fetch Inter and Barlow Semi Condensed. Four GitHub governance checks passed. The feature build was skipped.
 - [CR078 · #1177](https://github.com/Clipse078/sportclubevo-webapp/pull/1177) · Assignment dialog theme, clipped results and nested scrolling. Verify both pickers on desktop and mobile.
@@ -184,8 +229,8 @@ The combined queue has 79 unique requests, including CR078 and CR079. The counts
 - Local PGlite picker measurements (15 teams, 40 paired warm requests per user, first corrected implementation) showed scoped results reduced from 11 to the 4 permitted teams, p95 20.3 → 50.8 ms. Coordinator p95 was 15.3 → 35.3 ms. Additional validation has a latency cost. Measure again on STAGE before release. #1189, #1194 and #1196 completed their applicable governance checks. Full feature builds were skipped.
 - CR075 · [#1198](https://github.com/Clipse078/sportclubevo-webapp/pull/1198) · [ee67d68](https://github.com/Clipse078/sportclubevo-webapp/commit/ee67d688e885a3c9316b708034912de4dabcbe84) binds four activity creation pages and shared menu data to the effective account and exact live membership. Fresh permissions filter outgoing props after loading. All 29 new checks failed on 37713ee and passed after the change. These include duplicate session reads as well as membership replacement, denied activities and revoked rights. ESLint, diff and mobile impact passed. Scoped TypeScript passed before final formatting and equivalent tenant-id edits. The final TypeScript rerun was interrupted by a disconnected executor. Wider planning suite 367/368, sole 01H failure reproduced on unchanged STAGE.
 - CR075 · [#1199](https://github.com/Clipse078/sportclubevo-webapp/pull/1199) · [4a64320](https://github.com/Clipse078/sportclubevo-webapp/commit/4a6432055b43d1baf89308ccb4b76771e016b607) removes parallel creation actions in the training and club-event directories. Training viewers retain the route without receiving management data. Club events reject missing account or mismatched tenant before lookup. 4 of 40 tests failed before the page fix. 39/40 then passed, including the original 01H adoption guard and the client link. The remaining new test counted the independent archive toggle as a second create control. Its assertion now locates the exact menu element. Both adoption checks independently passed across all five current sources. The executor disconnected before a final rerun.
-- #1197 passed route lifecycle, pilot role and performance checks. #1198 and #1199 passed route, design and performance checks. All three feature builds were skipped. #1198 and #1199 are draft checkpoints only. Rerun their scoped TypeScript, mobile, lint, menu and integrated planning suites on recovery. Verify governance and commit authorisation separately. No merge, deployment or hosted data change.
-- CR075 · [#1187](https://github.com/Clipse078/sportclubevo-webapp/pull/1187) · [105dc04](https://github.com/Clipse078/sportclubevo-webapp/commit/105dc04ac4f1f980ffbba7f0575ca8b6109a72ba) pins the confirmed mobile card, revision, user, club ID, club key and membership across the asynchronous session read. A changed or ambiguous target now stops before submission. In an isolated V8 runner with simulated transport, URL, timer/abort and test adapters, 11 of 23 action cases failed on 8f91d66 and all 23 passed after the fix. A temporary in-memory overlay with the #1186 privacy changes passed those same 23 and 20 privacy cases. The executor remained offline. Rerun the Node checkpoint, mobile impact, device and server gates separately. The proposed privacy route is absent from the STAGE source at 37713ee. No consent or server integration changes.
+- #1197 passed route lifecycle, pilot role and performance checks. #1198 and #1199 passed route, design and performance checks. All three feature builds were skipped. #1198 and #1199 are draft checkpoints only. The interrupted local checks are resolved in the recovery entry below. Verify governance and commit authorisation separately. No merge, deployment or hosted data change.
+- CR075 · [#1187](https://github.com/Clipse078/sportclubevo-webapp/pull/1187) · [105dc04](https://github.com/Clipse078/sportclubevo-webapp/commit/105dc04ac4f1f980ffbba7f0575ca8b6109a72ba) pins the confirmed mobile card, revision, user, club ID, club key and membership across the asynchronous session read. A changed or ambiguous target now stops before submission. In an isolated V8 runner with simulated transport, URL, timer/abort and test adapters, 11 of 23 action cases failed on 8f91d66 and all 23 passed after the fix. A temporary in-memory overlay with the #1186 privacy changes passed those same 23 and 20 privacy cases. The later recovery entry covers Node and mobile impact. Device and server gates remain open. The proposed privacy route is absent from the STAGE source at 37713ee. No consent or server integration changes.
 - [CR074 · #1188](https://github.com/Clipse078/sportclubevo-webapp/pull/1188) · At [e6c219e](https://github.com/Clipse078/sportclubevo-webapp/commit/e6c219eede61006f7edf402ec0f5d620bb3ad391), the download and preview routes check active club and consistent actor identity before delivery. The resolver checks the exact version, document and club. Nine suites including the previously blocked download route passed locally (144 tests). Fourteen synthetic resolver cases and 18 clean-only delivery cases passed locally with Node 24. No real blob service or scanner. No tenant policy changes.
 
 CR074 · Open gate against 37713ee. Four suites passed locally (26 tests across page navigation, document access, version access and download service). The original NextAuth import failure did not recur in the isolated Linux checkout. No server policy or file changes. The general Workspace download route delegates scan enforcement to tenant policy with LEGACY_PERMISSIVE fallback in lib/workspace/malware-scan/scan-enforcement-policy.ts. Verify the effective deployed policy, real clean-version delivery, revocation and permission parity independently before release. Keep direct uploads disabled and existing linking intact.
@@ -194,17 +239,15 @@ CR074 · Open gate against 37713ee. Four suites passed locally (26 tests across 
 
 29 December 2026, 01:50 Zurich · Both GitHub branches still match 37713ee. No new release or hosted migration. The checks above use synthetic data and do not replace signed-in verification.
 
-These drafts extend the original 77 requests to 82 tracked IDs across branches. The priority list below describes the original release review. Draft code and local tests do not establish STAGE or PROD delivery.
+### Verification after reconnect
 
-## 8. Execution order and gates
+29 December 2026, 04:13 Zurich · Local verification and draft evidence only.
 
-- P0 · Access, privacy and publication checks (6) — 003, 021, 026, 074, 075, 076
-- P1 · Current tree revision, core workflows and prerequisites (25) — 002, 005, 007, 008, 009, 017, 020, 024, 025, 028, 029, 030, 031, 035, 036, 037, 039, 040, 041, 043, 046, 058, 059, 073, 077
-- P2 · Module completion and rollout checks (39) — 001, 006, 010, 011, 012, 013, 014, 015, 016, 018, 019, 022, 023, 027, 032, 033, 038, 042, 044, 045, 047, 048, 049, 050, 051, 056, 057, 060, 061, 062, 063, 064, 065, 066, 067, 068, 069, 070, 071
-- P3 · Later enhancements including optional tracking (6) — 034, 052, 053, 054, 055, 072
+- [#1198](https://github.com/Clipse078/sportclubevo-webapp/pull/1198) · [ee67d68](https://github.com/Clipse078/sportclubevo-webapp/commit/ee67d688e885a3c9316b708034912de4dabcbe84) and [#1199](https://github.com/Clipse078/sportclubevo-webapp/pull/1199) · [c55118c](https://github.com/Clipse078/sportclubevo-webapp/commit/c55118cba740f13db2d995a641633c3a61ab5ef8) passed scoped TypeScript, ESLint, mobile impact and whitespace checks. The 40 directory and menu cases all passed. The original 01H test remains unchanged. The shared client menu keeps the viewer's Training link and the separate archive toggle.
+- A disposable source overlay of #1194, #1196, #1197, #1198 and #1199 passed 939 Vitest cases in 81 suites, including the earlier failure. These overlap the focused totals. No branch was merged or deployed.
+- [#1187](https://github.com/Clipse078/sportclubevo-webapp/pull/1187) · [b4f1c21](https://github.com/Clipse078/sportclubevo-webapp/commit/b4f1c216f5a953d4cd8659061fe1a39d98c53e97) restores the existing session-change response when an old command is also missing its version. The first Node run caught this precedence regression. The corrected client passed 77/77 Node 24 checks. With #1186, 91/91 checks and the React screen flows passed. The combined client source matched the local three-way result byte for byte. Native export, real-device and server verification remain open.
+- The 24 drafts from #1176 through #1199 touch 189 distinct paths. Eight paths overlap. The only initial textual conflict was in this register. Three local application orders now produce the same register with exactly one priority row for each of CR001–082. Review the combined changes semantically before any release, particularly closed-goal checks and assignment notifications. All test data was synthetic. Direct uploads stay disabled and existing links remain available.
 
-Priorities reflect risk and dependency, with no incident implied. Run the visual correction alongside access checks. Resolve funding and commitments before trainer spending, stock balances before fulfilment. Separate work outside these 77 IDs includes #1167 PostgreSQL TLS and #1168 sponsor filing and shared upload UI. Keep message attachments paused. #1160 scanner work remains on hold. Native release is independent of web deployment.
+## 9. Earlier scope note and related work (before CR079–082)
 
-## 9. Broader roadmap and existing parallel requests (not superseded)
-
-This index covers the 77 known interactive CR IDs. Other historic product and release work is retained in the repository; do not duplicate, discard or claim completion of separate PRs or areas. Review [product backlog and other change requests](SCE-BACKLOG.md), [master backlog](sportclubevo-v1-master-backlog.md), [product roadmap](01-roadmap.md), [technical debt](03-technical-debt.md), [post-v1 ideas](08-post-v1-ideas.md), [module dependencies](07-module-dependencies.md), [daytime/overnight handoff](SCE-OVERNIGHT-HANDOFF-20261227.md), and [roadmap documentation index](README.md) for their own evidence/owners. Rights/roles, consent/privacy, Sponsoring, communication, Finance contributions, tournament/planning, website/Infoboard and performance are also tracked there. The consolidated register is the entry point for this CR run, not authority to change unrelated work, grants or deployments.
+This index covers the original 77 interactive CR IDs plus CR078. Other historic product and release work is retained in the repository; do not duplicate, discard or claim completion of separate PRs or areas. Review [product backlog and other change requests](SCE-BACKLOG.md), [master backlog](sportclubevo-v1-master-backlog.md), [product roadmap](01-roadmap.md), [technical debt](03-technical-debt.md), [post-v1 ideas](08-post-v1-ideas.md), [module dependencies](07-module-dependencies.md), [daytime/overnight handoff](SCE-OVERNIGHT-HANDOFF-20261227.md), and [roadmap documentation index](README.md) for their own evidence/owners. Rights/roles, consent/privacy, Sponsoring, communication, Finance contributions, tournament/planning, website/Infoboard and performance are also tracked there. The consolidated register is the entry point for this CR run, not authority to change unrelated work, grants or deployments.
