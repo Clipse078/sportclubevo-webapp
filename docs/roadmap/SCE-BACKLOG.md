@@ -2,6 +2,10 @@
 
 [Consolidated interactive CR001–077 status, dependencies and next work](SCE-CHANGE-REQUEST-REGISTER.md). Existing broader product requests below remain authoritative for their separate scope.
 
+## 29 December 2026 · CR083 — Personal tasks freshness and dashboard
+
+Product owner reported two assigned tasks appeared only after a delay (one → three preview rows); one overdue item appeared separately. Register as P1; [CR083 design and acceptance](SCE-CR083-MY-TASKS.md) records source-review findings, research, compact task list, exact count, shared read-model freshness, role and performance gates. Root cause/timing in deployed revision unverified. Require immediately fresh authorized data on return, focus and same-session commit, and automatic remote assignment p95 ≤5s target under measured existing-cost capacity. Preserve operational attention, task/notification distinction, canonical shared backend and native compatibility; reconcile CR080, CR075 and CR077 in consolidated review. Product choices (new marker, quick action/detail and transport) pending owner/design and engineering validation. No app code or release, no new paid vendor.
+
 ## 27 December 2026 · Teams and organisation change requests
 
 See the [interactive change register](SCE-INTERACTIVE-CR-20261227.md) for CR001–044, exact draft evidence and remaining acceptance. Bulk season rollover now starts new team seasons with Website and Infoboard off. Review the source season, primary organisation assignment and carry-over of sporting options next. Exercise effective channel rules separately before release.
