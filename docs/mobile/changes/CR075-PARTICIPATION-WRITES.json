@@ -8,5 +8,5 @@
   "compatibility": "unchanged",
   "reason": "Personal Aufgaben and the participation endpoint use the same service. No new mobile API, permission or payload.",
   "access": "Revalidate the exact account, roster, subject and event under shared row locks. Existing permissions and guardian policy apply.",
-  "verification": "Check stale submissions, cancellation, scope changes and concurrent revocation. Signed-in web and native validation remains open."
+  "verification": "Check stale submissions, cancellation, scope changes and concurrent revocation. Verify that personal YES and NO replies acquire the membership lock and leave match squad selection unchanged. Signed-in web and native validation remains open."
 }
