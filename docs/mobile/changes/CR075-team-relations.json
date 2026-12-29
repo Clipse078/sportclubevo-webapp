@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "membership",
+    "schedule",
+    "privacy"
+  ],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Dashboard team list and details share team, provider and competition identities with scheduling. Existing clients retain their response shapes. Unowned or foreign labels are omitted.",
+  "access": "Keep existing server page and API permissions. Require matching club ownership on organisation links, competition and latest provider. Ambiguous primary placements have no label. No writes or client grants.",
+  "verification": "Synthetic projection checks cover two clubs, current and historical seasons, valid local labels and missing ownership. Run the disposable database suite and verify real sessions on web and devices before release."
+}
