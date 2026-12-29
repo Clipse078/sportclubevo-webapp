@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "membership",
+    "module-review",
+    "schedule"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Web training, match and tournament creation must preserve the team list granted by planning policy. An empty set returns no options and no team query. Select only fields the training selector needs.",
+  "access": "Reuse the existing effective user and domain policy. No new rights or native endpoints. Keep independent server write guards, general centre visibility and the current non-archived training season rule.",
+  "verification": "Test no rights, one team and several teams for all three create forms. Verify signed-in scope, API and native parity and review the upstream policy separately before release."
+}
