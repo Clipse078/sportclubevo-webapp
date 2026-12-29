@@ -51,7 +51,7 @@
  *   PA-SFV-04  MANUAL source → accessible to scoped user with scope
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
 import { PlanningAuthorizationPolicy } from "../planning-authorization-policy";
 
@@ -67,7 +67,10 @@ interface MockPrisma {
   tenantMembership: { findUnique: MockFn };
   orgUnit: { findUnique: MockFn };
   userRole: { findMany: MockFn };
+  userPermissionOverride: { findMany: MockFn; findFirst: MockFn };
 }
+
+const activeMembership = { isActive: true, user: { isActive: true }, tenant: { status: "ACTIVE" } };
 
 function makeMockPrisma(overrides: Partial<MockPrisma> = {}): PrismaClient {
   return {
@@ -81,10 +84,14 @@ function makeMockPrisma(overrides: Partial<MockPrisma> = {}): PrismaClient {
     tenantMembership: {
       findUnique:
         overrides.tenantMembership?.findUnique ??
-        vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        vi.fn().mockResolvedValue(activeMembership),
     },
     orgUnit: {
       findUnique: overrides.orgUnit?.findUnique ?? vi.fn().mockResolvedValue(null),
+    },
+    userPermissionOverride: {
+      findFirst: overrides.userPermissionOverride?.findFirst ?? vi.fn().mockResolvedValue(null),
+      findMany: overrides.userPermissionOverride?.findMany ?? vi.fn().mockResolvedValue([]),
     },
     userRole: {
       findMany: overrides.userRole?.findMany ?? vi.fn().mockResolvedValue([]),
@@ -119,9 +126,11 @@ function makeOrgUnit(id: string, parentId: string | null = null) {
   return {
     id,
     tenantId: TENANT_ID,
+    status: "ACTIVE",
+    archivedAt: null,
     parentId,
     parent: parentId
-      ? { id: parentId, parentId: null, parent: null }
+      ? { id: parentId, tenantId: TENANT_ID, status: "ACTIVE", archivedAt: null, parentId: null, parent: null }
       : null,
   };
 }
@@ -157,14 +166,51 @@ function scopedRole(orgUnitId: string, scopeMode: string, permission: string) {
 }
 
 // ---------------------------------------------------------------------------
+// Match the requested role projection instead of relying on resolver query order.
+// The combined platform/tenant query excludes scoped assignments.
+function scopedAssignments(role: ReturnType<typeof scopedRole>) {
+  return vi.fn(async ({ select }: { select: { orgUnitId?: boolean; scopeMode?: boolean } }) =>
+    select.orgUnitId && select.scopeMode ? [role] : [],
+  );
+}
+
 // canCreateForTeam
 // ---------------------------------------------------------------------------
 
 describe("PlanningAuthorizationPolicy.canCreateForTeam", () => {
+  it.each(["inactive account", "archived parent", "individual deny"])("rejects scoped creation for %s", async reason => {
+    const unit = makeOrgUnit(ORG_UNIT_F2, ORG_UNIT_JUNIOREN);
+    const denied = reason === "individual deny";
+    const prisma = makeMockPrisma({
+      tenantMembership: { findUnique: vi.fn().mockResolvedValue({
+        ...activeMembership, user: { isActive: reason !== "inactive account" },
+      }) },
+      team: {
+        findFirst: vi.fn().mockResolvedValue(makeTeamWithOrgUnit(TEAM_ID, ORG_UNIT_F2)),
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+      orgUnit: { findUnique: vi.fn().mockResolvedValue(reason === "archived parent"
+        ? { ...unit, parent: { ...unit.parent, status: "ARCHIVED" } }
+        : unit) },
+      userPermissionOverride: {
+        findFirst: vi.fn().mockResolvedValue(denied ? { effect: "DENY" } : null),
+        findMany: vi.fn().mockResolvedValue(denied ? [{
+          userId: USER_ID, effect: "DENY",
+          permission: { key: "events.manage", scope: "TENANT", grantableByAdmin: true },
+        }] : []),
+      },
+      userRole: { findMany: scopedAssignments(scopedRole(ORG_UNIT_F2, "THIS_ORG_UNIT", "events.manage")) },
+    });
+    const policy = new PlanningAuthorizationPolicy(prisma);
+    const result = await policy.canCreateForTeam({ tenantId: TENANT_ID, userId: USER_ID }, "match", TEAM_ID);
+    expect(result.allowed).toBe(false);
+    expect(result.isScoped).toBe(false);
+  });
+
   it("PA-C-01: tenant-wide coordinator is always allowed", async () => {
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
         findMany: vi.fn().mockResolvedValue([coordinatorRole("events.manage")]),
@@ -186,16 +232,10 @@ describe("PlanningAuthorizationPolicy.canCreateForTeam", () => {
   it("PA-C-02: THIS_ORG_UNIT scoped user for team's OrgUnit → allowed", async () => {
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
-        // getEffectivePermissions calls findMany TWICE: once for platform, once for tenant.
-        // hasPermissionInOrgUnit then calls findMany a third time for scoped assignments.
-        findMany: vi
-          .fn()
-          .mockResolvedValueOnce([]) // call 1: platform roles → empty
-          .mockResolvedValueOnce([]) // call 2: tenant-wide roles → empty (not coordinator)
-          .mockResolvedValueOnce([scopedRole(ORG_UNIT_F2, "THIS_ORG_UNIT", "events.manage")]), // call 3: OrgUnit check
+        findMany: scopedAssignments(scopedRole(ORG_UNIT_F2, "THIS_ORG_UNIT", "events.manage")),
       },
       team: {
         findFirst: vi.fn().mockResolvedValue(makeTeamWithOrgUnit(TEAM_ID, ORG_UNIT_F2)),
@@ -221,16 +261,10 @@ describe("PlanningAuthorizationPolicy.canCreateForTeam", () => {
   it("PA-C-03: THIS_ORG_UNIT_AND_DESCENDANTS on parent covers child team", async () => {
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
-        findMany: vi
-          .fn()
-          .mockResolvedValueOnce([]) // call 1: platform
-          .mockResolvedValueOnce([]) // call 2: tenant-wide (not coordinator)
-          .mockResolvedValueOnce([
-            scopedRole(ORG_UNIT_JUNIOREN, "THIS_ORG_UNIT_AND_DESCENDANTS", "events.manage"),
-          ]), // call 3: OrgUnit check
+        findMany: scopedAssignments(scopedRole(ORG_UNIT_JUNIOREN, "THIS_ORG_UNIT_AND_DESCENDANTS", "events.manage")),
       },
       team: {
         findFirst: vi.fn().mockResolvedValue(makeTeamWithOrgUnit(TEAM_ID, ORG_UNIT_F2)),
@@ -256,16 +290,10 @@ describe("PlanningAuthorizationPolicy.canCreateForTeam", () => {
   it("PA-C-04: unrelated scoped user → denied", async () => {
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
-        findMany: vi
-          .fn()
-          .mockResolvedValueOnce([]) // call 1: platform
-          .mockResolvedValueOnce([]) // call 2: tenant-wide (not coordinator)
-          .mockResolvedValueOnce([
-            scopedRole(ORG_UNIT_AKTIVE, "THIS_ORG_UNIT", "events.manage"),
-          ]), // call 3: OrgUnit check - AKTIVE, not F2 → denied
+        findMany: scopedAssignments(scopedRole(ORG_UNIT_AKTIVE, "THIS_ORG_UNIT", "events.manage")),
       },
       team: {
         findFirst: vi.fn().mockResolvedValue(makeTeamWithOrgUnit(TEAM_ID, ORG_UNIT_F2)),
@@ -289,7 +317,7 @@ describe("PlanningAuthorizationPolicy.canCreateForTeam", () => {
   it("PA-C-05: no team + no coordinator → denied", async () => {
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: { findMany: vi.fn().mockResolvedValue([]) },
     });
@@ -307,16 +335,10 @@ describe("PlanningAuthorizationPolicy.canCreateForTeam", () => {
   it("PA-C-06: team with no OrgUnit → denied for scoped user", async () => {
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
-        findMany: vi
-          .fn()
-          .mockResolvedValueOnce([]) // call 1: platform
-          .mockResolvedValueOnce([]) // call 2: tenant-wide (not coordinator)
-          .mockResolvedValueOnce([
-            scopedRole(ORG_UNIT_F2, "THIS_ORG_UNIT", "events.manage"),
-          ]), // call 3: (not reached because team has no OrgUnit)
+        findMany: scopedAssignments(scopedRole(ORG_UNIT_F2, "THIS_ORG_UNIT", "events.manage")),
       },
       team: {
         findFirst: vi.fn().mockResolvedValue({ id: TEAM_ID, orgUnitId: null, teamSeasons: [] }),
@@ -344,7 +366,7 @@ describe("PlanningAuthorizationPolicy.canEditPlanningRecord", () => {
   function makeCoordinatorPrisma(permission: string) {
     return makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
         findMany: vi.fn().mockResolvedValue([coordinatorRole(permission)]),
@@ -355,16 +377,10 @@ describe("PlanningAuthorizationPolicy.canEditPlanningRecord", () => {
   function makeScopedPrisma(orgUnitId: string, permission: string, teamOrgUnit: string) {
     return makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
-        // getEffectivePermissions: platform (call 1) + tenant (call 2)
-        // hasPermissionInOrgUnit: scoped assignments (call 3)
-        findMany: vi
-          .fn()
-          .mockResolvedValueOnce([]) // call 1: platform → empty
-          .mockResolvedValueOnce([]) // call 2: tenant-wide → empty (not coordinator)
-          .mockResolvedValueOnce([scopedRole(orgUnitId, "THIS_ORG_UNIT", permission)]), // call 3
+        findMany: scopedAssignments(scopedRole(orgUnitId, "THIS_ORG_UNIT", permission)),
       },
       team: {
         findFirst: vi.fn().mockResolvedValue(makeTeamWithOrgUnit(TEAM_ID, teamOrgUnit)),
@@ -466,8 +482,7 @@ describe("PlanningAuthorizationPolicy.canEditPlanningRecord", () => {
       makeScopedPrisma(ORG_UNIT_F2, "events.manage", ORG_UNIT_F2),
     );
     // SFV source short-circuits to coordinator-only
-    // makeScopedPrisma sets up userRole.findMany to return empty for coordinator check first
-    // so the check will see SFV → coordinator check → no coordinator → false
+
     expect(
       await policy.canEditPlanningRecord(
         { userId: USER_ID, tenantId: TENANT_ID },
@@ -486,14 +501,10 @@ describe("PlanningAuthorizationPolicy.canSubmitPlanningRecord", () => {
   it("PA-S-01: scoped user submits DRAFT → allowed", async () => {
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
-        findMany: vi
-          .fn()
-          .mockResolvedValueOnce([]) // call 1: platform
-          .mockResolvedValueOnce([]) // call 2: tenant-wide (not coordinator)
-          .mockResolvedValueOnce([scopedRole(ORG_UNIT_F2, "THIS_ORG_UNIT", "events.manage")]), // call 3: OrgUnit
+        findMany: scopedAssignments(scopedRole(ORG_UNIT_F2, "THIS_ORG_UNIT", "events.manage")),
       },
       team: {
         findFirst: vi.fn().mockResolvedValue(makeTeamWithOrgUnit(TEAM_ID, ORG_UNIT_F2)),
@@ -515,7 +526,7 @@ describe("PlanningAuthorizationPolicy.canSubmitPlanningRecord", () => {
   it("PA-S-02: scoped user submits SUBMITTED → denied (not DRAFT)", async () => {
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
         // canSubmitPlanningRecord checks stage first → SUBMITTED → returns false immediately
@@ -541,7 +552,7 @@ describe("PlanningAuthorizationPolicy.canSubmitPlanningRecord", () => {
   it("PA-S-03: coordinator submits DRAFT → allowed", async () => {
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
         findMany: vi.fn().mockResolvedValue([coordinatorRole("events.manage")]),
@@ -567,7 +578,7 @@ describe("PlanningAuthorizationPolicy.canValidatePlanningRecord", () => {
   it("PA-V-01: coordinator validates SUBMITTED → allowed", async () => {
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
         findMany: vi.fn().mockResolvedValue([coordinatorRole("events.manage")]),
@@ -588,7 +599,7 @@ describe("PlanningAuthorizationPolicy.canValidatePlanningRecord", () => {
     // canValidatePlanningRecord only checks isTenantWideCoordinator → must return false for scoped user
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
         // Both platform and tenant-wide checks return empty → not coordinator
@@ -610,7 +621,7 @@ describe("PlanningAuthorizationPolicy.canValidatePlanningRecord", () => {
   it("PA-V-03: coordinator cannot validate DRAFT (must be SUBMITTED)", async () => {
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
         findMany: vi.fn().mockResolvedValue([coordinatorRole("events.manage")]),
@@ -639,12 +650,10 @@ describe("SFV / provider source protection", () => {
     it(`PA-SFV: ${source} source → denied for scoped user`, async () => {
       const prisma = makeMockPrisma({
         tenantMembership: {
-          findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+          findUnique: vi.fn().mockResolvedValue(activeMembership),
         },
         userRole: {
           // For SFV: canEditPlanningRecord short-circuits to isTenantWideCoordinator check.
-          // isTenantWideCoordinator calls getEffectivePermissions: platform (call 1) + tenant (call 2).
-          // Both return empty → not coordinator → return false.
           findMany: vi.fn().mockResolvedValue([]),
         },
         team: {
@@ -667,14 +676,10 @@ describe("SFV / provider source protection", () => {
   it("PA-SFV-04: MANUAL source → accessible to scoped user with scope", async () => {
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
-        findMany: vi
-          .fn()
-          .mockResolvedValueOnce([]) // call 1: platform
-          .mockResolvedValueOnce([]) // call 2: tenant-wide (not coordinator)
-          .mockResolvedValueOnce([scopedRole(ORG_UNIT_F2, "THIS_ORG_UNIT", "events.manage")]), // call 3: OrgUnit
+        findMany: scopedAssignments(scopedRole(ORG_UNIT_F2, "THIS_ORG_UNIT", "events.manage")),
       },
       team: {
         findFirst: vi.fn().mockResolvedValue(makeTeamWithOrgUnit(TEAM_ID, ORG_UNIT_F2)),
@@ -705,7 +710,7 @@ describe("PlanningAuthorizationPolicy.getWritableTeamIds", () => {
   it("PA-W-01: coordinator gets all teams", async () => {
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
         findMany: vi.fn().mockResolvedValue([coordinatorRole("trainings.manage")]),
@@ -729,16 +734,10 @@ describe("PlanningAuthorizationPolicy.getWritableTeamIds", () => {
     // User has scope for F2 only
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
-        // getWritableTeamIds: isTenantWideCoordinator calls getEffectivePermissions (2 findMany calls)
-        // then loads scoped assignments (1 findMany call)
-        findMany: vi
-          .fn()
-          .mockResolvedValueOnce([]) // call 1: platform → empty
-          .mockResolvedValueOnce([]) // call 2: tenant-wide → empty (not coordinator)
-          .mockResolvedValueOnce([scopedRole(ORG_UNIT_F2, "THIS_ORG_UNIT", "events.manage")]), // call 3: scoped
+        findMany: scopedAssignments(scopedRole(ORG_UNIT_F2, "THIS_ORG_UNIT", "events.manage")),
       },
       team: {
         findFirst: vi.fn().mockResolvedValue(null),
@@ -772,16 +771,10 @@ describe("PlanningAuthorizationPolicy.getWritableTeamIds", () => {
 
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
-        findMany: vi
-          .fn()
-          .mockResolvedValueOnce([]) // call 1: platform
-          .mockResolvedValueOnce([]) // call 2: tenant-wide (not coordinator)
-          .mockResolvedValueOnce([
-            scopedRole(ORG_UNIT_JUNIOREN, "THIS_ORG_UNIT_AND_DESCENDANTS", "events.manage"),
-          ]), // call 3: scoped
+        findMany: scopedAssignments(scopedRole(ORG_UNIT_JUNIOREN, "THIS_ORG_UNIT_AND_DESCENDANTS", "events.manage")),
       },
       team: {
         findFirst: vi.fn().mockResolvedValue(null),
@@ -833,7 +826,7 @@ describe("PlanningAuthorizationPolicy.getWritableTeamIds", () => {
   it("PA-W-04: user with no scope → empty list", async () => {
     const prisma = makeMockPrisma({
       tenantMembership: {
-        findUnique: vi.fn().mockResolvedValue({ isActive: true, tenant: { status: "ACTIVE" } }),
+        findUnique: vi.fn().mockResolvedValue(activeMembership),
       },
       userRole: {
         findMany: vi.fn().mockResolvedValue([]),
