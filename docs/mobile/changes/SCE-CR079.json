@@ -8,7 +8,7 @@
   ],
   "impact": "web-only",
   "compatibility": "unchanged",
-  "reason": "Use the existing rich description field in the inline goal editor.",
+  "reason": "Use the existing rich description field in the inline goal editor. Reset drafts and pending controls when changing goal or access. Support keyboard and pointer activation in the shared web editor.",
   "access": "Existing target write checks and read-only display are retained.",
-  "verification": "Four list storage and rendering tests passed. Local Chrome at 1440 and 390 px exercised the actual editor with mocked PATCH, router and mention picker. Bullets, numbers and checked items survived remount and edit. Authenticated persistence still requires STAGE."
+  "verification": "Four list storage and rendering tests passed. Local Chrome at 1440 and 390 px exercised the actual editor with mocked PATCH, router and mention picker. Bullets, numbers and checked items survived remount and edit. Authenticated persistence still requires STAGE. Follow-up offline run on 29 December 2026 passed 27 checks across five suites with the mounted editor, mocked network and simulated selection geometry. Seven regressions cover scope changes, late confirmations and keyboard list controls. No native API or data changes."
 }

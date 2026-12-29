@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import TaskDescriptionContent from "@/components/admin/aufgaben/TaskDescriptionContent";
 import { storedTaskDescriptionIsEmpty } from "@/lib/tasks/task-description";
@@ -64,15 +64,18 @@ export function StrategyHeading({ id, title, storedTitle }: {
   );
 }
 
-export function GoalStatus({ id, title, status, editable }: {
-  id: string; title: string; status: string; editable: boolean;
-}) {
+type GoalStatusProps = { id: string; title: string; status: string; editable: boolean };
+
+export function GoalStatus(props: GoalStatusProps) {
+  return <GoalStatusControl key={JSON.stringify([props.id, props.status, props.editable])} {...props} />;
+}
+
+function GoalStatusControl({ id, title, status, editable }: GoalStatusProps) {
   const router = useRouter();
   const [current, setCurrent] = useState(status);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
-  useEffect(() => setCurrent(status), [status]);
   const label = formatTargetStatusLabel(current);
   if (!editable || !(current in TARGET_STATUS_LABELS)) {
     return <span className={s.status} data-sce-status-tone={sceStatusTone(label)}>{label}</span>;
@@ -81,9 +84,11 @@ export function GoalStatus({ id, title, status, editable }: {
     <select className={s.status} data-sce-status-tone={sceStatusTone(label)} aria-label={"Status · " + title}
       value={current} disabled={busy} aria-busy={busy} onChange={async event => {
         if (locked.current) return;
+        const select = event.currentTarget;
         locked.current = true; setBusy(true); setError("");
         try {
           const next = await saveField(id, "status", current, event.target.value);
+          if (!select.isConnected) return;
           if (!next) throw new Error("Status konnte nicht gespeichert werden.");
           setCurrent(next); router.refresh();
         } catch (err) {
@@ -97,11 +102,20 @@ export function GoalStatus({ id, title, status, editable }: {
   </div>;
 }
 
-export function GoalTextField({ id, field, value, editable }: {
+type GoalFieldProps = {
   id: string; field: "title" | "description"; value: string | null; editable: boolean;
-}) {
+};
+
+export function GoalTextField(props: GoalFieldProps) {
+  // Drop the editor, pending selection and save baseline on a scope change.
+  // A same-goal refresh must preserve a draft for conflict handling.
+  return <ScopedGoalField key={JSON.stringify([props.id, props.field, props.editable])} {...props} />;
+}
+
+function ScopedGoalField({ id, field, value, editable }: GoalFieldProps) {
   const router = useRouter();
-  const [saved, setSaved] = useState(value);
+  const [confirmed, setConfirmed] = useState<{ source: string | null; saved: string | null } | null>(null);
+  const saved = confirmed?.source === value ? confirmed.saved : value;
   const [draft, setDraft] = useState(value ?? "");
   const [editing, setEditing] = useState(false);
   const [pending, setPending] = useState(false);
@@ -109,7 +123,7 @@ export function GoalTextField({ id, field, value, editable }: {
   const lock = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const baseline = useRef(value);
-  useEffect(() => setSaved(value), [value]);
+  if (confirmed && confirmed.source !== value) setConfirmed(null);
   const label = field === "title" ? "Titel" : "Beschreibung";
   function close() { setEditing(false); setError(""); requestAnimationFrame(() => trigger.current?.focus()); }
   const description = field === "description";
@@ -127,9 +141,12 @@ export function GoalTextField({ id, field, value, editable }: {
   </div>;
   return editing ? <form className={s.fieldEditor} onSubmit={async event => {
     event.preventDefault(); if (lock.current || (description && draft.trim().length > 20000)) return;
+    const form = event.currentTarget;
     lock.current = true; setPending(true); setError("");
     try {
-      setSaved(await saveField(id, field, baseline.current, draft.trim() || null));
+      const result = await saveField(id, field, baseline.current, draft.trim() || null);
+      if (!form.isConnected) return;
+      setConfirmed({ source: value, saved: result });
       setEditing(false); router.refresh(); requestAnimationFrame(() => trigger.current?.focus());
     } catch (err) { setError(err instanceof Error ? err.message : "Nicht gespeichert."); }
     finally { lock.current = false; setPending(false); }
