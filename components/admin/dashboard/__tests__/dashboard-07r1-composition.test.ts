@@ -46,7 +46,11 @@ describe("DASHBOARD-07R1 — visual remediation composition", () => {
     expect(quickAccessIndex).toBeGreaterThan(workspaceIndex);
 
     expect(quickAccessSource).toContain("SceWorkspaceSectionShell");
-    expect(quickAccessSource).toContain("min-[380px]:grid-cols-2");
+    // The responsive grid now uses available card width rather than a viewport
+    // breakpoint. Retain the wrapping/no-horizontal-scroll contract.
+    expect(quickAccessSource).toContain("grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]");
+    expect(quickAccessSource).toContain("sm:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]");
+    expect(quickAccessSource).toContain("[overflow-wrap:anywhere]");
     expect(quickAccessSource).not.toContain("overflow-x-auto");
   });
 

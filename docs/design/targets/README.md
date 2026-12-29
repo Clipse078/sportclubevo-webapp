@@ -121,7 +121,7 @@ Audit date: 29 December 2026. Scope: CR001–CR083, current STAGE documentation 
 | CR080 | Unified notification centre for web and mobile | [Benachrichtigungen – Desktop bell and mobile inbox](CR080/notifications-v1.webp) |
 | CR081 | SCE Suche across permitted club content and actions | [SCE Suche – Global command and authorised results](CR081/global-search-v1.webp) |
 | CR082 | Person card and target design | [Existing person preview](../CR082-person-preview.png) |
-| CR083 | Meine Aufgaben — immediate assignment visibility and premium personal task overview | [Dashboard tasks target (PR #1208)](https://github.com/Clipse078/sportclubevo-webapp/blob/08d96fb89e6fc27a0ca6573c878f4a0c132f7a65/docs/design/targets/CR083/dashboard-desktop-v1.webp) |
+| CR083 | Meine Aufgaben — immediate assignment visibility and premium personal task overview | [Dashboard tasks target (PR #1208)](CR083/dashboard-desktop-v1.webp) |
 
 ## Workflow
 

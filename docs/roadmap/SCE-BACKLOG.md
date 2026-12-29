@@ -1,6 +1,18 @@
 # SCE product backlog
 
-[Consolidated interactive CR001–077 status, dependencies and next work](SCE-CHANGE-REQUEST-REGISTER.md). Existing broader product requests below remain authoritative for their separate scope.
+[Consolidated interactive CR001–083 status, dependencies and next work](SCE-CHANGE-REQUEST-REGISTER.md). Existing broader product requests below remain authoritative for their separate scope.
+
+## 29 December 2026 · CR083 and consolidated delivery
+
+[CR083 specification and implementation evidence](SCE-CR083-MY-TASKS.md) · [approved target gallery](../design/targets/README.md). Live task-only read, exact open/overdue/due-today counts and same-browser refresh candidate; separate attention aggregate, foreground cross-account freshness, seen/priority and role/device/performance checks stay open. Preserve same-session task routes, old native contract and current notification settings.
+
+Deliver the full 83-ID register through coherent packages, not independent deployments. CR004 is already verified live; 82 IDs remain outstanding. Reconcile the 30 source drafts already integrated in #1206 rather than reimplementing or blindly merging them. Prioritize P0 exact access/private documents/publication/native privacy; then personal work and development (CR078–083, CR002–013), team/organisation/season, membership contributions, material inventory, purchasing/Finance and knowledge workspace. The [execution order](SCE-CHANGE-REQUEST-REGISTER.md#8-execution-order-and-gates) retains the individual priorities and dependencies. One STAGE release candidate with the mandatory per-CR QA evidence; PROD approval remains separate.
+
+Reconciliation checkpoint (29 December): all 30 source draft heads from [the #1206 integration manifest](SCE-INTEGRATION-20261229.md) were rechecked against current GitHub metadata. 28 match their integrated snapshots; only [#1179](https://github.com/Clipse078/sportclubevo-webapp/pull/1179) (CR003, current head `fb0bb68c`) and [#1184](https://github.com/Clipse078/sportclubevo-webapp/pull/1184) (CR081, current head `017f5a98`) have moved. Preserve and reconcile those deltas plus #1208; do not re-merge the other 28 source snapshots. This is source accounting, not runtime acceptance. #1160, #1166, #1167, #1168 remain held separately, and #1207 targets PROD and is not authorized by this work.
+
+## 29 December 2026 · CR083 — Personal tasks freshness and dashboard
+
+Product owner reported two assigned tasks appeared only after a delay (one → three preview rows); one overdue item appeared separately. Register as P1; [CR083 design and acceptance](SCE-CR083-MY-TASKS.md) records source-review findings, research, compact task list, exact count, shared read-model freshness, role and performance gates. Root cause/timing in deployed revision unverified. Require immediately fresh authorized data on return, focus and same-session commit, and automatic remote assignment p95 ≤5s target under measured existing-cost capacity. Preserve operational attention, task/notification distinction, canonical shared backend and native compatibility; reconcile CR080, CR075 and CR077 in consolidated review. First live task reader and compact count/preview implemented in the existing draft; see the checkpoint in the CR brief. Product choices (new marker, quick action/detail and transport), active-session updates and responsive/performance acceptance remain pending. No release or new paid vendor.
 
 ## 27 December 2026 · Teams and organisation change requests
 

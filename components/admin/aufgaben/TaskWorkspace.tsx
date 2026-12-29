@@ -1,4 +1,6 @@
 "use client";
+
+import { notifyPersonalTaskChange } from "@/lib/tasks/notify-personal-task-change";
 import ArchiveHistory from "@/components/admin/club-development/ArchiveHistory";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
@@ -92,6 +94,7 @@ function InlineTitle({ task, canEdit, page = false }: { task: TaskDto; canEdit: 
         data.set("before", before ?? task.title);
         const result = await updateAufgabeTitleAction(data);
         if (!result.ok) throw new Error(result.message);
+        notifyPersonalTaskChange();
         return title;
       }}
     />
@@ -410,6 +413,7 @@ function SubtaskCreateInline({
     startTransition(async () => {
       const result = await createSubtaskAction(formData);
       if (result.ok) {
+        notifyPersonalTaskChange();
         setOpen(false);
         router.refresh();
       } else {
@@ -520,6 +524,7 @@ export function TaskWorkspacePanel({
         if (!result.ok && result.message) {
           setActionError(result.message);
         } else if (result.ok) {
+          notifyPersonalTaskChange();
           router.refresh();
         }
         setMenuOpen(false);

@@ -1,5 +1,7 @@
 "use client";
 
+import { notifyPersonalTaskChange } from "@/lib/tasks/notify-personal-task-change";
+
 import { useTransition } from "react";
 import { updateAufgabeDueAtAction } from "@/app/(admin)/dashboard/aufgaben/actions";
 import type { TaskDto } from "@/lib/tasks/types";
@@ -33,6 +35,7 @@ export function TaskDeadlineReminderEditor({
         onError?.(result.message);
         return;
       }
+      notifyPersonalTaskChange();
       onUpdated?.();
     });
   }
@@ -83,7 +86,10 @@ export function TaskDeadlineReminderEditor({
             startTransition(async () => {
               const result = await updateAufgabeDueAtAction(fd);
               if (!result.ok) onError?.(result.message);
-              else onUpdated?.();
+              else {
+                notifyPersonalTaskChange();
+                onUpdated?.();
+              }
             });
           }}
         >

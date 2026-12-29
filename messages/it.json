@@ -218,7 +218,18 @@
       "emptyTitle": "Tutto fatto",
       "emptyDescription": "Non hai compiti aperti nella tua lista personale.",
       "rowAria": "{title}",
-      "rowAriaWithMeta": "{title}. {meta}"
+      "rowAriaWithMeta": "{title}. {meta}",
+      "openCount": "{count, plural, one {# aperta} other {# aperte}}",
+      "showingCount": "Mostra {shown} di {count} attività",
+      "statusOpen": "Aperta",
+      "statusInProgress": "In corso",
+      "noDeadline": "Senza scadenza",
+      "overdue": "Scaduta",
+      "today": "Oggi",
+      "tomorrow": "Domani",
+      "overdueCount": "{count, plural, one {# compito scaduto} other {# compiti scaduti}}",
+      "dueTodayCount": "{count, plural, one {# compito in scadenza oggi} other {# compiti in scadenza oggi}}",
+      "refreshFailed": "Impossibile aggiornare le attività."
     }
   },
   "TrainingCenter": {

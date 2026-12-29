@@ -1,6 +1,6 @@
 # SportClubEvo · Change-request register
 
-29 December 2026 · **82 requests · 81 outstanding · 1 verified live** · [Current priority list](#8-execution-order-and-gates) · [Verification after reconnect](#verification-after-reconnect)
+29 December 2026 · **83 requests · 82 outstanding · 1 verified live** · [Current priority list](#8-execution-order-and-gates) · [Verification after reconnect](#verification-after-reconnect)
 
 Design briefs on the scoped drafts · [Notifications](https://github.com/Clipse078/sportclubevo-webapp/blob/d51a7b1e782b4b67547e208a5f237fdcd26a127e/docs/roadmap/SCE-CR080-NOTIFICATIONS.md) · [Search](https://github.com/Clipse078/sportclubevo-webapp/blob/6fcc90cd4f28246038d71743a2f33fe4cddb9829/docs/roadmap/SCE-CR081-SEARCH.md) · [Person previews](https://github.com/Clipse078/sportclubevo-webapp/blob/937e74b7a4f6294fcf8ca81262e5cfcf6db630bb/docs/design/CR082-person-preview.md). The corresponding relative links in the tables resolve after integration.
 
@@ -160,16 +160,22 @@ Signed-in checks on the released revision covered the FC Allschwil strategy and 
 |---|---|---|---|
 | CR078 | Vereinsentwicklung · Verantwortlich dialog in active and backlog rows | P1 · Partial | Production screenshot shows clipped person matches, nested scrollbars and dark surface on a light page. Use the surrounding theme and one scroll area. Keep actions reachable, including with long names, keyboard navigation and small screens. Check strategy, goal and task assignment, reassignment, cancellation and removal at 390 and 1440 px. Local Chrome fixture with 25 synthetic results passed at 320, 390 and 1440 px for all three types. Checked keyboard scroll, footer reachability, cancellation, focus return and stale-response handling. Verify live permissions and persistence on STAGE. |
 
+## Personal task dashboard · CR083
+
+| CR | Scope | Priority · PROD | Evidence and acceptance |
+|---|---|---|---|
+| CR083 | [Meine Aufgaben — immediate assignment visibility and premium task overview](SCE-CR083-MY-TASKS.md) | P1 · Partial candidate, not released | Existing target and documentation from #1208. Live, bounded own-account read corrects omissions, exposes exact open, overdue and due-today counts, tenant-day deadline labels and same-browser invalidation. Cross-account active-tab propagation, separate attention aggregate, true new/priority ordering, native parity and actual signed-in release gates still open. |
+
 ## 8. Execution order and gates
 
-**82 tracked requests, 81 outstanding.** The combined queue has 6 P0, 30 P1, 39 P2 and 6 P3 items. CR004 was previously verified live. P1 includes the 26 items listed below plus CR079 (goal editor), CR080 (notifications), CR081 (search) and CR082 (person previews). Source checks and draft PRs do not establish delivery.
+**83 tracked requests, 82 outstanding.** The combined queue has 6 P0, 31 P1, 39 P2 and 6 P3 items. CR004 was previously verified live. P1 includes the 26 items listed below plus CR079 (goal editor), CR080 (notifications), CR081 (search) and CR082 (person previews) and CR083 (personal task dashboard). Source checks and draft PRs do not establish delivery.
 
 - P0 · Access, privacy and publication checks (6) — 003, 021, 026, 074, 075, 076
 - P1 · Current tree revision, core workflows and prerequisites (26) — 002, 005, 007, 008, 009, 017, 020, 024, 025, 028, 029, 030, 031, 035, 036, 037, 039, 040, 041, 043, 046, 058, 059, 073, 077, 078
 - P2 · Module completion and rollout checks (39) — 001, 006, 010, 011, 012, 013, 014, 015, 016, 018, 019, 022, 023, 027, 032, 033, 038, 042, 044, 045, 047, 048, 049, 050, 051, 056, 057, 060, 061, 062, 063, 064, 065, 066, 067, 068, 069, 070, 071
 - P3 · Later enhancements including optional tracking (6) — 034, 052, 053, 054, 055, 072
 
-Priorities reflect risk and dependency, with no incident implied. Run the visual correction alongside access checks. Resolve funding and commitments before trainer spending, stock balances before fulfilment. Separate work outside these 82 IDs includes #1167 PostgreSQL TLS and #1168 sponsor filing and shared upload UI. Keep message attachments paused. #1160 scanner work remains on hold. Native release is independent of web deployment.
+Priorities reflect risk and dependency, with no incident implied. Run the visual correction alongside access checks. Resolve funding and commitments before trainer spending, stock balances before fulfilment. Separate work outside these 83 IDs includes #1167 PostgreSQL TLS and #1168 sponsor filing and shared upload UI. Keep message attachments paused. #1160 scanner work remains on hold. Native release is independent of web deployment.
 
 ## Release evidence · 28 December 2026
 
@@ -201,7 +207,7 @@ The harness used STAGE 37713ee tests and relevant source files over a local depe
 
 ### Overnight queue across draft branches
 
-CR078 to CR082 are included in the priority totals. The individual draft links below track scope and verification.
+CR078 to CR083 are included in the priority totals. The individual draft links below track scope and verification.
 
 - [#1176](https://github.com/Clipse078/sportclubevo-webapp/pull/1176) · Archive, read-only closed records and mandatory Verlauf. At [ff14104](https://github.com/Clipse078/sportclubevo-webapp/commit/ff141044001cbe7d40b008d5dbbaf23bceb94c41), target-task comments and document changes bind the actor. Unlinking and its audit commit together. Duplicate links create no extra history. PGlite and 194 focused tests passed. Full build and authenticated STAGE testing remain open. [f806b32](https://github.com/Clipse078/sportclubevo-webapp/commit/f806b320d482e073f13beea4cb84692f9b10939a) adds signed-in strategy and goal actors, guarded reopening and protection for omitted goal fields. The local migration rehearsal, 246 focused tests, 31 database integration tests and scoped TypeScript passed. The full type check exited 137 twice. Local build preflight passed, then Turbopack could not fetch Inter and Barlow Semi Condensed. Four GitHub governance checks passed. The feature build was skipped.
 - [CR078 · #1177](https://github.com/Clipse078/sportclubevo-webapp/pull/1177) · Assignment dialog theme, clipped results and nested scrolling. Verify both pickers on desktop and mobile.
