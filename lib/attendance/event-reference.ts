@@ -4,7 +4,7 @@
  * Validates and normalises discriminated event references for attendance.
  */
 
-import type { AttendanceEventKind, EventType } from "@prisma/client";
+import type { AttendanceEventKind, EventType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { scheduledMemberEventWhere } from "@/lib/events/member-event-visibility";
 import { trainingSeriesPublishedVisibilityWhere } from "@/lib/training/training-published-visibility";
@@ -38,6 +38,7 @@ export async function resolveAttendanceEventContext(
   teamSeasonId: string,
   event: AttendanceEventRef,
   options?: { strictTeamScope?: boolean },
+  db: Pick<Prisma.TransactionClient, "teamSeason" | "event" | "trainingSession"> = prisma,
 ): Promise<{
   teamSeasonId: string;
   eventKind: AttendanceEventKind;
@@ -48,7 +49,7 @@ export async function resolveAttendanceEventContext(
 }> {
   assertValidEventRefShape(event);
 
-  const teamSeason = await prisma.teamSeason.findFirst({
+  const teamSeason = await db.teamSeason.findFirst({
     where: {
       id: teamSeasonId,
       team: { tenantId },
@@ -65,7 +66,7 @@ export async function resolveAttendanceEventContext(
   }
 
   if (event.eventKind === "CLUB_EVENT") {
-    const calendarEvent = await prisma.event.findFirst({
+    const calendarEvent = await db.event.findFirst({
       where: {
         id: event.eventId,
         tenantId,
@@ -89,7 +90,7 @@ export async function resolveAttendanceEventContext(
   }
 
   if (event.eventKind === "TRAINING") {
-    const session = await prisma.trainingSession.findFirst({
+    const session = await db.trainingSession.findFirst({
       where: {
         id: event.trainingSessionId,
         tenantId,
@@ -129,7 +130,7 @@ export async function resolveAttendanceEventContext(
     event.eventKind === "MATCH"
       ? { seasonId: teamSeason.seasonId }
       : { teamSeasonId };
-  const calendarEvent = await prisma.event.findFirst({
+  const calendarEvent = await db.event.findFirst({
     where: {
       id: event.eventId,
       tenantId,

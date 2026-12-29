@@ -72,8 +72,10 @@ export type ParticipationActorContext = {
  * Binding the tenant policy and exact child relationships to that active
  * account read avoids the former separate actor/relationship/policy waterfall.
  */
-async function loadActiveResponderScope(tenantId: string, actorUserId: string, subjectId?: string) {
-  const actor = await prisma.person.findFirst({
+async function loadActiveResponderScope(tenantId: string, actorUserId: string, subjectId?: string,
+  db: Pick<Prisma.TransactionClient, "person"> = prisma,
+) {
+  const actor = await db.person.findFirst({
     where: activeResponderPersonWhere(tenantId, actorUserId),
     select: {
       id: true,
@@ -102,8 +104,9 @@ export async function assertActorCanRespondForPerson(
   tenantId: string,
   actorUserId: string,
   personId: string,
+  db: Pick<Prisma.TransactionClient, "person"> = prisma,
 ): Promise<ParticipationActorContext> {
-  const scope = await loadActiveResponderScope(tenantId, actorUserId, personId);
+  const scope = await loadActiveResponderScope(tenantId, actorUserId, personId, db);
   if (!scope?.personIds.has(personId)) throw new ParticipationUnauthorizedError();
   return {
     source: scope.actorPersonId === personId ? "PLAYER" : "PARENT",
