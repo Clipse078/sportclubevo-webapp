@@ -85,6 +85,7 @@ function actorWith(perms: string[]): ActorContext {
     roleKeys: [],
     teamIds: [],
     orgUnitIds: [],
+    targetGroupIds: [],
     personId: null,
   } as ActorContext;
 }
@@ -159,7 +160,7 @@ describe("PKG-05 club strategy authoring", () => {
       tenantId: "tenant-a", actorUserId: "user-1", entityId: "strategy-1", action: "UPDATE",
       beforeJson: { id: "strategy-1", contentRevision: 1 },
       afterJson: { id: "strategy-1", contentRevision: 2, description: "changed" },
-    }) });
+    }), select: { id: true } });
     expect(JSON.stringify(prismaMocks.auditCreate.mock.calls)).not.toContain("Private old narrative");
     expect(JSON.stringify(prismaMocks.auditCreate.mock.calls)).not.toContain("Neue Lage");
   });
