@@ -77,3 +77,7 @@ Follow-up checks: actual native route/database/client suite 17/17 passed; offlin
 
 ### Subsequent partial module batch · Vereinsentwicklung
 [Grouped evidence](SCE-VERIFY-PARTIAL-CLUB-20261229.md). CR010 parked-task status interaction fixed; existing goal/sprint/active status path validates exact returned task identity/state and redirects, no new role/backend. CR079 existing rich description implementation locally verified. 60/60 distinct tests across nine suites, including 31/31 targeted rerun of the three changed suites; selected verification and partial-reviewed statuses recorded separately. 15 CRs now have LOCAL_AUTOMATION_PASS, 67 other HOLD. CR005/006/009/078 remain partial with explicit gaps; all 82 final acceptance HOLD. No hosted changes or deployment.
+
+### Packages A/B and selected D/E dependents · next checkpoint
+
+[Evidence and limitations](SCE-VERIFY-PACKAGE-A-B-20261229.md) · [latest distinct test results](SCE-VERIFY-PACKAGE-A-B-20261229.json). CR021 public current-week authority and CR078 assignment scope fixed; three previously reported hierarchy lint findings addressed. CR003/021/076/078 advance to local automated passes. 740 passed / 0 failed / 3 explicitly skipped across 50 selected files, including migrated fixtures; 19 CRs have local automated passes, 63 other HOLD; all 82 acceptance HOLD. Continue by dependency with C and D, then E/F/G and H, respecting outstanding security/browser/device/build/performance gates; no STAGE/PROD actions or new paid resources.

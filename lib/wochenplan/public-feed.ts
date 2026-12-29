@@ -14,6 +14,10 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
+import type { Prisma } from "@prisma/client";
+import { memberEventReviewStageWhere } from "@/lib/events/member-event-visibility";
+import { trainingSeriesPublishedVisibilityWhere } from "@/lib/training/training-published-visibility";
+import { teamSeasonLookupKey } from "@/lib/weekplanner/match-team-season-resolution";
 import { listTournamentsByIds } from "@/lib/tournaments/tournament-service";
 import { getWeekplannerWeek } from "@/lib/weekplanner/queries";
 import type { WeekplannerItem } from "@/lib/weekplanner/types";
@@ -57,6 +61,9 @@ import type { PublicationPolicyEvent } from "@/lib/publishing/policy/publication
 const PUBLIC_TRAINING_POLICY_SELECT = {
   id: true,
   status: true,
+  teamSeasonId: true,
+  trainingSeriesId: true,
+  trainingSeries: { select: { teamSeasonId: true } },
   teamSeason: {
     select: {
       displayName: true,
@@ -74,6 +81,10 @@ const PUBLIC_TRAINING_POLICY_SELECT = {
 
 const PUBLIC_EVENT_POLICY_SELECT = {
   ...CANONICAL_EVENT_POLICY_SELECT,
+  type: true,
+  teamId: true,
+  teamSeasonId: true,
+  seasonId: true,
   team: {
     select: {
       ...CANONICAL_INFOBOARD_TEAM_DISPLAY_NAME_SELECT,
@@ -82,6 +93,56 @@ const PUBLIC_EVENT_POLICY_SELECT = {
     },
   },
 } as const;
+
+type PublicEventPolicyRow = Prisma.EventGetPayload<{ select: typeof PUBLIC_EVENT_POLICY_SELECT }>;
+const PUBLIC_OWNER_SELECT = {
+  id: true, teamId: true, seasonId: true, tournamentOnly: true,
+  season: { select: { key: true } },
+  team: PUBLIC_EVENT_POLICY_SELECT.team,
+} as const;
+type PublicOwner = Prisma.TeamSeasonGetPayload<{ select: typeof PUBLIC_OWNER_SELECT }>;
+type EventOwner = { teamSeasonId: string | null; teamId: string | null; seasonId: string | null };
+
+function projectedMatchTeamId(item: WeekplannerItem): string | null {
+  if (item.type !== "MATCH") return null;
+  return (item.homeSide?.isOwnTeam ? item.homeSide.canonicalTeamId : item.awaySide?.isOwnTeam ? item.awaySide.canonicalTeamId : null) ?? null;
+}
+
+function eventOwner(item: WeekplannerItem, policy: PublicEventPolicyRow): EventOwner | null {
+  const inferredTeam = projectedMatchTeamId(item);
+  const teamId = policy.teamId ?? inferredTeam ?? null;
+  const teamSeasonId = policy.teamSeasonId ?? (item.type === "MATCH" ? item.teamSeasonId : null) ?? null;
+  if (!teamId && !teamSeasonId) return null;
+  return { teamId, teamSeasonId, seasonId: policy.seasonId };
+}
+
+async function readPublicEventOwners(tenantId: string, owners: EventOwner[]) {
+  const ids = new Set<string>(), teams = new Set<string>(), seasons = new Set<string>();
+  for (const owner of owners) {
+    if (owner.teamSeasonId) ids.add(owner.teamSeasonId);
+    else if (owner.teamId && owner.seasonId) { teams.add(owner.teamId); seasons.add(owner.seasonId); }
+  }
+  const OR: Prisma.TeamSeasonWhereInput[] = [];
+  if (ids.size) OR.push({ id: { in: [...ids] } });
+  if (teams.size) OR.push({ teamId: { in: [...teams] }, seasonId: { in: [...seasons] } });
+  const rows = OR.length ? await prisma.teamSeason.findMany({
+    where: { OR, status: "ACTIVE", websiteVisible: true, team: { tenantId, isActive: true, websiteVisible: true, tenant: { status: "ACTIVE" } } },
+    select: PUBLIC_OWNER_SELECT,
+  }) : [];
+  return {
+    byId: new Map(rows.map(row => [row.id, row])),
+    byTeamSeason: new Map(rows.map(row => [teamSeasonLookupKey(row.teamId, row.seasonId), row])),
+  };
+}
+
+function matchesPublicOwner(item: WeekplannerItem, owner: EventOwner, proof: PublicOwner | undefined): proof is PublicOwner {
+  const projectedTeam = projectedMatchTeamId(item);
+  return Boolean(proof &&
+    (!projectedTeam || projectedTeam === proof.teamId) &&
+    (!owner.teamId || owner.teamId === proof.teamId) &&
+    (!owner.seasonId || owner.seasonId === proof.seasonId) &&
+    (item.type !== "MATCH" || (!proof.tournamentOnly && (!item.teamSeasonId || item.teamSeasonId === proof.id))));
+}
 
 export type BuildPublicCurrentWeekFeedInput = {
   tenantId: string;
@@ -97,19 +158,20 @@ async function loadTenantBranding(tenantId: string): Promise<{
   timeZone: string;
 }> {
   const tenant = await prisma.tenant.findFirst({
-    where: { id: tenantId },
+    where: { id: tenantId, status: "ACTIVE" },
     select: { logoUrl: true, timezone: true },
   });
+  if (!tenant) throw new Error("Public tenant unavailable");
   return {
-    logoUrl: tenant?.logoUrl ?? null,
-    timeZone: tenant?.timezone?.trim() || TRAINING_DEFAULT_TIMEZONE,
+    logoUrl: tenant.logoUrl ?? null,
+    timeZone: tenant.timezone?.trim() || TRAINING_DEFAULT_TIMEZONE,
   };
 }
 
 async function loadEventPolicyByEventId(
   tenantId: string,
   items: readonly WeekplannerItem[],
-): Promise<Map<string, CanonicalEventPolicyRow>> {
+): Promise<Map<string, PublicEventPolicyRow>> {
   const eventIds = [
     ...new Set(
       items
@@ -120,10 +182,10 @@ async function loadEventPolicyByEventId(
   if (eventIds.length === 0) return new Map();
 
   const rows = await prisma.event.findMany({
-    where: { tenantId, id: { in: eventIds } },
+    where: { tenantId, tenant: { status: "ACTIVE" }, id: { in: eventIds }, ...memberEventReviewStageWhere() },
     select: PUBLIC_EVENT_POLICY_SELECT,
   });
-  return new Map(rows.map((row) => [row.id, row as CanonicalEventPolicyRow]));
+  return new Map(rows.map((row) => [row.id, row]));
 }
 
 async function loadTrainingPolicyBySessionId(
@@ -140,10 +202,17 @@ async function loadTrainingPolicyBySessionId(
   if (sessionIds.length === 0) return new Map();
 
   const rows = await prisma.trainingSession.findMany({
-    where: { tenantId, id: { in: sessionIds } },
+    where: {
+      tenantId, id: { in: sessionIds },
+      trainingSeries: { tenantId, ...trainingSeriesPublishedVisibilityWhere() },
+      teamSeason: {
+        status: "ACTIVE", websiteVisible: true, trainingWebsiteVisible: true,
+        team: { tenantId, tenant: { status: "ACTIVE" }, isActive: true, websiteVisible: true },
+      },
+    },
     select: PUBLIC_TRAINING_POLICY_SELECT,
   });
-  return new Map(rows.map((row) => [row.id, row as CanonicalTrainingSessionPolicyRow]));
+  return new Map(rows.filter(row => row.teamSeasonId === row.trainingSeries.teamSeasonId).map(row => [row.id, row]));
 }
 
 function isEligibleForPublicFeed(
@@ -154,13 +223,15 @@ function isEligibleForPublicFeed(
     trainingPolicyBySessionId: ReadonlyMap<string, CanonicalTrainingSessionPolicyRow>;
   },
 ): boolean {
+  if (item.tenantId !== tenantId) return false;
   switch (item.type) {
     case "TRAINING": {
       const policy = context.trainingPolicyBySessionId.get(item.trainingSessionId);
+      if (!policy || policy.teamSeasonId !== item.teamSeasonId || policy.trainingSeriesId !== item.trainingSeriesId) return false;
       const decision = evaluateWochenplanTrainingPublication(
         tenantId,
         item.tenantId,
-        policy?.status ?? "SCHEDULED",
+        policy.status,
       );
       return decision.eligible;
     }
@@ -283,20 +354,50 @@ export async function buildPublicCurrentWeekFeed(
     planResolution.weekplannerPlanId ?? undefined,
   );
 
-  const allItems = week.days.flatMap((day) => day.items);
+  // Treat the internal planning projection as a candidate, never authority.
+  const allItems = week.days.flatMap((day) => day.items).filter(item => item.tenantId === input.tenantId);
 
-  const [eventPolicyByEventId, trainingPolicyBySessionId] = await Promise.all([
+  const [candidateEvents, trainingPolicyBySessionId] = await Promise.all([
     loadEventPolicyByEventId(input.tenantId, allItems),
     loadTrainingPolicyBySessionId(input.tenantId, allItems),
   ]);
 
+  const owners = new Map<WeekplannerItem, EventOwner>();
+  for (const item of allItems) {
+    if (item.type !== "MATCH" && item.type !== "TOURNAMENT") continue;
+    const policy = candidateEvents.get(item.eventId);
+    if (!policy || policy.type !== item.type || !policy.websiteVisible || !policy.wochenplanVisible) continue;
+    const owner = eventOwner(item, policy);
+    if (owner) owners.set(item, owner);
+  }
+  const ownerProofs = await readPublicEventOwners(input.tenantId, [...owners.values()]);
+  const eventPolicyByEventId = new Map<string, CanonicalEventPolicyRow>();
+  const permissionPassedItems = new Set<WeekplannerItem>();
+  for (const item of allItems) {
+    if (item.type === "TRAINING") {
+      if (isEligibleForPublicFeed(item, input.tenantId, {eventPolicyByEventId, trainingPolicyBySessionId})) permissionPassedItems.add(item);
+      continue;
+    }
+    if (item.type !== "MATCH" && item.type !== "TOURNAMENT") continue;
+    const policy = candidateEvents.get(item.eventId);
+    if (!policy || policy.type !== item.type || !policy.websiteVisible || !policy.wochenplanVisible) continue;
+    const owner = owners.get(item);
+    const proof = owner?.teamSeasonId
+      ? ownerProofs.byId.get(owner.teamSeasonId)
+      : owner?.teamId && owner.seasonId ? ownerProofs.byTeamSeason.get(teamSeasonLookupKey(owner.teamId, owner.seasonId)) : undefined;
+    if (owner && !matchesPublicOwner(item, owner, proof)) continue;
+    // Use the canonical seasonal owner for public identity and season filters.
+    eventPolicyByEventId.set(item.eventId, proof ? {...policy, team: proof.team, season: proof.season} : policy);
+    if (isEligibleForPublicFeed(item, input.tenantId, {eventPolicyByEventId, trainingPolicyBySessionId})) permissionPassedItems.add(item);
+    else eventPolicyByEventId.delete(item.eventId);
+  }
   const eventPolicies = [...eventPolicyByEventId.values()];
   const canonicalLogoByProviderClubId = await loadCanonicalClubLogoIndex(
     input.tenantId,
     collectProviderClubIdsFromEventPolicies(eventPolicies),
   );
 
-  const tournamentIds = allItems
+  const tournamentIds = [...permissionPassedItems]
     .filter((item) => item.type === "TOURNAMENT")
     .map((item) => item.eventId);
   const tournaments = await listTournamentsByIds(input.tenantId, tournamentIds);
@@ -313,25 +414,20 @@ export async function buildPublicCurrentWeekFeed(
   };
 
   let teamLabel: string | null = null;
-  if (input.teamSlug) {
-    for (const item of allItems) {
-      const teamContext = resolveItemTeamContext(item, policyContext);
-      const match = teamContext.allTeams.find((team) => team.teamSlug === input.teamSlug);
-      if (match) {
-        teamLabel = match.teamName;
-        break;
-      }
-    }
-  }
-
   const days: PublicWochenplanDay[] = weekWindow.days.map((dayKey) => {
     const dayItems = week.days.find((day) => day.dayKey === dayKey)?.items ?? [];
 
     const eligibleItems = dayItems.filter((item) => {
-      if (!isEligibleForPublicFeed(item, input.tenantId, policyContext)) return false;
+      if (!permissionPassedItems.has(item)) return false;
       if (!matchesSeasonKey(item, input.seasonKey, policyContext)) return false;
       const teamContext = resolveItemTeamContext(item, policyContext);
-      return matchesTeamSlug(teamContext, input.teamSlug);
+      if (!matchesTeamSlug(teamContext, input.teamSlug)) return false;
+      // A hidden, withdrawn or out-of-season activity must not reveal a team
+      // name indirectly via the otherwise-empty summary.
+      if (input.teamSlug && !teamLabel) {
+        teamLabel = teamContext.allTeams.find(team => team.teamSlug === input.teamSlug)?.teamName ?? null;
+      }
+      return true;
     });
 
     const events = eligibleItems

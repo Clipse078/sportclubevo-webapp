@@ -106,7 +106,10 @@
       "registerStatus": "P0 · Partial",
       "package": "A",
       "target": "[Vereinsentwicklung – Inline Ziel / Aufgabe detail](CR006/development-details-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationRemaining": "Actual migrated private-reference parity and selected goal, strategy, task and document ACL/session/UI regressions; signed-in three-level linking/download, malicious/unknown scan handling, direct upload release gate, role matrix, visual and performance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     },
     {
       "id": "CR004",
@@ -280,7 +283,10 @@
       "registerStatus": "P0 · Partial",
       "package": "A",
       "target": "[Team erstellen – Season, organisation and publication defaults](CR023/team-settings-creation-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationRemaining": "Actual migrated current-week and Infoboard policy, channel switch and legacy season-route regressions; real publication settings, tournament participant privacy, revocation concurrency and scope parity on all external channels, authenticated visual, cold/warm response time remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     },
     {
       "id": "CR022",
@@ -320,7 +326,10 @@
       "registerStatus": "P0 · Partial",
       "package": "A",
       "target": "[Kader & Staff – Roster planning and role separation](CR017/team-roster-plan-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Migrated roster/person context and self-service scope tests; verified guardian authority and full person/staff/player assignment paths, independent role and device checks remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     },
     {
       "id": "CR027",
@@ -722,7 +731,10 @@
       "registerStatus": "P0 · Gate",
       "package": "A",
       "target": "[Knowledge workspace – Dateien & Ordner](CR068/knowledge-files-v1.webp); [Knowledge workspace – Documentation authoring and publishing](CR071/knowledge-documentation-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Workspace audience, document ACL and revocation confirmed in selected migrated/unit tests. Scanner and private attachment operational gate, all migrations, cold/warm and signed-in role/quality review remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     },
     {
       "id": "CR075",
@@ -732,7 +744,10 @@
       "target": "Governance / security release gate; use technical acceptance evidence, not an invented UI. See [native concept](../../mobile/checkpoints/2026-12-28/SCE-Mobile-Design-Concept.png) where relevant.",
       "acceptance": "HOLD",
       "checkpoint": "SCE-CR075-NATIVE-WORK-READ-20261229.md",
-      "implementationProgress": "Native club/work read, confirmed own-player RSVP and confirmed individually assigned context-free task completion; all three switches default off; remaining commands, verified guardian, and device gates HOLD."
+      "implementationProgress": "Native club/work read, confirmed own-player RSVP and confirmed individually assigned context-free task completion; all three switches default off; remaining commands, verified guardian, and device gates HOLD.",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Native work and self-service scope migrated regression passed. General verified guardian authority, full trainer and parent team-season role matrix, supported native commands, device, web directory disposable fixture and release evidence remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     },
     {
       "id": "CR076",
@@ -740,7 +755,10 @@
       "registerStatus": "P0 · Partial",
       "package": "A",
       "target": "[Native Datenschutz – Pre-login and approved club notice](CR076/native-privacy-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationRemaining": "49 selected native privacy DB cases and six tenant-role tests passed; earlier native client evidence retained. Actual legally approved club policy, deployment fingerprint/feature-switch approval, pre-login and signed-in native device QA, performance and build remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     },
     {
       "id": "CR077",
@@ -759,9 +777,9 @@
       "package": "B",
       "target": "[Verantwortlich – Desktop und Smartphone](CR078/assignment-dialog-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "SOURCE_REVIEWED",
-      "verificationRemaining": "Complete direct assignment dialog, stale scope/rights, keyboard and responsive interaction checks remain.",
-      "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md"
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationRemaining": "Nine mounted assignment tests plus tree/sprint regressions; signed-in exact assignments/permission revocation, strategy concurrent edit behavior, target-aligned desktop/mobile viewport and performance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     },
     {
       "id": "CR079",
@@ -780,7 +798,10 @@
       "registerStatus": "P1 · Queued",
       "package": "B",
       "target": "[Benachrichtigungen – Desktop bell and mobile inbox](CR080/notifications-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Selected in-app recipient, assignment, badge/read-state and refresh regressions green; complete notification preferences, deduplication, actual web/mobile delivery, role and latency acceptance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     },
     {
       "id": "CR081",
@@ -788,7 +809,10 @@
       "registerStatus": "P1 · Queued",
       "package": "E",
       "target": "[SCE Suche – Global command and authorised results](CR081/global-search-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Selected permission-aware query and navigation regression green; actual authenticated search UI across all roles, live revocation, complete result/action scope, mobile and performance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     },
     {
       "id": "CR082",
@@ -796,7 +820,10 @@
       "registerStatus": "P1 · Queued",
       "package": "D",
       "target": "[Existing person preview](../CR082-person-preview.png)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Eight mounted PersonPreview tests and roster-context tests green; full context and privacy parity on all placements, actual touch/hover/focus viewport and role/performance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     },
     {
       "id": "CR083",
@@ -806,7 +833,10 @@
       "target": "[Dashboard tasks target (PR #1208)](CR083/dashboard-desktop-v1.webp)",
       "acceptance": "HOLD",
       "checkpoint": "SCE-CR083-MY-TASKS.md",
-      "implementationProgress": "Shared native confirmed task completion integrates the canonical task transition and dashboard invalidation; active-tab, cross-device, visual and performance acceptance HOLD."
+      "implementationProgress": "Shared native confirmed task completion integrates the canonical task transition and dashboard invalidation; active-tab, cross-device, visual and performance acceptance HOLD.",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Selected personal task snapshot and same-session refresh tests green; actual browser responsive test skipped (no executable), independent active-session remote assignment p95, roles, target visual and end-to-end performance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     }
   ],
   "drafts": [

@@ -28,14 +28,21 @@ export function AssignmentHeader() {
       aria-label="Ticket auswählen" onClick={e => e.stopPropagation()} onClose={() => setChoices([])}>
       <h2 className="mb-3 font-semibold">Verantwortlich · Ticket auswählen</h2>
       {choices.map((node,i) => <button key={i} type="button" className="block min-h-11 w-full border-b py-2 text-left hover:underline"
-        onClick={event => { event.currentTarget.closest("dialog")?.close(); setChoices([]); node.click(); }}>{node.dataset.assignTitle}</button>)}
+        onClick={event => { event.currentTarget.closest("dialog")?.close(); setChoices([]); if (node.isConnected && !node.disabled) node.click(); }}>{node.dataset.assignTitle}</button>)}
       <button type="button" className="mt-4" onClick={() => setChoices([])}>Abbrechen</button>
     </dialog>)}</>;
 }
 
-export function RowAssignment({ assignment, title, owner, children }: {
+type RowAssignmentProps = {
   assignment: Assignment; title: string; owner?: string | null; children: ReactNode;
-}) {
+};
+
+export function RowAssignment(props: RowAssignmentProps) {
+  // Selection, version, and in-flight responses belong to one exact record.
+  return <ScopedRowAssignment key={JSON.stringify([props.assignment.kind, props.assignment.id])} {...props} />;
+}
+
+function ScopedRowAssignment({ assignment, title, owner, children }: RowAssignmentProps) {
   const [open, setOpen] = useState(false);
   return <>
     <button type="button" data-assign-title={title} aria-haspopup="dialog"
@@ -60,38 +67,45 @@ function Editor({ assignment, title, owner, close }: {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const active = useRef(false);
+  const submitting = useRef(false);
   useEffect(() => {
     const dialog = ref.current!;
     const previous = document.activeElement;
     if (!dialog.open) dialog.showModal();
-    let active = true;
+    active.current = true;
+    const controller = new AbortController();
     async function load() {
       if (kind === "Task") {
         const people = await loadRowAssignees(id);
-        if (!active) return;
+        if (!active.current || controller.signal.aborted) return;
         if (!people) throw new Error();
         setKnown(people);
         setIds(people.map(p => p.userId));
       } else if (kind === "Target") {
-        const response = await fetch("/api/targets/" + encodeURIComponent(id), { cache: "no-store" });
-        if (!response.ok) throw new Error();
+        const response = await fetch("/api/targets/" + encodeURIComponent(id), { cache: "no-store", redirect: "error", signal: controller.signal });
+        if (!response.ok || response.redirected) throw new Error();
         const { target } = await response.json();
-        if (!active) return;
+        if (!active.current || controller.signal.aborted) return;
+        if (target?.id !== id || typeof target.updatedAt !== "string" || !Number.isFinite(Date.parse(target.updatedAt)) || target.status === "COMPLETED") throw new Error();
         setVersion(target.updatedAt);
       }
-      if (active) setReady(true);
+      if (active.current && !controller.signal.aborted) setReady(true);
     }
-    load().catch(() => { if (active) setError("Zuweisung nicht verfügbar. Bitte Berechtigung prüfen."); });
+    load().catch(() => { if (active.current && !controller.signal.aborted) setError("Zuweisung nicht verfügbar. Bitte Berechtigung prüfen."); });
     return () => {
-      active = false;
+      active.current = false;
+      controller.abort();
       if (dialog.open) dialog.close();
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({preventScroll:true});
     };
   }, [kind, id]);
 
   async function save(clear = false) {
-    if (!ready || busy) return;
+    if (!ready || busy || submitting.current || !active.current) return;
+    submitting.current = true;
     setBusy(true);
+    setError("");
     try {
       if (kind === "Task") {
         const form = new FormData();
@@ -100,22 +114,32 @@ function Editor({ assignment, title, owner, close }: {
         const result = await assignAufgabeAction(form);
         if (!result.ok) throw new Error(result.message);
         notifyPersonalTaskChange();
+        if (!active.current) return;
       } else {
         const goal = kind === "Target";
         const responsiblePersonId = clear ? null : person?.id;
         if (responsiblePersonId === undefined) throw new Error("Bitte eine Person auswählen.");
         const response = await fetch(goal ? "/api/targets/" + encodeURIComponent(id) : "/api/club-development/club-strategy", {
-          method: goal ? "PATCH" : "PUT", headers: { "Content-Type": "application/json" },
+          method: goal ? "PATCH" : "PUT", redirect: "error", headers: { "Content-Type": "application/json" },
           body: JSON.stringify(goal ? { field: "summary", before: version, value: { responsiblePersonId } }
             : { clubStrategyId: id, responsiblePersonId }),
         });
-        if (!response.ok) throw new Error(response.status === 409 ? "Das Ziel wurde geändert. Bitte neu laden." : "Zuweisung fehlgeschlagen.");
+        const result = await response.json().catch(() => null);
+        if (!active.current) return;
+        if (!response.ok || response.redirected) throw new Error(response.status === 409 ? "Der Eintrag wurde geändert. Bitte neu laden." : "Zuweisung fehlgeschlagen.");
+        // Preserve the existing server contracts: a version-checked goal
+        // summary returns ok:true; strategy authoring acknowledges its ID.
+        if (goal ? result?.ok !== true : result?.id !== id) throw new Error("Zuweisung nicht bestätigt. Bitte neu laden.");
       }
+      if (!active.current) return;
       if (refresh) refresh(); else router.refresh();
       close();
     } catch (cause) {
+      if (!active.current) return;
       setError(cause instanceof Error ? cause.message : "Speichern fehlgeschlagen.");
       setBusy(false);
+    } finally {
+      submitting.current = false;
     }
   }
 

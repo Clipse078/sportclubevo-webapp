@@ -89,6 +89,7 @@ const ACTIVE_PLAN: WochenplanPlanDto = {
 function room(code: string, name: string): WeekplannerResourceRef {
   return {
     facilityResourceId: `res-${code}`,
+    facilityId: "fixture-facility",
     code,
     name,
     facilityName: "Garderobentrakt",
@@ -118,8 +119,14 @@ function trainingItem(overrides: Partial<WeekplannerTrainingItem> = {}): Weekpla
     pitchOverridden: false,
     dressingRoomOverridden: false,
     conflicts: [],
+    dressingRoomOccupancyMode: "DEFAULT",
+    dressingRoomOccupancyBeforeMinutes: null,
+    dressingRoomOccupancyAfterMinutes: null,
+    dressingRoomResolvedBeforeMinutes: 0,
+    dressingRoomResolvedAfterMinutes: 0,
     trainingSeriesId: "series-1",
     trainingSessionId: "session-1",
+    teamSeasonId: "season-training",
     ...overrides,
   };
 }
@@ -139,6 +146,10 @@ function matchItem(overrides: Partial<WeekplannerMatchItem> = {}): WeekplannerMa
     opponentName: "FC Gegner",
     homeAway: "HOME",
     eventId: "event-match-1",
+    teamSeasonId: null,
+    eventSource: "MANUAL",
+    homeSide: { displayName: "FC Allschwil", isOwnTeam: true, logoUrl: null },
+    awaySide: { displayName: "FC Gegner", isOwnTeam: false, logoUrl: null },
     pitchAllocations: [room("KR2", "Kunstrasen 2")],
     dressingRoomAllocations: [],
     canonicalPitchAllocations: [],
@@ -147,6 +158,11 @@ function matchItem(overrides: Partial<WeekplannerMatchItem> = {}): WeekplannerMa
     dressingRoomOverridden: false,
     awayDressingRoomAllocations: [],
     conflicts: [],
+    dressingRoomOccupancyMode: "DEFAULT",
+    dressingRoomOccupancyBeforeMinutes: null,
+    dressingRoomOccupancyAfterMinutes: null,
+    dressingRoomResolvedBeforeMinutes: 0,
+    dressingRoomResolvedAfterMinutes: 0,
     ...overrides,
   };
 }
@@ -172,7 +188,13 @@ function tournamentItem(overrides: Partial<WeekplannerTournamentItem> = {}): Wee
     pitchOverridden: false,
     dressingRoomOverridden: false,
     participantAllocations: [],
+    teamSeasonIds: [],
     conflicts: [],
+    dressingRoomOccupancyMode: "DEFAULT",
+    dressingRoomOccupancyBeforeMinutes: null,
+    dressingRoomOccupancyAfterMinutes: null,
+    dressingRoomResolvedBeforeMinutes: 0,
+    dressingRoomResolvedAfterMinutes: 0,
     ...overrides,
   };
 }
@@ -223,8 +245,10 @@ function setupDefaultMocks(items: WeekplannerWeek["days"][number]["items"] = [tr
   mocks.trainingSessionFindMany.mockResolvedValue([
     {
       id: "session-1",
+      teamSeasonId: "season-training", trainingSeriesId: "series-1", trainingSeries: { teamSeasonId: "season-training" },
       status: "SCHEDULED",
       teamSeason: {
+        displayName: "Fixture team",
         season: { key: "2026-27" },
         team: {
           id: "team-ff11",
@@ -281,6 +305,7 @@ describe("WOCHENPLAN-2.0-02H public Garderobe contract", () => {
           id: "session-1",
           status: "SCHEDULED",
           teamSeason: {
+            displayName: "Fixture team",
             season: { key: "2026-27" },
             team: {
               id: "team-ff11",
@@ -370,6 +395,9 @@ describe("WOCHENPLAN-2.0-02H public Garderobe contract", () => {
         status: "SCHEDULED",
         infoboardVisible: true,
         websiteVisible: true,
+        endAt: null,
+        operationalEndAtOverride: null,
+        wochenplanVisible: true,
         trainingsplanVisible: false,
         homeAway: "HOME",
         organizerName: null,
@@ -442,6 +470,9 @@ describe("WOCHENPLAN-2.0-02H public Garderobe contract", () => {
         status: "SCHEDULED",
         infoboardVisible: true,
         websiteVisible: true,
+        endAt: null,
+        operationalEndAtOverride: null,
+        wochenplanVisible: true,
         trainingsplanVisible: false,
         homeAway: "HOME",
         organizerName: null,
@@ -514,6 +545,9 @@ describe("WOCHENPLAN-2.0-02H public Garderobe contract", () => {
         status: "SCHEDULED",
         infoboardVisible: true,
         websiteVisible: true,
+        endAt: null,
+        operationalEndAtOverride: null,
+        wochenplanVisible: true,
         trainingsplanVisible: false,
         homeAway: "HOME",
         organizerName: null,

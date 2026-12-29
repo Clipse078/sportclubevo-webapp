@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   listTournamentsByIds: vi.fn(),
   eventFindMany: vi.fn(),
   trainingSessionFindMany: vi.fn(),
+  teamSeasonFindMany: vi.fn(),
   tenantFindFirst: vi.fn(),
   weekplannerPlanFindFirst: vi.fn(),
 }));
@@ -54,6 +55,7 @@ vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     event: { findMany: mocks.eventFindMany },
     trainingSession: { findMany: mocks.trainingSessionFindMany },
+    teamSeason: { findMany: mocks.teamSeasonFindMany },
     tenant: { findFirst: mocks.tenantFindFirst },
     weekplannerPlan: { findFirst: mocks.weekplannerPlanFindFirst },
   },
@@ -62,7 +64,6 @@ vi.mock("@/lib/db/prisma", () => ({
 import { buildPublicCurrentWeekFeed } from "../public-feed";
 import {
   buildPublicMatchIdentity,
-  mapMatchToPublicEvent,
   mapTournamentToPublicEvent,
   mapTrainingToPublicEvent,
   matchesTeamSlug,
@@ -108,15 +109,21 @@ function trainingItem(overrides: Partial<WeekplannerTrainingItem> = {}): Weekpla
     timeOverridden: false,
     title: "Junioren F2 Training",
     teamNames: ["Junioren F2"],
-    pitchAllocations: [{ facilityResourceId: "r1", code: "KR2", name: "Kunstrasen 2", facilityName: "Im Brüel" }],
+    pitchAllocations: [{ facilityId:"fixture-facility", occupancyBeforeMinutes:0, occupancyAfterMinutes:0, facilityResourceId: "r1", code: "KR2", name: "Kunstrasen 2", facilityName: "Im Brüel" }],
     dressingRoomAllocations: [],
     canonicalPitchAllocations: [],
     canonicalDressingRoomAllocations: [],
     pitchOverridden: false,
     dressingRoomOverridden: false,
     conflicts: [],
+    dressingRoomOccupancyMode: "DEFAULT",
+    dressingRoomOccupancyBeforeMinutes: null,
+    dressingRoomOccupancyAfterMinutes: null,
+    dressingRoomResolvedBeforeMinutes: 0,
+    dressingRoomResolvedAfterMinutes: 0,
     trainingSeriesId: "series-1",
     trainingSessionId: "session-1",
+    teamSeasonId: "season-training",
     ...overrides,
   };
 }
@@ -136,6 +143,10 @@ function matchItem(overrides: Partial<WeekplannerMatchItem> = {}): WeekplannerMa
     opponentName: "FC Gegner",
     homeAway: "HOME",
     eventId: "event-match-1",
+    teamSeasonId: null,
+    eventSource: "MANUAL",
+    homeSide: { displayName: "FC Allschwil", isOwnTeam: true, logoUrl: null },
+    awaySide: { displayName: "FC Gegner", isOwnTeam: false, logoUrl: null },
     pitchAllocations: [],
     dressingRoomAllocations: [],
     canonicalPitchAllocations: [],
@@ -144,6 +155,11 @@ function matchItem(overrides: Partial<WeekplannerMatchItem> = {}): WeekplannerMa
     dressingRoomOverridden: false,
     awayDressingRoomAllocations: [],
     conflicts: [],
+    dressingRoomOccupancyMode: "DEFAULT",
+    dressingRoomOccupancyBeforeMinutes: null,
+    dressingRoomOccupancyAfterMinutes: null,
+    dressingRoomResolvedBeforeMinutes: 0,
+    dressingRoomResolvedAfterMinutes: 0,
     ...overrides,
   };
 }
@@ -169,7 +185,13 @@ function tournamentItem(overrides: Partial<WeekplannerTournamentItem> = {}): Wee
     pitchOverridden: false,
     dressingRoomOverridden: false,
     participantAllocations: [],
+    teamSeasonIds: [],
     conflicts: [],
+    dressingRoomOccupancyMode: "DEFAULT",
+    dressingRoomOccupancyBeforeMinutes: null,
+    dressingRoomOccupancyAfterMinutes: null,
+    dressingRoomResolvedBeforeMinutes: 0,
+    dressingRoomResolvedAfterMinutes: 0,
     ...overrides,
   };
 }
@@ -198,7 +220,7 @@ function buildWeek(items: WeekplannerWeek["days"][number]["items"], dayKey = "20
   };
 }
 
-function setupDefaultMocks(items: WeekplannerWeek["days"][number]["items"] = [trainingItem()]) {
+function setupDefaultMocks(items: WeekplannerWeek["days"][number]["items"] = [trainingItem()], dayKey = "2026-08-26") {
   mocks.tenantFindFirst.mockResolvedValue({
     logoUrl: "https://cdn.example/tenant.png",
     timezone: "Europe/Zurich",
@@ -209,7 +231,7 @@ function setupDefaultMocks(items: WeekplannerWeek["days"][number]["items"] = [tr
     activeWochenplanPlan: ACTIVE_PLAN,
     usedStandardplanFallback: false,
   });
-  mocks.getWeekplannerWeek.mockResolvedValue(buildWeek(items));
+  mocks.getWeekplannerWeek.mockResolvedValue(buildWeek(items, dayKey));
   mocks.getWochenplanPublication.mockResolvedValue({
     weekId: "2026-08-24",
     variantLabel: "Standardplan",
@@ -220,8 +242,10 @@ function setupDefaultMocks(items: WeekplannerWeek["days"][number]["items"] = [tr
   mocks.trainingSessionFindMany.mockResolvedValue([
     {
       id: "session-1",
+      teamSeasonId: "season-training", trainingSeriesId: "series-1", trainingSeries: { teamSeasonId: "season-training" },
       status: "SCHEDULED",
       teamSeason: {
+        displayName: "Fixture team",
         season: { key: "2026-27" },
         team: {
           id: "team-f2",
@@ -238,6 +262,15 @@ function setupDefaultMocks(items: WeekplannerWeek["days"][number]["items"] = [tr
     },
   ]);
   mocks.eventFindMany.mockResolvedValue([]);
+  // A mocked canonical lookup returns the current seasonal owner. Actual
+  // query/visibility enforcement is covered by public-feed-authority-db.
+  mocks.teamSeasonFindMany.mockImplementation(async () => {
+    const rows = await mocks.eventFindMany.mock.results.at(-1)?.value;
+    return (rows ?? []).filter((row: {teamId:string|null}) => row.teamId).map((row: {teamId:string; team:unknown}) => ({
+      id: "season-match", teamId: row.teamId, seasonId: "season-2026", season:{key:"2026-27"},
+      tournamentOnly:false, team:row.team,
+    }));
+  });
 }
 
 describe("buildPublicCurrentWeekFeed", () => {
@@ -334,10 +367,13 @@ describe("buildPublicCurrentWeekFeed", () => {
     setupDefaultMocks([matchItem()], "2026-08-27");
     mocks.eventFindMany.mockResolvedValue([
       {
-        id: "event-match-1",
+        id: "event-match-1", type: "MATCH", teamId: "team-1", teamSeasonId: null, seasonId: "season-2026",
         status: "SCHEDULED",
         infoboardVisible: true,
-        websiteVisible: true,
+        websiteVisible: true, wochenplanVisible: true,
+        endAt: null,
+        operationalEndAtOverride: null,
+        wochenplanVisible: true,
         trainingsplanVisible: false,
         homeAway: "HOME",
         organizerName: null,
@@ -365,10 +401,13 @@ describe("buildPublicCurrentWeekFeed", () => {
     setupDefaultMocks([matchItem()], "2026-08-27");
     mocks.eventFindMany.mockResolvedValue([
       {
-        id: "event-match-1",
+        id: "event-match-1", type: "MATCH", teamId: "team-1", teamSeasonId: null, seasonId: "season-2026",
         status: "SCHEDULED",
         infoboardVisible: true,
-        websiteVisible: true,
+        websiteVisible: true, wochenplanVisible: true,
+        endAt: null,
+        operationalEndAtOverride: null,
+        wochenplanVisible: true,
         trainingsplanVisible: false,
         homeAway: "AWAY",
         organizerName: null,
@@ -395,10 +434,13 @@ describe("buildPublicCurrentWeekFeed", () => {
     setupDefaultMocks([tournamentItem()], "2026-08-28");
     mocks.eventFindMany.mockResolvedValue([
       {
-        id: "event-tournament-1",
+        id: "event-tournament-1", type: "TOURNAMENT", teamId: null, teamSeasonId: null, seasonId: "season-2026",
         status: "SCHEDULED",
         infoboardVisible: true,
-        websiteVisible: true,
+        websiteVisible: true, wochenplanVisible: true,
+        endAt: null,
+        operationalEndAtOverride: null,
+        wochenplanVisible: true,
         trainingsplanVisible: false,
         homeAway: "HOME",
         organizerName: "FC Allschwil",
@@ -443,7 +485,7 @@ describe("buildPublicCurrentWeekFeed", () => {
     setupDefaultMocks([tournamentItem()], "2026-08-28");
     mocks.eventFindMany.mockResolvedValue([
       {
-        id: "event-tournament-1",
+        id: "event-tournament-1", type: "TOURNAMENT", teamId: null, teamSeasonId: null, seasonId: "season-2026",
         status: "SCHEDULED",
         infoboardVisible: true,
         websiteVisible: true,
@@ -474,10 +516,13 @@ describe("buildPublicCurrentWeekFeed", () => {
     setupDefaultMocks([tournamentItem()], "2026-08-28");
     mocks.eventFindMany.mockResolvedValue([
       {
-        id: "event-tournament-1",
+        id: "event-tournament-1", type: "TOURNAMENT", teamId: null, teamSeasonId: null, seasonId: "season-2026",
         status: "SCHEDULED",
         infoboardVisible: true,
-        websiteVisible: true,
+        websiteVisible: true, wochenplanVisible: true,
+        endAt: null,
+        operationalEndAtOverride: null,
+        wochenplanVisible: true,
         trainingsplanVisible: false,
         homeAway: "AWAY",
         organizerName: "External",
@@ -509,10 +554,13 @@ describe("buildPublicCurrentWeekFeed", () => {
     mocks.getWeekplannerWeek.mockResolvedValue(week);
     mocks.eventFindMany.mockResolvedValue([
       {
-        id: "event-match-1",
+        id: "event-match-1", type: "MATCH", teamId: "team-1", teamSeasonId: null, seasonId: "season-2026",
         status: "SCHEDULED",
         infoboardVisible: true,
-        websiteVisible: true,
+        websiteVisible: true, wochenplanVisible: true,
+        endAt: null,
+        operationalEndAtOverride: null,
+        wochenplanVisible: true,
         trainingsplanVisible: false,
         homeAway: "HOME",
         organizerName: null,
@@ -543,10 +591,13 @@ describe("buildPublicCurrentWeekFeed", () => {
     setupDefaultMocks([matchItem()]);
     mocks.eventFindMany.mockResolvedValue([
       {
-        id: "event-match-1",
+        id: "event-match-1", type: "MATCH", teamId: "team-f2", teamSeasonId: null, seasonId: "season-2026",
         status: "SCHEDULED",
         infoboardVisible: true,
-        websiteVisible: true,
+        websiteVisible: true, wochenplanVisible: true,
+        endAt: null,
+        operationalEndAtOverride: null,
+        wochenplanVisible: true,
         trainingsplanVisible: false,
         homeAway: "AWAY",
         organizerName: null,
@@ -574,10 +625,13 @@ describe("buildPublicCurrentWeekFeed", () => {
     setupDefaultMocks([tournamentItem()], "2026-08-28");
     mocks.eventFindMany.mockResolvedValue([
       {
-        id: "event-tournament-1",
+        id: "event-tournament-1", type: "TOURNAMENT", teamId: null, teamSeasonId: null, seasonId: "season-2026",
         status: "SCHEDULED",
         infoboardVisible: true,
-        websiteVisible: true,
+        websiteVisible: true, wochenplanVisible: true,
+        endAt: null,
+        operationalEndAtOverride: null,
+        wochenplanVisible: true,
         trainingsplanVisible: false,
         homeAway: "AWAY",
         organizerName: "External",
@@ -653,7 +707,7 @@ describe("buildPublicCurrentWeekFeed", () => {
       timeOverridden: true,
       pitchOverridden: true,
       pitchAllocations: [
-        { facilityResourceId: "r-alt", code: "KR1", name: "Kunstrasen 1", facilityName: "Im Brüel" },
+        { facilityId:"fixture-facility", occupancyBeforeMinutes:0, occupancyAfterMinutes:0, facilityResourceId: "r-alt", code: "KR1", name: "Kunstrasen 1", facilityName: "Im Brüel" },
       ],
     });
     setupDefaultMocks([overriddenTraining]);
@@ -679,6 +733,9 @@ describe("public-feed-mapper sporting identity", () => {
       status: "SCHEDULED",
       infoboardVisible: true,
       websiteVisible: true,
+      endAt: null,
+      operationalEndAtOverride: null,
+      wochenplanVisible: true,
       trainingsplanVisible: false,
       homeAway: "HOME",
       organizerName: null,
@@ -705,6 +762,9 @@ describe("public-feed-mapper sporting identity", () => {
         status: "SCHEDULED",
         infoboardVisible: true,
         websiteVisible: true,
+        endAt: null,
+        operationalEndAtOverride: null,
+        wochenplanVisible: true,
         trainingsplanVisible: false,
         homeAway: "HOME",
         organizerName: "FC Allschwil",
@@ -758,6 +818,7 @@ describe("public-feed-mapper sporting identity", () => {
         id: "session-1",
         status: "SCHEDULED",
         teamSeason: {
+          displayName: "Fixture team",
           season: { key: "2026-27" },
           team: {
             id: "team-f2",
@@ -776,6 +837,7 @@ describe("public-feed-mapper sporting identity", () => {
         id: "session-1",
         status: "SCHEDULED",
         teamSeason: {
+          displayName: "Fixture team",
           season: { key: "2026-27" },
           team: {
             id: "team-f2",
@@ -830,6 +892,9 @@ describe("matchesTeamSlug", () => {
       status: "SCHEDULED",
       infoboardVisible: true,
       websiteVisible: true,
+      endAt: null,
+      operationalEndAtOverride: null,
+      wochenplanVisible: true,
       trainingsplanVisible: false,
       homeAway: "HOME",
       organizerName: null,

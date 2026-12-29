@@ -235,6 +235,9 @@ export const CANONICAL_INFOBOARD_TEAM_DISPLAY_NAME_SELECT = {
 } as const;
 
 export type CanonicalInfoboardTeamDisplayNameRow = {
+  /** Public website projection additionally selects canonical identity. */
+  readonly id?: string;
+  readonly slug?: string;
   readonly name: string;
   readonly shortName: string | null;
   readonly alternativeName: string | null;

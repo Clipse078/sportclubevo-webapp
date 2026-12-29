@@ -22,6 +22,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 function makeEventRow(overrides: Record<string, unknown> = {}) {
   return {
     id: "evt-1",
+    tenantId: "tenant-fca",
+    teamSeasonId: "team-season-active",
+    allDay: false,
     title: "Training F1",
     description: null,
     location: null,
@@ -54,7 +57,9 @@ function makeEventRow(overrides: Record<string, unknown> = {}) {
       endDate: new Date("2027-06-30"),
       isActive: true,
     },
+    teamSeason: {teamId:"team-f1",season:null},
     team: {
+      teamSeasons: [{id:"team-season-active",seasonId:"season-active",trainingWebsiteVisible:true}],
       id: "team-f1",
       name: "FC Allschwil F1",
       slug: "f1",
@@ -138,7 +143,12 @@ describe("GET /api/public/[tenant]/website/weekplan?scope=season", () => {
   it("passes active season key to DB query when scope=season", async () => {
     await GET(makeRequest("scope=season"), makeParams());
     const call = mocks.eventFindMany.mock.calls[0][0];
-    expect(call.where.season).toEqual({ key: "2026-27" });
+    expect(call.where.AND).toContainEqual({OR:[
+      {season:{key:"2026-27"}},
+      expect.objectContaining({type:"TOURNAMENT",seasonId:null,teamSeason:expect.objectContaining({
+        season:{key:"2026-27"},team:{tenantId:"tenant-fca",isActive:true}
+      })}),
+    ]});
   });
 
   // 3. Historical-season records excluded — only active season key is passed
@@ -146,7 +156,12 @@ describe("GET /api/public/[tenant]/website/weekplan?scope=season", () => {
     // Even if seasonKey param is present, scope=season overrides it
     await GET(makeRequest("scope=season&seasonKey=2024-25"), makeParams());
     const call = mocks.eventFindMany.mock.calls[0][0];
-    expect(call.where.season).toEqual({ key: "2026-27" });
+    expect(call.where.AND).toContainEqual({OR:[
+      {season:{key:"2026-27"}},
+      expect.objectContaining({type:"TOURNAMENT",seasonId:null,teamSeason:expect.objectContaining({
+        season:{key:"2026-27"},team:{tenantId:"tenant-fca",isActive:true}
+      })}),
+    ]});
     // The older season key must not appear
     expect(JSON.stringify(call.where)).not.toContain("2024-25");
   });
@@ -220,7 +235,7 @@ describe("GET /api/public/[tenant]/website/weekplan?scope=season", () => {
   it("teamSlug filter is applied within scope=season", async () => {
     await GET(makeRequest("scope=season&teamSlug=f1"), makeParams());
     const call = mocks.eventFindMany.mock.calls[0][0];
-    expect(call.where.team).toEqual({ slug: "f1" });
+    expect(call.where.team).toEqual({ slug: "f1",tenantId:"tenant-fca" });
   });
 
   // 13. Returns 404 for unknown tenant
