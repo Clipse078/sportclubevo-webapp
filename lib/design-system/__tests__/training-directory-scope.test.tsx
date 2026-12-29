@@ -91,13 +91,21 @@ async function render(params:Record<string,string>={}){
   return {workspace:(children.at(-1) as any).props,queue:children.length>1,header:page.props.primaryAction};
 }
 it("keeps the existing viewer creation link without operator drafts, move queue or deletion",async()=>{
-  const {workspace,queue}=await render();
+  const {workspace,queue,header}=await render();
   expect(f.live).toHaveBeenCalledWith("reader","club");
   expect(f.series).toHaveBeenCalledWith("club",{includeArchived:true});
   expect(f.drafts).not.toHaveBeenCalled();
   expect(f.menu).not.toHaveBeenCalled();
   expect(workspace).toMatchObject({canCreate:true,canDelete:false,canManage:false,composerDrafts:[]});
   expect(queue).toBe(false);
+  expect(workspace.createTrigger).toBeTruthy();
+  expect(Children.toArray(header.props.children)).toContainEqual(
+    expect.objectContaining({type:workspace.createTrigger.type,props:workspace.createTrigger.props}),
+  );
+  expect(workspace.createTrigger.props.permissions).toEqual({
+    training:true, match:false, tournament:false, veranstaltung:false,
+  });
+  expect(workspace.createTrigger.props.trainingComposer).toBeUndefined();
 });
 it("uses the current manager and event scope for the composer even with an empty token",async()=>{
   f.auth.mockResolvedValue({user:{id:"user",activeTenantId:"club",permissionKeys:[]}});
@@ -115,6 +123,7 @@ it("keeps independent allocation and deletion rights",async()=>{
   const {workspace,queue}=await render();
   expect(queue).toBe(true);
   expect(workspace).toMatchObject({canManage:false,canDelete:true,canCreate:false});
+  expect(workspace.createTrigger).toBeUndefined();
   expect(f.drafts).not.toHaveBeenCalled();
 });
 it("rejects a tenant mismatch before reading operational data",async()=>{
