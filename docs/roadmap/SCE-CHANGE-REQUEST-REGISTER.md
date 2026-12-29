@@ -310,7 +310,12 @@ CR074 · Open gate against 37713ee. Four suites passed locally (26 tests across 
 ### CR075 · Club data and action confirmations · 29 December 2026
 
 - [#1187](https://github.com/Clipse078/sportclubevo-webapp/pull/1187) at [6fb87b0](https://github.com/Clipse078/sportclubevo-webapp/commit/6fb87b06f1872a1d379f1f6d8dc0260d391d94a2) withholds mixed-club work, branding and public colours. A mismatched confirmation leaves the outcome uncertain and never resends a command. Legacy responses remain supported.
-- Six new cases failed before the fix. With mocked transport, the draft passed 60/60 focused tests in an isolated V8 adapter and 80/80 including #1186 privacy. These totals overlap. The repository impact script ran with in-memory staged inputs. The shell disconnected before the separate #1176 archive retest logs could be retrieved. Keep archive validation, real Git and Node checks, signed-in server testing and device verification open. Both READY deployment aliases and release refs matched 37713ee at 06:05 Zurich. No release or server route changes.
+- Six new cases failed before the fix. With mocked transport, the draft passed 60/60 focused tests in an isolated V8 adapter and 80/80 including #1186 privacy. These totals overlap. After the executor recovered, Node 24 passed 86 checks and a combined #1186 run passed 100 checks plus the React screen flows. The Git staged mobile impact and whitespace checks passed. Signed-in server and device verification remain open. Both READY deployment aliases and release refs matched 37713ee at 06:05 Zurich. No release or server route changes.
+
+### Archive reopening · 29 December 2026
+
+- [#1176](https://github.com/Clipse078/sportclubevo-webapp/pull/1176) at [cd8cb95](https://github.com/Clipse078/sportclubevo-webapp/commit/cd8cb95a79fb7fa6f9c32e34174053eef629b95f) rechecks the current account, membership, management permission and record scope in the same transaction as Verlauf. Six account or rights cases and a separate revoked goal audience case previously failed. Lost task management scope now blocks reopening and an authorised retry creates exactly one event.
+- Five local suites passed 49 tests on 372 disposable migrations and nine unit suites passed 80 tests. Scoped TypeScript, ESLint, mobile impact and whitespace passed. In an isolated local comparison of 12 task reopens per version, the median changed from 314.5 to 331 ms. [Evidence and limits](https://github.com/Clipse078/sportclubevo-webapp/blob/cd8cb95a79fb7fa6f9c32e34174053eef629b95f/docs/SCE-DEVELOPMENT-ARCHIVE.md). Retest with independent PostgreSQL connections, real signed-in roles, protected links, desktop and mobile before release.
 
 ## 9. Earlier scope note and related work (before CR079–082)
 
