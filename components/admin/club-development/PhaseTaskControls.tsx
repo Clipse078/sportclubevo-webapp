@@ -1,5 +1,7 @@
 "use client";
 
+import { notifyPersonalTaskChange } from "@/lib/tasks/notify-personal-task-change";
+
 import { useState } from "react";
 import TaskPeopleMultiPicker from "../aufgaben/TaskPeopleMultiPicker";
 import { assignAufgabeAction, updateAufgabePriorityAction } from "@/app/(admin)/dashboard/aufgaben/actions";
@@ -19,6 +21,7 @@ export default function PhaseTaskControls({task, pending, run}:{
       form.set(field,value);
       const result=await (field==="priority"?updateAufgabePriorityAction:assignAufgabeAction)(form);
       if(!result.ok) throw new Error(result.message);
+      notifyPersonalTaskChange();
     });
   }
   return <div className="grid min-w-0 gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 sm:grid-cols-[minmax(0,1fr)_10rem]" data-testid="phase-task-controls">

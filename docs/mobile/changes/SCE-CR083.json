@@ -1,9 +1,15 @@
 {
-  "areas": ["native", "api", "module-review", "schedule", "membership"],
+  "areas": [
+    "native",
+    "api",
+    "module-review",
+    "schedule",
+    "membership"
+  ],
   "impact": "follow-up",
   "compatibility": "additive",
-  "reason": "CR083 first live, task-only server snapshot for the web dashboard; shared canonical assignee/status predicate and bounded read. Native work/resume parity is tracked, with no native contract or endpoint activation in this slice.",
+  "reason": "CR083 first live, task-only server snapshot for the web dashboard; shared canonical assignee/status predicate and bounded read. Native work/resume parity is tracked, with no native contract or endpoint activation in this slice. Web same-browser task-change invalidation and focus revalidation use existing server reads; native cross-device/foreground event parity remains a follow-up.",
   "access": "Exact own-account active tenant and membership ID, current tasks.view, tenant-qualified assignee, authorized parent references, deny revoked/substituted/impersonated sessions; no grants or data changes.",
-  "verification": "Focused unit/UI and disposable migrated database cases applied to web. Existing 105 native client checks passed. Native server integration and real iOS/Android, active-tab refresh and responsive signed-in acceptance still required.",
+  "verification": "Focused unit/UI and disposable migrated database cases applied to web. Existing 105 native client checks passed. Native server integration and real iOS/Android, active-tab refresh and responsive signed-in acceptance still required. 15/15 web event/focus/mutation cases; no client polling, no native changes.",
   "backlog": "docs/roadmap/SCE-CR083-MY-TASKS.md"
 }

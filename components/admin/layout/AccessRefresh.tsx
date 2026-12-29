@@ -51,6 +51,7 @@ export default function AccessRefresh({ expiresInMs }: { expiresInMs?: number | 
     document.addEventListener("visibilitychange", resume);
     window.addEventListener("pageshow", restore);
     window.addEventListener("online", schedule);
+    window.addEventListener("focus", resume);
     return () => {
       clearTimeout(timer);
       clearTimeout(expiry);
@@ -58,6 +59,7 @@ export default function AccessRefresh({ expiresInMs }: { expiresInMs?: number | 
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("pageshow", restore);
       window.removeEventListener("online", schedule);
+      window.removeEventListener("focus", resume);
     };
   }, [router, expiresInMs]);
   return null;

@@ -129,3 +129,11 @@ Recommendation for approval: single premium list with exact total, urgent summar
 | Quality | UI/UX/workflow/overall/performance unverified. **HOLD** until exact candidate integration CI, signed-in synthetic desktop/mobile + security + performance evidence and remaining functional scope. |
 
 Rollback: revert this source slice only, restore prior presentation/read path; no database migration, settings mutation, outbound action, permission grant or paid service to undo.
+
+
+## Implementation checkpoint 2 · event-driven browser freshness
+
+- Existing admin AccessRefresh now coalesces browser-window focus with visibility, history and reconnect refreshes. The personal dashboard listens for opaque same-origin task invalidations only while its task section is mounted.
+- Successful quick/full/contextual/subtask creation, task row assignment/status/complete, task workspace title/status/priority/assignee actions, deadline changes, confirmed permanent deletion and development row/phase assignment and direct status edits broadcast a fixed invalidation after the server confirms success. No title, assignee, tenant, session or personal data is sent; each receiving tab re-authorizes its own live snapshot. Failed actions do not broadcast. No interval, persistent connection, new backend route or paid vendor.
+- Previous exact remote checkpoint b8ad0f7566a120260e6b09a11e78ebf1bf4abd7a: GitHub Design System governance run 52507142461 passed 1,967 tests (2 skips), including the actual CR083 Chromium test (not skipped, 320–3440px); navigation permission checks passed 69/69. Migration safety, route lifecycle, performance safeguards and Clubcorner verification passed. Branch-specific full integration/build workflows were skipped, so no full-build or release acceptance claimed. No signed-in screenshot/session validation.
+- Tests: 15/15 in four focused suites, including hidden, offline, unmount, unsupported channel, coalescing, focus and unsuccessful vs successful mutation. Same-browser signaling only; other-browser/device assignment, per-tenant dates, all mutation paths (including native/automated/series), active-session latency under load, exact urgent aggregate, full build and signed-in visual acceptance remain **HOLD**. The existing conditional notification poll is 30 seconds; no claim of 5-second cross-device freshness. No extra paid infrastructure.

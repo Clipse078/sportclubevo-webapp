@@ -1,3 +1,4 @@
+import { PersonalTaskRefresh } from "../PersonalTaskRefresh";
 import { getTranslations } from "next-intl/server";
 import { buildPersonalInboxFilterHref } from "@/lib/personal-actions/aufgaben-scope";
 import { PersonalTasksPreview } from "@/components/ui/dashboard";
@@ -29,6 +30,7 @@ export default async function ClubDashboardTasksSectionAsync(
         testId="personal-dashboard-tasks-section"
         bodyClassName="p-5"
       >
+        <PersonalTaskRefresh />
         <PersonalDashboardSectionRetry
           title={tSection("loadFailedTitle")}
           description={tTasks("refreshFailed")}
@@ -45,6 +47,7 @@ export default async function ClubDashboardTasksSectionAsync(
       linkLabel={tTasks("viewAll")}
       testId="personal-dashboard-tasks-section"
     >
+      <PersonalTaskRefresh />
       <div data-sce-section-readiness={outcome.isEmpty ? "empty" : "ready"}>
         <PersonalTasksPreview previewItems={outcome.data.preview} totalCount={outcome.data.count} embedded />
       </div>
