@@ -11,5 +11,5 @@
   "compatibility": "additive",
   "reason": "Add TARGET_ASSIGNED for in-app delivery on goal ownership changes and refresh web bell counts. Mobile API contracts unchanged. Apply enum migration before enabling writes.",
   "access": "Each tab queries the authenticated summary. No personal data is broadcast. Match the active owner and club membership, then require a recipient-specific visibility check.",
-  "verification": "Five web refresh tests and 16 mocked recipient and producer tests passed. Verify generated client, migration, STAGE role changes and actual badge updates before release."
+  "verification": "Scoped TypeScript and 183 local Vitest checks passed, including the settings API for all 36 types. Prisma client regenerated locally. PGlite replayed the enum migration twice with a retained record. Verify real roles, preferences and badge counts in STAGE before release."
 }

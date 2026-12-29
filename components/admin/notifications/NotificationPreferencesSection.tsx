@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
+import { isInAppOnly } from "@/lib/notifications/defaults";
 import type { NotificationPreferenceDto } from "@/lib/notifications/preference-service";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -179,8 +180,8 @@ export default function NotificationPreferencesSection({ initialPreferences }: P
                 </td>
                 <td className="py-1 text-center">
                   <ChannelSwitch
-                    checked={row.notificationType!=="TARGET_ASSIGNED"&&row.notificationType!=="SPONSOR_INVOICE_WORKFLOW"&&row.emailEnabled}
-                    disabled={pending||row.notificationType==="TARGET_ASSIGNED"||row.notificationType==="SPONSOR_INVOICE_WORKFLOW"}
+                    checked={!isInAppOnly(row.notificationType) && row.emailEnabled}
+                    disabled={pending || isInAppOnly(row.notificationType)}
                     label={`E-Mail für ${TYPE_LABELS[row.notificationType] ?? row.notificationType}`}
                     onChange={(emailEnabled) =>
                       updatePreference(row.notificationType, { emailEnabled })
