@@ -10,6 +10,7 @@ import {
   canReadWorkspaceDocument,
   filterReadableWorkspaceDocumentIds,
   resolveWorkspaceDocumentPresentation,
+  resolveWorkspaceDocumentPresentations,
   searchWorkspaceDocumentsForTaskLink,
 } from "../document-access";
 
@@ -108,6 +109,26 @@ describe("document-access seam", () => {
     mocks.findMany.mockResolvedValue([activeDoc()]);
     await searchWorkspaceDocumentsForTaskLink(ctx([PERMISSIONS.WORKSPACE_VIEW]), "hand");
     expect(mocks.buildReadWhere).toHaveBeenCalled();
+  });
+
+  it("loads one access graph per batch, checks every row and refreshes on the next call", async () => {
+    const actor = ctx([PERMISSIONS.WORKSPACE_VIEW]);
+    const ids = [DOC, "doc-2", "doc-3"];
+    mocks.findMany.mockResolvedValue(ids.map(id => activeDoc({ id })));
+    mocks.canWorkspaceView.mockImplementation((_actor, resource) => resource.documentId !== "doc-2");
+
+    const options = await searchWorkspaceDocumentsForTaskLink(actor, "hand");
+    expect(options.map(option => option.id)).toEqual([DOC, "doc-3"]);
+    expect(mocks.resolveActor).toHaveBeenCalledTimes(1);
+    expect(mocks.canWorkspaceView).toHaveBeenCalledTimes(3);
+
+    expect(await filterReadableWorkspaceDocumentIds(actor, ids)).toEqual(new Set([DOC, "doc-3"]));
+    expect(mocks.resolveActor).toHaveBeenCalledTimes(2);
+    mocks.canWorkspaceView.mockReturnValue(false);
+    const items = await resolveWorkspaceDocumentPresentations(actor, ids);
+    expect([...items.values()].map(item => item.access)).toEqual(["restricted", "restricted", "restricted"]);
+    expect(mocks.resolveActor).toHaveBeenCalledTimes(3);
+    expect(mocks.canWorkspaceView).toHaveBeenCalledTimes(9);
   });
 
   it("search respects picker limit cap", async () => {
