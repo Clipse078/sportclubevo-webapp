@@ -4,9 +4,9 @@
     "privacy",
     "membership"
   ],
-  "impact": "native-change",
-  "compatibility": "unchanged",
-  "reason": "Check the signed-in account again after a club notice loads. Keep date-only approval labels stable across device time zones.",
-  "access": "The mobile read requires the same user, membership, club ID and key at completion. No notice is displayed after sign-out or impersonation. No consent is recorded.",
-  "verification": "43 client and privacy checks passed in an offline V8 harness using mock HTTP and test adapters. Native rendering, server integration and official Node suite reruns remain pending. The extra session read needs device timing."
+  "impact": "shared-data",
+  "compatibility": "additive",
+  "reason": "This checkpoint adds real privacy route test command to the earlier native-client identity/timezone feature; the installed client response stays compatible.",
+  "access": "The client requires the same user, membership, club ID and key at completion. No notice after sign-out or impersonation. No consent is recorded.",
+  "verification": "68 offline Node tests and mounted privacy screen flows passed, plus independent schema and migrated data checks via real route with synthetic session/transport. Device timing, export, session cookies on STAGE and approved wording remain pending."
 }

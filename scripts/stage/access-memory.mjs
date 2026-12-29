@@ -120,3 +120,38 @@ export async function accessDatabase({ temporaryReads = false, primaryMigration 
     throw error;
   }
 }
+
+/** Replay checked-in migration SQL into a disposable, network-free database.
+ * Unlike the schema-only fixture, this preserves SQL triggers and checks.
+ * A single pg protocol stream is not a concurrent PostgreSQL load test.
+ */
+export async function accessMigratedDatabase() {
+  const memory = await PGlite.create("memory://");
+  try {
+    const migrations = new URL("../../prisma/migrations/", import.meta.url);
+    let applied = 0;
+    for (const name of readdirSync(migrations).sort()) {
+      let sql;
+      try { sql = readFileSync(new URL(name + "/migration.sql", migrations), "utf8"); }
+      catch (error) {
+        if (error.code === "ENOENT" || error.code === "ENOTDIR") continue;
+        throw error;
+      }
+      // Commit enum additions before dependent expressions in the next chunk.
+      for (const part of sql.split(/(^ALTER TYPE [^;\n]*ADD VALUE[^;\n]*;)/gmi)) {
+        if (part.trim()) await memory.exec(part);
+      }
+      applied++;
+    }
+    const db = new PrismaClient({ adapter: new PrismaPg({
+      stream: () => streamFor(memory), max: 1, host: "access.invalid", port: 1,
+      database: "postgres", user: "postgres", ssl: false, connectionTimeoutMillis: 3000,
+    }) });
+    return { db, applied, async close() {
+      try { await db.$disconnect(); } finally { await memory.close(); }
+    } };
+  } catch (error) {
+    await memory.close();
+    throw error;
+  }
+}

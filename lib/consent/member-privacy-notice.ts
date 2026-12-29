@@ -33,11 +33,13 @@ export async function readMemberPrivacyNotice(
   const identity = { tenantId, userId, membership };
   const unavailable = { status: 200, body: { ...identity, notice: null } } as const;
   const pin = configured?.tenantId === tenantId ? { ...configured } : null;
+  const unavailableIfStillMember = async () => await isOwnAccountMembershipActive(db, scope)
+    ? unavailable : { status: 403 } as const;
+  if (!pin) return unavailableIfStillMember();
   const approved = { tenantId, status: "APPROVED" };
   const clubMedia = { ...approved, wordingJson: { path: ["choiceMode"], equals: "CLUB_MEDIA" } };
   const snapshot = await db.$transaction(async tx => {
     if (!await isOwnAccountMembershipActive(tx, scope)) return null;
-    if (!pin) return { templates: [], authorities: [] };
     const templates = await tx.personConsentTemplateVersion.findMany({
       where: clubMedia, select: fields, take: 2,
     });
@@ -51,19 +53,24 @@ export async function readMemberPrivacyNotice(
   const { templates, authorities } = snapshot;
   const [template] = templates;
   const [policy] = authorities;
-  if (!pin || templates.length !== 1 || authorities.length !== 1 ||
-      !template.approvedAt || !policy.approvedAt || !template.approvedByPersonId ||
-      !policy.approvedByPersonId || template.locale !== policy.locale) return unavailable;
+  const now = Date.now();
+  const validApprovalDate = (value: Date | null) => value !== null &&
+    Number.isFinite(value.getTime()) && value.getTime() <= now;
+  if (templates.length !== 1 || authorities.length !== 1 ||
+      !template.approvedAt || !policy.approvedAt ||
+      !validApprovalDate(template.approvedAt) || !validApprovalDate(policy.approvedAt) ||
+      !template.approvedByPersonId || !policy.approvedByPersonId ||
+      template.locale !== policy.locale) return unavailableIfStillMember();
 
   let notice;
   try {
-    if (!inspectConsentCampaignPolicies(pin, snapshot).policiesReady) return unavailable;
+    if (!inspectConsentCampaignPolicies(pin, snapshot).policiesReady) return unavailableIfStillMember();
     const media = verifyConsentTemplateVersion(
       { tenantId, versionId: template.id },
       { tenantId, versionId: template.id, wording: template.wordingJson, wordingHash: template.wordingHash },
     ).wording;
     const authority = readAuthorityPolicyWording(policy.wordingJson);
-    if (!authority.privacyNotice) return unavailable;
+    if (!authority.privacyNotice) return unavailableIfStillMember();
     notice = {
       controller: media.controller,
       privacyNotice: media.privacyNotice,
@@ -74,7 +81,7 @@ export async function readMemberPrivacyNotice(
     };
   } catch {
     // Malformed pins or wording are not an invitation to try another version.
-    return unavailable;
+    return unavailableIfStillMember();
   }
 
   // Observe revocations after the snapshot in one fresh membership query.
@@ -97,7 +104,7 @@ export async function readMemberPrivacyNotice(
     select: { id: true },
   });
   if (!live) {
-    return await isOwnAccountMembershipActive(db, scope) ? unavailable : { status: 403 } as const;
+    return unavailableIfStillMember();
   }
   return { status: 200, body: { ...identity, notice } } as const;
 }

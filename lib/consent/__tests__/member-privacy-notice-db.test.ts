@@ -1,10 +1,17 @@
 // @vitest-environment node
-import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { accessDatabase } from "../../../scripts/stage/access-memory.mjs";
 import { client } from "../../../apps/mobile/client.js";
 import { createClubImageTemplate } from "../club-image-template";
 import { authorityPolicyHash } from "../authority-policy";
 import { readMemberPrivacyNotice } from "../member-privacy-notice";
+import { GET } from "@/app/api/mobile/privacy/route";
+import { getDatabaseFingerprintFromEffectivePrismaSource } from "@/lib/server/runtime-identity";
+
+const sessionMock = vi.hoisted(() => vi.fn());
+vi.mock("@/auth", () => ({ auth: sessionMock }));
+vi.mock("@/lib/db/prisma", () => ({ get prisma() { return fixture.db; } }));
+
 
 const club = { id: "club", name: "Testverein", key: "test" };
 const user = { id: "member", activeMembershipId: "membership", activeTenantId: club.id };
@@ -58,6 +65,7 @@ beforeAll(async () => {
 }, 60000);
 
 afterAll(async () => { if (fixture) await fixture.close(); });
+afterEach(() => { vi.unstubAllEnvs(); sessionMock.mockReset(); });
 beforeEach(async () => {
   const db = fixture.db;
   await db.tenantMembership.updateMany({ data: { isActive: true } });
@@ -161,4 +169,109 @@ it("withholds an approval that becomes ambiguous after inspection", async () => 
     data: { ...policy, id: "additional" },
   }));
   expect(await readMemberPrivacyNotice(db, user, scope)).toEqual(unavailable);
+});
+
+it("withholds a future approval", async () => {
+  await fixture.db.personConsentTemplateVersion.updateMany({ data: { approvedAt: new Date("2999-01-01T00:00:00Z") } });
+  expect(await readMemberPrivacyNotice(fixture.db, user, scope)).toEqual(unavailable);
+});
+
+it("rechecks revocation even if the requested policy is unavailable", async () => {
+  const db = afterSnapshot(() => fixture.db.tenantMembership.updateMany({ data: { isActive: false } }));
+  expect(await readMemberPrivacyNotice(db, user, { ...scope, templateVersionId: "not-current" })).toEqual({ status: 403 });
+});
+
+function configuredRoute() {
+  // Synthetic environment values only. The route's Prisma delegate is the
+  // disposable fixture, never the URL named for the fingerprint check.
+  const env = {
+    NODE_ENV: "production", VERCEL_ENV: "production", VERCEL_TARGET_ENV: "production",
+    APP_ENV: "stage", SCE_DATA_ENVIRONMENT: "STAGE",
+    DATABASE_URL: "postgresql://fixture:fixture@fixture.invalid/unused",
+    SCE_MOBILE_PRIVACY_READ_ENABLED: "true",
+    SCE_CONSENT_LIVE_TENANTS: JSON.stringify({ [club.id]: {
+      origin: "https://fixture.invalid", approvalReference: "Synthetic fixture only",
+      templateVersionId: scope.templateVersionId, templateWordingHash: scope.templateWordingHash,
+      policyVersionId: scope.policyVersionId, policyWordingHash: scope.policyWordingHash,
+    } }),
+    SCE_CONSENT_LIVE_ENABLED: "false", SCE_CONSENT_LIVE_DELIVERY_ENABLED: "false",
+  };
+  for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+  vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", getDatabaseFingerprintFromEffectivePrismaSource(process.env)!);
+  sessionMock.mockResolvedValue({ user });
+}
+const request = (path = "", headers: HeadersInit = {}) =>
+  new Request("https://fixture.invalid/api/mobile/privacy" + path, { headers });
+
+it("the installed native client reads the real route without collection, delivery or consent writes", async () => {
+  configuredRoute();
+  const db = fixture.db;
+  const before = await Promise.all([db.personConsentDecision.count(), db.personConsentReceipt.count(), db.personConsentAuthorityEvidence.count()]);
+  const mobile = client(async input => {
+    const url = String(input);
+    if (url.endsWith("/api/auth/session")) return Response.json({ user: { ...user, availableTenants: [club] } });
+    expect(url.endsWith("/api/mobile/privacy")).toBe(true);
+    const result = await GET(request());
+    expect(result.status).toBe(200);
+    expect(result.headers.get("cache-control")).toContain("no-store");
+    expect(result.headers.get("vary")).toBe("Cookie");
+    return result;
+  });
+  expect(await mobile.privacy({ id: user.id, membership: user.activeMembershipId, club })).toEqual(expected);
+  expect(await Promise.all([db.personConsentDecision.count(), db.personConsentReceipt.count(), db.personConsentAuthorityEvidence.count()])).toEqual(before);
+});
+
+it.each([
+  ["SCE_MOBILE_PRIVACY_READ_ENABLED","false"], ["SCE_MOBILE_PRIVACY_READ_ENABLED",undefined],
+  ["VERCEL_ENV","preview"], ["VERCEL_TARGET_ENV","custom"], ["APP_ENV","prod"], ["APP_ENV",undefined],
+  ["SCE_DATA_ENVIRONMENT","PRODUCTION"], ["SCE_DATA_DATABASE_FINGERPRINT","other"],
+])("denies before session resolution when %s is %s", async (name, value) => {
+  configuredRoute();
+  vi.stubEnv(name, value);
+  const result = await GET(request());
+  expect(result.status).toBe(404);
+  expect(result.headers.get("cache-control")).toContain("no-store");
+  expect(sessionMock).not.toHaveBeenCalled();
+});
+
+it("does not accept caller-supplied version IDs or a cross-site web request", async () => {
+  configuredRoute();
+  expect((await GET(request("?tenantId=other&policyVersionId=policy"))).status).toBe(400);
+  expect((await GET(request("", { "sec-fetch-site": "cross-site" }))).status).toBe(403);
+  expect(sessionMock).not.toHaveBeenCalled();
+});
+
+it.each([
+  [null,401], [{...user,isImpersonating:true},403],
+  [{...user,actorUserId:"admin"},403], [{...user,activeMembershipId:"second"},403],
+])("denies absent, substituted, or mismatched exact membership", async (actor, status) => {
+  configuredRoute();
+  sessionMock.mockResolvedValue(actor ? { user: actor } : null);
+  const result = await GET(request());
+  expect(result.status).toBe(status);
+  expect(await result.json()).toEqual({ error: status === 401 ? "UNAUTHENTICATED" : "FORBIDDEN" });
+});
+
+it("does not show another club's approval or an inactive member", async () => {
+  configuredRoute();
+  sessionMock.mockResolvedValue({ user: { ...user, activeTenantId: "other", activeMembershipId: "second" } });
+  const other = await GET(request());
+  expect(other.status).toBe(200);
+  expect(await other.json()).toEqual({ tenantId: "other", userId: user.id, membership: "second", notice: null });
+  await fixture.db.tenantMembership.updateMany({ data: { isActive: false } });
+  expect((await GET(request())).status).toBe(403);
+});
+
+it("fails closed for duplicate configuration, retired or altered wording", async () => {
+  configuredRoute();
+  const original = process.env.SCE_CONSENT_LIVE_TENANTS!;
+  vi.stubEnv("SCE_CONSENT_LIVE_TENANTS", original.slice(0,-1) + "," + original.slice(1));
+  const invalid = await GET(request());
+  expect(invalid.status).toBe(200);
+  expect(await invalid.json()).toEqual(unavailable.body);
+  vi.stubEnv("SCE_CONSENT_LIVE_TENANTS", original);
+  await fixture.db.personConsentTemplateVersion.updateMany({ data: { status: "RETIRED" } });
+  expect(await (await GET(request())).json()).toEqual(unavailable.body);
+  await fixture.db.personConsentTemplateVersion.updateMany({ data: { status: "APPROVED", wordingHash: "0".repeat(64) } });
+  expect(await (await GET(request())).json()).toEqual(unavailable.body);
 });
