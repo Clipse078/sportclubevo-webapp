@@ -17,29 +17,19 @@ function scopedTournamentPrisma(): PrismaClient {
     tenantMembership: {
       findUnique: vi.fn().mockResolvedValue(ACTIVE_MEMBERSHIP),
     },
+    userPermissionOverride: {
+      findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn().mockResolvedValue(null),
+    },
     userRole: {
-      findMany: vi
-        .fn()
-        .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([
-          {
-            orgUnitId: "ou-f2",
-            scopeMode: "THIS_ORG_UNIT",
-            tenantId: "tenant-1",
-            role: {
-              scope: "TENANT",
-              tenantId: "tenant-1",
-              isArchived: false,
-              rolePermissions: [{ permission: { key: "events.manage", scope: "TENANT" } }],
-            },
-          },
-        ]),
+      findMany: vi.fn(async ({ select }) => select.orgUnitId && select.scopeMode
+        ? [{ orgUnitId: "ou-f2", scopeMode: "THIS_ORG_UNIT" }]
+        : []),
     },
     team: {
       findFirst: vi.fn().mockResolvedValue({
         orgUnitId: null,
-        teamSeasons: [{ orgUnits: [{ orgUnitId: "ou-f2", isPrimary: true }] }],
+        teamSeasons: [{ status: "ACTIVE", orgUnits: [{ orgUnitId: "ou-f2", tenantId: "tenant-1", isPrimary: true }] }],
       }),
       findMany: vi.fn().mockResolvedValue([]),
     },
@@ -47,6 +37,8 @@ function scopedTournamentPrisma(): PrismaClient {
       findUnique: vi.fn().mockResolvedValue({
         id: "ou-f2",
         tenantId: "tenant-1",
+        status: "ACTIVE",
+        archivedAt: null,
         parentId: null,
         parent: null,
       }),

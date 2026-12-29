@@ -2,7 +2,9 @@ import TeamParticipationSection from "@/components/admin/teams/TeamParticipation
 import { requireTeamCockpitAccess } from "@/lib/teams/team-cockpit-layout";
 import { getUpcomingParticipationForTeam } from "@/lib/participation/queries";
 import { SectionCard } from "@/components/ui/page";
-import { auth } from "@/auth";
+import { notFound } from "next/navigation";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
+import { readTeamSeasonData } from "@/lib/teams/team-season-read-access";
 import { resolveTeamCommunicationAuthorization } from "@/lib/communication/team/team-communication-authorization";
 import { resolvePlayerReleaseAccess } from "@/lib/match-squad/player-release-auth";
 
@@ -12,27 +14,9 @@ type Props = {
 
 export default async function TeamTeilnahmenPage({ params }: Props) {
   const { teamId } = await params;
-  const { tenantId, tenantKey, team } = await requireTeamCockpitAccess(teamId);
-  const session = await auth();
-  const commAuth =
-    session?.user?.id != null
-      ? await resolveTeamCommunicationAuthorization({
-          tenantId,
-          tenantKey,
-          userId: session.user.id,
-          teamId: team.id,
-        })
-      : null;
-
-  const upcomingParticipation = team.currentTeamSeasonId
-    ? await getUpcomingParticipationForTeam(
-        tenantId,
-        team.currentTeamSeasonId,
-        teamId,
-      )
-    : null;
-
-  if (!upcomingParticipation) {
+  const { tenantId, tenantKey, team, viewerId } = await requireTeamCockpitAccess(teamId);
+  const teamSeasonId = team.currentTeamSeasonId;
+  if (!teamSeasonId) {
     return (
       <SectionCard title="Teilnahmen">
         <p className="text-sm text-[var(--muted)]">
@@ -44,16 +28,21 @@ export default async function TeamTeilnahmenPage({ params }: Props) {
     );
   }
 
-  const releaseAccess =
-    session?.user?.id != null && team.currentTeamSeasonId
-      ? await resolvePlayerReleaseAccess({
-          userId: session.user.id,
-          tenantId,
-          tenantKey,
-          teamId: team.id,
-          teamSeasonId: team.currentTeamSeasonId,
-        })
-      : null;
+  const session = await getRequestAuthSession();
+  if (!session?.user || session.user.activeTenantId !== tenantId ||
+      (session.user.effectiveUserId ?? session.user.id) !== viewerId) notFound();
+
+  const scope = { tenantId, tenantKey, teamId, userId: viewerId };
+  const result = await readTeamSeasonData(session.user, { teamId, teamSeasonId }, async () => {
+    const [upcomingParticipation, commAuth, releaseAccess] = await Promise.all([
+      getUpcomingParticipationForTeam(tenantId, teamSeasonId, teamId),
+      resolveTeamCommunicationAuthorization(scope),
+      resolvePlayerReleaseAccess({ ...scope, teamSeasonId }),
+    ]);
+    return { upcomingParticipation, commAuth, releaseAccess };
+  });
+  if (!result.ok) notFound();
+  const { upcomingParticipation, commAuth, releaseAccess } = result.data;
 
   return (
     <TeamParticipationSection

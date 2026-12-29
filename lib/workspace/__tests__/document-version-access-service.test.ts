@@ -29,6 +29,7 @@ describe("getWorkspaceDocumentVersionForDownload", () => {
       currentVersionId: "v2",
       currentVersion: {
         id: "v2",
+        tenantId: "tenant-1",
         documentId: "doc-1",
         versionNumber: 2,
         filename: "a.pdf",
@@ -48,6 +49,7 @@ describe("getWorkspaceDocumentVersionForDownload", () => {
     });
 
     expect(result?.versionId).toBe("v2");
+    expect(mocks.workspaceDocumentFindFirst.mock.calls[0][0].select.currentVersion.select.tenantId).toBe(true);
   });
 
   it("returns a specific historical version when bound to the document", async () => {
@@ -59,6 +61,7 @@ describe("getWorkspaceDocumentVersionForDownload", () => {
       versions: [
         {
           id: "v1",
+          tenantId: "tenant-1",
           documentId: "doc-1",
           versionNumber: 1,
           filename: "old.pdf",
@@ -80,6 +83,31 @@ describe("getWorkspaceDocumentVersionForDownload", () => {
 
     expect(result?.versionNumber).toBe(1);
     expect(result?.storageKey).toBe("key-1");
+    expect(mocks.workspaceDocumentFindFirst.mock.calls[0][0].select.versions).toMatchObject({
+      where: { tenantId: "tenant-1", id: "v1" },
+      select: { tenantId: true },
+    });
+  });
+
+  it.each([
+    { tenantId: "another-tenant" },
+    { tenantId: null },
+    { id: "unrequested" },
+    { documentId: "another-document" },
+  ])("withholds current and historical storage keys on mismatch %j", async (override) => {
+    const input = { tenantId: "tenant-1", documentId: "doc-1", actorUserId: "user-1" };
+    const version = { tenantId: input.tenantId, documentId: input.documentId, storageKey: "private" };
+    mocks.workspaceDocumentFindFirst.mockResolvedValue({
+      id: input.documentId,
+      currentVersionId: "v2",
+      currentVersion: { ...version, id: "v2", ...override },
+      versions: [{ ...version, id: "v1", ...override }],
+    });
+
+    await expect(getWorkspaceDocumentVersionForDownload(input)).resolves.toBeNull();
+    await expect(
+      getWorkspaceDocumentVersionForDownload({ ...input, versionId: "v1" }),
+    ).rejects.toMatchObject({ code: "VERSION_NOT_FOUND" });
   });
 
   it("fails closed when requested version is not in document", async () => {

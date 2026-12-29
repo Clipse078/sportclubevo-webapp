@@ -3,6 +3,7 @@ export const runtime = "nodejs";
 import { NextResponse } from "next/server";
 
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { matchesWorkspaceDeliveryTenant } from "@/lib/workspace/access/document-delivery-scope";
 import { getTenantFromSession } from "@/lib/tenants/queries";
 import { WorkspaceAuthorizationError } from "@/lib/workspace/access/workspace-authorization";
 import { assertWorkspaceDocumentReadWithOptionalBreakGlass } from "@/lib/workspace/governance/workspace-governance-read-authorization";
@@ -43,7 +44,7 @@ export async function GET(
 
   const tenant = await getTenantFromSession(sessionTenantId);
 
-  if (!tenant) {
+  if (!tenant || !matchesWorkspaceDeliveryTenant(access, tenant)) {
     return NextResponse.json(
       {
         error: "Tenant nicht gefunden.",

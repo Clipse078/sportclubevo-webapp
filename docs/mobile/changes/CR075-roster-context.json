@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "privacy",
+    "schedule",
+    "module-review"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "The cockpit person-context endpoint supplies onboarding hints to web manager sheets. No mobile API change.",
+  "access": "Bind exact membership, club and current season. Viewers only receive current roster hints. Broader onboarding hints require additional management rights. Never return dates of birth from this endpoint.",
+  "verification": "Exercise permissions, inactive records, season changes and revoked membership on a disposable database. Check signed-in web and device behaviour before release."
+}

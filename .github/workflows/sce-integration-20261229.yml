@@ -1,0 +1,34 @@
+name: SCE integration candidate
+on:
+  pull_request:
+    branches: [STAGE]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: sce-integration-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'feature/sce-integration-20261229' &&
+      github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [build, typecheck, club-development-regression, native-client, finance-regression, communication-regression, organisation-regression]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - if: endsWith(matrix.check, '-regression')
+        run: node_modules/.bin/playwright install --with-deps chromium
+      - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}

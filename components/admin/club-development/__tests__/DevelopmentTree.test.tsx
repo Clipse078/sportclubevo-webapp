@@ -103,3 +103,34 @@ describe("Compact rows and direct status", () => {
     expect(screen.getByRole("button",{name:"Aufgabe hinzufügen"})).toBeVisible();
   });
 });
+
+describe("Resolved responsibility preview", () => {
+  it("renders a separate preview button for active goal owners without taking over assignment", async () => {
+    const owned = { ...groups[0], goals: [
+      { ...groups[0].goals[0], ownerId: "active-person", responsibleLabel: "Fixture Owner" },
+      { ...groups[0].goals[1], responsibleLabel: "Historical label" },
+    ] };
+    render(<DevelopmentTree groups={[owned]} independent={[]} detail manage canAssign
+      readTasks={false} editTasks={false} options={[]} zone="Europe/Zurich" storageKey="synthetic-preview" />);
+    const assignment = screen.getByRole("button", { name: /Synthetic goal A · Verantwortlich: Fixture Owner ändern/ });
+    const preview = screen.getByRole("button", { name: "Personenkarte für Fixture Owner" });
+    expect(assignment.contains(preview)).toBe(false);
+    expect(preview.contains(assignment)).toBe(false);
+    expect(screen.queryByRole("button", { name: "Personenkarte für Historical label" })).toBeNull();
+    fireEvent.click(preview);
+    expect((await screen.findByRole("dialog", { name: "Fixture Owner" })).textContent).toContain("Verantwortlich");
+    expect(request).not.toHaveBeenCalled();
+  });
+  it("shows resolved task cards inside backlog and leaves unresolved account labels alone", async () => {
+    render(<TaskList id="goal-a" inBacklog edit={false} initial={[
+      { id:"task-a", title:"Resolved task", status:"OPEN",statusLabel:"Offen",responsibleLabel:"Fixture Person",
+        people:[{name:"Fixture Person",imageUrl:null,resolvedPerson:true}],href:"/dashboard/aufgaben/task-a" },
+      { id:"task-b", title:"Legacy task", status:"OPEN",statusLabel:"Offen",responsibleLabel:"Legacy label",
+        people:[{name:"Legacy label",imageUrl:null,resolvedPerson:false}],href:"/dashboard/aufgaben/task-b" },
+    ]}/>);
+    fireEvent.click(screen.getByRole("button", { name: "Personenkarte für Fixture Person" }));
+    expect(await screen.findByRole("dialog", { name:"Fixture Person" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name:"Personenkarte für Legacy label" })).toBeNull();
+    expect(request).not.toHaveBeenCalled();
+  });
+});

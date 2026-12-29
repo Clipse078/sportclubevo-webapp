@@ -1,172 +1,70 @@
-/**
- * TEAM-COCKPIT-02B — attendance service tests
- */
+import { beforeEach, expect, it, vi } from "vitest";
+import { upsertAttendanceRecord, bulkUpsertEventAttendance } from "../attendance-service";
+import { AttendanceTenantMismatchError, AttendanceValidationError } from "../errors";
 
-import { describe, it, expect, beforeEach, vi } from "vitest";
-
-vi.mock("@/lib/db/prisma", () => ({
-  prisma: {
-    teamSeason: { findFirst: vi.fn() },
-    trainingSession: { findFirst: vi.fn() },
-    event: { findFirst: vi.fn() },
-    person: { findFirst: vi.fn() },
-    playerSquadMember: { findFirst: vi.fn() },
-    attendanceRecord: {
-      findFirst: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-    },
-  },
+const db = vi.hoisted(() => ({
+  attendanceRecord: { findMany: vi.fn(), create: vi.fn(), update: vi.fn() },
+  auditLog: { create: vi.fn() },
 }));
+const lock = vi.hoisted(() => vi.fn());
+vi.mock("../team-write-scope", () => ({ lockAttendanceScope: lock }));
+vi.mock("@/lib/db/prisma", () => ({ prisma: {
+  $transaction: (fn: (tx: typeof db) => unknown) => fn(db),
+} }));
 
-vi.mock("@/lib/audit/log-action", () => ({
-  logAction: vi.fn(),
-}));
-
-import { prisma } from "@/lib/db/prisma";
-import { upsertAttendanceRecord } from "../attendance-service";
-import {
-  AttendanceTenantMismatchError,
-  AttendanceValidationError,
-} from "../errors";
-
-const TENANT_A = "tenant-a";
-const TEAM_SEASON_ID = "ts-01";
-const PERSON_ID = "person-01";
-const SESSION_ID = "session-01";
+const actor = {
+  userId: "user", actorUserId: "user", teamId: "team", membershipId: "member", manager: true,
+};
+const event = { eventKind: "TRAINING", trainingSessionId: "session" } as const;
+const input = { personId: "player", teamSeasonId: "season", event, status: "PRESENT" } as const;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  db.attendanceRecord.findMany.mockResolvedValue([]);
+  db.attendanceRecord.create.mockResolvedValue({ id: "row", status: "PRESENT" });
 });
 
-describe("TEAM-COCKPIT-02B — upsertAttendanceRecord", () => {
-  it("creates a training attendance record", async () => {
-    vi.mocked(prisma.teamSeason.findFirst).mockResolvedValue({
-      id: TEAM_SEASON_ID,
-      teamId: "team-01",
-    } as never);
-    vi.mocked(prisma.trainingSession.findFirst).mockResolvedValue({
-      id: SESSION_ID,
-      date: new Date("2026-08-20"),
-      startAt: new Date("2026-08-20T17:00:00Z"),
-      trainingSeries: { title: "Dienstagstraining" },
-    } as never);
-    vi.mocked(prisma.person.findFirst).mockResolvedValue({
-      id: PERSON_ID,
-      isPlayer: true,
-    } as never);
-    vi.mocked(prisma.playerSquadMember.findFirst).mockResolvedValue({ id: "squad-01" } as never);
-    vi.mocked(prisma.attendanceRecord.findFirst).mockResolvedValue(null);
-    vi.mocked(prisma.attendanceRecord.create).mockResolvedValue({
-      id: "record-01",
-      status: "PRESENT",
-    } as never);
+it("creates training attendance using the locked session and exact membership", async () => {
+  expect(await upsertAttendanceRecord("club", actor, input)).toEqual({ id: "row", status: "PRESENT" });
+  expect(lock).toHaveBeenCalledWith(db, "club", actor, "season", event, ["player"]);
+  expect(db.attendanceRecord.create).toHaveBeenCalledWith(expect.objectContaining({
+    data: expect.objectContaining({
+      tenantId: "club", personId: "player", teamSeasonId: "season", eventKind: "TRAINING",
+      trainingSessionId: "session", eventId: null, recordedByUserId: "user",
+    }),
+  }));
+  expect(db.auditLog.create).toHaveBeenCalledOnce();
+});
 
-    const result = await upsertAttendanceRecord(TENANT_A, "user-01", {
-      personId: PERSON_ID,
-      teamSeasonId: TEAM_SEASON_ID,
-      event: { eventKind: "TRAINING", trainingSessionId: SESSION_ID },
-      status: "PRESENT",
-    });
-
-    expect(result.status).toBe("PRESENT");
-    expect(prisma.attendanceRecord.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          tenantId: TENANT_A,
-          personId: PERSON_ID,
-          eventKind: "TRAINING",
-          trainingSessionId: SESSION_ID,
-          eventId: null,
-        }),
-      }),
-    );
-  });
-
-  it("rejects cross-tenant persons", async () => {
-    vi.mocked(prisma.teamSeason.findFirst).mockResolvedValue({
-      id: TEAM_SEASON_ID,
-      teamId: "team-01",
-    } as never);
-    vi.mocked(prisma.trainingSession.findFirst).mockResolvedValue({
-      id: SESSION_ID,
-      date: new Date("2026-08-20"),
-      startAt: new Date("2026-08-20T17:00:00Z"),
-      trainingSeries: { title: "Dienstagstraining" },
-    } as never);
-    vi.mocked(prisma.person.findFirst).mockResolvedValue(null);
-
-    await expect(
-      upsertAttendanceRecord(TENANT_A, "user-01", {
-        personId: PERSON_ID,
-        teamSeasonId: TEAM_SEASON_ID,
-        event: { eventKind: "TRAINING", trainingSessionId: SESSION_ID },
-        status: "PRESENT",
-      }),
-    ).rejects.toBeInstanceOf(AttendanceTenantMismatchError);
-  });
-
-  it("rejects persons outside the roster", async () => {
-    vi.mocked(prisma.teamSeason.findFirst).mockResolvedValue({
-      id: TEAM_SEASON_ID,
-      teamId: "team-01",
-    } as never);
-    vi.mocked(prisma.trainingSession.findFirst).mockResolvedValue({
-      id: SESSION_ID,
-      date: new Date("2026-08-20"),
-      startAt: new Date("2026-08-20T17:00:00Z"),
-      trainingSeries: { title: "Dienstagstraining" },
-    } as never);
-    vi.mocked(prisma.person.findFirst).mockResolvedValue({
-      id: PERSON_ID,
-      isPlayer: true,
-    } as never);
-    vi.mocked(prisma.playerSquadMember.findFirst).mockResolvedValue(null);
-
-    await expect(
-      upsertAttendanceRecord(TENANT_A, "user-01", {
-        personId: PERSON_ID,
-        teamSeasonId: TEAM_SEASON_ID,
-        event: { eventKind: "TRAINING", trainingSessionId: SESSION_ID },
-        status: "PRESENT",
-      }),
-    ).rejects.toBeInstanceOf(AttendanceValidationError);
-  });
-
-  it("updates an existing record", async () => {
-    vi.mocked(prisma.teamSeason.findFirst).mockResolvedValue({
-      id: TEAM_SEASON_ID,
-      teamId: "team-01",
-    } as never);
-    vi.mocked(prisma.trainingSession.findFirst).mockResolvedValue({
-      id: SESSION_ID,
-      date: new Date("2026-08-20"),
-      startAt: new Date("2026-08-20T17:00:00Z"),
-      trainingSeries: { title: "Dienstagstraining" },
-    } as never);
-    vi.mocked(prisma.person.findFirst).mockResolvedValue({
-      id: PERSON_ID,
-      isPlayer: true,
-    } as never);
-    vi.mocked(prisma.playerSquadMember.findFirst).mockResolvedValue({ id: "squad-01" } as never);
-    vi.mocked(prisma.attendanceRecord.findFirst).mockResolvedValue({
-      id: "record-01",
-      status: "OPEN",
-      note: null,
-    } as never);
-    vi.mocked(prisma.attendanceRecord.update).mockResolvedValue({
-      id: "record-01",
-      status: "ABSENT",
-    } as never);
-
-    const result = await upsertAttendanceRecord(TENANT_A, "user-01", {
-      personId: PERSON_ID,
-      teamSeasonId: TEAM_SEASON_ID,
-      event: { eventKind: "TRAINING", trainingSessionId: SESSION_ID },
-      status: "ABSENT",
-    });
-
-    expect(result.status).toBe("ABSENT");
-    expect(prisma.attendanceRecord.update).toHaveBeenCalled();
-  });
+it.each([new AttendanceTenantMismatchError("tenant"), new AttendanceValidationError("roster")])(
+  "stops before attendance reads and writes when the scope check fails", async error => {
+    lock.mockRejectedValueOnce(error);
+    await expect(upsertAttendanceRecord("club", actor, input)).rejects.toBe(error);
+    expect(db.attendanceRecord.findMany).not.toHaveBeenCalled();
+    expect(db.attendanceRecord.create).not.toHaveBeenCalled();
+    expect(db.auditLog.create).not.toHaveBeenCalled();
+  },
+);
+it("binds the update to the original record and version", async () => {
+  const updatedAt = new Date();
+  const before = {
+    id: "row", personId: "player", eventKind: "TRAINING", trainingSessionId: "session",
+    eventId: null, teamSeasonId: "season", status: "OPEN", updatedAt, note: "Existing note",
+  };
+  db.attendanceRecord.findMany.mockResolvedValueOnce([before]);
+  db.attendanceRecord.update.mockResolvedValueOnce({ id: "row", status: "PRESENT" });
+  await upsertAttendanceRecord("club", actor, input);
+  expect(db.attendanceRecord.update).toHaveBeenCalledWith(expect.objectContaining({
+    where: { id: "row", tenantId: "club", teamSeasonId: "season", eventKind: "TRAINING",
+      trainingSessionId: "session", eventId: null, personId: "player", updatedAt },
+    data: expect.objectContaining({ note: "Existing note" }),
+  }));
+});
+it("rejects duplicate players and club events before opening a write scope", async () => {
+  await expect(bulkUpsertEventAttendance("club", actor, "season", event, [input, input]))
+    .rejects.toBeInstanceOf(AttendanceValidationError);
+  await expect(upsertAttendanceRecord("club", actor, {
+    ...input, event: { eventKind: "CLUB_EVENT", eventId: "club-event" },
+  })).rejects.toBeInstanceOf(AttendanceValidationError);
+  expect(lock).not.toHaveBeenCalled();
 });

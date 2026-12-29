@@ -22,6 +22,7 @@
  *   FacilityResource but the raw code is never exposed publicly.
  */
 
+import { MEMBER_EVENT_REVIEW_STAGES } from "@/lib/events/member-event-visibility";
 import { prisma } from "@/lib/db/prisma";
 import { scopedSeasonPlacements, seasonPlacementSelect } from "@/lib/org/season-placement-privacy";
 import { rootedOrgUnits, activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
@@ -502,9 +503,17 @@ export async function getPublicTeamDetail(
         const [tournament] = await listTournamentsByIds(input.tenantId, [
           tournamentEvent.id,
         ]);
-        nextTournament = tournament
-          ? toPublicWebsiteTournamentFromDto(tournament)
-          : null;
+        // Enrichment reads the row again. Never publish a different revision,
+        // owner or channel if the event changed between these two reads.
+        if (tournament && tournament.id === tournamentEvent.id &&
+            tournament.tenantId === input.tenantId && tournament.teamSeasonId === teamSeason.id &&
+            tournament.team?.id === team.id &&
+            (!tournament.season || tournament.season.key === teamSeason.season.key) &&
+            tournament.updatedAt === tournamentEvent.updatedAt.toISOString() &&
+            tournament.visibility.websiteVisible && tournament.visibility.teamPageVisible &&
+            MEMBER_EVENT_REVIEW_STAGES.some(stage => stage === tournament.reviewStage)) {
+          nextTournament = toPublicWebsiteTournamentFromDto(tournament);
+        }
       }
     }
   }

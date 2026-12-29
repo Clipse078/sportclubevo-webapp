@@ -1,3 +1,4 @@
+import { PersonPreview } from "@/components/shared/PersonPreview";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { pendenzReference } from "@/lib/meetings/pendenz-reference";
 import { ArrowLeft, ArrowDown, ArrowUp } from "lucide-react";
@@ -282,10 +283,14 @@ export default function MeetingProtocolPrintView({ model, meetingSlug }: Props) 
                 {model.attendanceRows.map((row, index) => (
                   <tr key={index} className="border-b border-slate-100">
                     <td className="py-1.5 pr-3 text-slate-900">
-                      <div className="flex items-center gap-2">
+                      {row.resolvedPerson ? (
+                        <PersonPreview name={row.name} club={model.tenantName} imageUrl={row.imageUrl}
+                          role={row.roleLabel === PROTOCOL_NOT_RECORDED ? undefined : row.roleLabel}
+                          attendance={row.attendanceLabel} />
+                      ) : <div className="flex items-center gap-2">
                         <span className="shrink-0 print:hidden"><PersonAvatar name={row.name} imageUrl={row.imageUrl} size={28} /></span>
                         <div className="min-w-0 [overflow-wrap:anywhere]">{row.name}{row.roleLabel !== PROTOCOL_NOT_RECORDED && <small className="block text-slate-600">{row.roleLabel}</small>}</div>
-                      </div>
+                      </div>}
                     </td>
                     <td><span className={styles.status} data-present={row.attendanceLabel === "Anwesend"}>{row.attendanceLabel}</span></td>
                   </tr>

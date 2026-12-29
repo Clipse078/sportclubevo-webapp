@@ -1,3 +1,4 @@
+import { hasPermission } from "@/lib/permissions/has-permission";
 import { notFound } from "next/navigation";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -17,7 +18,7 @@ import { loadTrainingEffectiveGovernanceForSession } from "@/lib/training/compos
 import { getTrainingComposerDraftForCreatorResume } from "@/lib/training/composer/training-composer-draft-access.server";
 import type { TrainingComposerDraftPayload } from "@/lib/training/composer/training-composer-draft-types";
 import { resolvePersonIdForUser } from "@/lib/sce/activity-governance/persistence/resolve-person-id";
-import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
+import { planningEntry, retainsPlanningAccess } from "@/lib/sce/activity-create/planning-entry-membership.server";
 import { SCE_ACTIVITY_DEFAULT_PUBLICATION_AUTHORITY } from "@/lib/sce/activity-governance/types";
 
 type SearchParams = Promise<{ draftId?: string }>;
@@ -34,10 +35,9 @@ export default async function NewTrainingSeriesPage({
 
   const tenantContext = await getActiveTenant();
   if (!tenantContext) notFound();
-
-  const tenantId = tenantContext.id;
-  const userId = session.user?.effectiveUserId ?? session.user?.id;
-  if (!userId) notFound();
+  const entry = await planningEntry(session, tenantContext.id);
+  if (!entry) notFound();
+  const { userId, tenantId } = entry;
 
   const policy = createPlanningAuthorizationPolicy(prisma);
 
@@ -86,11 +86,7 @@ export default async function NewTrainingSeriesPage({
   let initialResumeDraft: { draftId: string; payload: TrainingComposerDraftPayload } | null = null;
 
   if (draftId) {
-    const authSession = await getRequestAuthSession();
-    const personId =
-      authSession?.user?.id != null
-        ? await resolvePersonIdForUser(tenantId, authSession.user.id)
-        : null;
+    const personId = await resolvePersonIdForUser(tenantId, userId);
     if (!personId) {
       notFound();
     }
@@ -123,6 +119,10 @@ export default async function NewTrainingSeriesPage({
   }
 
   const leaf = initialResumeDraft ? "Entwurf fortsetzen" : "Erstellen";
+
+  const needed = hasPermission(session, PERMISSIONS.TRAININGS_MANAGE)
+    ? PERMISSIONS.TRAININGS_MANAGE : PERMISSIONS.TRAININGS_VIEW;
+  if (!await retainsPlanningAccess(entry, needed)) notFound();
 
   return (
     <PageShell>

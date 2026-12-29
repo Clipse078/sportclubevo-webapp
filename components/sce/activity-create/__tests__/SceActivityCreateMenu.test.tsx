@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import SceActivityCreateMenu from "../SceActivityCreateMenu";
@@ -50,6 +51,18 @@ describe("SceActivityCreateMenu", () => {
       "data-container-mode",
       "overlay",
     );
+  });
+
+  it("keeps the viewer's Training route without a manager overlay or unrelated choices", () => {
+    render(
+      <SceActivityCreateMenu
+        permissions={{ training: true, match: false, tournament: false, veranstaltung: false }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Erstellen" }));
+    expect(screen.getAllByRole("menuitem")).toHaveLength(1);
+    expect(screen.getByRole("menuitem", { name: "Training" })).toHaveAttribute("href", "/dashboard/training/new");
+    expect(screen.queryByTestId("sce-activity-create-training-overlay")).not.toBeInTheDocument();
   });
 
   it("hides unauthorized activity types", () => {

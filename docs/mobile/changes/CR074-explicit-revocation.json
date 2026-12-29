@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "membership",
+    "privacy",
+    "module-review"
+  ],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Web and mobile readers rely on the same Workspace access paths. Empty explicit rules must never create club-wide access. No schema or API changes.",
+  "access": "An explicit folder or document with no remaining rules denies ordinary access, including descendant access. Real organisation grants, inherited roots and canonical club administrator recovery retain existing semantics.",
+  "verification": "Exercise revocation and restoration on web and native clients, including cached links, directory reload, document picker, move and download. Require administrator recovery in the same club and denial in a different club. Local tests passed. Signed-in clients still need verification."
+}

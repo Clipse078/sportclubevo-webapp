@@ -1,0 +1,8 @@
+{
+  "areas": ["module-review", "membership", "privacy", "branding", "schedule"],
+  "impact": "shared-data",
+  "compatibility": "additive",
+  "reason": "Shared web person preview and optional task assignee projection marker for an active resolved person. No native route, storage or mutation changes.",
+  "access": "Only existing authorised active same-tenant identities. No lookup by free text, extra profile fetch, personal contact or guardian data. Existing directory profile link only; no contact action. Existing clicks, print labels and permissions unchanged.",
+  "verification": "20 serial mounted card/tree/directory checks and 14 meeting navigation/attendance checks; 14 initial JS budgets passed (MeetingWorkspace 80,963 / 81,000 gzip bytes); 2 disposable Prisma scope cases with 371 migrations. Browser fixture build succeeded, Chromium executable unavailable and alternate browser could not reach it. Authenticated STAGE, desktop/mobile/ultrawide, theme, device and full release verification remain pending."
+}

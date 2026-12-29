@@ -1,7 +1,7 @@
 "use client";
 
 import { updateNotificationReadState } from "./notification-read-state";
-import { useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
@@ -37,23 +37,30 @@ export default function NotificationCenterClient({
 }: Props) {
   const router = useRouter();
 
-  const [pending, startUpdate] = useTransition();
+  const [pending, setPending] = useState(false);
+  const updating = useRef(false);
   const [error, setError] = useState(false);
 
-  function update(change?: { id: string; read: boolean }) {
+  async function update(change?: { id: string; read: boolean }) {
+    if (updating.current) return;
+    updating.current = true;
+    setPending(true);
     setError(false);
-    startUpdate(async () => {
-      try {
-        await updateNotificationReadState(change);
-        if (filter === "UNREAD" && page > 1 && (!change || items.length === 1)) {
-          const destination = change ? page - 1 : 1;
-          router.replace(`/dashboard/notifications?view=unread&page=${destination}`);
-        }
-        router.refresh();
-      } catch {
-        setError(true);
+    let failed = false;
+    try {
+      await updateNotificationReadState(change);
+      if (filter === "UNREAD" && page > 1 && (!change || items.length === 1)) {
+        const destination = change ? page - 1 : 1;
+        router.replace(`/dashboard/notifications?view=unread&page=${destination}`);
       }
-    });
+      router.refresh();
+    } catch {
+      failed = true;
+    } finally {
+      updating.current = false;
+      setPending(false);
+      setError(failed);
+    }
   }
 
   const emptyMessage =

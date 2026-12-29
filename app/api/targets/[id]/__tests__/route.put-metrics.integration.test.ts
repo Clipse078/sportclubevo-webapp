@@ -74,7 +74,7 @@ run("goal metric edit — real disposable transaction", () => {
     expect(goal.metrics.find(row => row.id === metricId)?.currentValue).toBe(4);
     expect(goal.metrics.some(row => row.id === foreignMetricId)).toBe(false);
     expect((await db.targetMetric.findUniqueOrThrow({ where: { id: foreignMetricId } })).currentValue).toBe(7);
-    const audit = await db.auditLog.findFirstOrThrow({ where: { entityId: targetId, tenantId } });
+    const audit = await db.auditLog.findFirstOrThrow({ where: { entityId: targetId, tenantId, moduleKey: "targets", action: "UPDATE" } });
     expect(audit.metadataJson).toMatchObject({ metricsReplaced: true, metricCount: 2 });
     expect(JSON.stringify(audit)).not.toContain("narrative");
   });
@@ -91,10 +91,12 @@ run("goal metric edit — real disposable transaction", () => {
   });
 
   it("preserves the foreign target even if an upstream row guard erroneously allows it", async () => {
+    const history = () => db.auditLog.findMany({ where: { entityId: foreignTargetId }, orderBy: { id: "asc" } });
+    const before = await history();
     const response = await save({ title: "Must not change" }, foreignTargetId);
-    expect(response.status).toBe(500);
+    expect(response.status).toBe(404);
     expect((await db.target.findUniqueOrThrow({ where: { id: foreignTargetId } })).title).toBe("Foreign goal");
-    expect(await db.auditLog.count({ where: { entityId: foreignTargetId } })).toBe(0);
+    expect(await history()).toEqual(before);
   });
 
   it("does not write a target denied by visibility", async () => {

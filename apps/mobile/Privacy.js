@@ -2,6 +2,7 @@ import React,{useState,useEffect} from 'react';
 import {Modal,Pressable,Text,ScrollView,View} from 'react-native';
 import {SafeAreaView,SafeAreaProvider} from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+const {approvalLabel}=require('./client');
 const sections=[
  ['Anmeldung','Die App sendet deine E-Mail-Adresse und dein Passwort zur Anmeldung an SportClubEvo. Die Sitzung kann auf diesem Gerät gespeichert bleiben. Melde dich auf gemeinsam genutzten Geräten ab.'],
  ['Verein und Familie','Dein Verein ordnet dir Teams und Aufgaben zu. Bei verknüpften Kindern zeigt die App deren Namen, Termine und Rückmeldungen. Antworten werden deinem Vereinskonto zugeordnet.'],
@@ -38,7 +39,7 @@ export default function Privacy({api,user,club,ink,sub,paper,soft}){
  {block('Datenschutz im Verein',n.privacyNotice)}
  {n.authorityNotice!==n.privacyNotice&&block('Erklärungsberechtigung',n.authorityNotice)}
  {block('Widerruf',n.withdrawal)}
- <Text style={{color:sub}}>Stand · {new Date(n.approvedAt).toLocaleDateString('de-CH')}</Text>
+ <Text style={{color:sub}}>Stand · {approvalLabel(n.approvedAt)}</Text>
  </>:<View style={{gap:8}}><Text style={{color:sub}}>{current.error?'Vereinshinweise konnten nicht geladen werden.':'Derzeit ist keine eindeutige, freigegebene Vereinsfassung verfügbar.'}</Text>
  <Pressable accessibilityRole="button" style={{paddingVertical:14}} onPress={()=>setRetry(v=>v+1)}><Text style={{color:ink}}>Erneut laden</Text></Pressable></View>):<Text style={{color:sub}}>Die Hinweise deines Vereins erscheinen nach der Anmeldung.</Text>}
  <Text accessibilityRole="header" style={{color:ink,fontSize:21,fontWeight:'700'}}>Nutzung der App</Text>

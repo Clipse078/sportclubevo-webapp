@@ -7,6 +7,8 @@ export type NotificationChannelDefaults = {
 };
 
 const DEFAULTS: Record<NotificationType, NotificationChannelDefaults> = {
+  STRATEGY_ASSIGNED: { inAppEnabled: true, emailEnabled: false, pushEnabled: false },
+  TARGET_ASSIGNED: { inAppEnabled: true, emailEnabled: false, pushEnabled: false },
   TASK_ASSIGNED: { inAppEnabled: true, emailEnabled: true, pushEnabled: false },
   SUBTASK_ASSIGNED: { inAppEnabled: true, emailEnabled: true, pushEnabled: false },
   TASK_DUE_SOON: { inAppEnabled: true, emailEnabled: true, pushEnabled: false },
@@ -51,16 +53,27 @@ export function getDefaultNotificationPreferences(): Record<
   return { ...DEFAULTS };
 }
 
+export function isNotificationPreferenceType(value: unknown): value is NotificationType {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(DEFAULTS, value);
+}
+
+export function isInAppOnly(type: NotificationType): boolean {
+  return type === "SPONSOR_INVOICE_WORKFLOW" || type === "TARGET_ASSIGNED" || type === "STRATEGY_ASSIGNED";
+}
+
+// Older preference payloads only carried the first two channels.
 export function resolveEffectivePreference(
   type: NotificationType,
-  stored: NotificationChannelDefaults | null,
+  stored: (Omit<NotificationChannelDefaults, "pushEnabled"> & { pushEnabled?: boolean }) | null,
 ): NotificationChannelDefaults {
   const base = DEFAULTS[type];
   if (!stored) return base;
-  if(type==="SPONSOR_INVOICE_WORKFLOW")return {inAppEnabled:stored.inAppEnabled,emailEnabled:false,pushEnabled:false};
+  if (isInAppOnly(type)) {
+    return { inAppEnabled: stored.inAppEnabled, emailEnabled: false, pushEnabled: false };
+  }
   return {
     inAppEnabled: stored.inAppEnabled,
     emailEnabled: stored.emailEnabled,
-    pushEnabled: stored.pushEnabled,
+    pushEnabled: stored.pushEnabled ?? false,
   };
 }

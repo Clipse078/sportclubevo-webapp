@@ -1,3 +1,5 @@
+import { auth } from "@/auth";
+import { hasWorkspaceTenantViewCapability } from "@/lib/workspace/access/workspace-authorization";
 import { NextRequest, NextResponse } from "next/server";
 import { ClubStrategyDocumentKind } from "@prisma/client";
 import {
@@ -11,11 +13,36 @@ import { requireStrategicApiContext } from "@/lib/permissions/require-strategic-
 
 const VALID_KINDS = new Set(Object.values(ClubStrategyDocumentKind));
 
+function privateJson(body: unknown, init?: ResponseInit) {
+  const response = NextResponse.json(body, init);
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
+
+async function authorize(write: boolean) {
+  const access = await requireStrategicApiContext(write
+    ? [PERMISSIONS.TARGETS_MANAGE]
+    : [PERMISSIONS.TARGETS_VIEW, PERMISSIONS.TARGETS_MANAGE]);
+  if (!access.ok) {
+    access.response.headers.set("Cache-Control", "private, no-store");
+    return access;
+  }
+
+  const { actor, tenantId, actorUserId } = access.context;
+  const denied = () => ({ ok: false as const, response: privateJson({ error: "Forbidden" }, { status: 403 }) });
+  if (actor.tenantId !== tenantId || actor.userId !== actorUserId ||
+      !hasWorkspaceTenantViewCapability(actor.permissionKeys)) return denied();
+  if (write) {
+    const user = (await auth())?.user;
+    if (!user || user.id !== actorUserId || user.activeTenantId !== tenantId || user.isImpersonating ||
+        (user.effectiveUserId && user.effectiveUserId !== actorUserId) ||
+        (user.actorUserId && user.actorUserId !== actorUserId)) return denied();
+  }
+  return access;
+}
+
 export async function GET(request: NextRequest) {
-  const access = await requireStrategicApiContext([
-    PERMISSIONS.TARGETS_VIEW,
-    PERMISSIONS.TARGETS_MANAGE,
-  ]);
+  const access = await authorize(false);
   if (!access.ok) return access.response;
 
   const mode = request.nextUrl.searchParams.get("mode");
@@ -26,13 +53,13 @@ export async function GET(request: NextRequest) {
       access.context.actorUserId,
       q,
     );
-    return NextResponse.json({ options });
+    return privateJson({ options });
   }
 
   if (mode === "versions") {
     const documentId = request.nextUrl.searchParams.get("documentId")?.trim() ?? "";
     if (!documentId) {
-      return NextResponse.json({ error: "documentId required" }, { status: 400 });
+      return privateJson({ error: "documentId required" }, { status: 400 });
     }
     try {
       const versions = await listClubStrategyDocumentVersions(
@@ -40,17 +67,17 @@ export async function GET(request: NextRequest) {
         access.context.actorUserId,
         documentId,
       );
-      return NextResponse.json(versions);
+      return privateJson(versions);
     } catch {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return privateJson({ error: "Forbidden" }, { status: 403 });
     }
   }
 
-  return NextResponse.json({ error: "Unknown mode" }, { status: 400 });
+  return privateJson({ error: "Unknown mode" }, { status: 400 });
 }
 
 export async function POST(request: NextRequest) {
-  const access = await requireStrategicApiContext([PERMISSIONS.TARGETS_MANAGE]);
+  const access = await authorize(true);
   if (!access.ok) return access.response;
 
   const body = await request.json().catch(() => ({}));
@@ -59,7 +86,7 @@ export async function POST(request: NextRequest) {
   const clubStrategyId = typeof body?.clubStrategyId === "string" ? body.clubStrategyId.trim() : "";
   const workspaceDocumentVersionId = typeof body?.workspaceDocumentVersionId === "string" ? body.workspaceDocumentVersionId.trim() : "";
   if (!clubStrategyId || !documentId || !workspaceDocumentVersionId || !VALID_KINDS.has(kind)) {
-    return NextResponse.json({ error: "Strategie, Dokument, Version und Kategorie sind erforderlich." }, { status: 400 });
+    return privateJson({ error: "Strategie, Dokument, Version und Kategorie sind erforderlich." }, { status: 400 });
   }
 
   try {
@@ -68,38 +95,38 @@ export async function POST(request: NextRequest) {
       documentId,
       workspaceDocumentVersionId,
     });
-    return NextResponse.json({ ok: true });
+    return privateJson({ ok: true });
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return privateJson({ error: "Forbidden" }, { status: 403 });
     }
     if (error instanceof Error && error.message === "STRATEGY_NOT_FOUND") {
-      return NextResponse.json({ error: "Strategie nicht gefunden." }, { status: 404 });
+      return privateJson({ error: "Strategie nicht gefunden." }, { status: 404 });
     }
     if (error instanceof Error && error.message === "DOCUMENT_FORBIDDEN") {
-      return NextResponse.json({ error: "Dokument nicht verfügbar." }, { status: 403 });
+      return privateJson({ error: "Dokument nicht verfügbar." }, { status: 403 });
     }
-    return NextResponse.json({ error: "Verknüpfung fehlgeschlagen." }, { status: 500 });
+    return privateJson({ error: "Verknüpfung fehlgeschlagen." }, { status: 500 });
   }
 }
 
 export async function DELETE(request: NextRequest) {
-  const access = await requireStrategicApiContext([PERMISSIONS.TARGETS_MANAGE]);
+  const access = await authorize(true);
   if (!access.ok) return access.response;
 
   const referenceId = request.nextUrl.searchParams.get("referenceId")?.trim() ?? "";
   const clubStrategyId = request.nextUrl.searchParams.get("clubStrategyId")?.trim() ?? "";
   if (!referenceId || !clubStrategyId) {
-    return NextResponse.json({ error: "Strategie und Verknüpfung sind erforderlich." }, { status: 400 });
+    return privateJson({ error: "Strategie und Verknüpfung sind erforderlich." }, { status: 400 });
   }
 
   try {
     await unlinkClubStrategyDocument(access.context.actor, access.context.actorUserId, referenceId, clubStrategyId);
-    return NextResponse.json({ ok: true });
+    return privateJson({ ok: true });
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return privateJson({ error: "Forbidden" }, { status: 403 });
     }
-    return NextResponse.json({ error: "Entfernen fehlgeschlagen." }, { status: 500 });
+    return privateJson({ error: "Entfernen fehlgeschlagen." }, { status: 500 });
   }
 }

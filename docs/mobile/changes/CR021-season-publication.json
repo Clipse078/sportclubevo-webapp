@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "schedule",
+    "module-review",
+    "privacy",
+    "membership",
+    "branding"
+  ],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Both web profile routes and seasonal publication controls govern which teams appear in website and Infoboard feeds. The legacy editors now reject malformed visibility options and retain omitted fields. No native payload or screen changed.",
+  "access": "Require an own session, current membership, active user and tenant, and live teams.manage. Record each change atomically. Do not modify people, document links or upload settings.",
+  "verification": "Synthetic two-club checks cover role withdrawal, channel independence, club boundaries, inactive seasons and audit failure. Check real session cache refresh on iOS, Android and web before release."
+}

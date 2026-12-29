@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "schedule",
+    "privacy",
+    "module-review"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Web trainer suggestions use assignment and roster records. Native screens and contracts remain unchanged.",
+  "access": "Only managers receive suggestions. Require a current active team season with a matching local organisation and omit contact details. No grants or mutations.",
+  "verification": "Exercise season, club, placement, roster and person boundaries in a disposable fixture. Confirm onboarding on signed-in clients before release."
+}

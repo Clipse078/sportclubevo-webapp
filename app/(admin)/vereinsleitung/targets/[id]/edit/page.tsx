@@ -35,6 +35,10 @@ export default async function EditTargetPage({ params }: PageProps) {
   ]);
 
   if (!target) notFound();
+  if (target.strategyLocked || target.status === "COMPLETED" || session.user.isImpersonating ||
+      !actor.permissionKeys.includes(PERMISSIONS.TARGETS_MANAGE)) {
+    redirect(`/vereinsleitung/targets/${encodeURIComponent(id)}`);
+  }
 
   const canManageTarget =
     actor.permissionKeys.includes(PERMISSIONS.TARGETS_MANAGE) &&
@@ -82,7 +86,7 @@ export default async function EditTargetPage({ params }: PageProps) {
         description={`Bearbeite: ${target.title}`}
         breadcrumbs={[
           { label: "Vereinsleitung", href: "/vereinsleitung" },
-          { label: "Strategie & Ziele", href: "/vereinsleitung/strategie-und-ziele?ansicht=ziele" },
+          { label: "Vereinsentwicklung", href: "/vereinsleitung/club-entwicklung" },
           { label: target.title, href: `/vereinsleitung/targets/${id}` },
           { label: "Bearbeiten" },
         ]}

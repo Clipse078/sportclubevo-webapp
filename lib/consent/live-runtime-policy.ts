@@ -33,8 +33,10 @@ export function isConsentLiveEnvironment(env:Record<string,string|undefined>){
   (!target||target==="production")&&(!app||["stage","prod","production"].includes(app))&&
   (!data||["STAGE","PRODUCTION"].includes(data));
 }
-export function consentLiveRuntimePolicy(env:Record<string,string|undefined>,tenantId:string){
- if(env.SCE_CONSENT_LIVE_ENABLED!=="true"||env.SCE_CONSENT_LIVE_DELIVERY_ENABLED!=="true"||!isConsentLiveEnvironment(env)||!/^[A-Za-z0-9_-]{1,180}$/.test(tenantId)||tenantId.startsWith("sce-consent-test-"))return null;
+/** Read the exact approved version pins from the canonical tenant configuration.
+ * This validates only the document reference, never delivery permission. */
+export function readConsentApprovedVersionPins(env:Record<string,string|undefined>,tenantId:string){
+ if(!/^[A-Za-z0-9_-]{1,180}$/.test(tenantId)||tenantId.startsWith("sce-consent-test-"))return null;
  try{
  const targets=parseConsentRuntimeJson(env.SCE_CONSENT_LIVE_TENANTS??"");
  if(!targets||typeof targets!=="object"||Array.isArray(targets)||!Object.hasOwn(targets,tenantId))return null;
@@ -44,6 +46,14 @@ export function consentLiveRuntimePolicy(env:Record<string,string|undefined>,ten
  if(origin.protocol!=="https:"||origin.origin!==raw.origin||origin.username||origin.password)return null;
  if(![raw.policyWordingHash,raw.templateWordingHash].every(v=>/^[a-f0-9]{64}$/.test(v)))return null;
  if(![raw.policyVersionId,raw.templateVersionId].every(v=>/^[A-Za-z0-9_-]{1,180}$/.test(v)))return null;
+ return {tenantId,origin:raw.origin as string,policyVersionId:raw.policyVersionId as string,policyWordingHash:raw.policyWordingHash as string,templateVersionId:raw.templateVersionId as string,templateWordingHash:raw.templateWordingHash as string,approvalReference:raw.approvalReference as string};
+ }catch{return null;}
+}
+export function consentLiveRuntimePolicy(env:Record<string,string|undefined>,tenantId:string){
+ if(env.SCE_CONSENT_LIVE_ENABLED!=="true"||env.SCE_CONSENT_LIVE_DELIVERY_ENABLED!=="true"||!isConsentLiveEnvironment(env))return null;
+ const pins=readConsentApprovedVersionPins(env,tenantId);
+ if(!pins)return null;
+ try{
  const encoded=env.SCE_CONSENT_LIVE_CODE_SECRET??"",codeSecret=Buffer.from(encoded,"base64");
  if(codeSecret.length!==32||codeSecret.toString("base64")!==encoded)return null;
  const keyId=env.SCE_CONSENT_LIVE_SIGNING_KEY_ID??"";
@@ -60,6 +70,6 @@ export function consentLiveRuntimePolicy(env:Record<string,string|undefined>,ten
  }
  const active=publicKeys[keyId];
  if(!Object.hasOwn(publicKeys,keyId)||!active||!active.export({type:"spki",format:"der"}).equals(createPublicKey(privateKey).export({type:"spki",format:"der"})))return null;
- return {tenantId,origin:raw.origin as string,policyVersionId:raw.policyVersionId as string,policyWordingHash:raw.policyWordingHash as string,templateVersionId:raw.templateVersionId as string,templateWordingHash:raw.templateWordingHash as string,approvalReference:raw.approvalReference as string,codeSecret,keyId,privateKey,publicKeys};
+ return {...pins,codeSecret,keyId,privateKey,publicKeys};
  }catch{return null;}
 }

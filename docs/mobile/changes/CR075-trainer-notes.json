@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "schedule",
+    "membership",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Team cockpit removes trainer notes before serialising roster data. Mobile APIs and navigation are unchanged.",
+  "access": "Only team managers retain trainer and player notes, including prior seasons. No writes or new grants.",
+  "verification": "Role tests cover read, delete, people management with team viewing and team management. Verify signed-in web sessions before release."
+}

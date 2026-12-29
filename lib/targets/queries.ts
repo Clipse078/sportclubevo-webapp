@@ -10,6 +10,7 @@
  *   PostgreSQL JSONB @> for role/user overlap checks (same as Meeting/Initiative).
  */
 
+import { closedStrategyLink } from "@/lib/club-development/archive-scope";
 import { prisma } from "@/lib/db/prisma";
 import type { ActorContext } from "@/lib/visibility/actor-context";
 import { buildVisibilityWhere, applyVisibilityFilter, canSeeEntity } from "@/lib/visibility/visibility-filter";
@@ -132,6 +133,9 @@ export async function getTargetById(id: string, actor: ActorContext) {
       linkedMeetingRefs: true,
       createdAt: true,
       updatedAt: true,
+      clubStrategyFocusLinks: {
+        where: closedStrategyLink(actor.tenantId), select: { id: true }, take: 1,
+      },
       ...TARGET_VISIBILITY_SELECT,
       metrics: {
         select: {
@@ -163,7 +167,8 @@ export async function getTargetById(id: string, actor: ActorContext) {
   if (!target) return null;
   // 404-mask: return null if actor cannot see this target
   if (!canSeeEntity(target, actor)) return null;
-  return target;
+  const { clubStrategyFocusLinks, ...detail } = target;
+  return { ...detail, strategyLocked: clubStrategyFocusLinks.length > 0 };
 }
 
 export type TargetListItem = Awaited<ReturnType<typeof getTargets>>[number];

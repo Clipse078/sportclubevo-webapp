@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   participationResponseCreate: vi.fn(),
   participationResponseFindFirst: vi.fn(),
   transaction: vi.fn(),
+  lockResponse: vi.fn(),
   logAction: vi.fn(),
   resolveTeamSeasonId: vi.fn(),
   loadTeamSeasonMap: vi.fn(),
@@ -147,8 +148,17 @@ describe("match squad combined availability × selection", () => {
     mocks.personFindFirst.mockImplementation(async ({ where }: { where: { id: string } }) => ({
       id: where.id,
     }));
+    mocks.lockResponse.mockResolvedValue([{ id: "membership" }]);
     mocks.transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) =>
       fn({
+        $queryRaw: mocks.lockResponse,
+        tenantMembership: { findFirst: async () => ({ id: "membership" }) },
+        playerSquadMember: { findFirst: mocks.playerSquadMemberFindFirst },
+        person: { findFirst: mocks.personFindFirst },
+        participationResponse: {
+          create: mocks.participationResponseCreate,
+          update: mocks.participationResponseUpdate,
+        },
         matchSquad: {
           updateMany: mocks.matchSquadUpdateMany,
           update: mocks.matchSquadUpdate,
@@ -272,6 +282,8 @@ describe("match squad combined availability × selection", () => {
       responseSource: "PLAYER",
     }, { tenantId: TENANT, userId: "user-1", membershipId: "membership" });
 
+    expect(mocks.lockResponse).toHaveBeenCalledTimes(1);
+    expect(mocks.participationResponseCreate).toHaveBeenCalledTimes(1);
     expect(mocks.matchSquadMemberCreateMany).not.toHaveBeenCalled();
   });
 
@@ -292,6 +304,8 @@ describe("match squad combined availability × selection", () => {
       responseSource: "PLAYER",
     }, { tenantId: TENANT, userId: "user-1", membershipId: "membership" });
 
+    expect(mocks.lockResponse).toHaveBeenCalledTimes(1);
+    expect(mocks.participationResponseUpdate).toHaveBeenCalledTimes(1);
     expect(mocks.matchSquadMemberDeleteMany).not.toHaveBeenCalled();
     mocks.participationResponseFindMany.mockResolvedValue([participation("p1", "NO")]);
     const view = await buildMatchSquadViewModel(TENANT, EVENT);

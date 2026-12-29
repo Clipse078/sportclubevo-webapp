@@ -17,9 +17,8 @@ import {
 import { parseMonthParam } from "@/lib/matchcenter/month-range";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import Link from "next/link";
-import { Plus } from "lucide-react";
 import VeranstaltungenManagementWorkspace from "@/components/admin/veranstaltungen/VeranstaltungenManagementWorkspace";
-import { PlanningActivitiesPageFrame, SceWorkspaceChrome } from "@/components/admin/planning/PlanningActivitiesPageFrame";
+import { PlanningActivitiesPageFrame } from "@/components/admin/planning/PlanningActivitiesPageFrame";
 import {
   normalizeVeranstaltungenPublicationFilter,
   normalizeVeranstaltungenReviewFilter,
@@ -57,7 +56,8 @@ export default async function VeranstaltungenPage({
   perfTimer?.mark("auth-rbac");
 
   const tenantContext = await getActiveTenant();
-  if (!tenantContext) {
+  const userId = session.user?.effectiveUserId ?? session.user?.id;
+  if (!tenantContext || !userId || session.user.activeTenantId !== tenantContext.id) {
     notFound();
   }
   perfTimer?.mark("tenant");
@@ -79,10 +79,9 @@ export default async function VeranstaltungenPage({
   const composerDrafts = canManage
     ? await listClubEventComposerDraftsForManagementView(tenantContext.id)
     : [];
-  const userId = session.user?.effectiveUserId ?? session.user?.id;
   let activityCreateTrigger = null;
   let activityCreateQuickAccessTrigger = null;
-  if (canManage && userId) {
+  if (canManage) {
     const tenantClubCrestUrl = await getTenantClubCrestUrlCached(tenantContext.id);
     const permissions = resolveSceActivityCreatePermissionsFromFlags({
       canManageTrainings,
@@ -125,16 +124,7 @@ export default async function VeranstaltungenPage({
               >
                 Freigaben
               </Link>
-              {activityCreateTrigger ?? (
-                <Link
-                  href="/dashboard/veranstaltungen/new"
-                  className="fca-button-primary inline-flex items-center gap-1.5 text-sm"
-                  data-testid="veranstaltungen-create-link"
-                >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  Veranstaltung erstellen
-                </Link>
-              )}
+              {activityCreateTrigger}
             </div>
           ) : undefined
         }
