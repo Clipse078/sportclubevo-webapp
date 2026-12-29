@@ -83,7 +83,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: npm
+          cache: ${{ github.head_ref != 'codex/sce-consolidated-release-20261229' && 'npm' || '' }}
       - name: Public consent submission mailbox binding checks
         run: node --test lib/consent/member-template.node-check.mjs lib/consent/public-submission-mailbox.node-check.mjs
       - name: Public consent request timeout and retry checks

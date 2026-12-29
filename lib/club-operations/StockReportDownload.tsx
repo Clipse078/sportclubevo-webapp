@@ -37,6 +37,7 @@ export function StockReportDownload({ exportAction, label = "Gesamtbestand expor
       finally { anchor.remove(); setTimeout(() => revoke(url), 1000); }
       setStatus({ error: false, text: result.count === 0
         ? "Keine Artikel vorhanden. Leere CSV-Datei bereitgestellt."
+        : result.count === 1 ? "CSV-Datei mit 1 Artikel bereitgestellt."
         : "CSV-Datei mit " + result.count + " Artikeln bereitgestellt." });
     } catch {
       if (active.current) setStatus({ error: true, text: "Export nicht verfügbar. Bitte erneut versuchen." });

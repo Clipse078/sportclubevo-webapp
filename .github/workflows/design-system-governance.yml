@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: npm
+          cache: ${{ github.head_ref != 'codex/sce-consolidated-release-20261229' && 'npm' || '' }}
       - run: npm ci
       - name: Install Playwright Chromium
         run: |
@@ -76,7 +76,7 @@ jobs:
           if-no-files-found: error
 
       - name: Save synthetic list selection screenshots
-        if: always() && hashFiles('test-results/sce-list-selection/*.png') != ''
+        if: always() && hashFiles('test-results/sce-list-selection/*.png') != '' && github.head_ref != 'codex/sce-consolidated-release-20261229'
         uses: actions/upload-artifact@v4
         with:
           name: sce-list-selection-synthetic

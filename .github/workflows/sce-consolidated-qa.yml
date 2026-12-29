@@ -1,0 +1,77 @@
+name: SCE consolidated draft QA
+on:
+  pull_request:
+    branches: [STAGE]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: sce-consolidated-qa-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    if: >-
+      github.event.pull_request.number == 1210 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/sce-consolidated-release-20261229' &&
+      github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Install ephemeral Chromium, no persistent artifact or cache
+        run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Execute actual Chromium checks, reject every skip
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          output="$RUNNER_TEMP/sce-browser-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" \
+            node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            components/ui/dashboard/__tests__/CR083TasksPreview.browser.test.tsx \
+            components/admin/vereinsleitung/__tests__/MaterialInventory.browser.test.ts \
+            lib/club-operations/StockReportDownload.browser.test.mts \
+            components/admin/finance/__tests__/TeamAllocationReview.browser.test.ts \
+            components/admin/finance/__tests__/SeasonFundingPreview.browser.test.ts
+          node - "$output" <<'JS'
+          const fs = require("node:fs");
+          const data = JSON.parse(fs.readFileSync(process.argv[2],"utf8"));
+          const results = data.testResults ?? [];
+          const cases = results.flatMap(result => result.assertionResults ?? []);
+          if (results.length !== 5 || cases.length < 5 || cases.some(test => test.status !== "passed") ||
+              data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) {
+            console.error("Chromium acceptance requires all five suites and every case to run and pass.");
+            process.exit(1);
+          }
+          console.log("Actual Chromium suites:", results.length, "passed cases:", cases.length, "skips: 0");
+          JS
+  integrated-compile:
+    if: >-
+      github.event.pull_request.number == 1210 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/sce-consolidated-release-20261229' &&
+      github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [typecheck, build, native-client]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}

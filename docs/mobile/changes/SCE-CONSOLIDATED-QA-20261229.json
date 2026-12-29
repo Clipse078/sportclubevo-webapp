@@ -1,0 +1,9 @@
+{
+  "areas": ["module-review", "schedule"],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Draft-only standard runner for real Chromium and existing strict compile/native-client gates. Correct singular success message for web stock export.",
+  "access": "Read-only GitHub Actions permissions, synthetic local fixtures only, no persisted credentials or deployment; existing web/native role authority unchanged.",
+  "verification": "Workflow YAML validated, real browser CI results pending. Native client check is not physical device acceptance.",
+  "backlog": "docs/roadmap/SCE-CONSOLIDATED-BROWSER-QA-20261229.md"
+}

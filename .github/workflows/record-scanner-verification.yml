@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: npm
+          cache: ${{ github.head_ref != 'codex/sce-consolidated-release-20261229' && 'npm' || '' }}
       - run: npm ci
       - name: SCE private adapter checks
         run: npx vitest run lib/communication/__tests__/record-https-scanner.test.ts --maxWorkers=1
