@@ -1,23 +1,31 @@
 import type { PlayerSquadStatus, PrismaClient } from "@prisma/client";
 import { NextRequest } from "next/server";
-import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { accessDatabase } from "../../../scripts/stage/access-memory.mjs";
 import { GET } from "@/app/api/teams/[teamId]/team-seasons/[teamSeasonId]/attendance/events/sheet/route";
 import {
   getEventAttendanceSheet, getPlayerAttendanceHistory, getTeamAttendanceOverview, listAttendanceEventOptions,
 } from "../queries";
 
-// Exercise the real route, team guard and projections after the tenant-wide permission gate.
-const state = vi.hoisted(() => ({ db: null as PrismaClient | null }));
+import { GET as overview } from "@/app/api/teams/[teamId]/team-seasons/[teamSeasonId]/attendance/route";
+import { GET as options } from "@/app/api/teams/[teamId]/team-seasons/[teamSeasonId]/attendance/events/route";
+import { GET as history } from "@/app/api/teams/[teamId]/team-seasons/[teamSeasonId]/attendance/players/[personId]/route";
+import Page from "@/app/(admin)/dashboard/teams/[teamId]/anwesenheit/page";
+
+// Use real API permissions and projections. Isolate the surrounding cockpit and client components.
+const state = vi.hoisted(() => ({ db: null as PrismaClient | null, auth: vi.fn(), cockpit: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({
   get prisma() {
     if (!state.db) throw new Error("Missing disposable database");
     return state.db;
   },
 }));
-vi.mock("@/lib/permissions/require-api-any-permission", () => ({
-  requireApiAnyPermission: async () => ({ ok: true, session: { user: { activeTenantId: "a" } } }),
-}));
+vi.mock("@/auth", () => ({ auth: state.auth }));
+vi.mock("@/lib/auth/get-request-auth-session", () => ({ getRequestAuthSession: state.auth }));
+vi.mock("@/lib/teams/team-cockpit-layout", () => ({ requireTeamCockpitAccess: state.cockpit }));
+vi.mock("@/components/admin/teams/TeamAttendanceSection", () => ({ default: () => null }));
+vi.mock("@/components/ui/page", () => ({ SectionCard: () => null }));
+vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); } }));
 
 let fixture: Awaited<ReturnType<typeof accessDatabase>>;
 beforeAll(async () => {
@@ -26,6 +34,14 @@ beforeAll(async () => {
   state.db = db;
   const startAt = new Date("2026-10-12T17:00:00Z");
   await db.tenant.createMany({ data: ["a", "b"].map(id => ({ id, key: id, name: id })) });
+  for (const [id, key] of [["viewer", "teams.view"], ["manager", "teams.manage"], ["deleter", "teams.delete"]]) {
+    await db.user.create({ data: {
+      id, email: id + "@fixture.invalid", firstName: "Test", lastName: id, passwordHash: "fixture-only",
+    } });
+    await db.tenantMembership.create({ data: { id: "member-" + id, tenantId: "a", userId: id, isActive: true } });
+    await db.permission.create({ data: { id: key, key, name: key, module: "TEAMS" } });
+    await db.userPermissionOverride.create({ data: { userId: id, tenantId: "a", permissionId: key, effect: "ALLOW" } });
+  }
   await db.season.createMany({ data: ["current", "former"].map(id => ({
     id, key: id, name: id, isActive: id === "current", startDate: startAt, endDate: new Date(+startAt + 86400000),
   })) });
@@ -83,6 +99,15 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => { if (fixture) await fixture.close(); });
 
+const signIn = (id: string, membership: string | null = "member-" + id) => {
+  state.auth.mockResolvedValue({ user: { id, activeTenantId: "a", activeMembershipId: membership } });
+  state.cockpit.mockResolvedValue({
+    viewerId: id, tenantId: "a", canManage: id === "manager", canViewAttendance: id !== "deleter",
+    team: { id: "one", currentTeamSeasonId: "one" },
+  });
+};
+beforeEach(() => { signIn("viewer"); });
+
 const expected = ["absent", "active", "injured"];
 it("returns the current club roster in the overview and sheet, including absent and injured players", async () => {
   const overview = await getTeamAttendanceOverview("a", "one");
@@ -126,4 +151,77 @@ it.each([
   });
   expect(response.status).toBe(status);
   if (status !== 200) expect(await response.text()).not.toContain("Restricted");
+});
+
+const routes = { overview, history, options, sheet: GET };
+const request = () => new NextRequest("https://fixture.invalid/attendance?eventKind=MATCH&eventId=match");
+const context = { params: Promise.resolve({ teamId: "one", teamSeasonId: "one", personId: "active" }) };
+
+it.each(Object.entries(routes))("%s withholds data from a stale membership and prevents caching", async (_, get) => {
+  signIn("viewer", "retired");
+  const stale = await get(request(), context);
+  expect(stale.status).toBe(403);
+  expect(await stale.text()).not.toContain("Restricted");
+  signIn("viewer");
+  const ok = await get(request(), context);
+  expect(ok.status).toBe(200);
+  expect(ok.headers.get("cache-control")).toContain("no-store");
+});
+
+it("keeps delete-only access separate from private attendance", async () => {
+  signIn("deleter");
+  expect((await history(request(), context)).status).toBe(403);
+  await expect(Page(context)).rejects.toThrow("NOT_FOUND");
+});
+it("rejects a missing membership, unrelated viewer and mixed session identity", async () => {
+  signIn("viewer", null);
+  expect((await history(request(), context)).status).toBe(403);
+  signIn("viewer", "member-manager");
+  expect((await history(request(), context)).status).toBe(403);
+  state.auth.mockResolvedValue({ user: {
+    id: "viewer", effectiveUserId: "manager", activeMembershipId: "member-manager", activeTenantId: "a",
+  } });
+  expect((await history(request(), context)).status).toBe(403);
+});
+it("protects the page while keeping current managers and viewers in their existing roles", async () => {
+  signIn("manager");
+  expect((await Page(context)).props.canManage).toBe(true);
+  signIn("viewer");
+  expect((await Page(context)).props.canManage).toBe(false);
+  signIn("viewer", "retired");
+  await expect(Page(context)).rejects.toThrow("NOT_FOUND");
+});
+it("retains exact team binding for a valid member", async () => {
+  const response = await overview(request(), {
+    params: Promise.resolve({ teamId: "two", teamSeasonId: "one" }),
+  });
+  expect(response.status).toBe(404);
+});
+
+it.each(["membership", "role"] as const)("drops projected notes after %s revocation", async change => {
+  const db = fixture.db;
+  let hit = false;
+  const scoped = db.$extends({ query: { attendanceRecord: {
+    async findMany({ args, query }) {
+      const records = await query(args);
+      hit = true;
+      if (change === "membership") {
+        await db.tenantMembership.update({ where: { id: "member-viewer" }, data: { id: "new-member" } });
+      } else {
+        await db.userPermissionOverride.updateMany({ where: { userId: "viewer" }, data: { effect: "DENY" } });
+      }
+      return records;
+    },
+  } } });
+  state.db = scoped as unknown as PrismaClient;
+  try {
+    const response = await history(request(), context);
+    expect(hit).toBe(true);
+    expect(response.status).toBe(403);
+    expect(await response.text()).not.toContain("Restricted");
+  } finally {
+    state.db = db;
+    await db.tenantMembership.updateMany({ where: { id: "new-member" }, data: { id: "member-viewer" } });
+    await db.userPermissionOverride.updateMany({ where: { userId: "viewer" }, data: { effect: "ALLOW" } });
+  }
 });

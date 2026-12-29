@@ -2,6 +2,7 @@ import Link from "next/link";
 
 type Props = {
   teamId: string;
+  showAttendance?: boolean;
 };
 
 const OPERATIONAL_LINKS = [
@@ -9,7 +10,7 @@ const OPERATIONAL_LINKS = [
   { key: "teilnahmen", label: "Teilnahmen", href: "/teilnahmen" },
 ] as const;
 
-export default function TeamOverviewOperationalLinks({ teamId }: Props) {
+export default function TeamOverviewOperationalLinks({ teamId, showAttendance }: Props) {
   const basePath = `/dashboard/teams/${teamId}`;
 
   return (
@@ -18,7 +19,7 @@ export default function TeamOverviewOperationalLinks({ teamId }: Props) {
       className="mt-2 flex flex-wrap items-center gap-x-5 text-sm"
       data-testid="team-overview-operational-links"
     >
-      {OPERATIONAL_LINKS.map((link) => (
+      {OPERATIONAL_LINKS.filter(link => link.key !== "anwesenheit" || showAttendance !== false).map((link) => (
         <Link
           key={link.key}
           href={`${basePath}${link.href}`}

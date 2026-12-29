@@ -78,7 +78,7 @@ type Props = {
   showStandings?: boolean;
   showMatches?: boolean;
   trainingSchedule: TeamTrainingScheduleEntry[];
-  composition?: Pick<React.ComponentProps<typeof TeamCompositionSummary>, 'players' | 'coaches' | 'seasonLabel'>;
+  composition?: Pick<React.ComponentProps<typeof TeamCompositionSummary>, 'players' | 'coaches' | 'seasonLabel' | 'showAttendance'>;
   playerCount: number;
   trainerCount: number;
   formatConfig: TenantFormatConfig;

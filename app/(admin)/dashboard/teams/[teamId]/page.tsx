@@ -24,7 +24,7 @@ type Props = {
 
 export default async function TeamOverviewPage({ params }: Props) {
   const { teamId } = await params;
-  const { tenantId, tenantKey, tenant, team, canManage } =
+  const { tenantId, tenantKey, tenant, team, canManage, canViewAttendance } =
     await requireTeamCockpitAccess(teamId);
 
   const session = await auth();
@@ -118,6 +118,7 @@ export default async function TeamOverviewPage({ params }: Props) {
       showMatches={showMatches}
       trainingSchedule={trainingSchedule}
       composition={{
+        showAttendance: canViewAttendance,
         seasonLabel: cockpitMetrics.seasonLabel,
         players: portraits(activeSeason?.playerSquadMembers ?? []),
         coaches: Array.from(staff.entries()).slice(0, 3).map(([id, person]) => (

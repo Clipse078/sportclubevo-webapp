@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import TeamCockpitNav, {
@@ -100,6 +101,15 @@ describe("TEAM-COCKPIT-PREMIUM-01D — TeamCockpitNav active state", () => {
     expect(
       screen.queryByTestId("team-cockpit-nav-administration"),
     ).not.toBeInTheDocument();
+  });
+
+  it("omits restricted attendance from the mobile picker and overflow menu", () => {
+    mockedUsePathname.mockReturnValue(BASE_PATH);
+    render(<TeamCockpitNav teamId={TEAM_ID} canManage={false} canDelete showAttendance={false} />);
+    expect(screen.queryByRole("option", { name: "Anwesenheit" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("team-cockpit-nav-mehr"));
+    expect(screen.queryByTestId("team-cockpit-nav-anwesenheit")).not.toBeInTheDocument();
+    expect(screen.getByTestId("team-cockpit-nav-teilnahmen")).toBeInTheDocument();
   });
 
   it("exposes operational routes under Mehr", () => {

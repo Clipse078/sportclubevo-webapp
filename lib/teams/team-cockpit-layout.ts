@@ -38,6 +38,7 @@ export type TeamCockpitAccess = {
   tenant: TenantContext;
   team: TeamCockpitTeam;
   canManage: boolean;
+  canViewAttendance: boolean;
   canManagePeople: boolean;
   canDelete: boolean;
 };
@@ -82,6 +83,8 @@ export async function requireTeamCockpitAccess(
     tenant,
     team: visibleTeam,
     canManage,
+    canViewAttendance: (canManage || hasPermission(session, PERMISSIONS.TEAMS_VIEW)) &&
+      team.isActive && team.currentSeasonPublication?.seasonStatus === "ACTIVE",
     canManagePeople: hasPermission(session, PERMISSIONS.PEOPLE_MANAGE),
     canDelete: hasPermission(session, PERMISSIONS.TEAMS_DELETE),
   };

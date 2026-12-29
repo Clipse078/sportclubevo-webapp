@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 
@@ -147,7 +148,7 @@ describe("TEAM-COCKPIT-PREMIUM-01E — sporting snapshot", () => {
   });
 
   it("C. renders latest result with score and perspective", () => {
-    const { container } = render(
+    render(
       <TeamSportingSnapshot
         teamId={TEAM_ID}
         nextMatch={null}
@@ -363,6 +364,11 @@ describe("TEAM-COCKPIT-PREMIUM-01E — training summary", () => {
             locationLabel: "Kunstrasen 2",
             seriesId: "series-1",
             seriesTitle: "Training",
+            clubName: null,
+            teamDisplayName: null,
+            seriesDisplayName: "Training",
+            pitch: null,
+            dressingRoom: null,
           },
         ]}
       />,
@@ -476,10 +482,11 @@ describe("TEAM-COCKPIT-PREMIUM-01E — overview regression", () => {
     expect(screen.queryByText("Zuständigkeiten")).not.toBeInTheDocument();
   });
 
-  it("P. preserves attendance and participation access links", () => {
+  it.each([true, false])("P. keeps participation visible with attendance access %s", showAttendance => {
     render(
       <TeamCockpitOverviewContent
         team={TEAM_FIXTURE}
+        composition={{ showAttendance }}
         nextMatch={null}
         latestResult={null}
         standings={null}
@@ -494,10 +501,9 @@ describe("TEAM-COCKPIT-PREMIUM-01E — overview regression", () => {
       />,
     );
 
-    expect(screen.getByTestId("team-overview-link-anwesenheit")).toHaveAttribute(
-      "href",
-      `/dashboard/teams/${TEAM_ID}/anwesenheit`,
-    );
+    const attendance = screen.queryByTestId("team-overview-link-anwesenheit");
+    if (showAttendance) expect(attendance).toHaveAttribute("href", `/dashboard/teams/${TEAM_ID}/anwesenheit`);
+    else expect(attendance).not.toBeInTheDocument();
     expect(screen.getByTestId("team-overview-link-teilnahmen")).toHaveAttribute(
       "href",
       `/dashboard/teams/${TEAM_ID}/teilnahmen`,

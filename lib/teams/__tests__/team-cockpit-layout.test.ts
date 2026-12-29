@@ -74,6 +74,16 @@ describe("TEAM-COCKPIT-PREMIUM-01D — requireTeamCockpitAccess", () => {
     expect(mocks.requireAnyPermission).toHaveBeenCalled();
   });
 
+  it.each([
+    ["teams.view", true], ["teams.manage", true], ["teams.delete", false],
+  ] as const)("checks attendance visibility separately for %s", async (key, visible) => {
+    mocks.getTeamDetailData.mockResolvedValue({
+      ...TEAM_FIXTURE, isActive: true, teamSeasons: [], currentSeasonPublication: { seasonStatus: "ACTIVE" },
+    });
+    mocks.hasPermission.mockImplementation((_session, permission) => permission === key);
+    expect((await requireTeamCockpitAccess(TEAM_ID)).canViewAttendance).toBe(visible);
+  });
+
   it("derives manage/delete flags from session permissions", async () => {
     mocks.hasPermission.mockImplementation((_session, permission) => {
       return permission === "teams.manage";
