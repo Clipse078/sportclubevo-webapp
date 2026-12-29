@@ -2026,3 +2026,7 @@ Michael requested an interim STAGE merge and PROD promotion and green checks. Tr
 ### 29 December 2026 · Search organisation units (CR081)
 
 Reconciled #1184 on current STAGE source and implemented minimal, authorised active rooted unit names and canonical routes. 44/44 local tests; disposable actual migrations only, including live revocation, exact narrow membership, org-only permission and foreign/inactive denial. See [specification and measurements](SCE-CR081-SEARCH.md). Scope decision: narrow member with existing search access needs explicit Organisation filter. Remaining: additional providers, quick actions, recents, approved filter UX, real signed-in responsive and combined release QA (9.5 per dimension). HOLD; no STAGE/PROD promotion or extra infrastructure.
+
+### 29 December 2026 · Workspace metadata provider (CR081)
+
+Existing draft #1184 extends authorised search with an explicit Document scope, no tenant-wide ACL graph on unscoped terms, ordinary ACL only plus exact active clean current version. 50/50 local tests (14 migration/route), scoped TypeScript/ESLint, entry budgets 14/14; shell 54,934/57,000 gzip bytes. Loaded full-suite document warm n=12 p50 312.48/p95 972.98 ms exceeds target; no quality or release pass. Document-only repeat n=12 p50 235.18/p95 426.59 ms still above target. ACL profiling/representative capacity pending. [Specification](SCE-CR081-SEARCH.md). Remaining providers, command/filter/recents, large-data and signed-in responsive QA and integrated release checks remain HOLD. No paid services, migrations or deployments.

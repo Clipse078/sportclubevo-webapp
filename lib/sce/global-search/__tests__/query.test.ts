@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { parseSearch, matchesSearchTerms } from "../query";
-import { recordIntent } from "../records";
+import { isRecordResult, recordIntent } from "../records";
 
 it.each(["SCE-000047","sce47","SCE 47"])("direct reference %s", input => {
   expect(parseSearch(input).reference).toBe("SCE-000047");
@@ -31,4 +31,16 @@ it.each(["Organisation", "Organisationseinheit", "Organisationseinheiten", "Typ:
 it("rejects unsupported unit filters rather than falling back", () => {
   for (const query of ["Meine Organisation Finanzen", "Organisation status:aktiv", "Organisation Team:F2", "Organisation morgen"])
     expect(recordIntent(query).eligible).toBe(false);
+});
+
+it.each(["Dokument", "Dokumente", "Typ:Dokument"])("supports explicit document scope %s", scope => {
+  expect(recordIntent(scope + " Budget")).toMatchObject({scope:"documents",text:"Budget",eligible:true});
+});
+it("rejects unsupported document filters and unsafe document result links", () => {
+  for (const query of ["Meine Dokumente Budget", "Dokument status:aktiv", "Dokument Team:F2", "Dokument morgen"])
+    expect(recordIntent(query).eligible).toBe(false);
+  const result = { kind: "documents", title: "Budget", href: "/dashboard/workspace?document=doc", reference: null, status: null };
+  expect(isRecordResult(result)).toBe(true);
+  for (const href of ["/dashboard/workspace?document=doc&token=secret", "/dashboard/workspace?document=doc&version=v", "/dashboard/workspace?folder=doc", "/dashboard/workspace?document=../doc", "//example.invalid"])
+    expect(isRecordResult({ ...result, href })).toBe(false);
 });

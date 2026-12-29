@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUpRight, Flag, Target, Square, Search, X, UserRound, UsersRound } from "lucide-react";
+import { ArrowUpRight, FileText, Flag, Target, Square, Search, X, UserRound, UsersRound } from "lucide-react";
 import { isRecordResult, recordIntent, RECORD_LABELS, type RecordResult } from "@/lib/sce/global-search/records";
 import { destinations, matchDestinations } from "@/lib/sce/global-search/navigation";
 import { PersonPreview } from "@/components/shared/PersonPreview";
@@ -141,6 +141,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--surface-2)]">
               {row.record ? row.kind === "strategies" ? <Flag size={16} aria-hidden className="text-[var(--sce-primary)]" />
                 : row.kind === "goals" ? <Target size={16} aria-hidden className="text-[var(--sce-info)]" />
+                : row.kind === "documents" ? <FileText size={16} aria-hidden />
                 : row.kind === "people" ? <UserRound size={16} aria-hidden />
                 : (row.kind === "teams" || row.kind === "orgUnits") ? <UsersRound size={16} aria-hidden />
                 : <Square size={15} aria-hidden className="text-[var(--text-2)]" /> : <Search size={15} aria-hidden />}
@@ -160,7 +161,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
           </div>
         )}
         <div className="shrink-0 border-t border-[var(--border)] px-5 py-3 text-xs text-[var(--text-2)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <span>Personen, Teams, Organisation, Strategien, Ziele, Aufgaben und Seiten</span>
+          <span>Datensätze und Seiten · Dokumente: «Dokument …»</span>
           <span className="hidden sm:float-right sm:inline">↑ ↓ Auswählen · Enter Öffnen · Esc Schliessen</span>
         </div>
       </div>

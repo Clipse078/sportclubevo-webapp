@@ -15,12 +15,13 @@ import { parseTenantPublicReference, resolveTenantPublicReferenceDisplay } from 
 import { TARGET_STATUS_LABELS } from "@/lib/targets/target-presentation";
 import { TASK_STATUS_LABELS } from "@/lib/tasks/management-labels";
 import { foldSearch, matchesSearchTerms } from "./query";
+import { searchDocumentRecords } from "./document-records";
 import { searchDirectoryRecords } from "./directory-records";
 import { isRecordResult, recordIntent, type RecordKind, type RecordResult } from "./records";
 
 const LIMIT = 8;
 const CANDIDATES = 16;
-export const SEARCH_PERMISSIONS = [P.TARGETS_VIEW, P.TARGETS_MANAGE, P.TASKS_VIEW, P.PEOPLE_VIEW, P.TEAMS_VIEW, P.TEAMS_MANAGE, P.ORG_VIEW, P.ORG_MANAGE] as const;
+export const SEARCH_PERMISSIONS = [P.TARGETS_VIEW, P.TARGETS_MANAGE, P.TASKS_VIEW, P.PEOPLE_VIEW, P.TEAMS_VIEW, P.TEAMS_MANAGE, P.ORG_VIEW, P.ORG_MANAGE, P.WORKSPACE_VIEW, P.WORKSPACE_MANAGE] as const;
 
 // Canonical target guard also checks the hydrated actor below. Filter before take/rank,
 // including the explicit PRIVATE user allowlist (not permitted by the old coarse list filter).
@@ -124,7 +125,7 @@ export async function searchRecords(access: ApiTenantPermissionContext, raw: str
   }
 
   const directoryAllowed = !!text && !intent.reference && !intent.owner && !intent.status;
-  const [strategies, goals, taskRows, directoryRows] = await Promise.all([
+  const [strategies, goals, taskRows, directoryRows, documentRows] = await Promise.all([
     scopedActor && selected("strategies") && strategicOwner ? candidates(text, !!match, (exact, take) =>
       prisma.clubStrategy.findMany({ where: { tenantId, ...commonMatch, ...titleWhere(exact), AND: terms,
         ...(intent.owner ? { responsiblePersonId: owner!.id } : {}),
@@ -145,12 +146,14 @@ export async function searchRecords(access: ApiTenantPermissionContext, raw: str
           intent.status === "offen" ? { status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } } : {}),
       }, select: { ...COMMON, status: true }, orderBy, take })) : [],
     directoryAllowed ? searchDirectoryRecords(access, text, { people: selected("people"), teams: selected("teams"), orgUnits: selected("orgUnits") }) : [],
+    directoryAllowed && intent.scope === "documents" ? searchDocumentRecords(access, text) : [],
   ]);
   const results = [
     ...strategies.map(row => result("strategies", row, row.lifecycle)),
     ...goals.filter(row => scopedActor && canSeeTarget(row, scopedActor)).map(row => result("goals", row, TARGET_STATUS_LABELS[row.status])),
     ...taskRows.map(row => result("tasks", row, TASK_STATUS_LABELS[row.status])),
     ...directoryRows,
+    ...documentRows,
   ].filter(isRecordResult).filter(row => text.split(/\s+/).filter(word => /\d/.test(word)).every(word => matchesSearchTerms(row.title, word)));
   // An unexpected legacy collision must never select a record arbitrarily.
   if (match && results.length !== 1) return [];

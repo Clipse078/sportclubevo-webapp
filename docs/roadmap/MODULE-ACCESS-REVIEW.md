@@ -40,6 +40,8 @@ The new /api/sce/search route exposes only minimal references for records the ef
 
 29 December 13:40 CET organisation follow-up: existing ORG_VIEW/MANAGE also permits the read-only search endpoint; explicit Organisation scope intersects a narrow actor’s exact live unit IDs (existing search API access still required). Canonical active rooted tenant predicate and canAccessOrgUnit check; no list rights for narrow membership, no traversal to descendants or unrelated unit, no new permission grants, no description or member data. 13 disposable schema route cases green; see [CR081 specification](SCE-CR081-SEARCH.md). Signed-in role and theme QA remains HOLD.
 
+29 December Workspace metadata follow-up: existing WORKSPACE_VIEW/MANAGE additionally admits the read-only search endpoint; canonical normal ACL and active same-tenant document, matched current version and positive same-tenant CLEAN scan before the candidate limit. Explicit document scope only; no break-glass, content or storage access and no permission grants. [CR081 scope and regression evidence](SCE-CR081-SEARCH.md). Signed-in role/device QA remains HOLD.
+
 ## Candidate UI work
 
 Active-first roles, facilities and accounts; filters preserve history. Read-only role details and appropriate action visibility. Provider mapping retains filters for empty results, corrects search input and reduces navigation history noise. Reference-club create action obeys manage rights. Competitions shows scope and filter reset. Email sender compatibility and technical details are collapsed without deleting active configuration. Seasons uses shorter descriptions and existing searchable status review.

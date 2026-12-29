@@ -288,7 +288,89 @@ describe("Global search source authorization", () => {
     } finally {
       await db.rolePermission.deleteMany({ where: { roleId: role, permissionId: orgView.id } });
     }
-  });
+  }, 30_000);
+  it("finds only authorised clean current document metadata before the limit and rechecks each request", async () => {
+    const permission = await db.permission.upsert({ where: { key: P.WORKSPACE_VIEW }, update: {},
+      create: { key: P.WORKSPACE_VIEW, name: P.WORKSPACE_VIEW, module: "WORKSPACE", scope: "TENANT" } });
+    await db.rolePermission.create({ data: { roleId: role, permissionId: permission.id } });
+    const otherPerson = id("docs-other-person");
+    await db.person.create({ data: { id: otherPerson, tenantId: a, firstName: "Other", lastName: "Reader" } });
+    const restrictedFolder = id("doc-restricted-folder");
+    await db.workspaceFolder.create({ data: { id: restrictedFolder, tenantId: a, name: "Restricted folder", accessInheritanceMode: "EXPLICIT" } });
+    await db.workspaceAccessGrant.create({ data: { tenantId: a, folderId: restrictedFolder, resourceType: "FOLDER", subjectType: "PERSON", accessLevel: "VIEW", personId: otherPerson } });
+    const names = [
+      ["restricted-parent", "A Budget Restricted Parent"], ["valid", "Z Budget Report"], ["private", "A Budget Private"], ["pending", "A Budget Pending"],
+      ["no-scan", "A Budget Unscanned"], ["infected", "A Budget Infected"],
+      ["superseded", "A Budget Superseded"], ["archived", "A Budget Archived"],
+      ["trashed", "A Budget Trashed"], ["foreign", "A Budget Foreign"],
+      ["wrong-pointer", "A Budget Wrong Pointer"], ["foreign-pointer", "A Budget Foreign Pointer"],
+      ["sibling", "Unrelated Sibling"],
+      ...Array.from({ length: 24 }, (_, i) => ["crowd-" + i, "A Budget Secret " + i]),
+      ...Array.from({ length: 20 }, (_, i) => ["pending-" + i, "A Budget Pending " + i]),
+    ];
+    const doc = (key: string) => id("doc-" + key);
+    const ver = (key: string) => id("version-" + key);
+    await db.workspaceDocument.createMany({ data: names.map(([key, name]) => ({
+      id: doc(key), tenantId: key === "foreign" ? b : a, name, accessInheritanceMode: "EXPLICIT",
+      ...(key === "restricted-parent" ? { folderId: restrictedFolder } : {}),
+      ...(key === "archived" ? { archivedAt: new Date() } : {}),
+      ...(key === "trashed" ? { trashedAt: new Date() } : {}),
+    })) });
+    await db.workspaceAccessGrant.createMany({ data: names.filter(([key]) => key !== "foreign").map(([key]) => ({
+      tenantId: a, documentId: doc(key), resourceType: "DOCUMENT", subjectType: "PERSON", accessLevel: "VIEW",
+      personId: key === "private" || key.startsWith("crowd-") ? otherPerson : person,
+    })) });
+    await db.workspaceDocumentVersion.createMany({ data: names.map(([key]) => ({
+      id: ver(key), tenantId: key === "foreign" || key === "foreign-pointer" ? b : a,
+      documentId: doc(key), versionNumber: 1, status: key === "superseded" ? "SUPERSEDED" : "CURRENT",
+      filename: "PRIVATE_FILE_NAME.txt", mimeType: "text/plain", sizeBytes: 1, storageKey: "DO_NOT_RETURN_STORAGE",
+    })) });
+    await db.workspaceDocumentVersionScan.createMany({ data: names.filter(([key]) => key !== "no-scan").map(([key]) => ({
+      tenantId: key === "foreign" || key === "foreign-pointer" ? b : a, workspaceDocumentVersionId: ver(key),
+      state: key === "pending" || key.startsWith("pending-") ? "PENDING" : key === "infected" ? "INFECTED" : "CLEAN",
+    })) });
+    for (const [key] of names) {
+      if (key === "sibling") continue;
+      await db.workspaceDocument.update({ where: { id: doc(key) }, data: {
+        currentVersionId: ver(key === "wrong-pointer" ? "sibling" : key),
+      } });
+    }
+    const expected = { kind: "documents", title: "Z Budget Report", href: "/dashboard/workspace?document=" + doc("valid"), reference: null, status: null };
+    try {
+      session();
+      expect(await find("Dokument Budget")).toEqual([expected]);
+      expect(await find("Dokumente Z Budget Report")).toEqual([expected]);
+      expect(await find("Budget")).toEqual([]); // explicit document scope only
+      expect(await find("Dokument PRIVATE_FILE_NAME")).toEqual([]);
+      expect(await find("Dokument DO_NOT_RETURN_STORAGE")).toEqual([]);
+      expect(await find("Dokument %%")).toEqual([]);
+      expect(await find("Dokument Budget'")).toEqual([]);
+      expect(await find("Dokument status:aktiv")).toEqual([]);
+      session(taskOnly);
+      expect(await find("Dokument Budget")).toEqual([]);
+      session(reader, b);
+      expect(await find("Dokument Budget")).toEqual([]);
+      session();
+      const times: number[] = [];
+      for (let i = 0; i < 12; i++) {
+        const start = performance.now();
+        expect(await find("Dokument Budget")).toEqual([expected]);
+        times.push(performance.now() - start);
+      }
+      times.sort((x,y) => x-y);
+      console.log("local document search warm milliseconds", { count: times.length, p50: times[5], p95: times[11], max: times[11] });
+      await db.workspaceDocumentVersionScan.update({ where: { workspaceDocumentVersionId: ver("valid") }, data: { state: "PENDING" } });
+      expect(await find("Dokument Budget")).toEqual([]);
+      await db.workspaceDocumentVersionScan.update({ where: { workspaceDocumentVersionId: ver("valid") }, data: { state: "CLEAN" } });
+      await db.workspaceAccessGrant.updateMany({ where: { tenantId: a, documentId: doc("valid") }, data: { personId: otherPerson } });
+      expect(await find("Dokument Budget")).toEqual([]);
+      await db.workspaceAccessGrant.updateMany({ where: { tenantId: a, documentId: doc("valid") }, data: { personId: person } });
+      await db.rolePermission.deleteMany({ where: { roleId: role, permissionId: permission.id } });
+      expect(await find("Dokument Budget")).toEqual([]);
+    } finally {
+      await db.rolePermission.deleteMany({ where: { roleId: role, permissionId: permission.id } });
+    }
+  }, 60_000);
   it("samples warm authorized record search latency with synthetic rows", async () => {
     session();
     const queries = ["Ziele Unified", "SCE-" + ref, "Unified", "Meine offenen Aufgaben", "Personen Müller", "Team F2"];
@@ -301,7 +383,7 @@ describe("Global search source authorization", () => {
     }
     times.sort((a, b) => a - b);
     console.log("local search warm milliseconds", { count: times.length, p50: times[9], p95: times[18], max: times[19] });
-  });
+  }, 30_000);
   it("rejects missing authentication and invalid payload", async () => {
     state.auth.mockResolvedValue(null);
     expect((await request("Unified")).status).toBe(401);
