@@ -377,3 +377,7 @@ CR074 · Open gate against 37713ee. Four suites passed locally (26 tests across 
 ## 9. Earlier scope note and related work (before CR079–082)
 
 This index covers the original 77 interactive CR IDs plus CR078. Other historic product and release work is retained in the repository; do not duplicate, discard or claim completion of separate PRs or areas. Review [product backlog and other change requests](SCE-BACKLOG.md), [master backlog](sportclubevo-v1-master-backlog.md), [product roadmap](01-roadmap.md), [technical debt](03-technical-debt.md), [post-v1 ideas](08-post-v1-ideas.md), [module dependencies](07-module-dependencies.md), [daytime/overnight handoff](SCE-OVERNIGHT-HANDOFF-20261227.md), and [roadmap documentation index](README.md) for their own evidence/owners. Rights/roles, consent/privacy, Sponsoring, communication, Finance contributions, tournament/planning, website/Infoboard and performance are also tracked there. The consolidated register is the entry point for this CR run, not authority to change unrelated work, grants or deployments.
+
+## Visual target gallery
+
+See the [versioned target design image index](../design/targets/README.md) for per-CR visual traceability. The gallery distinguishes proposed design references, existing references and technical-only gates; written acceptance criteria remain authoritative.
