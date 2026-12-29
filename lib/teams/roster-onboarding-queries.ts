@@ -52,56 +52,43 @@ export async function listTrainerAssignmentOnlySuggestions(input: {
   teamId: string;
   teamSeasonId: string;
 }): Promise<TrainerAssignmentOnlySuggestion[]> {
-  const [assignments, activeRosterPersonIds] = await Promise.all([
-    prisma.personAssignment.findMany({
-      where: {
-        tenantId: input.tenantId,
-        teamId: input.teamId,
-        status: "ACTIVE",
-        functionKey: { in: TRAINER_FUNCTION_KEYS },
-        person: { tenantId: input.tenantId, isActive: true },
+  const { tenantId, teamId, teamSeasonId } = input;
+  if (!tenantId || !teamId || !teamSeasonId) return [];
+  const current = {
+    id: teamSeasonId, teamId, status: "ACTIVE" as const, ...currentTeamSeasonWhere(),
+    team: { tenantId, isActive: true, tenant: { status: "ACTIVE" as const } },
+  };
+  const assignments = await prisma.personAssignment.findMany({
+    where: {
+      tenantId, teamId, status: "ACTIVE",
+      functionKey: { in: TRAINER_FUNCTION_KEYS },
+      OR: [{ seasonId: null }, { season: { teamSeasons: { some: current } } }],
+      orgUnit: {
+        tenantId, status: "ACTIVE",
+        teamSeasonOrgUnits: { some: { tenantId, teamSeason: current } },
       },
-      orderBy: [{ person: { lastName: "asc" } }, { person: { firstName: "asc" } }],
-      select: {
-        functionKey: true,
-        person: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            displayName: true,
-            email: true,
-            phone: true,
-            isTrainer: true,
-          },
-        },
+      person: {
+        tenantId, isActive: true,
+        trainerTeamMembers: { none: { teamSeasonId, status: "ACTIVE" } },
       },
-    }),
-    prisma.trainerTeamMember.findMany({
-      where: {
-        teamSeasonId: input.teamSeasonId,
-        status: "ACTIVE",
-        teamSeason: {
-          teamId: input.teamId,
-          team: { tenantId: input.tenantId },
-        },
-      },
-      select: { personId: true },
-    }),
-  ]);
-
-  const onRoster = new Set(activeRosterPersonIds.map((row) => row.personId));
+    },
+    orderBy: [{ person: { lastName: "asc" } }, { person: { firstName: "asc" } }, { id: "asc" }],
+    select: {
+      functionKey: true,
+      person: { select: { id: true, firstName: true, lastName: true, displayName: true, isTrainer: true } },
+    },
+  });
 
   const seen = new Set<string>();
   const suggestions: TrainerAssignmentOnlySuggestion[] = [];
 
   for (const row of assignments) {
-    if (onRoster.has(row.person.id) || seen.has(row.person.id)) {
+    if (seen.has(row.person.id)) {
       continue;
     }
     seen.add(row.person.id);
     suggestions.push({
-      person: row.person,
+      person: { ...row.person, email: null, phone: null },
       functionKey: row.functionKey,
     });
   }
