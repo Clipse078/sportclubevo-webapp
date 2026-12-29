@@ -67,11 +67,12 @@ export async function requireTeamCockpitAccess(
   }
 
   const canManage = hasPermission(session, PERMISSIONS.TEAMS_MANAGE);
-  // Keep private squad notes out of the serialized data on every cockpit tab.
+  // Keep private squad and trainer notes out of the serialized data on every cockpit tab.
   const visibleTeam = canManage ? team : {
     ...team,
     teamSeasons: team.teamSeasons.map(season => ({
       ...season,
+      trainerTeamMembers: season.trainerTeamMembers.map(member => ({ ...member, remarks: null })),
       playerSquadMembers: season.playerSquadMembers.map(member => ({ ...member, remarks: null, showInMatchPlan: false })),
     })),
   };
