@@ -10,6 +10,6 @@
   "impact": "shared-data",
   "compatibility": "unchanged",
   "reason": "Web archive and explicit reopening for closed development records. Existing status values are retained.",
-  "access": "Existing management permissions and record visibility still apply. Closed ancestors block descendant relation and ordering changes across clients, including cancelled children.",
-  "verification": "Local trigger rehearsal passed, including 24 blocked descendant writes and reopening. All 31 database tests passed with disposable single-use connections. Test independent PostgreSQL sessions, archive, protected links and reopening on STAGE desktop and mobile before release."
+  "access": "Restrict reopening to the current account, exact active membership or eligible platform administrator, live management right and current leadership workspace access. Recheck the goal audience and task permissions in the same transaction as Verlauf. No new grants. Closed ancestors continue to block dependent changes.",
+  "verification": "Five local integration suites passed 49 tests on 372 disposable migrations with single-use connections. Nine related suites passed 80 unit tests. Repeat with independent PostgreSQL connections and verify signed-in role boundaries, protected links and reopening on desktop and mobile before release."
 }

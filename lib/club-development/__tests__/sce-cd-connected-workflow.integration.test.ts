@@ -12,6 +12,8 @@ import {
   VisibilityScope,
   type PrismaClient,
 } from "@prisma/client";
+import * as visibility from "@/lib/visibility/visibility-guards";
+import * as taskWorkspace from "@/lib/tasks/workspace-service";
 import { reopen } from "@/components/admin/club-development/reopen";
 import { createSafeTestPrismaClient } from "@/lib/test/safe-test-prisma";
 import {
@@ -97,6 +99,8 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
   let pool: { end: () => Promise<void> };
   let tenantId: string;
   let userId: string;
+  let membershipId: string;
+  let vlRoleId: string;
   let orgA: string;
   let orgB: string;
   let actor: ActorContext;
@@ -172,9 +176,9 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
     orgA = unitA.id;
     orgB = unitB.id;
 
-    await admin.tenantMembership.create({
+    membershipId = (await admin.tenantMembership.create({
       data: { tenantId, userId, isActive: true },
-    });
+    })).id;
 
     const vlRole = await admin.role.create({
       data: {
@@ -189,6 +193,7 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
     await admin.userRole.create({
       data: { userId, roleId: vlRole.id, tenantId },
     });
+    vlRoleId = vlRole.id;
     await attachPermissionsToRole(admin, vlRole.id, VL_INTEGRATION_PERMISSION_KEYS);
 
     actor = {
@@ -201,10 +206,9 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
         PERMISSIONS.TASKS_VIEW,
       ],
       roleKeys: [],
-      teamIds: [],
+      targetGroupIds: [],
       orgUnitIds: [],
-      personId: null,
-    } as ActorContext;
+    };
 
     const taskCtx = await buildTaskServiceContextForActor(userId, tenantId);
     vi.mocked(getTaskServiceContext).mockResolvedValue(taskCtx);
@@ -376,9 +380,8 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
       userId: scopedUser.id,
       permissionKeys: [PERMISSIONS.TARGETS_MANAGE, PERMISSIONS.TASKS_MANAGE],
       roleKeys: [],
-      teamIds: [],
+      targetGroupIds: [],
       orgUnitIds: [orgA],
-      personId: null,
     };
 
     await expect(
@@ -523,7 +526,7 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
           })
         ).id,
         createdByUserId: userId,
-        visibilityScope: TaskVisibilityScope.ORGANISATION,
+        visibilityScope: TaskVisibilityScope.CLUB,
       },
       select: { id: true },
     });
@@ -572,7 +575,7 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
             contextType: TaskContextType.TARGET,
             contextId: target.id,
             createdByUserId: userId,
-            visibilityScope: TaskVisibilityScope.ORGANISATION,
+            visibilityScope: TaskVisibilityScope.CLUB,
           },
           select: { id: true },
         }),
@@ -610,7 +613,7 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
         contextType: TaskContextType.TARGET,
         contextId: target.id,
         createdByUserId: userId,
-        visibilityScope: TaskVisibilityScope.ORGANISATION,
+        visibilityScope: TaskVisibilityScope.CLUB,
       },
       select: { id: true, contextType: true, contextId: true },
     });
@@ -685,7 +688,7 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
         contextType: TaskContextType.TARGET,
         contextId: targetOpen.id,
         createdByUserId: userId,
-        visibilityScope: TaskVisibilityScope.ORGANISATION,
+        visibilityScope: TaskVisibilityScope.CLUB,
       },
       select: { id: true },
     });
@@ -697,7 +700,7 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
         contextType: TaskContextType.TARGET,
         contextId: targetDone.id,
         createdByUserId: userId,
-        visibilityScope: TaskVisibilityScope.ORGANISATION,
+        visibilityScope: TaskVisibilityScope.CLUB,
       },
       select: { id: true },
     });
@@ -755,7 +758,7 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
         contextType: TaskContextType.TARGET,
         contextId: target.id,
         createdByUserId: userId,
-        visibilityScope: TaskVisibilityScope.ORGANISATION,
+        visibilityScope: TaskVisibilityScope.CLUB,
       },
       select: { id: true, status: true },
     });
@@ -779,7 +782,7 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
       TaskStatus.DONE,
     ] as const;
 
-    let currentStatus = TaskStatus.OPEN;
+    let currentStatus: TaskStatus = TaskStatus.OPEN;
     for (const step of steps) {
       const updated = await patchVereinsentwicklungTaskStatus(taskCtx!, task.id, step, currentStatus);
       currentStatus = updated.status;
@@ -799,9 +802,9 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
     )).rejects.toMatchObject({ code: "VALIDATION", message: expect.stringContaining("Begründung") });
 
     const input = { kind: "Task", id: task.id, reason: "Rückfrage im Vorstand" };
-    session.mockResolvedValue({ user: { id: userId, activeTenantId: tenantId } });
+    session.mockResolvedValue({ user: { id: userId, activeTenantId: tenantId, activeMembershipId: membershipId } });
     expect(await reopen({ ...input, reason: "  " })).toBe(false);
-    session.mockResolvedValueOnce({ user: { id: userId, activeTenantId: tenantId, isImpersonating: true } });
+    session.mockResolvedValueOnce({ user: { id: userId, activeTenantId: tenantId, activeMembershipId: membershipId, isImpersonating: true } });
     expect(await reopen(input)).toBe(false);
     expect(await computeTargetDeliveryProgress(actor, target.id)).toMatchObject({ completedCount: 1 });
 
@@ -833,6 +836,171 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
     });
     expect(reopened.status).toBe(TaskStatus.OPEN);
     expect(mapTaskStatusToBoardColumn(reopened.status)).toBe("OPEN");
+  });
+
+  it.each(["membership", "workspace", "deny", "actor", "wrong-membership", "missing-membership"])(
+    "keeps the task closed and Verlauf unchanged on lost authority (%s)",
+    async scenario => {
+      const [schema] = await admin.$queryRaw<Array<{ installed: boolean }>>`
+        SELECT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'sce_dev_journal'
+          AND tgrelid = '"Task"'::regclass) AS installed`;
+      if (!schema.installed) return;
+      const goal = await admin.target.create({ data: {
+        tenantId, title: "Reopen guard", status: "ACTIVE", category: "GOVERNANCE", period: "YEAR",
+        createdByUserId: userId, visibilityScope: VisibilityScope.ORGANISATION,
+      } });
+      const task = await admin.task.create({ data: {
+        tenantId, title: "Closed task", contextType: TaskContextType.TARGET, contextId: goal.id,
+        status: TaskStatus.DONE, completedAt: new Date(), createdByUserId: userId,
+        visibilityScope: TaskVisibilityScope.CLUB,
+      } });
+      session.mockResolvedValue({ user: {
+        id: userId, activeTenantId: tenantId, activeMembershipId: membershipId,
+        ...(scenario === "wrong-membership" ? { activeMembershipId: "other-membership" } : {}),
+        ...(scenario === "missing-membership" ? { activeMembershipId: null } : {}),
+        ...(scenario === "actor" ? { actorUserId: "other-account" } : {}),
+      } });
+      const load = taskWorkspace.loadTaskWorkspace;
+      let changed = false;
+      let override: string | undefined;
+      const read = vi.spyOn(taskWorkspace, "loadTaskWorkspace").mockImplementationOnce(async (...args) => {
+        const result = await load(...args);
+        if (scenario === "membership") {
+          await admin.tenantMembership.update({ where: { id: membershipId }, data: { isActive: false } });
+        } else if (scenario === "workspace") {
+          await admin.role.update({ where: { id: vlRoleId }, data: { canAccessVereinsleitung: false } });
+        } else if (scenario === "deny") {
+          const permission = await admin.permission.findUniqueOrThrow({ where: { key: PERMISSIONS.TASKS_MANAGE } });
+          override = (await admin.userPermissionOverride.create({
+            data: { userId, tenantId, permissionId: permission.id, effect: "DENY" },
+          })).id;
+        }
+        changed = result.mayReopen === true;
+        return result;
+      });
+      try {
+        const reopened = await reopen({ kind: "Task", id: task.id, reason: "Erneute Prüfung" });
+        if (["membership", "workspace", "deny"].includes(scenario)) expect(changed).toBe(true);
+        expect(reopened).toBe(false);
+        expect(await admin.task.findUniqueOrThrow({ where: { id: task.id } })).toMatchObject({
+          status: TaskStatus.DONE, completedAt: task.completedAt,
+        });
+        expect(await admin.auditLog.count({ where: {
+          tenantId, entityId: task.id, moduleKey: "development.lifecycle", action: "REOPENED",
+        } })).toBe(0);
+      } finally {
+        read.mockRestore();
+        if (override) await admin.userPermissionOverride.delete({ where: { id: override } });
+        await admin.tenantMembership.update({ where: { id: membershipId }, data: { isActive: true } });
+        await admin.role.update({ where: { id: vlRoleId }, data: { canAccessVereinsleitung: true } });
+        session.mockResolvedValue({ user: { id: userId, activeTenantId: tenantId, activeMembershipId: membershipId } });
+      }
+    },
+  );
+
+  it("rechecks scoped management when reopening an organisation task", async () => {
+    const [schema] = await admin.$queryRaw<Array<{ installed: boolean }>>`
+      SELECT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'sce_dev_journal'
+        AND tgrelid = '"Task"'::regclass) AS installed`;
+    if (!schema.installed) return;
+    const goal = await admin.target.create({ data: {
+      tenantId, title: "Organisation scope", status: "ACTIVE", category: "GOVERNANCE", period: "YEAR",
+      createdByUserId: userId, visibilityScope: VisibilityScope.ORGANISATION,
+    } });
+    const task = await admin.task.create({ data: {
+      tenantId, title: "Scoped task", contextType: TaskContextType.TARGET, contextId: goal.id,
+      status: TaskStatus.DONE, completedAt: new Date(), createdByUserId: userId,
+      visibilityScope: TaskVisibilityScope.ORG_UNIT, orgUnitId: orgA,
+    } });
+    const grant = () => admin.userRole.create({ data: {
+      tenantId, userId, roleId: vlRoleId, orgUnitId: orgA, scopeMode: "THIS_ORG_UNIT",
+    } });
+    const scoped = await grant();
+    session.mockResolvedValue({ user: { id: userId, activeTenantId: tenantId, activeMembershipId: membershipId } });
+    const load = taskWorkspace.loadTaskWorkspace;
+    let approved = false;
+    const read = vi.spyOn(taskWorkspace, "loadTaskWorkspace").mockImplementationOnce(async (...args) => {
+      const result = await load(...args);
+      approved = result.mayReopen === true;
+      await admin.userRole.delete({ where: { id: scoped.id } });
+      return result;
+    });
+    const input = { kind: "Task", id: task.id, reason: "Erneut prüfen" };
+    try {
+      const result = await reopen(input);
+      expect(approved).toBe(true);
+      expect(result).toBe(false);
+      expect(await admin.task.findUniqueOrThrow({ where: { id: task.id } }))
+        .toMatchObject({ status: TaskStatus.DONE, completedAt: task.completedAt });
+      expect(await admin.auditLog.count({ where: { tenantId, entityId: task.id, action: "REOPENED" } })).toBe(0);
+    } finally {
+      read.mockRestore();
+      await admin.userRole.deleteMany({ where: { id: scoped.id } });
+    }
+    const restored = await grant();
+    try {
+      expect(await reopen(input)).toBe(true);
+      expect(await admin.auditLog.findMany({ where: { tenantId, entityId: task.id, action: "REOPENED" } }))
+        .toMatchObject([{ actorUserId: userId, afterJson: { reason: input.reason } }]);
+    } finally {
+      await admin.userRole.delete({ where: { id: restored.id } });
+    }
+  });
+
+  it("rechecks a restricted goal's audience before reopening and permits a new authorised attempt", async () => {
+    const group = await admin.targetGroup.create({ data: {
+      tenantId, name: "Archive group", key: "reopen-" + RUN,
+      ruleJson: { type: "userIds", value: [userId] },
+    } });
+    const goal = await admin.target.create({ data: {
+      tenantId, title: "Restricted goal", status: "COMPLETED", category: "GOVERNANCE", period: "YEAR",
+      visibilityScope: VisibilityScope.RESTRICTED, visibleTargetGroupRefs: [group.id],
+    } });
+    session.mockResolvedValue({ user: { id: userId, activeTenantId: tenantId, activeMembershipId: membershipId } });
+    const guard = visibility.requireTargetAccess;
+    let approved = false;
+    const read = vi.spyOn(visibility, "requireTargetAccess").mockImplementationOnce(async input => {
+      const result = await guard(input);
+      approved = result.ok;
+      await admin.targetGroup.update({ where: { id: group.id }, data: { status: "ARCHIVED" } });
+      return result;
+    });
+    const input = { kind: "Target", id: goal.id, reason: "Noch offen" };
+    try {
+      const result = await reopen(input);
+      expect(approved).toBe(true);
+      expect(result).toBe(false);
+      expect(await admin.target.findUniqueOrThrow({ where: { id: goal.id } })).toMatchObject({ status: "COMPLETED" });
+    } finally {
+      read.mockRestore();
+    }
+    const [schema] = await admin.$queryRaw<Array<{ installed: boolean }>>`
+      SELECT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'sce_dev_journal'
+        AND tgrelid = '"Target"'::regclass) AS installed`;
+    if (!schema.installed) return;
+    await admin.targetGroup.update({ where: { id: group.id }, data: { status: "ACTIVE" } });
+    expect(await reopen(input)).toBe(true);
+    expect(await admin.auditLog.findMany({ where: { tenantId, entityId: goal.id, action: "REOPENED" } }))
+      .toMatchObject([{ actorUserId: userId, afterJson: { reason: input.reason } }]);
+  });
+
+  it("preserves a strategy's identity and journals its authorised reopening exactly once", async () => {
+    const strategy = await admin.clubStrategy.create({ data: {
+      tenantId, title: "Archive strategy", lifecycle: "Abgeschlossen", createdByUserId: userId,
+    } });
+    session.mockResolvedValue({ user: { id: userId, activeTenantId: tenantId, activeMembershipId: membershipId } });
+    const input = { kind: "ClubStrategy", id: strategy.id, reason: "  Neue Vorgaben  " };
+    const [schema] = await admin.$queryRaw<Array<{ installed: boolean }>>`
+      SELECT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'sce_dev_journal'
+        AND tgrelid = '"ClubStrategy"'::regclass) AS installed`;
+    expect(await reopen(input)).toBe(schema.installed);
+    expect(await reopen(input)).toBe(false);
+    if (!schema.installed) return;
+    expect(await admin.clubStrategy.findUniqueOrThrow({ where: { id: strategy.id } })).toMatchObject({
+      lifecycle: "Aktiv", title: strategy.title, tenantId,
+    });
+    expect(await admin.auditLog.findMany({ where: { tenantId, entityId: strategy.id, action: "REOPENED" } }))
+      .toMatchObject([{ actorUserId: userId, afterJson: { reason: "Neue Vorgaben" } }]);
   });
 
   it("maps CANCELLED tasks to Abgebrochen board column (not Offen)", async () => {
@@ -869,7 +1037,7 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
           })
         ).id,
         createdByUserId: userId,
-        visibilityScope: TaskVisibilityScope.ORGANISATION,
+        visibilityScope: TaskVisibilityScope.CLUB,
       },
       select: { id: true },
     });
@@ -907,7 +1075,7 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
         contextType: TaskContextType.TARGET,
         contextId: target.id,
         createdByUserId: userId,
-        visibilityScope: TaskVisibilityScope.ORGANISATION,
+        visibilityScope: TaskVisibilityScope.CLUB,
       },
       select: { id: true },
     });
@@ -966,7 +1134,7 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
           })
         ).id,
         createdByUserId: userId,
-        visibilityScope: TaskVisibilityScope.ORGANISATION,
+        visibilityScope: TaskVisibilityScope.CLUB,
       },
       select: { id: true },
     });
