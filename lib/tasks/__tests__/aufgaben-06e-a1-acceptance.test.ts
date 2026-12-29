@@ -50,6 +50,10 @@ vi.mock("@/lib/db/prisma", () => ({
       count: vi.fn().mockResolvedValue(0),
       findFirst: vi.fn().mockResolvedValue(null),
     },
+    developmentSprintTaskMembership: { findMany: vi.fn().mockResolvedValue([]) },
+    tenant: { findUnique: vi.fn().mockResolvedValue({ name: "Local club" }) },
+    tenantMembership: { findMany: vi.fn().mockResolvedValue([]) },
+    person: { findMany: vi.fn().mockResolvedValue([]) },
     taskDocumentReference: { findMany: vi.fn().mockResolvedValue([]) },
     user: {
       findFirst: vi.fn().mockResolvedValue(null),
@@ -184,6 +188,7 @@ describe("AUFGABEN-06E related tasks (E1–E6, E15)", () => {
     const ctx = serviceCtx(USER, [PERMISSIONS.TASKS_VIEW]);
     await listTasksForContext(ctx, TaskContextType.MATCH, CONTEXT_ID);
     const where = listMocks.taskFindMany.mock.calls[0]?.[0]?.where;
+    if (!Array.isArray(where.AND)) throw new Error("Expected the task access predicate and context filter");
     expect(where.AND[0]).toEqual(buildTaskReadWhere(ctx));
     expect(where.AND[1]).toMatchObject({
       tenantId: TENANT,
@@ -229,6 +234,7 @@ describe("AUFGABEN-06E related tasks (E1–E6, E15)", () => {
     const ctx = serviceCtx(OUTSIDER, [PERMISSIONS.TASKS_VIEW, PERMISSIONS.PEOPLE_VIEW]);
     const where = buildListTasksForContextWhere(ctx, TaskContextType.PERSON, CONTEXT_ID);
     expect(JSON.stringify(where)).toContain("assignees");
+    if (!Array.isArray(where.AND)) throw new Error("Expected the task access predicate and context filter");
     expect(where.AND[0]).toEqual(buildTaskReadWhere(ctx));
   });
 
@@ -260,8 +266,8 @@ describe("AUFGABEN-06E related tasks (E1–E6, E15)", () => {
 });
 
 describe("AUFGABEN-06E context registry (E12–E14)", () => {
-  it("E12 all nine context types remain registered", () => {
-    expect(SUPPORTED_TASK_CONTEXT_TYPES).toHaveLength(9);
+  it("E12 all schema context types remain registered", () => {
+    expect([...SUPPORTED_TASK_CONTEXT_TYPES].sort()).toEqual(Object.values(TaskContextType).sort());
     const registry = read("lib/tasks/task-context-registry.ts");
     for (const type of SUPPORTED_TASK_CONTEXT_TYPES) {
       expect(registry).toMatch(new RegExp(`type: "${type}"`));

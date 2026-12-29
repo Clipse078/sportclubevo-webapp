@@ -713,6 +713,8 @@ enum NotificationType {
   MELDUNG_MENTION
   TENANT_DOCUMENTATION_MENTION
   INTERNAL_COMMENT_MENTION
+  TARGET_ASSIGNED
+  STRATEGY_ASSIGNED
 }
 
 enum NotificationEntityType {
@@ -724,6 +726,8 @@ enum NotificationEntityType {
   PLAYER_RELEASE
   CLUB_MELDUNG
   TENANT_DOCUMENTATION_PAGE
+  TARGET
+  STRATEGY
 }
 
 enum NotificationChannel {
@@ -3939,6 +3943,7 @@ model ClubStrategy {
   focusTargets      ClubStrategyFocusTarget[]
   documentReferences ClubStrategyDocumentReference[]
   orgUnitAssignments ClubStrategyOrgUnitAssignment[]
+  assignmentNotices Notification[] @relation("StrategyAssignmentNotices")
 
   @@unique([scePublicNumber])
   @@unique([tenantId, tenantPublicNumber])
@@ -5870,6 +5875,9 @@ model Notification {
   href            String
   entityType      NotificationEntityType?
   entityId        String?
+  // Assignment-only relations allow current visibility to be checked before inbox pagination.
+  assignmentTargetId String?
+  assignmentStrategyId String?
   deduplicationKey String
   readAt          DateTime?
   createdAt       DateTime               @default(now())
@@ -5878,7 +5886,12 @@ model Notification {
   tenant    Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   recipient User                   @relation("NotificationRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   deliveries NotificationDelivery[]
+  assignmentTarget Target? @relation("TargetAssignmentNotices", fields: [assignmentTargetId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  assignmentStrategy ClubStrategy? @relation("StrategyAssignmentNotices", fields: [assignmentStrategyId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
+  @@index([assignmentTargetId])
+  @@index([assignmentStrategyId])
+  @@index([tenantId, recipientUserId, type, readAt])
   @@unique([tenantId, deduplicationKey])
   @@index([tenantId, recipientUserId, readAt])
   @@index([tenantId, recipientUserId, createdAt])
@@ -6470,6 +6483,7 @@ model Target {
   tenant  Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   initiativeTargetLinks InitiativeTargetLink[]
   clubStrategyFocusLinks ClubStrategyFocusTarget[]
+  assignmentNotices Notification[] @relation("TargetAssignmentNotices")
 
   @@unique([tenantId, id])
   @@unique([scePublicNumber])

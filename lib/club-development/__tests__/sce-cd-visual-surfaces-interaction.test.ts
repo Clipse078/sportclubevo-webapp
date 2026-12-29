@@ -14,7 +14,7 @@ describe("Vereinsentwicklung visual surfaces — interaction regressions", () =>
     const hierarchy = read("components/admin/club-development/DevelopmentTree.tsx");
     expect(hierarchy).toContain('level={1}');
     expect(hierarchy).toContain('title={g.title} href={buildZielDetailHref');
-    expect(hierarchy).toContain('<a href={href}>{title}</a>');
+    expect(hierarchy).toContain('<a href={href}>{title}{parent&&');
     expect(hierarchy).not.toMatch(/showFocusBadge|<[^>]*Badge[^>]*>\s*Schwerpunkt/);
     expect(panel).not.toContain("focusTargetOverviews.map");
     const record = read("components/admin/club-development/VereinsentwicklungWorkspaceRecordRow.tsx");

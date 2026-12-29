@@ -4,6 +4,7 @@ import {
   NotificationDeliveryStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { readableAssignmentWhere } from "./assignment-access";
 import { NOTIFICATION_CENTER_PAGE_SIZE, NOTIFICATION_HEADER_LATEST_LIMIT } from "./constants";
 
 export class NotificationAccessError extends Error {
@@ -36,18 +37,23 @@ function mapRow(row: {
   href: string;
   entityType: string | null;
   entityId: string | null;
+  assignmentTargetId: string | null;
+  assignmentStrategyId: string | null;
   readAt: Date | null;
   createdAt: Date;
 }): NotificationListItem {
+  const goal = row.type === "TARGET_ASSIGNED" && row.assignmentTargetId;
+  const strategy = row.type === "STRATEGY_ASSIGNED" && row.assignmentStrategyId;
   return {
     id: row.id,
     type: row.type,
     category: row.category,
     title: row.title,
     body: row.body,
-    href: row.href,
+    href: goal ? "/vereinsleitung/targets/" + encodeURIComponent(goal)
+      : strategy ? "/vereinsleitung/club-entwicklung?strategyId=" + encodeURIComponent(strategy) : row.href,
     entityType: row.entityType,
-    entityId: row.entityId,
+    entityId: goal || strategy || row.entityId,
     readAt: row.readAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     unread: row.readAt === null,
@@ -77,15 +83,18 @@ export async function getNotificationHeaderSummary(
     ...inAppVisibleNotificationWhere(),
   };
 
+  const scope = await readableAssignmentWhere(tenantId, userId,
+    view === "badge" ? { ...baseWhere, readAt: null } : baseWhere);
+  const readableWhere = { ...baseWhere, AND: [scope] };
   const unreadCount = await prisma.notification.count({
-    where: { ...baseWhere, readAt: null },
+    where: { ...readableWhere, readAt: null },
   });
 
   if (view === "badge") return { unreadCount, latest: [] };
 
   const rows = await prisma.notification.findMany({
-    where: baseWhere,
-    orderBy: { createdAt: "desc" },
+    where: readableWhere,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: NOTIFICATION_HEADER_LATEST_LIMIT,
   });
 
@@ -102,17 +111,18 @@ export async function listNotificationsForUser(input: {
   page: number;
 }): Promise<{ items: NotificationListItem[]; totalCount: number; pageCount: number }> {
   const page = Math.max(1, input.page);
-  const where: Prisma.NotificationWhereInput = {
+  const baseWhere: Prisma.NotificationWhereInput = {
     tenantId: input.tenantId,
     recipientUserId: input.userId,
     ...inAppVisibleNotificationWhere(),
     ...(input.filter === "UNREAD" ? { readAt: null } : {}),
   };
 
+  const where = { ...baseWhere, AND: [await readableAssignmentWhere(input.tenantId, input.userId, baseWhere)] };
   const [rows, totalCount] = await Promise.all([
     prisma.notification.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * NOTIFICATION_CENTER_PAGE_SIZE,
       take: NOTIFICATION_CENTER_PAGE_SIZE,
     }),
@@ -134,13 +144,11 @@ export async function markNotificationRead(
   notificationId: string,
   read: boolean,
 ): Promise<void> {
+  const baseWhere: Prisma.NotificationWhereInput = {
+    id: notificationId, tenantId, recipientUserId: userId, ...inAppVisibleNotificationWhere(),
+  };
   const result = await prisma.notification.updateMany({
-    where: {
-      id: notificationId,
-      tenantId,
-      recipientUserId: userId,
-      ...inAppVisibleNotificationWhere(),
-    },
+    where: { ...baseWhere, AND: [await readableAssignmentWhere(tenantId, userId, baseWhere)] },
     data: { readAt: read ? new Date() : null },
   });
   if (result.count !== 1) {
@@ -152,13 +160,11 @@ export async function markAllNotificationsRead(
   tenantId: string,
   userId: string,
 ): Promise<number> {
+  const baseWhere: Prisma.NotificationWhereInput = {
+    tenantId, recipientUserId: userId, readAt: null, ...inAppVisibleNotificationWhere(),
+  };
   const result = await prisma.notification.updateMany({
-    where: {
-      tenantId,
-      recipientUserId: userId,
-      readAt: null,
-      ...inAppVisibleNotificationWhere(),
-    },
+    where: { ...baseWhere, AND: [await readableAssignmentWhere(tenantId, userId, baseWhere)] },
     data: { readAt: new Date() },
   });
   return result.count;

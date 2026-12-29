@@ -3,8 +3,7 @@
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createSafeTestPrismaClient } from "@/lib/test/safe-test-prisma";
-import { canRunDbMutatingIntegrationTests } from "@/lib/test/safe-test-database";
+import { accessMigratedDatabase } from "../../../../../scripts/stage/access-memory.mjs";
 const state = vi.hoisted(() => ({ client: undefined as PrismaClient | undefined, auth: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ get prisma() { return state.client; }, startPreviewPool: () => { throw new Error("No hosted pool"); } }));
 vi.mock("@/auth", () => ({ auth: state.auth }));
@@ -12,10 +11,9 @@ vi.mock("@/auth", () => ({ auth: state.auth }));
 import { POST } from "../route";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 
-const run = canRunDbMutatingIntegrationTests() ? describe : describe.skip;
-run("Global search source authorization", () => {
+describe("Global search source authorization", () => {
   let db: PrismaClient;
-  let pool: ReturnType<typeof createSafeTestPrismaClient>["pool"];
+  let fixture: Awaited<ReturnType<typeof accessMigratedDatabase>>;
   const prefix = "synthetic-search-" + randomUUID();
   const id = (suffix: string) => prefix + "-" + suffix;
   const a = id("club"), b = id("other");
@@ -28,7 +26,8 @@ run("Global search source authorization", () => {
   let readPermission: string;
   let peoplePermission: string, teamsPermission: string;
   beforeAll(async () => {
-    ({ prisma: db, pool } = await createSafeTestPrismaClient());
+    fixture = await accessMigratedDatabase();
+    db = fixture.db;
     state.client = db;
     await db.tenant.createMany({ data: [
       { id: a, key: a, name: "Synthetic club", publicReferenceShortCode: "QATEST01" },
@@ -109,7 +108,7 @@ run("Global search source authorization", () => {
       { tenantId: a, taskId: id("assigned"), userId: taskOnly },
     ] });
   }, 120_000);
-  afterAll(async () => { await db?.$disconnect(); await pool?.end(); });
+  afterAll(async () => { await fixture?.close(); });
   function session(userId = reader, tenantId = a, effectiveUserId = userId) {
     state.auth.mockResolvedValue({ user: { id: userId, effectiveUserId, activeTenantId: tenantId,
       roleKeys: [role], permissionKeys: [P.TASKS_VIEW_ALL, P.TARGETS_VIEW] } });
@@ -222,6 +221,73 @@ run("Global search source authorization", () => {
     }
     session(reader, b);
     expect(await find("Team F2")).toEqual([]);
+  });
+  it("searches only active rooted units, with narrow exact membership and immediate revocation", async () => {
+    const orgView = await db.permission.upsert({ where: { key: P.ORG_VIEW }, update: {},
+      create: { key: P.ORG_VIEW, name: P.ORG_VIEW, module: "ORG", scope: "TENANT" } });
+    await db.rolePermission.create({ data: { roleId: role, permissionId: orgView.id } });
+    const root = id("org-root"), child = id("org-child"), unrelated = id("org-unrelated");
+    const inactive = id("org-inactive"), archived = id("org-archived");
+    const data = [
+      { id: root, tenantId: a, name: "Finance Example", description: "HIDDEN NOTES" },
+      { id: child, tenantId: a, name: "Finance Example Child", parentId: root },
+      { id: unrelated, tenantId: a, name: "Finance Example Other" },
+      { id: inactive, tenantId: a, name: "Finance Example Inactive", status: "INACTIVE" as const },
+      { id: archived, tenantId: a, name: "Finance Example Archived", status: "ARCHIVED" as const, archivedAt: new Date() },
+      { id: id("org-foreign"), tenantId: b, name: "Finance Example Foreign" },
+      ...Array.from({ length: 24 }, (_, i) => ({ id: id("org-crowd-" + i), tenantId: a, name: "A Finance Example " + i })),
+    ].map(unit => ({ ...unit, key: unit.id }));
+    await db.orgUnit.createMany({ data });
+    await db.orgUnit.create({ data: { id: id("org-hidden-parent"), key: id("org-hidden-parent"),
+      tenantId: a, name: "Finance Example Inactive Parent", parentId: inactive } });
+    const member = await db.orgUnitMembership.create({ data: { tenantId: a, orgUnitId: root, userId: taskOnly } });
+    await db.orgUnitMembership.create({ data: { tenantId: a, orgUnitId: unrelated, userId: taskOnly,
+      startsAt: new Date("2099-01-01") } });
+    try {
+      session();
+      const expected = { kind: "orgUnits", title: "Finance Example", href: "/dashboard/org-units/" + root, reference: null, status: null };
+      const rows = await find("Organisation Finance Example");
+      expect(rows[0]).toEqual(expected);
+      expect(rows.length).toBeLessThanOrEqual(8);
+      expect(JSON.stringify(rows)).not.toMatch(/HIDDEN NOTES|Inactive|Archived|Foreign/);
+      expect(ids(await find("Organisation Finance Example Child"))).toContain("/dashboard/org-units/" + child);
+      expect(ids(await find("Finance Example"))).toContain(expected.href);
+      for (const suffix of ["Inactive", "Archived", "Foreign", "Inactive Parent"])
+        expect(await find("Organisation Finance Example " + suffix)).toEqual([]);
+      expect(await find("Organisation HIDDEN NOTES")).toEqual([]);
+      expect(await find("Organisation status:aktiv")).toEqual([]);
+      // A reader with only Organisation view can use the existing search API.
+      const onlyUser = id("org-only-user"), onlyRole = id("org-only-role");
+      await db.user.create({ data: { id: onlyUser, email: onlyUser + "@example.invalid", firstName: "Unit", lastName: "Reader", passwordHash: "!" } });
+      await db.tenantMembership.create({ data: { userId: onlyUser, tenantId: a } });
+      await db.role.create({ data: { id: onlyRole, key: onlyRole, name: "Organisation reader", scope: "TENANT", tenantId: a } });
+      await db.rolePermission.create({ data: { roleId: onlyRole, permissionId: orgView.id } });
+      await db.userRole.create({ data: { userId: onlyUser, tenantId: a, roleId: onlyRole } });
+      session(onlyUser);
+      expect(ids(await find("Organisation Finance Example"))).toContain(expected.href);
+      expect(await find("Ziele Unified")).toEqual([]);
+      session(taskOnly);
+      expect(await find("Organisation Finance Example")).toEqual([expected]);
+      expect(await find("Organisation Finance Example Child")).toEqual([]);
+      expect(await find("Finance Example")).toEqual([]);
+      const samples: number[] = [];
+      for (let i = 0; i < 12; i++) {
+        session(i % 2 ? reader : taskOnly);
+        const start = performance.now();
+        expect(ids(await find("Organisation Finance Example"))).toContain(expected.href);
+        samples.push(performance.now() - start);
+      }
+      samples.sort((x, y) => x - y);
+      console.log("local unit search warm milliseconds", { count: samples.length, p50: samples[5], p95: samples[11], max: samples[11] });
+      session(taskOnly);
+      await db.orgUnitMembership.update({ where: { id: member.id }, data: { status: "INACTIVE" } });
+      expect(await find("Organisation Finance Example")).toEqual([]);
+      session();
+      await db.rolePermission.deleteMany({ where: { roleId: role, permissionId: orgView.id } });
+      expect(await find("Organisation Finance Example")).toEqual([]);
+    } finally {
+      await db.rolePermission.deleteMany({ where: { roleId: role, permissionId: orgView.id } });
+    }
   });
   it("samples warm authorized record search latency with synthetic rows", async () => {
     session();

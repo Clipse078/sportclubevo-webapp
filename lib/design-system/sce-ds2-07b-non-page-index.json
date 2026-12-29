@@ -2011,6 +2011,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/mobile/privacy/route.ts",
+    "urlPattern": "/api/mobile/privacy",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/news/[id]/media/route.ts",
     "urlPattern": "/api/news/[id]/media",
     "audience": "API"

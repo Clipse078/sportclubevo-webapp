@@ -1,6 +1,7 @@
 "use client";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { PersonPreview } from "@/components/shared/PersonPreview";
 
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
@@ -38,7 +39,7 @@ type Props = {
   showParentContext: boolean;
 };
 
-function AssigneeCompact({ assignees }: { assignees: TaskDto["assignees"] }) {
+function AssigneeCompact({ assignees, preview = true }: { assignees: TaskDto["assignees"]; preview?: boolean }) {
   if (assignees.length === 0) {
     return <span className="text-[0.8125rem] text-[var(--muted)]">—</span>;
   }
@@ -46,8 +47,10 @@ function AssigneeCompact({ assignees }: { assignees: TaskDto["assignees"] }) {
   const firstName = formatAssigneeName(first.firstName, first.lastName, first.displayName);
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-[0.8125rem] text-[var(--text-2)]">
-      <PersonAvatar name={firstName} imageUrl={first.imageUrl} size={24} />
-      <span className="truncate">{firstName}</span>
+      {preview && first.resolvedPerson ? <PersonPreview name={firstName} imageUrl={first.imageUrl} size={24} contextLabel="Verantwortlich" /> : <>
+        <PersonAvatar name={firstName} imageUrl={first.imageUrl} size={24} />
+        <span className="truncate">{firstName}</span>
+      </>}
       {assignees.length > 1 && <span className="text-[var(--muted)]">+{assignees.length - 1}</span>}
     </span>
   );
@@ -155,7 +158,7 @@ function TaskRowActions({
               </p>
               <details className="mx-2 mb-1 text-xs">
                 <summary className="cursor-pointer py-2" aria-label="Verantwortliche Person zuweisen">
-                  <AssigneeCompact assignees={task.assignees} />
+                  <AssigneeCompact assignees={task.assignees} preview={false} />
                 </summary>
                 <div className="max-h-56 overflow-y-auto">
                   {[null, ...assigneeOptions].map(person => {

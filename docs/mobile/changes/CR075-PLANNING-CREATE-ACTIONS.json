@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "branding",
+    "membership",
+    "module-review",
+    "schedule"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Training and club event directories use the shared create menu. Training viewers keep the existing route without management data. Missing club event identity and tenant mismatches are rejected before directory reads. The shared control retains the existing tenant colours and icon treatment.",
+  "access": "No new grants, native contract, upload, document-link or data changes.",
+  "verification": "Verify the training route-only link, scoped management actions, event viewer and manager states and invalid sessions. Keep the existing planning surface checks intact."
+}

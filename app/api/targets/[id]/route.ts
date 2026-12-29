@@ -1,11 +1,12 @@
+import { notifyTargetOwner, prepareAssignmentRecipient } from "@/lib/notifications/target-producer";
 import { z } from "zod";
 import {auth} from "@/auth";
-import {writeAuditRecord} from "@/lib/audit/audit-record";
+import {buildAuditData, writeAuditRecord} from "@/lib/audit/audit-record";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { TargetCategory, TargetStatus, TargetPeriod, VisibilityScope } from "@prisma/client";
 import { requireTargetAccess } from "@/lib/visibility/visibility-guards";
-import { logAuditEvent } from "@/lib/audit/audit-log";
+import { bindDevelopmentActor } from "@/lib/club-development/history-actor";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireStrategicApiContext } from "@/lib/permissions/require-strategic-api-context";
 import { normalizeTargetMetricsFromBody } from "@/lib/targets/target-metric-payload";
@@ -102,13 +103,16 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
     }
 
     const updated=await prisma.$transaction(async tx=>{
+      await bindDevelopmentActor(tx, actor.userId);
     const select={id:true,title:true,status:true,startsAt:true,endsAt:true,periodLabel:true,description:true,category:true,reviewStage:true} as const;
-    const previous=await tx.target.findUniqueOrThrow({where:{id,tenantId},select});
+    const previous = await tx.target.findFirst({ where: { id, tenantId }, select });
+    if (!previous) return null;
+    if (previous.status === "COMPLETED") return false;
     const next = await tx.target.update({
       where: { id, tenantId },
       data: {
         title: body?.title?.trim() || undefined,
-        description: body?.description?.trim() || null,
+        description: body?.description === undefined ? undefined : body.description?.trim() || null,
         category: validCategories.includes(body?.category as TargetCategory)
           ? (body.category as TargetCategory)
           : undefined,
@@ -118,10 +122,10 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
         period: validPeriods.includes(body?.period as TargetPeriod)
           ? (body.period as TargetPeriod)
           : undefined,
-        periodLabel: body?.periodLabel?.trim() || null,
-        moduleKey: body?.moduleKey?.trim() || null,
-        sportCategory: body?.sportCategory?.trim() || null,
-        ageGroupHint: body?.ageGroupHint?.trim() || null,
+        periodLabel: body?.periodLabel === undefined ? undefined : body.periodLabel?.trim() || null,
+        moduleKey: body?.moduleKey === undefined ? undefined : body.moduleKey?.trim() || null,
+        sportCategory: body?.sportCategory === undefined ? undefined : body.sportCategory?.trim() || null,
+        ageGroupHint: body?.ageGroupHint === undefined ? undefined : body.ageGroupHint?.trim() || null,
         startsAt: body?.startsAt !== undefined ? (body.startsAt ? new Date(body.startsAt) : null) : undefined,
         endsAt: body?.endsAt !== undefined ? (body.endsAt ? new Date(body.endsAt) : null) : undefined,
         nudgeJson: body?.nudgeJson !== undefined ? body.nudgeJson : undefined,
@@ -148,6 +152,8 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
     return {id:next.id,title:next.title};
     },{isolationLevel:"Serializable"});
 
+    if (updated === null) return NextResponse.json({ error: "Ziel nicht gefunden." }, { status: 404 });
+    if (!updated) return NextResponse.json({ error: "Ziel zuerst wieder öffnen." }, { status: 409 });
     return NextResponse.json({ target: updated });
   } catch (error) {
     console.error("Update target failed:", error);
@@ -181,8 +187,11 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     const parsed = summaryChange.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Ungültige Angaben." }, { status: 400 });
     const { before, value } = parsed.data;
+    const changingOwner = "responsiblePersonId" in value;
+    const recipient = changingOwner ? await prepareAssignmentRecipient(tenantId, value.responsiblePersonId, actor.userId) : null;
     const result = await prisma.$transaction(async tx => {
-      const where = { tenantId, id, updatedAt: new Date(before) };
+      await bindDevelopmentActor(tx, actor.userId);
+      const where = { tenantId, id, updatedAt: new Date(before), status: { not: TargetStatus.COMPLETED } };
       const current = await tx.target.findFirst({ where, select: {
         responsiblePersonId: true, startsAt: true, endsAt: true,
       } });
@@ -193,13 +202,22 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
         startsAt: value.startsAt ? new Date(value.startsAt) : null,
         endsAt: value.endsAt ? new Date(value.endsAt) : null,
       };
+      if (changingOwner && current.responsiblePersonId === value.responsiblePersonId) return true;
       if (!(await tx.target.updateMany({ where, data })).count) return false;
-      await writeAuditRecord(tx, {
+      const audit = await tx.auditLog.create({ data: buildAuditData({
         actorUserId: actor.userId, tenantId, moduleKey: "targets", entityType: "Target", entityId: id,
         action: "UPDATE", afterJson: value,
         beforeJson: "responsiblePersonId" in value ? { responsiblePersonId: current.responsiblePersonId } :
           { startsAt: current.startsAt?.toISOString() ?? null, endsAt: current.endsAt?.toISOString() ?? null },
-      });
+      }) as never, select: { id: true } });
+      if (changingOwner) {
+        // Exactly one writer can consume this version via updateMany above.
+        await notifyTargetOwner(tx, {
+          tenantId, targetId: id, actorUserId: actor.userId,
+          previousPersonId: current.responsiblePersonId, personId: value.responsiblePersonId,
+          eventId: audit.id,
+        }, recipient);
+      }
       return true;
     });
     return result ? NextResponse.json({ ok: true }) :
@@ -220,8 +238,9 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   const select = { id: true, title: true, description: true, status: true } as const;
   try {
     const target = await prisma.$transaction(async tx => {
+      await bindDevelopmentActor(tx, actor.userId);
       const current = await tx.target.findFirst({ where: { id, tenantId }, select });
-      if (!current || current[field as "title" | "description" | "status"] !== before) return null;
+      if (!current || current.status === "COMPLETED" || current[field as "title" | "description" | "status"] !== before) return null;
       const data = field === "title" ? { title: next as string } :
         field === "description" ? { description: next } : { status: next as TargetStatus };
       const updated = await tx.target.update({ where: { id, tenantId }, data, select });
@@ -254,17 +273,19 @@ export async function DELETE(_request: NextRequest, { params }: RouteContext) {
   if (!guard.ok) return guard.response;
 
   try {
-    await prisma.target.delete({ where: { id, tenantId } });
-
-    void logAuditEvent({
-      actorUserId: actor.userId,
-      module: "targets",
-      entityId: id,
-      action: "DELETE",
-      before: { id: guard.entity.id, title: guard.entity.title, reviewStage: guard.entity.reviewStage },
-      after: null,
+    const deleted = await prisma.$transaction(async tx => {
+      await bindDevelopmentActor(tx, actor.userId);
+      const removed = await tx.target.deleteMany({
+        where: { id, tenantId, status: { not: TargetStatus.COMPLETED } },
+      });
+      if (!removed.count) return false;
+      await writeAuditRecord(tx, {
+        tenantId, actorUserId: actor.userId, moduleKey: "targets", entityType: "Target",
+        entityId: id, action: "DELETE", beforeJson: { id, reviewStage: guard.entity.reviewStage },
+      });
+      return true;
     });
-
+    if (!deleted) return NextResponse.json({ error: "Ziel ist abgeschlossen oder nicht mehr verfügbar." }, { status: 409 });
     return NextResponse.json({ message: "Ziel wurde gelöscht." });
   } catch (error) {
     console.error("Delete target failed:", error);

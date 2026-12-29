@@ -39,6 +39,7 @@ export async function loadTaskResponsibleDisplayNamesByUserIds(
   tenantId: string,
   userIds: readonly string[],
   photos?: Map<string, string>,
+  resolvedPersons?: Set<string>,
 ): Promise<Map<string, string>> {
   const unique = [...new Set(userIds.filter(Boolean))];
   if (unique.length === 0) return new Map();
@@ -71,7 +72,10 @@ export async function loadTaskResponsibleDisplayNamesByUserIds(
       map.set(user.id, TASK_LEGACY_ASSIGNEE_LABEL);
       continue;
     }
-    if (linkedPerson.isActive && linkedPerson.imageUrl) photos?.set(user.id, linkedPerson.imageUrl);
+    if (linkedPerson.isActive) {
+      resolvedPersons?.add(user.id);
+      if (linkedPerson.imageUrl) photos?.set(user.id, linkedPerson.imageUrl);
+    }
     map.set(
       user.id,
       formatTaskResponsibleDisplayName({
@@ -96,7 +100,8 @@ export async function enrichTaskDtosWithResponsibleDisplayNames(
   if (tasks.length === 0) return tasks;
   const userIds = tasks.flatMap((t) => t.assignees.map((a) => a.userId));
   const photos = new Map<string, string>();
-  const names = await loadTaskResponsibleDisplayNamesByUserIds(tenantId, userIds, photos);
+  const resolvedPersons = new Set<string>();
+  const names = await loadTaskResponsibleDisplayNamesByUserIds(tenantId, userIds, photos, resolvedPersons);
 
   return tasks.map((task) => ({
     ...task,
@@ -106,6 +111,7 @@ export async function enrichTaskDtosWithResponsibleDisplayNames(
       return {
         ...assignee,
         imageUrl: photos.get(assignee.userId) ?? null,
+        resolvedPerson: resolvedPersons.has(assignee.userId),
         displayName,
         firstName: parts.firstName,
         lastName: parts.lastName,

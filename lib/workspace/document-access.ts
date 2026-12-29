@@ -4,7 +4,6 @@
 
 import { WorkspaceDocumentStatus, WorkspaceResourceType } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { resolveWorkspaceActorFromSessionUser } from "@/lib/workspace/access/actor-context";
 import { buildWorkspaceReadWhere } from "@/lib/workspace/access/query-predicate";
 import {
@@ -86,21 +85,24 @@ async function resolveActor(ctx: WorkspaceDocumentAccessContext) {
   });
 }
 
-async function canReadDocumentRow(
-  ctx: WorkspaceDocumentAccessContext,
-  row: DocumentAccessRow,
-): Promise<boolean> {
-  if (row.tenantId !== ctx.tenantId) return false;
-  if (!hasWorkspaceTenantViewCapability(ctx.permissionKeys)) return false;
-  if (row.status !== WorkspaceDocumentStatus.ACTIVE || row.archivedAt !== null) {
-    return false;
-  }
+// Resolve the Workspace graph at most once for this operation. Never cache
+// across requests or share the decision for one document with another.
+function documentReader(ctx: WorkspaceDocumentAccessContext, existing?: Awaited<ReturnType<typeof resolveActor>>) {
+  let pending = existing ? Promise.resolve(existing) : undefined;
+  return async (row: DocumentAccessRow): Promise<boolean> => {
+    if (row.tenantId !== ctx.tenantId) return false;
+    if (!hasWorkspaceTenantViewCapability(ctx.permissionKeys)) return false;
+    if (row.status !== WorkspaceDocumentStatus.ACTIVE || row.archivedAt !== null) {
+      return false;
+    }
 
-  const actor = await resolveActor(ctx);
-  return canWorkspaceView(actor, {
-    resourceType: WorkspaceResourceType.DOCUMENT,
-    documentId: row.id,
-  });
+    pending ??= resolveActor(ctx);
+    const actor = await pending;
+    return canWorkspaceView(actor, {
+      resourceType: WorkspaceResourceType.DOCUMENT,
+      documentId: row.id,
+    });
+  };
 }
 
 export async function filterReadableWorkspaceDocumentIds(
@@ -108,10 +110,11 @@ export async function filterReadableWorkspaceDocumentIds(
   documentIds: readonly string[],
 ): Promise<Set<string>> {
   const rows = await loadDocumentRowsByIds(ctx.tenantId, documentIds);
+  const mayRead = documentReader(ctx);
   const readable = new Set<string>();
   for (const id of documentIds) {
     const row = rows.get(id);
-    if (row && (await canReadDocumentRow(ctx, row))) readable.add(id);
+    if (row && (await mayRead(row))) readable.add(id);
   }
   return readable;
 }
@@ -155,10 +158,11 @@ export async function resolveWorkspaceDocumentPresentations(
   documentIds: readonly string[],
 ): Promise<Map<string, WorkspaceDocumentPresentation>> {
   const rows = await loadDocumentRowsByIds(ctx.tenantId, documentIds);
+  const mayRead = documentReader(ctx);
   const result = new Map<string, WorkspaceDocumentPresentation>();
   for (const id of documentIds) {
     const row = rows.get(id);
-    const readable = row ? await canReadDocumentRow(ctx, row) : false;
+    const readable = row ? await mayRead(row) : false;
     result.set(id, toPresentation(ctx, id, row, readable));
   }
   return result;
@@ -192,9 +196,10 @@ export async function searchWorkspaceDocumentsForTaskLink(
     },
   });
 
+  const mayRead = documentReader(ctx, actor);
   const options: WorkspaceDocumentPickerOption[] = [];
   for (const row of rows) {
-    if (!(await canReadDocumentRow(ctx, row))) continue;
+    if (!(await mayRead(row))) continue;
     options.push({
       id: row.id,
       title: row.name,
@@ -223,7 +228,8 @@ export async function assertWorkspaceDocumentLinkable(
     },
   });
 
-  if (!row || !(await canReadDocumentRow(ctx, row))) {
+  const mayRead = documentReader(ctx);
+  if (!row || !(await mayRead(row))) {
     throw new Error(LINKABLE_DOCUMENT_ERROR);
   }
 }

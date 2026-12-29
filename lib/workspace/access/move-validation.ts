@@ -55,6 +55,14 @@ export function validateMoveDoesNotWidenEffectiveAccess(input: {
   const before = computeEffectiveAccessPaths(input.resourceChainBefore);
   const after = computeEffectiveAccessPaths(input.resourceChainAfter);
 
+  // Empty explicit policies produce no readable paths. Audience counts alone
+  // cannot distinguish this from a path with no audience restrictions.
+  if (before.length === 0 && after.length > 0) {
+    throw new WorkspaceMoveValidationError(
+      "Move would restore access beyond the previous parent envelope.",
+    );
+  }
+
   const beforeMax = before.reduce(
     (max, path) => Math.max(max, path.requiredAudiences.length),
     0,

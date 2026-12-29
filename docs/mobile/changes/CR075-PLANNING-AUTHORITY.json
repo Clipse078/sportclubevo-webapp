@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "module-review",
+    "schedule",
+    "privacy"
+  ],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "The planning team picker and scoped create checks enforce active club, membership, permission and current team ownership. Ambiguous or inactive organisation paths cannot supply a scoped grant.",
+  "access": "The writable-teams response shape stays unchanged. A stale membership or inconsistent effective identity is forbidden. No database migration, upload, document link or native contract changes.",
+  "verification": "Exercise exact and descendant roles, explicit denial, training season ambiguity, archived paths, membership replacement and permission revocation during the request. Confirm coordinator and valid impersonated sessions retain their correct choices."
+}

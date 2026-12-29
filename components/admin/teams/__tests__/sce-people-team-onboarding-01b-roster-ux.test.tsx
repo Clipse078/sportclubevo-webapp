@@ -389,7 +389,12 @@ describe("TeamSquadManagementCard onboarding UX", () => {
 });
 
 describe("TeamTrainerRosterSection assignment-only remediation", () => {
-  it("surfaces assignment-only trainers with explicit add action", () => {
+  it("surfaces assignment-only trainers with explicit add action", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({
+      person: { id: "coach-1", isTrainer: true, dateOfBirth: null },
+      squadMembership: null, trainerMembership: null, otherActivePlayerSquads: [],
+      otherActiveTrainerTeams: [{ teamId: "t2", teamName: "Junioren F1", seasonLabel: "2026/2027" }],
+    }));
     render(
       <TeamTrainerRosterSection
         teamId="team-1"
@@ -425,6 +430,12 @@ describe("TeamTrainerRosterSection assignment-only remediation", () => {
     expect(screen.getByText(/noch nicht im Trainerteam 2026\/2027/)).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("team-trainer-assignment-only-add-coach-1"));
     expect(screen.getByRole("dialog")).toHaveTextContent("Trainer hinzufügen");
+    expect(await screen.findByText("Aktuell auch im Trainerteam:")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveTextContent("Junioren F1");
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      "/api/teams/team-1/team-seasons/ts-1/roster-onboarding/person-context?personId=coach-1",
+      { cache: "no-store" },
+    );
   });
 });
 

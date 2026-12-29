@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import styles from "./RowAssignment.module.css";
 import { useRouter } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { PeoplePicker, type PersonPickerResult } from "@/components/shared/PeoplePicker";
@@ -13,14 +13,14 @@ export type Assignment = { kind: "Target" | "ClubStrategy" | "Task"; id: string;
 
 export function AssignmentHeader() {
   const [choices, setChoices] = useState<HTMLButtonElement[]>([]);
-  return <button type="button" className="hover:underline" onClick={event => {
+  return <><button type="button" className="hover:underline" onClick={event => {
     const section = event.currentTarget.closest("[data-backlog-owner], [data-detail]");
     const nodes = Array.from(section?.querySelectorAll<HTMLButtonElement>("[data-assign-title]") ?? [])
       .filter(node => node.closest("[data-backlog-owner]") === event.currentTarget.closest("[data-backlog-owner]"));
     if (!nodes.length) return;
     if (nodes.length === 1) nodes[0].click();
     else setChoices(nodes);
-  }}>Verantwortlich{choices.length > 0 && createPortal(
+  }}>Verantwortlich</button>{choices.length > 0 && (
     <dialog ref={node => { if (node && !node.open) node.showModal(); }}
       className="m-auto max-h-[80dvh] w-[min(28rem,92vw)] rounded-xl bg-[var(--surface)] p-5 text-[var(--foreground)] shadow-xl backdrop:bg-black/30"
       aria-label="Ticket auswählen" onClick={e => e.stopPropagation()} onClose={() => setChoices([])}>
@@ -28,7 +28,7 @@ export function AssignmentHeader() {
       {choices.map((node,i) => <button key={i} type="button" className="block min-h-11 w-full border-b py-2 text-left hover:underline"
         onClick={event => { event.currentTarget.closest("dialog")?.close(); setChoices([]); node.click(); }}>{node.dataset.assignTitle}</button>)}
       <button type="button" className="mt-4" onClick={() => setChoices([])}>Abbrechen</button>
-    </dialog>, document.body)}</button>;
+    </dialog>)}</>;
 }
 
 export function RowAssignment({ assignment, title, owner, children }: {
@@ -40,7 +40,7 @@ export function RowAssignment({ assignment, title, owner, children }: {
       aria-label={title + " · Verantwortlich: " + (owner || "Nicht zugewiesen") + " ändern"}
       className="group flex min-h-10 min-w-0 items-center gap-1 text-left hover:underline"
       onClick={() => setOpen(true)}>{children}<Pencil size={12} aria-hidden className="shrink-0 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"/></button>
-    {open && createPortal(<Editor assignment={assignment} title={title} owner={owner} close={() => setOpen(false)}/>, document.body)}
+    {open && <Editor assignment={assignment} title={title} owner={owner} close={() => setOpen(false)}/>}
   </>;
 }
 
@@ -60,6 +60,7 @@ function Editor({ assignment, title, owner, close }: {
   const [error, setError] = useState("");
   useEffect(() => {
     const dialog = ref.current!;
+    const previous = document.activeElement;
     if (!dialog.open) dialog.showModal();
     let active = true;
     async function load() {
@@ -79,7 +80,11 @@ function Editor({ assignment, title, owner, close }: {
       if (active) setReady(true);
     }
     load().catch(() => { if (active) setError("Zuweisung nicht verfügbar. Bitte Berechtigung prüfen."); });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      if (dialog.open) dialog.close();
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({preventScroll:true});
+    };
   }, [kind, id]);
 
   async function save(clear = false) {
@@ -112,7 +117,8 @@ function Editor({ assignment, title, owner, close }: {
   }
 
   return <dialog ref={ref} aria-labelledby={label} onCancel={e => { e.preventDefault(); if (!busy) close(); }}
-    className="m-auto max-h-[90dvh] w-[min(30rem,94vw)] rounded-2xl bg-[var(--surface)] p-5 text-[var(--foreground)] shadow-xl backdrop:bg-black/30">
+    className={styles.editor}>
+    <div className={styles.content}>
     <h2 id={label} className="text-lg font-semibold">Verantwortlich</h2>
     <p className="mb-4 text-sm [overflow-wrap:anywhere]">{title}</p>
     {!ready && !error && <p role="status">Wird geladen …</p>}
@@ -125,7 +131,13 @@ function Editor({ assignment, title, owner, close }: {
         </>}
     </fieldset>}
     {error && <p role="alert" className="mt-2 text-sm">{error}</p>}
-    <div className="mt-5 flex flex-wrap items-center justify-end gap-3 text-sm">
+    </div>
+    {/* Keep the list from collapsing and shifting footer buttons before click. */}
+    <div onMouseDown={event => {
+      if (event.target instanceof Element && event.target.closest("button")) {
+        event.preventDefault(); event.stopPropagation();
+      }
+    }} className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--border)] px-4 py-2 text-sm">
       {ready && kind !== "Task" && owner && <button type="button" className="mr-auto min-h-11 underline" disabled={busy} onClick={() => save(true)}>Zuweisung entfernen</button>}
       <button type="button" className="min-h-11" disabled={busy} onClick={close}>Abbrechen</button>
       <button type="button" className="min-h-11 rounded-lg bg-[var(--sce-primary)] px-4 font-semibold text-white disabled:opacity-50"

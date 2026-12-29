@@ -333,7 +333,8 @@ describe("getPublicTeamDetail — results", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           id: TEAM_SEASON_ID,
-          team: { tenantId: TENANT_ID },
+          status: "ACTIVE", websiteVisible: true, tournamentOnly: false,
+          team: { tenantId: TENANT_ID, isActive: true, websiteVisible: true, tenant: { status: "ACTIVE" } },
         }),
       }),
     );
@@ -342,6 +343,8 @@ describe("getPublicTeamDetail — results", () => {
         where: expect.objectContaining({
           seasonId: SEASON_ID,
           type: "MATCH",
+          websiteVisible: true,
+          reviewStage: { in: ["APPROVED", "PUBLISHED"] },
         }),
       }),
     );

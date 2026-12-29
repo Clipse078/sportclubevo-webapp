@@ -10,4 +10,9 @@ export async function updateNotificationReadState(change?: { id: string; read: b
     : await fetch("/api/notifications/mark-all-read", { method: "POST" });
   if (!response.ok || response.redirected) throw new Error("Notification update failed");
   window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+  // Broadcast invalidation only. Each tab resolves its own authenticated count.
+  try {
+    const channel = new BroadcastChannel(NOTIFICATIONS_CHANGED);
+    try { channel.postMessage("invalidate"); } finally { channel.close(); }
+  } catch { /* unavailable in some embedded browsers */ }
 }

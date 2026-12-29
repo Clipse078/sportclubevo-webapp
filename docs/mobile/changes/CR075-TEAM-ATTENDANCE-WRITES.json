@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "schedule",
+    "privacy",
+    "module-review"
+  ],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Web attendance POST uses the team attendance service for one entry and full sheets. Valid request and response fields stay the same. Stale or conflicting saves fail as a unit. No native endpoint, new permission, grant, outbound message or migration.",
+  "access": "Preserve the manager path and the team viewer plus explicit seasonal recordAttendance grant. Check the same membership, tenant rights, current active team, season, player roster, event ownership and staff grant again inside the transaction. No authority from guardian status, job title or a read-only document grant. Keep private notes on attendance rows only.",
+  "verification": "Disposable PostgreSQL tests run the real route and permission resolver with a simulated session. Exercise mid-request revocation, sibling records, failure of a later audit write, omitted notes and impersonation. Review real simultaneous PostgreSQL sessions, authenticated phone and desktop saves, role changes and native refresh before release."
+}

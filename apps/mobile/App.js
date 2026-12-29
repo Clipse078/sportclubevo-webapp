@@ -48,12 +48,12 @@ function Screen(){
    if(mode==='out'){await api.logout();setLocked(false);return}
    let failed=false;
    if(operation){try{await api.act(...operation);drafts.current.delete(draftKey(operation[0],operation[1]))}catch{failed=true}}
-   const next=mode==='in'?await api.login(email,password):await api.load();
+   const next=mode==='in'?await api.login(email,password):await api.load(undefined,operation?.[0]);
    const allowed=new Set(next.inbox.map(item=>draftKey(next.user,item)));
    for(const key of drafts.current.keys())if(!allowed.has(key))drafts.current.delete(key);
    setEmail('');setBadLogo(false);setData(next);signed.current=true;setLocked(false);
    setFilter('');if(mode!=='refresh'||data?.user.membership!==next.user.membership)navigate(0);
-   if(operation)setMessage(failed?'Keine Bestätigung. Aktuellen Stand prüfen.':'Gespeichert · '+operation[1].label);
+   if(operation)setMessage(failed?'Keine Bestätigung. Aktuellen Stand prüfen.':'Gespeichert');
   }catch(e){
    if([401,403,409,426].includes(e.code))drafts.current.clear();
    signed.current=false;setData(null);navigate(0);

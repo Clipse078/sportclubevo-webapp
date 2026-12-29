@@ -20,7 +20,7 @@ import { isRecordResult, recordIntent, type RecordKind, type RecordResult } from
 
 const LIMIT = 8;
 const CANDIDATES = 16;
-export const SEARCH_PERMISSIONS = [P.TARGETS_VIEW, P.TARGETS_MANAGE, P.TASKS_VIEW, P.PEOPLE_VIEW, P.TEAMS_VIEW, P.TEAMS_MANAGE] as const;
+export const SEARCH_PERMISSIONS = [P.TARGETS_VIEW, P.TARGETS_MANAGE, P.TASKS_VIEW, P.PEOPLE_VIEW, P.TEAMS_VIEW, P.TEAMS_MANAGE, P.ORG_VIEW, P.ORG_MANAGE] as const;
 
 // Canonical target guard also checks the hydrated actor below. Filter before take/rank,
 // including the explicit PRIVATE user allowlist (not permitted by the old coarse list filter).
@@ -144,7 +144,7 @@ export async function searchRecords(access: ApiTenantPermissionContext, raw: str
         ...(intent.status === "abgeschlossen" ? { status: "DONE" } :
           intent.status === "offen" ? { status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } } : {}),
       }, select: { ...COMMON, status: true }, orderBy, take })) : [],
-    directoryAllowed ? searchDirectoryRecords(access, text, { people: selected("people"), teams: selected("teams") }) : [],
+    directoryAllowed ? searchDirectoryRecords(access, text, { people: selected("people"), teams: selected("teams"), orgUnits: selected("orgUnits") }) : [],
   ]);
   const results = [
     ...strategies.map(row => result("strategies", row, row.lifecycle)),

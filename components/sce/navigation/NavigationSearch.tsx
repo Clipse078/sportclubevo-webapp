@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUpRight, Flag, Target, Square, Search, X, UserRound, UsersRound } from "lucide-react";
 import { isRecordResult, recordIntent, RECORD_LABELS, type RecordResult } from "@/lib/sce/global-search/records";
 import { destinations, matchDestinations } from "@/lib/sce/global-search/navigation";
+import { PersonPreview } from "@/components/shared/PersonPreview";
 import type { NavigationDomain } from "@/lib/nav/app-navigation-domains";
 
 type Props = {
@@ -32,6 +33,13 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     ...nav.map(row => ({ ...row, record: false as const })),
   ].slice(0, 8);
   const selected = index < results.length ? index : 0;
+  const active = results[selected];
+  function changeQuery(value: string) {
+    setQuery(value);
+    setRemote(null);
+    setIndex(0);
+    dialog.current?.querySelector("ul")?.scrollTo?.(0, 0);
+  }
 
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -100,7 +108,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
             aria-activedescendant={results.length ? id + selected : undefined}
             className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-3 text-base focus-visible:outline-2"
             placeholder="Name, Titel, Ticket-Nr. oder Seite …" value={query}
-            onChange={e => { setQuery(e.target.value); setRemote(null); setIndex(0); e.target.closest("dialog")?.querySelector("ul")?.scrollTo?.(0, 0); }}
+            onChange={e => changeQuery(e.target.value)}
             onKeyDown={e => {
               if (!results.length || e.nativeEvent.isComposing) return;
               if (e.key === "Enter") { e.preventDefault(); choose(results[selected]); }
@@ -114,6 +122,12 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
           <button type="button" className="grid size-11 place-items-center rounded-full" aria-label="Suche schliessen"
             onClick={() => dialog.current?.close()}><X aria-hidden size={19} /></button>
         </div>
+        {!query.trim() && <div role="group" aria-label="Häufige Suchanfragen"
+          className="flex shrink-0 gap-2 overflow-x-auto px-4 pt-3">
+          {["Meine offenen Aufgaben", "Meine Ziele", "Meine Strategien"].map(label =>
+            <button type="button" key={label} onClick={() => { changeQuery(label); input.current?.focus(); }}
+              className="min-h-11 shrink-0 rounded-full border border-[var(--border)] px-3 text-sm hover:bg-[var(--surface-2)] focus-visible:outline-2">{label}</button>)}
+        </div>}
         <p role="status" className="px-5 pt-4 text-sm text-[var(--text-2)]">
           {intent.unsupported ? "Diese Suchoption ist noch nicht verfügbar. Suche nach Name, Titel oder Ticket-Nr." :
             eligible && !remoteCurrent ? "Einträge werden gesucht …" :
@@ -128,7 +142,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
               {row.record ? row.kind === "strategies" ? <Flag size={16} aria-hidden className="text-[var(--sce-primary)]" />
                 : row.kind === "goals" ? <Target size={16} aria-hidden className="text-[var(--sce-info)]" />
                 : row.kind === "people" ? <UserRound size={16} aria-hidden />
-                : row.kind === "teams" ? <UsersRound size={16} aria-hidden />
+                : (row.kind === "teams" || row.kind === "orgUnits") ? <UsersRound size={16} aria-hidden />
                 : <Square size={15} aria-hidden className="text-[var(--text-2)]" /> : <Search size={15} aria-hidden />}
             </span>
             <div className="min-w-0 flex-1 break-words text-sm"><strong>{row.title}</strong>
@@ -138,8 +152,15 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
             <ArrowUpRight className="shrink-0 text-[var(--text-2)]" size={15} aria-hidden />
           </li>)}
         </ul>
+        {/* Keep profile actions outside the listbox. Never fetch additional person data. */}
+        {active?.record && active.kind === "people" && (
+          <div className="flex shrink-0 items-center gap-3 border-t border-[var(--border)] px-4 py-1 text-sm">
+            <PersonPreview key={active.href} name={active.title} profileHref={active.href} size={32} />
+            <span className="shrink-0 text-xs text-[var(--text-2)]">Personenkarte</span>
+          </div>
+        )}
         <div className="shrink-0 border-t border-[var(--border)] px-5 py-3 text-xs text-[var(--text-2)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <span>Personen, Teams, Strategien, Ziele, Aufgaben und Seiten</span>
+          <span>Personen, Teams, Organisation, Strategien, Ziele, Aufgaben und Seiten</span>
           <span className="hidden sm:float-right sm:inline">↑ ↓ Auswählen · Enter Öffnen · Esc Schliessen</span>
         </div>
       </div>

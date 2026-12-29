@@ -108,6 +108,7 @@ export async function listAuthorizedWorkspaceDocumentVersions(
     select: {
       currentVersionId: true,
       versions: {
+        where: { tenantId: ctx.tenantId, documentId: documentId.trim() },
         orderBy: { versionNumber: "desc" },
         select: {
           id: true,
@@ -123,7 +124,9 @@ export async function listAuthorizedWorkspaceDocumentVersions(
 
   return {
     ok: true,
-    currentVersionId: document.currentVersionId,
+    // A legacy pointer may belong to a different club or a sibling document.
+    currentVersionId: document.versions.some(v => v.id === document.currentVersionId)
+      ? document.currentVersionId : null,
     versions: document.versions.map((v) => ({
       id: v.id,
       versionNumber: v.versionNumber,

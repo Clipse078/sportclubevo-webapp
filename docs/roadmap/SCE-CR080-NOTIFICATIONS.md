@@ -1,0 +1,67 @@
+# CR080 · Benachrichtigungen
+
+Requested 28 December 2026. Proposed product defaults below. No external sends or new provider enabled by this change.
+
+## First journey
+
+A colleague assigns an active Ziel to Michael via list or detail. The assignment and notification intent commit together. With two unread items, Michael now has three. Opening the bell leaves three. Opening the new entry opens the authorised goal and marks that entry read, leaving two. Reading does not imply acceptance or completion.
+
+Example in the signed-in inbox
+
+> **Dir wurde ein Ziel zugewiesen**
+>
+> SportClubEvo Webapp | VL einführen · SCE-000047
+>
+> Vereinsentwicklung · Vor wenigen Sekunden
+
+Show the assigning person only when authorised. Provide Alle, Ungelesen, Mir zugewiesen, Erwähnungen, Später and Alle als gelesen markieren. Support keyboard operation, accessible exact count, mobile full-screen inbox and an unobtrusive live count. Keep manual unread, snooze and follow controls separate from record status.
+
+## Delivery rules
+
+| Event | In app | Email | Push |
+|---|---|---|---|
+| New active strategy, goal, task or approval assignment | Immediate | If unread after 30 min | Optional |
+| Mention or direct reply | Immediate | Unread digest | Optional |
+| Deadline or overdue | Once per threshold | Daily digest | Opt in |
+| Same-day cancellation, venue or time change | Immediate | Fallback if push unavailable | Immediate if opted in |
+| Followed updates and closures | Group by item | Optional digest | Off |
+| Reorder, formatting, own changes | History only | Off | Off |
+
+No standard active-work reminder for a parked item until activation. Do not backfill legacy assignments. Default quiet hours 21:00–07:00 in the recipient zone. Allow opt-in exceptions for urgent same-day schedule changes. Preserve existing explicit choices and separate mandatory security or consent messages. Configure per club, event and channel. No new paid dependency assumed.
+
+## Implementation sequence
+
+1. Extend existing NotificationType and NotificationEntityType for goals and strategies, category maps, preferences, icons and safe routes. Reuse task producers. Cover creation, inline assignment, edit form, bulk changes, backlog activation and reassignment. Resolve a person to one active linked user in this tenant. Never guess by name or email. Explain missing account or access to the assigner without auto-granting access.
+2. Record an immutable transition ID inside the assignment transaction. Deduplicate by tenant, recipient, transition and event across all roles. Same owner, retry or failed transaction adds nothing. A to B to A is a new transition. Reassignment retires obsolete pending alerts. Keep Verlauf independent from read status.
+3. Recheck membership, role, organisation, team-season, guardian relation and entity access where applicable before listing, counting, opening and delivering. Revocation removes stale visibility and stops queued sends. Use minimal external previews, never names of children, medical, disciplinary or financial details. Links require authentication. Separate devices and subscriptions per user and club.
+4. Refresh the existing summary endpoint on focus, reconnect and notification events. Synchronise read changes across same-origin tabs without personal data. For a different user's active session use a server event or bounded visible-tab refresh. Measure delivery latency and Vercel/Neon load before selecting transport. Target 30 seconds or less in a visible tab. No background polling or per-tab duplicate loops.
+5. Add delayed email and grouped digests with a final unread, assignment and permission check. Use retry limits, delivery logs and deduplication. Validate provider configuration and Web Push subscriptions separately. Native delivery requires device registration, token retirement, permission prompts in context and real-device checks. No automatic outbound test traffic.
+6. Expand to approvals, team changes, participation, membership, document reviews, invoices and sponsor expiries. Reuse existing producers where available. Measure missed assignments, duplicate sends, stale deliveries and notification volume.
+
+## Release evidence required
+
+Test two sessions, desktop and mobile, duplicate and concurrent saves, self-assignment, reassignments, missing accounts, tenant switching, revoked access, read while queued, retry, offline recovery, multiple tabs and quiet hours across clock changes. Start in STAGE with synthetic records. Prove 2 → 3 → 2 against persisted counts and verify no outbound traffic during in-app tests.
+
+## Engineering checkpoint · 29 December 2026
+
+Runtime implementation is tracked in [#1183](https://github.com/Clipse078/sportclubevo-webapp/pull/1183), checkpoint [`d3314e1`](https://github.com/Clipse078/sportclubevo-webapp/commit/d3314e1408678ccdf71d789b7c4b7e4eecfcc407). STAGE and PROD have not been changed. The first journey is now exercised on the disposable database: the same producer handles the detail and list assignment, 2 → 3 → 2 is verified against persisted notification deliveries, retries and no-ops do not duplicate, and a failed delivery rolls back the business action and history. The exact active club membership is checked at inbox access, preferences and device routes; an identity/membership change resets the persistent navigation state. The notification stays generic until the authorised record is opened.
+
+**Release status:** in-app only for new goal assignments. Keep email and push disabled for this new event, preserve existing channel preferences for existing events, and keep the optional focused-tab refresh disabled by default pending cost measurements. The broader strategy assignment producer, event-by-event canonical access revalidation after ownership or role changes, inbox filters/grouping/snooze/recent items, native notification delivery, delayed mail and push remain open. Never infer that the broader delivery matrix is implemented from the goal-assignment verification. No paid services or production changes authorised by this design record.
+
+**Evidence:** 9 real Prisma integration cases replayed against the full migration chain; 135 focused unit/UI/access tests and scoped strict TypeScript/ESLint/mobile impact passed. Initial regression failures and the local socket-emulator limitation are documented in #1183. Local repeated assignment p75 13.17 ms before (no notification) and 39.81 ms after (transactional delivery), n=20 each after warm-ups; signed-in device verification and hosted latency/cost remain pending.
+
+## Product references
+
+- [Jira schemes and permissions](https://support.atlassian.com/jira-cloud-administration/docs/configure-notification-schemes/)
+- [Jira mobile schedules](https://support.atlassian.com/jira-cloud-android/docs/manage-your-notifications/)
+- [Linear unread email delivery](https://linear.app/docs/notifications)
+- [Asana assignment filters](https://help.asana.com/s/article/collaborating-in-asana)
+- [GitHub inbox](https://docs.github.com/en/subscriptions-and-notifications/how-tos/viewing-and-triaging-notifications/managing-notifications-from-your-inbox)
+- [Slack mobile timing](https://slack.com/help/articles/360025446073-Guide-to-Slack-notifications-Guide-to-mobile-notifications)
+- [Apple permission prompts](https://developer.apple.com/documentation/usernotifications/asking-permission-to-use-notifications)
+- [Android channel controls](https://developer.android.com/design/ui/mobile/guides/home-screen/notifications)
+- [WebKit Home Screen support](https://webkit.org/blog/13966/)
+
+## 29 December 08:56 CET — strategy and goal implementation checkpoint
+
+Draft [#1183](https://github.com/Clipse078/sportclubevo-webapp/pull/1183), commit [4817352](https://github.com/Clipse078/sportclubevo-webapp/commit/4817352324cff4f9aa11ffbe47ba96dea7fa3e52), now implements persisted in-app-only strategy and goal assignment, immutable audit event IDs, exact linked active club recipient and live board/target visibility checks before badge, inbox pagination and read-state mutation. Disposable PostgreSQL migration replay: 17 cases passed; final eight-case replay with the compound probe index passed; 144 focused unit/UI cases, scoped TypeScript, lint, mobile impact and whitespace passed. Warm synthetic ordinary badge median 7.37 ms/max 9.65 and strategic median 77.08/max 108.98 (n=10 each, not production). New source relations are additive; no rows deleted, no hosted migration or sending. Polling remains optional and disabled by default: focus/reconnect/local mutations can refresh; automatic background assignment badge needs a measured transport decision. Independent full build, cross-device authenticated QA, all remaining producer events, grouping/digest, email and opt-in native push remain open. No new grants, costs or release approval.

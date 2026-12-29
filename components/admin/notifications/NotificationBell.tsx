@@ -1,9 +1,11 @@
 "use client";
 
-import { NOTIFICATIONS_CHANGED, updateNotificationReadState } from "./notification-read-state";
+import { watchNotificationSummary } from "./notification-refresh";
+import { updateNotificationReadState } from "./notification-read-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { CheckCheck } from "lucide-react";
 import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
 import { HeaderPopover, warmPopover } from "@/components/admin/layout/HeaderPopover";
@@ -57,6 +59,8 @@ function NotificationIcon({ item }: { item: NotificationListItem }) {
 export default function NotificationBell() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const refreshId = useId();
+  const [autoRefresh, setAutoRefresh] = useState(process.env.NEXT_PUBLIC_SCE_NOTIFICATION_REFRESH === "1");
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<SummaryResponse>({ unreadCount: 0, latest: [] });
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -70,6 +74,10 @@ export default function NotificationBell() {
     setLoading(true);
     try {
       const res = await fetch(badgeOnly ? "/api/notifications/summary?view=badge" : "/api/notifications/summary", { cache: "no-store" });
+      if (res.status === 401 || res.status === 403 || res.redirected) {
+        if (latest.current === request) setSummary({ unreadCount: 0, latest: [] });
+        throw new Error("Session unavailable");
+      }
       if (!res.ok) throw new Error("Summary unavailable");
       const data = (await res.json()) as SummaryResponse;
       if (latest.current !== request) return;
@@ -88,10 +96,11 @@ export default function NotificationBell() {
 
   useEffect(() => {
     if (open) void refresh();
-    const onChange = () => void refresh(!open);
-    window.addEventListener(NOTIFICATIONS_CHANGED, onChange);
-    return () => window.removeEventListener(NOTIFICATIONS_CHANGED, onChange);
-  }, [open, refresh]);
+    return watchNotificationSummary(
+      () => refresh(!open),
+      autoRefresh,
+    );
+  }, [open, refresh, autoRefresh]);
 
   async function markAllRead() {
     setSaving(true);
@@ -174,6 +183,10 @@ export default function NotificationBell() {
               </button>
             ) : null}
           </div>
+          <label htmlFor={refreshId} className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-[var(--text-2)]">
+            <SwitchThumb id={refreshId} checked={autoRefresh} onChange={setAutoRefresh} />
+            In diesem Tab alle 30 Sekunden aktualisieren
+          </label>
         </div>
 
         <div className="max-h-[min(24rem,60vh)] overflow-y-auto">

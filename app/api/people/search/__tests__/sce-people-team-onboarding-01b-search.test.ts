@@ -42,22 +42,9 @@ describe("SCE-PEOPLE-TEAM-ONBOARDING-01B people search roster context", () => {
     mocks.teamSeasonFindFirst.mockResolvedValue({
       season: { startDate: new Date("2026-07-01T00:00:00.000Z") },
       team: { ageGroup: "F2" },
-      playerSquadMembers: [{ personId: "active-player" }],
     });
 
     mocks.personFindMany.mockResolvedValue([
-      {
-        id: "active-player",
-        firstName: "A",
-        lastName: "Active",
-        displayName: null,
-        email: null,
-        phone: null,
-        dateOfBirth: new Date("2012-01-01T00:00:00.000Z"),
-        isActive: true,
-        isPlayer: true,
-        isTrainer: false,
-      },
       {
         id: "needs-capacity",
         firstName: "N",
@@ -86,13 +73,18 @@ describe("SCE-PEOPLE-TEAM-ONBOARDING-01B people search roster context", () => {
         where: expect.not.objectContaining({ isPlayer: true }),
       }),
     );
-    expect(mocks.teamSeasonFindFirst).toHaveBeenCalledWith(
+    expect(mocks.personFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        select: expect.objectContaining({
-          playerSquadMembers: expect.objectContaining({
-            where: { status: "ACTIVE" },
-          }),
+        where: expect.objectContaining({
+          playerSquadMembers: { none: { teamSeasonId: "ts-1", status: "ACTIVE" } },
+          AND: {
+            OR: [
+              { dateOfBirth: null },
+              { dateOfBirth: { gte: new Date("2012-01-01"), lt: new Date("2013-01-01") } },
+            ],
+          },
         }),
+        take: 20,
       }),
     );
   });

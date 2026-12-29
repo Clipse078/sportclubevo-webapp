@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
+import { publicEventTeamScope } from "./public-event-team-scope";
 import { memberEventReviewStageWhere } from "./member-event-visibility";
 import { batchGetEventAllocationDisplayForTenant } from "@/lib/facilities/display-helpers";
 import { evaluatePublication, INFOBOARD_SUPPORTED_ACTIVITY_TYPES } from "@/lib/publishing/policy/publication-policy";
@@ -267,6 +268,7 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
     return [];
   }
 
+  const { where: ownerWhere, publishedSeason } = publicEventTeamScope(tenantId, input.surface === "infoboard");
   const surfaceWhere = buildSurfaceWhere(input.surface);
   const surfaceAndClauses = Array.isArray(surfaceWhere.AND)
     ? (surfaceWhere.AND as Record<string, unknown>[])
@@ -276,19 +278,12 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
 
   const where: Record<string, unknown> = {
     ...surfaceFilters,
-    tenantId: input.tenantId,
+    tenantId,
+    tenant: { status: "ACTIVE" },
     ...memberEventReviewStageWhere(),
     // A malformed historical cross-tenant Event → Team relation must not
     // expose the related Team through a tenant-owned Event.
-    AND: [
-      ...surfaceAndClauses,
-      {
-        OR: [
-          { teamId: null },
-          { team: { tenantId: input.tenantId } },
-        ],
-      },
-    ],
+    AND: [...surfaceAndClauses, ownerWhere],
     status: {
       in: ["SCHEDULED", "LIVE", "COMPLETED", "POSTPONED"],
     },
@@ -314,9 +309,17 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
   }
 
   if (input.seasonKey) {
-    where.season = {
-      key: input.seasonKey,
-    };
+    const season = { key: input.seasonKey };
+    // Tournaments can have a canonical team season without an Event.seasonId.
+    // A conflicting legacy season must never override a different owner.
+    (where.AND as Record<string, unknown>[]).push({
+      OR: [
+        { season },
+        { type: "TOURNAMENT", seasonId: null, teamSeason: {
+          ...publishedSeason, team: { tenantId, isActive: true }, season,
+        } },
+      ],
+    });
   }
 
   if (input.teamSlug) {
@@ -340,17 +343,25 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
     where.startAt = startAt;
   }
 
-  const events = await prisma.event.findMany({
+  // A small public limit should not turn a run of hidden seasons into one
+  // round trip per row. Keep the first query small when no refill is needed.
+  const seasonSelect = {
+    id: true, key: true, name: true, startDate: true, endDate: true, isActive: true,
+  } as const;
+  const readPage = (take: number, cursor?: string) => prisma.event.findMany({
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     where,
     orderBy: [
       { startAt: "asc" },
       { sortOrder: "asc" },
       { title: "asc" },
+      { id: "asc" },
     ],
-    take: limit,
+    take,
     select: {
       id: true,
       tenantId: true,
+      teamSeasonId: true,
       title: true,
       description: true,
       location: true,
@@ -376,16 +387,8 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
       pitchCode: true,
       homeDressingRoomCode: true,
       awayDressingRoomCode: true,
-      season: {
-        select: {
-          id: true,
-          key: true,
-          name: true,
-          startDate: true,
-          endDate: true,
-          isActive: true,
-        },
-      },
+      season: { select: seasonSelect },
+      teamSeason: { select: { teamId: true, season: { select: seasonSelect } } },
       team: {
         select: {
           id: true,
@@ -394,15 +397,50 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
           category: true,
           genderGroup: true,
           ageGroup: true,
+          teamSeasons: {
+            where: publishedSeason,
+            select: { id: true, seasonId: true, trainingWebsiteVisible: true },
+          },
         },
       },
     },
   });
 
-  const eligibleEvents = input.surface === "infoboard"
-    ? events.filter((event) => evaluatePublication(event, "INFOBOARD_SCREEN_1", tenantId).eligible)
-    : events;
-  return eligibleEvents.map((event) => toPublicEventItem(event));
+  // A team may be public in one season and private in another. Check the
+  // exact pair before projecting public fields. Refill pages after filtering.
+  const result: PublicEventItem[] = [];
+  let cursor: string | undefined;
+  while (result.length < limit) {
+    const take = cursor ? Math.max(limit, 32) : limit;
+    const page = await readPage(take, cursor);
+    for (const event of page) {
+      const team = event.team;
+      // Only derive a missing season from an exact tournament owner. The
+      // channel-filtered teamSeasons below must still contain this same ID.
+      const seasonInfo = event.season ?? (
+        event.type === "TOURNAMENT" && event.teamSeasonId && team && event.teamSeason?.teamId === team.id
+          ? event.teamSeason.season : null
+      );
+      if (event.teamSeasonId && !team) continue;
+      // Only a team with no seasonal records can pass the second query branch.
+      const legacy = team && team.teamSeasons.length === 0 && !event.teamSeasonId;
+      if (team && !legacy && !team.teamSeasons.some(season =>
+        season.seasonId === seasonInfo?.id &&
+        (!event.teamSeasonId || event.teamSeasonId === season.id) &&
+        (input.surface === "infoboard" || event.type !== "TRAINING" || season.trainingWebsiteVisible === true)
+      )) continue;
+      if (input.surface === "infoboard" && !evaluatePublication(event, "INFOBOARD_SCREEN_1", tenantId).eligible) continue;
+      result.push(toPublicEventItem({ ...event, season: seasonInfo, team: team ? {
+        id: team.id, name: team.name, slug: team.slug, category: team.category,
+        genderGroup: team.genderGroup, ageGroup: team.ageGroup,
+      } : null }));
+      if (result.length === limit) break;
+    }
+    const last = page.at(-1)?.id;
+    if (page.length < take || !last || last === cursor) break;
+    cursor = last;
+  }
+  return result;
 }
 
 /**

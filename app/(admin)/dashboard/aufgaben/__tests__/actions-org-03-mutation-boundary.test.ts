@@ -8,6 +8,7 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const mocks = vi.hoisted(() => ({
   getTaskServiceContext: vi.fn(),
+  loadTenant: vi.fn(),
   createTask: vi.fn(),
   updateTask: vi.fn(),
   createTaskSeries: vi.fn(),
@@ -16,6 +17,9 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }));
 
+vi.mock("@/lib/db/prisma", () => ({
+  prisma: { tenant: { findUnique: mocks.loadTenant } },
+}));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/lib/tasks/server-context", () => ({
   getTaskServiceContext: mocks.getTaskServiceContext,
@@ -67,6 +71,7 @@ describe("AUFGABEN-05-ORG-03 action mutation boundary", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getTaskServiceContext.mockResolvedValue(ctx);
+    mocks.loadTenant.mockResolvedValue({ timezone: "Europe/Zurich" });
     mocks.createTask.mockResolvedValue({ id: "task-new" });
     mocks.updateTask.mockResolvedValue({ id: "task-1" });
     mocks.createTaskSeries.mockResolvedValue({ id: "series-new" });
@@ -75,14 +80,19 @@ describe("AUFGABEN-05-ORG-03 action mutation boundary", () => {
   });
 
   it("createAufgabeFullAction forwards orgUnitId / visibilityScope to createTask", async () => {
-    await createAufgabeFullAction(
+    const result = await createAufgabeFullAction(
       form({
         title: "Scoped",
+        tenantId: "other-tenant",
         visibilityScope: "ORG_UNIT",
         orgUnitId: "org-finance",
       }),
     );
 
+    expect(result).toMatchObject({ ok: true, taskId: "task-new" });
+    expect(mocks.loadTenant).toHaveBeenCalledWith({
+      where: { id: ctx.tenantId }, select: { timezone: true },
+    });
     expect(mocks.createTask).toHaveBeenCalledWith(
       ctx,
       expect.objectContaining({

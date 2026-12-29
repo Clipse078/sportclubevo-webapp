@@ -74,11 +74,7 @@ export async function loadMatchComposerCreateSurfaceProps(input: {
           select: { id: true, name: true, ageGroup: true, genderGroup: true },
           orderBy: { name: "asc" },
         })
-      : await prisma.team.findMany({
-          where: { tenantId: input.tenantId, isActive: true },
-          select: { id: true, name: true, ageGroup: true, genderGroup: true },
-          orderBy: { name: "asc" },
-        });
+      : [];
 
   return {
     activeSeasonId: activeSeason?.id ?? "",

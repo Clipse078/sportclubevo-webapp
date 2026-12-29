@@ -7,19 +7,27 @@ function read(rel: string): string {
 }
 
 describe("PLANNING-UX-06 publication + action parity", () => {
-  it("shared PlanningPublicationPanel is used on active operational surfaces", () => {
+  it("planning surfaces use the shared panel or domain publication controls", () => {
     const surfaces = [
       "components/admin/matchcenter/record/SpieleMatchRecordTabPanels.tsx",
       "components/admin/tournamentcenter/record/TurniereTournamentRecordWorkspace.tsx",
       "components/admin/veranstaltungen/VeranstaltungEditForm.tsx",
       "components/admin/veranstaltungen/VeranstaltungCreateForm.tsx",
-      "components/admin/matchcenter/MatchCreateForm.tsx",
-      "components/admin/tournamentcenter/TournamentCreateForm.tsx",
       "app/(admin)/dashboard/training/sessions/[sessionId]/edit/page.tsx",
       "components/admin/training/TrainingSeriesCreateForm.tsx",
     ];
     for (const file of surfaces) {
-      expect(read(file), file).toContain("PlanningPublicationPanel");
+      expect(read(file), file).toContain("<PlanningPublicationPanel");
+    }
+    for (const domain of ["Match", "Tournament"]) {
+      const folder = "components/admin/" + domain.toLowerCase() + "center/";
+      const form = read(folder + domain + "CreateForm.tsx");
+      expect(form).toContain("<" + domain + "PublicationToggles");
+      const toggles = read(folder + domain + "PublicationToggles.tsx");
+      expect(toggles).toContain("<PlanningEditorPublicationControls");
+      for (const channel of ["websiteVisible", "infoboardVisible", "homepageVisible", "wochenplanVisible", "teamPageVisible"]) {
+        expect(form).toContain("patch." + channel);
+      }
     }
   });
 
@@ -65,7 +73,10 @@ describe("PLANNING-UX-06 publication + action parity", () => {
   });
 
   it("veranstaltung team audience selector uses canonical i18n placeholder", () => {
-    const editor = read("components/admin/veranstaltungen/ClubEventParticipationAudienceEditor.tsx");
+    const wrapper = read("components/admin/veranstaltungen/ClubEventParticipationAudienceEditor.tsx");
+    expect(wrapper).toContain("<ClubEventParticipationAudienceEditorCore");
+    const editor = read("components/admin/veranstaltungen/ClubEventParticipationAudienceEditorCore.tsx");
+    expect(editor).toContain('data-testid="club-event-audience-team-select"');
     expect(editor).toContain("teamSelectPlaceholder");
     expect(editor).not.toContain("Team wählen");
     expect(editor).not.toContain("h-8");

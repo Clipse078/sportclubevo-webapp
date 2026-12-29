@@ -15,6 +15,7 @@ import {
   ParticipationUnauthorizedError,
   ParticipationValidationError,
 } from "./errors";
+import { lockResponseScope } from "./response-scope-lock";
 import { selfServiceParticipationRosterWhere } from "./self-service-roster-scope";
 import { PARTICIPATION_STATUSES } from "./types";
 import type { ParticipationResponseInput } from "./types";
@@ -36,7 +37,9 @@ function isPrismaUniqueConstraintError(error: unknown): boolean {
   );
 }
 
+type ResponseWriter = Pick<Prisma.TransactionClient, "participationResponse">;
 type ParticipationResponseWriteContext = {
+  write: <T>(run: (db: ResponseWriter) => Promise<T>) => Promise<T>;
   tenantId: string;
   actorUserId: string | null;
   input: ParticipationResponseInput;
@@ -49,8 +52,14 @@ async function applyParticipationResponseUpdate(
   existing: { id: string; status: ParticipationResponseStatus; note: string | null },
   ctx: ParticipationResponseWriteContext,
 ): Promise<{ id: string; status: ParticipationResponseStatus }> {
-  const updated = await prisma.participationResponse.update({
-    where: { id: existing.id },
+  const updated = await ctx.write(db => db.participationResponse.update({
+    where: {
+      id: existing.id, tenantId: ctx.tenantId, personId: ctx.input.personId,
+      ...(ctx.input.responseSource === "PARENT" || ctx.input.responseSource === "PLAYER" ? {
+        teamSeasonId: ctx.input.teamSeasonId, eventKind: ctx.eventContext.eventKind,
+        eventId: ctx.eventContext.eventId, trainingSessionId: ctx.eventContext.trainingSessionId,
+      } : {}),
+    },
     data: {
       status: ctx.input.status,
       note: ctx.note,
@@ -63,7 +72,7 @@ async function applyParticipationResponseUpdate(
       id: true,
       status: true,
     },
-  });
+  }));
 
   void logAction({
     tenantId: ctx.tenantId,
@@ -97,13 +106,14 @@ async function assertPersonOnRoster(
   teamSeasonId: string,
   personId: string,
   selfService = false,
+  db: Pick<Prisma.TransactionClient, "person" | "playerSquadMember"> = prisma,
 ): Promise<void> {
   const [person, squadMember] = await Promise.all([
-    prisma.person.findFirst({
+    db.person.findFirst({
       where: { id: personId, tenantId, ...(selfService ? { isActive: true } : {}) },
       select: { id: true, isPlayer: true },
     }),
-    prisma.playerSquadMember.findFirst({
+    db.playerSquadMember.findFirst({
       where: { teamSeasonId, personId, ...(selfService ? selfServiceParticipationRosterWhere(tenantId, teamSeasonId) : {}) },
       select: { id: true },
     }),
@@ -131,13 +141,13 @@ export async function respondToParticipation(
   const selfService = input.responseSource === "PLAYER" || input.responseSource === "PARENT";
   // Do not trust the supplied source label: every self-service entry point
   // must bind its authenticated, non-impersonated exact membership.
-  const verifyActor = async () => {
+  const verifyActor = async (db: Prisma.TransactionClient = prisma) => {
     if (!ownAccountScope || !actorUserId || ownAccountScope.userId !== actorUserId ||
         ownAccountScope.tenantId !== tenantId || !ownAccountScope.membershipId) {
       throw new ParticipationUnauthorizedError();
     }
-    const actor = await assertActorCanRespondForPerson(tenantId, actorUserId, input.personId);
-    if (actor.source !== input.responseSource || !(await isOwnAccountMembershipActive(prisma, ownAccountScope))) {
+    const actor = await assertActorCanRespondForPerson(tenantId, actorUserId, input.personId, db);
+    if (actor.source !== input.responseSource || !(await isOwnAccountMembershipActive(db, ownAccountScope))) {
       throw new ParticipationUnauthorizedError();
     }
     return actor.actorPersonId;
@@ -194,28 +204,40 @@ export async function respondToParticipation(
     },
   });
 
-  // Revalidate the exact actor, subject, roster and event after the last
-  // response lookup (also for a unique-race retry). Not an atomic transaction:
-  // concurrent revocation after this check remains a release gate.
-  const verifyBeforeWrite = async () => {
-    if (!selfService) return;
-    const [currentActorPersonId, , currentEvent] = await Promise.all([
-      verifyActor(),
-      assertPersonOnRoster(tenantId, input.teamSeasonId, input.personId, true),
-      resolveParticipationEventContext(tenantId, input.teamSeasonId, input.event, { strictTeamScope: true }),
-    ]);
-    if (initialActorPersonId !== currentActorPersonId ||
-        currentEvent.teamSeasonId !== eventContext.teamSeasonId ||
-        currentEvent.eventKind !== eventContext.eventKind ||
-        currentEvent.trainingSessionId !== eventContext.trainingSessionId ||
-        currentEvent.eventId !== eventContext.eventId ||
-        +currentEvent.date !== +eventContext.date) {
-      throw new ParticipationUnauthorizedError();
-    }
+  // Each insert, update and unique-conflict retry must acquire its own
+  // authorization snapshot. Emit audit and cache effects only after commit.
+  const write: ParticipationResponseWriteContext["write"] = async run => {
+    if (!selfService) return run(prisma);
+    if (!ownAccountScope || !initialActorPersonId) throw new ParticipationUnauthorizedError();
+    return prisma.$transaction(async tx => {
+      await lockResponseScope(tx, ownAccountScope, initialActorPersonId, input);
+      const currentActorPersonId = await verifyActor(tx);
+      if (initialActorPersonId !== currentActorPersonId) throw new ParticipationUnauthorizedError();
+      await assertPersonOnRoster(tenantId, input.teamSeasonId, input.personId, true, tx);
+      const currentEvent = await resolveParticipationEventContext(
+        tenantId, input.teamSeasonId, input.event, { strictTeamScope: true }, tx,
+      );
+      if (currentEvent.teamSeasonId !== eventContext.teamSeasonId ||
+          currentEvent.eventKind !== eventContext.eventKind ||
+          currentEvent.trainingSessionId !== eventContext.trainingSessionId ||
+          currentEvent.eventId !== eventContext.eventId ||
+          +currentEvent.date !== +eventContext.date) {
+        throw new ParticipationUnauthorizedError();
+      }
+      try {
+        return await run(tx);
+      } catch (error) {
+        // A response which has left this exact team/event cannot be edited.
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+          throw new ParticipationUnauthorizedError();
+        }
+        throw error;
+      }
+    }, { isolationLevel: "ReadCommitted" });
   };
-  await verifyBeforeWrite();
 
   const writeContext: ParticipationResponseWriteContext = {
+    write,
     tenantId,
     actorUserId,
     input,
@@ -229,7 +251,7 @@ export async function respondToParticipation(
   }
 
   try {
-    const created = await prisma.participationResponse.create({
+    const created = await write(db => db.participationResponse.create({
       data: {
         tenantId,
         personId: input.personId,
@@ -248,7 +270,7 @@ export async function respondToParticipation(
         id: true,
         status: true,
       },
-    });
+    }));
 
     void logAction({
       tenantId,
@@ -293,7 +315,6 @@ export async function respondToParticipation(
       throw error;
     }
 
-    await verifyBeforeWrite();
     return applyParticipationResponseUpdate(raced, writeContext);
   }
 }
