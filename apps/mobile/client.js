@@ -4,10 +4,18 @@ const apiError=(code)=>Object.assign(new Error('SCE '+code),{code});
 function identity(session){
  const u=session?.user;
  if(typeof u?.id!=='string'||!u.id.trim() || u.isImpersonating || (u.actorUserId && u.actorUserId!==u.id) || (u.effectiveUserId && u.effectiveUserId!==u.id))throw apiError(401);
- const club=u.availableTenants?.find(t=>t.id===u.activeTenantId);
+ const matches=Array.isArray(u.availableTenants)?u.availableTenants.filter(t=>t?.id===u.activeTenantId):[];
+ if(matches.length!==1)throw apiError(403);
+ const club=matches[0];
  if(![club?.id,club?.name,u.activeMembershipId].every(value=>typeof value==='string'&&value.trim()) ||
     typeof club.key!=='string' || !/^[a-zA-Z0-9_-]+$/.test(club.key))throw apiError(403);
  return {id:u.id,first:u.firstName||'',membership:u.activeMembershipId,club};
+}
+// Capture primitive values before yielding to transport. A caller can reuse
+// its objects while the session read is pending.
+function snapshotScope(user){
+ if(!user?.club)throw apiError(409);
+ return {id:user.id,membership:user.membership,club:{id:user.club.id,key:user.club.key}};
 }
 function assertScope(live,expected){
  if(!expected?.club||live.id!==expected.id||live.membership!==expected.membership||
@@ -39,8 +47,9 @@ function client(transport=fetch){
  }
  const session=()=>request('/api/auth/session');
  async function load(email,expected){
+  const pinned=expected===undefined?null:snapshotScope(expected);
   const raw=await session(), user=identity(raw), club=user.club;
-  if(expected!==undefined)assertScope(user,expected);
+  if(pinned){assertScope(user,pinned);assertScope(user,expected)}
   if(email && raw.user.email?.toLowerCase()!==email.toLowerCase())throw apiError(401);
   const base='/api/public/'+encodeURIComponent(club.key)+'/website/';
   async function publicData(path){
@@ -65,6 +74,7 @@ function client(transport=fetch){
   const {items,newer}=readWork(work);
   const last=identity(await session());
   assertScope(last,user);
+  if(pinned){assertScope(last,pinned);assertScope(last,expected)}
   const url=brand.logoUrl||'';
   const logo=url.startsWith(origin+'/')?url:/^\/(?!\/)/.test(url)?origin+url:null;
   return {user,newer,timezone:work.timezone,logo,theme:palette(brand.primaryColor),accent:palette(brand.secondaryColor||brand.primaryColor).bg,
@@ -81,10 +91,18 @@ function client(transport=fetch){
   return n;
  },async act(user,item,action,note){
   if(!supported(item,action)||item.ambiguous||!Array.isArray(item.actions)||!item.actions.includes(action))throw apiError(403);
+  const {id,version}=item;
+  if(typeof version!=='string'||!version.trim())throw apiError(403);
+  const pinned=snapshotScope(user);
   const live=identity(await session());
+  assertScope(live,pinned);
   assertScope(live,user);
-  if(typeof item.version!=='string'||!item.version.trim())throw apiError(403);
-  const result=await request('/api/mobile/work',null,{id:item.id,action,version:item.version,tenantId:user.club.id,userId:user.id,membership:user.membership,...(action==='COMMENT'?{note}:{})});
+  if(item.id!==id||item.version!==version||item.ambiguous||
+     !Array.isArray(item.actions)||!item.actions.includes(action))throw apiError(409);
+  const result=await request('/api/mobile/work',null,{
+   id,action,version,tenantId:pinned.club.id,userId:pinned.id,membership:pinned.membership,
+   ...(action==='COMMENT'?{note}:{}),
+  });
   if(result.ok!==true)throw apiError(409);
  },async login(email,password){email=email.trim();await post('callback/credentials',{email,password});return load(email)},
  async logout(){await post('signout');if((await session())?.user)throw apiError(409)}};

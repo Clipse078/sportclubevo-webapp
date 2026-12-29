@@ -65,3 +65,67 @@ test('malformed identity fields cannot form a session scope',()=>{
   assert.throws(()=>identity({user:{...session,...patch}}));
  }
 });
+
+for(const [field,change] of [
+ ['card id',(_,item)=>{item.id='reply:TRAINING:replacement:child'}],
+ ['card revision',(_,item)=>{item.version='v2'}],
+ ['available actions',(_,item)=>{item.actions=[]}],
+ ['ambiguous card',(_,item)=>{item.ambiguous=true}],
+ ['account',(user,_,next)=>{user.id=next.id='second'}],
+ ['membership',(user,_,next)=>{user.membership=next.activeMembershipId='replacement'}],
+ ['club',(user,_,next)=>{user.club.id=next.activeTenantId=next.availableTenants[0].id='other'}],
+ ['club key',(user,_,next)=>{user.club.key=next.availableTenants[0].key='renamed'}],
+]){
+ test('rejects a changed '+field+' during the session read',async()=>{
+  const user={...original,club:{...club}},item={...card},next={...session,availableTenants:[{...club}]};
+  const posts=[];
+  const api=client(async(url,init)=>{
+   if(init.method==='POST')posts.push(JSON.parse(init.body));
+   else change(user,item,next);
+   return {ok:true,url,json:async()=>init.method==='POST'?{ok:true}:{user:next}};
+  });
+  await assert.rejects(api.act(user,item,'YES'),{code:409});
+  assert.deepEqual(posts,[]);
+ });
+}
+
+test('refresh remains bound to the initiating membership while the session is pending',async()=>{
+ const expected={...original,club:{...club}},calls=[];
+ const api=client(async(url,init)=>{
+  calls.push(init.method);
+  expected.membership='replacement';
+  return {ok:true,url,json:async()=>({user:{...session,activeMembershipId:'replacement'}})};
+ });
+ await assert.rejects(api.load(undefined,expected),{code:409});
+ assert.deepEqual(calls,['GET']);
+});
+
+test('only one unambiguous active club record can supply the session identity',()=>{
+ for(const availableTenants of [[club,{...club,key:'second'}],null,[],{id:club.id}]){
+  assert.throws(()=>identity({user:{...session,availableTenants}}),{code:403});
+ }
+});
+
+test('an unchanged versioned comment posts the confirmed identity and revision exactly once',async()=>{
+ const bodies=[];
+ const api=client(async(url,init)=>{
+  if(init.method==='POST')bodies.push(JSON.parse(init.body));
+  return {ok:true,url,json:async()=>init.method==='POST'?{ok:true}:{user:session}};
+ });
+ await api.act(original,{id:'task:one',version:'rev1',actions:['COMMENT']},'COMMENT','Hinweis');
+ assert.deepEqual(bodies,[{
+  id:'task:one',action:'COMMENT',version:'rev1',tenantId:'club',userId:'member',membership:'season',note:'Hinweis',
+ }]);
+});
+
+test('a late caller scope change withholds an otherwise valid response',async()=>{
+ const expected={...original,club:{...club}};
+ const api=client(async(url)=>{
+  const path=new URL(url).pathname;
+  const scope={userId:session.id,tenantId:club.id,membership:session.activeMembershipId};
+  if(path==='/api/mobile/work')expected.club.key='renamed';
+  const data=path==='/api/auth/session'?{user:session}:path==='/api/mobile/club'?{...club,...scope}:{...scope,items:[]};
+  return {ok:true,url,json:async()=>data};
+ });
+ await assert.rejects(api.load(undefined,expected),{code:409});
+});
