@@ -2,11 +2,12 @@
   "areas": [
     "native",
     "membership",
-    "privacy"
+    "privacy",
+    "branding"
   ],
   "impact": "native-change",
   "compatibility": "unchanged",
-  "reason": "Keep native commands and refreshes bound to the effective account, membership and club at confirmation. Preserve the confirmed item and version across the asynchronous session check.",
-  "access": "Require exactly one current club match. Reject a changed card, revoked action, ambiguous assignment or changed caller before posting. Existing server authorization and payloads remain unchanged.",
-  "verification": "Exercise command and refresh races with an isolated transport. Recheck valid comments, post-command refresh and duplicate club matches in Node and on device. Independent server transaction and revocation checks remain separate."
+  "reason": "Bind native commands, work and club branding to the active account. A conflicting confirmation must not trigger another submission. Preserve legacy responses that omit optional scope fields.",
+  "access": "Bind reads, actions and confirmations to one current club, account and membership. Reject contradictory club identifiers on branding, public colours and individual work cards. Require explicit acknowledgement scope to match when present. No change to the payload or server permissions.",
+  "verification": "Run client, contract and action-scope fixtures including mixed clubs, conflicting acknowledgements and legacy compatibility. Verify that ambiguous responses do not retry writes. Native device and server authorization checks are separate gates."
 }

@@ -21,6 +21,11 @@ function assertScope(live,expected){
  if(!expected?.club||live.id!==expected.id||live.membership!==expected.membership||
     live.club.id!==expected.club.id||live.club.key!==expected.club.key)throw apiError(409);
 }
+// Legacy responses may omit these fields. Any explicit scope must agree
+// with the session, even if the surrounding envelope already matched.
+function conflicts(record,key,expected){
+ return record?.[key]!==undefined && record[key]!==expected;
+}
 function palette(color){
  const bg=/^#[0-9a-f]{6}$/i.test(color)?color:'#184885';
  const values=bg.slice(1).match(/../g).map(h=>parseInt(h,16)/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);
@@ -54,13 +59,13 @@ function client(transport=fetch){
   const base='/api/public/'+encodeURIComponent(club.key)+'/website/';
   async function publicData(path){
    const x=await request(base+path);
-   if(x.tenant?.key!==club.key)throw apiError(409);
+   if(x?.tenant?.key!==club.key||conflicts(x.tenant,'id',club.id))throw apiError(409);
    return x.data;
   }
   async function branding(){
    try{
     const data=await request('/api/mobile/club');
-    if(data.id!==club.id || data.key!==club.key || data.membership!==user.membership || data.userId!==user.id)throw apiError(409);
+    if(data?.id!==club.id || conflicts(data,'tenantId',club.id) || data.key!==club.key || data.membership!==user.membership || data.userId!==user.id)throw apiError(409);
     return data;
    }catch(e){
     if(e.code!==404)return Promise.reject(e);
@@ -70,7 +75,8 @@ function client(transport=fetch){
    }
   }
   const [brand,work]=await Promise.all([branding(),request('/api/mobile/work')]);
-  if(work.tenantId!==club.id||work.userId!==user.id||work.membership!==user.membership||!Array.isArray(work.items))throw apiError(409);
+  if(work?.tenantId!==club.id||work.userId!==user.id||work.membership!==user.membership||!Array.isArray(work.items))throw apiError(409);
+  if(work.items.some(row=>conflicts(row,'tenantId',club.id)))throw apiError(409);
   const {items,newer}=readWork(work);
   const last=identity(await session());
   assertScope(last,user);
@@ -103,7 +109,10 @@ function client(transport=fetch){
    id,action,version,tenantId:pinned.club.id,userId:pinned.id,membership:pinned.membership,
    ...(action==='COMMENT'?{note}:{}),
   });
-  if(result.ok!==true)throw apiError(409);
+  // A write may have reached the server. Surface an uncertain outcome and
+  // let the existing refresh reconcile it without resending the command.
+  if(result?.ok!==true || conflicts(result,'tenantId',pinned.club.id) ||
+     conflicts(result,'userId',pinned.id) || conflicts(result,'membership',pinned.membership))throw apiError(409);
  },async login(email,password){email=email.trim();await post('callback/credentials',{email,password});return load(email)},
  async logout(){await post('signout');if((await session())?.user)throw apiError(409)}};
 }

@@ -129,3 +129,65 @@ test('a late caller scope change withholds an otherwise valid response',async()=
  });
  await assert.rejects(api.load(undefined,expected),{code:409});
 });
+
+function scopedResponse({brand={},publicClub,work={},ack={}}={}){
+ const calls=[];
+ const api=client(async(url,init)=>{
+  const path=new URL(url).pathname;
+  calls.push([init.method,path]);
+  const scope={userId:session.id,tenantId:club.id,membership:session.activeMembershipId};
+  let body;
+  if(path==='/api/auth/session')body={user:session};
+  else if(path==='/api/mobile/club'){
+   if(publicClub)return {ok:false,status:404,url};
+   body={...club,...scope,...brand};
+  }else if(path==='/api/public/red/website/design-system'){
+   body={tenant:publicClub,data:{designSystem:{colors:{primary:'#145A32'}}}};
+  }else if(path==='/api/mobile/work'){
+   body=init.method==='POST'?{ok:true,...ack}:{...scope,items:[],...work};
+  }else throw Error(path);
+  return {ok:true,url,json:async()=>body};
+ });
+ return {api,calls};
+}
+
+test('matching club id cannot mask a conflicting tenant on the member logo',async()=>{
+ const {api,calls}=scopedResponse({brand:{tenantId:'other',logoUrl:'/other.png'}});
+ await assert.rejects(api.load(),{code:409});
+ assert.equal(calls.some(([,path])=>path.startsWith('/api/public/')),false);
+});
+test('public colours cannot come from a different club with the same key',async()=>{
+ const {api}=scopedResponse({publicClub:{...club,id:'other'}});
+ await assert.rejects(api.load(),{code:409});
+});
+test('legacy key-only public colours and matching club ids are still supported',async()=>{
+ for(const publicClub of [{key:club.key},club]){
+  const {api}=scopedResponse({publicClub});
+  assert.equal((await api.load()).theme.bg,'#145A32');
+ }
+});
+test('reject a mixed-tenant feed even if the envelope and other tasks match',async()=>{
+ const task={id:'task:a',title:'Training',label:'Team',version:'v1',actions:['DONE']};
+ const {api}=scopedResponse({work:{items:[task,{...task,id:'task:b',tenantId:'other'}]}});
+ await assert.rejects(api.load(),{code:409});
+});
+test('a scoped task and a legacy task can appear together',async()=>{
+ const task={id:'task:a',title:'Training',label:'Team',version:'v1',actions:['DONE']};
+ const {api}=scopedResponse({work:{items:[task,{...task,id:'task:b',tenantId:club.id}]}});
+ assert.equal((await api.load()).count,2);
+});
+
+for(const field of ['userId','membership','tenantId']){
+ test('a conflicting '+field+' on a write response cannot confirm or repeat the action',async()=>{
+  const {api,calls}=scopedResponse({ack:{[field]:'other'}});
+  await assert.rejects(api.act(original,card,'YES'),{code:409});
+  assert.equal(calls.filter(([method])=>method==='POST').length,1);
+ });
+}
+test('both legacy and scope-confirmed acknowledgements still work',async()=>{
+ for(const ack of [{},{tenantId:club.id,userId:session.id,membership:session.activeMembershipId}]){
+  const {api,calls}=scopedResponse({ack});
+  await api.act(original,card,'YES');
+  assert.equal(calls.filter(([method])=>method==='POST').length,1);
+ }
+});
