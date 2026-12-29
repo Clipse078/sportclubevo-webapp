@@ -11,6 +11,10 @@ const sections=[
  ['Auskunft und Berichtigung','Für Auskunft, Berichtigung oder Löschung wende dich an die Geschäftsstelle deines Vereins.']
 ];
 export default function Privacy({api,user,club,ink,sub,paper,soft}){
+ const scope=JSON.stringify([user?.id,user?.membership,user?.club?.id,user?.club?.key]);
+ return <ScopedPrivacy key={scope} {...{api,user,club,ink,sub,paper,soft}}/>;
+}
+function ScopedPrivacy({api,user,club,ink,sub,paper,soft}){
  const [visible,show]=useState(false);
  const [result,setResult]=useState(null),[retry,setRetry]=useState(0);
  useEffect(()=>{
@@ -18,6 +22,7 @@ export default function Privacy({api,user,club,ink,sub,paper,soft}){
   if(visible&&user)api.privacy(user).then(notice=>{if(active)setResult({notice,user,retry})}).catch(()=>{if(active)setResult({error:true,user,retry})});
   return ()=>{active=false};
  },[visible,user,api,retry]);
+ const dismiss=()=>{setResult(null);show(false)};
  const current=result?.user===user&&result?.retry===retry?result:null;
  const n=current?.notice;
  const block=(title,body)=><View key={title} style={{gap:6,borderTopWidth:1,borderColor:soft,paddingTop:14}}>
@@ -26,11 +31,11 @@ export default function Privacy({api,user,club,ink,sub,paper,soft}){
 
  return <><Pressable accessibilityRole="button" onPress={()=>{setResult(null);show(true)}} style={{minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8}}>
  <Ionicons accessible={false} name="shield-checkmark-outline" size={17} color={sub}/><Text style={{flexShrink:1,fontSize:14,color:sub}}>Datenschutzerklärung</Text></Pressable>
- {visible&&<Modal visible animationType="slide" onRequestClose={()=>show(false)}>
+ {visible&&<Modal visible animationType="slide" onRequestClose={dismiss}>
  <SafeAreaProvider><SafeAreaView style={{flex:1,backgroundColor:paper}}>
  <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:20}}>
  <Text style={{color:sub,flex:1}}>{club||'SportClubEvo'} · STAGE</Text>
- <Pressable accessibilityRole="button" onPress={()=>show(false)} style={{padding:15}}><Text style={{color:ink,fontWeight:'600'}}>Fertig</Text></Pressable></View>
+ <Pressable accessibilityRole="button" onPress={dismiss} style={{padding:15}}><Text style={{color:ink,fontWeight:'600'}}>Fertig</Text></Pressable></View>
  <ScrollView contentContainerStyle={{padding:22,gap:16,paddingBottom:50}}>
  <Text accessibilityRole="header" style={{flexShrink:1,color:ink,fontSize:24,fontWeight:'700',letterSpacing:-0.8}}>Datenschutzerklärung</Text>
  {user?(!current?<Text style={{color:sub}}>Vereinshinweise werden geladen …</Text>:n?<>

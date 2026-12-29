@@ -43,6 +43,18 @@ it("refreshes a remote assignment and then a read from another tab", async () =>
   expect(badge).toBe(2);
 });
 
+it("rechecks focus at the timer boundary even if the browser omits blur", async () => {
+  const refresh=vi.fn(async()=>{});
+  stop=watchNotificationSummary(refresh,true);
+  focused=false;
+  await tick(30_000);
+  expect(refresh).not.toHaveBeenCalled();
+  focused=true;
+  window.dispatchEvent(new Event("focus"));
+  await tick();
+  expect(refresh).toHaveBeenCalledOnce();
+});
+
 it("does not poll by default and coalesces return events", async () => {
   const refresh=vi.fn(async()=>{});
   stop=watchNotificationSummary(refresh,false);

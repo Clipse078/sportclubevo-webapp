@@ -58,6 +58,7 @@ function NotificationIcon({ item }: { item: NotificationListItem }) {
 export default function NotificationBell() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(process.env.NEXT_PUBLIC_SCE_NOTIFICATION_REFRESH === "1");
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<SummaryResponse>({ unreadCount: 0, latest: [] });
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -95,9 +96,9 @@ export default function NotificationBell() {
     if (open) void refresh();
     return watchNotificationSummary(
       () => refresh(!open),
-      process.env.NEXT_PUBLIC_SCE_NOTIFICATION_REFRESH === "1",
+      autoRefresh,
     );
-  }, [open, refresh]);
+  }, [open, refresh, autoRefresh]);
 
   async function markAllRead() {
     setSaving(true);
@@ -180,6 +181,10 @@ export default function NotificationBell() {
               </button>
             ) : null}
           </div>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-[var(--text-2)]">
+            <input type="checkbox" checked={autoRefresh} onChange={e => setAutoRefresh(e.currentTarget.checked)} />
+            In diesem Tab alle 30 Sekunden aktualisieren
+          </label>
         </div>
 
         <div className="max-h-[min(24rem,60vh)] overflow-y-auto">

@@ -9,9 +9,9 @@ export function watchNotificationSummary(refresh: () => Promise<void>, periodic:
   let dirty = false;
 
   const visible = () => !stopped && !document.hidden && navigator.onLine !== false;
-  const schedule = (delay: number) => {
+  const schedule = (delay: number, poll = false) => {
     window.clearTimeout(timer);
-    if (visible()) timer = window.setTimeout(run, delay);
+    if (visible()) timer = window.setTimeout(() => { if (!poll || document.hasFocus()) void run(); }, delay);
   };
   const run = async () => {
     if (!visible()) return;
@@ -21,7 +21,7 @@ export function watchNotificationSummary(refresh: () => Promise<void>, periodic:
     finally {
       running = false;
       if (dirty) { dirty = false; schedule(100); }
-      else if (periodic && document.hasFocus()) schedule(30_000);
+      else if (periodic && document.hasFocus()) schedule(30_000, true);
     }
   };
   const invalidate = () => schedule(100);
@@ -39,7 +39,7 @@ export function watchNotificationSummary(refresh: () => Promise<void>, periodic:
   window.addEventListener("offline", pause);
   window.addEventListener("blur", pause);
   window.addEventListener(NOTIFICATIONS_CHANGED, invalidate);
-  if (periodic && document.hasFocus()) schedule(30_000);
+  if (periodic && document.hasFocus()) schedule(30_000, true);
   return () => {
     stopped = true;
     pause();

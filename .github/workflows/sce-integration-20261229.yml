@@ -32,3 +32,11 @@ jobs:
       - if: endsWith(matrix.check, '-regression')
         run: node_modules/.bin/playwright install --with-deps chromium
       - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}
+      - name: Verify notification, search, card and member privacy flows
+        if: matrix.check == 'native-client'
+        run: |
+          node apps/mobile/scripts/checkpoint.cjs --privacy
+          node_modules/.bin/vitest run --maxWorkers=2 --testTimeout=30000 \
+            components/sce/navigation/__tests__/NavigationSearch.test.tsx \
+            components/admin/notifications/__tests__ components/shared/__tests__/PersonPreview.test.tsx \
+            lib/sce/global-search/__tests__ lib/notifications/__tests__

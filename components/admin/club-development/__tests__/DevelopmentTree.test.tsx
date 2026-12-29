@@ -45,7 +45,9 @@ describe("Consolidated strategy detail hierarchy", () => {
     expect(screen.getByRole("link", { name: "Synthetic goal A" }).getAttribute("href")).toContain("/vereinsleitung/targets/goal-a");
     expect(screen.getByText("Aktiv")).toBeInTheDocument();
     expect(screen.getByText("Abgeschlossen")).toBeInTheDocument();
-    expect(screen.queryByText("Synthetic strategy")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Synthetic strategy" })).toBeNull();
+    expect(screen.getByText("Synthetic strategy").closest("details")).toContainElement(screen.getByText("Synthetic goal B"));
+    expect(screen.getByText("Synthetic goal A").closest("details")).toBeNull();
     expect(screen.queryByRole("button", { name: /Ziel hinzufügen|Reihenfolge ändern|löschen/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(request).not.toHaveBeenCalled();
@@ -71,7 +73,8 @@ describe("Consolidated strategy detail hierarchy", () => {
 describe("Compact rows and direct status", () => {
   it("exposes authoritatively supplied task counts only for task readers", () => {
     const view = render(tree(false, true));
-    expect(screen.getAllByText("0/3 Aufgaben")).toHaveLength(2);
+    expect(screen.getAllByText("0/3 Aufgaben")).toHaveLength(1);
+    expect(screen.getByText("Synthetic goal B").closest("details")).not.toHaveTextContent("0/3 Aufgaben");
     view.rerender(tree(false));
     expect(screen.queryByText("0/3 Aufgaben")).not.toBeInTheDocument();
   });

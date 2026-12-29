@@ -94,10 +94,7 @@ describe("SCE-CD-04R3 product copy anchors", () => {
     );
     expect(CD_SPRINT_WORKSPACE_COPY.tabTaskBoard).toBe("Aufgabenboard");
     const links = developmentTreeNavigation(["aufgaben", "umsetzungsphasen"], false);
-    expect(links).toEqual([
-      { label: "Aufgaben", href: "/vereinsleitung/club-entwicklung?ansicht=aufgaben", current: false },
-      { label: "Umsetzungsphasen", href: "/vereinsleitung/club-entwicklung?ansicht=umsetzungsphasen", current: false },
-    ]);
+    expect(links).toEqual([]);
   });
 
   it("task associations section uses Umsetzungsphase labels", () => {

@@ -33,6 +33,24 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("SCE search dialog", () => {
+  it("runs a scoped personal shortcut without disclosing any user IDs", async () => {
+    fetcher.mockResolvedValue(response([]));
+    const input = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Meine offenen Aufgaben" }));
+    expect(document.activeElement).toBe(input);
+    await waitFor(() => expect(fetcher).toHaveBeenCalledOnce());
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ query: "Meine offenen Aufgaben" });
+  });
+  it("only previews a selected authorised person outside the result list", async () => {
+    fetcher.mockResolvedValue(response([{ kind: "people", title: "Ada Example", href: "/dashboard/persons/p1", reference: null, status: null }, row]));
+    const input = setup();
+    fireEvent.change(input, { target: { value: "Ada" } });
+    const preview = await screen.findByRole("button", { name: "Personenkarte für Ada Example" });
+    expect(preview.closest('[role="listbox"]')).toBeNull();
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(screen.queryByRole("button", { name: /Personenkarte/ })).toBeNull();
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
   it("shows local destinations immediately and doesn't fetch for empty input", () => {
     const input = setup();
     expect(screen.getByRole("option", { name: /Aufgaben/ })).toBeTruthy();

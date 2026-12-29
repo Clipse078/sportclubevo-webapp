@@ -55,3 +55,11 @@ Base STAGE and PROD at initial reconciliation `37713ee237691d704203c840f2fc1fa58
 ## Release decision
 
 Require full build, integrated regression, permission and migration checks before STAGE. Verify desktop, mobile, data preservation and performance on the exact STAGE revision. PROD requires separate approval. No outbound or paid service activation.
+
+## Integration follow-up
+
+[Initial GitHub run](https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52480644165) at `e20c36f` passed build, type checking, finance, communication, organisation and native client. Club regressions found 28 failures in 12 files. The second revision aligns them with canonical redirects, permission checks, the archived tree, task ordering and document controls. Local rerun passed 72/72 in those files. The complete suite must run on the new head.
+
+Local synthetic checks passed 30/30 assignment, badge and search cases against 374 replayed migrations via the in-memory adapter. Archive trigger checks passed. Privacy passed 49/49 after a setup timeout on a concurrent run. Client passed 105 tests plus mounted screen flows. Focused web UI and service suites passed 146 tests. No hosted data or device sign-off.
+
+The bell now supports tab-local opt-in refresh, verifies focus at poll time and differentiates goal and strategy alerts. Search offers personal shortcuts and a separate card for the selected authorised person, with initials and an existing profile route. No extra directory fields are fetched. A membership change remounts the native privacy view, and closing it clears the result. Native activation and unreviewed outbound delivery remain off.
