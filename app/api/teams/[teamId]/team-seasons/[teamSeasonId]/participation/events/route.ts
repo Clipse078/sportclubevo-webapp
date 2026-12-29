@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { AttendanceEventKind } from "@prisma/client";
+import {
+  AttendanceEventNotFoundError, AttendanceTenantMismatchError, AttendanceValidationError,
+} from "@/lib/attendance/errors";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { getParticipationForEvent } from "@/lib/participation/queries";
+import { currentParticipationSeason, getParticipationForEvent } from "@/lib/participation/queries";
 import { toParticipationEventRef } from "@/lib/participation/event-reference";
-import { assertTeamSeasonAccess } from "@/lib/participation/route-helpers";
 import {
   ParticipationEventNotFoundError,
   ParticipationTenantMismatchError,
@@ -16,13 +17,13 @@ type Context = {
 };
 
 function mapParticipationError(error: unknown) {
-  if (error instanceof ParticipationValidationError) {
+  if (error instanceof ParticipationValidationError || error instanceof AttendanceValidationError) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
-  if (error instanceof ParticipationTenantMismatchError) {
+  if (error instanceof ParticipationTenantMismatchError || error instanceof AttendanceTenantMismatchError) {
     return NextResponse.json({ error: error.message }, { status: 403 });
   }
-  if (error instanceof ParticipationEventNotFoundError) {
+  if (error instanceof ParticipationEventNotFoundError || error instanceof AttendanceEventNotFoundError) {
     return NextResponse.json({ error: error.message }, { status: 404 });
   }
   throw error;
@@ -45,22 +46,25 @@ export async function GET(request: NextRequest, context: Context) {
   }
 
   const { teamId, teamSeasonId } = await context.params;
-  const teamSeason = await assertTeamSeasonAccess(teamId, teamSeasonId, tenantId);
+  const teamSeason = await currentParticipationSeason(tenantId, teamSeasonId, teamId);
 
   if (!teamSeason) {
     return NextResponse.json({ error: "Team-Saison nicht gefunden." }, { status: 404 });
   }
 
   const searchParams = request.nextUrl.searchParams;
-  const eventKind = String(searchParams.get("eventKind") ?? "") as AttendanceEventKind;
+  const eventKind = searchParams.get("eventKind");
+  const trainingSessionId = searchParams.get("trainingSessionId");
+  const eventId = searchParams.get("eventId");
+  if (
+    (eventKind !== "TRAINING" && eventKind !== "MATCH" && eventKind !== "TOURNAMENT") ||
+    (eventKind === "TRAINING" ? !trainingSessionId?.trim() || eventId : !eventId?.trim() || trainingSessionId)
+  ) {
+    return NextResponse.json({ error: "Ungültiger Teamtermin." }, { status: 400 });
+  }
 
   try {
-    const event = toParticipationEventRef({
-      eventKind,
-      trainingSessionId: searchParams.get("trainingSessionId"),
-      eventId: searchParams.get("eventId"),
-    });
-
+    const event = toParticipationEventRef({ eventKind, trainingSessionId, eventId });
     const data = await getParticipationForEvent(tenantId, teamSeasonId, event);
     return NextResponse.json(data);
   } catch (error) {

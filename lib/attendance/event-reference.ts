@@ -21,6 +21,9 @@ const EVENT_KIND_TO_EVENT_TYPE: Record<"MATCH" | "TOURNAMENT", EventType> = {
 };
 
 export function assertValidEventRefShape(event: AttendanceEventRef): void {
+  if (!["TRAINING", "MATCH", "TOURNAMENT", "CLUB_EVENT"].includes(event.eventKind)) {
+    throw new AttendanceValidationError("Ungültiger Event-Typ.");
+  }
   if (event.eventKind === "TRAINING") {
     if (!event.trainingSessionId?.trim()) {
       throw new AttendanceValidationError("TrainingSession-ID fehlt.");
@@ -96,7 +99,7 @@ export async function resolveAttendanceEventContext(
         teamSeasonId,
         ...(options?.strictTeamScope
           ? { status: "SCHEDULED", trainingSeries: { tenantId, teamSeasonId, ...trainingSeriesPublishedVisibilityWhere() } }
-          : {}),
+          : { trainingSeries: { tenantId, teamSeasonId } }),
       },
       select: {
         id: true,
@@ -137,7 +140,7 @@ export async function resolveAttendanceEventContext(
       teamId: teamSeason.teamId,
       ...teamSeasonConstraint,
       ...(options?.strictTeamScope ? scheduledMemberEventWhere() : {}),
-      ...(options?.strictTeamScope && event.eventKind === "MATCH"
+      ...(event.eventKind === "MATCH"
         ? { OR: [{ teamSeasonId: null }, { teamSeasonId }] }
         : {}),
     },

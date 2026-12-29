@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "schedule",
+    "privacy",
+    "module-review"
+  ],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Keep team participation names, counts and private responses on the same eligible player and event scope. Preserve staff planning visibility and existing publication checks on personal feeds. Use the canonical tournament owner even without a duplicate season ID.",
+  "access": "No new grants. Require matching club, active player and current squad status. Operational event discovery uses the current active team season. Separate historical planning uses the explicitly selected season. Keep club-event responses on the separate club path. This change does not replace request-level permission or membership checks.",
+  "verification": "Exercise legitimate matches, tournaments, training and negative fixtures for mismatched references, profiles and responses. Verify signed-in viewers, managers, permission changes and native refresh separately before release. No new native route, upload, schema change or automated message."
+}
