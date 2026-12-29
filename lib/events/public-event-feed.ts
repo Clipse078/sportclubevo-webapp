@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
+import { publicEventTeamScope } from "./public-event-team-scope";
 import { memberEventReviewStageWhere } from "./member-event-visibility";
 import { batchGetEventAllocationDisplayForTenant } from "@/lib/facilities/display-helpers";
 import { evaluatePublication, INFOBOARD_SUPPORTED_ACTIVITY_TYPES } from "@/lib/publishing/policy/publication-policy";
@@ -267,9 +268,7 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
     return [];
   }
 
-  const channel = input.surface === "infoboard"
-    ? { infoboardVisible: true } : { websiteVisible: true };
-  const publishedSeason = { status: "ACTIVE" as const, ...channel };
+  const { where: ownerWhere, publishedSeason } = publicEventTeamScope(tenantId, input.surface === "infoboard");
   const surfaceWhere = buildSurfaceWhere(input.surface);
   const surfaceAndClauses = Array.isArray(surfaceWhere.AND)
     ? (surfaceWhere.AND as Record<string, unknown>[])
@@ -284,21 +283,7 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
     ...memberEventReviewStageWhere(),
     // A malformed historical cross-tenant Event → Team relation must not
     // expose the related Team through a tenant-owned Event.
-    AND: [
-      ...surfaceAndClauses,
-      {
-        OR: [
-          { teamId: null, teamSeasonId: null },
-          { team: {
-            tenantId, isActive: true, tenant: { status: "ACTIVE" },
-            OR: [
-              { teamSeasons: { some: publishedSeason } },
-              { teamSeasons: { none: {} }, ...channel },
-            ],
-          } },
-        ],
-      },
-    ],
+    AND: [...surfaceAndClauses, ownerWhere],
     status: {
       in: ["SCHEDULED", "LIVE", "COMPLETED", "POSTPONED"],
     },

@@ -2,6 +2,8 @@
  * Public tournament projection loader — no feasibility / Smart Timing / optimiser.
  */
 
+import type { Prisma } from "@prisma/client";
+import { publicEventTeamScope } from "@/lib/events/public-event-team-scope";
 import { prisma } from "@/lib/db/prisma";
 import { listTournamentFixtureAssignmentsForVersion } from "@/lib/tournament-scheduling/assignment-service";
 import { listTournamentBreaks } from "@/lib/tournament-scheduling/tournament-break-service";
@@ -22,27 +24,34 @@ export class PublicTournamentNotFoundError extends Error {
   }
 }
 
-export async function loadPublicPlanungSnapshot(params: {
+const snapshotFields = {
+  homeAway: true, organizerName: true, startAt: true, endAt: true,
+} as const;
+
+type SnapshotParams = {
   tenantId: string;
   tournamentId: string;
   timezone: string;
   tenantName: string | null;
   tenantLogoUrl: string | null;
-}): Promise<PlanungDomainSnapshot> {
+};
+
+export async function loadPublicPlanungSnapshot(params: SnapshotParams): Promise<PlanungDomainSnapshot> {
   const event = await prisma.event.findFirst({
     where: { id: params.tournamentId, tenantId: params.tenantId, type: "TOURNAMENT" },
-    select: {
-      id: true,
-      homeAway: true,
-      organizerName: true,
-      startAt: true,
-      endAt: true,
-    },
+    select: snapshotFields,
   });
   if (!event) {
     throw new PublicTournamentNotFoundError();
   }
 
+  return loadSnapshotForEvent(params, event);
+}
+
+async function loadSnapshotForEvent(
+  params: SnapshotParams,
+  event: Prisma.EventGetPayload<{ select: typeof snapshotFields }>,
+): Promise<PlanungDomainSnapshot> {
   const ownership = resolveTournamentPlannerOwnership({
     homeAway: event.homeAway,
     organizerName: event.organizerName,
@@ -291,6 +300,10 @@ export async function loadPublicTournamentViewModel(params: {
     select: {
       id: true,
       tenantId: true,
+      teamId: true,
+      teamSeasonId: true,
+      seasonId: true,
+      updatedAt: true,
       type: true,
       status: true,
       reviewStage: true,
@@ -316,10 +329,23 @@ export async function loadPublicTournamentViewModel(params: {
     throw new PublicTournamentNotFoundError();
   }
 
+  // Reuse the feed's season and legacy rules. Pin the event and its exact
+  // owner before reading the schedule, then check again before disclosure.
+  const publication = {
+    ...eventRow,
+    tenant: { status: "ACTIVE" as const, key: params.tenantKey, websiteEnabled: true },
+    ...publicEventTeamScope(params.tenantId, false, eventRow).where,
+  };
+  const event = await prisma.event.findFirst({ where: publication, select: snapshotFields });
+  if (!event) throw new PublicTournamentNotFoundError();
+
   const [tournamentDto, snapshot] = await Promise.all([
     getTournament(params.tenantId, params.tournamentId),
-    loadPublicPlanungSnapshot(params),
+    loadSnapshotForEvent(params, event),
   ]);
+
+  const stillPublic = await prisma.event.findFirst({ where: publication, select: { id: true } });
+  if (!stillPublic) throw new PublicTournamentNotFoundError();
 
   return buildPublicTournamentViewModel({
     tenantKey: params.tenantKey,

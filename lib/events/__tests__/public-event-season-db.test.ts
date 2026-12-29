@@ -1,6 +1,10 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
 import { accessDatabase } from "../../../scripts/stage/access-memory.mjs";
+import { loadPublicTournamentViewModel, PublicTournamentNotFoundError } from "@/lib/tournaments/public/load-public-tournament-view-model.server";
+import * as tournaments from "@/lib/tournaments/tournament-service";
+import { NextRequest } from "next/server";
+import { GET } from "@/app/api/public/[tenant]/website/tournaments/[tournamentId]/route";
 import { getPublicEvents } from "../public-event-feed";
 
 const holder = vi.hoisted(() => ({ db: null as PrismaClient | null }));
@@ -16,7 +20,7 @@ let fixture: Awaited<ReturnType<typeof accessDatabase>>;
 beforeAll(async () => {
   fixture = await accessDatabase();
   const db = holder.db = fixture.db;
-  await db.tenant.createMany({data: ["club", "other"].map(id => ({ id, key: id, name: id }))});
+  await db.tenant.createMany({data: ["club", "other"].map(id => ({ id, key: id, name: id, websiteEnabled: true }))});
   const startAt = new Date("2027-04-12T12:00:00Z");
   await db.season.createMany({ data: ["old","current"].map(id => ({
     id, key: id, name: id, startDate: new Date("2026-07-01"), endDate: new Date("2027-06-30"),
@@ -67,5 +71,96 @@ it("keeps website and Infoboard season switches independent", async () => {
     expect(rows.map(row => row.id)).toEqual(["published"]);
   } finally {
     await db.teamSeason.update({ where: { id: "home" }, data: { websiteVisible: true } });
+  }
+});
+
+const detail = (tournamentId: string) => loadPublicTournamentViewModel({
+  tenantId: "club", tenantKey: "club", tournamentId, timezone: "Europe/Zurich",
+  tenantName: "club", tenantLogoUrl: null,
+});
+
+it.each(["hidden", "conflict", "other-team", "other-club", "unresolved", "draft", "off", "match"])(
+  "direct detail denies the same unpublished owner as the website feed: %s", async id => {
+    await expect(detail(id)).rejects.toBeInstanceOf(PublicTournamentNotFoundError);
+  },
+);
+
+it("shows a published tournament without the legacy season on its direct link", async () => {
+  const model = await detail("published");
+  expect(model.tournament.id).toBe("published");
+});
+
+it("withdraws a direct link when the season leaves the website, even if Infoboard stays on", async () => {
+  const db = fixture.db;
+  await db.teamSeason.update({ where: { id: "home" }, data: { websiteVisible: false } });
+  try {
+    await expect(detail("published")).rejects.toBeInstanceOf(PublicTournamentNotFoundError);
+  } finally {
+    await db.teamSeason.update({ where: { id: "home" }, data: { websiteVisible: true } });
+  }
+});
+
+it("rechecks the seasonal owner when publication is revoked while preparing the schedule", async () => {
+  const db = fixture.db;
+  const original = tournaments.getTournament;
+  const duringLoad = vi.spyOn(tournaments, "getTournament").mockImplementationOnce(async (...args) => {
+    const result = await original(...args);
+    await db.teamSeason.update({ where: { id: "home" }, data: { websiteVisible: false } });
+    return result;
+  });
+  try {
+    await expect(detail("published")).rejects.toBeInstanceOf(PublicTournamentNotFoundError);
+    expect(duringLoad).toHaveBeenCalledOnce();
+  } finally {
+    duringLoad.mockRestore();
+    await db.teamSeason.update({ where: { id: "home" }, data: { websiteVisible: true } });
+  }
+});
+
+it("the public API returns a generic 404 for a hidden owner and never caches a previous grant", async () => {
+  const request = (tournamentId: string) => GET(
+    new NextRequest("https://test.invalid/api/public/club/website/tournaments/" + tournamentId),
+    { params: Promise.resolve({ tenant: "club", tournamentId }) },
+  );
+  const published = await request("published");
+  expect(published.status).toBe(200);
+  expect(published.headers.get("Cache-Control")).toBe("private, no-store");
+  const hidden = await request("hidden");
+  expect(hidden.status).toBe(404);
+  expect(await hidden.json()).toEqual({ error: "Turnier nicht gefunden." });
+});
+
+it("keeps club-wide and legacy teams visible only within their original scope", async () => {
+  const db = fixture.db;
+  await db.team.create({ data: {
+    id: "legacy", name: "Legacy", slug: "legacy", tenantId: "club", category: "JUNIOREN", websiteVisible: true,
+  } });
+  for (const [id, teamId] of [["open-club", null], ["legacy-club", "legacy"]] as const) {
+    await db.event.create({ data: {
+      id, title: id, teamId, tenantId: "club", startAt: new Date("2027-04-12T12:00:00Z"),
+      type: "TOURNAMENT", source: "MANUAL", homeAway: "HOME", reviewStage: "APPROVED",
+      status: "SCHEDULED", websiteVisible: true,
+    } });
+  }
+  try {
+    expect((await detail("open-club")).tournament.id).toBe("open-club");
+    expect((await detail("legacy-club")).tournament.id).toBe("legacy-club");
+    await db.team.update({ where: { id: "legacy" }, data: { websiteVisible: false } });
+    await expect(detail("legacy-club")).rejects.toBeInstanceOf(PublicTournamentNotFoundError);
+  } finally {
+    await db.event.deleteMany({ where: { id: { in: ["open-club", "legacy-club"] } } });
+    await db.team.delete({ where: { id: "legacy" } });
+  }
+});
+
+it("does not let a legacy flag override the current season and still requires an active team", async () => {
+  const db = fixture.db;
+  await db.team.update({ where: { id: "home" }, data: { websiteVisible: false } });
+  try {
+    expect((await detail("published")).tournament.id).toBe("published");
+    await db.team.update({ where: { id: "home" }, data: { isActive: false } });
+    await expect(detail("published")).rejects.toBeInstanceOf(PublicTournamentNotFoundError);
+  } finally {
+    await db.team.update({ where: { id: "home" }, data: { websiteVisible: true, isActive: true } });
   }
 });

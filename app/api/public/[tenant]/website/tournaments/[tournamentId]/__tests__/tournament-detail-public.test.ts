@@ -56,6 +56,7 @@ describe("GET /api/public/[tenant]/website/tournaments/[tournamentId]", () => {
     const req = new NextRequest("http://localhost/api/public/fc-allschwil/website/tournaments/t1");
     const res = await GET(req, { params: Promise.resolve({ tenant: "fc-allschwil", tournamentId: "t1" }) });
     expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
     const json = await res.json();
     expect(json.data.tournament.publicPath).toContain("t1");
   });
