@@ -10,6 +10,27 @@ const assert=require('node:assert/strict');
  }
  await run(sql);
  await run(`INSERT INTO "ClubStrategy"(id,lifecycle) VALUES('s','Aktiv'); INSERT INTO "Target"(id,status) VALUES('g','ACTIVE'); INSERT INTO "ClubStrategyFocusTarget"("targetId","clubStrategyId") VALUES('g','s'); INSERT INTO "Task"(id,status,"contextType","contextId") VALUES('t','OPEN','TARGET','g')`);
+ // No phantom history on duplicate link. Failed audit rolls back the unlink and its history.
+ await run('CREATE UNIQUE INDEX fixture_ref ON "TaskDocumentReference" (id)');
+ await run(`BEGIN; SELECT set_config('sce.actor','author',true);
+   INSERT INTO "TaskDocumentReference"(id,"taskId") VALUES ('r','t');
+   INSERT INTO "TaskDocumentReference"(id,"taskId") VALUES ('r','t') ON CONFLICT DO NOTHING;
+   INSERT INTO "TaskComment"(id,"taskId",title) VALUES ('c','t','private text'); COMMIT`);
+ const events=()=>db.query(`SELECT "actorUserId","afterJson" FROM "AuditLog" WHERE "entityId"='t'
+    AND "moduleKey"='development.lifecycle' AND action LIKE 'RELATION_%' ORDER BY "afterJson"->>'source'`);
+ const recorded=(await events()).rows;
+ assert.deepEqual(recorded.map(e=>[e.actorUserId,e.afterJson.source]),
+    [['author','TaskComment'],['author','TaskDocumentReference']]);
+ assert.ok(!JSON.stringify(recorded).includes('private text'));
+ assert.equal((await db.query("SELECT nullif(current_setting('sce.actor',true),'') AS actor")).rows[0].actor,null);
+ await run(`BEGIN; ALTER TABLE "AuditLog" ADD CONSTRAINT audit_failure CHECK (action <> 'TASK_DOCUMENT_UNLINKED');
+   SELECT set_config('sce.actor','editor',true);
+   DELETE FROM "TaskDocumentReference" WHERE id='r'`);
+ assert.equal((await events()).rows.length,3);
+ await assert.rejects(run(`INSERT INTO "AuditLog"(action) VALUES ('TASK_DOCUMENT_UNLINKED')`),/audit_failure/);
+ await run('ROLLBACK');
+ assert.equal((await db.query('SELECT * FROM "TaskDocumentReference"')).rows.length,1);
+ assert.deepEqual((await events()).rows,recorded);
  // An unrelated audit entry with a colliding ID must never identify the editor.
  for (const [kind,expected] of [['Task',null],['Target','u']]) {
    await run('BEGIN');

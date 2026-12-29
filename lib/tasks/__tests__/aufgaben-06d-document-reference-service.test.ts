@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   referenceCreateMany: vi.fn(),
   referenceDeleteMany: vi.fn(),
   transaction: vi.fn(),
+  setActor: vi.fn(),
   auditCreate: vi.fn(),
   resolveVersionForLink: vi.fn(),
   resolveTaskPresentations: vi.fn(),
@@ -55,6 +56,7 @@ import {
   linkTaskDocument,
   listTaskDocumentReferences,
   unlinkTaskDocument,
+  unlinkTaskDocumentReference,
 } from "../task-document-reference-service";
 
 const TENANT = "tenant-a";
@@ -101,7 +103,12 @@ describe("AUFGABEN-06D task-document-reference-service", () => {
     mocks.taskFindFirst.mockResolvedValue(taskRow());
     mocks.transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) =>
       fn({
-        taskDocumentReference: { createMany: mocks.referenceCreateMany },
+        $queryRaw: mocks.setActor,
+        taskDocumentReference: {
+          createMany: mocks.referenceCreateMany,
+          findFirst: mocks.referenceFindFirst,
+          deleteMany: mocks.referenceDeleteMany,
+        },
         auditLog: { create: mocks.auditCreate },
         $executeRaw: vi.fn(),
       }),
@@ -207,6 +214,49 @@ describe("AUFGABEN-06D task-document-reference-service", () => {
     expect(rows).toHaveLength(1);
     expect(mocks.resolveTaskPresentations).toHaveBeenCalled();
     expect(rows[0]?.presentation.accessible).toBe(true);
+  });
+
+  const editor = ctx(CREATOR, [PERMISSIONS.TASKS_VIEW, PERMISSIONS.TASKS_CREATE, PERMISSIONS.WORKSPACE_VIEW]);
+  const target = taskRow({ contextType: TaskContextType.TARGET, contextId: "goal" });
+
+  it("sets the actor before linking an existing version", async () => {
+    mocks.taskFindFirst.mockResolvedValue(target);
+    await linkTaskDocument(editor, TASK, DOC);
+    expect(mocks.setActor).toHaveBeenCalledBefore(mocks.referenceCreateMany);
+    expect(mocks.referenceCreateMany).toHaveBeenCalledBefore(mocks.auditCreate);
+  });
+
+  it.each(["reference", "legacy"])("audits %s unlink in the actor transaction", async (mode) => {
+    mocks.taskFindFirst.mockResolvedValue(target);
+    mocks.referenceFindFirst.mockResolvedValueOnce(mode === "legacy" ? null : {
+      id: "ref-1", documentId: null, workspaceDocumentVersionId: VERSION,
+    });
+    if (mode === "legacy") await unlinkTaskDocument(editor, TASK, DOC);
+    else await unlinkTaskDocumentReference(editor, TASK, "ref-1");
+    expect(mocks.setActor).toHaveBeenCalledExactlyOnceWith(
+      ["SELECT set_config('sce.actor', ", ", true)"], CREATOR,
+    );
+    expect(mocks.setActor).toHaveBeenCalledBefore(mocks.referenceDeleteMany);
+    expect(mocks.referenceDeleteMany).toHaveBeenCalledBefore(mocks.auditCreate);
+    expect(mocks.auditCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenantId: TENANT, entityId: TASK, actorUserId: CREATOR, action: "TASK_DOCUMENT_UNLINKED",
+      }),
+    });
+  });
+
+  it("does not report an unlink if the reference was already removed", async () => {
+    mocks.referenceFindFirst.mockResolvedValueOnce({ id: "ref-1" });
+    mocks.referenceDeleteMany.mockResolvedValueOnce({ count: 0 });
+    await unlinkTaskDocumentReference(editor, TASK, "ref-1");
+    expect(mocks.auditCreate).not.toHaveBeenCalled();
+  });
+
+  it("rejects the transaction if the unlink audit fails", async () => {
+    mocks.referenceFindFirst.mockResolvedValueOnce({ id: "ref-1" });
+    mocks.auditCreate.mockRejectedValueOnce(new Error("audit failed"));
+    await expect(unlinkTaskDocumentReference(editor, TASK, "ref-1")).rejects.toThrow("audit failed");
+    await expect(mocks.transaction.mock.results[0]?.value).rejects.toThrow("audit failed");
   });
 
   it("unlink requires metadata-edit authority", async () => {

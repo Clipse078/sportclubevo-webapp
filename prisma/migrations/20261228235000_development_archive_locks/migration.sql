@@ -161,7 +161,8 @@ CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "TaskFollower" 
 CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "TaskAccessGrant" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
 CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "TaskComment" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
 CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "TaskCommentMention" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
-CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "TaskDocumentReference" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
+-- A duplicate link uses ON CONFLICT DO NOTHING. Journal only actual changes.
+CREATE TRIGGER sce_dev_task AFTER INSERT OR UPDATE OR DELETE ON "TaskDocumentReference" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
 CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "DevelopmentSprintTaskMembership" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
 CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "DevelopmentUnplannedTaskRank" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
 CREATE TRIGGER sce_dev_target BEFORE INSERT OR UPDATE OR DELETE ON "TargetMetric" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
