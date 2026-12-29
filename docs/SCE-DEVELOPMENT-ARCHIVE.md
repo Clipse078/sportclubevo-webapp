@@ -19,3 +19,11 @@ Local checks on the draft service files using an isolated SCE checkout and test 
 - `node scripts/archive-test.cjs` exercises the migration in PGlite. It checks attribution, actor reset, omission of comment text, duplicate reference insertion and rollback on a rejected unlink audit.
 - `npx vitest run lib/tasks/__tests__/aufgaben-06{a,b,d}-*.test.ts` covers comments, mentions and document references. All 194 checks passed across 11 suites. Service tests mock the transaction client.
 - Separately, the 06C comment notification suite flagged two preference assertions. Track those with CR080. This evidence covers neither a full application build nor authenticated STAGE verification.
+
+## Goal and strategy history, 29 December 2026
+
+Strategy and goal changes, including existing document references, bind the signed-in actor inside the write transaction. A skipped relation insert creates no history. A partial goal edit retains omitted fields. Deletion requires an open goal and successful audit. Closed goal tasks reject ordinary editing and require explicit reopening with a reason.
+
+On the local draft, the migration rehearsal and 246 focused Vitest checks in 16 suites passed. Another 31 tests passed in four integration suites using synthetic data and a local PGlite database initialized from the repository migrations. These covered the connected development workflow, goal references, goal PUT metrics and live strategic API permissions. The reopen test checks the actor, reason, replay, impersonation and denial of ordinary edits. The PostgreSQL driver warned about concurrent queries on one client during the run.
+
+TypeScript passed for the changed production modules and their imports. Two full type-check attempts exited 137 in this environment. Full build, a separate PostgreSQL concurrency check, migration review and authenticated STAGE desktop and mobile verification remain release gates. No hosted migration was run. Direct uploads remain disabled.

@@ -11,5 +11,5 @@
   "compatibility": "unchanged",
   "reason": "Web archive and explicit reopening for closed development records. Existing status values are retained.",
   "access": "Record visibility and management permissions apply. Closed records reject writes across clients.",
-  "verification": "Check locked actions and filtered archive links on desktop and mobile. Verify stale writes are rejected. Check task comments, mentions and document links for correct actor attribution and no duplicate history on retry."
+  "verification": "246 focused checks and 31 synthetic database tests passed. Verify the archive, closed-record controls and explicit reopening on STAGE desktop and mobile before release."
 }

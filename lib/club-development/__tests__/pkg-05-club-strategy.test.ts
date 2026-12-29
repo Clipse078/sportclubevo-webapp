@@ -9,6 +9,8 @@ import {
   replaceClubStrategyAssociationRefs,
   addClubStrategyFocusTarget,
   linkClubStrategyDocument,
+  unlinkClubStrategyDocument,
+  removeClubStrategyFocusTarget,
 } from "../club-strategy-service";
 import type { ActorContext } from "@/lib/visibility/actor-context";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -23,7 +25,10 @@ const prismaMocks = vi.hoisted(() => ({
   auditCreate: vi.fn(),
   meetingFindMany: vi.fn(),
   meetingDecisionFindMany: vi.fn(),
-  focusUpsert: vi.fn(),
+  setActor: vi.fn(),
+  focusCreate: vi.fn(),
+  focusDelete: vi.fn(),
+  docRefDelete: vi.fn(),
   focusCount: vi.fn(),
   docRefCreateMany: vi.fn(),
 }));
@@ -39,13 +44,6 @@ vi.mock("@/lib/db/prisma", () => ({
     },
     meeting: { findMany: prismaMocks.meetingFindMany },
     meetingDecision: { findMany: prismaMocks.meetingDecisionFindMany },
-    clubStrategyFocusTarget: {
-      upsert: prismaMocks.focusUpsert,
-      count: prismaMocks.focusCount,
-    },
-    clubStrategyDocumentReference: {
-      createMany: prismaMocks.docRefCreateMany,
-    },
   },
 }));
 
@@ -109,10 +107,22 @@ describe("PKG-05 club strategy authoring", () => {
         findUniqueOrThrow: prismaMocks.clubStrategyFindUniqueOrThrow,
         update: prismaMocks.clubStrategyUpdate,
       },
+      $queryRaw: prismaMocks.setActor,
+      clubStrategyFocusTarget: {
+        count: prismaMocks.focusCount,
+        createMany: prismaMocks.focusCreate,
+        deleteMany: prismaMocks.focusDelete,
+      },
+      clubStrategyDocumentReference: {
+        createMany: prismaMocks.docRefCreateMany,
+        deleteMany: prismaMocks.docRefDelete,
+      },
       auditLog: { create: prismaMocks.auditCreate },
     }));
     prismaMocks.focusCount.mockResolvedValue(0);
-    prismaMocks.focusUpsert.mockResolvedValue({});
+    prismaMocks.focusCreate.mockResolvedValue({ count: 1 });
+    prismaMocks.focusDelete.mockResolvedValue({ count: 1 });
+    prismaMocks.docRefDelete.mockResolvedValue({ count: 1 });
     prismaMocks.meetingFindMany.mockResolvedValue([{ slug: "m-1" }]);
     prismaMocks.meetingDecisionFindMany.mockResolvedValue([{ id: "dec-1" }]);
     prismaMocks.docRefCreateMany.mockResolvedValue({ count: 1 });
@@ -260,16 +270,15 @@ describe("PKG-05 club strategy authoring", () => {
       where: { tenantId: "tenant-a", id: "other" },
     }));
     expect(prismaMocks.clubStrategyCreate).not.toHaveBeenCalled();
-    expect(prismaMocks.focusUpsert).not.toHaveBeenCalled();
+    expect(prismaMocks.focusCreate).not.toHaveBeenCalled();
   });
 
   it("links only the chosen strategy without modifying an existing link", async () => {
     prismaMocks.clubStrategyFindFirst.mockResolvedValueOnce({ id: "b" });
     await addClubStrategyFocusTarget(actorWith([PERMISSIONS.TARGETS_MANAGE]), "user-1", "goal", "b");
-    expect(prismaMocks.focusUpsert).toHaveBeenCalledWith({
-      where: { clubStrategyId_targetId: { clubStrategyId: "b", targetId: "goal" } },
-      create: { tenantId: "tenant-a", clubStrategyId: "b", targetId: "goal", sortOrder: 0 },
-      update: {},
+    expect(prismaMocks.focusCreate).toHaveBeenCalledWith({
+      data: [{ tenantId: "tenant-a", clubStrategyId: "b", targetId: "goal", sortOrder: 0 }],
+      skipDuplicates: true,
     });
   });
 
@@ -278,11 +287,56 @@ describe("PKG-05 club strategy authoring", () => {
 
     await addClubStrategyFocusTarget(actorWith([PERMISSIONS.TARGETS_MANAGE]), "user-1", "target-42");
 
-    expect(prismaMocks.focusUpsert).toHaveBeenCalledWith(
+    expect(prismaMocks.focusCreate).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { clubStrategyId_targetId: { clubStrategyId: "strategy-1", targetId: "target-42" } },
+        data: [expect.objectContaining({ clubStrategyId: "strategy-1", targetId: "target-42" })],
       }),
     );
+  });
+
+  it.each(["link", "unlink", "focus", "remove"] as const)(
+    "binds the strategy actor before %s and skips unchanged history", async action => {
+      const manager = actorWith([PERMISSIONS.TARGETS_MANAGE]);
+      const writes = {
+        link: prismaMocks.docRefCreateMany, unlink: prismaMocks.docRefDelete,
+        focus: prismaMocks.focusCreate, remove: prismaMocks.focusDelete,
+      };
+      const write = writes[action];
+      prismaMocks.clubStrategyFindFirst.mockResolvedValue({ id: "b" });
+      const run = () => {
+        if (action === "link") return linkClubStrategyDocument(manager, "user-1", {
+          clubStrategyId: "b", documentId: "d", kind: "SUPPORTING",
+        });
+        if (action === "unlink") return unlinkClubStrategyDocument(manager, "user-1", "r", "b");
+        if (action === "focus") return addClubStrategyFocusTarget(manager, "user-1", "g", "b");
+        return removeClubStrategyFocusTarget(manager, "user-1", "g", "b");
+      };
+      await run();
+      expect(prismaMocks.setActor).toHaveBeenCalledExactlyOnceWith(
+        ["SELECT set_config('sce.actor', ", ", true)"], "user-1",
+      );
+      expect(prismaMocks.setActor).toHaveBeenCalledBefore(write);
+      expect(write).toHaveBeenCalledBefore(prismaMocks.auditCreate);
+      expect(prismaMocks.auditCreate).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenantId: "tenant-a", entityType: "ClubStrategy", entityId: "b", actorUserId: "user-1",
+        }),
+      });
+      write.mockResolvedValueOnce({ count: 0 });
+      await run();
+      expect(prismaMocks.auditCreate).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("rejects the whole document unlink transaction on an audit failure", async () => {
+    prismaMocks.auditCreate.mockRejectedValueOnce(new Error("audit failed"));
+    await expect(unlinkClubStrategyDocument(
+      actorWith([PERMISSIONS.TARGETS_MANAGE]), "user-1", "ref", "b",
+    )).rejects.toThrow("audit failed");
+    expect(prismaMocks.docRefDelete).toHaveBeenCalledWith({
+      where: { id: "ref", tenantId: "tenant-a", clubStrategyId: "b" },
+    });
+    await expect(prismaMocks.transaction.mock.results[0]?.value).rejects.toThrow("audit failed");
   });
 
   it("keeps progress semantics separate in strategy overview module", async () => {
@@ -315,7 +369,7 @@ describe("PKG-05 club strategy authoring", () => {
 
 /** Coverage map (PKG-05 PO acceptance):
  * - Tenant isolation / denied writes: mocked service tests above (prisma mocked — not DB integration).
- * - Strategy + link persistence: replaceClubStrategyAssociationRefs, upsertClubStrategyMeetingRefs, focus target upsert (mocked).
+ * - Strategy + link persistence: replaceClubStrategyAssociationRefs, upsertClubStrategyMeetingRefs, duplicate-safe focus target insert (mocked).
  * - Restricted document metadata: linkClubStrategyDocument DOCUMENT_FORBIDDEN (mocked workspace resolver).
  * - DB integration: none in this file; no skipped tests.
  * - Related (not PKG-05): lib/visibility/__tests__/security-01k-strategic-tenant-isolation.test.ts (strategic domain isolation).

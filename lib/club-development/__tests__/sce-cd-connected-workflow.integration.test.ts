@@ -12,6 +12,7 @@ import {
   VisibilityScope,
   type PrismaClient,
 } from "@prisma/client";
+import { reopen } from "@/components/admin/club-development/reopen";
 import { createSafeTestPrismaClient } from "@/lib/test/safe-test-prisma";
 import {
   applyConfiguredTestDatabaseUrlToProcessEnv,
@@ -42,6 +43,9 @@ import { loadVorhabenWorkspace } from "../vorhaben-workspace";
 import { patchVereinsentwicklungTaskStatus } from "../vereinsentwicklung-task-status-mutation";
 import { loadSprintBoard } from "../sprints/sprint-board";
 import { mapTaskStatusToBoardColumn } from "../sprints/sprint-board";
+
+const session = vi.hoisted(() => vi.fn());
+vi.mock("@/auth", () => ({ auth: session }));
 
 vi.mock("@/lib/tasks/server-context", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/tasks/server-context")>();
@@ -283,6 +287,10 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
       select: { clubStrategyId: true },
     });
     expect(link?.clubStrategyId).toBe(legacy.id);
+    await addClubStrategyFocusTarget(actor, userId, focusTarget.id, legacy.id);
+    expect(await admin.auditLog.count({
+      where: { tenantId, actorUserId: userId, entityId: legacy.id, entityType: "ClubStrategy", action: "LINKS_UPDATE" },
+    })).toBe(1);
   });
 
   it("creates one strategy assigned to two Org-Einheiten and filters through both", async () => {
@@ -786,7 +794,37 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
     const boardAfterDone = await loadSprintBoard(taskCtx!, sprint.id);
     expect(boardAfterDone.columns.DONE.some((card) => card.taskId === task.id)).toBe(true);
 
-    await patchVereinsentwicklungTaskStatus(taskCtx!, task.id, TaskStatus.OPEN, TaskStatus.DONE);
+    await expect(patchVereinsentwicklungTaskStatus(
+      taskCtx!, task.id, TaskStatus.OPEN, TaskStatus.DONE,
+    )).rejects.toMatchObject({ code: "VALIDATION", message: expect.stringContaining("Begründung") });
+
+    const input = { kind: "Task", id: task.id, reason: "Rückfrage im Vorstand" };
+    session.mockResolvedValue({ user: { id: userId, activeTenantId: tenantId } });
+    expect(await reopen({ ...input, reason: "  " })).toBe(false);
+    session.mockResolvedValueOnce({ user: { id: userId, activeTenantId: tenantId, isImpersonating: true } });
+    expect(await reopen(input)).toBe(false);
+    expect(await computeTargetDeliveryProgress(actor, target.id)).toMatchObject({ completedCount: 1 });
+
+    // A schema-only db push omits custom triggers. In that environment the server
+    // action must roll back instead of reporting a successful unjournalled reopen.
+    const [schema] = await admin.$queryRaw<Array<{ installed: boolean }>>`
+      SELECT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'sce_dev_journal'
+        AND tgrelid = '"Task"'::regclass) AS installed`;
+    if (!schema.installed) {
+      expect(await reopen(input)).toBe(false);
+      expect(await admin.task.findUniqueOrThrow({ where: { id: task.id } })).toMatchObject({ status: "DONE" });
+      return;
+    }
+    expect(await reopen(input)).toBe(true);
+    expect(await reopen(input)).toBe(false);
+    const events = await admin.auditLog.findMany({
+      where: { tenantId, entityType: "Task", entityId: task.id, moduleKey: "development.lifecycle", action: "REOPENED" },
+      select: { actorUserId: true, beforeJson: true, afterJson: true },
+    });
+    expect(events).toEqual([{
+      actorUserId: userId, beforeJson: expect.objectContaining({ status: "DONE" }),
+      afterJson: expect.objectContaining({ status: "OPEN", reason: input.reason }),
+    }]);
     expect(await computeTargetDeliveryProgress(actor, target.id)).toMatchObject({ completedCount: 0 });
 
     const reopened = await admin.task.findUniqueOrThrow({

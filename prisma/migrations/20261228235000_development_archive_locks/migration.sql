@@ -167,11 +167,11 @@ CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "DevelopmentSpr
 CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "DevelopmentUnplannedTaskRank" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
 CREATE TRIGGER sce_dev_target BEFORE INSERT OR UPDATE OR DELETE ON "TargetMetric" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
 CREATE TRIGGER sce_dev_target BEFORE INSERT OR UPDATE OR DELETE ON "TargetDataPoint" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
-CREATE TRIGGER sce_dev_target BEFORE INSERT OR UPDATE OR DELETE ON "TargetDocumentReference" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
-CREATE TRIGGER sce_dev_target BEFORE INSERT OR UPDATE OR DELETE ON "ClubStrategyFocusTarget" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
+CREATE TRIGGER sce_dev_target AFTER INSERT OR UPDATE OR DELETE ON "TargetDocumentReference" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
+CREATE TRIGGER sce_dev_target AFTER INSERT OR UPDATE OR DELETE ON "ClubStrategyFocusTarget" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
 CREATE TRIGGER sce_dev_target BEFORE INSERT OR UPDATE OR DELETE ON "InitiativeTargetLink" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
-CREATE TRIGGER sce_dev_clubstrategy BEFORE INSERT OR UPDATE OR DELETE ON "ClubStrategyFocusTarget" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('ClubStrategy','clubStrategyId');
-CREATE TRIGGER sce_dev_clubstrategy BEFORE INSERT OR UPDATE OR DELETE ON "ClubStrategyDocumentReference" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('ClubStrategy','clubStrategyId');
+CREATE TRIGGER sce_dev_clubstrategy AFTER INSERT OR UPDATE OR DELETE ON "ClubStrategyFocusTarget" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('ClubStrategy','clubStrategyId');
+CREATE TRIGGER sce_dev_clubstrategy AFTER INSERT OR UPDATE OR DELETE ON "ClubStrategyDocumentReference" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('ClubStrategy','clubStrategyId');
 CREATE TRIGGER sce_dev_clubstrategy BEFORE INSERT OR UPDATE OR DELETE ON "ClubStrategyOrgUnitAssignment" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('ClubStrategy','clubStrategyId');
 
 CREATE TRIGGER sce_dev_rank AFTER INSERT OR UPDATE OR DELETE ON "GoalTaskRank" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');

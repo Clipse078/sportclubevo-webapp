@@ -104,6 +104,21 @@ run("goal document references with disposable PostgreSQL", () => {
     expect(await linkTargetDocumentVersion(scope, goal, versionId)).toBe(true);
     expect(await linkTargetDocumentVersion(scope, goal, versionId)).toBe(true);
     expect(await db.auditLog.count({ where: { tenantId: alpha, entityId: goal, action: "TARGET_DOCUMENT_LINKED" } })).toBe(1);
+    const [schema] = await db.$queryRaw<Array<{ installed: boolean }>>`
+      SELECT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'sce_dev_target'
+        AND tgrelid = '"TargetDocumentReference"'::regclass) AS installed`;
+    if (schema.installed) {
+      const entries = await db.auditLog.findMany({
+        where: {
+          tenantId: alpha, entityType: "Target", entityId: goal,
+          moduleKey: "development.lifecycle", action: "RELATION_INSERT",
+        },
+        select: { actorUserId: true, afterJson: true },
+      });
+      expect(entries).toEqual([{
+        actorUserId: actorId, afterJson: expect.objectContaining({ source: "TargetDocumentReference" }),
+      }]);
+    }
     for (const name of ["pending", "missing", "infected", "private", "archived", "foreign"]) {
       expect(await linkTargetDocumentVersion(scope, goal, prefixOf("v-" + name))).toBe(false);
     }

@@ -1,10 +1,11 @@
+import { bindDevelopmentActor } from "@/lib/club-development/history-actor";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import type { TaskServiceContext } from "./types";
 import type { VisibleTaskRow } from "./task-access";
 
 /** Called only after task visibility and action-specific authorization.
- * Relation history triggers run before the mutation, so a later audit insert
+ * Relation history triggers run during the write. A later audit insert
  * cannot establish their actor. Limit the setting to this transaction.
  */
 export async function withTaskHistoryActor<T>(
@@ -17,7 +18,7 @@ export async function withTaskHistoryActor<T>(
   }
   return prisma.$transaction(async (tx) => {
     if (task.contextType === "TARGET") {
-      await tx.$queryRaw`SELECT set_config('sce.actor', ${ctx.userId}, true)`;
+      await bindDevelopmentActor(tx, ctx.userId);
     }
     return write(tx);
   });

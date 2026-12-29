@@ -2,6 +2,7 @@ import "server-only";
 
 import { Prisma } from "@prisma/client";
 
+import { bindDevelopmentActor } from "@/lib/club-development/history-actor";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { prisma } from "@/lib/db/prisma";
 import type { StrategicApiContext } from "@/lib/permissions/require-strategic-api-context";
@@ -91,6 +92,7 @@ export async function linkTargetDocumentVersion(scope: Scope, targetId: string, 
     });
     if (!version) return false;
 
+    await bindDevelopmentActor(tx, scope.actorUserId);
     const { count } = await tx.targetDocumentReference.createMany({
       data: { tenantId: scope.tenantId, targetId, workspaceDocumentVersionId: version.id },
       skipDuplicates: true,

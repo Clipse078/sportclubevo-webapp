@@ -893,6 +893,12 @@ export async function updateTask(
     assertCanCreate(ctx);
   }
 
+  if (existing.contextType === "TARGET" && existing.status === TaskStatusEnum.DONE) {
+    throw new TaskValidationError(
+      "Diese Aufgabe ist abgeschlossen. Bitte zuerst mit einer Begründung wieder öffnen.",
+    );
+  }
+
   let nextOrgVisibility:
     | Awaited<ReturnType<typeof validateTaskOrgVisibilityMutation>>
     | null = null;

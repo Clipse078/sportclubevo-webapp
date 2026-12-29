@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   requireStrategicApiContext: vi.fn(),
   requireTargetAccess: vi.fn(),
   targetUpdate: vi.fn(),
+  targetDelete: vi.fn(),
   targetFind: vi.fn(),
   auditCreate: vi.fn(),
   transaction: vi.fn(),
@@ -37,14 +38,15 @@ vi.mock("@/lib/audit/audit-log", () => ({
 // Deliberately expose no global mutation methods. Every goal, metric and audit
 // write must run on the same transaction client, never the top-level Prisma.
 const tx = {
-  target: { findUniqueOrThrow: mocks.targetFind, findFirst: mocks.targetFind, update: mocks.targetUpdate },
+  $queryRaw: vi.fn(),
+  target: { deleteMany: mocks.targetDelete, findUniqueOrThrow: mocks.targetFind, findFirst: mocks.targetFind, update: mocks.targetUpdate },
   auditLog: { create: mocks.auditCreate },
 };
 vi.mock("@/lib/db/prisma", () => ({
   prisma: { $transaction: mocks.transaction },
 }));
 
-import { PUT, PATCH } from "../route";
+import { PUT, PATCH, DELETE } from "../route";
 
 const TARGET_ID = "target-test-ziel-1";
 
@@ -140,6 +142,27 @@ describe("PUT /api/targets/[id] metrics persistence", () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
+  it("rejects full edits and deletion of a completed goal", async () => {
+    mocks.targetFind.mockResolvedValueOnce({ id: TARGET_ID, status: "COMPLETED" });
+    const args = { params: Promise.resolve({ id: TARGET_ID }) };
+    expect((await PUT(makePutRequest({ status: "ACTIVE" }), args)).status).toBe(409);
+    mocks.targetDelete.mockResolvedValueOnce({ count: 0 });
+    expect((await DELETE(makePutRequest({}), args)).status).toBe(409);
+    expect(mocks.targetDelete).toHaveBeenCalledWith({
+      where: { id: TARGET_ID, tenantId: "tenant-1", status: { not: "COMPLETED" } },
+    });
+    expect(mocks.targetUpdate).not.toHaveBeenCalled();
+    expect(mocks.auditCreate).not.toHaveBeenCalled();
+  });
+
+  it("rejects the delete transaction if history cannot be persisted", async () => {
+    mocks.targetDelete.mockResolvedValueOnce({ count: 1 });
+    mocks.auditCreate.mockRejectedValueOnce(new Error("audit failed"));
+    const response = await DELETE(makePutRequest({}), { params: Promise.resolve({ id: TARGET_ID }) });
+    expect(response.status).toBe(500);
+    await expect(mocks.transaction.mock.results[0]?.value).rejects.toThrow("audit failed");
+  });
+
   it("skips metric sync when metrics are omitted", async () => {
     const res = await PUT(
       makePutRequest({ title: "TEST Ziel 1" }),
@@ -149,6 +172,10 @@ describe("PUT /api/targets/[id] metrics persistence", () => {
     expect(res.status).toBe(200);
     expect(mocks.syncTargetMetricsForTarget).not.toHaveBeenCalled();
     expect(mocks.auditCreate).toHaveBeenCalledTimes(1);
+    const data = mocks.targetUpdate.mock.calls[0]?.[0].data;
+    for (const key of ["description", "periodLabel", "moduleKey", "sportCategory", "ageGroupHint"]) {
+      expect(data[key]).toBeUndefined();
+    }
   });
 
   it("replaces with an empty metric set explicitly", async () => {
@@ -204,6 +231,12 @@ describe("PATCH /api/targets/[id] inline field edits", () => {
     expect(mocks.syncTargetMetricsForTarget).not.toHaveBeenCalled();
     expect(JSON.stringify(mocks.auditCreate.mock.calls)).not.toContain("private text");
     expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function),{isolationLevel:"Serializable"});
+  });
+  it("rejects an inline reopen without a documented reason", async () => {
+    mocks.targetFind.mockResolvedValueOnce({ id: TARGET_ID, status: "COMPLETED" });
+    expect((await patch({ field: "status", before: "COMPLETED", value: "ACTIVE" })).status).toBe(409);
+    expect(mocks.targetUpdate).not.toHaveBeenCalled();
+    expect(mocks.auditCreate).not.toHaveBeenCalled();
   });
   it("rejects stale data without writes", async () => {
     expect((await patch({field:"description",before:"stale",value:"new"})).status).toBe(409);
