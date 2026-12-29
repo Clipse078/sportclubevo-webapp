@@ -10,6 +10,6 @@
   "impact": "shared-data",
   "compatibility": "unchanged",
   "reason": "Web archive and explicit reopening for closed development records. Existing status values are retained.",
-  "access": "Restrict reopening to the current account, exact active membership or eligible platform administrator, live management right and current leadership workspace access. Recheck the goal audience and task permissions in the same transaction as Verlauf. No new grants. Closed ancestors continue to block dependent changes.",
-  "verification": "Five local integration suites passed 49 tests on 372 disposable migrations with single-use connections. Nine related suites passed 80 unit tests. Repeat with independent PostgreSQL connections and verify signed-in role boundaries, protected links and reopening on desktop and mobile before release."
+  "access": "Only authorised managers can link to open goals. The picker and link operation respect both goal and parent strategy closure. Keep current visibility, membership, scan, version and role checks for every document read. No new grants, uploads or changes to stored references.",
+  "verification": "Check locked and active goals, a cancelled goal under a closed strategy, duplicate requests and exact-version reads on a migrated disposable database. Recheck after removing access or changing scan state. Repeat the signed-in desktop and mobile flows on STAGE before release."
 }

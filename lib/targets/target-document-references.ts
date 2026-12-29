@@ -84,8 +84,31 @@ export async function findTargetDownloadVersion(scope: Scope, targetId: string, 
   return reference?.workspaceDocumentVersion ?? null;
 }
 
+// Keep authorised reads available after closure. Check the goal and all of
+// its strategies before exposing the picker and again at write time. A
+// duplicate reference otherwise skips the database INSERT trigger entirely.
+export async function canLinkTargetDocuments(
+  tenantId: string,
+  targetId: string,
+  db: Pick<Prisma.TransactionClient, "target"> = prisma,
+): Promise<boolean> {
+  const target = await db.target.findFirst({
+    where: {
+      id: targetId,
+      tenantId,
+      status: { not: "COMPLETED" },
+      clubStrategyFocusLinks: {
+        none: { tenantId, clubStrategy: { tenantId, lifecycle: "Abgeschlossen" } },
+      },
+    },
+    select: { id: true },
+  });
+  return target !== null;
+}
+
 export async function linkTargetDocumentVersion(scope: Scope, targetId: string, versionId: string) {
   return prisma.$transaction(async tx => {
+    if (!await canLinkTargetDocuments(scope.tenantId, targetId, tx)) return false;
     const version = await tx.workspaceDocumentVersion.findFirst({
       where: { ...scope.eligibleVersion, id: versionId },
       select: { id: true },
