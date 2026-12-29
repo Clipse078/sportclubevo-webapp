@@ -10,5 +10,5 @@
   "compatibility": "unchanged",
   "reason": "Filter public event feeds by published team season and selected channel.",
   "access": "Keep tenant scope, active team checks, and separate seasonal publication rules.",
-  "verification": "Compare hidden seasons, legacy team fallback and Infoboard vs website reads."
+  "verification": "11 offline Node checks on website training flags, Infoboard independence, season identity and paging. STAGE publication and real query performance remain pending."
 }

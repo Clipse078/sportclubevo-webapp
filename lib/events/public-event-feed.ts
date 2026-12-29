@@ -279,7 +279,8 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
 
   const where: Record<string, unknown> = {
     ...surfaceFilters,
-    tenantId: input.tenantId,
+    tenantId,
+    tenant: { status: "ACTIVE" },
     ...memberEventReviewStageWhere(),
     // A malformed historical cross-tenant Event → Team relation must not
     // expose the related Team through a tenant-owned Event.
@@ -349,7 +350,9 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
     where.startAt = startAt;
   }
 
-  const readPage = (cursor?: string) => prisma.event.findMany({
+  // A small public limit should not turn a run of hidden seasons into one
+  // round trip per row. Keep the first query small when no refill is needed.
+  const readPage = (take: number, cursor?: string) => prisma.event.findMany({
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     where,
     orderBy: [
@@ -358,7 +361,7 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
       { title: "asc" },
       { id: "asc" },
     ],
-    take: limit,
+    take,
     select: {
       id: true,
       tenantId: true,
@@ -406,7 +409,10 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
           category: true,
           genderGroup: true,
           ageGroup: true,
-          teamSeasons: { where: publishedSeason, select: { id: true, seasonId: true } },
+          teamSeasons: {
+            where: publishedSeason,
+            select: { id: true, seasonId: true, trainingWebsiteVisible: true },
+          },
         },
       },
     },
@@ -417,14 +423,16 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
   const result: PublicEventItem[] = [];
   let cursor: string | undefined;
   while (result.length < limit) {
-    const page = await readPage(cursor);
+    const take = cursor ? Math.max(limit, 32) : limit;
+    const page = await readPage(take, cursor);
     for (const event of page) {
       const team = event.team;
       // Only a team with no seasonal records can pass the second query branch.
       const legacy = team && team.teamSeasons.length === 0 && !event.teamSeasonId;
       if (team && !legacy && !team.teamSeasons.some(season =>
         season.seasonId === event.season?.id &&
-        (!event.teamSeasonId || event.teamSeasonId === season.id)
+        (!event.teamSeasonId || event.teamSeasonId === season.id) &&
+        (input.surface === "infoboard" || event.type !== "TRAINING" || season.trainingWebsiteVisible === true)
       )) continue;
       if (input.surface === "infoboard" && !evaluatePublication(event, "INFOBOARD_SCREEN_1", tenantId).eligible) continue;
       result.push(toPublicEventItem({ ...event, team: team ? {
@@ -434,7 +442,7 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
       if (result.length === limit) break;
     }
     const last = page.at(-1)?.id;
-    if (page.length < limit || !last || last === cursor) break;
+    if (page.length < take || !last || last === cursor) break;
     cursor = last;
   }
   return result;
