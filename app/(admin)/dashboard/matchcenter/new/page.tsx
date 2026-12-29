@@ -1,3 +1,4 @@
+import { hasPermission } from "@/lib/permissions/has-permission";
 import { FormPagePattern } from "@/components/ui/patterns";
 import { PageShell } from "@/components/ui/page";
 import { buildPlanningActivitiesBreadcrumbs } from "@/components/admin/planning/PlanningActivitiesPageFrame";
@@ -9,7 +10,7 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { auth } from "@/auth";
+import { planningEntry, retainsPlanningAccess } from "@/lib/sce/activity-create/planning-entry-membership.server";
 import { loadMatchComposerCreateSurfaceProps } from "@/lib/matchcenter/composer/load-match-composer-create-surface-props.server";
 import { loadMatchEffectiveGovernanceForSession } from "@/lib/matchcenter/composer/load-effective-governance-server";
 import { getMatchComposerDraftForCreatorResume } from "@/lib/matchcenter/composer/match-composer-draft-access.server";
@@ -22,14 +23,13 @@ type Props = {
 };
 
 export default async function NewMatchCenterPage({ searchParams }: Props) {
-  await requireAnyPermission([PERMISSIONS.EVENTS_MANAGE, PERMISSIONS.EVENTS_VIEW]);
+  const session = await requireAnyPermission([PERMISSIONS.EVENTS_MANAGE, PERMISSIONS.EVENTS_VIEW]);
 
   const tenantContext = await getActiveTenant();
   if (!tenantContext) notFound();
-
-  const authSession = await auth();
-  const userId = authSession?.user?.effectiveUserId ?? authSession?.user?.id;
-  if (!userId) notFound();
+  const entry = await planningEntry(session, tenantContext.id);
+  if (!entry) notFound();
+  const { userId } = entry;
 
   const tenantClubCrestUrl = await getTenantClubCrestUrlCached(tenantContext.id);
 
@@ -60,6 +60,10 @@ export default async function NewMatchCenterPage({ searchParams }: Props) {
   }
 
   const t = await getTranslations("PlanningEditor.match.create");
+
+  const needed = hasPermission(session, PERMISSIONS.EVENTS_MANAGE)
+    ? PERMISSIONS.EVENTS_MANAGE : PERMISSIONS.EVENTS_VIEW;
+  if (!await retainsPlanningAccess(entry, needed)) notFound();
 
   return (
     <PageShell>
