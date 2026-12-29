@@ -11,6 +11,7 @@ import {
   TaskDocumentReferenceVersionBinding,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { isOwnAccountMembershipActive, type OwnAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
 import { notifyStrategyOwner } from "@/lib/notifications/strategy-producer";
 import { prepareAssignmentRecipient } from "@/lib/notifications/assignment-access";
 import { parseEntityRefs } from "@/lib/linking/helpers";
@@ -1040,6 +1041,7 @@ export async function linkClubStrategyDocument(
     documentId: string;
     workspaceDocumentVersionId?: string | null;
   },
+  membership?: OwnAccountMembershipScope,
 ): Promise<void> {
   if (!canManageClubStrategy(actor) || !actor.tenantId) throw new Error("FORBIDDEN");
   const tenantId = actor.tenantId;
@@ -1058,6 +1060,8 @@ export async function linkClubStrategyDocument(
   }
 
   await prisma.$transaction(async tx => {
+    if (membership && (membership.userId !== actorUserId || membership.tenantId !== tenantId ||
+      !await isOwnAccountMembershipActive(tx, membership))) throw new Error("FORBIDDEN");
     await bindDevelopmentActor(tx, actorUserId);
     const added = await tx.clubStrategyDocumentReference.createMany({
       data: [{
@@ -1086,10 +1090,13 @@ export async function unlinkClubStrategyDocument(
   actorUserId: string,
   referenceId: string,
   clubStrategyId: string,
+  membership?: OwnAccountMembershipScope,
 ): Promise<void> {
   if (!canManageClubStrategy(actor) || !actor.tenantId) throw new Error("FORBIDDEN");
   const tenantId = actor.tenantId;
   await prisma.$transaction(async tx => {
+    if (membership && (membership.userId !== actorUserId || membership.tenantId !== tenantId ||
+      !await isOwnAccountMembershipActive(tx, membership))) throw new Error("FORBIDDEN");
     await bindDevelopmentActor(tx, actorUserId);
     const removed = await tx.clubStrategyDocumentReference.deleteMany({
       where: { id: referenceId, tenantId, clubStrategyId },

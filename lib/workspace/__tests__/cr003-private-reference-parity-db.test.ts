@@ -7,15 +7,22 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 const f = vi.hoisted(() => ({ db: null as PrismaClient | null, auth: vi.fn(), context: vi.fn(), download: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ get prisma() { return f.db; } }));
 vi.mock("@/auth", () => ({ auth: f.auth }));
+vi.mock("next/cache", async importOriginal => ({ ...await importOriginal<typeof import("next/cache")>(), revalidatePath: vi.fn() }));
 vi.mock("@/lib/permissions/require-strategic-api-context", () => ({ requireStrategicApiContext: f.context }));
 vi.mock("@/lib/workspace/storage/workspace-storage-provider-registry", () => ({
   getWorkspaceStorageProvider: () => ({ download: f.download }),
 }));
 
 import { GET as getTaskReference } from "@/app/api/tasks/[taskId]/document-references/route";
-import { GET as getStrategyReference } from "@/app/api/club-development/club-strategy/document-references/route";
-import { linkTaskDocument } from "@/lib/tasks/task-document-reference-service";
-import { linkClubStrategyDocument } from "@/lib/club-development/club-strategy-service";
+import { GET as getStrategyReference, POST as postStrategyReference, DELETE as deleteStrategyReference } from "@/app/api/club-development/club-strategy/document-references/route";
+import { GET as getGoalReference, POST as postGoalReference } from "@/app/api/targets/[id]/documents/route";
+import {
+  searchTaskDocumentLinkCandidatesAction, listTaskDocumentVersionsForLinkAction,
+  linkTaskDocumentAction, unlinkTaskDocumentReferenceAction, unlinkTaskDocumentAction,
+} from "@/app/(admin)/dashboard/aufgaben/actions";
+import { linkTaskDocument, unlinkTaskDocumentReference } from "@/lib/tasks/task-document-reference-service";
+import { linkClubStrategyDocument, unlinkClubStrategyDocument } from "@/lib/club-development/club-strategy-service";
+import { createTargetDocumentScope, linkTargetDocumentVersion } from "@/lib/targets/target-document-references";
 import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
 import { listAuthorizedWorkspaceDocumentVersions, resolveWorkspaceDocumentVersionForLink } from "../reference/workspace-version-link-validation";
 import { searchWorkspaceDocumentsForTaskLink } from "../document-access";
@@ -28,10 +35,12 @@ const personId = "cr003-person";
 const otherPersonId = "cr003-other";
 const permissionKeys = [PERMISSIONS.WORKSPACE_VIEW, PERMISSIONS.TARGETS_VIEW, PERMISSIONS.TARGETS_MANAGE,
   PERMISSIONS.TASKS_VIEW, PERMISSIONS.TASKS_CREATE, PERMISSIONS.TASKS_MANAGE];
-const ctx = { tenantId, userId, permissionKeys };
+const ctx = { tenantId, userId, permissionKeys, roleKeys: ["cr003-test-role"], orgUnitIds: [], targetGroupIds: [] };
 const authUser = { id: userId, activeTenantId: tenantId, activeMembershipId: membershipId };
 const taskId = "cr003-task";
 const strategyId = "cr003-strategy";
+const goalId = "cr003-goal";
+const foreignMemberId = "cr003-foreign-member";
 const docId = "cr003-doc";
 const cleanId = "cr003-clean";
 const nextId = "cr003-next";
@@ -50,12 +59,12 @@ beforeAll(async () => {
   f.context.mockResolvedValue({ ok: true, context: { tenantId, actorUserId: userId, actor: ctx } });
   await db.tenant.createMany({ data: [tenantId, foreign].map(id => ({ id, key: id, name: "Synthetic club" })) });
   await db.user.create({ data: { id: userId, email: userId + "@fixture.invalid", firstName: "Synthetic", lastName: "Reader", passwordHash: "fixture" } });
-  await db.tenantMembership.create({ data: { id: membershipId, tenantId, userId } });
+  await db.tenantMembership.createMany({ data: [{ id: membershipId, tenantId, userId }, { id: foreignMemberId, tenantId: foreign, userId }] });
   await db.person.createMany({ data: [
     { id: personId, tenantId, userId, firstName: "Synthetic", lastName: "Reader" },
     { id: otherPersonId, tenantId, firstName: "Synthetic", lastName: "Other" },
   ] });
-  const role = await db.role.create({ data: { key: "cr003-test-role", name: "Fixture role", scope: "TENANT", tenantId } });
+  const role = await db.role.create({ data: { key: "cr003-test-role", name: "Fixture role", scope: "TENANT", tenantId, canAccessVereinsleitung: true } });
   for (const key of permissionKeys) {
     const permission = await db.permission.upsert({ where: { key }, update: {}, create: { key, name: key, module: "TASKS", scope: "TENANT" } });
     await db.rolePermission.create({ data: { roleId: role.id, permissionId: permission.id } });
@@ -88,6 +97,7 @@ beforeAll(async () => {
     { id: "cr003-other-strategy", tenantId, title: "Other strategy" },
     { id: "cr003-foreign-strategy", tenantId: foreign, title: "Foreign strategy" },
   ] });
+  await db.target.create({ data: { id: goalId, tenantId, title: "Fixture goal", status: "ACTIVE" } });
   const taskCtx = await buildTaskServiceContextForActor(userId, tenantId);
   if (!taskCtx) throw new Error("Fixture task context missing");
   await linkTaskDocument(taskCtx, taskId, { documentId: docId, workspaceDocumentVersionId: cleanId });
@@ -103,6 +113,23 @@ const task = (parent = taskId, ref = taskRef, suffix = "") =>
   getTaskReference(new Request("http://localhost/api/tasks/" + parent + "/document-references?reference=" + ref + suffix), { params: Promise.resolve({ taskId: parent }) });
 const strategy = (parent = strategyId, ref = strategyRef, suffix = "") =>
   getStrategyReference(new NextRequest("http://localhost/api/club-development/club-strategy/document-references?mode=download&clubStrategyId=" + parent + "&referenceId=" + ref + suffix));
+const goalParams = { params: Promise.resolve({ id: goalId }) };
+const goalURL = "http://localhost/api/targets/" + goalId + "/documents";
+const goal = (suffix = "") => getGoalReference(new Request(goalURL + suffix), goalParams);
+const goalLink = () => postGoalReference(new Request(goalURL, {
+  method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ versionId: cleanId }),
+}), goalParams);
+const strategyURL = "http://localhost/api/club-development/club-strategy/document-references";
+const strategySearch = () => getStrategyReference(new NextRequest(strategyURL + "?mode=search&q=Fixture"));
+const strategyVersions = () => getStrategyReference(new NextRequest(strategyURL + "?mode=versions&documentId=" + docId));
+const strategyLink = () => postStrategyReference(new NextRequest(strategyURL, {
+  method: "POST", body: JSON.stringify({ clubStrategyId: strategyId, documentId: docId, workspaceDocumentVersionId: cleanId, kind: "SUPPORTING" }),
+}));
+const strategyUnlink = () => deleteStrategyReference(new NextRequest(strategyURL + "?clubStrategyId=" + strategyId + "&referenceId=" + strategyRef, { method: "DELETE" }));
+const taskSearch = () => searchTaskDocumentLinkCandidatesAction(taskId, "Fixture");
+const taskVersions = () => listTaskDocumentVersionsForLinkAction(taskId, docId);
+const taskLink = () => linkTaskDocumentAction(taskId, { documentId: docId, workspaceDocumentVersionId: cleanId });
+const taskUnlink = () => unlinkTaskDocumentReferenceAction(taskId, taskRef);
 const cleanScan = { workspaceDocumentVersionId: cleanId };
 const strict = { requireCleanScan: true } as const;
 
@@ -160,4 +187,82 @@ describe("CR003 private strategy and task references with migrated local databas
     expect(await db.taskDocumentReference.count({ where: { taskId } })).toBe(1);
     expect(await db.clubStrategyDocumentReference.count({ where: { clubStrategyId: strategyId } })).toBe(1);
   });
+
+  it("uses the real task action boundaries and goal handlers with the exact own-club membership", async () => {
+    expect(await taskSearch()).toMatchObject({ ok: true, options: [{ id: docId }] });
+    expect(await taskVersions()).toMatchObject({ ok: true, versions: [{ id: cleanId }] });
+    expect(await taskLink()).toEqual({ ok: true });
+    expect((await strategySearch()).status).toBe(200);
+    expect((await strategyVersions()).status).toBe(200);
+    expect((await strategyLink()).status).toBe(200);
+    const linkedGoal = await goalLink();
+    expect(linkedGoal.status).toBe(200);
+    const listedGoal = await goal();
+    expect(listedGoal.status).toBe(200);
+    const body = await listedGoal.json();
+    expect(body.items).toEqual([{ id: expect.any(String), title: "Fixture " + docId, version: 1 }]);
+    const ref = body.items[0].id;
+    f.download.mockClear();
+    const download = await goal("?reference=" + ref);
+    expect(download.status).toBe(200);
+    expect(await download.text()).toBe("x");
+    expect(f.download).toHaveBeenCalledWith(expect.objectContaining({ storageReference: "fixture-clean" }));
+  });
+
+  it("rejects a substituted session membership at the transactional write boundary even for a permitted actor", async () => {
+    const staleMembership = { tenantId, userId, membershipId: foreignMemberId };
+    const taskCtx = (await buildTaskServiceContextForActor(userId, tenantId))!;
+    await expect(linkTaskDocument(taskCtx, taskId, { documentId: docId, workspaceDocumentVersionId: cleanId }, staleMembership)).rejects.toThrow();
+    await expect(unlinkTaskDocumentReference(taskCtx, taskId, taskRef, staleMembership)).rejects.toThrow();
+    await expect(linkClubStrategyDocument(ctx, userId, {
+      clubStrategyId: strategyId, kind: "SUPPORTING", documentId: docId, workspaceDocumentVersionId: cleanId,
+    }, staleMembership)).rejects.toThrow("FORBIDDEN");
+    await expect(unlinkClubStrategyDocument(ctx, userId, strategyRef, strategyId, staleMembership)).rejects.toThrow("FORBIDDEN");
+    const scope = await createTargetDocumentScope({ tenantId, actorUserId: userId, actor: ctx });
+    expect(await linkTargetDocumentVersion(scope, goalId, cleanId, staleMembership)).toBe(false);
+    expect(await db.taskDocumentReference.count({ where: { taskId } })).toBe(1);
+    expect(await db.clubStrategyDocumentReference.count({ where: { clubStrategyId: strategyId } })).toBe(1);
+    expect(await db.targetDocumentReference.count({ where: { targetId: goalId } })).toBe(1);
+  });
+
+  it("denies foreign, missing and impersonated exact memberships without changing linked records", async () => {
+    const goalRef = (await db.targetDocumentReference.findFirstOrThrow({ where: { targetId: goalId } })).id;
+    f.download.mockClear();
+    for (const user of [
+      { ...authUser, activeMembershipId: foreignMemberId },
+      { ...authUser, activeMembershipId: null },
+      { ...authUser, isImpersonating: true },
+      { ...authUser, effectiveUserId: "foreign-identity" },
+    ]) {
+      f.auth.mockResolvedValue({ user });
+      for (const response of [
+        await strategySearch(), await strategyVersions(), await strategyLink(), await strategyUnlink(),
+        await goal(), await goal("?q=Fixture"), await goalLink(), await goal("?reference=" + goalRef),
+      ]) {
+        expect(response.status).toBe(403);
+        expect(response.headers.get("cache-control")).toBe("private, no-store");
+      }
+      for (const result of [
+        await taskSearch(), await taskVersions(), await taskLink(), await taskUnlink(),
+        await unlinkTaskDocumentAction(taskId, docId),
+      ]) expect(result.ok).toBe(false);
+    }
+    f.auth.mockResolvedValue({ user: authUser });
+    await db.tenantMembership.update({ where: { id: membershipId }, data: { isActive: false } });
+    expect((await goal()).status).toBe(403);
+    expect((await strategySearch()).status).toBe(403);
+    expect((await taskSearch()).ok).toBe(false);
+    expect((await taskUnlink()).ok).toBe(false);
+    await db.tenantMembership.update({ where: { id: membershipId }, data: { isActive: true } });
+    expect(f.download).not.toHaveBeenCalled();
+    expect(await db.taskDocumentReference.count({ where: { taskId } })).toBe(1);
+    expect(await db.clubStrategyDocumentReference.count({ where: { clubStrategyId: strategyId } })).toBe(1);
+    expect(await db.targetDocumentReference.count({ where: { targetId: goalId } })).toBe(1);
+    expect(await taskUnlink()).toEqual({ ok: true });
+    expect((await strategyUnlink()).status).toBe(200);
+    expect(await db.taskDocumentReference.count({ where: { taskId } })).toBe(0);
+    expect(await db.clubStrategyDocumentReference.count({ where: { clubStrategyId: strategyId } })).toBe(0);
+    expect(await db.workspaceDocumentVersion.count({ where: { id: cleanId } })).toBe(1);
+  });
+
 });

@@ -5,6 +5,8 @@
 import { TaskContextType, TaskDocumentReferenceVersionBinding } from "@prisma/client";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { prisma } from "@/lib/db/prisma";
+import { isOwnAccountMembershipActive, type OwnAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
+import type { Prisma } from "@prisma/client";
 import { withTaskHistoryActor } from "./task-history-actor";
 import {
   searchWorkspaceDocumentsForTaskLink,
@@ -138,6 +140,18 @@ export async function listTaskDocumentReferences(
   return listTaskDocumentReferencesForVisibleTask(ctx, visibleTask);
 }
 
+// Session-bound commands revalidate the exact membership at the transactional
+// write boundary. Trusted domain callers without a browser session keep their
+// existing task/Workspace authorization contract.
+async function requireTaskReferenceMutationMembership(
+  tx: Prisma.TransactionClient,
+  ctx: TaskServiceContext,
+  membership?: OwnAccountMembershipScope,
+) {
+  if (membership && (membership.userId !== ctx.userId || membership.tenantId !== ctx.tenantId ||
+      !await isOwnAccountMembershipActive(tx, membership))) throw new TaskForbiddenError();
+}
+
 export type LinkTaskDocumentVersionInput = {
   documentId: string;
   workspaceDocumentVersionId?: string | null;
@@ -147,6 +161,7 @@ export async function linkTaskDocument(
   ctx: TaskServiceContext,
   taskId: string,
   input: LinkTaskDocumentVersionInput | string,
+  membership?: OwnAccountMembershipScope,
 ): Promise<void> {
   const linkInput: LinkTaskDocumentVersionInput =
     typeof input === "string" ? { documentId: input } : input;
@@ -175,6 +190,7 @@ export async function linkTaskDocument(
   }
 
   await withTaskHistoryActor(ctx, task, async (tx) => {
+    await requireTaskReferenceMutationMembership(tx, ctx, membership);
     await tx.$executeRaw`
       SELECT "id" FROM "WorkspaceDocument"
       WHERE "id" = ${resolved.documentId} AND "tenantId" = ${ctx.tenantId}
@@ -216,6 +232,7 @@ export async function unlinkTaskDocumentReference(
   ctx: TaskServiceContext,
   taskId: string,
   referenceId: string,
+  membership?: OwnAccountMembershipScope,
 ): Promise<void> {
   const normalizedReferenceId = referenceId.trim();
   if (!normalizedReferenceId) {
@@ -226,6 +243,7 @@ export async function unlinkTaskDocumentReference(
   assertCanEditTaskDocumentReferences(ctx, taskAuthorizationFromRow(task));
 
   await withTaskHistoryActor(ctx, task, async (tx) => {
+    await requireTaskReferenceMutationMembership(tx, ctx, membership);
     const existing = await tx.taskDocumentReference.findFirst({
       where: {
         id: normalizedReferenceId,
@@ -271,6 +289,7 @@ export async function unlinkTaskDocument(
   ctx: TaskServiceContext,
   taskId: string,
   documentIdOrReferenceId: string,
+  membership?: OwnAccountMembershipScope,
 ): Promise<void> {
   const key = documentIdOrReferenceId.trim();
   if (!key) {
@@ -282,7 +301,7 @@ export async function unlinkTaskDocument(
     select: { id: true },
   });
   if (byReference) {
-    await unlinkTaskDocumentReference(ctx, taskId, key);
+    await unlinkTaskDocumentReference(ctx, taskId, key, membership);
     return;
   }
 
@@ -290,6 +309,7 @@ export async function unlinkTaskDocument(
   assertCanEditTaskDocumentReferences(ctx, taskAuthorizationFromRow(task));
 
   await withTaskHistoryActor(ctx, task, async (tx) => {
+    await requireTaskReferenceMutationMembership(tx, ctx, membership);
     const deleted = await tx.taskDocumentReference.deleteMany({
       where: {
         tenantId: ctx.tenantId,
