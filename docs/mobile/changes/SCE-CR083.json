@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "native",
+    "api",
+    "module-review",
+    "schedule"
+  ],
+  "impact": "follow-up",
+  "compatibility": "additive",
+  "reason": "CR083 documentation only. Define canonical task summary/freshness and dashboard presentation for web; review mobile work read/resume parity against shared Task source before implementation. No native UI, routes, fields, grants or schema changed in registration.",
+  "access": "Existing active tenant/membership and effective account task assignment, resource visibility and separate action permissions; no new grant. Preserve guardian, trainer and multi-role isolation, notification and participation semantics. Old clients remain compatible.",
+  "verification": "Pending: isolated canonical task read/command tests, mobile-impact, older/current client and simulated screen checks, real iOS/Android foreground/reconnect/account/scope checks; no route activation or deployment.",
+  "backlog": "docs/roadmap/SCE-CR083-MY-TASKS.md"
+}
