@@ -1925,8 +1925,18 @@
       "issue": 1211,
       "acceptance": "HOLD",
       "releaseScope": "Separate from frozen 82 until owner scheduling decision",
-      "target": "../design/targets/CR084/navigation-desktop-v1.webp",
-      "evidence": "SCE-CR084-ADAPTIVE-NAVIGATION.md"
+      "target": "../design/targets/CR084/navigation-desktop-v2.webp",
+      "evidence": "SCE-CR084-ADAPTIVE-NAVIGATION.md",
+      "targetVersion": "v2",
+      "targetStates": [
+        "desktop",
+        "desktop-context",
+        "desktop-collapsed",
+        "tablet",
+        "mobile",
+        "mobile-more",
+        "mobile-expanded"
+      ]
     }
   ]
 }

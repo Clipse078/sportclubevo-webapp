@@ -36,15 +36,25 @@ Screenshots and source support the investigation; actual occurrence frequency an
 
 Do not redesign the whole dashboard or all modules. Keep existing brand, semantic Copper Flow icons, text labels, canonical registry, route aliases, role gates and content components.
 
-## Proposed targets · original SCE mockups, synthetic records (not live screenshots)
+## Proposed targets v2 · original SCE mockups, synthetic records (not live screenshots)
 
-- [Desktop — permanent sidebar and existing dashboard](../design/targets/CR084/navigation-desktop-v1.webp)
-- [Mobile — primary labeled tabs](../design/targets/CR084/navigation-mobile-v1.webp)
-- [Mobile — Mehr, inline bank of authorized destinations](../design/targets/CR084/navigation-mobile-more-v1.webp)
+Fixed-light-palette image files, authored with the existing FC Allschwil brand mark and SCE Copper White palette. They avoid theme inheritance and are directly reviewable independently of the chat preview. The example member/task/team records, counts and notification badge are illustrative. The team workspace is a navigation example, not a request to redesign the team module.
+
+| State | Target |
+|---|---|
+| Desktop 1600 × 1000 — default, five quiet collapsed groups | [Dashboard](../design/targets/CR084/navigation-desktop-v2.webp) |
+| Desktop 1600 × 1000 — expanded Verein and highlighted leaf, local tabs | [Context](../design/targets/CR084/navigation-desktop-context-v2.webp) |
+| Desktop 1600 × 1000 — explicitly collapsed rail, wider content, labeled reopen button | [Collapsed](../design/targets/CR084/navigation-desktop-collapsed-v2.webp) |
+| Tablet 1024 × 768 — compact rail, explicitly expandable | [Tablet](../design/targets/CR084/navigation-tablet-v2.webp) |
+| Mobile 390 × 844 — persistent labeled primary tabs | [Dashboard](../design/targets/CR084/navigation-mobile-v2.webp) |
+| Mobile 390 × 844 — Mehr, initially collapsed authorized groups | [Mehr](../design/targets/CR084/navigation-mobile-more-v2.webp) |
+| Mobile 390 × 900 — expanded group inline, never overlaying the navigation | [Expanded group](../design/targets/CR084/navigation-mobile-expanded-v2.webp) |
+
+v2 supersedes the three v1 concepts as the proposed design direction; v1 files are preserved for change history. All mockups were individually inspected for visible contrast, clipping and alignment. This is **not** a real browser, accessibility, permission or live data QA result. Owner approval remains pending.
 
 ### Behaviour
 
-- Wide screen: expanded ~250–260 CSS px pane, fixed/sticky within the app shell with independent vertical scrolling when necessary, never overlays main content. Brand and utility header (search, notification, account, tenant/season context) remain; remove duplicate mega navigation. Dashboard and Meine Aufgaben visible as direct links. Keep Verein, Planung, Veröffentlichen, Kommunikation, Administration as groups, plus all currently permitted child routes. General Aufgaben and Meine Aufgaben are distinct destinations.
+- Wide screen: expanded ~250–260 CSS px pane, fixed/sticky within the app shell with independent vertical scrolling when necessary, never overlays main content. Brand and utility header (search, notification, account, tenant/season context) remain; remove duplicate mega navigation. Dashboard and Meine Aufgaben visible as direct links. Keep Verein, Planung, Veröffentlichen, Kommunikation, Administration as groups, plus all currently permitted child routes. Default to quiet collapsed domain groups on the dashboard unless a deliberate same-account preference applies; reveal active ancestry on a module route. General Aufgaben and Meine Aufgaben are distinct destinations.
 - Click/Enter/Space disclose group without navigating; visible chevrons and active leaf/ancestor indicator, active branch automatically revealed on deep link, no transient hover changes, no close after route, pointer move, content click or scroll. If pane explicitly collapsed, maintain an always-accessible labeled toggle, accessible names and clear active-route context; no auto expansion on hover. Prefer inline disclosure with at most two navigational levels; where the current registry has a third level, flatten useful leaf labels or use accessible in-page module tabs without losing paths. One source of route truth.
 - Tablet (starting breakpoint hypothesis 768–1199 CSS px): compact rail with explicit labeled expansion, choose nonmodal vs modal based on space; preserve focus. Desktop expands by default at >=1200 but respect explicit preference. Validate real components at breakpoints, not arbitrary fixed pixels.
 - Mobile (<768 starting hypothesis): four stable labeled items Übersicht, Planung, Aufgaben, Mehr where authorized; if a role lacks a destination, use a deliberate role-specific fixed mapping, not shifting order during a session. Mehr is a full-screen navigation page or explicitly controlled drawer with complete permitted destinations and clear back/close semantics. No hover. Native app mirrors concepts only after checking native role/route mapping and safe areas. Account and tenant switches clear sensitive/cross-account preferences; never persist raw role/grant/route payloads in browser storage. No new grants.
