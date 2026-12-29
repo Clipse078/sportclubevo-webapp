@@ -168,7 +168,7 @@ Signed-in checks on the released revision covered the FC Allschwil strategy and 
 
 ## 8. Execution order and gates
 
-**83 tracked requests, 82 outstanding.** The combined queue has 6 P0, 31 P1, 39 P2 and 6 P3 items. CR004 was previously verified live. P1 includes the 26 items listed below plus CR079 (goal editor), CR080 (notifications), CR081 (search) CR082 (person previews) and CR083 (personal tasks freshness and dashboard). Source checks and draft PRs do not establish delivery.
+**83 tracked requests, 82 outstanding.** The combined queue has 6 P0, 31 P1, 39 P2 and 6 P3 items. CR004 was previously verified live. P1 includes the 26 items listed below plus CR079 (goal editor), CR080 (notifications), CR081 (search), CR082 (person previews) and CR083 (personal tasks freshness and dashboard). Source checks and draft PRs do not establish delivery.
 
 - P0 · Access, privacy and publication checks (6) — 003, 021, 026, 074, 075, 076
 - P1 · Current tree revision, core workflows and prerequisites (26) — 002, 005, 007, 008, 009, 017, 020, 024, 025, 028, 029, 030, 031, 035, 036, 037, 039, 040, 041, 043, 046, 058, 059, 073, 077, 078
