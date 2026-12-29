@@ -288,7 +288,9 @@ export default async function WorkspacePage({
           title: t("page.title"),
         }}
       >
-      <WorkspaceCollaborationProvider>
+      <WorkspaceCollaborationProvider
+        key={JSON.stringify([tenantId, userId, session.user.effectiveUserId ?? userId])}
+        scope={{ tenantId, actorUserId: session.user.effectiveUserId ?? userId }} activeTab={hubView}>
 
       {directLinkLifecycle && directLinkLifecycle !== "ACTIVE" ? (
         <p className="mb-3 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2 text-sm text-[var(--text-2)]">

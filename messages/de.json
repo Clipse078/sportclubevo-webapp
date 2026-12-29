@@ -248,7 +248,19 @@
       "uploadedByHeader": "Hochgeladen von",
       "favoriteHeader": "Favorit",
       "actionsHeader": "Aktionen",
-      "tableAriaLabel": "Dokumente"
+      "tableAriaLabel": "Dokumente",
+      "searchInFolder": "Dateien in diesem Ordner suchen",
+      "filterAll": "Alle Dateitypen",
+      "filterImages": "Bilder",
+      "filterOther": "Weitere Dateien",
+      "filterUnversioned": "Ohne Version",
+      "sortLabel": "Dateien sortieren",
+      "sortDefault": "Standard",
+      "sortName": "Name A–Z",
+      "sortNewest": "Zuletzt geändert",
+      "filteredCount": "{count} von {total} Dokumenten",
+      "noMatchingFiles": "Keine passenden Dateien in diesem Ordner.",
+      "clearFilters": "Filter zurücksetzen"
     },
 
     "emptyState": {

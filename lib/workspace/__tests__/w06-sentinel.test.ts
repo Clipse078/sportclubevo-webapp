@@ -94,9 +94,9 @@ function restrictedActor(): WorkspaceActorContext {
     identity: { tenantId: TENANT, userId: "u1", personId: "p-other" },
     membership: {
       tenantId: TENANT,
-      organisationIds: [],
-      orgUnitIds: [],
-      teamIds: [],
+      personId: "p-other",
+      orgUnitIds: new Set<string>(),
+      teamIds: new Set<string>(),
       roleAssignments: [],
     },
     permissionKeys: [PERMISSIONS.WORKSPACE_MANAGE, PERMISSIONS.WORKSPACE_DELETE],
@@ -113,7 +113,7 @@ function restrictedActor(): WorkspaceActorContext {
         ],
       ]),
       documents: new Map(),
-      folderGrants: new Map([[node.id, node.grants]]),
+      folderGrants: new Map([[node.id, [...node.grants]]]),
       documentGrants: new Map(),
     },
     isCanonicalTenantClubAdmin: false,
@@ -130,13 +130,14 @@ describe("WORKSPACE-06 sentinels", () => {
       identity: { tenantId: input.tenantId, userId: input.userId, personId: "p-other" },
       membership: {
         tenantId: input.tenantId,
-        organisationIds: [],
-        orgUnitIds: [],
-        teamIds: [],
+        personId: "p-other",
+        orgUnitIds: new Set<string>(),
+        teamIds: new Set<string>(),
         roleAssignments: [],
       },
       permissionKeys: [PERMISSIONS.WORKSPACE_VIEW],
       graph: restrictedActor().graph,
+      isCanonicalTenantClubAdmin: false,
     }));
     prismaMocks.transaction.mockImplementation(async (cb: (tx: unknown) => unknown) =>
       cb({
@@ -352,6 +353,7 @@ describe("WORKSPACE-06 sentinels", () => {
       versions: [
         {
           id: "v1",
+          tenantId: TENANT,
           documentId: "doc-1",
           versionNumber: 1,
           filename: "a.pdf",

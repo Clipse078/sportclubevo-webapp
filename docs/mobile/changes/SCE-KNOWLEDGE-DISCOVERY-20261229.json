@@ -1,0 +1,9 @@
+{
+  "areas": ["module-review", "membership", "privacy"],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Existing web workspace discovery API preserves canonical auth; optional scoped headers only deny stale tenant/actor. UI file discovery, no native API/feature or schema change.",
+  "access": "Current exact tenant/user/resource readability, independent parent labels, exact version association, no new grants or public links.",
+  "verification": "189 selected local tests passed (26 files), real migrated discovery and mounted scope. Latest head browser, authenticated role/device and final acceptance remain HOLD.",
+  "backlog": "docs/roadmap/SCE-VERIFY-PACKAGE-E-20261229.md"
+}

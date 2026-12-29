@@ -638,7 +638,7 @@
       "target": "[Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp); [Optional mobile inventory – QR scan and stock count](CR054/inventory-mobile-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "New bounded authorized current stock and selected-team CSV projections with actual migrated query, safe escaping, aggregate privacy, deny/revocation and mounted action tests. Legacy custody explicitly season-spanning; final seasonal reports, authenticated browser/download, measured performance and native scope remain.",
+      "verificationRemaining": "Bounded authorized current stock and selected-team CSV projections, real migration, escape/privacy/deny/revocation/mounted regression; actual synthetic Chromium CSV download, retry and responsive test passed on 897e25c0 (Actions 52601238048). Latest exact head required; seasonal reports, real authenticated browser/download, measured performance and native role remain.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
     },
     {
@@ -761,7 +761,10 @@
       "registerStatus": "P2 · Partial",
       "package": "E",
       "target": "[Knowledge workspace – Dateien & Ordner](CR068/knowledge-files-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationRemaining": "Existing visible authorized create/upload commands, root and child folder affordance, compact rows and empty state verified with component regression; new current-folder file controls. Actual signed-in responsive layout, independent visual and performance acceptance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md"
     },
     {
       "id": "CR069",
@@ -769,7 +772,10 @@
       "registerStatus": "P2 · Partial",
       "package": "E",
       "target": "[Knowledge workspace – Dateien & Ordner](CR068/knowledge-files-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Implemented bounded favorites/recent row retrieval filtered by live tenant/user/readable ids before limiting, authorized parent metadata, stale-response/tenant binding, lazy recents, deduplication, retry and current-folder file search/filter/sort; actual migrated DB and mounted tests green. Cross-folder unified search, signed-in active revocation, independent performance and visual acceptance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md"
     },
     {
       "id": "CR070",
@@ -788,7 +794,10 @@
       "registerStatus": "P2 · Partial",
       "package": "E",
       "target": "[Knowledge workspace – Documentation authoring and publishing](CR071/knowledge-documentation-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Existing page tree and active-draft authoring, scoped search, create cancellation/failure state and read-only boundary verified. Real collaborative autosave, publish/version/conflict, signed-in target and performance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md"
     },
     {
       "id": "CR072",
@@ -796,7 +805,10 @@
       "registerStatus": "P3 · Queued",
       "package": "E",
       "target": "[Knowledge workspace – Documentation authoring and publishing](CR071/knowledge-documentation-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Contextual canonical link and navigation regression checked; no new template or org/team/strategy/goal/task/meeting relation implementation. Full reusable template and link journeys remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md"
     },
     {
       "id": "CR073",
@@ -804,7 +816,10 @@
       "registerStatus": "P1 · Partial",
       "package": "E",
       "target": "[Knowledge workspace – Dateien & Ordner](CR068/knowledge-files-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Existing command eligibility, empty state, mocked folder upload/drag-drop, version history and exact-version guard test refreshed; direct upload remains disabled. Actual scanner/authorized clean preview, batch move/share and signed-in role/visual/device acceptance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md"
     },
     {
       "id": "CR074",
@@ -814,8 +829,8 @@
       "target": "[Knowledge workspace – Dateien & Ordner](CR068/knowledge-files-v1.webp); [Knowledge workspace – Documentation authoring and publishing](CR071/knowledge-documentation-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Workspace audience, document ACL and revocation confirmed in selected migrated/unit tests. Scanner and private attachment operational gate, all migrations, cold/warm and signed-in role/quality review remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
+      "verificationRemaining": "Workspace discovery now uses live readable scope before row limits, bounded enrichment and independent parent metadata access; 4 migrated discovery cases passed. Previous exact-head scanner verification and migration safety workflows green, not hosted scanner or actual role/performance acceptance.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md"
     },
     {
       "id": "CR075",
@@ -892,8 +907,8 @@
       "target": "[SCE Suche – Global command and authorised results](CR081/global-search-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Selected permission-aware query and navigation regression green; actual authenticated search UI across all roles, live revocation, complete result/action scope, mobile and performance remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
+      "verificationRemaining": "Selected permission-aware search query and navigation green; new current-folder file search filters existing ACL-filtered DTOs without network requests. Actual unified results/actions, role/device and live revocation, complete search UX and performance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md"
     },
     {
       "id": "CR082",
@@ -916,7 +931,7 @@
       "checkpoint": "SCE-CR083-MY-TASKS.md",
       "implementationProgress": "Shared native confirmed task completion integrates the canonical task transition and dashboard invalidation; active-tab, cross-device, visual and performance acceptance HOLD.",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Selected personal task snapshot and same-session refresh tests green; actual browser responsive test skipped (no executable), independent active-session remote assignment p95, roles, target visual and end-to-end performance remain.",
+      "verificationRemaining": "Actual Chromium responsive CR083 passed on 897e25c0 (GH Actions run 52601238048, 5 suites/8 cases, 0 skips); exact latest head rerun required. Independent signed-in active-session remote assignment p95, roles, target visual and end-to-end performance remain.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     }
   ],
