@@ -142,6 +142,8 @@ describe.skipIf(!canRun)(
       existingTeamId: team.id,
       team: { name: team.name },
       participationType: ParticipationType.TRAINING,
+      websiteVisible: false,
+      infoboardVisible: false,
     });
 
     expect(result.ok).toBe(true);
@@ -193,6 +195,8 @@ describe.skipIf(!canRun)(
       existingTeamId: team.id,
       team: { name: team.name },
       participationType: ParticipationType.TRAINING,
+      websiteVisible: false,
+      infoboardVisible: false,
     });
     expect(repeat.ok).toBe(false);
     if (!repeat.ok) expect(repeat.code).toBe("TEAM_SEASON_ALREADY_EXISTS");

@@ -2074,3 +2074,5 @@ All 13 existing Verify CRs now have explicit local automated evidence (88 suites
 - Subsequent Vereinsentwicklung partial batch: [CR005/006/009/010/078/079 evidence](SCE-VERIFY-PARTIAL-CLUB-20261229.md). Parked task direct status and confirmed response checks implemented; CR079 current rich description verified locally; 60/60 distinct checks. 15 CRs locally automated green, 67 other outstanding in the ledger, 82 final acceptance HOLD.
 
 - A/C isolated skip recovery: [nine database cases pass](SCE-VERIFY-DISPOSABLE-SKIPS-20261229.md); CR030 local automation green, 23 CRs with local automation passes / 59 others, all 82 final acceptance HOLD. Browser/device and integrated release gates remain separate.
+
+- Packages F/G: [selected Material and Finance evidence](SCE-VERIFY-PACKAGE-F-G-20261229.md). New current stock/selected-team CSV with existing live permission scope and canonical ledger; CR046/055 local automated passes. 25 of 82 local automation green, 57 other outstanding; all final acceptance HOLD. No new route, grant or hosted action.

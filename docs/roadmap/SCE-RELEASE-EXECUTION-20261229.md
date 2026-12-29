@@ -89,3 +89,7 @@ Follow-up checks: actual native route/database/client suite 17/17 passed; offlin
 ### Package A/C · isolated skipped-case recovery
 
 [Reproduction, evidence and limitations](SCE-VERIFY-DISPOSABLE-SKIPS-20261229.md). Nine formerly skipped cases pass with opt-in actual migration replay: individual (2), bulk (5) and public roster privacy (2). Updated rolling selected-set tally: 1,436 passed, zero failures, one Chromium-dependent skip across the same 97 files. CR030 local automation green; 23 CRs now locally automated green, 59 other outstanding, all 82 final acceptance HOLD. No hosted or native app release actions.
+
+### Packages F/G · stock reports and existing procurement foundations
+
+[Scope, QA and limitations](SCE-VERIFY-PACKAGE-F-G-20261229.md) · [selected counts](SCE-VERIFY-PACKAGE-F-G-20261229.json). New bounded authorized CSV for current article balance and selected Team custody, using existing canonical ledger and live Material/Teams scope; no raw holder/private audit data. CR046/055 advance to local automation pass: 25 locally verified, 57 other outstanding, all 82 final acceptance HOLD. 150 distinct selected F/G cases passed across 20 files, no failures or selected skips; rollover privacy defaults type correction reran 2/2. Existing procurement foundation verified but actual reservation, funding persistence, purchasing journey and receipt matching remain. Actual browser gate missing, no 9.5 assertion, no STAGE/PROD or paid resource actions.

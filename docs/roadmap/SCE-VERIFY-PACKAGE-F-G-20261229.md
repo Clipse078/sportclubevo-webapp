@@ -1,0 +1,28 @@
+# Package F/G · Material and procurement foundations · 29 December 2026
+
+Candidate: existing consolidated draft PR #1210, starting checkpoint `7567e113725e2c6ad030798248f9c4b5a339e117`. No hosting, migration, permission changes, native API, supplier submission, purchase, accounting mutation or paid resources.
+
+## Implementation and CR evidence
+
+- **CR046:** existing article and inverse team inventory projections locally verified using the same latest stock revisions, not another ledger. The inverse explicitly preserves season-spanning legacy custody and unknown-holder aggregate warnings; no inaccessible holder labels or fabricated seasons. Local automation PASS, signed-in responsive and measured performance HOLD.
+- **CR055:** articles and team reports now have an on-demand CSV action. The aggregate article export includes all active and archived articles, labelled test data, total/free/loan/repair counts, overdue/upcoming/undated units, minimum, reorder signal and last inventory date. One selected team's export uses the canonical inverse view and labels the legacy custody **Saisonübergreifend**, not a guessed season. No person/holder identifiers, notes, audit metadata or foreign team records; no disk persistence. UTF-8 BOM, semicolon-separated quoted fields, formula-injection protection, immediate pending status, duplicate-click guard, generic errors, abandoned-view suppression. Limit 1,000 articles / 20,000 lots, fail closed on incomplete or inconsistent counts. Read-only snapshots with current tenant/account and permission rechecks before and after query. Existing stock and team permissions are unchanged. Local automation PASS; actual seasonal allocation/export, authenticated design/device/field performance and integrated acceptance HOLD.
+- **CR051/054/056:** existing partial return, damage, repair, specific due-lot, loss, count and access regressions pass. Season-specific handover, optional scanner/QR, real responsive/keyboard and throughput acceptance remain open; no added authority.
+- **CR058/059/061/064:** existing tenant-scoped annual allocation/seasonal funding preview, generic commitment/approval workflow and supplier-bill evidence linking regressions pass. These are not yet persistent seasonal team-budget funding, stock reservation, approval threshold integration or receipt/tax/actuals reconciliation. No procurement or financial operation was performed; remaining CRs not marked complete.
+
+## Target and QA record · CR046/055
+
+- Existing approved [team inventory target](../design/targets/CR048/team-inventory-v1.webp) has a compact export control; [mobile inventory target](../design/targets/CR054/inventory-mobile-v1.webp) remains relevant for the native count/scan journey. Reuse current material page shell and secondary action. Existing nonseasonal article/Team views get a clearly labelled CSV action; this is a partial implementation of the export journey, not approval for a change to the future seasonal target.
+- Route: `/vereinsleitung/material` and authorized `?sicht=teams&team=…`. No new route or permission key. Export calls the existing operator/Material/Team policies, never accepts a client-supplied row or unverified tenant. Team export requires tenant-wide team read in addition to Material; no scoped trainer entitlement added.
+- Actual tests: real migration-backed stock report and exact team export query with synthetic records, permission boundary/revocation simulated at the policy seam; existing Material access and role regression tests, mounted download UI and genuine domain stock balance. No browser download or signed-in screenshots verified: unavailable local Chromium. Desktop/mobile/ultrawide, 200% zoom, physical keyboard/touch, real device, accessible contrast, end-to-end timing, realistic concurrent scope revocation and owner acceptance HOLD. No 9.5 score asserted.
+- Performance: one bounded request from explicit click only; no new initial read, polling, fetch on render, background job, service or full history in output. Latest-row projection with tenant/kind and existing primary key; independent real database query plan/latency, download and cold/warm UI budget still unmeasured.
+- Native: no app API or device behavior change. Scoped trainer/team-season export must consume the same canonical future authority; no native grant. Browser CSV is a web administrative operation.
+
+## Selected current test results
+
+150 distinct cases green across 20 files: F 75 (original 70 across nine files, then latest stock report three-file rerun 16/16 replaces original 11 report tests and adds UI cases); G 75 across ten files. Rollover fixture separately 2/2 after explicitly adding required private visibility defaults. No selected failures/skips; this is not a full integrated frozen-candidate regression or removal of the remaining browser skip. Report-action fixture replays the actual migrations; existing inverse and finance planning fixtures use disposable schema/SQL as recorded in their tests.
+
+See [selected per-file case counts](SCE-VERIFY-PACKAGE-F-G-20261229.json). The previous A/B/C/D tally is independent; do not sum overlapping evidence as a full regression run. Remaining Chromium-dependent QA is blocked by missing browser executable; no substitute DOM test is claimed as real signed-in browser coverage. Persistent goal service returned UpstreamUnavailable again.
+
+Scoped strict TypeScript (including corrected rollover fixtures and final Material implementation), scoped ESLint with zero warnings, staged mobile-impact check and CR ledger reconciliation passed. Full strict build and exact-head integrated QA remain HOLD.
+
+All 82 final release acceptance items remain HOLD. STAGE and PROD are unchanged.

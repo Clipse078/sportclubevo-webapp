@@ -14,6 +14,8 @@ import { shiftDay, stockFilter, returnWindow, byBorrower, type Inventory } from 
 import { PersonPicker } from "@/lib/club-operations/PersonPicker";
 import { InventoryViewNav, TeamInventoryOverview } from "@/lib/club-operations/TeamInventoryOverview";
 import { readTeamInventory } from "@/lib/club-operations/team-inventory-reader";
+import { exportStockReport, exportTeamStockReport } from "@/lib/club-operations/stock-report-actions";
+import { StockReportDownload } from "@/lib/club-operations/StockReportDownload";
 
 export const dynamic = "force-dynamic";
 type Row={id:string;revision:number;body:Inventory};
@@ -37,7 +39,10 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-4 text-sm">
-        <InventoryViewNav teams/><TeamInventoryOverview result={result} selected={team} query={query}
+        <InventoryViewNav teams/>
+        {team&&result.ok&&result.groups.some(group=>group.id===team)&&
+          <StockReportDownload key={JSON.stringify([t,user,team])} exportAction={exportTeamStockReport.bind(null,t,user,team)} label="Teambestand exportieren (CSV)"/>}
+        <TeamInventoryOverview result={result} selected={team} query={query}
           page={/^\d{1,5}$/.test(page)?Number(page):1}/>
       </div>
     </SceWorkspaceChrome>;
@@ -117,6 +122,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   >
     <div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="min-w-0 scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
     {!b&&!creating&&ctx.teams&&<InventoryViewNav teams={false}/>}
+    {!b&&!creating&&<StockReportDownload exportAction={exportStockReport.bind(null,t,user)}/>}
     {Object.hasOwn(notices,notice)&&<div role="alert" data-sce-status-tone="waiting" className="rounded-xl p-3">{notices[notice as keyof typeof notices]}</div>}
     {creating?<section className={panel}><h2 className="text-lg font-semibold">Artikel erfassen</h2>{editor}</section>:b?
     <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">

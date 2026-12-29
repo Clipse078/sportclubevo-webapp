@@ -555,7 +555,10 @@
       "registerStatus": "P1 · Partial",
       "package": "F",
       "target": "[Material – Image-led catalogue and article details](CR047/material-catalog-v1.webp); [Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationRemaining": "Article and inverse team stock from current canonical ledger locally verified, including migration/schema-backed read and no leaked holders. Exact seasonal allocation, authenticated responsive role/workflow and measured performance HOLD.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
     },
     {
       "id": "CR047",
@@ -595,7 +598,10 @@
       "registerStatus": "P2 · Partial",
       "package": "F",
       "target": "[Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Partial returns, explicit due lot, repair/damage/loss, remaining quantities and revision handling tested locally. Full season-bound handover, multi-item journey and actual concurrency/device acceptance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
     },
     {
       "id": "CR052",
@@ -619,7 +625,10 @@
       "registerStatus": "P3 · Optional",
       "package": "F",
       "target": "[Optional mobile inventory – QR scan and stock count](CR054/inventory-mobile-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Existing physical count, free-stock-only adjustments and required reasons pass. QR/barcode and native/device acceptance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
     },
     {
       "id": "CR055",
@@ -627,7 +636,10 @@
       "registerStatus": "P3 · Queued",
       "package": "F",
       "target": "[Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp); [Optional mobile inventory – QR scan and stock count](CR054/inventory-mobile-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationRemaining": "New bounded authorized current stock and selected-team CSV projections with actual migrated query, safe escaping, aggregate privacy, deny/revocation and mounted action tests. Legacy custody explicitly season-spanning; final seasonal reports, authenticated browser/download, measured performance and native scope remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
     },
     {
       "id": "CR056",
@@ -635,7 +647,10 @@
       "registerStatus": "P2 · Gate",
       "package": "F",
       "target": "[Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp); [Optional mobile inventory – QR scan and stock count](CR054/inventory-mobile-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Material layout and operation access regressions and mounted CSV interaction checks pass. Real browser/device, role matrix, accessible keyboard/touch, performance and field acceptance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
     },
     {
       "id": "CR057",
@@ -651,7 +666,10 @@
       "registerStatus": "P1 · Partial",
       "package": "G",
       "target": "[Trainer self-service – Catalogue and one-cart request](CR057/trainer-order-v1.webp); [Finance – Seasonal team budgets and economic commitments](CR058/finance-budget-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Annual allocation and read-only seasonal funding planning preview isolated regression passes. Persistent approved season funding slices, trainer-scoped usable totals, real concurrency and actuals remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
     },
     {
       "id": "CR059",
@@ -659,7 +677,10 @@
       "registerStatus": "P1 · Queued",
       "package": "G",
       "target": "[Trainer self-service – Catalogue and one-cart request](CR057/trainer-order-v1.webp); [Finance – Seasonal team budgets and economic commitments](CR058/finance-budget-v1.webp); [Material – Stock-first fulfilment and supplier order queue](CR060/material-order-queue-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Existing generic commitment lifecycle tests pass. Atomic stock reservations, seasonal team funding, price/tax variance and receipt reconciliation remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
     },
     {
       "id": "CR060",
@@ -675,7 +696,10 @@
       "registerStatus": "P2 · Queued",
       "package": "G",
       "target": "[Finance – Seasonal team budgets and economic commitments](CR058/finance-budget-v1.webp); [Material – Stock-first fulfilment and supplier order queue](CR060/material-order-queue-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Existing generic commitment approval rule/presentation checks pass. Material-specific tenant thresholds, eligible reviewer and exceptions integration remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
     },
     {
       "id": "CR062",
@@ -699,7 +723,10 @@
       "registerStatus": "P2 · Queued",
       "package": "G",
       "target": "[Finance – Supplier invoice and receipt matching](CR064/supplier-invoice-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Existing supplier-bill evidence linkage tests pass. Explicit receipt/line match, seasonal allocation and booked actual reconciliation remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
     },
     {
       "id": "CR065",

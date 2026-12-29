@@ -1262,3 +1262,7 @@ Read-only preview state belongs to the selected tenant; a tenant change remounts
 ### 29 December · CR030 / CR026 / CR075 disposable skip recovery
 
 Opt-in synthetic migration replay for seven rollover and two public-directory/roster privacy test cases. Existing local PostgreSQL safety guards preserved. No change to runtime permissions, grants, navigation, data, schema or native API. Real concurrency, signed-in role journeys, native device and complete release gates remain HOLD.
+
+### 29 December · CR046/055 authorized stock CSV
+
+Existing Material-only read plus exact bound own tenant/account, active operator and fresh Material policy before and after repeatable read. Selected team export also requires existing tenant-wide Teams authority, exact permitted canonical group; no impersonation, trainer grant, inferred season, foreign names, raw holder identifiers or private movement details. All active/archived current article aggregates labelled, no hidden partial output or formula execution. No new role, navigation, permission, tenant setting or runtime native API. Actual migrated query tests use synthetic data, existing policy seam mocked and separate Material access tests pass. Signed-in real role/browser/device/transaction revocation and performance HOLD. [Evidence](SCE-VERIFY-PACKAGE-F-G-20261229.md).

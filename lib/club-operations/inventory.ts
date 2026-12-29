@@ -98,7 +98,7 @@ export function shiftDay(date:string, days:number) {
   return d.toISOString().slice(0,10);
 }
 
-export function returnWindow(item:Inventory,today:string,until:string) {
+export function returnWindow(item:Pick<Inventory,"stock"|"lots">,today:string,until:string) {
   let late=0, soon=0, firstLate="", firstSoon="";
   for(const {quantity,due} of loans(item)){
     if(!due)continue;
