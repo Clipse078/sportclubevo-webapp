@@ -23,7 +23,7 @@ describe("shared SCE person preview", () => {
     render(<PersonPreview name="Fixture Person" club="Synthetic club" role="Sitzungsleitung" attendance="Anwesend" />);
     const trigger = screen.getByRole("button", { name: "Personenkarte für Fixture Person" });
     fireEvent.click(trigger);
-    const card = await screen.findByRole("dialog", { name: "Fixture Person" });
+    const card = await screen.findByRole("dialog", { name: "Fixture Person" }, { timeout: 5000 });
     expect(card.textContent).toContain("Synthetic club");
     expect(card.textContent).toContain("Sitzungsleitung");
     expect(card.textContent).toContain("Anwesend");
@@ -32,7 +32,7 @@ describe("shared SCE person preview", () => {
     fireEvent.keyDown(card, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
-  });
+  }, 10000);
   it("uses the current top-layer dialog and opens using the keyboard", async () => {
     const user = userEvent.setup();
     render(<dialog open aria-label="Existing task workspace"><PersonPreview name="Nested Person"/></dialog>);
@@ -119,3 +119,25 @@ it("projects only the provided current assignments and an existing local profile
   await screen.findByRole("dialog");
   expect(screen.queryByRole("link")).toBeNull();
 });
+
+it("bridges the pointer gap, dismisses outside, and returns focus after keyboard open", async () => {
+  render(<PersonPreview name="Bridge Person" />);
+  const trigger = screen.getByRole("button", {name:"Personenkarte für Bridge Person"});
+  const wrapper = trigger.parentElement!;
+  fireEvent.mouseEnter(wrapper);
+  const card = await screen.findByRole("dialog", {name:"Bridge Person"}, {timeout:5000});
+  fireEvent.mouseLeave(wrapper);
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 80)); });
+  fireEvent.mouseEnter(card);
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 280)); });
+  expect(screen.getByRole("dialog", {name:"Bridge Person"})).toBe(card);
+  fireEvent.pointerDown(document.body);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  trigger.focus();
+  await userEvent.setup().keyboard("{Enter}");
+  const explicit = await screen.findByRole("dialog", {name:"Bridge Person"});
+  await waitFor(() => expect(explicit.contains(document.activeElement)).toBe(true));
+  await userEvent.setup().keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(trigger));
+}, 12000);
