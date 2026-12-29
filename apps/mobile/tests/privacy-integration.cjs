@@ -29,8 +29,13 @@ const media={...base,wordingJson:m.wording,wordingHash:m.wordingHash},policy={..
 async function read(){const r=await GET();assert.equal(r.status,200);assert.match(r.headers.get('cache-control'),/no-store/);return (await r.json()).notice}
 (async()=>{
  templates=[media];authorities=[policy];
- const mobile=require('../client').client(async()=>GET());
- const rendered=await mobile.privacy({id:'user',membership:'member',club:{id:'club'}});
+ const club={id:'club',key:'fixture',name:'Testverein'};
+ const mobile=require('../client').client(async url=>{
+  if(url.endsWith('/api/auth/session'))return {ok:true,url,json:async()=>({user:{...actor,availableTenants:[club]}})};
+  assert.ok(url.endsWith('/api/mobile/privacy'));
+  return GET();
+ });
+ const rendered=await mobile.privacy({id:'user',membership:'member',club});
  assert.equal(rendered.privacyNotice,'Testtext');
  const n=await read();assert.equal(n.privacyNotice,'Testtext');assert.equal(n.authorityNotice,'Hinweise');assert.ok(!JSON.stringify(n).includes('private'));
  for(const rows of [[],[media,media],[{...media,status:'DRAFT'}],[{...media,tenantId:'other'}],[{...media,approvedAt:null}],[{...media,wordingHash:'0'.repeat(64)}]]){

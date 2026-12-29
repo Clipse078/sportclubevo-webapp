@@ -18,6 +18,12 @@ function validApproval(value){
  const day=value.slice(0,10);
  return Number.isFinite(Date.parse(value))&&new Date(day).toISOString().slice(0,10)===day;
 }
+// A calendar date has no time zone. Avoid shifting it to the previous day
+// when a device is west of UTC. Instants still use the device's local time.
+function approvalLabel(value){
+ if(!validApproval(value))return '';
+ return new Date(value).toLocaleDateString('de-CH',value.length===10?{timeZone:'UTC'}:undefined);
+}
 function client(transport=fetch){
  async function request(path,form,json){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
@@ -72,12 +78,16 @@ function client(transport=fetch){
    count:items.filter(x=>x.actions.length&&(!x.state||x.state==='OPEN')).length};
  }
  return {load,async privacy(user){
-  if(![user?.id,user?.membership,user?.club?.id].every(id=>typeof id==='string'&&id.trim()))throw apiError(409);
+  const id=user?.id,membership=user?.membership,tenantId=user?.club?.id,key=user?.club?.key;
+  if(![id,membership,tenantId,key].every(v=>typeof v==='string'&&v.trim())||!/^[a-zA-Z0-9_-]+$/.test(key))throw apiError(409);
   const result=await request('/api/mobile/privacy');
-  if(!user||result?.tenantId!==user.club.id||result.userId!==user.id||result.membership!==user.membership)throw apiError(409);
+  if(result?.tenantId!==tenantId||result.userId!==id||result.membership!==membership)throw apiError(409);
   const n=result.notice;
-  if(n===null)return null;
-  if(!n||![n.controller,n.privacyNotice,n.authorityNotice,n.withdrawal].every(t=>typeof t==='string'&&t.trim())||!validApproval(n.approvedAt))throw apiError(502);
+  if(n!==null&&(!n||![n.controller,n.privacyNotice,n.authorityNotice,n.withdrawal].every(t=>typeof t==='string'&&t.trim())||!validApproval(n.approvedAt)))throw apiError(502);
+  // A matching response can still be stale after a sign-out or club switch.
+  const live=identity(await session());
+  const matches=actor=>actor?.id===id&&actor.membership===membership&&actor.club?.id===tenantId&&actor.club.key===key;
+  if(!matches(live)||!matches(user))throw apiError(409);
   return n;
  },async act(user,item,action,note){
   if(!supported(item,action)||!item.actions.includes(action))throw apiError(403);
@@ -88,4 +98,4 @@ function client(transport=fetch){
  },async login(email,password){email=email.trim();await post('callback/credentials',{email,password});return load(email)},
  async logout(){await post('signout');if((await session())?.user)throw apiError(409)}};
 }
-module.exports={client,palette,identity};
+module.exports={client,palette,identity,approvalLabel};

@@ -6,7 +6,7 @@
   ],
   "impact": "native-change",
   "compatibility": "unchanged",
-  "reason": "Reject malformed approval dates and incomplete mobile identity before displaying club disclosures.",
-  "access": "Requires a matching user, membership and tenant. This read never records consent.",
-  "verification": "32 local client and privacy tests passed. Device and approved server notice verification pending."
+  "reason": "Check the signed-in account again after a club notice loads. Keep date-only approval labels stable across device time zones.",
+  "access": "The mobile read requires the same user, membership, club ID and key at completion. No notice is displayed after sign-out or impersonation. No consent is recorded.",
+  "verification": "43 client and privacy checks passed in an offline V8 harness using mock HTTP and test adapters. Native rendering, server integration and official Node suite reruns remain pending. The extra session read needs device timing."
 }
