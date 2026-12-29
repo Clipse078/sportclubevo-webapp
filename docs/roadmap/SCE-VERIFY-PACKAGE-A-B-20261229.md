@@ -30,3 +30,5 @@
 The 19 local passes do not mean 19 fully accepted CRs. No 9.5/10 score is inferred from test counts. Full integrated build, full repository lint/types, signed-in target QA, actual tenant-isolation role/device acceptance and performance are outstanding. Persistent goal service retry was unavailable; no claim of unattended continuation.
 
 Scoped ESLint: all 13 changed TypeScript/TSX files checked; zero errors; the one unused import warning was removed and its file rerun with zero warnings. The three known hierarchy findings are cleared. Route governance: zero blockers; mobile impact review present.
+
+Follow-up on the same selected runtime/test scope: strict TypeScript initial rerun revealed duplicate wochenplanVisible fixture keys after typing cleanup. Removed exact duplicates, 24/24 current-week test rerun, then strict affected-domain TypeScript including the newly touched finance preview files exited zero. No type suppression. Final affected ESLint passed. See next C/D checkpoint for additional evidence.

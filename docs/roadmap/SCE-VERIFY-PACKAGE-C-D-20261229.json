@@ -1,0 +1,340 @@
+{
+  "asOf": "2026-12-29",
+  "startingCommit": "cba0ebfe1e15788683a1756ee62a5506fddcba32",
+  "scope": "Selected C/D local regression files, latest per file. First three fixture setup timeouts resolved by serial run with original timeouts; one mounted test corrected and rechecked. Two dedicated disposable rollover test files remain skipped. No full repository / STAGE acceptance.",
+  "suitesTotal": 47,
+  "passed": 687,
+  "failed": 0,
+  "skipped": 7,
+  "suites": [
+    {
+      "path": "app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-family.test.tsx",
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-link-actions.test.ts",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "app/api/branding/sport-profile/__tests__/route.test.ts",
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "app/api/membership-categories/__tests__/route.test.ts",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "app/api/seasons/[seasonId]/team-rollover/__tests__/route.test.ts",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "app/api/teams/[teamId]/team-seasons/[teamSeasonId]/audience-preview/__tests__/route.test.ts",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "app/api/teams/register/__tests__/route.test.ts",
+      "passed": 45,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "components/admin/persons/__tests__/MembershipCategoryReview.test.tsx",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "components/admin/persons/__tests__/MembershipCategoryStarterSet.test.tsx",
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "components/admin/persons/__tests__/MembershipDirectory.test.tsx",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "components/admin/persons/__tests__/person-ux-04-membership.test.tsx",
+      "passed": 35,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "components/admin/teams/__tests__/TeamCockpitNav.test.tsx",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "components/admin/teams/__tests__/TeamLifecycleCard.test.tsx",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "components/admin/teams/__tests__/TeamSeasonAudiencePreview.test.tsx",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "components/admin/teams/__tests__/TeamSettingsCard.publication.test.tsx",
+      "passed": 31,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "components/admin/teams/documents/__tests__/TeamDocumentsView.test.tsx",
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "components/admin/teams/overview/__tests__/TeamCockpitOverview.test.tsx",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "components/admin/teams/results/__tests__/TeamResultsView.test.tsx",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "components/admin/teams/standings/__tests__/TeamStandingsView.test.tsx",
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "components/admin/teams/upcoming-matches/__tests__/TeamUpcomingMatchesView.test.tsx",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/finance/invoicing/__tests__/membership-tariff-links.test.ts",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/finance/invoicing/__tests__/membership-tariff-preview.test.ts",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/people/__tests__/membership-category-assignment.test.ts",
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/people/__tests__/membership-category-policy.test.ts",
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/people/__tests__/membership-category-review.test.ts",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/people/__tests__/membership-category-starter.test.ts",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/registrations/__tests__/person-creation.test.ts",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/registrations/__tests__/person-match.test.ts",
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/registrations/__tests__/waiting-list-service.test.ts",
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/season-01-c1-team-rollover.test.ts",
+      "passed": 0,
+      "failed": 0,
+      "skipped": 2,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/season-01-c2-bulk-team-rollover.test.ts",
+      "passed": 0,
+      "failed": 0,
+      "skipped": 5,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-cockpit-layout.test.ts",
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-cockpit-match-presentation.test.ts",
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-cockpit-metrics.test.ts",
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-cockpit-sporting-data.test.ts",
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-cockpit-tab-config.test.ts",
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-document-auth.test.ts",
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-document-service.test.ts",
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-lifecycle-service.test.ts",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-match-query-service.test.ts",
+      "passed": 31,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-registration-participation.test.ts",
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-registration-service.test.ts",
+      "passed": 35,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-season-org-unit.test.ts",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-season-rules.test.ts",
+      "passed": 35,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-season-service.test.ts",
+      "passed": 35,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-season-standings-capability.test.ts",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    },
+    {
+      "path": "lib/teams/__tests__/team-training-schedule.test.ts",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "suiteStatus": "passed"
+    }
+  ]
+}

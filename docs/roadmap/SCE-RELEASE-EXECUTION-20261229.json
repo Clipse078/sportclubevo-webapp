@@ -235,7 +235,10 @@
       "registerStatus": "P2 · Partial",
       "package": "C",
       "target": "[Teams – Directory and organisation analytics](CR014/teams-directory-v1.webp); [Team-Cockpit – Unified sporting programme](CR016/team-programme-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationRemaining": "Mounted cockpit navigation/overview and tenant-scoped shell/tab regression; actual persistent shared header, route transitions and target parity at desktop/mobile, complete signed-in rights/performance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR016",
@@ -243,7 +246,10 @@
       "registerStatus": "P2 · Partial",
       "package": "C",
       "target": "[Team-Cockpit – Unified sporting programme](CR016/team-programme-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Selected programme, matches, results, standings and data provider regressions pass; actual combined tournament/competition programme, provider availability and responsive workflow remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR017",
@@ -259,7 +265,10 @@
       "registerStatus": "P2 · Partial",
       "package": "C",
       "target": "[Team-Cockpit – Communication, audience and documents](CR018/team-communication-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Team document auth, service and mounted view passed; full team communication composer, recipient/send parity and scanner/live role acceptance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR019",
@@ -267,7 +276,10 @@
       "registerStatus": "P2 · Partial",
       "package": "C",
       "target": "[Team-Cockpit – Unified sporting programme](CR016/team-programme-v1.webp); [Verein konfigurieren – Sport profiles and defaults](CR032/sport-tenant-setup-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Exact season programme/standings controls and sport profile route tested; full sport/season override, actual device and rollover fixture still open.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR020",
@@ -275,7 +287,10 @@
       "registerStatus": "P1 · Partial",
       "package": "C",
       "target": "[Team erstellen – Season, organisation and publication defaults](CR023/team-settings-creation-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Mounted effective publication settings and team season service pass; complete central settings with inherited profile options, permissions and authenticated viewport remains.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR021",
@@ -302,7 +317,10 @@
       "registerStatus": "P2 · Partial",
       "package": "C",
       "target": "[Team erstellen – Season, organisation and publication defaults](CR023/team-settings-creation-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Registration route, season rule and service regressions passed; target one-page full wizard and default/role/device parity remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR024",
@@ -310,7 +328,10 @@
       "registerStatus": "P1 · Partial",
       "package": "C",
       "target": "[Team erstellen – Season, organisation and publication defaults](CR023/team-settings-creation-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Team-season scoped org tests and audience route pass; explicit primary placement, historical missing-placement rollover and actual organisation/season acceptance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR025",
@@ -318,7 +339,10 @@
       "registerStatus": "P1 · Partial",
       "package": "C",
       "target": "[Team-Cockpit – Communication, audience and documents](CR018/team-communication-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Mounted and route audience preview tests pass; real recipient parity with explicit allowed delivery and general guardian authority remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR026",
@@ -345,7 +369,10 @@
       "registerStatus": "P1 · Partial",
       "package": "C",
       "target": "[Team erstellen – Season, organisation and publication defaults](CR023/team-settings-creation-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Publication settings, initial privacy defaults and scoped registration tests pass; actual public preview, channel policy and signed-in role/viewport remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR029",
@@ -353,7 +380,10 @@
       "registerStatus": "P1 · Partial",
       "package": "C",
       "target": "[Warteliste & Saisonwechsel – enrolment and rollover](CR029/registration-rollover-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Registration, waiting-list and person-match services pass; unified end-to-end acceptance and roster, capacity, comms and exact mobile target remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR030",
@@ -361,7 +391,10 @@
       "registerStatus": "P1 · Partial",
       "package": "C",
       "target": "[Warteliste & Saisonwechsel – enrolment and rollover](CR029/registration-rollover-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Rollover API and team lifecycle tests pass; seven dedicated loopback rollover cases skipped in isolated run; exact current candidate DB and authenticated end-to-end remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR031",
@@ -377,7 +410,10 @@
       "registerStatus": "P2 · Partial",
       "package": "C",
       "target": "[Verein konfigurieren – Sport profiles and defaults](CR032/sport-tenant-setup-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Sport-profile route tests pass; full multisport per-team/tenant configuration, neutral defaults, provisioning and visual acceptance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR033",
@@ -434,7 +470,10 @@
       "registerStatus": "P2 · Partial",
       "package": "D",
       "target": "[Person profile – Effective memberships, roles and tariff preview](CR038/person-membership-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Person membership mounted and directory tests plus category policy tests pass; full combined role/membership badges and effective date UX/performance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR039",
@@ -442,7 +481,10 @@
       "registerStatus": "P1 · Partial",
       "package": "D",
       "target": "[Person profile – Effective memberships, roles and tariff preview](CR038/person-membership-v1.webp); [Family contributions – Preview and legacy review](CR041/family-reconciliation-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Real local tariff-link migration and settings, saved effective tariff and aggregate preview tests pass; tenant-scoped preview and duplicate-request protection added. Actual amount/contribution detail and target workflow, authenticated performance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR040",
@@ -450,7 +492,10 @@
       "registerStatus": "P1 · Partial",
       "package": "D",
       "target": "[Person profile – Effective memberships, roles and tariff preview](CR038/person-membership-v1.webp); [Family contributions – Preview and legacy review](CR041/family-reconciliation-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationRemaining": "Local category overlap/renewal, date/policy and mounted membership tests pass; prior disposable evidence retained. Signed-in effective date editing, actual concurrency, financial integration and responsive/performance gates remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR041",
@@ -458,7 +503,10 @@
       "registerStatus": "P1 · Partial",
       "package": "D",
       "target": "[Family contributions – Preview and legacy review](CR041/family-reconciliation-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Local family relation count, duplicate links, scope, contact revocation and mounted explicit family intent pass; true payer choice, fee/discount/amount preview, duplicate obligations and target visual remain. No actual invoices.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR042",
@@ -466,7 +514,10 @@
       "registerStatus": "P2 · Partial",
       "package": "D",
       "target": "[Mitgliedschaft – Tenant category catalog](CR036/membership-catalog-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationRemaining": "Six real schema-only local setup/rollback/permission/tenant tests, starter mounted UI and membership category route pass; signed-in complete setup and repeat/parallel runs with actual PostgreSQL isolation, responsive and performance remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR043",
@@ -474,7 +525,10 @@
       "registerStatus": "P1 · Partial",
       "package": "D",
       "target": "[Family contributions – Preview and legacy review](CR041/family-reconciliation-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Legacy aggregate review, category policy/assignment and mounted review tests pass; per-person explicit reconciliation, conflict resolution and audit-safe import/fees, target QA remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR044",

@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useId, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useId, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { SwitchToggle } from "@/components/ui/SwitchToggle";
@@ -25,8 +25,14 @@ function actionError(reason: string) {
   }
 }
 
-export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: string; defaultDay: string }) {
+type PreviewProps = { tenantId: string; defaultDay: string };
+export function MembershipTariffPreview(props: PreviewProps) {
+  return <ScopedMembershipTariffPreview key={props.tenantId} {...props} />;
+}
+
+function ScopedMembershipTariffPreview({ tenantId, defaultDay }: PreviewProps) {
   const formId = useId();
+  const requestActive = useRef(false);
   const [options, setOptions] = useState<MembershipTariffOptions>();
   const [result, setResult] = useState<MembershipTariffResult>();
   const [error, setError] = useState<string>();
@@ -64,6 +70,8 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
   }
 
   async function loadOptions() {
+    if (requestActive.current) return;
+    requestActive.current = true;
     setPhase("loading");
     setNotice("");
     setError(undefined);
@@ -86,13 +94,15 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
     } catch {
       setError("unavailable");
     } finally {
+      requestActive.current = false;
       setPhase("idle");
     }
   }
 
   async function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!options || phase !== "idle") return;
+    if (!options || phase !== "idle" || requestActive.current) return;
+    requestActive.current = true;
     setPhase("preview");
     setNotice("");
     setError(undefined);
@@ -111,12 +121,14 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
     } catch {
       setError("unavailable");
     } finally {
+      requestActive.current = false;
       setPhase("idle");
     }
   }
 
   async function loadSaved() {
-    if (!options || phase !== "idle") return;
+    if (!options || phase !== "idle" || requestActive.current) return;
+    requestActive.current = true;
     setPhase("saved"); setError(undefined); setResult(undefined); setNotice("");
     try {
       const response = await loadSavedMembershipTariffMappings(tenantId, { revision: options.revision, day });
@@ -132,7 +144,7 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
         }
       }
     } catch { setError("unavailable"); }
-    finally { setPhase("idle"); }
+    finally { requestActive.current = false; setPhase("idle"); }
   }
 
   function editMappings(next: MembershipTariffMapping[]) {

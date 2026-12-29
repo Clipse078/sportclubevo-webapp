@@ -81,3 +81,7 @@ Follow-up checks: actual native route/database/client suite 17/17 passed; offlin
 ### Packages A/B and selected D/E dependents · next checkpoint
 
 [Evidence and limitations](SCE-VERIFY-PACKAGE-A-B-20261229.md) · [latest distinct test results](SCE-VERIFY-PACKAGE-A-B-20261229.json). CR021 public current-week authority and CR078 assignment scope fixed; three previously reported hierarchy lint findings addressed. CR003/021/076/078 advance to local automated passes. 740 passed / 0 failed / 3 explicitly skipped across 50 selected files, including migrated fixtures; 19 CRs have local automated passes, 63 other HOLD; all 82 acceptance HOLD. Continue by dependency with C and D, then E/F/G and H, respecting outstanding security/browser/device/build/performance gates; no STAGE/PROD actions or new paid resources.
+
+### Package C/D · second larger local batch
+
+[Selected evidence and remaining criteria](SCE-VERIFY-PACKAGE-C-D-20261229.md) · [latest test results](SCE-VERIFY-PACKAGE-C-D-20261229.json). CR015/040/042 advance to local automated passes. Finance CR039/041 preview scoped to tenant and duplicate requests prevented; actual payer/amount target stays partial. 687 passed / 0 failed / 7 explicit loopback skips across 47 files; 30/30 serial rerun after setup contention. Combined current run A/B + C/D: 1,427 passed, 10 skipped, 0 failures across 97 files. Scoped compiler and lint green. Local automation passes now 22, other outstanding 60; all 82 final acceptance HOLD. No hosting or PROD actions.

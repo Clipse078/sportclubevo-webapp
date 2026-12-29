@@ -1,0 +1,8 @@
+{
+  "areas": ["module-review", "membership"],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Read-only contribution preview scoped to its tenant and synchronous in-flight request guard; old schedule fixture duplicate key removal.",
+  "access": "No new permissions, grants, financial mutations, invoice issue, amount calculation, consent or native contract change.",
+  "verification": "Four mounted finance preview tests and 24 current-week fixture tests; real signed-in target, family payer/amount, device and performance gates remain HOLD."
+}
