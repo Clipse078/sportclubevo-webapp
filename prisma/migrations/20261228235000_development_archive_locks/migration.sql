@@ -1,15 +1,19 @@
 -- Existing lifecycle values are the source of truth. Never copy or purge club data.
-CREATE FUNCTION sce_dev_guard_parent(kind text, ident text, tenant text) RETURNS void
+CREATE FUNCTION sce_dev_guard_parent(kind text, ident text, tenant text, moving_task text DEFAULT NULL) RETURNS void
 LANGUAGE plpgsql AS $$
-DECLARE locked boolean;
+DECLARE
+  locked boolean;
+  current_task text := ident;
+  parent_task text;
+  goal text;
+  task_kind text;
+  visited text[] := '{}';
 BEGIN
   IF ident IS NULL THEN RETURN; END IF;
   IF kind='Target' THEN
     SELECT status='COMPLETED' INTO locked FROM "Target" WHERE id=ident AND ("tenantId"=tenant OR tenant IS NULL) FOR UPDATE;
-    -- Cancelled goals can belong to a closed strategy without being completed.
-    -- Serialize new tasks and links against the strategy closure as well.
-    IF NOT locked AND EXISTS (SELECT 1 FROM "Target" WHERE id=ident
-        AND ("tenantId"=tenant OR tenant IS NULL) AND status='CANCELLED') THEN
+    -- Include cancelled goals and existing records that predate these guards.
+    IF NOT locked THEN
       PERFORM sce_dev_guard_parent('ClubStrategy', f."clubStrategyId", f."tenantId")
         FROM "ClubStrategyFocusTarget" f WHERE f."targetId"=ident
         AND (f."tenantId"=tenant OR tenant IS NULL) ORDER BY f."clubStrategyId";
@@ -17,7 +21,19 @@ BEGIN
   ELSIF kind='ClubStrategy' THEN
     SELECT lifecycle='Abgeschlossen' INTO locked FROM "ClubStrategy" WHERE id=ident AND "tenantId"=tenant FOR UPDATE;
   ELSIF kind='Task' THEN
-    SELECT status='DONE' AND "contextType"='TARGET' INTO locked FROM "Task" WHERE id=ident AND "tenantId"=tenant FOR UPDATE;
+    -- Relation edits do not update Task itself. Lock its chain here as well.
+    -- Cancelled work can remain under a completed task, goal or strategy.
+    WHILE current_task IS NOT NULL LOOP
+      IF current_task=moving_task OR current_task=ANY(visited) THEN RAISE EXCEPTION 'SCE_TASK_CYCLE' USING ERRCODE='23514'; END IF;
+      visited := array_append(visited,current_task);
+      SELECT status='DONE', "contextType", "contextId", "parentTaskId"
+        INTO locked,task_kind,goal,parent_task FROM "Task"
+        WHERE id=current_task AND "tenantId"=tenant FOR UPDATE;
+      IF NOT FOUND OR task_kind IS DISTINCT FROM 'TARGET' THEN RETURN; END IF;
+      IF locked THEN RAISE EXCEPTION 'SCE_ARCHIVED_PARENT' USING ERRCODE='23514'; END IF;
+      PERFORM sce_dev_guard_parent('Target',goal,tenant);
+      current_task := parent_task;
+    END LOOP;
   END IF;
   IF locked THEN RAISE EXCEPTION 'SCE_ARCHIVED_PARENT' USING ERRCODE='23514'; END IF;
 END $$;
@@ -36,7 +52,8 @@ DECLARE
 BEGIN
   IF TG_TABLE_NAME='Task' THEN
     IF TG_OP <> 'DELETE' AND NEW."parentTaskId" IS NOT NULL THEN
-      PERFORM sce_dev_guard_parent('Task',NEW."parentTaskId",tenant);
+      PERFORM sce_dev_guard_parent('Task',NEW."parentTaskId",tenant,
+        CASE WHEN NEW."contextType"='TARGET' THEN ident END);
     END IF;
     IF TG_OP <> 'INSERT' AND OLD."parentTaskId" IS NOT NULL THEN
       PERFORM sce_dev_guard_parent('Task',OLD."parentTaskId",tenant);
@@ -48,10 +65,8 @@ BEGIN
       RAISE EXCEPTION 'SCE_OPEN_CHILDREN' USING ERRCODE='23514';
     END IF;
   ELSIF TG_TABLE_NAME='Target' THEN
-    IF was_closed OR closing OR oldrow->>'status'='CANCELLED' OR newrow->>'status'='CANCELLED' THEN
-      PERFORM sce_dev_guard_parent('ClubStrategy',f."clubStrategyId",tenant) FROM "ClubStrategyFocusTarget" f
+    PERFORM sce_dev_guard_parent('ClubStrategy',f."clubStrategyId",tenant) FROM "ClubStrategyFocusTarget" f
       WHERE f."tenantId"=tenant AND f."targetId"=ident ORDER BY f."clubStrategyId";
-    END IF;
     IF closing AND EXISTS (SELECT 1 FROM "Task" WHERE "tenantId"=tenant AND "contextType"='TARGET'
       AND "contextId"=ident AND status NOT IN ('DONE','CANCELLED')) THEN
       RAISE EXCEPTION 'SCE_OPEN_CHILDREN' USING ERRCODE='23514';
@@ -156,23 +171,24 @@ CREATE TRIGGER sce_dev_lock BEFORE INSERT OR UPDATE OR DELETE ON "Target" FOR EA
 CREATE CONSTRAINT TRIGGER sce_dev_journal AFTER INSERT OR UPDATE OR DELETE ON "Target" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION sce_dev_history('COMPLETED');
 CREATE TRIGGER sce_dev_lock BEFORE INSERT OR UPDATE OR DELETE ON "Task" FOR EACH ROW EXECUTE FUNCTION sce_dev_record_lock('DONE','OPEN');
 CREATE CONSTRAINT TRIGGER sce_dev_journal AFTER INSERT OR UPDATE OR DELETE ON "Task" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION sce_dev_history('DONE');
-CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "TaskAssignee" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
-CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "TaskFollower" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
-CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "TaskAccessGrant" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
-CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "TaskComment" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
-CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "TaskCommentMention" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
+-- AFTER skips ignored duplicates and records only the winning side of an upsert.
+CREATE TRIGGER sce_dev_task AFTER INSERT OR UPDATE OR DELETE ON "TaskAssignee" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
+CREATE TRIGGER sce_dev_task AFTER INSERT OR UPDATE OR DELETE ON "TaskFollower" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
+CREATE TRIGGER sce_dev_task AFTER INSERT OR UPDATE OR DELETE ON "TaskAccessGrant" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
+CREATE TRIGGER sce_dev_task AFTER INSERT OR UPDATE OR DELETE ON "TaskComment" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
+CREATE TRIGGER sce_dev_task AFTER INSERT OR UPDATE OR DELETE ON "TaskCommentMention" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
 -- A duplicate link uses ON CONFLICT DO NOTHING. Journal only actual changes.
 CREATE TRIGGER sce_dev_task AFTER INSERT OR UPDATE OR DELETE ON "TaskDocumentReference" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
-CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "DevelopmentSprintTaskMembership" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
-CREATE TRIGGER sce_dev_task BEFORE INSERT OR UPDATE OR DELETE ON "DevelopmentUnplannedTaskRank" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
-CREATE TRIGGER sce_dev_target BEFORE INSERT OR UPDATE OR DELETE ON "TargetMetric" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
-CREATE TRIGGER sce_dev_target BEFORE INSERT OR UPDATE OR DELETE ON "TargetDataPoint" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
+CREATE TRIGGER sce_dev_task AFTER INSERT OR UPDATE OR DELETE ON "DevelopmentSprintTaskMembership" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
+CREATE TRIGGER sce_dev_task AFTER INSERT OR UPDATE OR DELETE ON "DevelopmentUnplannedTaskRank" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');
+CREATE TRIGGER sce_dev_target AFTER INSERT OR UPDATE OR DELETE ON "TargetMetric" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
+CREATE TRIGGER sce_dev_target AFTER INSERT OR UPDATE OR DELETE ON "TargetDataPoint" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
 CREATE TRIGGER sce_dev_target AFTER INSERT OR UPDATE OR DELETE ON "TargetDocumentReference" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
 CREATE TRIGGER sce_dev_target AFTER INSERT OR UPDATE OR DELETE ON "ClubStrategyFocusTarget" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
-CREATE TRIGGER sce_dev_target BEFORE INSERT OR UPDATE OR DELETE ON "InitiativeTargetLink" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
+CREATE TRIGGER sce_dev_target AFTER INSERT OR UPDATE OR DELETE ON "InitiativeTargetLink" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
 CREATE TRIGGER sce_dev_clubstrategy AFTER INSERT OR UPDATE OR DELETE ON "ClubStrategyFocusTarget" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('ClubStrategy','clubStrategyId');
 CREATE TRIGGER sce_dev_clubstrategy AFTER INSERT OR UPDATE OR DELETE ON "ClubStrategyDocumentReference" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('ClubStrategy','clubStrategyId');
-CREATE TRIGGER sce_dev_clubstrategy BEFORE INSERT OR UPDATE OR DELETE ON "ClubStrategyOrgUnitAssignment" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('ClubStrategy','clubStrategyId');
+CREATE TRIGGER sce_dev_clubstrategy AFTER INSERT OR UPDATE OR DELETE ON "ClubStrategyOrgUnitAssignment" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('ClubStrategy','clubStrategyId');
 
 CREATE TRIGGER sce_dev_rank AFTER INSERT OR UPDATE OR DELETE ON "GoalTaskRank" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Target','targetId');
 CREATE TRIGGER sce_dev_task_rank AFTER INSERT OR UPDATE OR DELETE ON "GoalTaskRank" FOR EACH ROW EXECUTE FUNCTION sce_dev_relation('Task','taskId');

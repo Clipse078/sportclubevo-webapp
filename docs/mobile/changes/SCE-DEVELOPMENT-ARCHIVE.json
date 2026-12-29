@@ -7,9 +7,9 @@
     "branding",
     "schema"
   ],
-  "impact": "web-only",
+  "impact": "shared-data",
   "compatibility": "unchanged",
   "reason": "Web archive and explicit reopening for closed development records. Existing status values are retained.",
-  "access": "Record visibility and management permissions apply. Closed records reject writes across clients.",
-  "verification": "246 focused checks and 31 synthetic database tests passed. Verify the archive, closed-record controls and explicit reopening on STAGE desktop and mobile before release."
+  "access": "Existing management permissions and record visibility still apply. Closed ancestors block descendant relation and ordering changes across clients, including cancelled children.",
+  "verification": "Local trigger rehearsal passed, including 24 blocked descendant writes and reopening. All 31 database tests passed with disposable single-use connections. Test independent PostgreSQL sessions, archive, protected links and reopening on STAGE desktop and mobile before release."
 }
