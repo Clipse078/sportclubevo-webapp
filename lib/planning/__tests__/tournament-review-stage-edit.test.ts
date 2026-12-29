@@ -29,7 +29,7 @@ function scopedTournamentPrisma(): PrismaClient {
     team: {
       findFirst: vi.fn().mockResolvedValue({
         orgUnitId: null,
-        teamSeasons: [{ orgUnits: [{ orgUnitId: "ou-f2", isPrimary: true }] }],
+        teamSeasons: [{ status: "ACTIVE", orgUnits: [{ orgUnitId: "ou-f2", tenantId: "tenant-1", isPrimary: true }] }],
       }),
       findMany: vi.fn().mockResolvedValue([]),
     },

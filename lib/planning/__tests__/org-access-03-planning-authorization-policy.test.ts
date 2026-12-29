@@ -115,7 +115,7 @@ function makeTeamWithOrgUnit(teamId: string, orgUnitId: string) {
     orgUnitId: null, // canonical path via teamSeasons
     teamSeasons: [
       {
-        orgUnits: [{ orgUnitId }],
+        status: "ACTIVE", orgUnits: [{ orgUnitId, tenantId: TENANT_ID }],
       },
     ],
   };
@@ -745,12 +745,12 @@ describe("PlanningAuthorizationPolicy.getWritableTeamIds", () => {
           {
             id: TEAM_ID,
             orgUnitId: null,
-            teamSeasons: [{ orgUnits: [{ orgUnitId: ORG_UNIT_F2, orgUnit: { id: ORG_UNIT_F2, parentId: null, parent: null } }] }],
+            teamSeasons: [{ status: "ACTIVE", orgUnits: [{ orgUnitId: ORG_UNIT_F2, tenantId: TENANT_ID, orgUnit: makeOrgUnit(ORG_UNIT_F2) }] }],
           },
           {
             id: TEAM_E3,
             orgUnitId: null,
-            teamSeasons: [{ orgUnits: [{ orgUnitId: ORG_UNIT_E3, orgUnit: { id: ORG_UNIT_E3, parentId: null, parent: null } }] }],
+            teamSeasons: [{ status: "ACTIVE", orgUnits: [{ orgUnitId: ORG_UNIT_E3, tenantId: TENANT_ID, orgUnit: makeOrgUnit(ORG_UNIT_E3) }] }],
           },
         ]),
       },
@@ -783,9 +783,9 @@ describe("PlanningAuthorizationPolicy.getWritableTeamIds", () => {
             id: TEAM_ID,
             orgUnitId: null,
             teamSeasons: [{
-              orgUnits: [{
+              status: "ACTIVE", orgUnits: [{
                 orgUnitId: ORG_UNIT_F2,
-                orgUnit: { id: ORG_UNIT_F2, parentId: ORG_UNIT_JUNIOREN, parent: { id: ORG_UNIT_JUNIOREN, parentId: null } },
+                tenantId: TENANT_ID, orgUnit: makeOrgUnit(ORG_UNIT_F2, ORG_UNIT_JUNIOREN),
               }],
             }],
           },
@@ -793,9 +793,9 @@ describe("PlanningAuthorizationPolicy.getWritableTeamIds", () => {
             id: TEAM_CHILD,
             orgUnitId: null,
             teamSeasons: [{
-              orgUnits: [{
+              status: "ACTIVE", orgUnits: [{
                 orgUnitId: ORG_UNIT_CHILD,
-                orgUnit: { id: ORG_UNIT_CHILD, parentId: ORG_UNIT_JUNIOREN, parent: { id: ORG_UNIT_JUNIOREN, parentId: null } },
+                tenantId: TENANT_ID, orgUnit: makeOrgUnit(ORG_UNIT_CHILD, ORG_UNIT_JUNIOREN),
               }],
             }],
           },
@@ -803,9 +803,9 @@ describe("PlanningAuthorizationPolicy.getWritableTeamIds", () => {
             id: TEAM_E3,
             orgUnitId: null,
             teamSeasons: [{
-              orgUnits: [{
+              status: "ACTIVE", orgUnits: [{
                 orgUnitId: ORG_UNIT_E3,
-                orgUnit: { id: ORG_UNIT_E3, parentId: null, parent: null },
+                tenantId: TENANT_ID, orgUnit: makeOrgUnit(ORG_UNIT_E3),
               }],
             }],
           },

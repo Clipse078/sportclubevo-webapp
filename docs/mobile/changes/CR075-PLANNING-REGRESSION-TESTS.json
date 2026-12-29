@@ -6,7 +6,7 @@
   ],
   "impact": "web-only",
   "compatibility": "unchanged",
-  "reason": "Only test fixtures and source checks change. Verify live user and club membership, scoped planning permissions, explicit denials, active organisation parents and the existing team selector and publication controls.",
+  "reason": "Only test fixtures and source checks change. Verify live user and club membership, scoped planning permissions, explicit denials, tenant-owned primary links, active organisation parents and the existing team selector and publication controls.",
   "access": "No runtime rights, endpoints or data changes. No native API contract changes or device release.",
   "verification": "Run the planning suite, including allowed and denied assignments and the approved match versus tournament distinction. Review the active audience selector and both create-form publication control paths."
 }
