@@ -57,3 +57,11 @@ Do not use the ledger to infer that a draft or CR is accepted. It intentionally 
 All remain HOLD. Package B user journeys and subsequent dependencies use the same candidate; do not launch another release branch or hosted deployment for an unverified slice.
 
 Local checkpoint evidence: 13 real native route/database/client tests passed; 105 native offline client unit checks passed; route governance has zero blocking findings/debt. Broader Package A baseline: 127 tests passed; six suites failed during fixture setup timeouts, 201 tests skipped, one suite skipped. Run failed suites serially against isolated fixtures, separate from type checking and build. No acceptance, activation or hosted release inferred.
+
+### Package A follow-up — serial database fixtures and confirmed own-player RSVP
+
+- The six previously timed-out fixture suites reran serially: **199/199 tests passed, six suites green, 220.49s total** on the previous checkpoint (1f0e16e8; no assertions or timeouts weakened). The one separately skipped baseline suite and full frozen-candidate regression remain HOLD.
+- `npm run test:package-a:db` now provides the reproducible serial suite including real native route tests. Run it separately from memory-heavy full TypeScript/build work; do not repeat completed suites for every small edit.
+- CR075/077: shared own-player reply command candidate; existing native API contract, exact actor/tenant/team scope, effective date, strict live deadline, stale response version and audit transaction. A second independent switch is default off. [Technical checkpoint](SCE-CR075-NATIVE-WORK-READ-20261229.md). No grant, activation, migration, hosted deploy, or CR acceptance.
+
+Follow-up checks: actual native route/database/client suite 17/17 passed; offline client 105/105 passed; scoped ESLint and route governance (zero blockers/debt) green. Full frozen-candidate strict build, combined acceptance, device and measured quality remain HOLD.

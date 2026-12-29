@@ -2056,3 +2056,7 @@ Scoped follow-up on #1182. [Evidence and release HOLD](SCE-CR021-PUBLICATION-CHE
 
 ### 29 December 2026 · Consolidated Package A native read foundation (CR075/077)
 PR #1210 now contains guarded additive club and own player/trainer schedule GET routes, with a real disposable DB/client contract gate. Read-only and default off. Guardian verification, command version/revocation, material work, native device and authenticated acceptance remain open. [Technical checkpoint](SCE-CR075-NATIVE-WORK-READ-20261229.md); [execution roadmap](SCE-RELEASE-EXECUTION-20261229.md). No hosted changes or new resources.
+
+### 29 December 2026 · CR075/077 own-player confirmed RSVP candidate
+- Implemented source: separately disabled, canonical own-player native RSVP, locked current membership/roster/publication, deadline, version and audited response save. No proxy/coach/move/task grant and no deployment.
+- Recovered all six fixture timeouts serially: 199 tests passed. Full candidate QA, measured performance and device, guardian and other command gates remain HOLD. [Technical checkpoint](SCE-CR075-NATIVE-WORK-READ-20261229.md) and [release roadmap](SCE-RELEASE-EXECUTION-20261229.md).

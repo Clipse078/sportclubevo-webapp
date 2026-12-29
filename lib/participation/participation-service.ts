@@ -8,7 +8,11 @@ import { Prisma, type ParticipationResponseStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { isOwnAccountMembershipActive, type OwnAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
 import { assertActorCanRespondForPerson } from "./authorization";
-import { logAction } from "@/lib/audit/log-action";
+import { logAction, writeAuditRecord } from "@/lib/audit/log-action";
+import {
+  OwnReplyConflictError, ownReplyConfirmation, ownReplySelect, replyActions,
+  replyEventSelect, replyTrainingSelect, eventReplySnapshot, trainingReplySnapshot,
+} from "./confirmed-own-response";
 import { resolveParticipationEventContext } from "./event-reference";
 import {
   ParticipationTenantMismatchError,
@@ -338,4 +342,85 @@ export async function getParticipationResponseById(tenantId: string, responseId:
   }
 
   return response;
+}
+
+/**
+ * Guarded own-account confirmation for the native client. The canonical
+ * participation entity, roster policy, exact membership, event resolver and
+ * authority locks remain shared with the existing web writer. Do NOT use this
+ * for proxy, staff, club-event or unversioned web submissions.
+ */
+export async function saveConfirmedOwnParticipation(
+  scope: OwnAccountMembershipScope,
+  command: { category: "training" | "event"; resourceId: string; teamSeasonId: string; version: string; action: typeof replyActions[number] },
+) {
+  const { tenantId, userId } = scope;
+  if (!replyActions.includes(command.action) || !/^[a-f0-9]{64}$/.test(command.version)) throw new OwnReplyConflictError();
+  const saved = await prisma.$transaction(async tx => {
+    if (!(await isOwnAccountMembershipActive(tx, scope))) throw new ParticipationUnauthorizedError();
+    const actor = await tx.person.findFirst({
+      where: { tenantId, userId, isActive: true, isPlayer: true }, select: { id: true },
+    });
+    if (!actor) throw new ParticipationUnauthorizedError();
+    const personId = actor.id, teamSeasonId = command.teamSeasonId;
+    const input: ParticipationResponseInput = {
+      personId, teamSeasonId, status: command.action, responseSource: "PLAYER",
+      // The lock represents the exact calendar row independently of match/tournament type;
+      // resolve the actual type from the locked row, never from the caller.
+      event: command.category === "training"
+        ? { eventKind: "TRAINING", trainingSessionId: command.resourceId }
+        : { eventKind: "MATCH", eventId: command.resourceId },
+    };
+    await lockResponseScope(tx, scope, personId, input);
+    const currentActor = await assertActorCanRespondForPerson(tenantId, userId, personId, tx);
+    if (currentActor.source !== "PLAYER" || currentActor.actorPersonId !== personId ||
+        !(await isOwnAccountMembershipActive(tx, scope))) throw new ParticipationUnauthorizedError();
+    await assertPersonOnRoster(tenantId, teamSeasonId, personId, true, tx);
+
+    const snapshot = command.category === "training"
+      ? await tx.trainingSession.findFirst({
+          where: { id: command.resourceId, tenantId, teamSeasonId }, select: replyTrainingSelect,
+        }).then(row => row ? trainingReplySnapshot(row) : null)
+      : await tx.event.findFirst({
+          where: { id: command.resourceId, tenantId }, select: replyEventSelect,
+        }).then(row => row ? eventReplySnapshot(row) : null);
+    if (!snapshot) throw new ParticipationUnauthorizedError();
+    const event = snapshot.kind === "TRAINING"
+      ? { eventKind: "TRAINING" as const, trainingSessionId: snapshot.id }
+      : { eventKind: snapshot.kind, eventId: snapshot.id };
+    const context = await resolveParticipationEventContext(tenantId, teamSeasonId, event, { strictTeamScope: true }, tx);
+    const anchor = { eventKind: context.eventKind, eventId: context.eventId, trainingSessionId: context.trainingSessionId };
+    const before = await tx.participationResponse.findFirst({
+      where: { tenantId, personId, ...(context.eventKind === "TRAINING"
+        ? { trainingSessionId: context.trainingSessionId } : { eventId: context.eventId }) },
+      select: ownReplySelect,
+    });
+    const confirmed = ownReplyConfirmation(scope, personId, teamSeasonId, snapshot, before, new Date());
+    if (!confirmed || confirmed.version !== command.version) throw new OwnReplyConflictError();
+    const data = { status: command.action, responseSource: "PLAYER" as const,
+      respondedAt: new Date(), respondedByUserId: userId, updatedByUserId: userId };
+    // Preserve pre-existing notes; the native command changes only the RSVP.
+    // CAS and unique constraints prevent a late confirmation or duplicate retry
+    // from overwriting another response, even if an older web client also writes.
+    const select = { id: true, status: true } as const;
+    const result = before
+      ? await tx.participationResponse.update({
+          where: { id: before.id, tenantId, personId, teamSeasonId, ...anchor, updatedAt: before.updatedAt }, data, select,
+        })
+      : await tx.participationResponse.create({ data: { tenantId, personId, teamSeasonId, ...anchor, ...data }, select });
+    await writeAuditRecord(tx, {
+      tenantId, actorUserId: userId, effectiveUserId: userId, moduleKey: "participation",
+      entityType: "ParticipationResponse", entityId: result.id, action: before ? "PARTICIPATION_UPDATE" : "PARTICIPATION_RESPONSE",
+      beforeJson: before ? { status: before.status } : undefined,
+      afterJson: { personId, teamSeasonId, ...anchor, status: result.status, responseSource: "PLAYER" },
+      metadataJson: { channel: "native-confirmed-own" },
+    });
+    return { result, personId };
+  }, { isolationLevel: "Serializable", timeout: 10_000 });
+  // Dashboard invalidation after commit only, for both affected scopes.
+  void Promise.all([
+    notifyPersonalDashboardDomainMutation({ tenantId, personId: saved.personId }),
+    notifyPersonalDashboardDomainMutation({ tenantId, userId }),
+  ]).catch(() => console.error("Teilnahme gespeichert, Dashboard-Aktualisierung fehlgeschlagen."));
+  return saved.result;
 }

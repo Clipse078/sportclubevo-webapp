@@ -3,13 +3,15 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
 import { accessDatabase } from "../../../scripts/stage/access-memory.mjs";
 import { GET as clubGet } from "@/app/api/mobile/club/route";
-import { GET as workGet } from "@/app/api/mobile/work/route";
+import { GET as workGet, POST as workPost } from "@/app/api/mobile/work/route";
 import { getDatabaseFingerprintFromEffectivePrismaSource } from "@/lib/server/runtime-identity";
 import { client } from "../../../apps/mobile/client.js";
 
 const holder = vi.hoisted(() => ({ db: null as PrismaClient | null, auth: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ get prisma() { if (!holder.db) throw new Error("Fixture unavailable"); return holder.db; } }));
 vi.mock("@/auth", () => ({ auth: holder.auth }));
+const invalidate = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/dashboard/read-model/invalidate", () => ({ notifyPersonalDashboardDomainMutation: invalidate }));
 let fixture: Awaited<ReturnType<typeof accessDatabase>>;
 const origin = "https://stage.sportclubevo.com";
 const request = (path = "/api/mobile/work", headers?: HeadersInit) => new Request(origin + path, { headers });
@@ -86,6 +88,7 @@ beforeEach(() => {
   vi.stubEnv("DATABASE_URL", "postgresql://fixture.invalid/local");
   vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", getDatabaseFingerprintFromEffectivePrismaSource(process.env)!);
   vi.stubEnv("SCE_MOBILE_WORK_READ_ENABLED", "true");
+  vi.stubEnv("SCE_MOBILE_WORK_REPLY_ENABLED", "false");
   signIn();
 });
 
@@ -144,7 +147,8 @@ it("withdraws permission, roster, publication and membership immediately", async
   await db.tenantMembership.update({ where: { id: "member-player" }, data: { isActive: true } });
 });
 it("the installed client consumes the actual club and work envelopes", async () => {
-  const api = client(async (url: string) => {
+  const api = client(async (input: RequestInfo | URL) => {
+    const url = input instanceof Request ? input.url : String(input);
     const p = new URL(url).pathname;
     if (p === "/api/auth/session") return Response.json({ user: account() });
     if (p === "/api/mobile/club") return clubGet(request(p));
@@ -155,4 +159,99 @@ it("the installed client consumes the actual club and work envelopes", async () 
   expect(data.theme.bg).toBe("#123456");
   expect(data.events.map((event: {id:string}) => event.id).sort()).toEqual(["reply:event:match-own", "reply:training:training-own"]);
   expect(data.inbox).toEqual([]);
+});
+
+type Card = { id: string; version: string; state: string; actions: string[] };
+const enableReplies = async () => {
+  const db = fixture.db;
+  vi.stubEnv("SCE_MOBILE_WORK_REPLY_ENABLED", "true");
+  await db.participationResponse.deleteMany({ where: { tenantId: "alpha", personId: "person-player" } });
+  const participationResponseDueAt = new Date(Date.now() + 86400000);
+  await db.trainingSession.update({ where: { id: "training-own" }, data: { participationResponseDueAt, overrideStartAt: null } });
+  await db.event.update({ where: { id: "match-own" }, data: { participationResponseDueAt } });
+};
+const cards = async (): Promise<Card[]> => {
+  const res = await workGet(request()); expect(res.status).toBe(200);
+  return (await res.json()).items;
+};
+const submit = (card: Card, overrides: Record<string, unknown> = {}, headers: HeadersInit = {}) => workPost(new Request(origin + "/api/mobile/work", {
+  method: "POST",
+  headers: { "content-type": "application/json", "x-sce-mobile": "1", ...headers },
+  body: JSON.stringify({ id: card.id, version: card.version, action: "YES", tenantId: "alpha", userId: "player", membership: "member-player", ...overrides }),
+}));
+it("native confirmed RSVP remains independently disabled by default", async () => {
+  await enableReplies();
+  const [item] = await cards();
+  vi.stubEnv("SCE_MOBILE_WORK_REPLY_ENABLED", "false");
+  expect((await cards()).every(card => !card.actions.length)).toBe(true);
+  expect((await submit(item)).status).toBe(404);
+});
+it("native client confirms exact own match and training, and refresh shows the new state", async () => {
+  await enableReplies();
+  const api = client(async (input: RequestInfo | URL, options?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+    const p = new URL(url).pathname;
+    if (p === "/api/auth/session") return Response.json({ user: account() });
+    if (p === "/api/mobile/club") return clubGet(request(p));
+    if (p === "/api/mobile/work") return options?.method === "POST" ? workPost(new Request(url, options)) : workGet(request(p));
+    throw Error("Unexpected client route");
+  });
+  const initial = await api.load();
+  expect(initial.inbox).toHaveLength(2);
+  for (const item of initial.inbox) await api.act(initial.user, item, "YES");
+  const refreshed = await api.load();
+  expect(refreshed.inbox).toEqual([]);
+  expect(refreshed.events.every((item: Card) => item.state === "YES")).toBe(true);
+  const db = fixture.db;
+  expect(await db.participationResponse.count({ where: { tenantId: "alpha", personId: "person-player", status: "YES", responseSource: "PLAYER" } })).toBe(2);
+  expect(await db.auditLog.count({ where: { tenantId: "alpha", moduleKey: "participation", actorUserId: "player" } })).toBeGreaterThanOrEqual(2);
+  expect(invalidate).toHaveBeenCalledWith({ tenantId: "alpha", personId: "person-player" });
+  expect(invalidate).toHaveBeenCalledWith({ tenantId: "alpha", userId: "player" });
+  expect((await submit(initial.inbox[0])).status).toBe(409);
+  // The existing note must survive an explicitly reconfirmed state change.
+  await db.participationResponse.updateMany({ where: { personId: "person-player" }, data: { note: "Existing synthetic note" } });
+  const [fresh] = await cards();
+  expect((await submit(fresh, { action: "NO" })).status).toBe(200);
+  expect(await db.participationResponse.count({ where: { personId: "person-player", note: "Existing synthetic note" } })).toBe(2);
+});
+it("no write for stale publication, changed timing or deadline, stale response, or tampered version", async () => {
+  await enableReplies();
+  const db = fixture.db;
+  const training = (await cards()).find(x => x.id.includes("training-own"))!;
+  expect(training.actions).toEqual(["YES", "NO", "MAYBE"]);
+  expect((await submit(training, { version: "0".repeat(64) })).status).toBe(409);
+  await db.trainingSession.update({ where: { id: "training-own" }, data: { overrideStartAt: new Date(+startAt + 3600000) } });
+  expect((await submit(training)).status).toBe(409);
+  const moved = (await cards()).find(x => x.id.includes("training-own"))!;
+  await db.trainingSession.update({ where: { id: "training-own" }, data: { participationResponseDueAt: new Date(Date.now() - 1000) } });
+  expect((await submit(moved)).status).toBe(409);
+  expect((await cards()).find(x => x.id.includes("training-own"))?.actions).toEqual([]);
+  const match = (await cards()).find(x => x.id.includes("match-own"))!;
+  await db.event.update({ where: { id: "match-own" }, data: { reviewStage: "DRAFT" } });
+  expect((await submit(match)).status).toBe(403);
+  await db.event.update({ where: { id: "match-own" }, data: { reviewStage: "APPROVED" } });
+  expect(await db.participationResponse.count({ where: { personId: "person-player" } })).toBe(0);
+});
+it("direct native commands never trust client scope, proxy links or trainer rights", async () => {
+  await enableReplies();
+  const db = fixture.db;
+  const [item] = await cards();
+  expect((await submit(item, { tenantId: "beta" })).status).toBe(403);
+  expect((await submit(item, { membership: "member-foreign" })).status).toBe(403);
+  expect((await submit(item, { personId: "child" })).status).toBe(400);
+  expect((await submit(item, {}, { origin: "https://foreign.invalid" })).status).toBe(403);
+  expect((await submit(item, {}, { "x-sce-mobile": "" })).status).toBe(400);
+  expect((await submit(item, { id: "reply:event:match-foreign:foreign" })).status).toBe(403);
+  signIn("parent");
+  expect((await submit(item, { userId: "parent", membership: "member-parent" })).status).toBe(403);
+  signIn("trainer");
+  expect((await submit(item, { userId: "trainer", membership: "member-trainer" })).status).toBe(403);
+  signIn();
+  await db.playerSquadMember.updateMany({ where: { personId: "person-player", teamSeasonId: "own" }, data: { status: "INACTIVE" } });
+  expect((await submit(item)).status).toBe(403);
+  await db.playerSquadMember.updateMany({ where: { personId: "person-player", teamSeasonId: "own" }, data: { status: "ACTIVE" } });
+  await db.tenantMembership.update({ where: { id: "member-player" }, data: { isActive: false } });
+  expect((await submit(item)).status).toBe(403);
+  await db.tenantMembership.update({ where: { id: "member-player" }, data: { isActive: true } });
+  expect(await db.participationResponse.count({ where: { tenantId: "alpha" } })).toBe(0);
 });

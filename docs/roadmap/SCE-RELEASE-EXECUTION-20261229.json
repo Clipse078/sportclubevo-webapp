@@ -681,7 +681,7 @@
       "target": "Governance / security release gate; use technical acceptance evidence, not an invented UI. See [native concept](../../mobile/checkpoints/2026-12-28/SCE-Mobile-Design-Concept.png) where relevant.",
       "acceptance": "HOLD",
       "checkpoint": "SCE-CR075-NATIVE-WORK-READ-20261229.md",
-      "implementationProgress": "Native club/work read foundation; default off; command, guardian and device gates remain HOLD."
+      "implementationProgress": "Native club/work read and confirmed own-player RSVP foundation; both switches default off; remaining commands, verified guardian and device gates HOLD."
     },
     {
       "id": "CR076",
@@ -699,7 +699,7 @@
       "target": "Governance / security release gate; use technical acceptance evidence, not an invented UI. See [native concept](../../mobile/checkpoints/2026-12-28/SCE-Mobile-Design-Concept.png) where relevant.",
       "acceptance": "HOLD",
       "checkpoint": "SCE-CR075-NATIVE-WORK-READ-20261229.md",
-      "implementationProgress": "Native club/work read foundation; default off; command, guardian and device gates remain HOLD."
+      "implementationProgress": "Native club/work read and confirmed own-player RSVP foundation; both switches default off; remaining commands, verified guardian and device gates HOLD."
     },
     {
       "id": "CR078",

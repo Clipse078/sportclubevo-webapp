@@ -11,3 +11,8 @@ export function nativeWorkReadEnabled(env: NodeJS.ProcessEnv = process.env): boo
     runtime.dataEnvironment === runtime.deploymentEnvironment &&
     runtime.databaseFingerprintMatchesConfiguredTarget;
 }
+
+/** Independent kill switch; read-only clients remain safe if commands are disabled. */
+export function nativeOwnReplyEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.SCE_MOBILE_WORK_REPLY_ENABLED === "true" && nativeWorkReadEnabled(env);
+}
