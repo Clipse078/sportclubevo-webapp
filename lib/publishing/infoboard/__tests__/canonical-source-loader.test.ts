@@ -74,6 +74,7 @@ function trainingItem(overrides: Partial<WeekplannerTrainingItem> = {}): Weekpla
     conflicts: [],
     trainingSeriesId: "series-1",
     trainingSessionId: "session-1",
+    teamSeasonId: "teamseason-1",
     ...overrides,
   };
 }
@@ -185,6 +186,9 @@ function trainingPolicyRow(
 ): CanonicalTrainingSessionPolicyRow {
   return {
     id: "session-1",
+    teamSeasonId: "teamseason-1",
+    trainingSeriesId: "series-1",
+    trainingSeries: { teamSeasonId: "teamseason-1" },
     status: "SCHEDULED",
     teamSeason: {
       season: { key: "2026-2027" },
@@ -354,11 +358,11 @@ describe("TRAINING cutover", () => {
       where: {
         tenantId: TENANT_A,
         id: { in: [trainingItem().trainingSessionId, "hidden-session"] },
-        trainingSeries: { tenantId: TENANT_A },
+        trainingSeries: { tenantId: TENANT_A, archivedAt: null, status: { in: ["ACTIVE", "INACTIVE"] }, planningStage: { in: ["APPROVED"] } },
         teamSeason: {
           status: "ACTIVE",
           infoboardVisible: true,
-          team: { tenantId: TENANT_A, isActive: true, infoboardVisible: true },
+          team: { tenantId: TENANT_A, tenant: { status: "ACTIVE" }, isActive: true, infoboardVisible: true },
         },
       },
     }));
@@ -507,7 +511,7 @@ describe("MATCH / TOURNAMENT publication-policy metadata pass-through", () => {
       eventPolicyRow({ id: "private", teamId: "team-b", seasonId: "scope-season" }),
       eventPolicyRow({ id: "tournament-only", teamId: "team-c", seasonId: "scope-season" }),
       eventPolicyRow({ id: "unknown-owner-season", teamId: "team-a" }),
-      eventPolicyRow({ id: "legitimate-tournament", teamSeasonId: "season-c", teamId: "compat-pointer", seasonId: "scope-season" }),
+      eventPolicyRow({ id: "legitimate-tournament", teamSeasonId: "season-c", teamId: "team-c", seasonId: "scope-season" }),
       eventPolicyRow({ id: "mismatched-canonical", teamSeasonId: "season-a", seasonId: "other-season" }),
       eventPolicyRow({ id: "club-wide" }),
     ];
@@ -524,7 +528,7 @@ describe("MATCH / TOURNAMENT publication-policy metadata pass-through", () => {
     ]);
     expect(lookup).toHaveBeenCalledExactlyOnceWith(TENANT_A, expect.arrayContaining([
       { teamSeasonId: "season-b", teamId: "team-b", seasonId: "scope-season" },
-      { teamSeasonId: "season-c", teamId: null, seasonId: "scope-season" },
+      { teamSeasonId: "season-c", teamId: "team-c", seasonId: "scope-season" },
     ]));
   });
 
@@ -580,10 +584,7 @@ describe("MATCH / TOURNAMENT publication-policy metadata pass-through", () => {
     const database = makeDatabase([]); // no matching row for event-1
     const loader = createCanonicalInfoboardSourceLoader(database);
 
-    const [event] = await loader({ tenantId: TENANT_A, dateFrom: DATE_FROM, dateTo: DATE_FROM });
-    expect(event.infoboardVisible).toBe(false);
-    const decision = evaluatePublication(event, "INFOBOARD_SCREEN_1", TENANT_A);
-    expect(decision.eligible).toBe(false);
+    expect(await loader({ tenantId: TENANT_A, dateFrom: DATE_FROM, dateTo: DATE_FROM })).toEqual([]);
   });
 
   it("carries organizerName/competitionLabel/meetingTime/resultLabel through from Event policy metadata", async () => {
@@ -633,7 +634,7 @@ describe("13. tenant isolation", () => {
     await loader({ tenantId: TENANT_B, dateFrom: DATE_FROM, dateTo: DATE_FROM });
 
     const call = database.event.findMany.mock.calls[0][0];
-    expect(call.where.tenantId).toBe(TENANT_B);
+    expect(call.where).toMatchObject({ tenantId: TENANT_B, tenant: { status: "ACTIVE" }, reviewStage: { in: ["APPROVED", "PUBLISHED"] } });
   });
 
   it("tenant A's resolved activities never leak into a tenant B request (loader never mixes tenantIds across calls)", async () => {

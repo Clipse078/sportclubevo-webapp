@@ -2010,3 +2010,6 @@ Batch BE rechecks canonical current trainer/player, assignment and direct/person
 ### 28 December 2026 · Interim release checkpoint requested
 
 Michael requested an interim STAGE merge and PROD promotion and green checks. Treat as release intent, not waiver of exact-candidate, current-role, migration, isolated STAGE/UAT and quality gates. Live FC Allschwil remains linked to the STAGE Git branch; isolated STAGE alias is separate. Do not merge directly as a test. Record failures and remediate without reducing coverage. See the interim release request in the interactive CR history.
+
+### 29 December 2026 · CR021 public Infoboard review and ownership parity
+Scoped follow-up on #1182. [Evidence and release HOLD](SCE-CR021-PUBLICATION-CHECKPOINT.md). Require live active tenant, event review approval, consistent team/season pointers and approved current parent training scope on both canonical screens; keep channel switches independent and apply no new grants. Canonical website current-week feed, combined candidate, authenticated desktop/mobile and independent performance acceptance remain outstanding.

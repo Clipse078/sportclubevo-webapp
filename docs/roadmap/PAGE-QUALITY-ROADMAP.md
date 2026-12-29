@@ -2980,3 +2980,6 @@ Synthetic Chromium component, 500 articles with 16px padding. First result moved
 
 - `1ee44c9b` uses the existing Sunrise SVGs for the global Versand and Kampagnen destinations. The mapping test covers all five desktop mega menus with all capabilities and single-permission variants. An isolated Chromium render of the actual navigation panel checked all 25 second-level entries in the five menus at 1440 and 3440 CSS px. The fixture verified the shared gradient on white. Earlier browser coverage for mobile inbox selection, the primary button, status colours and forced colours passed again.
 - The suite used fictional fixture data and intercepted connections. The 9.5 score, signed-in workflows, mobile device performance and customer-themed hosted rendering remain unverified.
+
+### CR021 · Canonical Infoboard publication follow-up (29 December)
+Technical-only server boundary; no new visual design or route. See [checkpoint](SCE-CR021-PUBLICATION-CHECKPOINT.md), including fixture results and unresolved integrated performance/desktop/mobile gate. Status HOLD; no 9.5 score claimed.

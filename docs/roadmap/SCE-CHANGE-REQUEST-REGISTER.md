@@ -138,3 +138,6 @@ Priorities reflect risk and dependency, with no incident implied. Run the visual
 ## 9. Broader roadmap and existing parallel requests (not superseded)
 
 This index covers the 77 known interactive CR IDs. Other historic product and release work is retained in the repository; do not duplicate, discard or claim completion of separate PRs or areas. Review [product backlog and other change requests](SCE-BACKLOG.md), [master backlog](sportclubevo-v1-master-backlog.md), [product roadmap](01-roadmap.md), [technical debt](03-technical-debt.md), [post-v1 ideas](08-post-v1-ideas.md), [module dependencies](07-module-dependencies.md), [daytime/overnight handoff](SCE-OVERNIGHT-HANDOFF-20261227.md), and [roadmap documentation index](README.md) for their own evidence/owners. Rights/roles, consent/privacy, Sponsoring, communication, Finance contributions, tournament/planning, website/Infoboard and performance are also tracked there. The consolidated register is the entry point for this CR run, not authority to change unrelated work, grants or deployments.
+
+### CR021 · 29 December scoped follow-up
+[Canonical Infoboard publication authority checkpoint](SCE-CR021-PUBLICATION-CHECKPOINT.md) on #1182; no change to deployed status. Current CR inventory/count is governed by the consolidated register on the latest STAGE documentation branch, not this older scoped draft.
