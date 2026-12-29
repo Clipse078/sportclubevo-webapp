@@ -42,6 +42,14 @@ No standard active-work reminder for a parked item until activation. Do not back
 
 Test two sessions, desktop and mobile, duplicate and concurrent saves, self-assignment, reassignments, missing accounts, tenant switching, revoked access, read while queued, retry, offline recovery, multiple tabs and quiet hours across clock changes. Start in STAGE with synthetic records. Prove 2 → 3 → 2 against persisted counts and verify no outbound traffic during in-app tests.
 
+## Engineering checkpoint · 29 December 2026
+
+Runtime implementation is tracked in [#1183](https://github.com/Clipse078/sportclubevo-webapp/pull/1183), checkpoint [`d3314e1`](https://github.com/Clipse078/sportclubevo-webapp/commit/d3314e1408678ccdf71d789b7c4b7e4eecfcc407). STAGE and PROD have not been changed. The first journey is now exercised on the disposable database: the same producer handles the detail and list assignment, 2 → 3 → 2 is verified against persisted notification deliveries, retries and no-ops do not duplicate, and a failed delivery rolls back the business action and history. The exact active club membership is checked at inbox access, preferences and device routes; an identity/membership change resets the persistent navigation state. The notification stays generic until the authorised record is opened.
+
+**Release status:** in-app only for new goal assignments. Keep email and push disabled for this new event, preserve existing channel preferences for existing events, and keep the optional focused-tab refresh disabled by default pending cost measurements. The broader strategy assignment producer, event-by-event canonical access revalidation after ownership or role changes, inbox filters/grouping/snooze/recent items, native notification delivery, delayed mail and push remain open. Never infer that the broader delivery matrix is implemented from the goal-assignment verification. No paid services or production changes authorised by this design record.
+
+**Evidence:** 9 real Prisma integration cases replayed against the full migration chain; 135 focused unit/UI/access tests and scoped strict TypeScript/ESLint/mobile impact passed. Initial regression failures and the local socket-emulator limitation are documented in #1183. Local repeated assignment p75 13.17 ms before (no notification) and 39.81 ms after (transactional delivery), n=20 each after warm-ups; signed-in device verification and hosted latency/cost remain pending.
+
 ## Product references
 
 - [Jira schemes and permissions](https://support.atlassian.com/jira-cloud-administration/docs/configure-notification-schemes/)
