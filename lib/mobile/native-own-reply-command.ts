@@ -5,7 +5,7 @@ const maxBodyBytes = 4096;
 const safeId = /^[A-Za-z0-9_-]{1,128}$/;
 const version = /^[a-f0-9]{64}$/;
 
-export async function readOwnReplyCommand(request: Request) {
+export async function readNativeWorkCommand(request: Request) {
   const invalid = mobileReadRequestError(request);
   if (invalid) return invalid;
   const origin = request.headers.get("origin");
@@ -37,13 +37,18 @@ export async function readOwnReplyCommand(request: Request) {
   const raw = body as Record<string, unknown>;
   if (Object.keys(raw).some(key => !["id", "action", "version", "tenantId", "userId", "membership"].includes(key)) ||
       typeof raw.id !== "string" || typeof raw.version !== "string" || !version.test(raw.version) ||
-      typeof raw.action !== "string" || !replyActions.includes(raw.action as typeof replyActions[number]) ||
+      typeof raw.action !== "string" ||
       ![raw.tenantId, raw.userId, raw.membership].every(value => typeof value === "string" && safeId.test(value))) {
     return mobileReadResponse({ error: "INVALID_REQUEST" }, 400);
   }
+  const identity = { tenantId: raw.tenantId, userId: raw.userId, membership: raw.membership } as const;
   const [type, category, resourceId, teamSeasonId, ...extra] = raw.id.split(":");
+  if (type === "task" && safeId.test(category ?? "") && resourceId === undefined && raw.action === "DONE") {
+    return { kind: "task", taskId: category, version: raw.version, ...identity } as const;
+  }
+  if (!replyActions.includes(raw.action as typeof replyActions[number])) return mobileReadResponse({ error: "INVALID_REQUEST" }, 400);
   if (type !== "reply" || (category !== "event" && category !== "training") || !safeId.test(resourceId ?? "") ||
       !safeId.test(teamSeasonId ?? "") || extra.length) return mobileReadResponse({ error: "INVALID_REQUEST" }, 400);
-  return { category, resourceId, teamSeasonId, version: raw.version, action: raw.action as typeof replyActions[number],
-    tenantId: raw.tenantId, userId: raw.userId, membership: raw.membership } as const;
+  return { kind: "reply", category, resourceId, teamSeasonId, version: raw.version,
+    action: raw.action as typeof replyActions[number], ...identity } as const;
 }

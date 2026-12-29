@@ -65,3 +65,8 @@ Local checkpoint evidence: 13 real native route/database/client tests passed; 10
 - CR075/077: shared own-player reply command candidate; existing native API contract, exact actor/tenant/team scope, effective date, strict live deadline, stale response version and audit transaction. A second independent switch is default off. [Technical checkpoint](SCE-CR075-NATIVE-WORK-READ-20261229.md). No grant, activation, migration, hosted deploy, or CR acceptance.
 
 Follow-up checks: actual native route/database/client suite 17/17 passed; offline client 105/105 passed; scoped ESLint and route governance (zero blockers/debt) green. Full frozen-candidate strict build, combined acceptance, device and measured quality remain HOLD.
+
+### Package A/B/H follow-up — confirmed shared assigned-task completion
+- CR075/077 and CR083 additive native work task confirmation uses the canonical task status, transaction, audit and web-dashboard invalidation; exact own membership, permission, direct assignment and live organisation scope. Third independent default-off switch; no UI/provisioning/deployment, new grant or task-comment notification. Existing web flow unchanged.
+- Actual native route/database/client integration test suite **21/21 passed**. [Technical scope and evidence](SCE-CR075-NATIVE-WORK-READ-20261229.md). All 82 acceptance items remain HOLD, including real concurrency, commands outside this narrow scope, general guardian authority, authenticated responsive/device QA and measured 9.5/10 quality.
+- The actual fully migrated CR083 database suite **4/4 passed**, including the canonical live web count/urgency after native completion, single audit and invalidation callback. This is service-level read-on-refresh evidence, not active-tab/cross-device SLA acceptance.

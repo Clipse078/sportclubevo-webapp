@@ -32,7 +32,7 @@ if (mode === '--client' || mode === '--client-unit') {
 } else if (mode === '--work-read') {
   check([path.join(dependencyRoot, 'node_modules/vitest/vitest.mjs'), 'run', '--root', serverRoot, '--maxWorkers=1',
     '--testTimeout=60000', '--hookTimeout=120000', 'lib/mobile/__tests__/native-work-read-db.test.ts']);
-  console.log('Native club/work and own-player reply acceptance on a disposable database; remaining command and device gates remain separate.');
+  console.log('Native club/work, own-player reply and assigned-task completion acceptance on a disposable database; remaining command and device gates remain separate.');
 } else if (mode === '--server') {
   for (const name of ['club', 'work', 'privacy']) {
     if (!fs.existsSync(path.join(serverRoot, 'app/api/mobile', name, 'route.ts'))) {
@@ -41,7 +41,7 @@ if (mode === '--client' || mode === '--client-unit') {
     }
   }
   if (serverRoot === root) {
-    console.error('BLOCKED: only own-player replies are integrated; verified guardian, coach, task and move commands remain HOLD. Run test:work-read for real route and scoped reply tests.');
+    console.error('BLOCKED: own-player replies and assigned-task completion are integrated; verified guardian, coach, task comments and move commands remain HOLD. Run test:work-read for real route and scoped reply tests.');
     process.exit(2);
   }
   console.log(serverRoot === root

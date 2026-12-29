@@ -16,3 +16,8 @@ export function nativeWorkReadEnabled(env: NodeJS.ProcessEnv = process.env): boo
 export function nativeOwnReplyEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.SCE_MOBILE_WORK_REPLY_ENABLED === "true" && nativeWorkReadEnabled(env);
 }
+
+/** The separate assigned-task slice can be disabled without disabling replies. */
+export function nativeAssignedTaskEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.SCE_MOBILE_WORK_TASK_ENABLED === "true" && nativeWorkReadEnabled(env);
+}

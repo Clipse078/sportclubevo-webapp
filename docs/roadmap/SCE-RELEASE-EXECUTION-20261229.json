@@ -681,7 +681,7 @@
       "target": "Governance / security release gate; use technical acceptance evidence, not an invented UI. See [native concept](../../mobile/checkpoints/2026-12-28/SCE-Mobile-Design-Concept.png) where relevant.",
       "acceptance": "HOLD",
       "checkpoint": "SCE-CR075-NATIVE-WORK-READ-20261229.md",
-      "implementationProgress": "Native club/work read and confirmed own-player RSVP foundation; both switches default off; remaining commands, verified guardian and device gates HOLD."
+      "implementationProgress": "Native club/work read, confirmed own-player RSVP and confirmed individually assigned context-free task completion; all three switches default off; remaining commands, verified guardian, and device gates HOLD."
     },
     {
       "id": "CR076",
@@ -699,7 +699,7 @@
       "target": "Governance / security release gate; use technical acceptance evidence, not an invented UI. See [native concept](../../mobile/checkpoints/2026-12-28/SCE-Mobile-Design-Concept.png) where relevant.",
       "acceptance": "HOLD",
       "checkpoint": "SCE-CR075-NATIVE-WORK-READ-20261229.md",
-      "implementationProgress": "Native club/work read and confirmed own-player RSVP foundation; both switches default off; remaining commands, verified guardian and device gates HOLD."
+      "implementationProgress": "Native club/work read, confirmed own-player RSVP and confirmed individually assigned context-free task completion; all three switches default off; remaining commands, verified guardian, and device gates HOLD."
     },
     {
       "id": "CR078",
@@ -747,7 +747,9 @@
       "registerStatus": "P1 · Partial candidate, not released",
       "package": "B",
       "target": "[Dashboard tasks target (PR #1208)](CR083/dashboard-desktop-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "checkpoint": "SCE-CR083-MY-TASKS.md",
+      "implementationProgress": "Shared native confirmed task completion integrates the canonical task transition and dashboard invalidation; active-tab, cross-device, visual and performance acceptance HOLD."
     }
   ],
   "drafts": [

@@ -8,6 +8,10 @@ import type { Prisma, TaskStatus } from "@prisma/client";
 import { TaskStatus as TaskStatusEnum, TaskVisibilityScope } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
+import type { OwnAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
+import {
+  confirmedNativeTaskWhere, liveNativeTaskContext, nativeTaskConfirmation, ownTaskConfirmationSelect,
+} from "./confirmed-assigned-task";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { notifyPersonalDashboardDomainMutation } from "@/lib/dashboard/read-model/invalidate";
 import { refreshInitiativeProgressForTaskContext } from "@/lib/club-development/initiative-progress-hooks";
@@ -1298,6 +1302,59 @@ export async function completeTask(
   );
 
   return mapTask(updated, ctx);
+}
+
+/** Confirm an assigned context-free root task using the same canonical task
+ * transition, audit and post-commit dashboard invalidation as the web service.
+ * Only this independently gated native contract requires the confirmation hash. */
+export async function completeConfirmedAssignedTask(
+  scope: OwnAccountMembershipScope, taskId: string, version: string,
+): Promise<void> {
+  if (!/^[a-f0-9]{64}$/.test(version)) throw new TaskStatusConflictError();
+  const { tenantId, userId, membershipId } = scope;
+  const result = await prisma.$transaction(async tx => {
+    // Lock exact task, own assignment, live account/membership and tenant, not
+    // arbitrary tenant or another user's task. A parent lock also prevents a
+    // competing child insert from acquiring its foreign-key key-share lock.
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT t."id" FROM "Task" t
+      JOIN "TaskAssignee" a ON a."taskId" = t."id" AND a."tenantId" = t."tenantId"
+      JOIN "TenantMembership" m ON m."tenantId" = t."tenantId" AND m."userId" = a."userId"
+      JOIN "User" u ON u."id" = m."userId"
+      JOIN "Tenant" club ON club."id" = m."tenantId"
+      WHERE t."id" = ${taskId} AND t."tenantId" = ${tenantId}
+        AND a."userId" = ${userId} AND m."id" = ${membershipId} AND m."isActive"
+        AND u."isActive" AND club."status" = 'ACTIVE'
+      FOR UPDATE OF t FOR SHARE OF a, m, u, club
+    `;
+    if (locked.length !== 1) throw new TaskForbiddenError();
+    const context = await liveNativeTaskContext(tx, scope);
+    if (!context) throw new TaskForbiddenError();
+    const where = confirmedNativeTaskWhere(context, taskId);
+    const before = await tx.task.findFirst({ where, select: ownTaskConfirmationSelect(scope) });
+    if (!before) throw new TaskForbiddenError();
+    const card = nativeTaskConfirmation(scope, before);
+    if (!card || card.version !== version) throw new TaskStatusConflictError();
+    const transition = applyStatusTransition(before.status, TaskStatusEnum.DONE);
+    await tx.$queryRaw`SELECT set_config('sce.actor',${userId},true)`;
+    // Recheck the scoped write predicate and version, and treat conflicts as
+    // a refresh, never retry a stale confirmation automatically.
+    const saved = await tx.task.updateMany({
+      where: { ...where, updatedAt: before.updatedAt, status: before.status },
+      data: { status: transition.status, completedAt: transition.completedAt },
+    });
+    if (saved.count !== 1) throw new TaskStatusConflictError();
+    await recordTaskAudit(tx, {
+      tenantId, actorUserId: userId, taskId, action: "TASK_COMPLETED",
+      beforeJson: { status: before.status },
+      afterJson: { status: transition.status, completedAt: transition.completedAt },
+    });
+    const assignees = await tx.taskAssignee.findMany({ where: { tenantId, taskId }, select: { userId: true } });
+    return assignees.map(row => row.userId);
+  }, { isolationLevel: "Serializable", timeout: 10_000 });
+  // Context-free tasks cannot alter goal/initiative or material stock. Refresh
+  // every linked dashboard after commit, including any additional assignees.
+  schedulePersonalDashboardRebuildForTaskUsers(tenantId, [userId, ...result]);
 }
 
 export async function cancelTask(

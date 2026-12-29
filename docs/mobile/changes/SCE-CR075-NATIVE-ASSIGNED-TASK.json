@@ -1,0 +1,15 @@
+{
+  "areas": [
+    "native",
+    "api",
+    "schedule",
+    "module-review",
+    "membership"
+  ],
+  "impact": "shared-data",
+  "compatibility": "additive",
+  "reason": "Independently gated assigned-task DONE for the existing native v1 work/detail/confirmation flow, using the canonical task status transition, audit and post-commit dashboard invalidation. No client changes or new grant.",
+  "access": "Exact active own membership, explicit current tenant tasks.view, direct tenant-qualified assignment, root context-free actionable task with no pending actionable children, private or live current rooted organisation membership. Confirmation binds own assignment identity and task revision. No task comments, move, coach, guardian or management access. All three switches default off.",
+  "verification": "21 real local native route/database/client tests passed including stale/revoked/foreign denial, version safety and audit. Fully migrated shared web-count test, scoped validation and release reconciliation tracked in roadmap; representative physical PostgreSQL concurrency, signed-in/device and measured latency remain HOLD.",
+  "backlog": "docs/roadmap/SCE-CR075-NATIVE-WORK-READ-20261229.md"
+}

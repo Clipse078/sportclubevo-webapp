@@ -89,6 +89,7 @@ beforeEach(() => {
   vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", getDatabaseFingerprintFromEffectivePrismaSource(process.env)!);
   vi.stubEnv("SCE_MOBILE_WORK_READ_ENABLED", "true");
   vi.stubEnv("SCE_MOBILE_WORK_REPLY_ENABLED", "false");
+  vi.stubEnv("SCE_MOBILE_WORK_TASK_ENABLED", "false");
   signIn();
 });
 
@@ -254,4 +255,126 @@ it("direct native commands never trust client scope, proxy links or trainer righ
   expect((await submit(item)).status).toBe(403);
   await db.tenantMembership.update({ where: { id: "member-player" }, data: { isActive: true } });
   expect(await db.participationResponse.count({ where: { tenantId: "alpha" } })).toBe(0);
+});
+
+const taskCards = async () => (await cards()).filter(card => card.id.startsWith("task:"));
+const complete = (card: Card, overrides: Record<string, unknown> = {}) => submit(card, { action: "DONE", ...overrides });
+const enableTaskFixture = async () => {
+  vi.stubEnv("SCE_MOBILE_WORK_TASK_ENABLED", "true");
+  const db = fixture.db;
+  await db.task.deleteMany({ where: { id: { startsWith: "native-task-" } } });
+  await db.orgUnitMembership.deleteMany({ where: { id: { startsWith: "native-unit-" } } });
+  await db.userRole.deleteMany({ where: { roleId: "native-task-role" } });
+  await db.userPermissionOverride.deleteMany({ where: { permissionId: "native-task-view" } });
+  await db.permission.upsert({ where: { id: "native-task-view" }, create: {
+    id: "native-task-view", key: "tasks.view", name: "View tasks", module: "TASKS", scope: "TENANT",
+  }, update: {} });
+  await db.role.upsert({ where: { id: "native-task-role" }, create: {
+    id: "native-task-role", tenantId: "alpha", key: "native-task-role", name: "Native task access", scope: "TENANT",
+  }, update: {} });
+  await db.rolePermission.upsert({ where: { roleId_permissionId: { roleId: "native-task-role", permissionId: "native-task-view" } },
+    create: { roleId: "native-task-role", permissionId: "native-task-view" }, update: {} });
+  await db.userRole.createMany({ data: ["player", "trainer"].map(userId => ({ userId, tenantId: "alpha", roleId: "native-task-role" })) });
+  for (const id of ["current", "old", "other", "archived", "foreign"]) {
+    await db.orgUnit.upsert({
+      where: { id: "native-unit-" + id },
+      create: { id: "native-unit-" + id, key: id, name: "Synthetic work unit " + id, tenantId: id === "foreign" ? "beta" : "alpha", status: id === "archived" ? "ARCHIVED" : "ACTIVE" },
+      update: {},
+    });
+  }
+  await db.orgUnitMembership.createMany({ data: [
+    { id: "native-unit-member-current", orgUnitId: "native-unit-current", tenantId: "alpha", userId: "player", seasonId: "current" },
+    { id: "native-unit-member-old", orgUnitId: "native-unit-old", tenantId: "alpha", userId: "player", seasonId: "old" },
+    { id: "native-unit-member-archived", orgUnitId: "native-unit-archived", tenantId: "alpha", userId: "player" },
+    { id: "native-unit-member-foreign", orgUnitId: "native-unit-foreign", tenantId: "alpha", userId: "player" },
+  ] });
+  const assigned = ["private", "current", "old", "other", "archived", "foreign-unit", "foreign", "club", "context", "blocked", "completed", "malformed"];
+  await db.task.createMany({ data: [
+    { id: "native-task-private", tenantId: "alpha", title: "Own private task", visibilityScope: "ASSIGNEES_ONLY", description: "Do not project private description" },
+    ...["current", "old", "other", "archived"].map(id => ({ id: "native-task-" + id, tenantId: "alpha", title: "Unit " + id, visibilityScope: "ORG_UNIT" as const, orgUnitId: "native-unit-" + id })),
+    { id: "native-task-foreign-unit", tenantId: "alpha", title: "Foreign unit", orgUnitId: "native-unit-foreign", visibilityScope: "ORG_UNIT" },
+    { id: "native-task-foreign", tenantId: "beta", title: "Foreign task", visibilityScope: "ASSIGNEES_ONLY" },
+    { id: "native-task-club", tenantId: "alpha", title: "Club task", visibilityScope: "CLUB" },
+    { id: "native-task-context", tenantId: "alpha", title: "Context task", contextId: "restricted-case", contextType: "TARGET", visibilityScope: "ASSIGNEES_ONLY" },
+    { id: "native-task-blocked", tenantId: "alpha", title: "Parent task", visibilityScope: "ASSIGNEES_ONLY" },
+    { id: "native-task-completed", tenantId: "alpha", title: "Done", status: "DONE", visibilityScope: "ASSIGNEES_ONLY" },
+    { id: "native-task-unassigned", tenantId: "alpha", title: "Unassigned", visibilityScope: "ASSIGNEES_ONLY" },
+    { id: "native-task-malformed", tenantId: "alpha", title: "Malformed assignment", visibilityScope: "ASSIGNEES_ONLY" },
+  ] });
+  await db.task.create({ data: { id: "native-task-child", tenantId: "alpha", title: "Other person's open child", parentTaskId: "native-task-blocked" } });
+  await db.taskAssignee.createMany({ data: assigned.map(id => ({
+    taskId: "native-task-" + id, tenantId: id === "foreign" || id === "malformed" ? "beta" : "alpha", userId: "player",
+  })) });
+  await db.taskAssignee.create({ data: { tenantId: "alpha", taskId: "native-task-private", userId: "trainer" } });
+};
+it("native task projection respects independent flag, current org, tenant, context and direct assignment", async () => {
+  await enableTaskFixture();
+  const work = await taskCards();
+  expect(work.map(row => row.id).sort()).toEqual(["task:native-task-current", "task:native-task-private"]);
+  expect(work.every(row => row.actions.join(",") === "DONE")).toBe(true);
+  expect(JSON.stringify(work)).not.toContain("Do not project private description");
+  vi.stubEnv("SCE_MOBILE_WORK_TASK_ENABLED", "false");
+  expect(await taskCards()).toEqual([]);
+  expect((await complete(work[0])).status).toBe(404);
+});
+it("installed client completes assigned task through canonical transaction, audit and live dashboard refresh", async () => {
+  await enableTaskFixture();
+  const api = client(async (input: RequestInfo | URL, options?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+    const p = new URL(url).pathname;
+    if (p === "/api/auth/session") return Response.json({ user: account() });
+    if (p === "/api/mobile/club") return clubGet(request(p));
+    if (p === "/api/mobile/work") return options?.method === "POST" ? workPost(new Request(url, options)) : workGet(request(p));
+    throw Error("Unexpected client route");
+  });
+  const initial = await api.load();
+  expect(initial.inbox.filter((row: Card) => row.id.startsWith("task:"))).toHaveLength(2);
+  const item = initial.inbox.find((row: Card) => row.id === "task:native-task-private")!;
+  await api.act(initial.user, item, "DONE");
+  const refreshed = await api.load();
+  expect(refreshed.inbox.some((row: Card) => row.id === item.id)).toBe(false);
+  expect((await fixture.db.task.findUniqueOrThrow({ where: { id: "native-task-private" } })).status).toBe("DONE");
+  expect(await fixture.db.auditLog.count({ where: { tenantId: "alpha", moduleKey: "tasks", entityId: "native-task-private", action: "TASK_COMPLETED" } })).toBe(1);
+  expect(invalidate).toHaveBeenCalledWith({ tenantId: "alpha", userId: "player" });
+  expect(invalidate).toHaveBeenCalledWith({ tenantId: "alpha", userId: "trainer" });
+  expect((await complete(item)).status).toBe(403);
+});
+it("task version rejects changed title and remove/reassign, open children and lost org authority", async () => {
+  await enableTaskFixture();
+  const db = fixture.db;
+  const privateCard = (await taskCards()).find(row => row.id === "task:native-task-private")!;
+  await db.task.update({ where: { id: "native-task-private" }, data: { title: "Renamed task" } });
+  expect((await complete(privateCard)).status).toBe(409);
+  const fresh = (await taskCards()).find(row => row.id === "task:native-task-private")!;
+  await db.taskAssignee.deleteMany({ where: { taskId: "native-task-private", userId: "player" } });
+  expect((await complete(fresh)).status).toBe(403);
+  await db.taskAssignee.create({ data: { tenantId: "alpha", taskId: "native-task-private", userId: "player" } });
+  expect((await complete(fresh)).status).toBe(409);
+  const current = (await taskCards()).find(row => row.id === "task:native-task-current")!;
+  await db.orgUnitMembership.update({ where: { id: "native-unit-member-current" }, data: { endsAt: new Date(Date.now() - 1000) } });
+  expect((await complete(current)).status).toBe(403);
+  const reassigned = (await taskCards()).find(row => row.id === "task:native-task-private")!;
+  await db.task.create({ data: { id: "native-task-added-child", tenantId: "alpha", title: "New child", parentTaskId: "native-task-private" } });
+  expect((await complete(reassigned)).status).toBe(403);
+  expect(await db.task.count({ where: { id: { in: ["native-task-private", "native-task-current"] }, status: "DONE" } })).toBe(0);
+});
+it("native completion denies stale permission, explicit DENY, foreign task or actor, context, and comment command", async () => {
+  await enableTaskFixture();
+  const db = fixture.db;
+  const item = (await taskCards()).find(row => row.id === "task:native-task-private")!;
+  for (const target of ["foreign", "club", "context", "blocked", "unassigned", "old", "malformed"]) {
+    expect((await complete(item, { id: "task:native-task-" + target })).status).toBe(403);
+  }
+  expect((await complete(item, { action: "COMMENT", note: "Never send" })).status).toBe(400);
+  expect((await complete(item, { membership: "member-trainer" })).status).toBe(403);
+  signIn("trainer");
+  expect((await complete(item, { userId: "trainer", membership: "member-trainer" })).status).toBe(409);
+  signIn();
+  await db.userPermissionOverride.create({ data: { tenantId: "alpha", userId: "player", permissionId: "native-task-view", effect: "DENY" } });
+  expect(await taskCards()).toEqual([]);
+  expect((await complete(item)).status).toBe(403);
+  await db.userPermissionOverride.deleteMany({ where: { tenantId: "alpha", userId: "player", permissionId: "native-task-view" } });
+  await db.userRole.deleteMany({ where: { userId: "player", roleId: "native-task-role" } });
+  expect((await complete(item)).status).toBe(403);
+  expect((await db.task.findUniqueOrThrow({ where: { id: "native-task-private" } })).status).toBe("OPEN");
 });

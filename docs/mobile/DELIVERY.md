@@ -37,3 +37,6 @@ The integrated source now includes additive, GET-only club branding and the acto
 
 ## CR075 confirmed own-player RSVP follow-up · 29 December 2026
 The canonical participation service now has a separate confirmed own-account write path for the existing native v1 YES/NO/MAYBE contract. It is independently disabled via SCE_MOBILE_WORK_REPLY_ENABLED unless the existing read/runtime gate is also enabled. Existing installed client confirmation and refresh are preserved; no unverified guardian, coach, task or move actions. The complete server checkpoint intentionally remains blocked, rather than falling back to prototype mocks. [Technical evidence](../roadmap/SCE-CR075-NATIVE-WORK-READ-20261229.md).
+
+## CR075/077 confirmed assigned task follow-up · 29 December 2026
+Existing native work detail now consumes the additive, separately default-off `SCE_MOBILE_WORK_TASK_ENABLED` path for confirmed own assigned context-free root tasks. No new role or client release, comments or move, proxy guardian or other commands; canonical task transition, audit and web dashboard invalidation are shared. 21/21 local native route/database/client contract tests green. Complete server/device acceptance remains HOLD. [Technical evidence](../roadmap/SCE-CR075-NATIVE-WORK-READ-20261229.md).

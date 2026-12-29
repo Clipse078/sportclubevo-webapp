@@ -2060,3 +2060,6 @@ PR #1210 now contains guarded additive club and own player/trainer schedule GET 
 ### 29 December 2026 · CR075/077 own-player confirmed RSVP candidate
 - Implemented source: separately disabled, canonical own-player native RSVP, locked current membership/roster/publication, deadline, version and audited response save. No proxy/coach/move/task grant and no deployment.
 - Recovered all six fixture timeouts serially: 199 tests passed. Full candidate QA, measured performance and device, guardian and other command gates remain HOLD. [Technical checkpoint](SCE-CR075-NATIVE-WORK-READ-20261229.md) and [release roadmap](SCE-RELEASE-EXECUTION-20261229.md).
+
+### 29 December 2026 · CR075/077/083 shared assigned task completion
+Confirmed native own-task completion integrated with canonical task transaction, exact membership and scoped assignment checks, audit and web-dashboard invalidation. Independently default-off; 21/21 native route/database/client tests green. [Implementation and remaining gates](SCE-CR075-NATIVE-WORK-READ-20261229.md). No release/CR acceptance; comments, context-bound tasks, move, verified guardian, role journeys, device and measured performance remain HOLD.
