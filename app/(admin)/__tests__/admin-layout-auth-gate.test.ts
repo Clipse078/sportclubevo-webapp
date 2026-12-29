@@ -3,6 +3,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { isValidElement, type ReactNode } from "react";
 
 const { preview, getAll } = vi.hoisted(() => ({ preview: vi.fn(() => false), getAll: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ getAll }) }));
@@ -28,6 +29,10 @@ vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 vi.mock("@/lib/tenants/active-tenant", () => ({
   getActiveTenant: vi.fn().mockResolvedValue(null),
 }));
+vi.mock("@/lib/server/request-cache", () => ({ getPersonProfileByUserIdCached: vi.fn().mockResolvedValue(null) }));
+vi.mock("@/lib/nav/resolve-shell-navigation-permission-keys", () => ({ resolveShellNavigationPermissionKeys: vi.fn().mockResolvedValue([]) }));
+vi.mock("@/lib/personal-actions/access", () => ({ resolvePersonalParticipationNavCapability: vi.fn().mockResolvedValue(false) }));
+vi.mock("@/lib/permissions/vereinsleitung-workspace-access", () => ({ userHasVereinsleitungWorkspaceAccess: vi.fn().mockResolvedValue(false) }));
 vi.mock("@/lib/people/queries", () => ({
   getPersonProfileByUserId: vi.fn().mockResolvedValue(null),
 }));
@@ -89,4 +94,31 @@ describe("admin layout auth gate", () => {
     const gate = shell.props.children;
     await expect(gate.type(gate.props)).rejects.toThrow("REDIRECT:/login");
   });
+  it("isolates persistent navigation state by effective user and exact club membership", async () => {
+    const { default: AdminLayout } = await import("../layout");
+    function navKey(node: ReactNode): string | null {
+      if (Array.isArray(node)) {
+        for (const child of node) {
+          const key = navKey(child);
+          if (key !== null) return key;
+        }
+      }
+      if (isValidElement<{ children?: ReactNode }>(node)) {
+        if (typeof node.type === "function" && node.type.name === "ResolvedNavigation") return node.key;
+        return navKey(node.props.children);
+      }
+      return null;
+    }
+    const keyFor = async (id: string, activeTenantId: string, activeMembershipId: string) => {
+      mockAuth.mockResolvedValue({user:{id,activeTenantId,activeMembershipId,email:"synthetic@example.invalid"}});
+      return navKey(await AdminLayout({children:null}));
+    };
+    const first = await keyFor("u-1","club-a","m-1");
+    expect(first).not.toBeNull();
+    expect(await keyFor("u-1","club-a","m-1")).toBe(first);
+    expect(await keyFor("u-1","club-b","m-2")).not.toBe(first);
+    expect(await keyFor("u-2","club-a","m-3")).not.toBe(first);
+    expect(await keyFor("u-1","club-a","m-4")).not.toBe(first);
+  });
+
 });
