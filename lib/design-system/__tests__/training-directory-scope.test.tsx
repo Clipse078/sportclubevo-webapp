@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { beforeEach, expect, it, vi } from "vitest";
-import { Children } from "react";
+import { Children, isValidElement, type ComponentProps, type ReactNode } from "react";
+import type TrainingManagementWorkspace from "@/components/admin/training/TrainingManagementWorkspace";
+import type { SceActivityCreateMenuProps } from "@/components/sce/activity-create/SceActivityCreateMenu";
 import TrainingCenterPage from "@/app/(admin)/dashboard/training/page";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import type { TrainingSeriesDto } from "@/lib/training/types";
@@ -65,6 +67,8 @@ const SERIES: TrainingSeriesDto = {
   planningValidatedAt: null,
   planningValidatedById: null,
   createdByUserId: null,
+  participationResponseDueDaysBefore: null, participationResponseDueLocalTime: null,
+  participationReminder1PresetKey: null, participationReminder2PresetKey: null,
 };
 
 
@@ -85,10 +89,14 @@ beforeEach(()=>{
   f.menu.mockResolvedValue({});
   f.drafts.mockResolvedValue([{id:"private-draft"}]);
 });
+function workspaceProps(child: ReactNode) {
+  if (!isValidElement<ComponentProps<typeof TrainingManagementWorkspace>>(child)) throw Error("Missing workspace");
+  return child.props;
+}
 async function render(params:Record<string,string>={}){
   const page=await TrainingCenterPage({searchParams:Promise.resolve(params)});
   const children=Children.toArray(page.props.children);
-  return {workspace:(children.at(-1) as any).props,queue:children.length>1,header:page.props.primaryAction};
+  return {workspace:workspaceProps(children.at(-1)),queue:children.length>1,header:page.props.primaryAction};
 }
 it("keeps the existing viewer creation link without operator drafts, move queue or deletion",async()=>{
   const {workspace,queue,header}=await render();
@@ -98,7 +106,7 @@ it("keeps the existing viewer creation link without operator drafts, move queue 
   expect(f.menu).not.toHaveBeenCalled();
   expect(workspace).toMatchObject({canCreate:true,canDelete:false,canManage:false,composerDrafts:[]});
   expect(queue).toBe(false);
-  expect(workspace.createTrigger).toBeTruthy();
+  if (!isValidElement<SceActivityCreateMenuProps>(workspace.createTrigger)) throw Error("Missing viewer menu");
   expect(Children.toArray(header.props.children)).toContainEqual(
     expect.objectContaining({type:workspace.createTrigger.type,props:workspace.createTrigger.props}),
   );
@@ -141,14 +149,14 @@ it("projects only visible teams, without changing grouping, sort, counts or bran
   const {workspace}=await render({page:"3"});
   expect(workspace.pagination).toMatchObject({page:3,pageCount:4,totalCount:31,rangeStart:21,rangeEnd:30});
   expect(workspace.seriesRows).toHaveLength(10);
-  expect(workspace.seriesRows[0].sceTrainingPresentation.tenantClub).toBeTruthy();
+  expect(workspace.seriesRows[0].sceTrainingPresentation?.tenantClub).toBeTruthy();
   expect(f.projected).toHaveBeenCalledExactlyOnceWith(10);
   expect(workspace.kpis).toEqual({active:30,inactive:1,archived:1,total:32});
 });
 it("shows archived teams in deep links, even without the archive flag",async()=>{
   const {workspace}=await render({seriesStatus:"archived",seriesSort:"WEEKDAY"});
   expect(workspace.filters).toMatchObject({archived:true,seriesStatus:"ARCHIVED"});
-  expect(workspace.seriesRows.map((row:any)=>row.status)).toEqual(["ARCHIVED"]);
+  expect(workspace.seriesRows.map(row=>row.status)).toEqual(["ARCHIVED"]);
   expect(workspace.resetFiltersHref).toBe("/dashboard/training?seriesSort=WEEKDAY");
 });
 it("keeps a missing team scoped to zero results and retains sort through reset",async()=>{
@@ -169,7 +177,7 @@ it("does not serialize the whole query once per team",async()=>{
 });
 it("keeps the first team and status when query keys repeat",async()=>{
   const result=await TrainingCenterPage({searchParams:Promise.resolve({seriesTeam:["ts-30","ts-1"],seriesStatus:["inactive","ACTIVE"]})});
-  const workspace=(Children.toArray(result.props.children).at(-1) as any).props;
+  const workspace=workspaceProps(Children.toArray(result.props.children).at(-1));
   expect(workspace.filters).toMatchObject({seriesTeam:"ts-30",seriesStatus:"INACTIVE"});
-  expect(workspace.seriesRows.map((row:any)=>row.teamSeasonId)).toEqual(["ts-30"]);
+  expect(workspace.seriesRows.map(row=>row.teamSeasonId)).toEqual(["ts-30"]);
 });
