@@ -2857,6 +2857,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/sce/search/route.ts",
+    "urlPattern": "/api/sce/search",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/sce/selector/discover/route.ts",
     "urlPattern": "/api/sce/selector/discover",
     "audience": "API"
