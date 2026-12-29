@@ -92,11 +92,11 @@ function client(transport=fetch){
  },async act(user,item,action,note){
   if(!supported(item,action)||item.ambiguous||!Array.isArray(item.actions)||!item.actions.includes(action))throw apiError(403);
   const {id,version}=item;
-  if(typeof version!=='string'||!version.trim())throw apiError(403);
   const pinned=snapshotScope(user);
   const live=identity(await session());
   assertScope(live,pinned);
   assertScope(live,user);
+  if(typeof version!=='string'||!version.trim())throw apiError(403);
   if(item.id!==id||item.version!==version||item.ambiguous||
      !Array.isArray(item.actions)||!item.actions.includes(action))throw apiError(409);
   const result=await request('/api/mobile/work',null,{
