@@ -49,6 +49,12 @@ All 77 IDs reviewed against the deployed revision. Live means the requested visi
 | CR034 | Team/organisation analytics using canonical scope | P3 · Queued | [TeamsOverviewGrid.tsx](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/components/admin/teams/TeamsOverviewGrid.tsx), [TeamSportingSnapshot.tsx](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/components/admin/teams/overview/TeamSportingSnapshot.tsx) — Build canonical organisation analytics beyond team snapshots |
 | CR035 | Preserve Kaderplanung: drafts, primary/secondary roles, explicit publish | P1 · Verify | [RosterPlan.tsx](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/lib/org/RosterPlan.tsx), [roster-planning.ts](https://github.com/Clipse078/sportclubevo-webapp/blob/a8c3d2b1e111aafa02915e4106f25b048d0b53ae/lib/org/roster-planning.ts) — Regression test draft, primary and secondary assignments |
 
+## Person previews across SCE · CR082
+
+| CR | Scope | Priority · PROD | Evidence and acceptance |
+|---|---|---|---|
+| CR082 | [Person card and target design](../design/CR082-person-preview.md) | P1 · Queued | Shared hover, keyboard and touch preview for authorised person references. Preserve existing clicks and printed minutes. Verify visibility, fallback avatars, dismissal and responsive positioning. |
+
 ## 3. Flexible membership catalogue and contribution configuration (CR036–044)
 
 | CR | Scope | Priority · PROD | Deployed source or plan · finding / remaining work |

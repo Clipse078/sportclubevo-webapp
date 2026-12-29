@@ -163,6 +163,8 @@ export type ClubStrategyListItemDto = {
   orgUnitLabels: string[];
   responsibleLabel: string | null;
   responsibleImage?: string | null;
+  /** Only true for an active person in the strategy tenant, even without a photo. */
+  resolvedOwner?: boolean;
   focusTargetCount: number;
   focusTargetIds: string[];
   goalAchievementPercent: number;
@@ -343,6 +345,7 @@ export async function listClubStrategies(
       orgUnitLabels,
       responsibleLabel: row.responsibleLabel,
       responsibleImage: row.responsiblePersonId ? portraitById.get(row.responsiblePersonId) : undefined,
+      resolvedOwner: !!row.responsiblePersonId && portraitById.has(row.responsiblePersonId),
       focusTargetCount: focusIds.length,
       focusTargetIds: focusIds,
       goalAchievementPercent: goalAchievement.percent,
