@@ -1,5 +1,6 @@
 "use client";
 
+import { DocumentUploadField } from "@/components/admin/shared/DocumentUploadField";
 import { UploadCloud } from "lucide-react";
 import {
   useState,
@@ -39,12 +40,13 @@ export function WorkspaceUploadDropzone({
   const t = useTranslations("Workspace.upload");
   const {
     canUpload,
+    isUploadingNewVersion,
     isUploading,
     uploadFiles,
     openFilePicker,
     folderName: ctxFolderName,
   } = useWorkspaceUploadContext();
-  const effectiveDisabled = disabled || !canUpload;
+  const effectiveDisabled = disabled || !canUpload || isUploadingNewVersion;
   const displayFolder = folderName ?? ctxFolderName;
 
   const [isDragging, setIsDragging] = useState(false);
@@ -81,7 +83,7 @@ export function WorkspaceUploadDropzone({
   async function handleDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragging(false);
-    if (!isExternalFileDrag(event.dataTransfer)) return;
+    if (effectiveDisabled || isUploading || !isExternalFileDrag(event.dataTransfer)) return;
     const files = Array.from(event.dataTransfer.files ?? []);
     onUploadStateChange?.("uploading");
     await uploadFiles(files);
@@ -95,37 +97,15 @@ export function WorkspaceUploadDropzone({
   if (expanded) {
     return (
       <div
-        role="button"
-        tabIndex={effectiveDisabled ? -1 : 0}
-        aria-disabled={effectiveDisabled || isUploading}
-        className={`flex min-h-40 flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-8 text-center transition ${
-          isDragging
-            ? "border-[var(--blue)] bg-[var(--blue-light)]"
-            : "border-[var(--border-strong)] bg-[var(--surface)]"
-        } ${
-          effectiveDisabled || isUploading
-            ? "cursor-not-allowed opacity-60"
-            : "cursor-pointer hover:border-[var(--blue)] hover:bg-[var(--surface-2)]"
-        }`}
-        onClick={() => {
-          if (!effectiveDisabled && !isUploading) openFilePicker();
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            openFilePicker();
-          }
-        }}
+        className={isDragging ? "rounded-xl bg-[var(--surface-2)] ring-2 ring-[var(--sce-primary)]" : ""}
         onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        <UploadCloud className="h-8 w-8 text-[var(--blue)]" aria-hidden="true" />
-        <p className="mt-3 text-sm font-semibold text-[var(--text)]">
-          {isUploading ? t("uploadingLabel") : t("dropzoneTitle")}
-        </p>
-        <p className="mt-1 text-xs text-[var(--muted)]">{t("dropzoneHintMulti")}</p>
+        <DocumentUploadField label={displayFolder || t("buttonLabel")} maxFiles={0}
+          hint={t("dropzoneHintMulti")} action={isUploading ? t("uploadingLabel") : t("dropzoneTitle")}
+          disabled={effectiveDisabled || isUploading} onBrowse={openFilePicker} />
       </div>
     );
   }

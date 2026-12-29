@@ -1,5 +1,6 @@
 "use client";
 
+import { DocumentUploadField } from "@/components/admin/shared/DocumentUploadField";
 import {
   createContext,
   useCallback,
@@ -88,7 +89,9 @@ export function WorkspaceUploadProvider({
   }
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const newVersionInputRef = useRef<HTMLInputElement | null>(null);
+  const versionDialog = useRef<HTMLDialogElement>(null);
+  const details = useTranslations("Workspace.detailsDialog");
+  const [versionError, setVersionError] = useState("");
   const newVersionDocumentIdRef = useRef<string | null>(null);
   const [isUploadingNewVersion, setIsUploadingNewVersion] = useState(false);
 
@@ -135,7 +138,8 @@ export function WorkspaceUploadProvider({
       openNewVersionFilePicker: (documentId: string) => {
         if (isUploading || isUploadingNewVersion) return;
         newVersionDocumentIdRef.current = documentId;
-        newVersionInputRef.current?.click();
+        setVersionError("");
+        versionDialog.current?.showModal();
       },
       registerFileInput: (input) => {
         fileInputRef.current = input;
@@ -162,6 +166,7 @@ export function WorkspaceUploadProvider({
             fileInputRef.current = el;
           }}
           type="file"
+          tabIndex={-1}
           multiple
           className="sr-only"
           aria-label={t("fileInputAriaLabel")}
@@ -174,27 +179,34 @@ export function WorkspaceUploadProvider({
           }}
         />
       ) : null}
-      <input
-        ref={(el) => {
-          newVersionInputRef.current = el;
-        }}
-        type="file"
-        className="sr-only"
-        aria-label={t("newVersionFileInputAriaLabel")}
-        disabled={isUploading || isUploadingNewVersion}
-        onChange={async (event) => {
-          const file = event.target.files?.[0];
-          const documentId = newVersionDocumentIdRef.current;
-          event.target.value = "";
-          newVersionDocumentIdRef.current = null;
-          if (!file || !documentId) return;
-          try {
-            await uploadNewVersion(documentId, file);
-          } catch (err) {
-            console.error("[workspace] new version upload failed", err);
-          }
-        }}
-      />
+      <dialog ref={versionDialog} aria-label={t("newVersionFileInputAriaLabel")}
+        onClose={() => { newVersionDocumentIdRef.current = null; }}
+        className="m-auto w-full max-w-md rounded-xl bg-[var(--surface)] p-5 text-[var(--foreground)] backdrop:bg-black/40">
+        <DocumentUploadField label={t("newVersionFileInputAriaLabel")} action={t("dropzoneTitle")}
+          hint={t("dropzoneHint")} total="100 MB" count={0} disabled={isUploading || isUploadingNewVersion}>
+          <input type="file" tabIndex={-1} aria-label={t("newVersionFileInputAriaLabel")}
+            disabled={isUploading || isUploadingNewVersion}
+            onChange={async (event) => {
+              const file = event.target.files?.[0];
+              const documentId = newVersionDocumentIdRef.current;
+              event.target.value = "";
+              if (!file || !documentId) return;
+              setVersionError("");
+              try {
+                await uploadNewVersion(documentId, file);
+                versionDialog.current?.close();
+              } catch (err) {
+                setVersionError(resolveErrorMessage(err));
+              }
+            }}
+          />
+        </DocumentUploadField>
+        {isUploadingNewVersion && <p role="status">{t("uploadingLabel")}</p>}
+        {versionError && <p role="alert" className="mt-2 text-xs text-[var(--sce-danger)]">{versionError}</p>}
+        <button className="fca-button-secondary mt-4" type="button" onClick={() => versionDialog.current?.close()}>
+          {details("closeButton")}
+        </button>
+      </dialog>
     </WorkspaceUploadContext.Provider>
   );
 }

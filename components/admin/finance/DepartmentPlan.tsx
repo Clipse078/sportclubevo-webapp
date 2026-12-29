@@ -1,4 +1,5 @@
 "use client";
+import { DocumentUploadField } from "@/components/admin/shared/DocumentUploadField";
 import { flushSync } from "react-dom";
 import { useState, useId } from "react";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
@@ -448,10 +449,9 @@ export function DepartmentPlan({
                     Datei sichern
                   </a>
                 )}
-                <label>
-                  Datei öffnen
+                <DocumentUploadField label="Abteilungen · JSON" hint="Hier ablegen · max. 1 MB pro Datei" total="1 MB" count={0}>
                   <input
-                    type="file"
+                    type="file" tabIndex={-1} aria-label="Abteilungen · JSON"
                     accept=".json"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
@@ -459,7 +459,7 @@ export function DepartmentPlan({
                       if (file) void open(file);
                     }}
                   />
-                </label>
+                </DocumentUploadField>
               </div>
             )}
           </fieldset>

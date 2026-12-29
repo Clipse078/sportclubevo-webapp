@@ -173,3 +173,20 @@ test("storage errors produce a generic private response rather than a document r
   expect(response.headers.get("cache-control")).toContain("no-store");
   expect(await response.text()).toBe("Nicht verfügbar");
 });
+
+test("private office filing accepts UTF-8 notes and rejects disguised files and unsupported executables",async()=>{
+  async function submit(name:string,type:string,bytes:string){
+    const form=new FormData();
+    form.set("action","add");form.set("category","Korrespondenz");form.set("title","Vertragsnotiz");
+    form.set("pdf",new File([bytes],name,{type}));
+    const req=new Request(url,{method:"POST",headers:{origin:"https://example.invalid"},body:form});
+    req.headers.set("content-length",String((await req.clone().arrayBuffer()).byteLength));
+    return POST(req,context);
+  }
+  expect((await submit("brief.exe","application/octet-stream","hello world")).status).toBe(400);
+  expect((await submit("brief.docx","application/vnd.openxmlformats-officedocument.wordprocessingml.document","hello world")).status).toBe(400);
+  expect(mocks.write).not.toHaveBeenCalled();
+  mocks.write.mockResolvedValue(1);
+  expect((await submit("brief.txt","text/plain","Vertrag vom 28. Dezember")).status).toBe(303);
+  expect(mocks.write).toHaveBeenCalledTimes(1);
+});

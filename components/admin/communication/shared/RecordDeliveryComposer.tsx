@@ -1,5 +1,6 @@
 "use client";
 
+import { DocumentUploadField } from "@/components/admin/shared/DocumentUploadField";
 import { type ComponentProps, useContext, useEffect, useRef, useState } from "react";
 import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import {
@@ -176,11 +177,10 @@ function DeliveryEditor({ command, recovery, upload, documents = [], ...props }:
   const fields = (upload || documents.length || selected.length) ? <fieldset className="min-w-0 lg:col-span-2">
     <legend className="text-sm font-semibold">Dokumente teilen · {selected.length+uploads.length} ausgewählt</legend>
     <p className="text-xs text-[var(--text-2)]">Alle ausgewählten Adressen erhalten diese Anhänge.</p>
-    {upload && <label className="block space-y-1 py-2 text-sm">
-      <span>Anhänge auswählen · max. 850 KB pro Datei</span>
-      <input type="file" multiple className="block w-full min-w-0 text-sm"
+    {upload && <DocumentUploadField label="Anhänge" hint="Hier ablegen · max. 850 KB pro Datei" maxFiles={0} count={uploads.length} bytes={uploads.reduce((sum,file)=>sum+file.size,0)}>
+      <input type="file" tabIndex={-1} aria-label="Anhänge" multiple 
         onChange={event=>{setUploads(Array.from(event.target.files ?? [])); event.target.value="";}} />
-    </label>}
+    </DocumentUploadField>}
     {uploads.map((file,i)=><button key={i} type="button" className={button+" max-w-full [overflow-wrap:anywhere]"}
       onClick={()=>setUploads(previous=>previous.filter((_,index)=>index!==i))}>{file.name} · Entfernen</button>)}
     {documents.map(file => <label key={file.id} className="flex min-h-11 items-center gap-3 px-2 py-1 text-sm focus-within:outline-2 focus-within:outline-[var(--sce-primary)]">

@@ -1,3 +1,4 @@
+import { documentContent } from "./document-content";
 import "server-only";
 import { prisma } from "@/lib/db/prisma";
 import { scanBytes,validScannerId,type RecordByteScanner } from "@/lib/communication/record-attachment-scanner";
@@ -22,7 +23,9 @@ export async function scanPendingSponsorDocument(
   if(!file || file.payload.byteLength<8 || file.payload.byteLength>MAX_SPONSOR_PDF_BYTES || !await currentDocumentGrant(tenant,access.userId))return "unavailable";
   let result;
   try {
-    result=await scanBytes(scanner,expectedProvider,file.payload,"application/pdf",file.digest);
+    const format=await documentContent(file.payload);
+    if(!format)return "unavailable";
+    result=await scanBytes(scanner,expectedProvider,file.payload,format.mime,file.digest);
   } catch {
     return "pending";
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { DocumentUploadField } from "@/components/admin/shared/DocumentUploadField";
 import { useId, useMemo, useState } from "react";
 
 type PreviewRow = {
@@ -237,14 +238,14 @@ export default function EventImportUploader() {
 
         <div className="mt-6 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end">
           <div className="min-w-0 space-y-2">
-            <label htmlFor={fileId} className="fca-label">CSV-Datei</label>
-            <input
+            <DocumentUploadField label="CSV-Datei" hint="Hier ablegen · CSV">
+              <input
               id={fileId}
-              type="file"
+              type="file" tabIndex={-1} aria-label="CSV-Datei"
               accept=".csv"
-              className="fca-input min-h-11 max-w-full min-w-0 py-2 file:mr-2 file:cursor-pointer file:font-semibold file:text-[var(--sce-primary)]"
               onChange={(e) => void handleFileChange(e.target.files?.[0] || null)}
             />
+            </DocumentUploadField>
           </div>
 
           <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap [&>button]:h-auto [&>button]:min-h-11 [&>button]:whitespace-normal [&>button]:py-2">

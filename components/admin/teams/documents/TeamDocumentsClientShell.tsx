@@ -1,4 +1,5 @@
 "use client";
+import { DocumentUploadField } from "@/components/admin/shared/DocumentUploadField";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
@@ -20,8 +21,6 @@ import {
   Search,
   Pencil,
   Trash2,
-  Upload,
-  UploadCloud,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -231,77 +230,12 @@ function TeamDocumentMobileItem({
   );
 }
 
-function TeamDocumentsEmptyState({
-  canManage,
-  isUploading,
-  isDragging,
-  uploadError,
-  onBrowse,
-  onDragEnter,
-  onDragOver,
-  onDragLeave,
-  onDrop,
-}: {
-  canManage: boolean;
-  isUploading: boolean;
-  isDragging: boolean;
-  uploadError: string | null;
-  onBrowse: () => void;
-  onDragEnter: (event: DragEvent<HTMLDivElement>) => void;
-  onDragOver: (event: DragEvent<HTMLDivElement>) => void;
-  onDragLeave: (event: DragEvent<HTMLDivElement>) => void;
-  onDrop: (event: DragEvent<HTMLDivElement>) => void;
-}) {
+function TeamDocumentsEmptyState() {
   return (
-    <div
-      className={[
-        "flex min-h-72 flex-col items-center justify-center px-6 py-12 text-center transition-colors",
-        isDragging ? "bg-[var(--blue-light)]" : "",
-      ].join(" ")}
-      data-testid="team-documents-empty"
-      onDragEnter={canManage ? onDragEnter : undefined}
-      onDragOver={canManage ? onDragOver : undefined}
-      onDragLeave={canManage ? onDragLeave : undefined}
-      onDrop={canManage ? onDrop : undefined}
-    >
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--surface-2)] text-[var(--blue)]">
-        {canManage ? (
-          <UploadCloud className="h-8 w-8" aria-hidden="true" />
-        ) : (
-          <FileText className="h-8 w-8" aria-hidden="true" />
-        )}
-      </div>
-      <h3 className="mt-5 text-base font-semibold text-[var(--text)]">
-        Keine Dokumente vorhanden.
-      </h3>
-      <p className="mt-2 max-w-xs text-sm leading-6 text-[var(--text-2)]">
-        {canManage
-          ? "Eine Datei hier ablegen oder auswählen."
-          : "Dateien für dieses Team werden hier angezeigt."}
-      </p>
-      {canManage ? (
-        <div className="mt-6">
-          <Button
-            type="button"
-            variant="primary"
-            loading={isUploading}
-            iconLeft={!isUploading ? <Upload className="h-4 w-4" /> : undefined}
-            onClick={onBrowse}
-            data-testid="team-documents-empty-upload-button"
-          >
-            {isUploading ? "Wird hochgeladen…" : "Datei hochladen"}
-          </Button>
-        </div>
-      ) : null}
-      {uploadError ? (
-        <p
-          role="alert"
-          className="mt-4 max-w-sm text-sm text-[var(--sce-danger)]"
-          data-testid="team-documents-upload-error"
-        >
-          {uploadError}
-        </p>
-      ) : null}
+    <div className="flex min-h-40 flex-col items-center justify-center px-6 py-8 text-center" data-testid="team-documents-empty">
+      <FileText className="h-8 w-8 text-[var(--muted)]" aria-hidden="true" />
+      <h3 className="mt-3 text-base font-semibold text-[var(--text)]">Keine Dokumente vorhanden.</h3>
+      <p className="mt-2 text-sm text-[var(--text-2)]">Dateien für dieses Team werden hier angezeigt.</p>
     </div>
   );
 }
@@ -587,6 +521,7 @@ export default function TeamDocumentsClientShell({
 
       <input
         ref={fileInputRef}
+        tabIndex={-1}
         type="file"
         className="sr-only"
         aria-hidden="true"
@@ -648,31 +583,16 @@ export default function TeamDocumentsClientShell({
               ) : null}
             </div>
 
-            {canManageDocuments && documents.length > 0 ? (
-              <div>
-                <Button
-                  type="button"
-                  variant="primary"
-                  loading={isUploading}
-                  disabled={isUploading}
-                  iconLeft={!isUploading ? <Upload className="h-4 w-4" /> : undefined}
-                  onClick={openFilePicker}
-                  data-testid="team-documents-upload-button"
-                >
-                  {isUploading ? "Wird hochgeladen…" : "Datei hochladen"}
-                </Button>
-                {uploadError ? (
-                  <p
-                    role="alert"
-                    className="mt-2 max-w-72 text-xs leading-5 text-[var(--sce-danger)]"
-                    data-testid="team-documents-upload-error"
-                  >
-                    {uploadError}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
           </div>
+          {canManageDocuments && (
+            <div className="min-w-0 px-5 py-3">
+              <DocumentUploadField label="Teamdokument" hint="Hier ablegen · max. 100 MB pro Datei"
+                total="100 MB" disabled={isUploading} onBrowse={openFilePicker}
+                testId={documents.length ? "team-documents-upload-button" : "team-documents-empty-upload-button"} />
+              {uploadError && <p role="alert" className="mt-2 text-xs text-[var(--sce-danger)]"
+                data-testid="team-documents-upload-error">{uploadError}</p>}
+            </div>
+          )}
 
           <div
             className={[
@@ -715,17 +635,7 @@ export default function TeamDocumentsClientShell({
                 </button>
               </div>
             ) : documents.length === 0 ? (
-              <TeamDocumentsEmptyState
-                canManage={canManageDocuments}
-                isUploading={isUploading}
-                isDragging={isDragging}
-                uploadError={uploadError}
-                onBrowse={openFilePicker}
-                onDragEnter={handleDragEnter}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-              />
+              <TeamDocumentsEmptyState />
             ) : (
               <>
                 <div

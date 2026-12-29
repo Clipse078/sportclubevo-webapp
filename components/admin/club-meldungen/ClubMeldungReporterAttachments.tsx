@@ -1,5 +1,6 @@
 "use client";
 
+import { DocumentUploadField } from "@/components/admin/shared/DocumentUploadField";
 import type React from "react";
 import { useRef, useState } from "react";
 import {
@@ -143,21 +144,18 @@ export default function ClubMeldungReporterAttachments({
 
   return (
     <fieldset className="flex flex-col gap-2 rounded-md border border-slate-200 p-3" disabled={disabled}>
-      <legend className="px-1 text-sm font-medium text-slate-900">Fotos und Dateien (optional)</legend>
-      <p className="text-xs text-slate-600">
-        Bis zu 10 Dateien, je 10 MiB, gesamt 20 MiB. Auf dem Smartphone kannst du Kamera oder Galerie
-        wählen.
-      </p>
-      <input
+      <legend className="sr-only">Fotos und Dateien (optional)</legend>
+      <DocumentUploadField label="Fotos und Dateien (optional)" hint="Hier ablegen · max. 10 MB pro Datei" maxFiles={MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE} total="20 MB" disabled={disabled} count={attachments.length} bytes={attachments.reduce((sum,row)=>sum+row.size,0)}>
+        <input
         ref={inputRef}
-        type="file"
+        type="file" tabIndex={-1}
         multiple
         accept="image/*,application/pdf,.doc,.docx,.txt"
-        className="text-sm text-slate-700 file:mr-3 file:rounded-md file:border file:border-slate-200 file:bg-white file:px-3 file:py-1"
         aria-label="Dateien auswählen"
         disabled={disabled}
         onChange={(event) => addFiles(event.target.files)}
       />
+      </DocumentUploadField>
       {listError ? (
         <p className="text-sm text-amber-800" role="alert">
           {listError}

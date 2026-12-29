@@ -40,6 +40,28 @@ export default async function SponsorOrganisationPage(props: PageProps) {
   const showDocuments = access.canChangeSponsorStatus && await mayManageDocuments(access.tenant.id, access.userId);
   const communicationOnly = search?.bereich === "kommunikation";
   const baseHref = `/dashboard/sponsoring/${encodeURIComponent(id)}`;
+  if (search?.bereich === "dokumente") {
+    if (!showDocuments) notFound();
+    const sponsor = await prisma.sponsorOrganisation.findFirst({
+      where: { tenantId: access.tenant.id, id },
+      select: { id: true, name: true, status: true },
+    });
+    if (!sponsor) notFound();
+    return (
+      <PageShell fullWidth>
+        <ListPagePattern eyebrow="Sponsoring · Dokumente" title={sponsor.name}
+          className="sce-premium-workspace [&_h1]:[overflow-wrap:anywhere]"
+          breadcrumbs={[{label:"Dashboard",href:"/dashboard"},{label:"Sponsoring",href:"/dashboard/sponsoring"},
+            {label:sponsor.name,href:baseHref},{label:"Dokumente"}]}>
+          <nav aria-label="Sponsorprofil-Bereiche" className="sce-premium-jumpnav flex flex-wrap gap-2">
+            <Link href={baseHref}>Zurück zum Sponsorprofil</Link>
+            <Link href={baseHref+"?bereich=dokumente"} aria-current="page">Dokumente</Link>
+          </nav>
+          <SponsorDocuments id={sponsor.id} active={sponsor.status==="ACTIVE"} dedicated />
+        </ListPagePattern>
+      </PageShell>
+    );
+  }
   if (communicationOnly) {
     // A dedicated record view: do not load unrelated contracts, finance data,
     // categories or internal comments while reading external communication.
@@ -57,7 +79,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
             <Link href={baseHref+"#sponsor-overview"}>Stammdaten</Link>
             <Link href={baseHref+"#sponsor-contacts"}>Kontakte &amp; Verträge</Link>
             {access.authorization.canManageSponsorData && <Link href={baseHref+"#sponsor-engagements"}>Engagements &amp; Rechnungen</Link>}
-          {showDocuments && <Link href={baseHref+"#dokumente"}>Dokumente</Link>}
+          {showDocuments && <Link href={baseHref+"?bereich=dokumente"}>Dokumente</Link>}
             <Link href={baseHref+"#sponsor-comments"}>Interne Kommentare</Link>
             <Link aria-current="page" className="border-[var(--sce-primary)]! bg-[var(--surface-2)]! font-semibold text-[var(--sce-primary)]!" href={baseHref+"?bereich=kommunikation#context-email-history"}>Kommunikation</Link>
           </nav>
@@ -108,7 +130,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           <a href="#sponsor-overview">Stammdaten</a>
           <a href="#sponsor-contacts">Kontakte &amp; Verträge</a>
           {deals && <a href="#sponsor-engagements">Engagements &amp; Rechnungen</a>}
-          {showDocuments && <Link href={baseHref+"#dokumente"}>Dokumente</Link>}
+          {showDocuments && <Link href={baseHref+"?bereich=dokumente"}>Dokumente</Link>}
           <a href="#sponsor-comments">Interne Kommentare</a>
           <Link href={baseHref+"?bereich=kommunikation#context-email-history"}>Kommunikation</Link>
         </nav>
@@ -168,7 +190,7 @@ export default async function SponsorOrganisationPage(props: PageProps) {
           currentUserId={access.userId}
         />
         </div>
-        {showDocuments && <SponsorDocuments id={organisation.id} active={organisation.status==="ACTIVE"} />}
+        {showDocuments && <Link id="dokumente" className="fca-button-secondary min-h-11" href={baseHref+"?bereich=dokumente"}>Dokumente öffnen</Link>}
         <Suspense fallback={<section id="context-email-history" className="scroll-mt-24 min-w-0 rounded-xl border border-[var(--border)] p-4" role="status">Nachrichten werden geladen …</section>}>
           <SponsorContextCommunication tenantId={access.tenant.id} tenantKey={access.tenant.key} sponsorId={organisation.id} sponsorName={organisation.name} search={search} />
         </Suspense>

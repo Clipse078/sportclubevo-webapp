@@ -1,6 +1,7 @@
 "use client";
+import { DocumentUploadField } from "@/components/admin/shared/DocumentUploadField";
 import {useState,useRef} from "react";
-import {UploadCloud,Download,Users,ArrowRight,CheckCircle2} from "lucide-react";
+import {Download,Users,ArrowRight,CheckCircle2} from "lucide-react";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
 import {fields,readCsv,template,unresolvedColumn} from "@/lib/people/member-import";
 import type {Review} from "@/lib/people/member-import-service";
@@ -13,10 +14,10 @@ type Sheet=ReturnType<typeof readCsv>;
 export function MemberUpload({tenantId,club,teams,preview=false,availableSources=["csv"]}:{availableSources?:readonly MemberImportSourceId[];preview?:boolean;tenantId:string;club:string;teams:{id:string;name:string}[]}){
  const [source,setSource]=useState<"sce"|"clubcorner">("sce");
  const [sheet,show]=useState<Sheet|null>(null),[review,result]=useState<Review|null>(null);
- const [error,warn]=useState(""),[busy,wait]=useState(false),[over,setOver]=useState(false);
+ const [error,warn]=useState(""),[busy,wait]=useState(false);
  const [aliases,map]=useState(new Map<string,string>());
  const file=useRef<HTMLInputElement>(null);
- function reset(){show(null);result(null);warn("");map(new Map());setOver(false)}
+ function reset(){show(null);result(null);warn("");map(new Map())}
  async function open(f?:File){
    if(!f||busy)return;
    reset();wait(true);
@@ -54,9 +55,9 @@ export function MemberUpload({tenantId,club,teams,preview=false,availableSources
    {review?.done?<div role="status"><CheckCircle2/> {review.count} Mitglieder und {review.links} Kaderplätze angelegt. <button onClick={reset}>Weitere Datei</button></div>:<>
    <ol>{["Datei","Zuordnung","Bestätigung"].map((v,i)=><li key={v} aria-current={(locked?2:sheet?1:0)===i?"step":undefined}>{i+1} · {v}</li>)}</ol>
    {preview&&<div className={s.safe}>Vorschau · Nur Testdaten verwenden. Der Import endet nach der Prüfung.</div>}
-   {!sheet?<><input ref={file} type="file" accept=".csv" hidden onChange={e=>{void open(e.target.files?.[0]);e.target.value=""}}/>
-   <button type="button" className={s.drop} disabled={busy} data-over={over} onClick={()=>file.current?.click()} onDragOver={e=>{e.preventDefault();setOver(true)}} onDragLeave={()=>setOver(false)} onDrop={e=>{e.preventDefault();setOver(false);if(e.dataTransfer.files.length===1)void open(e.dataTransfer.files[0]);else warn("Eine Datei pro Import wählen.")}}>
-   <span className={s.upload}><UploadCloud size={26}/></span><strong>CSV hier ablegen oder auswählen</strong>Excel → CSV UTF-8 · bis 2’000 Zeilen · 2 MB</button>
+   {!sheet?<><DocumentUploadField label="CSV UTF-8 · bis 2’000 Zeilen" hint="Hier ablegen · max. 2 MB pro Datei" total="2 MB" disabled={busy} count={0}>
+     <input ref={file} type="file" tabIndex={-1} aria-label="CSV UTF-8 · bis 2’000 Zeilen" accept=".csv" hidden onChange={e=>{void open(e.target.files?.[0]);e.target.value=""}}/>
+   </DocumentUploadField>
    <div className={s.hints}><div><b>Pflichtfelder</b>Vorname, Nachname und Eintritt</div><div><b>Datenschutz</b>Nur zugeordnete Felder werden geprüft.</div></div>
    <details><summary>Wie erfasse ich mehrere Teams?</summary><p>Bestehende Teams der aktiven Saison mit | trennen, z. B. U14 | U15. Alternativ dieselbe Mitgliedsnummer und identische Personendaten je Team wiederholen. Ohne Team bleibt die Person Vereinsmitglied.</p></details></>:<>
    <div className={s.bar}><strong><Users size={18}/> {rows.length} Datenzeilen · {labels.length} Teamnamen</strong><button disabled={busy} onClick={reset}>Datei entfernen</button></div>

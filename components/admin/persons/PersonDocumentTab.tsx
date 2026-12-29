@@ -20,6 +20,7 @@
  *   Different authorization surfaces; document identity not shared.
  */
 
+import { DocumentUploadField } from "@/components/admin/shared/DocumentUploadField";
 import { useState } from "react";
 import {
   FileText,
@@ -164,18 +165,18 @@ function UploadForm({ personId, onSuccess, onCancel }: UploadFormProps) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label className="fca-label block">Datei *</label>
-          <input
-            type="file"
+          <DocumentUploadField label="Datei *" hint="Hier ablegen · eine Datei">
+            <input
+            type="file" tabIndex={-1} aria-label="Datei *"
             onChange={(e) => {
               const f = e.target.files?.[0] ?? null;
               setFile(f);
               if (f && !title) setTitle(f.name.replace(/\.[^.]+$/, ""));
             }}
             accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.jpg,.jpeg,.png,.webp,.gif,.zip"
-            className="fca-input"
             required
           />
+          </DocumentUploadField>
         </div>
 
         <div className="sm:col-span-2">

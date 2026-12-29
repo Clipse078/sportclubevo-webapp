@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "membership",
+    "privacy"
+  ],
+  "impact": "shared-data",
+  "compatibility": "additive",
+  "reason": "Dedicated sponsor filing view and additional document types, retaining existing bounded multipart and PDF compatibility.",
+  "access": "Only current tenant sponsorship managers, no impersonation, no email import, message or outbound link. Downloads still require a clean matching digest.",
+  "verification": "Document permissions, metadata, archive and private upload tests, including non-PDF text and rejection of mislabeled content."
+}

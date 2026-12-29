@@ -1,4 +1,5 @@
 "use client";
+import { DocumentUploadField } from "@/components/admin/shared/DocumentUploadField";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 import { ageingBand, ageingBands } from "./ageing";
@@ -12,7 +13,6 @@ import {
   Bell,
   CheckCircle2,
   Wallet,
-  Upload,
 } from "lucide-react";
 import {
   dateLabel,
@@ -221,18 +221,10 @@ export function Receivables({
         <div className={review?undefined:s.bankDesk}>
         <div className={s.card}>
           <h2 id="auszug" style={{scrollMarginTop:120}}>Zahlungen per Datei abgleichen</h2>
-          <label className={s.drop}>
-            <Upload size={18} /> {review?"Andere XML wählen":"Kontoauszug hinzufügen · XML"}
+          <DocumentUploadField label="Kontoauszug · XML" hint="Hier ablegen · max. 4 MB pro Datei" total="4 MB" disabled={busy} count={0}>
             <input
-              type="file"
+              type="file" tabIndex={-1}
               aria-label="Kontoauszug wählen"
-              onDrop={(event)=>{
-                event.preventDefault();
-                if (busy) return;
-                const files=event.dataTransfer.files;
-                if (files.length!==1) { set(null); tell("Bitte genau eine XML-Datei auswählen."); return; }
-                void upload(files[0]);
-              }}
               accept=".xml"
               disabled={busy}
               onChange={(e) => {
@@ -241,7 +233,7 @@ export function Receivables({
                 if (file) void upload(file);
               }}
             />
-          </label>
+          </DocumentUploadField>
           <small>camt.053 oder camt.054 · XML bis 4 MB · Nur vollständige CHF-Zahlungen. Der Dateiimport aktiviert keinen automatischen Abruf.</small>
           {review&&<div className={s.actions}><strong>{review.file.name}</strong><button type="button" disabled={busy} onClick={()=>{set(null);tell("")}}>Vorschau entfernen</button></div>}
           <div role="status">{busy ? "Bitte warten …" : message}</div>
