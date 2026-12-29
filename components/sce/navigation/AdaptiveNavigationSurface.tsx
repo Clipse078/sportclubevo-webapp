@@ -114,6 +114,20 @@ export function AdaptiveNavigationSurface(props:Props){
     const observer=new ResizeObserver(sync);observer.observe(chrome);return()=>observer.disconnect();
   },[]);
   useEffect(()=>{if(moreOpen)close.current?.focus()},[moreOpen]);
+  // More is a phone-only surface. Crossing into the tablet/desktop layout
+  // must dismiss it rather than reopening an abandoned drawer on return.
+  useEffect(()=>{
+    if(!moreOpen)return;
+    const breakpoint=window.matchMedia("(min-width: 768px)");
+    const onResize=(event:MediaQueryListEvent)=>{
+      if(!event.matches)return;
+      const restoreFocus=Boolean(close.current?.closest("section")?.contains(document.activeElement)||document.activeElement===more.current);
+      onMoreChange(false);
+      if(restoreFocus)aside.current?.querySelector<HTMLButtonElement>(".sce-adaptive-toggle")?.focus();
+    };
+    breakpoint.addEventListener("change",onResize);
+    return()=>breakpoint.removeEventListener("change",onResize);
+  },[moreOpen,onMoreChange]);
   function closeMore(restore=true){onMoreChange(false);if(restore)more.current?.focus();}
   const personalActive=personalShortcutActive(pathname,search,navigation.personal);
   const tasksActive=Boolean(active.activeDestinationKey==="aufgaben"&&navigation.shortcuts.some(item=>item.key==="personal"));

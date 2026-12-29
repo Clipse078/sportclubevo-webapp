@@ -86,6 +86,17 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     const more=page.getByRole("region",{name:"Navigation"});
     await expect.poll(()=>more.getByRole("button",{name:"Navigation schliessen"}).evaluate(el=>document.activeElement===el)).toBe(true);
     expect(await main.isVisible()).toBe(false);
+    // Crossing the phone breakpoint closes More and transfers focus to the
+    // visible tablet control. Returning to a phone must not resurrect it.
+    await page.setViewportSize({width:1024,height:900});
+    await expect.poll(()=>more.count()).toBe(0);
+    await expect.poll(()=>sidebar.getByRole("button",{name:"Navigation einklappen"}).evaluate(el=>document.activeElement===el)).toBe(true);
+    expect(await main.isVisible()).toBe(true);
+    await page.setViewportSize({width:390,height:844});
+    await mobile.getByRole("button",{name:"Mehr"}).waitFor();
+    expect(await mobile.getByRole("button",{name:"Mehr"}).getAttribute("aria-expanded")).toBe("false");
+    expect(await more.count()).toBe(0);
+    await mobile.getByRole("button",{name:"Mehr"}).click();
     await page.setViewportSize({width:320,height:780});await noOverflow();
     expect(await mobile.isVisible()).toBe(true);await page.keyboard.press("Escape");await expect.poll(()=>more.count()).toBe(0);
     expect(await mobile.getByRole("button",{name:"Mehr"}).evaluate(el=>document.activeElement===el)).toBe(true);

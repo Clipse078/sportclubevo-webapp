@@ -1948,7 +1948,7 @@
       "targetApproval": "Michael approved v2 design targets 2026-12-29",
       "implementationStatus": "IMPLEMENTED_CANDIDATE",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Exact candidate Chromium/build/native checks, signed-in role and device journeys, independent accessibility, field task-time baseline and comparison, performance and 9.5 acceptance remain HOLD.",
+      "verificationRemaining": "CI run 52616499134: integrated typecheck/build/native-client passed, 10 existing Chromium suites/13 tests passed, CR084 suite was not discovered by Vitest include rules; browser gate correctly failed. Candidate adds explicit discovery and phone-to-tablet drawer dismissal/focus regression; exact new candidate CI and real signed-in journeys, accessibility, measured performance and 9.5 acceptance remain HOLD.",
       "verificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md"
     }
   ]
