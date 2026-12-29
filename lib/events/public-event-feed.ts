@@ -324,9 +324,17 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
   }
 
   if (input.seasonKey) {
-    where.season = {
-      key: input.seasonKey,
-    };
+    const season = { key: input.seasonKey };
+    // Tournaments can have a canonical team season without an Event.seasonId.
+    // A conflicting legacy season must never override a different owner.
+    (where.AND as Record<string, unknown>[]).push({
+      OR: [
+        { season },
+        { type: "TOURNAMENT", seasonId: null, teamSeason: {
+          ...publishedSeason, team: { tenantId, isActive: true }, season,
+        } },
+      ],
+    });
   }
 
   if (input.teamSlug) {
@@ -352,6 +360,9 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
 
   // A small public limit should not turn a run of hidden seasons into one
   // round trip per row. Keep the first query small when no refill is needed.
+  const seasonSelect = {
+    id: true, key: true, name: true, startDate: true, endDate: true, isActive: true,
+  } as const;
   const readPage = (take: number, cursor?: string) => prisma.event.findMany({
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     where,
@@ -391,16 +402,8 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
       pitchCode: true,
       homeDressingRoomCode: true,
       awayDressingRoomCode: true,
-      season: {
-        select: {
-          id: true,
-          key: true,
-          name: true,
-          startDate: true,
-          endDate: true,
-          isActive: true,
-        },
-      },
+      season: { select: seasonSelect },
+      teamSeason: { select: { teamId: true, season: { select: seasonSelect } } },
       team: {
         select: {
           id: true,
@@ -427,15 +430,22 @@ export async function getPublicEvents(input: GetPublicEventsInput): Promise<Publ
     const page = await readPage(take, cursor);
     for (const event of page) {
       const team = event.team;
+      // Only derive a missing season from an exact tournament owner. The
+      // channel-filtered teamSeasons below must still contain this same ID.
+      const seasonInfo = event.season ?? (
+        event.type === "TOURNAMENT" && event.teamSeasonId && team && event.teamSeason?.teamId === team.id
+          ? event.teamSeason.season : null
+      );
+      if (event.teamSeasonId && !team) continue;
       // Only a team with no seasonal records can pass the second query branch.
       const legacy = team && team.teamSeasons.length === 0 && !event.teamSeasonId;
       if (team && !legacy && !team.teamSeasons.some(season =>
-        season.seasonId === event.season?.id &&
+        season.seasonId === seasonInfo?.id &&
         (!event.teamSeasonId || event.teamSeasonId === season.id) &&
         (input.surface === "infoboard" || event.type !== "TRAINING" || season.trainingWebsiteVisible === true)
       )) continue;
       if (input.surface === "infoboard" && !evaluatePublication(event, "INFOBOARD_SCREEN_1", tenantId).eligible) continue;
-      result.push(toPublicEventItem({ ...event, team: team ? {
+      result.push(toPublicEventItem({ ...event, season: seasonInfo, team: team ? {
         id: team.id, name: team.name, slug: team.slug, category: team.category,
         genderGroup: team.genderGroup, ageGroup: team.ageGroup,
       } : null }));

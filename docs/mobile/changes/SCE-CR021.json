@@ -10,5 +10,5 @@
   "compatibility": "unchanged",
   "reason": "Filter public event feeds by published team season and selected channel.",
   "access": "Keep tenant scope, active team checks, and separate seasonal publication rules.",
-  "verification": "11 offline Node checks on website training flags, Infoboard independence, season identity and paging. STAGE publication and real query performance remain pending."
+  "verification": "33 tests across 5 suites passed, including 4 PGlite checks that failed before the tournament season fix. The fixtures cover missing legacy seasons, conflicting team and club owners, hidden seasons, draft events and independent channel visibility. Signed-in STAGE verification and production-scale performance remain pending."
 }
