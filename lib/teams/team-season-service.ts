@@ -732,9 +732,10 @@ export type UpdateTeamSeasonPublicationResult =
  * Match, tournament, squad and trainer records remain untouched.
  */
 export async function updateTeamSeasonPublication(
+  tx: Prisma.TransactionClient,
   input: UpdateTeamSeasonPublicationInput,
 ): Promise<UpdateTeamSeasonPublicationResult> {
-  const teamSeason = await prisma.teamSeason.findFirst({
+  const teamSeason = await tx.teamSeason.findFirst({
     where: {
       id: input.teamSeasonId,
       teamId: input.teamId,
@@ -801,49 +802,41 @@ export async function updateTeamSeasonPublication(
     };
   }
 
-  try {
-    const publication = await prisma.teamSeason.update({
-      where: {
-        id: input.teamSeasonId,
-        teamId: input.teamId,
-        team: { tenantId: input.tenantId },
-      },
-      data,
-      select: {
-        websiteVisible: true,
-        infoboardVisible: true,
-        showNextMatch: true,
-        showNextTournament: true,
-        standingsEnabled: true,
-        tournamentOnly: true,
-        squadWebsiteVisible: true,
-        trainerTeamWebsiteVisible: true,
-        trainingWebsiteVisible: true,
-      },
-    });
+  const publication = await tx.teamSeason.update({
+    where: {
+      id: input.teamSeasonId,
+      teamId: input.teamId,
+      team: { tenantId: input.tenantId },
+    },
+    data,
+    select: {
+      websiteVisible: true,
+      infoboardVisible: true,
+      showNextMatch: true,
+      showNextTournament: true,
+      standingsEnabled: true,
+      tournamentOnly: true,
+      squadWebsiteVisible: true,
+      trainerTeamWebsiteVisible: true,
+      trainingWebsiteVisible: true,
+    },
+  });
 
-    return {
-      ok: true,
-      before: {
-        websiteVisible: teamSeason.websiteVisible,
-        infoboardVisible: teamSeason.infoboardVisible,
-        showNextMatch: teamSeason.showNextMatch,
-        showNextTournament: teamSeason.showNextTournament,
-        standingsEnabled: teamSeason.standingsEnabled,
-        tournamentOnly: teamSeason.tournamentOnly,
-        squadWebsiteVisible: teamSeason.squadWebsiteVisible,
-        trainerTeamWebsiteVisible: teamSeason.trainerTeamWebsiteVisible,
-        trainingWebsiteVisible: teamSeason.trainingWebsiteVisible,
-      },
-      publication,
-    };
-  } catch {
-    return {
-      ok: false,
-      code: "UNKNOWN_ERROR",
-      message: "Veröffentlichungseinstellungen konnten nicht gespeichert werden.",
-    };
-  }
+  return {
+    ok: true,
+    before: {
+      websiteVisible: teamSeason.websiteVisible,
+      infoboardVisible: teamSeason.infoboardVisible,
+      showNextMatch: teamSeason.showNextMatch,
+      showNextTournament: teamSeason.showNextTournament,
+      standingsEnabled: teamSeason.standingsEnabled,
+      tournamentOnly: teamSeason.tournamentOnly,
+      squadWebsiteVisible: teamSeason.squadWebsiteVisible,
+      trainerTeamWebsiteVisible: teamSeason.trainerTeamWebsiteVisible,
+      trainingWebsiteVisible: teamSeason.trainingWebsiteVisible,
+    },
+    publication,
+  };
 }
 
 /**
