@@ -82,6 +82,8 @@ const item: TaskManagementListItem = {
   seriesRecurrenceLabel: null,
   context: null,
   expandable: true,
+  organisationLabel: "Keine Organisationseinheit",
+  visibilityLabel: "Zugewiesene Personen",
 };
 
 describe("AufgabenTaskList", () => {
