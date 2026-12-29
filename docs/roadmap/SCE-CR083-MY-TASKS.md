@@ -33,6 +33,10 @@ Three layout alternatives (design evaluation, not measured ratings): title-only 
 
 ## Proposed design
 
+**Versioned visual target · v1 · proposed (29 Dec 2026).** Privacy-safe illustrative reference, not an approved or implemented screen. Use the actual shared design system, canonical task data and the written acceptance criteria over any mock-up placeholders. Desktop reference; mobile, accessibility and other states still require rendered acceptance.
+
+![CR083 desktop task dashboard target, v1](../design/targets/CR083/dashboard-desktop-v1.webp)
+
 Keep overall "Mein Tag", "Schnellzugriff" and news layouts. Use one existing workspace surface around tasks, generous but compact row hit areas, subtle single-pixel dividers instead of a bordered card around every task. No decorative chart, large metric cards, redundant explanation, avatars for self, floating shadows or duplicated metadata. Reuse SceWorkspaceSectionShell, status registry, Copper White/customer tokens, Sunrise product icons and semantic critical/attention/neutral/info colours; brand copper for the one primary link, never as overdue status. Follow [style guide](../design/SCE-WEBAPP-STYLE-GUIDE.md).
 
 Illustrative desktop (synthetic data, not actual member records; dates relative to 29 Dec):

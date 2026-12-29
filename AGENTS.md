@@ -49,6 +49,13 @@ For SCE page changes, read docs/design/SCE-WEBAPP-STYLE-GUIDE.md. Apply the Fina
 Follow [the webapp style guide](docs/design/SCE-WEBAPP-STYLE-GUIDE.md) for every UI change. Review the actual workflow and alternatives, optimise, then render and rate again on phone, desktop and ultrawide. Require 9.5/10 separately for UI, UX, end-to-end workflow and overall quality. Check default and customer themes across states. Document remaining gaps and distinguish local fixtures from deployed checks.
 
 
+## Versioned visual design targets (SCE)
+
+- For every UI/UX change request with a generated visual target, commit the relevant target image(s) to the scoped CR draft as versioned files under `docs/design/targets/CRnnn/` (for example `dashboard-desktop-v1.webp`, `mobile-v1.webp`, or meaningful scenario-specific filenames). Store additional views when they clarify an important interaction, alternate viewport, or state; do not require mock-ups for purely backend/security fixes without UI effects.
+- Use illustrative or synthetic content and anonymised identities; never commit real member records, private case content, credentials, raw customer screenshots or identifiable customer avatars. Prefer compact, legible images; keep the original outside runtime assets. Do not use assets as substitutes for reusable components or production UI.
+- Embed/link each proposed design in the authoritative CR specification and PR, record version, status (proposed/owner-approved/superseded), date, relevant viewport/state and scope. Preserve meaningful previous versions. The written requirements, permissions, brand tokens and actual responsive signed-in QA remain authoritative. A mock-up alone is not implementation, acceptance or release evidence.
+- Audit all outstanding UI/UX CRs for missing visual targets during roadmap consolidation; reuse an adequate existing reference with an explicit link rather than duplicate it. Track missing references and generate only useful views. Keep all design-only work in reviewed drafts, not direct STAGE/PROD deployments.
+
 ## Independent performance release gate (Clubcorner and consent workstream)
 
 Performance and responsiveness must independently achieve at least 9.5/10, alongside visual design, UX and overall quality. Record baseline and final measurements, tested revision, environment, dataset size, device/network conditions and remaining limitations. Never infer a verified score from code alone.
