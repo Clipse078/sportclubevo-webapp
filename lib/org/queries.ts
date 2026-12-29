@@ -201,22 +201,26 @@ export async function getOrgUnitById(id: string, tenantId: string, includeDetail
  * preventing cross-tenant memberships from entering ActorContext.
  * Missing tenant context is denied; there is no cross-club scope fallback.
  */
-const resolveLinkedPersonIdForTenant = cache(async function resolveLinkedPersonIdForTenant(
+async function resolveLinkedPersonIdForTenant(
   userId: string,
   tenantId: string,
   explicitPersonId?: string,
+  db: Prisma.TransactionClient = prisma,
 ): Promise<string | undefined> {
-  const person = await prisma.person.findFirst({
+  const person = await db.person.findFirst({
     where: { tenantId, userId, isActive: true, ...(explicitPersonId ? { id: explicitPersonId } : {}) },
     select: { id: true },
   });
   return person?.id;
-});
+}
+
+const renderPersonId = cache(resolveLinkedPersonIdForTenant);
 
 export async function loadOrgUnitIds(
   userId: string,
   tenantId?: string,
   personId?: string,
+  tx?: Prisma.TransactionClient,
 ): Promise<string[]> {
   if (!tenantId) return [];
   const now = new Date();
@@ -234,21 +238,24 @@ export async function loadOrgUnitIds(
   const linkedIdentity = { tenantId, userId, isActive: true };
   const livePerson = { ...linkedIdentity, user: liveAccount };
 
-  const linkedPerson = resolveLinkedPersonIdForTenant(userId, tenantId, personId);
+  const db = tx ?? prisma;
+  const linkedPerson = tx
+    ? resolveLinkedPersonIdForTenant(userId, tenantId, personId, tx)
+    : renderPersonId(userId, tenantId, personId);
   const [userMemberships, personMemberships, staffAssignments] = await Promise.all([
-    prisma.orgUnitMembership.findMany({
+    db.orgUnitMembership.findMany({
       where: { userId, tenantId, status: "ACTIVE", user: liveAccount, ...activeOrgUnitFilter,
         AND: [...currentWindow, { OR: [{ personId: null }, { person: linkedIdentity }] }] },
       select: { orgUnitId: true },
     }),
     linkedPerson.then(resolvedPersonId => resolvedPersonId
-      ? prisma.orgUnitMembership.findMany({
+      ? db.orgUnitMembership.findMany({
           where: { personId: resolvedPersonId, tenantId, status: "ACTIVE", person: livePerson, ...activeOrgUnitFilter,
             AND: [...currentWindow, { OR: [{ userId: null }, { userId }] }] },
           select: { orgUnitId: true },
         })
       : []),
-    prisma.personAssignment.findMany({
+    db.personAssignment.findMany({
       where: {
         tenantId,
         status: "ACTIVE",
@@ -378,13 +385,17 @@ export async function loadTargetGroupIds(
   userId: string,
   tenantId?: string,
   personId?: string,
+  tx?: Prisma.TransactionClient,
 ): Promise<string[]> {
   if (!tenantId || !userId) return [];
-  const linkedPerson = resolveLinkedPersonIdForTenant(userId, tenantId, personId);
+  const db = tx ?? prisma;
+  const linkedPerson = tx
+    ? resolveLinkedPersonIdForTenant(userId, tenantId, personId, tx)
+    : renderPersonId(userId, tenantId, personId);
 
   const [resolvedPersonId, groups] = await Promise.all([
     linkedPerson,
-    prisma.targetGroup.findMany({
+    db.targetGroup.findMany({
       where: { status: "ACTIVE", tenantId },
       select: { id: true, ruleJson: true },
     }),

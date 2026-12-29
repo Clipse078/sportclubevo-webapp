@@ -3,14 +3,14 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { GET, POST } from "../route";
 
 const mock = vi.hoisted(() => ({
-  auth: vi.fn(), strategic: vi.fn(), goal: vi.fn(), scope: vi.fn(), list: vi.fn(), search: vi.fn(),
+  auth: vi.fn(), strategic: vi.fn(), goal: vi.fn(), editable: vi.fn(), scope: vi.fn(), list: vi.fn(), search: vi.fn(),
   findVersion: vi.fn(), link: vi.fn(), download: vi.fn(),
 }));
 vi.mock("@/auth", () => ({ auth: mock.auth }));
 vi.mock("@/lib/permissions/require-strategic-api-context", () => ({ requireStrategicApiContext: mock.strategic }));
 vi.mock("@/lib/visibility/visibility-guards", () => ({ requireTargetAccess: mock.goal }));
 vi.mock("@/lib/targets/target-document-references", () => ({
-  createTargetDocumentScope: mock.scope, listTargetDocuments: mock.list,
+  canLinkTargetDocuments: mock.editable, createTargetDocumentScope: mock.scope, listTargetDocuments: mock.list,
   searchTargetDocumentOptions: mock.search, findTargetDownloadVersion: mock.findVersion,
   linkTargetDocumentVersion: mock.link,
 }));
@@ -37,6 +37,7 @@ describe("private goal document routes", () => {
     mock.auth.mockResolvedValue({ user: { id: "operator", activeTenantId: "club-a" } });
     mock.strategic.mockResolvedValue({ ok: true, context });
     mock.goal.mockResolvedValue({ ok: true, entity: {} });
+    mock.editable.mockResolvedValue(true);
     mock.scope.mockResolvedValue(scope);
     mock.list.mockResolvedValue({ items: [], more: false });
   });
@@ -62,6 +63,22 @@ describe("private goal document routes", () => {
     expect((await GET(request("?reference=ref-a"), page)).status).toBe(404);
     expect(mock.scope).not.toHaveBeenCalled();
     expect(mock.download).not.toHaveBeenCalled();
+  });
+
+  it("refuses picker and link changes on closed records without blocking reads", async () => {
+    mock.editable.mockResolvedValue(false);
+    mock.search.mockResolvedValue({ items: [], more: false });
+    mock.link.mockResolvedValue(true);
+    for (const response of [await GET(request("?q=plan"), page), await POST(write({ versionId: "v1" }), page)]) {
+      expect(response.status).toBe(409);
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+    }
+    expect(mock.scope).not.toHaveBeenCalled();
+    expect(mock.search).not.toHaveBeenCalled();
+    expect(mock.link).not.toHaveBeenCalled();
+    expect((await GET(request(), page)).status).toBe(200);
+    expect(mock.list).toHaveBeenCalledOnce();
+    expect(mock.editable).toHaveBeenCalledTimes(2);
   });
 
   it("generates a picker for managers and refuses unauthorised or unrelated parameters", async () => {

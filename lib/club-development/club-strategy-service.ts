@@ -1,5 +1,7 @@
-import {writeAuditRecord} from "@/lib/audit/audit-record";
 import "server-only";
+
+import { bindDevelopmentActor } from "@/lib/club-development/history-actor";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
 
 import {
   ClubStrategyDocumentKind,
@@ -9,7 +11,6 @@ import {
   TaskDocumentReferenceVersionBinding,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { logAuditEvent } from "@/lib/audit/audit-log";
 import { parseEntityRefs } from "@/lib/linking/helpers";
 import { resolveMeetingPersonSnapshot } from "@/lib/meetings/meeting-person-payload";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -126,6 +127,7 @@ async function ensureClubStrategyRow(tenantId: string, createdByUserId: string) 
   const existingId = await findClubWideStrategyId(tenantId);
   if (existingId) return existingId;
   const created = await prisma.$transaction(async (tx) => {
+    await bindDevelopmentActor(tx, createdByUserId);
     const refs = await allocateSceRecordReferenceFields(tx, tenantId);
     const row = await tx.clubStrategy.create({
       data: {
@@ -461,6 +463,7 @@ export async function createClubStrategy(
   const tenantShortCode = await loadTenantPublicReferenceShortCode(prisma, actor.tenantId!);
   try {
     created = await prisma.$transaction(async (tx) => {
+      await bindDevelopmentActor(tx, actorUserId);
       const refs = await allocateSceRecordReferenceFields(tx, actor.tenantId!);
       const tenantId = actor.tenantId!;
       const row = await tx.clubStrategy.create({
@@ -497,6 +500,11 @@ export async function createClubStrategy(
           entityId: row.id,
         });
       }
+      await writeAuditRecord(tx, {
+        tenantId, actorUserId, moduleKey: "targets", entityType: "ClubStrategy",
+        entityId: row.id, action: "CREATE", afterJson: { orgUnitIds },
+        metadataJson: { clubStrategy: true },
+      });
       return row;
     });
   } catch (error) {
@@ -509,15 +517,6 @@ export async function createClubStrategy(
     }
     throw error;
   }
-
-  void logAuditEvent({
-    actorUserId,
-    module: "targets",
-    entityId: created.id,
-    action: "UPDATE",
-    after: { title, orgUnitIds },
-    metadata: { clubStrategy: true },
-  });
 
   return {
     id: created.id,
@@ -552,6 +551,7 @@ export async function replaceClubStrategyOrgUnitAssignments(
   }
 
   await prisma.$transaction([
+    bindDevelopmentActor(prisma, actorUserId),
     prisma.clubStrategyOrgUnitAssignment.deleteMany({
       where: { tenantId: actor.tenantId, clubStrategyId: strategyId },
     }),
@@ -856,10 +856,11 @@ export async function upsertClubStrategyAuthoring(
     if (input.expectedTitle !== undefined && previous.title !== input.expectedTitle) {
       throw new Error("STRATEGY_TITLE_CONFLICT");
     }
+    await bindDevelopmentActor(tx, actorUserId);
     const next=await tx.clubStrategy.update({where:{id:strategyId,tenantId},data,select});
     const {situationText,alignmentText,...oldFields}=previous;
     const {situationText:newSituation,alignmentText:newAlignment,...newFields}=next;
-    await writeAuditRecord(tx,{actorUserId,tenantId,moduleKey:"targets",entityType:"Target",entityId:strategyId,action:"UPDATE",
+    await writeAuditRecord(tx,{actorUserId,tenantId,moduleKey:"targets",entityType:"ClubStrategy",entityId:strategyId,action:"UPDATE",
       beforeJson:oldFields,afterJson:{...newFields,...(situationText!==newSituation||alignmentText!==newAlignment?{description:"changed"}:{})},
       metadataJson:{clubStrategy:true}});
     return next;
@@ -926,31 +927,22 @@ export async function replaceClubStrategyAssociationRefs(
 
   if (meetingRefs === undefined && decisionRefs === undefined) return;
 
-  const before = await prisma.clubStrategy.findUnique({
-    where: { id: strategyId },
-    select: { linkedMeetingRefs: true, linkedDecisionRefs: true },
-  });
-
   const data: Record<string, unknown> = { updatedByUserId: actorUserId };
   if (meetingRefs !== undefined) data.linkedMeetingRefs = meetingRefs;
   if (decisionRefs !== undefined) data.linkedDecisionRefs = decisionRefs;
 
-  await prisma.clubStrategy.update({
-    where: { id: strategyId, tenantId },
-    data,
-  });
-
-  void logAuditEvent({
-    actorUserId,
-    module: "targets",
-    entityId: strategyId,
-    action: "LINKS_UPDATE",
-    before: before ?? undefined,
-    after: {
-      ...(meetingRefs !== undefined ? { linkedMeetingRefs: meetingRefs } : {}),
-      ...(decisionRefs !== undefined ? { linkedDecisionRefs: decisionRefs } : {}),
-    },
-    metadata: { clubStrategy: true, associationOnly: true },
+  await prisma.$transaction(async tx => {
+    await bindDevelopmentActor(tx, actorUserId);
+    await tx.clubStrategy.update({ where: { id: strategyId, tenantId }, data });
+    await writeAuditRecord(tx, {
+      tenantId, actorUserId, moduleKey: "targets", entityType: "ClubStrategy",
+      entityId: strategyId, action: "LINKS_UPDATE",
+      afterJson: {
+        ...(meetingRefs !== undefined ? { meetingCount: meetingRefs.length } : {}),
+        ...(decisionRefs !== undefined ? { decisionCount: decisionRefs.length } : {}),
+      },
+      metadataJson: { clubStrategy: true, associationOnly: true },
+    });
   });
 }
 
@@ -967,28 +959,22 @@ export async function addClubStrategyFocusTarget(
   const tenantId = actor.tenantId;
   const strategyId = await resolveManagedClubStrategyId(actor, actorUserId, clubStrategyId);
 
-  const existingCount = await prisma.clubStrategyFocusTarget.count({
-    where: { clubStrategyId: strategyId },
-  });
-
-  await prisma.clubStrategyFocusTarget.upsert({
-    where: { clubStrategyId_targetId: { clubStrategyId: strategyId, targetId } },
-    create: {
-      tenantId,
-      clubStrategyId: strategyId,
-      targetId,
-      sortOrder: existingCount,
-    },
-    update: {},
-  });
-
-  void logAuditEvent({
-    actorUserId,
-    module: "targets",
-    entityId: strategyId,
-    action: "LINKS_UPDATE",
-    after: { focusTargetId: targetId },
-    metadata: { clubStrategyFocus: true },
+  await prisma.$transaction(async tx => {
+    await bindDevelopmentActor(tx, actorUserId);
+    const sortOrder = await tx.clubStrategyFocusTarget.count({
+      where: { tenantId, clubStrategyId: strategyId },
+    });
+    const added = await tx.clubStrategyFocusTarget.createMany({
+      data: [{ tenantId, clubStrategyId: strategyId, targetId, sortOrder }],
+      skipDuplicates: true,
+    });
+    if (added.count) {
+      await writeAuditRecord(tx, {
+        tenantId, actorUserId, moduleKey: "targets", entityType: "ClubStrategy",
+        entityId: strategyId, action: "LINKS_UPDATE",
+        afterJson: { focusTargetId: targetId }, metadataJson: { clubStrategyFocus: true },
+      });
+    }
   });
 }
 
@@ -1005,17 +991,18 @@ export async function removeClubStrategyFocusTarget(
     : await findClubWideStrategyId(tenantId);
   if (!strategyId) return;
 
-  await prisma.clubStrategyFocusTarget.deleteMany({
-    where: { tenantId, clubStrategyId: strategyId, targetId },
-  });
-
-  void logAuditEvent({
-    actorUserId,
-    module: "targets",
-    entityId: strategyId,
-    action: "LINKS_UPDATE",
-    before: { focusTargetId: targetId },
-    metadata: { clubStrategyFocus: true },
+  await prisma.$transaction(async tx => {
+    await bindDevelopmentActor(tx, actorUserId);
+    const removed = await tx.clubStrategyFocusTarget.deleteMany({
+      where: { tenantId, clubStrategyId: strategyId, targetId },
+    });
+    if (removed.count) {
+      await writeAuditRecord(tx, {
+        tenantId, actorUserId, moduleKey: "targets", entityType: "ClubStrategy",
+        entityId: strategyId, action: "LINKS_UPDATE",
+        beforeJson: { focusTargetId: targetId }, metadataJson: { clubStrategyFocus: true },
+      });
+    }
   });
 }
 
@@ -1045,9 +1032,10 @@ export async function linkClubStrategyDocument(
     throw error;
   }
 
-  await prisma.clubStrategyDocumentReference.createMany({
-    data: [
-      {
+  await prisma.$transaction(async tx => {
+    await bindDevelopmentActor(tx, actorUserId);
+    const added = await tx.clubStrategyDocumentReference.createMany({
+      data: [{
         tenantId,
         clubStrategyId: strategyId,
         kind: input.kind,
@@ -1055,9 +1043,16 @@ export async function linkClubStrategyDocument(
         versionBinding: TaskDocumentReferenceVersionBinding.EXACT,
         documentId: null,
         createdByUserId: actorUserId,
-      },
-    ],
-    skipDuplicates: true,
+      }],
+      skipDuplicates: true,
+    });
+    if (added.count) {
+      await writeAuditRecord(tx, {
+        tenantId, actorUserId, moduleKey: "targets", entityType: "ClubStrategy",
+        entityId: strategyId, action: "STRATEGY_DOCUMENT_LINKED",
+        workspaceDocumentVersionId: resolved.workspaceDocumentVersionId,
+      });
+    }
   });
 }
 
@@ -1068,16 +1063,18 @@ export async function unlinkClubStrategyDocument(
   clubStrategyId: string,
 ): Promise<void> {
   if (!canManageClubStrategy(actor) || !actor.tenantId) throw new Error("FORBIDDEN");
-  const removed = await prisma.clubStrategyDocumentReference.deleteMany({
-    where: { id: referenceId, tenantId: actor.tenantId, clubStrategyId },
-  });
-  if (!removed.count) return;
-  void logAuditEvent({
-    actorUserId,
-    module: "targets",
-    entityId: referenceId,
-    action: "DELETE",
-    metadata: { clubStrategyDocument: true },
+  const tenantId = actor.tenantId;
+  await prisma.$transaction(async tx => {
+    await bindDevelopmentActor(tx, actorUserId);
+    const removed = await tx.clubStrategyDocumentReference.deleteMany({
+      where: { id: referenceId, tenantId, clubStrategyId },
+    });
+    if (!removed.count) return;
+    await writeAuditRecord(tx, {
+      tenantId, actorUserId, moduleKey: "targets", entityType: "ClubStrategy",
+      entityId: clubStrategyId, action: "STRATEGY_DOCUMENT_UNLINKED",
+      beforeJson: { referenceId }, metadataJson: { clubStrategyDocument: true },
+    });
   });
 }
 

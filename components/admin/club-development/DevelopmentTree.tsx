@@ -141,15 +141,17 @@ export function TaskList({id,edit,inBacklog=false,parked,prioritize=edit,initial
  return <div className={s.nest}>
  {error&&<div role="alert" className={s.inlineError}>{error} <button onClick={reload}>Erneut laden</button></div>}
  {!rows?(error?null:"Aufgaben laden …"):!rows.length?<p>Noch keine Aufgaben</p>:
- <List all={rows} rows={rows.filter(t=>inBacklog||!parked?.has(t.id))} scope={"tasks:"+id} edit={edit&&!error} render={(t,h)=><Line priority={<DevelopmentPriority compact kind="Task" label={t.title} value={t.priority} id={t.id} editable={prioritize&&!error}/>} level={2} reference={t.publicReference} remove={<RowMenu parked={inBacklog&&parked?.has(t.id)} row={{kind:"Task",id:t.id,title:t.title,href:returnTo?taskWorkspaceHref(t.id,{returnTo}):t.href,edit:!!parked&&prioritize&&!error}}>{canDelete&&<DeleteRow kind="Aufgabe" id={t.id} title={t.title} refresh={changed}/>}</RowMenu>} handle={h} title={t.title} href={returnTo?taskWorkspaceHref(t.id,{returnTo}):t.href} assignment={prioritize&&!error?{kind:"Task",id:t.id,refresh:changed}:undefined} owner={t.responsibleLabel} image={t.people?.[0]?.imageUrl}
+ <List all={rows} rows={rows.filter(t=>t.status!=="DONE"&&(inBacklog||!parked?.has(t.id)))} scope={"tasks:"+id} edit={edit&&!error} render={(t,h)=><Line priority={<DevelopmentPriority compact kind="Task" label={t.title} value={t.priority} id={t.id} editable={prioritize&&!error}/>} level={2} reference={t.publicReference} remove={<RowMenu parked={inBacklog&&parked?.has(t.id)} row={{kind:"Task",id:t.id,title:t.title,href:returnTo?taskWorkspaceHref(t.id,{returnTo}):t.href,edit:!!parked&&prioritize&&!error}}>{canDelete&&<DeleteRow kind="Aufgabe" id={t.id} title={t.title} refresh={changed}/>}</RowMenu>} handle={h} title={t.title} href={returnTo?taskWorkspaceHref(t.id,{returnTo}):t.href} assignment={prioritize&&!error?{kind:"Task",id:t.id,refresh:changed}:undefined} owner={t.responsibleLabel} image={t.people?.[0]?.imageUrl}
  status={<VereinsentwicklungTaskStatusControl taskId={t.id} status={t.status} canEdit={edit&&!error} fieldLabel={"Status · "+t.title} onUpdated={next=>{setStatusError("");set(prev=>prev?.map(row=>row.id===t.id?{...row,status:next}:row));changed();}} onError={setStatusError}/>} date={t.dueAt} done={t.status==="DONE"}/>}/>}
  {statusError&&<div role="alert" className={s.inlineError}>{statusError}</div>}
+ {initial && rows?.some(t=>t.status==="DONE") && <details className="my-3"><summary className="cursor-pointer">Abgeschlossene Aufgaben ({rows.filter(t=>t.status==="DONE").length})</summary>
+ {rows.filter(t=>t.status==="DONE").map(t=><a key={t.id} className="block py-2" href={t.href}>{t.publicReference} · {t.title}</a>)}</details>}
  {create&&edit&&<InlineAdd kind="Aufgabe" parent={id} refresh={changed}/>}
  </div>;
 }
 
-export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[]},availableGoals,canAssign=false,deleteTasks=false,deleteGoals=false,groups,independent,detail,manage,org,readTasks,editTasks,options,zone,storageKey,focus}:{
- backlog?:Backlog;availableGoals?:GoalOption[];canAssign?:boolean;deleteTasks?:boolean;deleteGoals?:boolean;groups:Group[];independent:Goal[];detail:boolean;manage:boolean;org?:string;readTasks:boolean;editTasks:boolean;
+export default function DevelopmentTree({archivedTasks=[],backlog={strategies:[],goals:[],tasks:[]},availableGoals,canAssign=false,deleteTasks=false,deleteGoals=false,groups,independent,detail,manage,org,readTasks,editTasks,options,zone,storageKey,focus}:{
+ archivedTasks?:Task[];backlog?:Backlog;availableGoals?:GoalOption[];canAssign?:boolean;deleteTasks?:boolean;deleteGoals?:boolean;groups:Group[];independent:Goal[];detail:boolean;manage:boolean;org?:string;readTasks:boolean;editTasks:boolean;
  options:TaskOrgUnitPickerOption[];zone:string;storageKey:string;focus?:string
 }){
  const [creating,show]=useState(false);
@@ -158,8 +160,8 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
  const menu=useRef<HTMLDetailsElement>(null);
  const parkedStrategies=new Set(backlog.strategies),parkedGoals=new Set(backlog.goals),parkedTasks=new Set(backlog.tasks.map(t=>t.id));
  const allGoals=[...new Map([...groups.flatMap(b=>b.goals),...independent].map(g=>[g.id,g])).values()];
- const activeGroups=groups.filter(b=>detail||!parkedStrategies.has(b.id));
- const activeGoals=[...new Map([...activeGroups.flatMap(b=>b.goals),...independent].filter(g=>!parkedGoals.has(g.id)).map(g=>[g.id,g])).values()];
+ const activeGroups=groups.filter(b=>b.state!=="Abgeschlossen"&&(detail||!parkedStrategies.has(b.id)));
+ const activeGoals=[...new Map([...activeGroups.flatMap(b=>b.goals),...independent].filter(g=>g.status!=="COMPLETED"&&!parkedGoals.has(g.id)).map(g=>[g.id,g])).values()];
  const parents=new Map<string,string>();
  for(const b of groups)for(const g of b.goals)if(!parents.has(g.id))parents.set(g.id,b.title);
  const goalRow=(g:Goal):Row=>({kind:"Target",id:g.id,title:g.title,parent:parents.get(g.id),href:buildZielDetailHref(g.id,org??null),edit:manage&&canAssign});
@@ -168,25 +170,32 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
  const taskParents=new Map<string,Goal>();
  for(const g of [...allGoals,...activeGoals])for(const task of g.indexedTaskIds??[])taskParents.set(task,g);
  const parkedRows:Row[]=[
-   ...groups.filter(b=>!detail&&parkedStrategies.has(b.id)).map(strategyRow),
-   ...allGoals.filter(g=>parkedGoals.has(g.id)).map(goalRow),
-   ...backlog.tasks.filter(t=>readTasks&&activeIds.has(taskParents.get(t.id)?.id??"")).map((t):Row=>{
+   ...groups.filter(b=>b.state!=="Abgeschlossen"&&!detail&&parkedStrategies.has(b.id)).map(strategyRow),
+   ...allGoals.filter(g=>g.status!=="COMPLETED"&&parkedGoals.has(g.id)).map(goalRow),
+   ...backlog.tasks.filter(t=>t.status!=="DONE"&&readTasks&&activeIds.has(taskParents.get(t.id)?.id??"")).map((t):Row=>{
      const goal=taskParents.get(t.id);
      return {...t,kind:"Task",parent:goal?[parents.get(goal.id),goal.title].filter(Boolean).join(" › "):undefined,href:taskWorkspaceHref(t.id,{returnTo:home}),edit:editTasks&&canAssign};
    })
  ];
  const ranked=arrange(parkedRows.map(row=>({id:row.kind+":"+row.id,title:row.title,row})),backlog.order);
- const taskCount=Array.from(taskParents).filter(([id,g])=>parkedTasks.has(id)||!activeIds.has(g.id)).length;
+ const doneIds=new Set(archivedTasks.map(t=>t.id));
+ const taskCount=Array.from(taskParents).filter(([id,g])=>!doneIds.has(id)&&(parkedTasks.has(id)||!activeIds.has(g.id))).length;
  const [expanded,set]=useState<string[]>([]),[search,find]=useState(""),[filter,choose]=useState("");
  const key="development:"+storageKey;
  useEffect(()=>{try{const ids=JSON.parse(sessionStorage.getItem(key)??"[]");if(Array.isArray(ids))set(ids);}catch{}},[key]);
  function toggle(id:string){const ids=expanded.includes(id)?expanded.filter(x=>x!==id):expanded.concat(id);set(ids);try{sessionStorage.setItem(key,JSON.stringify(ids));}catch{}}
  const q=search.trim().toLocaleLowerCase(),filtered=!!q||!!filter,edit=manage&&!filtered&&!org;
+ const archive=[
+   ...groups.filter(b=>!detail&&b.state==="Abgeschlossen").map(b=>({type:"Strategie",title:b.title,ref:b.publicReference,owner:b.owner,parent:"",href:strategyRow(b).href})),
+   ...allGoals.filter(g=>g.status==="COMPLETED").map(g=>({type:"Ziel",title:g.title,ref:g.publicReference,owner:g.responsibleLabel,parent:parents.get(g.id),href:goalRow(g).href})),
+   ...archivedTasks.map(t=>({type:"Aufgabe",title:t.title,ref:t.publicReference,owner:t.responsibleLabel,parent:taskParents.get(t.id)?.title,href:t.href})),
+ ].filter(row=>(!filter||filter==="COMPLETED"&&row.type==="Ziel"||filter==="none"&&!row.owner)&&
+   [row.title,row.ref,row.parent,row.owner].join(" ").toLocaleLowerCase().includes(q));
  function matches(title:string,owner?:string|null,status?:string,date?:string|null){
  return (title+" "+(owner??"")).toLocaleLowerCase().includes(q)&&(!filter||(filter==="none"?!owner:filter==="late"?date&&Date.parse(date)<Date.now()&&status!=="COMPLETED":status===filter));
  }
  function goals(rows:Goal[],scope:string,inBacklog=false,all=rows){
- return <List all={all} rows={rows.filter(g=>!parkedGoals.has(g.id))} scope={scope} edit={edit&&(!inBacklog||canAssign)} render={(g,h)=>{
+ return <List all={all} rows={rows.filter(g=>g.status!=="COMPLETED"&&!parkedGoals.has(g.id))} scope={scope} edit={edit&&(!inBacklog||canAssign)} render={(g,h)=>{
  const id=scope+":"+g.id,open=inBacklog?!expanded.includes(id):!!(q&&g.taskReferences?.some(ref=>ref.toLowerCase().includes(q)))||expanded.includes(id)||focus===g.id&&!expanded.includes("hide:"+id);
  return <><Line priority={<DevelopmentPriority compact kind="Target" label={g.title} value={g.priority} id={g.id} editable={manage&&canAssign}/>} level={1} reference={g.publicReference} remove={<RowMenu row={goalRow(g)}>{deleteGoals&&<DeleteRow kind="Ziel" id={g.id} title={g.title}/>}</RowMenu>} handle={h} title={g.title} href={buildZielDetailHref(g.id,org??null)} assignment={manage&&canAssign?{kind:"Target",id:g.id}:undefined} owner={g.responsibleLabel} image={g.ownerImage}
  progress={readTasks&&<CompletionCount count={g.deliveryProgressCount}/>} status={<GoalStatus id={g.id} title={g.title} status={g.status} editable={manage&&canAssign}/>} date={g.endsAt} open={open} toggle={readTasks?()=>toggle(!inBacklog&&focus===g.id?"hide:"+id:id):undefined}/>
@@ -195,8 +204,8 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
  {open&&readTasks&&<TaskList inBacklog={inBacklog} parked={parkedTasks} prioritize={editTasks&&canAssign} canDelete={deleteTasks} id={g.id} edit={editTasks&&!filtered&&canAssign} create returnTo={buildZielDetailHref(g.id,org??null)}/>}</>;
  }}/>;
  }
- const visible=activeGroups.map(b=>matches(b.title+" "+(b.publicReference??""),b.owner)?b:{...b,goals:b.goals.filter(g=>matches([g.title,g.publicReference,...(g.taskReferences??[])].join(" "),g.responsibleLabel,g.status,g.endsAt))}).filter(b=>b.goals.length||matches(b.title+" "+(b.publicReference??""),b.owner));
- const loose=independent.filter(g=>matches([g.title,g.publicReference,...(g.taskReferences??[])].join(" "),g.responsibleLabel,g.status,g.endsAt));
+ const visible=activeGroups.filter(()=>filter!=="COMPLETED").map(b=>matches(b.title+" "+(b.publicReference??""),b.owner)?b:{...b,goals:b.goals.filter(g=>matches([g.title,g.publicReference,...(g.taskReferences??[])].join(" "),g.responsibleLabel,g.status,g.endsAt))}).filter(b=>b.goals.length||matches(b.title+" "+(b.publicReference??""),b.owner));
+ const loose=independent.filter(g=>g.status!=="COMPLETED"&&matches([g.title,g.publicReference,...(g.taskReferences??[])].join(" "),g.responsibleLabel,g.status,g.endsAt));
  return <SceContextDirtyGuardProvider><section className={s.tree} data-detail={detail}>
  {!detail&&<div className={s.tools}><label className={s.search}><Search size={17} aria-hidden/><input type="search" placeholder="Titel, Person oder Ticketnummer suchen" aria-label="Titel, Person oder Ticketnummer suchen" value={search} onChange={e=>find(e.target.value)}/></label>
  <select aria-label="Filter" value={filter} onChange={e=>choose(e.target.value)}><option value="">Alle anzeigen</option><option value="none">Ohne Verantwortung</option><option value="late">Überfällige Ziele</option><option value="PAUSED">Pausierte Ziele</option><option value="COMPLETED">Erreichte Ziele</option></select>
@@ -228,9 +237,9 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
  {open&&(b.goals.length?goals(b.goals,"strategy:"+b.id):<p>Noch keine Ziele</p>)}{open&&manage&&!filtered&&<InlineAdd kind="Ziel" parent={b.id} existing={detail&&canAssign&&availableGoals ? <ExistingGoalPicker strategyId={b.id} goals={availableGoals}/> : undefined} details={<GoalCreator group={b}/>}/>}</>;
  }}/>
  {!detail&&manage&&canAssign&&!filtered&&<InlineAdd kind="Strategie" org={org}/>}
- {!!loose.length&&<><h3>Noch nicht zugeordnet</h3>{goals(loose,"independent")}{manage&&!filtered&&!org&&<InlineAdd kind="Ziel"/>}</>}
- {!visible.length&&!loose.length&&<p>{filtered?"Keine Treffer":"Noch keine Strategien"}</p>}
- {(!detail||parkedRows.length>0)&&<BacklogPanel rows={parkedRows} storageKey={storageKey} counts={[detail?0:parkedStrategies.size,allGoals.length-activeGoals.length,readTasks?taskCount:0]} choices={[...(!detail?activeGroups.map(strategyRow):[]),...activeGoals.map(goalRow)].filter(r=>r.edit)}>
+ {!!loose.length&&<><h3>Noch nicht zugeordnet</h3>{goals(loose,"independent",false,independent)}{manage&&!filtered&&!org&&<InlineAdd kind="Ziel"/>}</>}
+ {!archive.length&&!visible.length&&!loose.length&&<p>{filtered?"Keine Treffer":"Noch keine Strategien"}</p>}
+ {(!detail||parkedRows.length>0)&&<BacklogPanel rows={parkedRows} storageKey={storageKey} counts={[parkedRows.filter(r=>r.kind==="ClubStrategy").length,allGoals.filter(g=>g.status!=="COMPLETED").length-activeGoals.length,readTasks?taskCount:0]} choices={[...(!detail?activeGroups.map(strategyRow):[]),...activeGoals.map(goalRow)].filter(r=>r.edit)}>
  <div data-backlog-owner="">
  {ranked.length>0&&<ColumnHead assign={canAssign&&ranked.some(r=>r.row.edit)}/>}
  <List key={JSON.stringify(ranked.map(r=>r.id).sort())} scope="backlog:rank" rows={ranked}
@@ -241,7 +250,7 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
      const item=b??g??t;
      if(!item)return null;
      const key="backlog:"+id,open=!expanded.includes(key);
-     const children=b?.goals.filter(x=>!parkedGoals.has(x.id)&&!activeIds.has(x.id));
+     const children=b?.goals.filter(x=>x.status!=="COMPLETED"&&!parkedGoals.has(x.id)&&!activeIds.has(x.id));
      const canExpand=!!children?.length||!!(g&&readTasks);
      return <>
        <Line assignment={canAssign&&row.edit?{kind:row.kind,id:row.id}:undefined} parent={row.parent} level={b?0:g?1:2} handle={handle} title={row.title} href={row.href}
@@ -257,5 +266,14 @@ export default function DevelopmentTree({backlog={strategies:[],goals:[],tasks:[
      </>;
    }}/>
  </div></BacklogPanel>}
+ {archive.length>0&&<details className="mt-5 rounded-xl border border-[var(--border)]" open={filtered||detail}>
+   <summary className="cursor-pointer bg-[var(--surface-2)] p-4 font-semibold">Archiv · {archive.length}</summary>
+   {archive.map(row=><a key={row.href} href={row.href} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--border)] p-4 hover:bg-[var(--surface-2)]">
+     <span className="text-xs">{row.type} · {row.ref}</span>
+     <span className="min-w-0 flex-1 basis-60 break-words">{row.parent&&<small className="block">{row.parent}</small>}{row.title}</span>
+     <span className="text-sm">{row.owner||"Nicht zugewiesen"}</span>
+     <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-900">Abgeschlossen</span>
+   </a>)}
+ </details>}
  </section></SceContextDirtyGuardProvider>;
 }

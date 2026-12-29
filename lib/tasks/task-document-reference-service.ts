@@ -5,6 +5,7 @@
 import { TaskContextType, TaskDocumentReferenceVersionBinding } from "@prisma/client";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { prisma } from "@/lib/db/prisma";
+import { withTaskHistoryActor } from "./task-history-actor";
 import {
   searchWorkspaceDocumentsForTaskLink,
   WORKSPACE_DOCUMENT_LINKABLE_ERROR,
@@ -173,7 +174,7 @@ export async function linkTaskDocument(
     throw error;
   }
 
-  await prisma.$transaction(async (tx) => {
+  await withTaskHistoryActor(ctx, task, async (tx) => {
     await tx.$executeRaw`
       SELECT "id" FROM "WorkspaceDocument"
       WHERE "id" = ${resolved.documentId} AND "tenantId" = ${ctx.tenantId}
@@ -224,41 +225,44 @@ export async function unlinkTaskDocumentReference(
   const task = await requireVisibleTask(ctx, taskId);
   assertCanEditTaskDocumentReferences(ctx, taskAuthorizationFromRow(task));
 
-  const existing = await prisma.taskDocumentReference.findFirst({
-    where: {
-      id: normalizedReferenceId,
+  await withTaskHistoryActor(ctx, task, async (tx) => {
+    const existing = await tx.taskDocumentReference.findFirst({
+      where: {
+        id: normalizedReferenceId,
+        tenantId: ctx.tenantId,
+        taskId,
+      },
+      select: {
+        id: true,
+        documentId: true,
+        workspaceDocumentVersionId: true,
+      },
+    });
+
+    if (!existing) return;
+
+    const deleted = await tx.taskDocumentReference.deleteMany({
+      where: {
+        tenantId: ctx.tenantId,
+        taskId,
+        id: normalizedReferenceId,
+      },
+    });
+
+    if (!deleted.count) return;
+    await writeAuditRecord(tx, {
       tenantId: ctx.tenantId,
-      taskId,
-    },
-    select: {
-      id: true,
-      documentId: true,
-      workspaceDocumentVersionId: true,
-    },
-  });
-
-  if (!existing) return;
-
-  await prisma.taskDocumentReference.deleteMany({
-    where: {
-      tenantId: ctx.tenantId,
-      taskId,
-      id: normalizedReferenceId,
-    },
-  });
-
-  await writeAuditRecord(prisma, {
-    tenantId: ctx.tenantId,
-    actorUserId: ctx.userId,
-    moduleKey: "tasks",
-    entityType: "Task",
-    entityId: taskId,
-    action: "TASK_DOCUMENT_UNLINKED",
-    afterJson: {
-      referenceId: normalizedReferenceId,
-      documentId: existing.documentId,
-      workspaceDocumentVersionId: existing.workspaceDocumentVersionId,
-    },
+      actorUserId: ctx.userId,
+      moduleKey: "tasks",
+      entityType: "Task",
+      entityId: taskId,
+      action: "TASK_DOCUMENT_UNLINKED",
+      afterJson: {
+        referenceId: normalizedReferenceId,
+        documentId: existing.documentId,
+        workspaceDocumentVersionId: existing.workspaceDocumentVersionId,
+      },
+    });
   });
 }
 
@@ -285,17 +289,18 @@ export async function unlinkTaskDocument(
   const task = await requireVisibleTask(ctx, taskId);
   assertCanEditTaskDocumentReferences(ctx, taskAuthorizationFromRow(task));
 
-  const deleted = await prisma.taskDocumentReference.deleteMany({
-    where: {
-      tenantId: ctx.tenantId,
-      taskId,
-      documentId: key,
-      workspaceDocumentVersionId: null,
-    },
-  });
+  await withTaskHistoryActor(ctx, task, async (tx) => {
+    const deleted = await tx.taskDocumentReference.deleteMany({
+      where: {
+        tenantId: ctx.tenantId,
+        taskId,
+        documentId: key,
+        workspaceDocumentVersionId: null,
+      },
+    });
 
-  if (deleted.count > 0) {
-    await writeAuditRecord(prisma, {
+    if (!deleted.count) return;
+    await writeAuditRecord(tx, {
       tenantId: ctx.tenantId,
       actorUserId: ctx.userId,
       moduleKey: "tasks",
@@ -304,7 +309,7 @@ export async function unlinkTaskDocument(
       action: "TASK_DOCUMENT_UNLINKED",
       afterJson: { documentId: key },
     });
-  }
+  });
 }
 
 export async function searchWorkspaceDocumentsForTaskReferenceLink(

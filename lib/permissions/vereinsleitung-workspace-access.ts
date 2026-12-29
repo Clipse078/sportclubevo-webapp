@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { getActiveRenderMembership } from "@/lib/permissions/active-render-membership";
 import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
@@ -36,7 +37,17 @@ export const userHasVereinsleitungWorkspaceAccess = cache(async function userHas
     return true;
   }
 
-  const vlAssignment = await prisma.userRole.findFirst({
+  return hasVereinsleitungAssignment(prisma, userId, tenantId);
+});
+
+/** Reuse the same role predicate for uncached checks in a mutation transaction.
+ * Callers must separately verify the active account and tenant membership. */
+export async function hasVereinsleitungAssignment(
+  db: Pick<Prisma.TransactionClient, "userRole">,
+  userId: string,
+  tenantId: string,
+): Promise<boolean> {
+  const vlAssignment = await db.userRole.findFirst({
     where: {
       userId,
       orgUnitId: null,
@@ -68,4 +79,4 @@ export const userHasVereinsleitungWorkspaceAccess = cache(async function userHas
   });
 
   return vlAssignment !== null;
-});
+}
