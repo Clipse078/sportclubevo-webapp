@@ -5,6 +5,8 @@ import { loadPublicTournamentViewModel, PublicTournamentNotFoundError } from "@/
 import * as tournaments from "@/lib/tournaments/tournament-service";
 import { NextRequest } from "next/server";
 import { GET } from "@/app/api/public/[tenant]/website/tournaments/[tournamentId]/route";
+import { findNextTournamentEventForTeamSeason } from "@/lib/tournaments/queries";
+import { listTeamSeasonMatches, type TeamMatchQueryDatabase } from "@/lib/teams/team-match-query-service";
 import { getPublicEvents } from "../public-event-feed";
 
 const holder = vi.hoisted(() => ({ db: null as PrismaClient | null }));
@@ -162,5 +164,60 @@ it("does not let a legacy flag override the current season and still requires an
     await expect(detail("published")).rejects.toBeInstanceOf(PublicTournamentNotFoundError);
   } finally {
     await db.team.update({ where: { id: "home" }, data: { websiteVisible: true, isActive: true } });
+  }
+});
+
+it("skips draft and conflicting tournament owners before picking the next team card", async () => {
+  const db = fixture.db;
+  await db.teamSeason.update({ where: { id: "home" }, data: { showNextTournament: true } });
+  const ids = ["conflict", "draft", "published"];
+  await db.event.create({ data: {
+    id: "wrong-legacy-team", title: "Wrong team", teamId: "sibling", teamSeasonId: "home",
+    seasonId: "current", tenantId: "club", startAt: new Date("2027-04-12T07:00:00Z"),
+    type: "TOURNAMENT", source: "MANUAL", homeAway: "HOME", reviewStage: "PUBLISHED",
+    status: "SCHEDULED", websiteVisible: true, teamPageVisible: true,
+  } });
+  try {
+    for (const [index, id] of ids.entries()) {
+      await db.event.update({ where: { id }, data: {
+        teamPageVisible: true, startAt: new Date(Date.UTC(2027, 3, 12, index + 8)),
+      } });
+    }
+    const read = () => findNextTournamentEventForTeamSeason("club", "home", new Date("2027-01-01"));
+    expect((await read())?.id).toBe("published");
+    await db.event.update({ where: { id: "published" }, data: { seasonId: "current" } });
+    expect((await read())?.id).toBe("published");
+    await db.teamSeason.update({ where: { id: "home" }, data: { showNextTournament: false } });
+    expect(await read()).toBeNull();
+  } finally {
+    await db.event.delete({ where: { id: "wrong-legacy-team" } });
+    await db.event.update({ where: { id: "published" }, data: { seasonId: null } });
+    await db.event.updateMany({ where: { id: { in: ids } }, data: {
+      teamPageVisible: false, startAt: new Date("2027-04-12T12:00:00Z"),
+    } });
+    await db.teamSeason.update({ where: { id: "home" }, data: { showNextTournament: false } });
+  }
+});
+
+it("hides draft matches on the website and keeps them in the staff programme", async () => {
+  const db = fixture.db;
+  const ids = ["staff-match", "public-match"];
+  await db.event.createMany({ data: ids.map((id, index) => ({
+    id, title: id, teamId: "home", teamSeasonId: "home", seasonId: "current", tenantId: "club",
+    startAt: new Date("2027-04-12T12:00:00Z"), type: "MATCH" as const, source: "MANUAL" as const,
+    reviewStage: index ? "APPROVED" as const : "DRAFT" as const, homeAway: "HOME" as const,
+    status: "SCHEDULED" as const, websiteVisible: true,
+  })) });
+  const read = async (websiteVisibleOnly: boolean) => {
+    const { upcoming } = await listTeamSeasonMatches(db as unknown as TeamMatchQueryDatabase, {
+      tenantId: "club", teamSeasonId: "home", websiteVisibleOnly, now: new Date("2027-01-01"),
+    });
+    return upcoming.map(match => match.eventId).sort();
+  };
+  try {
+    expect(await read(false)).toEqual(["public-match", "staff-match"]);
+    expect(await read(true)).toEqual(["public-match"]);
+  } finally {
+    await db.event.deleteMany({ where: { id: { in: ids } } });
   }
 });

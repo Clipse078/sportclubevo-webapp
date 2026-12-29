@@ -219,6 +219,13 @@ export function findNextTournamentEventForTeamSeason(
     where: {
       tenantId,
       teamSeasonId,
+      // Apply ownership before findFirst so a conflicting, earlier row
+      // cannot hide the next eligible tournament. Legacy seasons can be null.
+      team: { tenantId, teamSeasons: { some: { id: teamSeasonId } } },
+      OR: [
+        { seasonId: null },
+        { season: { teamSeasons: { some: { id: teamSeasonId } } } },
+      ],
       teamSeason: {
         status: "ACTIVE", websiteVisible: true, showNextTournament: true,
         team: { tenantId, isActive: true, websiteVisible: true, tenant: { status: "ACTIVE" } },
