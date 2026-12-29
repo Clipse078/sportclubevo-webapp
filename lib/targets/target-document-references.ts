@@ -6,6 +6,7 @@ import { closedStrategyLink } from "@/lib/club-development/archive-scope";
 import { bindDevelopmentActor } from "@/lib/club-development/history-actor";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { prisma } from "@/lib/db/prisma";
+import { isOwnAccountMembershipActive, type OwnAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
 import type { StrategicApiContext } from "@/lib/permissions/require-strategic-api-context";
 import { resolveWorkspaceActorFromSessionUser } from "@/lib/workspace/access/actor-context";
 import { buildWorkspaceReadWhere } from "@/lib/workspace/access/query-predicate";
@@ -107,7 +108,7 @@ export async function canLinkTargetDocuments(
   return target !== null;
 }
 
-export async function linkTargetDocumentVersion(scope: Scope, targetId: string, versionId: string) {
+export async function linkTargetDocumentVersion(scope: Scope, targetId: string, versionId: string, membership?: OwnAccountMembershipScope) {
   return prisma.$transaction(async tx => {
     if (!await canLinkTargetDocuments(scope.tenantId, targetId, tx)) return false;
     const version = await tx.workspaceDocumentVersion.findFirst({
@@ -115,6 +116,8 @@ export async function linkTargetDocumentVersion(scope: Scope, targetId: string, 
       select: { id: true },
     });
     if (!version) return false;
+    if (membership && (membership.userId !== scope.actorUserId || membership.tenantId !== scope.tenantId ||
+      !await isOwnAccountMembershipActive(tx, membership))) return false;
 
     await bindDevelopmentActor(tx, scope.actorUserId);
     const { count } = await tx.targetDocumentReference.createMany({

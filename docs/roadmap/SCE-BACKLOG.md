@@ -2022,3 +2022,7 @@ Batch BE rechecks canonical current trainer/player, assignment and direct/person
 ### 28 December 2026 · Interim release checkpoint requested
 
 Michael requested an interim STAGE merge and PROD promotion and green checks. Treat as release intent, not waiver of exact-candidate, current-role, migration, isolated STAGE/UAT and quality gates. Live FC Allschwil remains linked to the STAGE Git branch; isolated STAGE alias is separate. Do not merge directly as a test. Record failures and remediate without reducing coverage. See the interim release request in the interactive CR history.
+
+### 29 December 2026 · CR003 private document command parity
+
+Draft [#1179](https://github.com/Clipse078/sportclubevo-webapp/pull/1179) retains the existing strategy → goal → task exact-version links and requires the exact active own-account membership across private pickers, downloads and link/unlink commands. [Scoped verification, access/impact review and remaining gates](SCE-CR003-PRIVATE-REFERENCE-PARITY-20261229.md). Owner Michael; 84 local checks passed in isolated synthetic/disposable migrated fixtures. Full integrated build, current role/lifecycle and concurrency evidence, signed-in responsive and native QA, measured 9.5 quality and isolated STAGE acceptance remain HOLD. No migration, provider, paid resource, production change or release approval.

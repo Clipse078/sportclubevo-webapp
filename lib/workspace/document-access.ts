@@ -10,6 +10,7 @@ import {
   canWorkspaceView,
   hasWorkspaceTenantViewCapability,
 } from "@/lib/workspace/access/workspace-authorization";
+import { cleanDevelopmentReferenceVersionWhere, type PrivateReferenceScanPolicy } from "@/lib/workspace/reference/clean-reference-version";
 import type { TaskServiceContext } from "@/lib/tasks/types";
 export type WorkspaceDocumentAccessContext = Pick<
   TaskServiceContext,
@@ -172,6 +173,7 @@ export async function searchWorkspaceDocumentsForTaskLink(
   ctx: WorkspaceDocumentAccessContext,
   query: string,
   limit = DEFAULT_PICKER_LIMIT,
+  policy: PrivateReferenceScanPolicy = {},
 ): Promise<WorkspaceDocumentPickerOption[]> {
   const take = Math.min(Math.max(limit, 1), MAX_WORKSPACE_DOCUMENT_PICKER_LIMIT);
   const q = query.trim();
@@ -182,6 +184,7 @@ export async function searchWorkspaceDocumentsForTaskLink(
   const rows = await prisma.workspaceDocument.findMany({
     where: {
       ...readWhere.documentWhere,
+      ...(policy.requireCleanScan ? { versions: { some: cleanDevelopmentReferenceVersionWhere(ctx.tenantId) } } : {}),
       ...(q ? { name: { contains: q, mode: "insensitive" } } : {}),
     },
     orderBy: { updatedAt: "desc" },

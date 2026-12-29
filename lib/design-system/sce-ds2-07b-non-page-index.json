@@ -3037,6 +3037,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/tasks/[taskId]/document-references/route.ts",
+    "urlPattern": "/api/tasks/[taskId]/document-references",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/tasks/[taskId]/permanent/route.ts",
     "urlPattern": "/api/tasks/[taskId]/permanent",
     "audience": "API"
