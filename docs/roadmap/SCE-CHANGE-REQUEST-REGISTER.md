@@ -1,6 +1,6 @@
 # SportClubEvo · Change-request register
 
-29 December 2026 · **83 requests · 82 outstanding · 1 verified live** · [Current priority list](#8-execution-order-and-gates) · [Verification after reconnect](#verification-after-reconnect)
+29 December 2026 · **84 requests · 83 outstanding · 1 verified live** (82 in the frozen consolidation + CR084 follow-up) · [Current priority list](#8-execution-order-and-gates) · [Verification after reconnect](#verification-after-reconnect)
 
 Design briefs on the scoped drafts · [Notifications](https://github.com/Clipse078/sportclubevo-webapp/blob/d51a7b1e782b4b67547e208a5f237fdcd26a127e/docs/roadmap/SCE-CR080-NOTIFICATIONS.md) · [Search](https://github.com/Clipse078/sportclubevo-webapp/blob/6fcc90cd4f28246038d71743a2f33fe4cddb9829/docs/roadmap/SCE-CR081-SEARCH.md) · [Person previews](https://github.com/Clipse078/sportclubevo-webapp/blob/937e74b7a4f6294fcf8ca81262e5cfcf6db630bb/docs/design/CR082-person-preview.md). The corresponding relative links in the tables resolve after integration.
 
@@ -166,9 +166,15 @@ Signed-in checks on the released revision covered the FC Allschwil strategy and 
 |---|---|---|---|
 | CR083 | [Meine Aufgaben — immediate assignment visibility and premium task overview](SCE-CR083-MY-TASKS.md) | P1 · Partial candidate, not released | Existing target and documentation from #1208. Live, bounded own-account read corrects omissions, exposes exact open, overdue and due-today counts, tenant-day deadline labels and same-browser invalidation. Cross-account active-tab propagation, separate attention aggregate, true new/priority ordering, native parity and actual signed-in release gates still open. |
 
+## Global navigation redesign · CR084
+
+| CR | Scope | Priority · PROD | Evidence and acceptance |
+|---|---|---|---|
+| CR084 | Simplified persistent role-aware navigation across desktop, tablet, phone | P1 · Proposed | [Issue #1211](https://github.com/Clipse078/sportclubevo-webapp/issues/1211) · [Research, proposal, targets and acceptance](SCE-CR084-ADAPTIVE-NAVIGATION.md). Users report disappearing navigation. Replace the temporary mega panel with a single labeled, manually collapsible sidebar and adaptive mobile navigation. Owner decision and exact-candidate real usability, route/access, performance and responsive acceptance pending. |
+
 ## 8. Execution order and gates
 
-**83 tracked requests, 82 outstanding.** The combined queue has 6 P0, 31 P1, 39 P2 and 6 P3 items. CR004 was previously verified live. P1 includes the 26 items listed below plus CR079 (goal editor), CR080 (notifications), CR081 (search) and CR082 (person previews) and CR083 (personal task dashboard). Source checks and draft PRs do not establish delivery.
+**Frozen baseline: 83 tracked requests, 82 outstanding.** CR084 is the new 84th request (83 outstanding across both scopes), tracked separately until release scheduling is decided. The original combined queue has 6 P0, 31 P1, 39 P2 and 6 P3 items. CR004 was previously verified live. P1 includes the 26 items listed below plus CR079 (goal editor), CR080 (notifications), CR081 (search) and CR082 (person previews) and CR083 (personal task dashboard). Source checks and draft PRs do not establish delivery.
 
 - P0 · Access, privacy and publication checks (6) — 003, 021, 026, 074, 075, 076
 - P1 · Current tree revision, core workflows and prerequisites (26) — 002, 005, 007, 008, 009, 017, 020, 024, 025, 028, 029, 030, 031, 035, 036, 037, 039, 040, 041, 043, 046, 058, 059, 073, 077, 078

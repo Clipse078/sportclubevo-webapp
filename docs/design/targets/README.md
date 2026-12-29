@@ -2,6 +2,8 @@
 
 Audit date: 29 December 2026. Scope: CR001–CR083, current STAGE documentation and 36 open PRs. The register lists 82 outstanding CRs and one live CR. These are **owner-approved visual implementation references as of 29 December 2026, not implementation evidence or a substitute for written specifications**. Shared targets are intentional where multiple CRs govern one user journey. Refer to the change request and its acceptance criteria for behaviour, permissions, responsive states and exact values. The first four targets are generated design concepts; the remaining targets are deterministic mock-ups rendered from authored UI compositions (not live screenshots). All examples use fictional records, and must not be interpreted as real tenant data. No mock-up should require production screenshots containing member data.
 
+**CR084 follow-up:** three new proposed navigation targets awaiting owner review; they are not part of the earlier approved CR001–CR083 gallery.
+
 ## Target gallery
 
 26 newly created, versioned image files cover 78 outstanding UI/UX CRs. The same image may support more than one CR, and several CRs have multiple complementary references. Existing references cover CR082 and CR083 (the latter on its separate scoped PR). CR004 is already live; CR075 and CR077 require technical evidence instead of standalone UI targets.
@@ -34,6 +36,7 @@ Audit date: 29 December 2026. Scope: CR001–CR083, current STAGE documentation 
 | Benachrichtigungen – Desktop bell and mobile inbox | CR080 | [Open target](CR080/notifications-v1.webp) |
 | SCE Suche – Global command and authorised results | CR081 | [Open target](CR081/global-search-v1.webp) |
 | Native Datenschutz – Pre-login and approved club notice | CR076 | [Open target](CR076/native-privacy-v1.webp) |
+| Persistent adaptive navigation — desktop and mobile | CR084 (proposed) | [Desktop](CR084/navigation-desktop-v1.webp) · [Mobile](CR084/navigation-mobile-v1.webp) · [More destinations](CR084/navigation-mobile-more-v1.webp) |
 
 ## Per-CR traceability
 
@@ -122,6 +125,7 @@ Audit date: 29 December 2026. Scope: CR001–CR083, current STAGE documentation 
 | CR081 | SCE Suche across permitted club content and actions | [SCE Suche – Global command and authorised results](CR081/global-search-v1.webp) |
 | CR082 | Person card and target design | [Existing person preview](../CR082-person-preview.png) |
 | CR083 | Meine Aufgaben — immediate assignment visibility and premium personal task overview | [Dashboard tasks target (PR #1208)](CR083/dashboard-desktop-v1.webp) |
+| CR084 | Simplify disappearing navigation with persistent adaptive sidebar and stable mobile primary links | [Desktop](CR084/navigation-desktop-v1.webp); [Mobile](CR084/navigation-mobile-v1.webp); [Mehr](CR084/navigation-mobile-more-v1.webp); [Research and acceptance](../../roadmap/SCE-CR084-ADAPTIVE-NAVIGATION.md) — proposed for owner review |
 
 ## Workflow
 

@@ -1916,5 +1916,17 @@
       "disposition": "separate_hold",
       "reason": "Scanner changes held; no storage provisioning or feature activation."
     }
+  ],
+  "followUpRequests": [
+    {
+      "id": "CR084",
+      "scope": "Persistent simplified adaptive app navigation, responsive and canonical permission filtering",
+      "priority": "P1 · Proposed",
+      "issue": 1211,
+      "acceptance": "HOLD",
+      "releaseScope": "Separate from frozen 82 until owner scheduling decision",
+      "target": "../design/targets/CR084/navigation-desktop-v1.webp",
+      "evidence": "SCE-CR084-ADAPTIVE-NAVIGATION.md"
+    }
   ]
 }
