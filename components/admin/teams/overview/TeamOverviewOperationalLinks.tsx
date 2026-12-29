@@ -11,6 +11,7 @@ const OPERATIONAL_LINKS = [
 ] as const;
 
 export default function TeamOverviewOperationalLinks({ teamId, showAttendance }: Props) {
+  if (showAttendance === false) return null;
   const basePath = `/dashboard/teams/${teamId}`;
 
   return (
@@ -19,7 +20,7 @@ export default function TeamOverviewOperationalLinks({ teamId, showAttendance }:
       className="mt-2 flex flex-wrap items-center gap-x-5 text-sm"
       data-testid="team-overview-operational-links"
     >
-      {OPERATIONAL_LINKS.filter(link => link.key !== "anwesenheit" || showAttendance !== false).map((link) => (
+      {OPERATIONAL_LINKS.map((link) => (
         <Link
           key={link.key}
           href={`${basePath}${link.href}`}

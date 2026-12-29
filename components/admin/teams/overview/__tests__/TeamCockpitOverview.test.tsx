@@ -482,7 +482,7 @@ describe("TEAM-COCKPIT-PREMIUM-01E — overview regression", () => {
     expect(screen.queryByText("Zuständigkeiten")).not.toBeInTheDocument();
   });
 
-  it.each([true, false])("P. keeps participation visible with attendance access %s", showAttendance => {
+  it.each([true, false])("P. shows both operational links only with team read access %s", showAttendance => {
     render(
       <TeamCockpitOverviewContent
         team={TEAM_FIXTURE}
@@ -504,9 +504,11 @@ describe("TEAM-COCKPIT-PREMIUM-01E — overview regression", () => {
     const attendance = screen.queryByTestId("team-overview-link-anwesenheit");
     if (showAttendance) expect(attendance).toHaveAttribute("href", `/dashboard/teams/${TEAM_ID}/anwesenheit`);
     else expect(attendance).not.toBeInTheDocument();
-    expect(screen.getByTestId("team-overview-link-teilnahmen")).toHaveAttribute(
-      "href",
-      `/dashboard/teams/${TEAM_ID}/teilnahmen`,
-    );
+    const participation = screen.queryByTestId("team-overview-link-teilnahmen");
+    if (showAttendance) expect(participation).toHaveAttribute("href", `/dashboard/teams/${TEAM_ID}/teilnahmen`);
+    else {
+      expect(participation).not.toBeInTheDocument();
+      expect(screen.queryByTestId("team-overview-operational-links")).not.toBeInTheDocument();
+    }
   });
 });

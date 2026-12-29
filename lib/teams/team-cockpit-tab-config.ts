@@ -91,8 +91,8 @@ export function buildTeamCockpitTabNavigationConfig(input: {
   }
   if (input.showAttendance !== false) {
     tabs.push({ key: "anwesenheit", label: "Anwesenheit", placement: "overflow" });
+    tabs.push({ key: "teilnahmen", label: "Teilnahmen", placement: "overflow" });
   }
-  tabs.push({ key: "teilnahmen", label: "Teilnahmen", placement: "overflow" });
 
   return {
     contextKind: "TEAM_COCKPIT",

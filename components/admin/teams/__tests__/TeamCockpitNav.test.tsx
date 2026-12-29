@@ -103,13 +103,14 @@ describe("TEAM-COCKPIT-PREMIUM-01D — TeamCockpitNav active state", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("omits restricted attendance from the mobile picker and overflow menu", () => {
+  it("omits restricted attendance and participation from the mobile picker and overflow menu", () => {
     mockedUsePathname.mockReturnValue(BASE_PATH);
     render(<TeamCockpitNav teamId={TEAM_ID} canManage={false} canDelete showAttendance={false} />);
     expect(screen.queryByRole("option", { name: "Anwesenheit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Teilnahmen" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("team-cockpit-nav-mehr"));
     expect(screen.queryByTestId("team-cockpit-nav-anwesenheit")).not.toBeInTheDocument();
-    expect(screen.getByTestId("team-cockpit-nav-teilnahmen")).toBeInTheDocument();
+    expect(screen.queryByTestId("team-cockpit-nav-teilnahmen")).not.toBeInTheDocument();
   });
 
   it("exposes operational routes under Mehr", () => {
