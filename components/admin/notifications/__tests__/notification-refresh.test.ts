@@ -112,3 +112,29 @@ it("queues a single follow-up for changes during a pending refresh", async () =>
   expect(refresh).toHaveBeenCalledTimes(2);
   finish();
 });
+
+
+it("bounds the first refresh deadline under a continuous invalidation burst", async () => {
+  const refresh=vi.fn(async()=>{});
+  stop=watchNotificationSummary(refresh,false);
+  window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+  await tick(40);
+  window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+  await tick(40);
+  window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+  await tick(20);
+  expect(refresh).toHaveBeenCalledTimes(1);
+  await tick(500);
+  expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+it("recovers from a rejected refresh and continues on the next invalidation", async () => {
+  const refresh=vi.fn(async()=>{}).mockRejectedValueOnce(new Error("offline"));
+  stop=watchNotificationSummary(refresh,false);
+  window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+  await tick();
+  expect(refresh).toHaveBeenCalledTimes(1);
+  window.dispatchEvent(new Event("online"));
+  await tick();
+  expect(refresh).toHaveBeenCalledTimes(2);
+});

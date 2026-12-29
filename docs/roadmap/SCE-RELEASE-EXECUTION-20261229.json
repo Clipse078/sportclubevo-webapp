@@ -903,7 +903,7 @@
       "target": "[Benachrichtigungen – Desktop bell and mobile inbox](CR080/notifications-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Selected in-app recipient, assignment, badge/read-state and refresh regressions green; complete notification preferences, deduplication, actual web/mobile delivery, role and latency acceptance remain.",
+      "verificationRemaining": "Selected in-app recipient, assignment, badge/read-state and refresh regressions green; complete notification preferences, deduplication, actual web/mobile delivery, role and latency acceptance remain. Notification refresh now bounds coalescing latency under continuous invalidation, catches rejected refreshes and preserves optional polling/cleanup; two focused regression cases added to existing mandatory draft CI. Exact new candidate execution pending.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     },
     {
@@ -939,7 +939,7 @@
       "checkpoint": "SCE-CR083-MY-TASKS.md",
       "implementationProgress": "Shared native confirmed task completion integrates the canonical task transition and dashboard invalidation; active-tab, cross-device, visual and performance acceptance HOLD.",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Actual Chromium responsive CR083 passed on 897e25c0 (GH Actions run 52601238048, 5 suites/8 cases, 0 skips); exact latest head rerun required. Independent signed-in active-session remote assignment p95, roles, target visual and end-to-end performance remain.",
+      "verificationRemaining": "Actual Chromium responsive CR083 passed on 897e25c0 (GH Actions run 52601238048, 5 suites/8 cases, 0 skips); exact latest head rerun required. Independent signed-in active-session remote assignment p95, roles, target visual and end-to-end performance remain. Shared notification invalidation no longer indefinitely postpones refresh under a continuous burst; no new polling or cross-device freshness claim. Exact candidate regression pending.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     }
   ],
@@ -1948,7 +1948,7 @@
       "targetApproval": "Michael approved v2 design targets 2026-12-29",
       "implementationStatus": "IMPLEMENTED_CANDIDATE",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "CI run 52616499134: integrated typecheck/build/native-client passed, 10 existing Chromium suites/13 tests passed, CR084 suite was not discovered by Vitest include rules; browser gate correctly failed. Candidate adds explicit discovery and phone-to-tablet drawer dismissal/focus regression; exact new candidate CI and real signed-in journeys, accessibility, measured performance and 9.5 acceptance remain HOLD.",
+      "verificationRemaining": "Exact candidate 9ecb12c1: build, typecheck, native-client and seven applicable safeguards passed; Chromium discovered all 11 suites, 13 cases passed and CR084 failed at line 93 (tablet focus restoration). A local isolated Chromium reproduction confirms that CSS hiding the focused phone control resets activeElement to BODY before the media-query event. Candidate corrects that fallback without stealing visible header focus. New exact-head Chromium, authenticated role journeys, accessibility, performance and 9.5 acceptance remain HOLD.",
       "verificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md"
     }
   ]

@@ -121,7 +121,13 @@ export function AdaptiveNavigationSurface(props:Props){
     const breakpoint=window.matchMedia("(min-width: 768px)");
     const onResize=(event:MediaQueryListEvent)=>{
       if(!event.matches)return;
-      const restoreFocus=Boolean(close.current?.closest("section")?.contains(document.activeElement)||document.activeElement===more.current);
+      // Chromium may blur a control as soon as its mobile-only ancestor is
+      // hidden by the media query, before delivering the change event.
+      // Restore navigation focus from that fallback body, but do not steal
+      // focus from an unrelated visible header control.
+      const focused=document.activeElement;
+      const restoreFocus=focused===document.body||focused===null||
+        Boolean(close.current?.closest("section")?.contains(focused)||focused===more.current);
       onMoreChange(false);
       if(restoreFocus)aside.current?.querySelector<HTMLButtonElement>(".sce-adaptive-toggle")?.focus();
     };
