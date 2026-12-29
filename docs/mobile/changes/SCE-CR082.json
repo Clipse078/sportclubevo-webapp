@@ -1,14 +1,8 @@
 {
-  "areas": [
-    "module-review",
-    "membership",
-    "privacy",
-    "branding",
-    "schedule"
-  ],
-  "impact": "web-only",
+  "areas": ["module-review", "membership", "privacy", "branding", "schedule"],
+  "impact": "shared-data",
   "compatibility": "additive",
-  "reason": "Show a responsive person preview in web meeting minutes, retaining the original printed label.",
-  "access": "Only active club identities already resolved in minutes. No lookup by name, extra profile fields or contact actions.",
-  "verification": "Local Chrome fixture at 1440, 390 and 320 px checked hover or tap, bounds, 96 px fallback, Escape and print. Authenticated STAGE and device checks pending."
+  "reason": "Shared web person preview and optional task assignee projection marker for an active resolved person. No native route, storage or mutation changes.",
+  "access": "Only existing authorised active same-tenant identities. No lookup by free text, extra profile fetch, personal contact or guardian data. Existing directory profile link only; no contact action. Existing clicks, print labels and permissions unchanged.",
+  "verification": "25 final mounted card/tree/directory checks; earlier related 35 checks; 2 disposable Prisma scope cases with 371 migrations. Browser fixture build succeeded, Chromium executable unavailable and alternate browser could not reach it. Authenticated STAGE, desktop/mobile/ultrawide, theme, device and full release verification remain pending."
 }

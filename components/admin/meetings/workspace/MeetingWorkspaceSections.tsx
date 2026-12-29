@@ -2,6 +2,7 @@
 import { MEETING_ATTENDANCE_TONE } from "@/lib/meetings/meeting-protocol-labels";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { PersonPreview } from "@/components/shared/PersonPreview";
 
 
 import { MEETING_PARTICIPANT_STATUS_LABEL } from "@/lib/meetings/meeting-protocol-labels";
@@ -884,16 +885,18 @@ export function MeetingParticipantsSection({
             {visible.map((p) => (
               <li key={p.id} className={active === "PROPOSE" ? "flex flex-wrap items-center justify-between gap-2 px-4 py-3" : "flex items-center justify-between gap-3 px-4 py-3 @max-[23rem]:flex-col @max-[23rem]:items-stretch @max-[23rem]:gap-1"}>
                 <div className="flex min-w-0 flex-auto items-center gap-2.5">
-                  <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={36} />
+                  {!p.resolvedPerson && <PersonAvatar name={p.name} imageUrl={p.imageUrl} size={36} />}
                   <div className="min-w-0 [overflow-wrap:anywhere]">
-                    <p className="text-sm font-semibold text-[var(--foreground)]">{p.name}</p>
+                    {p.resolvedPerson ? <PersonPreview name={p.name} imageUrl={p.imageUrl} role={p.role ?? undefined}
+                      attendance={MEETING_PARTICIPANT_STATUS_LABEL[p.status]} size={36}/> :
+                      <p className="text-sm font-semibold text-[var(--foreground)]">{p.name}</p>}
                     {canManage && p.status === "INVITED" && (showReplies || reply(p) !== "OPEN") ? (
                       <p className="text-xs font-medium text-[var(--sce-primary)]">
                         {matches(p,"PROPOSE") && p.proposedStartAt ? "Zeitvorschlag · " + new Date(p.proposedStartAt).toLocaleString("de-CH", {timeZone,dateStyle:"medium",timeStyle:"short"}) + " · " + timeZone
                           : labels[reply(p)]}
                       </p>
                     ) : null}
-                    {p.role && <p className="text-xs text-[var(--text-2)]">{p.role}</p>}
+                    {!p.resolvedPerson && p.role && <p className="text-xs text-[var(--text-2)]">{p.role}</p>}
                   </div>
                 </div>
                 {active === "PROPOSE" ? null : canManage ? (
