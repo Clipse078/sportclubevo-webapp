@@ -6,6 +6,7 @@
 import { Prisma, TaskStatus as TaskStatusEnum, type TaskStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { sortPersonalTasks } from "./personal-ordering";
+import type { LiveTaskDeadlineWindow } from "./live-task-deadline-window";
 import { loadAuthorizedParentTaskRefs } from "./visibility";
 import type { ListTasksFilter, PersonalTaskDto, TaskServiceContext } from "./types";
 
@@ -211,10 +212,28 @@ export async function listMyOpenTasksForPersonalActions(
 export async function loadMyOpenTaskSnapshot(
   ctx: TaskServiceContext,
   limit: number,
-): Promise<{ count: number; tasks: PersonalTaskDto[] }> {
+  deadlineWindow: Pick<LiveTaskDeadlineWindow, "todayStart" | "tomorrowStart">,
+): Promise<{ count: number; overdueCount: number; dueTodayCount: number; tasks: PersonalTaskDto[] }> {
   const where = myOpenAssigneeTaskWhere(ctx);
-  const [count, rows] = await prisma.$transaction(async (tx) => {
-    const count = await tx.task.count({ where });
+  const { todayStart, tomorrowStart } = deadlineWindow;
+  const [count, overdueCount, dueTodayCount, rows] = await prisma.$transaction(async (tx) => {
+    // One aggregate query, not three round trips. Match myOpenAssigneeTaskWhere:
+    // tenant-qualified assignee, exact account, OPEN or IN_PROGRESS; never count
+    // from the capped preview. The migrated-DB parity test covers malformed and
+    // cross-tenant assignments, completed tasks and exact date boundaries.
+    const [totals] = await tx.$queryRaw<{ count: number; overdueCount: number; dueTodayCount: number }[]>`
+      SELECT COUNT(*)::int AS "count",
+        COUNT(*) FILTER (WHERE t."dueAt" < ${todayStart})::int AS "overdueCount",
+        COUNT(*) FILTER (WHERE t."dueAt" >= ${todayStart} AND t."dueAt" < ${tomorrowStart})::int AS "dueTodayCount"
+      FROM "Task" t
+      WHERE t."tenantId" = ${where.tenantId}
+        AND t."status" IN (${OPEN_STATUSES[0]}::"TaskStatus", ${OPEN_STATUSES[1]}::"TaskStatus")
+        AND EXISTS (
+          SELECT 1 FROM "TaskAssignee" a WHERE a."taskId" = t."id"
+            AND a."tenantId" = ${where.assignees.some.tenantId} AND a."userId" = ${where.assignees.some.userId}
+        )
+    `;
+    if (!totals) throw new Error("Missing personal task aggregate");
     const rows = await tx.task.findMany({
       where,
       select: PERSONAL_ACTION_TASK_ROW_SELECT,
@@ -225,7 +244,7 @@ export async function loadMyOpenTaskSnapshot(
       ],
       take: Math.min(DASHBOARD_OPEN_TASK_CANDIDATE_CAP, Math.max(1, limit)),
     });
-    return [count, rows] as const;
+    return [totals.count, totals.overdueCount, totals.dueTodayCount, rows] as const;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
 
   const parentIds = [...new Set(rows.flatMap((row) =>
@@ -235,6 +254,8 @@ export async function loadMyOpenTaskSnapshot(
   const parentById = await loadAuthorizedParentTaskRefs(ctx, parentIds);
   return {
     count,
+    overdueCount,
+    dueTodayCount,
     tasks: rows.map((row) => mapRowToPersonalTaskDto(
       ctx, row, row.parentTaskId ? parentById.get(row.parentTaskId) ?? null : null,
     )),

@@ -5,6 +5,7 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     $transaction: vi.fn(async (fn) => fn(prisma)),
+    $queryRaw: vi.fn(),
     task: {
       count: vi.fn(),
       findMany: vi.fn(),
@@ -104,13 +105,15 @@ describe("SCE-HOTFIX-LOGIN-01 R6 — listMyOpenTasksForPersonalActions", () => {
 
 describe("CR083 current task snapshot", () => {
   it("uses the same tenant/assignee/status predicate and one consistent snapshot", async () => {
-    vi.mocked(prisma.task.count).mockResolvedValue(251);
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([{ count: 251, overdueCount: 12, dueTodayCount: 6 }]);
     mockSelectedTasks([{
       id: "urgent", title: "Urgent", status: TaskStatus.IN_PROGRESS,
       priority: "HIGH", dueAt: new Date("2026-12-01"), createdAt: new Date("2026-11-01"),
       parentTaskId: "restricted-parent",
     }]);
-    const snapshot = await loadMyOpenTaskSnapshot(ctx, 5);
+    const todayStart = new Date("2026-12-28T23:00:00Z");
+    const tomorrowStart = new Date("2026-12-29T23:00:00Z");
+    const snapshot = await loadMyOpenTaskSnapshot(ctx, 5, { todayStart, tomorrowStart });
     const where = {
       tenantId: "tenant-a", assignees: { some: { userId: "user-a", tenantId: "tenant-a" } },
       status: { in: [TaskStatus.OPEN, TaskStatus.IN_PROGRESS] },
@@ -118,13 +121,19 @@ describe("CR083 current task snapshot", () => {
     expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
       isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
     });
-    expect(prisma.task.count).toHaveBeenCalledWith({ where });
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw).toHaveBeenCalledWith(
+      expect.arrayContaining([expect.stringContaining('COUNT(*) FILTER')]),
+      todayStart, todayStart, tomorrowStart, ctx.tenantId, TaskStatus.OPEN, TaskStatus.IN_PROGRESS, ctx.tenantId, ctx.userId,
+    );
+    expect(prisma.task.count).not.toHaveBeenCalled();
+    expect(prisma.task.findMany).toHaveBeenCalledTimes(1);
     expect(prisma.task.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where, take: 5, orderBy: [
         { dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }, { id: "asc" },
       ],
     }));
-    expect(snapshot.count).toBe(251);
+    expect(snapshot).toMatchObject({ count: 251, overdueCount: 12, dueTodayCount: 6 });
     expect(snapshot.tasks[0]).toMatchObject({
       id: "urgent", status: TaskStatus.IN_PROGRESS, parentTask: null,
     });

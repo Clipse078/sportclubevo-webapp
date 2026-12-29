@@ -164,7 +164,7 @@ Signed-in checks on the released revision covered the FC Allschwil strategy and 
 
 | CR | Scope | Priority · PROD | Evidence and acceptance |
 |---|---|---|---|
-| CR083 | [Meine Aufgaben — immediate assignment visibility and premium task overview](SCE-CR083-MY-TASKS.md) | P1 · Partial candidate, not released | Existing target and documentation from #1208. First live, bounded own-account task read corrects omissions, exposes exact count on a new request, status and deadlines independently of the persisted work snapshot. Same-session/cross-account active-tab propagation, attention aggregate, native parity and actual signed-in release gates still open. |
+| CR083 | [Meine Aufgaben — immediate assignment visibility and premium task overview](SCE-CR083-MY-TASKS.md) | P1 · Partial candidate, not released | Existing target and documentation from #1208. Live, bounded own-account read corrects omissions, exposes exact open, overdue and due-today counts, tenant-day deadline labels and same-browser invalidation. Cross-account active-tab propagation, separate attention aggregate, true new/priority ordering, native parity and actual signed-in release gates still open. |
 
 ## 8. Execution order and gates
 

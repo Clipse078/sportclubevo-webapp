@@ -9,10 +9,10 @@ import type { ProgrammeFeedGroup } from "@/lib/personal-agenda/programme-feed-gr
 import type { PersonalProgrammeItem } from "@/lib/personal-agenda/personal-programme-types";
 import type {
   DashboardPersonalTaskPreviewItem,
-  DashboardPersonalTasksSnapshot,
   PersonalAttentionSnapshot,
 } from "@/lib/dashboard/personal-attention";
 import type { CommandCenterNewsItem } from "@/lib/dashboard/command-center-presentation";
+import type { LiveDashboardPersonalTaskSnapshot } from "./live-personal-task-snapshot";
 import type { PersonalDashboardSecondaryActivity } from "@/lib/dashboard/secondary-activity-facts";
 import {
   type PersonalDashboardSectionContext,
@@ -131,7 +131,7 @@ export async function loadPersonalDashboardAttentionSectionOutcome(
 
 export async function loadPersonalDashboardTasksSectionOutcome(
   ctx: PersonalDashboardSectionContext,
-): Promise<PersonalDashboardSectionOutcome<DashboardPersonalTasksSnapshot>> {
+): Promise<PersonalDashboardSectionOutcome<LiveDashboardPersonalTaskSnapshot>> {
   try {
     const data = await loadPersonalDashboardTasksSection(ctx);
     if (!data.authorized) {

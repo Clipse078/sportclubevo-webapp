@@ -17,6 +17,7 @@ vi.mock("@/lib/tasks/task-service", () => ({ getMyOpenTaskSnapshot: mocks.snapsh
 import { loadLivePersonalTaskSnapshot } from "../live-personal-task-snapshot";
 
 const input = { tenantId: "tenant-a", userId: "user-a", now: new Date("2026-12-29T12:00:00Z"), fmtCfg: { locale: "de-CH", timezone: "Europe/Zurich" } };
+const window = { todayStart: new Date("2026-12-28T23:00:00Z"), tomorrowStart: new Date("2026-12-29T23:00:00Z") };
 const task = (id: string, dueAt: string | null, status = "OPEN") => ({ id, title: id, dueAt, status, parentTask: null });
 
 beforeEach(() => {
@@ -29,23 +30,24 @@ beforeEach(() => {
 
 describe("CR083 live task snapshot", () => {
   it("shows overdue, today and undated tasks with canonical IDs and status", async () => {
-    mocks.snapshot.mockResolvedValue({ count: 3, tasks: [
+    mocks.snapshot.mockResolvedValue({ count: 3, overdueCount: 1, dueTodayCount: 1, tasks: [
       task("overdue", "2026-12-20T00:00:00Z", "IN_PROGRESS"),
       task("today", "2026-12-29T00:00:00Z"),
       task("undated", null),
     ] });
     const result = await loadLivePersonalTaskSnapshot(input);
     expect(result.count).toBe(3);
+    expect(result.urgency).toEqual({ overdueCount: 1, dueTodayCount: 1 });
     expect(result.preview.map((t) => t.deadline?.kind)).toEqual(["OVERDUE", "TODAY", "NONE"]);
     expect(result.preview[0]).toMatchObject({ href: "/dashboard/aufgaben/overdue", workflowStatus: "IN_PROGRESS" });
     expect(mocks.snapshot).toHaveBeenCalledWith({
       tenantId: "tenant-a", userId: "user-a", permissionKeys: [PERMISSIONS.TASKS_VIEW],
-    }, 5);
+    }, 5, expect.objectContaining(window));
   });
 
   it("re-reads current assignments on each request rather than serving a stored snapshot", async () => {
-    mocks.snapshot.mockResolvedValueOnce({ count: 1, tasks: [task("one", null)] })
-      .mockResolvedValueOnce({ count: 3, tasks: [task("one", null), task("two", null), task("three", null)] });
+    mocks.snapshot.mockResolvedValueOnce({ count: 1, overdueCount: 0, dueTodayCount: 0, tasks: [task("one", null)] })
+      .mockResolvedValueOnce({ count: 3, overdueCount: 0, dueTodayCount: 0, tasks: [task("one", null), task("two", null), task("three", null)] });
     expect((await loadLivePersonalTaskSnapshot(input)).count).toBe(1);
     expect((await loadLivePersonalTaskSnapshot(input)).count).toBe(3);
     expect(mocks.snapshot).toHaveBeenCalledTimes(2);
@@ -53,7 +55,7 @@ describe("CR083 live task snapshot", () => {
 
   it("does not read task rows for a revoked or inactive account", async () => {
     mocks.membership.mockResolvedValue(null);
-    expect(await loadLivePersonalTaskSnapshot(input)).toEqual({ authorized: false, count: null, preview: [] });
+    expect(await loadLivePersonalTaskSnapshot(input)).toEqual({ authorized: false, count: null, preview: [], urgency: null });
     expect(mocks.permissions).not.toHaveBeenCalled();
     expect(mocks.snapshot).not.toHaveBeenCalled();
   });
@@ -65,12 +67,12 @@ describe("CR083 live task snapshot", () => {
   });
 
   it("rechecks the exact receiving tenant and account on a switch", async () => {
-    mocks.snapshot.mockResolvedValue({ count: 0, tasks: [] });
+    mocks.snapshot.mockResolvedValue({ count: 0, overdueCount: 0, dueTodayCount: 0, tasks: [] });
     mocks.session.mockResolvedValue({ user: { id: "user-b", activeTenantId: "tenant-b", activeMembershipId: "membership" } });
     await loadLivePersonalTaskSnapshot({ ...input, tenantId: "tenant-b", userId: "user-b" });
     expect(mocks.membership).toHaveBeenCalledWith(expect.anything(), "user-b", "tenant-b");
     expect(mocks.permissions).toHaveBeenCalledWith("user-b", "tenant-b");
-    expect(mocks.snapshot).toHaveBeenCalledWith(expect.objectContaining({ tenantId: "tenant-b", userId: "user-b" }), 5);
+    expect(mocks.snapshot).toHaveBeenCalledWith(expect.objectContaining({ tenantId: "tenant-b", userId: "user-b" }), 5, expect.objectContaining(window));
   });
   it("rejects impersonated, mismatched and replaced session membership before reading tasks", async () => {
     for (const user of [
@@ -85,9 +87,9 @@ describe("CR083 live task snapshot", () => {
   });
 
   it("does not disclose a snapshot if the receiving membership is revoked during the read", async () => {
-    mocks.snapshot.mockResolvedValue({ count: 1, tasks: [task("private", null)] });
+    mocks.snapshot.mockResolvedValue({ count: 1, overdueCount: 1, dueTodayCount: 0, tasks: [task("private", null)] });
     mocks.active.mockResolvedValue(false);
-    expect(await loadLivePersonalTaskSnapshot(input)).toEqual({ authorized: false, count: null, preview: [] });
+    expect(await loadLivePersonalTaskSnapshot(input)).toEqual({ authorized: false, count: null, preview: [], urgency: null });
   });
 
 });

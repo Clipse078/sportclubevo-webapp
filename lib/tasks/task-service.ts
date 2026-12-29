@@ -38,6 +38,7 @@ import {
   TaskStatusConflictError,
 } from "./errors";
 import { sortPersonalTasks } from "./personal-ordering";
+import type { LiveTaskDeadlineWindow } from "./live-task-deadline-window";
 import { assertNotSubtaskParent, hasActionableSubtasks } from "./subtask-rules";
 import { computeParentTaskProgress } from "./task-hierarchy-progress";
 import type {
@@ -1346,9 +1347,13 @@ export async function countMyOpenTasks(ctx: TaskServiceContext): Promise<number>
   return prisma.task.count({ where: myOpenAssigneeTaskWhere(ctx) });
 }
 
-export async function getMyOpenTaskSnapshot(ctx: TaskServiceContext, limit: number) {
+export async function getMyOpenTaskSnapshot(
+  ctx: TaskServiceContext,
+  limit: number,
+  deadlineWindow: Pick<LiveTaskDeadlineWindow, "todayStart" | "tomorrowStart">,
+) {
   assertCanView(ctx);
-  return loadMyOpenTaskSnapshot(ctx, limit);
+  return loadMyOpenTaskSnapshot(ctx, limit, deadlineWindow);
 }
 
 export async function resolvePersonalTasksAvailability(

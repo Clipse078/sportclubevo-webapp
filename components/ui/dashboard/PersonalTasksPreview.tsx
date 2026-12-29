@@ -10,14 +10,16 @@ import { DashboardSection } from "./DashboardSection";
 import { DashboardEmptyState } from "./DashboardEmptyState";
 import SceWorkspaceEmptyState from "@/components/sce/workspace/SceWorkspaceEmptyState";
 import type { DashboardPersonalTaskPreviewItem } from "@/lib/dashboard/personal-attention";
+import type { LiveDashboardPersonalTaskSnapshot } from "@/lib/dashboard/live-personal-task-snapshot";
 
 type Props = {
   previewItems: DashboardPersonalTaskPreviewItem[];
   totalCount?: number | null;
+  urgency?: LiveDashboardPersonalTaskSnapshot["urgency"];
   embedded?: boolean;
 };
 
-export async function PersonalTasksPreview({ previewItems, totalCount, embedded = false }: Props) {
+export async function PersonalTasksPreview({ previewItems, totalCount, urgency, embedded = false }: Props) {
   const t = await getTranslations("PersonalDashboard.tasks");
   const hasItems = previewItems.length > 0;
 
@@ -84,6 +86,16 @@ export async function PersonalTasksPreview({ previewItems, totalCount, embedded 
   if (embedded) {
     return (
       <div data-testid="personal-tasks-preview">
+        {urgency && (urgency.overdueCount > 0 || urgency.dueTodayCount > 0) ? (
+          <p role="status" className="flex flex-wrap gap-x-3 gap-y-1 pb-2 text-sm font-medium tabular-nums" data-testid="personal-task-urgency">
+            {urgency.overdueCount > 0 ? (
+              <span className="text-[var(--sce-danger)]">{t("overdueCount", { count: urgency.overdueCount })}</span>
+            ) : null}
+            {urgency.dueTodayCount > 0 ? (
+              <span className="text-[var(--text-2)]">{t("dueTodayCount", { count: urgency.dueTodayCount })}</span>
+            ) : null}
+          </p>
+        ) : null}
         {list}
         {totalCount != null && totalCount > previewItems.length ? (
           <Link href={buildPersonalInboxFilterHref("tasks")} className="sce-link-primary mt-2 inline-flex min-h-11 items-center text-sm font-medium">

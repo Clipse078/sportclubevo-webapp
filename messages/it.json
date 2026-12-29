@@ -227,6 +227,8 @@
       "overdue": "Scaduta",
       "today": "Oggi",
       "tomorrow": "Domani",
+      "overdueCount": "{count, plural, one {# compito scaduto} other {# compiti scaduti}}",
+      "dueTodayCount": "{count, plural, one {# compito in scadenza oggi} other {# compiti in scadenza oggi}}",
       "refreshFailed": "Impossibile aggiornare le attività."
     }
   },

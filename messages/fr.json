@@ -227,6 +227,8 @@
       "overdue": "En retard",
       "today": "Aujourd’hui",
       "tomorrow": "Demain",
+      "overdueCount": "{count, plural, one {# tâche en retard} other {# tâches en retard}}",
+      "dueTodayCount": "{count, plural, one {# tâche à terminer aujourd’hui} other {# tâches à terminer aujourd’hui}}",
       "refreshFailed": "Impossible d’actualiser les tâches."
     }
   },

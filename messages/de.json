@@ -664,6 +664,8 @@
       "overdue": "Überfällig",
       "today": "Heute",
       "tomorrow": "Morgen",
+      "overdueCount": "{count, plural, one {# überfällige Aufgabe} other {# überfällige Aufgaben}}",
+      "dueTodayCount": "{count, plural, one {# heute fällige Aufgabe} other {# heute fällige Aufgaben}}",
       "refreshFailed": "Aufgaben konnten nicht aktualisiert werden."
     }
   },

@@ -46,10 +46,10 @@ beforeAll(async () => {
     { id: "cr083-urgent", tenantId, title: "Overdue", dueAt: new Date("2026-12-01"), status: "IN_PROGRESS" },
     { id: "cr083-new", tenantId, title: "New without deadline" },
     { id: "cr083-today", tenantId, title: "Today", dueAt: new Date("2026-12-29") },
-    { id: "cr083-done", tenantId, title: "Completed", status: "DONE" },
-    { id: "cr083-other-task", tenantId, title: "Another account" },
-    { id: "cr083-foreign-task", tenantId: foreignTenant, title: "Foreign tenant" },
-    { id: "cr083-malformed", tenantId, title: "Malformed assignment" },
+    { id: "cr083-done", tenantId, title: "Completed", status: "DONE", dueAt: new Date("2026-12-01") },
+    { id: "cr083-other-task", tenantId, title: "Another account", dueAt: new Date("2026-12-01") },
+    { id: "cr083-foreign-task", tenantId: foreignTenant, title: "Foreign tenant", dueAt: new Date("2026-12-01") },
+    { id: "cr083-malformed", tenantId, title: "Malformed assignment", dueAt: new Date("2026-12-01") },
   ] });
   await db.taskAssignee.createMany({ data: [
     { tenantId, userId, taskId: "cr083-urgent" },
@@ -66,6 +66,7 @@ describe("CR083 disposable migrated database", () => {
     expect(fixture.applied).toBeGreaterThan(300);
     const initial = await loadLivePersonalTaskSnapshot(input);
     expect(initial.count).toBe(1);
+    expect(initial.urgency).toEqual({ overdueCount: 1, dueTodayCount: 0 });
     expect(initial.preview[0]).toMatchObject({ title: "Overdue", workflowStatus: "IN_PROGRESS", deadline: { kind: "OVERDUE" } });
     await fixture.db.taskAssignee.createMany({ data: [
       { tenantId, userId, taskId: "cr083-new" },
@@ -73,26 +74,33 @@ describe("CR083 disposable migrated database", () => {
     ] });
     const updated = await loadLivePersonalTaskSnapshot(input);
     expect(updated.count).toBe(3);
+    expect(updated.urgency).toEqual({ overdueCount: 1, dueTodayCount: 1 });
     expect(updated.preview.map(row => row.title)).toEqual(["Overdue", "Today", "New without deadline"]);
     expect(updated.count).toBe(await countMyOpenTasks({ tenantId, userId, permissionKeys: [PERMISSIONS.TASKS_VIEW] }));
     await fixture.db.taskAssignee.deleteMany({ where: { tenantId, userId, taskId: "cr083-urgent" } });
-    expect((await loadLivePersonalTaskSnapshot(input)).count).toBe(2);
+    expect(await loadLivePersonalTaskSnapshot(input)).toMatchObject({ count: 2, urgency: { overdueCount: 0, dueTodayCount: 1 } });
   });
 
   it("counts more than the candidate cap without fetching all rows", async () => {
-    const data = Array.from({ length: 251 }, (_, n) => ({ id: "cr083-cap-"+n, tenantId, title: "Synthetic "+n }));
+    const data = Array.from({ length: 251 }, (_, n) => ({
+      id: "cr083-cap-"+n, tenantId, title: "Synthetic "+n,
+      dueAt: n < 31 ? new Date("2026-12-28T22:59:59.999Z") :
+        n < 48 ? new Date("2026-12-28T23:00:00.000Z") :
+        n < 65 ? new Date("2026-12-29T23:00:00.000Z") : null,
+    }));
     await fixture.db.task.createMany({ data });
     await fixture.db.taskAssignee.createMany({ data: data.map(task => ({ tenantId, userId, taskId: task.id })) });
     const result = await loadLivePersonalTaskSnapshot(input);
     expect(result.count).toBe(253);
     expect(result.preview).toHaveLength(5);
-    expect(result.preview[0].title).toBe("Today");
+    expect(result.urgency).toEqual({ overdueCount: 31, dueTodayCount: 18 });
+    expect(result.preview.every(row => row.deadline?.kind === "OVERDUE")).toBe(true);
   });
 
   it("does not show data after removal of current permissions or membership", async () => {
     await fixture.db.userRole.deleteMany({ where: { userId, tenantId } });
     expect((await loadLivePersonalTaskSnapshot(input)).authorized).toBe(false);
     await fixture.db.tenantMembership.update({ where: { id: memberId }, data: { isActive: false } });
-    expect(await loadLivePersonalTaskSnapshot(input)).toEqual({ authorized: false, count: null, preview: [] });
+    expect(await loadLivePersonalTaskSnapshot(input)).toEqual({ authorized: false, count: null, preview: [], urgency: null });
   });
 });

@@ -34,7 +34,7 @@ const tasks: DashboardPersonalTaskPreviewItem[] = [
 ];
 
 browserTest("CR083 synthetic task-card responsive layout, full title, labels, keyboard and target size", async () => {
-  const preview = await PersonalTasksPreview({ previewItems: tasks, totalCount: 4, embedded: true });
+  const preview = await PersonalTasksPreview({ previewItems: tasks, totalCount: 4, urgency: { overdueCount: 1, dueTodayCount: 1 }, embedded: true });
   const markup = renderToStaticMarkup(<SceWorkspaceSectionShell title="Meine Aufgaben · 4 offen"
     href="/dashboard/aufgaben?bereich=meine&filter=tasks" linkLabel="Alle anzeigen">{preview}</SceWorkspaceSectionShell>);
   const compiler = await compile(["theme", "preflight", "utilities"].map(part =>
@@ -56,6 +56,8 @@ browserTest("CR083 synthetic task-card responsive layout, full title, labels, ke
       expect(await page.getByRole("listitem").count()).toBe(4);
       expect(await page.getByText("Ohne Termin").isVisible()).toBe(true);
       expect(await page.getByText("Überfällig", { exact: true }).isVisible()).toBe(true);
+      expect(await page.getByText("1 überfällige Aufgabe", { exact: true }).isVisible()).toBe(true);
+      expect(await page.getByText("1 heute fällige Aufgabe", { exact: true }).isVisible()).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
       const links = page.getByTestId("personal-tasks-preview-list").getByRole("link");
       for (const link of await links.all()) {

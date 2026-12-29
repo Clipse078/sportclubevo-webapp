@@ -49,7 +49,7 @@ export default async function ClubDashboardTasksSectionAsync(
     >
       <PersonalTaskRefresh />
       <div data-sce-section-readiness={outcome.isEmpty ? "empty" : "ready"}>
-        <PersonalTasksPreview previewItems={outcome.data.preview} totalCount={outcome.data.count} embedded />
+        <PersonalTasksPreview previewItems={outcome.data.preview} totalCount={outcome.data.count} urgency={outcome.data.urgency} embedded />
       </div>
     </SceWorkspaceSectionShell>
   );

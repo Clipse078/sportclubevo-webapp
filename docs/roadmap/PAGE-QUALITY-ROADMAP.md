@@ -2985,3 +2985,8 @@ Synthetic Chromium component, 500 articles with 16px padding. First result moved
 ## CR083 · Meine Aufgaben candidate (29 December 2026)
 
 Baseline STAGE 909eadbe; [target and spec](SCE-CR083-MY-TASKS.md). First slice: fresh exact own-account assigned Task count and five-row preview on server request, status and deadline, canonical task-filtered link and error/denial separation. Focused tests and migrated disposable database passed. Existing native client checks pass. Current live STAGE unchanged. Synthetic browser test cannot launch local Chromium; signed-in desktop/mobile, visual comparison, uninterrupted cross-account freshness, exact urgency summary and baseline/candidate performance are unverified. UI / UX / workflow / overall / performance all **Unverified**; release HOLD.
+
+
+### CR083 checkpoint 3 · task urgency summary
+
+Exact remote draft baseline `d8a2be63`, same canonical role/tenant predicates, bounded preview and aggregate query round trips. See [implementation, scope and QA evidence](SCE-CR083-MY-TASKS.md#implementation-checkpoint-3--exact-tenant-day-task-urgency-29-december-2026). The summary and date-label logic are tested locally, including migrated database and DST fixtures; separate attention rollup, active cross-device freshness, signed-in desktop/mobile and measured performance remain open. The existing local browser executable cannot launch. UI / UX / workflow / overall / performance remain **Unverified**; release HOLD.
