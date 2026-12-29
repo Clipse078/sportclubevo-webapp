@@ -2053,3 +2053,6 @@ Draft [#1179](https://github.com/Clipse078/sportclubevo-webapp/pull/1179) retain
 
 ### 29 December 2026 · CR021 public Infoboard review and ownership parity
 Scoped follow-up on #1182. [Evidence and release HOLD](SCE-CR021-PUBLICATION-CHECKPOINT.md). Require live active tenant, event review approval, consistent team/season pointers and approved current parent training scope on both canonical screens; keep channel switches independent and apply no new grants. Canonical website current-week feed, combined candidate, authenticated desktop/mobile and independent performance acceptance remain outstanding.
+
+### 29 December 2026 · Consolidated Package A native read foundation (CR075/077)
+PR #1210 now contains guarded additive club and own player/trainer schedule GET routes, with a real disposable DB/client contract gate. Read-only and default off. Guardian verification, command version/revocation, material work, native device and authenticated acceptance remain open. [Technical checkpoint](SCE-CR075-NATIVE-WORK-READ-20261229.md); [execution roadmap](SCE-RELEASE-EXECUTION-20261229.md). No hosted changes or new resources.

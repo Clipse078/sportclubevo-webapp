@@ -1,0 +1,8 @@
+{
+  "areas": ["native", "api", "membership", "schedule", "branding", "module-review"],
+  "impact": "shared-data",
+  "compatibility": "additive",
+  "reason": "Implement own-account native club branding and published own player/trainer programme reads; the previously preserved prototype is not activated.",
+  "access": "Default off with deployment/data fingerprint match; exact own active membership plus live current roster or trainer permission and allocation. Recheck publication and scope, no guardian proxy or commands, no contact or financial fields.",
+  "verification": "Real local schema fixture and actual native client contract tests; full command, guardian authority, signed-in devices, strict build and isolated STAGE remain separate hold gates."
+}

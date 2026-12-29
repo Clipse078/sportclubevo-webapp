@@ -1,0 +1,158 @@
+// @vitest-environment node
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import type { PrismaClient } from "@prisma/client";
+import { accessDatabase } from "../../../scripts/stage/access-memory.mjs";
+import { GET as clubGet } from "@/app/api/mobile/club/route";
+import { GET as workGet } from "@/app/api/mobile/work/route";
+import { getDatabaseFingerprintFromEffectivePrismaSource } from "@/lib/server/runtime-identity";
+import { client } from "../../../apps/mobile/client.js";
+
+const holder = vi.hoisted(() => ({ db: null as PrismaClient | null, auth: vi.fn() }));
+vi.mock("@/lib/db/prisma", () => ({ get prisma() { if (!holder.db) throw new Error("Fixture unavailable"); return holder.db; } }));
+vi.mock("@/auth", () => ({ auth: holder.auth }));
+let fixture: Awaited<ReturnType<typeof accessDatabase>>;
+const origin = "https://stage.sportclubevo.com";
+const request = (path = "/api/mobile/work", headers?: HeadersInit) => new Request(origin + path, { headers });
+const account = (id = "player", changes = {}) => ({
+  id, activeTenantId: "alpha", activeMembershipId: "member-" + id,
+  availableTenants: [{ id: "alpha", name: "Alpha", key: "alpha" }], ...changes,
+});
+const signIn = (id = "player", changes = {}) => holder.auth.mockResolvedValue({ user: account(id, changes) });
+const ids = async () => {
+  const res = await workGet(request());
+  expect(res.status).toBe(200);
+  return (await res.json()).items.map((row: { id: string }) => row.id).sort();
+};
+const startAt = new Date(Date.now() + 5 * 86400000);
+const endAt = new Date(+startAt + 3600000);
+
+beforeAll(async () => {
+  fixture = await accessDatabase();
+  holder.db = fixture.db;
+  const db = fixture.db;
+  await db.tenant.createMany({ data: [
+    { id: "alpha", key: "alpha", name: "Alpha", primaryColor: "#123456", timezone: "Europe/Zurich" },
+    { id: "beta", key: "beta", name: "Foreign Club" },
+  ] });
+  const users = ["player", "trainer", "coach-no-right", "parent", "foreign", "unassigned", "disabled"];
+  await db.user.createMany({ data: users.map(id => ({ id, email: id + "@fixture.invalid", firstName: "Synthetic", lastName: id, passwordHash: "fixture", isActive: id !== "disabled" })) });
+  await db.tenantMembership.createMany({ data: users.map(userId => ({ id: "member-" + userId, userId, tenantId: userId === "foreign" ? "beta" : "alpha" })) });
+  await db.person.createMany({ data: users.map(id => ({
+    id: "person-" + id, userId: id, firstName: "Synthetic", lastName: id,
+    tenantId: id === "foreign" ? "beta" : "alpha", isPlayer: id === "player",
+  })) });
+  await db.person.create({ data: { id: "child", tenantId: "alpha", firstName: "Synthetic", lastName: "Child", isPlayer: true } });
+  await db.guardianRelationship.create({ data: { tenantId: "alpha", guardianPersonId: "person-parent", childPersonId: "child" } });
+  await db.season.createMany({ data: [
+    { id: "current", key: "current", name: "Current", isActive: true, startDate: new Date(Date.now()-86400000), endDate: new Date(+startAt+86400000) },
+    { id: "old", key: "old", name: "Old", isActive: false, startDate: new Date(Date.now()-400*86400000), endDate: new Date(Date.now()-86400000) },
+  ] });
+  const teams = ["own", "coach", "child-team", "other", "foreign", "old", "inactive"];
+  await db.team.createMany({ data: teams.map(id => ({ id: "team-" + id, slug: id, name: id, tenantId: id === "foreign" ? "beta" : "alpha", category: "JUNIOREN", isActive: id !== "inactive" })) });
+  await db.teamSeason.createMany({ data: teams.map(id => ({ id, teamId: "team-" + id, seasonId: id === "old" ? "old" : "current", displayName: id })) });
+  await db.playerSquadMember.createMany({ data: ["own", "old", "inactive", "foreign"].map(teamSeasonId => ({ teamSeasonId, personId: "person-player" })).concat([{ teamSeasonId: "child-team", personId: "child" }]) });
+  await db.trainerTeamMember.createMany({ data: [
+    ...["coach","old","inactive","foreign"].map(teamSeasonId => ({ teamSeasonId, personId: "person-trainer" })),
+    { teamSeasonId: "coach", personId: "person-coach-no-right" },
+  ] });
+  await db.permission.create({ data: { id: "training-permission", key: "trainings.manage", name: "Training management", module: "TRAININGS", scope: "TENANT" } });
+  await db.role.create({ data: { id: "trainer-role", key: "trainer-role", name: "Trainer", tenantId: "alpha", scope: "TENANT" } });
+  await db.rolePermission.create({ data: { roleId: "trainer-role", permissionId: "training-permission" } });
+  await db.userRole.create({ data: { userId: "trainer", tenantId: "alpha", roleId: "trainer-role" } });
+  await db.trainingSeries.createMany({ data: [
+    ...teams.map(id => ({ id: "series-" + id, tenantId: id === "foreign" ? "beta" : "alpha", teamSeasonId: id, title: "Training " + id, planningStage: "APPROVED" as const, startsAt: "17:00", endsAt: "18:00" })),
+    { id: "series-other-conflict", tenantId: "alpha", teamSeasonId: "other", title: "Foreign team", planningStage: "APPROVED", startsAt: "17:00", endsAt: "18:00" },
+    { id: "series-draft", tenantId: "alpha", teamSeasonId: "own", title: "Draft", planningStage: "DRAFT", startsAt: "17:00", endsAt: "18:00" },
+  ] });
+  await db.trainingSession.createMany({ data: [
+    ...teams.map(id => ({ id: "training-" + id, tenantId: id === "foreign" ? "beta" : "alpha", teamSeasonId: id, trainingSeriesId: "series-" + id })),
+    { id: "wrong-series", tenantId: "alpha", teamSeasonId: "own", trainingSeriesId: "series-other-conflict" },
+    { id: "draft", tenantId: "alpha", teamSeasonId: "own", trainingSeriesId: "series-draft" },
+  ].map(row => ({ ...row, date: startAt, startAt, endAt, weekday: "MONDAY", timezone: "UTC" })) });
+  await db.event.createMany({ data: [
+    ...teams.map(id => ({ id: "match-" + id, tenantId: id === "foreign" ? "beta" : "alpha", teamId: "team-" + id, seasonId: id === "old" ? "old" : "current", title: "Match " + id, reviewStage: "APPROVED" as const })),
+    { id: "match-draft", tenantId: "alpha", teamId: "team-own", seasonId: "current", title: "Draft match", reviewStage: "DRAFT" as const },
+    { id: "wrong-season", tenantId: "alpha", teamId: "team-own", seasonId: "current", teamSeasonId: "foreign", title: "Wrong season", reviewStage: "APPROVED" as const },
+  ].map(row => ({ ...row, startAt, endAt, type: "MATCH" as const, source: "MANUAL" as const })) });
+}, 120_000);
+afterAll(async () => { vi.unstubAllEnvs(); if (fixture) await fixture.close(); });
+beforeEach(() => {
+  vi.unstubAllEnvs();
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("VERCEL_TARGET_ENV", "production");
+  vi.stubEnv("APP_ENV", "stage");
+  vi.stubEnv("SCE_DATA_ENVIRONMENT", "STAGE");
+  vi.stubEnv("DATABASE_URL", "postgresql://fixture.invalid/local");
+  vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", getDatabaseFingerprintFromEffectivePrismaSource(process.env)!);
+  vi.stubEnv("SCE_MOBILE_WORK_READ_ENABLED", "true");
+  signIn();
+});
+
+it("returns branding only for the exact active account, with no-store", async () => {
+  const res = await clubGet(request("/api/mobile/club"));
+  expect(res.status).toBe(200);
+  expect(res.headers.get("cache-control")).toContain("no-store");
+  expect(await res.json()).toMatchObject({ id: "alpha", key: "alpha", userId: "player", membership: "member-player", primaryColor: "#123456" });
+});
+it("returns only actor's current approved programme, exact time and no actions", async () => {
+  const res = await workGet(request());
+  expect(res.status).toBe(200);
+  const body = await res.json();
+  expect(body.items.map((x: {id:string}) => x.id).sort()).toEqual(["reply:event:match-own", "reply:training:training-own"]);
+  expect(body.items.every((x: {actions:string[];startAt:string}) => !x.actions.length && x.startAt === startAt.toISOString())).toBe(true);
+  expect(body.membership).toBe("member-player");
+});
+it("requires both the trainer right and current exact allocation", async () => {
+  signIn("trainer");
+  expect(await ids()).toEqual(["reply:event:match-coach", "reply:training:training-coach"]);
+  signIn("coach-no-right");
+  expect(await ids()).toEqual([]);
+  signIn("unassigned");
+  expect(await ids()).toEqual([]);
+});
+it("does not infer verified general parental authority from a relationship record", async () => {
+  signIn("parent"); expect(await ids()).toEqual([]);
+});
+it.each([{ isImpersonating: true }, { actorUserId: "foreign" }, { effectiveUserId: "foreign" }, { activeMembershipId: "member-foreign" }, { activeTenantId: "beta" }])("denies substituted session %j", async changes => {
+  signIn("player", changes);
+  expect((await workGet(request())).status).toBe(403);
+  expect((await clubGet(request("/api/mobile/club"))).status).toBe(403);
+});
+it("fails closed if feature flag or runtime identity is wrong", async () => {
+  vi.stubEnv("SCE_MOBILE_WORK_READ_ENABLED", "false"); expect((await workGet(request())).status).toBe(404);
+  vi.stubEnv("SCE_MOBILE_WORK_READ_ENABLED", "true"); vi.stubEnv("SCE_DATA_DATABASE_FINGERPRINT", "wrong"); expect((await clubGet(request("/api/mobile/club"))).status).toBe(404);
+});
+it("rejects query-selected identities and cross-site reads", async () => {
+  expect((await workGet(request("/api/mobile/work?tenantId=beta"))).status).toBe(400);
+  expect((await clubGet(request("/api/mobile/club", { "sec-fetch-site": "cross-site" }))).status).toBe(403);
+});
+it("withdraws permission, roster, publication and membership immediately", async () => {
+  const db = fixture.db;
+  signIn("trainer"); await db.userRole.deleteMany({ where: { userId: "trainer" } });
+  expect(await ids()).toEqual([]);
+  await db.userRole.create({ data: { userId: "trainer", tenantId: "alpha", roleId: "trainer-role" } });
+  signIn("player");
+  await db.event.update({ where: { id: "match-own" }, data: { reviewStage: "DRAFT" } });
+  expect(await ids()).toEqual(["reply:training:training-own"]);
+  await db.event.update({ where: { id: "match-own" }, data: { reviewStage: "APPROVED" } });
+  await db.playerSquadMember.updateMany({ where: { personId: "person-player", teamSeasonId: "own" }, data: { status: "INACTIVE" } });
+  expect(await ids()).toEqual([]);
+  await db.playerSquadMember.updateMany({ where: { personId: "person-player", teamSeasonId: "own" }, data: { status: "ACTIVE" } });
+  await db.tenantMembership.update({ where: { id: "member-player" }, data: { isActive: false } });
+  expect((await workGet(request())).status).toBe(403);
+  await db.tenantMembership.update({ where: { id: "member-player" }, data: { isActive: true } });
+});
+it("the installed client consumes the actual club and work envelopes", async () => {
+  const api = client(async (url: string) => {
+    const p = new URL(url).pathname;
+    if (p === "/api/auth/session") return Response.json({ user: account() });
+    if (p === "/api/mobile/club") return clubGet(request(p));
+    if (p === "/api/mobile/work") return workGet(request(p));
+    throw new Error("Unexpected client route");
+  });
+  const data = await api.load();
+  expect(data.theme.bg).toBe("#123456");
+  expect(data.events.map((event: {id:string}) => event.id).sort()).toEqual(["reply:event:match-own", "reply:training:training-own"]);
+  expect(data.inbox).toEqual([]);
+});

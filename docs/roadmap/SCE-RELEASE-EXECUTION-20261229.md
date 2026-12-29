@@ -42,3 +42,18 @@ Do not use the ledger to infer that a draft or CR is accepted. It intentionally 
 - `node scripts/sce-release-reconcile.mjs`: pass (83 unique tracked requests, 82 HOLD, eight dependency packages).
 - `node scripts/mobile-impact.cjs origin/STAGE`: pass; reported branding, membership, module-review, schedule.
 - Full strict build/typecheck, full migration replay, overlap reviews, signed-in responsive QA and measured 9.5/10 sign-off are still outstanding.
+
+## Package A active checkpoint · 29 December 2026
+
+| CR | Current candidate progress | Remaining gate |
+|---|---|---|
+| CR003 | Consolidated exact-membership private reference delivery; migrated local parity evidenced | Signed-in role/scan/revocation, actual responsive and performance |
+| CR021 | Seasonal channel and approved Infoboard source integrated | Effective signed-in/public/Infoboard settings and performance |
+| CR026 | Roster/staff/relationship corrections already represented in STAGE source | Reconcile exact current role, roster and guardian authority; test real journeys |
+| CR074 | Workspace explicit revocation/version scope plus private link checks | Complete actual file/page ACL, performance and browser acceptance |
+| CR075 | [New guarded native club/work read foundation](SCE-CR075-NATIVE-WORK-READ-20261229.md), existing web team-season protection | Verified general guardian rights, native command integration, cross-role responsive and device acceptance |
+| CR076 | Native privacy route on candidate, approved policy read disabled by default | Real club legal approval, exact isolated runtime config and device checks |
+
+All remain HOLD. Package B user journeys and subsequent dependencies use the same candidate; do not launch another release branch or hosted deployment for an unverified slice.
+
+Local checkpoint evidence: 13 real native route/database/client tests passed; 105 native offline client unit checks passed; route governance has zero blocking findings/debt. Broader Package A baseline: 127 tests passed; six suites failed during fixture setup timeouts, 201 tests skipped, one suite skipped. Run failed suites serially against isolated fixtures, separate from type checking and build. No acceptance, activation or hosted release inferred.

@@ -6,8 +6,8 @@ const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '../../..');
 const mobile = path.resolve(__dirname, '..');
 const mode = process.argv[2] || '--client';
-const serverRoot = ['--server', '--privacy'].includes(mode) && process.argv[3] ? path.resolve(process.argv[3]) : root;
-const dependencyRoot = ['--server', '--privacy'].includes(mode) && process.argv[4] ? path.resolve(process.argv[4]) : root;
+const serverRoot = ['--server', '--privacy', '--work-read'].includes(mode) && process.argv[3] ? path.resolve(process.argv[3]) : root;
+const dependencyRoot = ['--server', '--privacy', '--work-read'].includes(mode) && process.argv[4] ? path.resolve(process.argv[4]) : root;
 process.chdir(mobile);
 
 let failed = false;
@@ -29,6 +29,10 @@ if (mode === '--client' || mode === '--client-unit') {
 } else if (mode === '--privacy') {
   check(['tests/privacy-integration.cjs', serverRoot, dependencyRoot]);
   console.log('Integrated privacy route verification; collection, delivery and device release remain disabled.');
+} else if (mode === '--work-read') {
+  check([path.join(dependencyRoot, 'node_modules/vitest/vitest.mjs'), 'run', '--root', serverRoot, '--maxWorkers=1',
+    '--testTimeout=60000', '--hookTimeout=120000', 'lib/mobile/__tests__/native-work-read-db.test.ts']);
+  console.log('Read-only native route acceptance on a disposable database; command and device gates remain separate.');
 } else if (mode === '--server') {
   for (const name of ['club', 'work', 'privacy']) {
     if (!fs.existsSync(path.join(serverRoot, 'app/api/mobile', name, 'route.ts'))) {
@@ -36,13 +40,17 @@ if (mode === '--client' || mode === '--client-unit') {
       process.exit(2);
     }
   }
+  if (serverRoot === root && !/export\s+async\s+function\s+POST\s*\(/.test(fs.readFileSync(path.join(serverRoot, 'app/api/mobile/work/route.ts'), 'utf8'))) {
+    console.error('BLOCKED: native work commands are not integrated; run test:work-read for the read-only checkpoint.');
+    process.exit(2);
+  }
   console.log(serverRoot === root
     ? 'Testing integrated server source with simulated DB; not actual authorization acceptance.'
     : 'Testing explicitly selected separate server source. Not integrated or authorized for release.');
   check(['--test', 'tests/work.check.cjs'], { SCE_MOBILE_SERVER_ROOT: serverRoot });
   check(['tests/privacy-integration.cjs', serverRoot, dependencyRoot]);
 } else {
-  console.error('Use --client, --client-unit, --privacy or --server [server checkout] [dependency checkout].');
+  console.error('Use --client, --client-unit, --privacy, --work-read or --server [server checkout] [dependency checkout].');
   process.exit(2);
 }
 if (failed) process.exitCode = 1;
