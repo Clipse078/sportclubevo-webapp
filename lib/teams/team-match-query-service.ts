@@ -1,3 +1,4 @@
+import { memberEventReviewStageWhere } from "@/lib/events/member-event-visibility";
 import { resolveLongTeamName } from "@/lib/teams/team-naming";
 import {
   getMatchcenterLifecycleClassification,
@@ -660,14 +661,16 @@ export async function listTeamSeasonMatches(
   const teamSeason = await database.teamSeason.findFirst({
     where: {
       id: teamSeasonId,
-      team: {
-        tenantId,
-      },
+      ...(input.websiteVisibleOnly === true ? {
+        status: "ACTIVE", websiteVisible: true, tournamentOnly: false,
+        team: { tenantId, isActive: true, websiteVisible: true, tenant: { status: "ACTIVE" } },
+      } : { team: { tenantId } }),
     },
     select: teamSeasonSelect,
   });
 
   if (teamSeason === null) {
+    if (input.websiteVisibleOnly === true) return { upcoming: [], completed: [] };
     throw new Error("TeamSeason not found for tenant.");
   }
 
@@ -676,7 +679,7 @@ export async function listTeamSeasonMatches(
       tenantId,
       type: "MATCH",
       seasonId: teamSeason.seasonId,
-      ...(input.websiteVisibleOnly === true ? { websiteVisible: true } : {}),
+      ...(input.websiteVisibleOnly === true ? { websiteVisible: true, ...memberEventReviewStageWhere() } : {}),
       OR: [
         {
           matchExternalMapping: {
