@@ -103,3 +103,25 @@ it("requires the club and the exact team and does not repair stored links on rea
   expect(await fixture.db.teamSeasonCompetition.count()).toBe(6);
   expect(await fixture.db.teamExternalMapping.count()).toBe(3);
 });
+
+it("keeps contact details out of team roster payloads without clearing person records", async () => {
+  const db = fixture.db;
+  const contact = { email: "contact@fixture.invalid", phone: "+41000000000" };
+  await db.person.create({ data: {
+    id: "dual", tenantId: "club", firstName: "Test", lastName: "Member", ...contact,
+  } });
+  for (const teamSeasonId of ["good-current", "good-history"]) {
+    await db.playerSquadMember.create({ data: { teamSeasonId, personId: "dual" } });
+    await db.trainerTeamMember.create({ data: { teamSeasonId, personId: "dual", roleLabel: "Trainer" } });
+  }
+  const team = await getTeamDetailData("club", "good");
+  expect(team?.teamSeasons).toHaveLength(2);
+  for (const season of team?.teamSeasons ?? []) {
+    const identity = { id: "dual", firstName: "Test", lastName: "Member", email: null, phone: null };
+    expect(season.playerSquadMembers[0].person).toMatchObject(identity);
+    expect(season.trainerTeamMembers[0]).toMatchObject({ roleLabel: "Trainer", person: identity });
+  }
+  expect(JSON.stringify(team)).not.toContain(contact.email);
+  expect(JSON.stringify(team)).not.toContain(contact.phone);
+  expect(await db.person.findUniqueOrThrow({ where: { id: "dual" } })).toMatchObject(contact);
+});

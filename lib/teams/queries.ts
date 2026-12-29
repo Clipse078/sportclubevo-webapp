@@ -362,8 +362,6 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
                   imageUrl: true,
                   lastName: true,
                   displayName: true,
-                  email: true,
-                  phone: true,
                   dateOfBirth: true,
                 },
               },
@@ -390,8 +388,6 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
                   imageUrl: true,
                   lastName: true,
                   displayName: true,
-                  email: true,
-                  phone: true,
                 },
               },
             },
@@ -552,10 +548,16 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
         version: member.updatedAt?.toISOString(),
         person: {
           ...member.person,
+          // The roster does not display contact details. Keep the nullable client shape.
+          email: null,
+          phone: null,
           dateOfBirth: member.person.dateOfBirth?.toISOString() ?? null,
         },
       })),
-      trainerTeamMembers: entry.trainerTeamMembers ?? [],
+      trainerTeamMembers: (entry.trainerTeamMembers ?? []).map(member => ({
+        ...member,
+        person: { ...member.person, email: null, phone: null },
+      })),
     })),
   };
 }
