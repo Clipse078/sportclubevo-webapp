@@ -69,7 +69,7 @@ describe("SECURITY-GO-LIVE-01H-B GET /api/people/search", () => {
     expect(response.status).toBe(404);
     expect(mocks.teamSeasonFindFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "team-season-b", team: { tenantId: "tenant-a" } },
+        where: { id: "team-season-b", status: "ACTIVE", team: { tenantId: "tenant-a", isActive: true } },
       }),
     );
     expect(mocks.personFindMany).not.toHaveBeenCalled();
@@ -79,18 +79,23 @@ describe("SECURITY-GO-LIVE-01H-B GET /api/people/search", () => {
     mocks.teamSeasonFindFirst.mockResolvedValue({
       season: { startDate: new Date("2025-07-01T00:00:00.000Z") },
       team: { ageGroup: "D9" },
-      playerSquadMembers: [{ personId: "already-rostered" }],
     });
-    mocks.personFindMany.mockResolvedValue([
-      tenantAPerson,
-      { ...tenantAPerson, id: "already-rostered" },
-      { ...tenantAPerson, id: "wrong-year", dateOfBirth: new Date("2000-01-01") },
-    ]);
+    mocks.personFindMany.mockResolvedValue([tenantAPerson]);
 
     const response = await GET(request("q=Alice&mode=player&teamSeasonId=team-season-a"));
     const body = await response.json();
 
     expect(response.status).toBe(200);
+    expect(mocks.personFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        tenantId: "tenant-a",
+        isActive: true,
+        AND: expect.objectContaining({ OR: expect.arrayContaining([
+          { dateOfBirth: { gte: new Date("2012-01-01"), lt: new Date("2013-01-01") } },
+        ]) }),
+        playerSquadMembers: { none: { teamSeasonId: "team-season-a", status: "ACTIVE" } },
+      }),
+    }));
     expect(body).toHaveLength(1);
     expect(body[0]).toMatchObject({
       id: "person-a",
@@ -101,15 +106,22 @@ describe("SECURITY-GO-LIVE-01H-B GET /api/people/search", () => {
   });
 
   it("scopes trainer team-season lookup to Tenant A as well", async () => {
-    mocks.teamSeasonFindFirst.mockResolvedValue({ trainerTeamMembers: [] });
+    mocks.teamSeasonFindFirst.mockResolvedValue({ team: {}, season: {} });
 
     await GET(request("q=Alice&mode=trainer&teamSeasonId=team-season-a"));
 
     expect(mocks.teamSeasonFindFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "team-season-a", team: { tenantId: "tenant-a" } },
+        where: { id: "team-season-a", status: "ACTIVE", team: { tenantId: "tenant-a", isActive: true } },
       }),
     );
+  });
+
+  it("keeps internal query details out of the error response", async () => {
+    mocks.personFindMany.mockRejectedValueOnce(new Error("private fixture detail"));
+    const response = await GET(request());
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "Personensuche konnte nicht geladen werden." });
   });
 
   it("5. fails closed without valid tenant permission context", async () => {
