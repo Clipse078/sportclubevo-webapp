@@ -11,6 +11,7 @@
  * MATCH/TRAINING/OTHER event — never resolves here.
  */
 
+import { memberEventReviewStageWhere } from "@/lib/events/member-event-visibility";
 import { prisma } from "@/lib/db/prisma";
 import { SFV_PROVIDER } from "@/lib/integrations/sfv/season-bridge";
 import type { EventStatus, Prisma } from "@prisma/client";
@@ -218,8 +219,12 @@ export function findNextTournamentEventForTeamSeason(
     where: {
       tenantId,
       teamSeasonId,
-      teamSeason: { team: { tenantId } },
+      teamSeason: {
+        status: "ACTIVE", websiteVisible: true, showNextTournament: true,
+        team: { tenantId, isActive: true, websiteVisible: true, tenant: { status: "ACTIVE" } },
+      },
       type: "TOURNAMENT",
+      ...memberEventReviewStageWhere(),
       websiteVisible: true,
       teamPageVisible: true,
       status: {

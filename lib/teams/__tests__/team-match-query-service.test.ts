@@ -221,7 +221,24 @@ describe("listTeamSeasonMatches", () => {
     );
   });
 
-  it("PUB. websiteVisibleOnly restricts the canonical event query to websiteVisible=true", async () => {
+  it("keeps staff drafts in the internal programme", async () => {
+    const database = createDatabase();
+    await listTeamSeasonMatches(database, { tenantId: TENANT_ID, teamSeasonId: TEAM_SEASON_ID, now: NOW });
+    const call = vi.mocked(database.event.findMany).mock.calls[0]![0] as { where: Record<string, unknown> };
+    expect(call.where).not.toHaveProperty("reviewStage");
+    expect(call.where).not.toHaveProperty("websiteVisible");
+  });
+
+  it("returns empty public lists when the team season is no longer public", async () => {
+    const database = createDatabase();
+    vi.mocked(database.teamSeason.findFirst).mockResolvedValueOnce(null);
+    await expect(listTeamSeasonMatches(database, {
+      tenantId: TENANT_ID, teamSeasonId: TEAM_SEASON_ID, now: NOW, websiteVisibleOnly: true,
+    })).resolves.toEqual({ upcoming: [], completed: [] });
+    expect(database.event.findMany).not.toHaveBeenCalled();
+  });
+
+  it("PUB. websiteVisibleOnly checks the live season and review stage before selecting matches", async () => {
     const database = createDatabase({
       events: [createEvent()],
     });
@@ -237,9 +254,16 @@ describe("listTeamSeasonMatches", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           websiteVisible: true,
+          reviewStage: { in: ["APPROVED", "PUBLISHED"] },
         }),
       }),
     );
+    expect(database.teamSeason.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: {
+        id: TEAM_SEASON_ID, status: "ACTIVE", websiteVisible: true, tournamentOnly: false,
+        team: { tenantId: TENANT_ID, isActive: true, websiteVisible: true, tenant: { status: "ACTIVE" } },
+      },
+    }));
   });
 
   it("A. exposes HOME perspective for mapped home fixtures", async () => {
