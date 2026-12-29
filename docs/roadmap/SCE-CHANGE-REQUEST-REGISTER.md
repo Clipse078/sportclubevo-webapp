@@ -126,10 +126,16 @@ All 77 IDs reviewed against the deployed revision. Live means the requested visi
 
 Signed-in checks on the released revision covered the FC Allschwil strategy and goal, Backlog and Erstellen → Strategie, Ziel, Aufgabe. Four legacy links were checked on STAGE. Remaining visual corrections in this branch are outside the PROD baseline. Check continuous dashed elbows through expanded children, last-child stops, search, labelled row actions including link copy, and creation icons. Retain deletion confirmation and permissions. Check compact widths and restricted roles. Design target 9.5/10 remains subject to review.
 
+## 7a. Follow-up · 28 December 2026
+
+| CR | Scope | Priority · PROD | Evidence and acceptance |
+|---|---|---|---|
+| CR078 | Vereinsentwicklung · Verantwortlich dialog in active and backlog rows | P1 · Partial | Production screenshot shows clipped person matches, nested scrollbars and dark surface on a light page. Use the surrounding theme and one scroll area. Keep actions reachable, including with long names, keyboard navigation and small screens. Check strategy, goal and task assignment, reassignment, cancellation and removal at 390 and 1440 px. Local Chrome fixture with 25 synthetic results passed at 320, 390 and 1440 px for all three types. Checked keyboard scroll, footer reachability, cancellation, focus return and stale-response handling. Verify live permissions and persistence on STAGE. |
+
 ## 8. Execution order and gates
 
 - P0 · Access, privacy and publication checks (6) — 003, 021, 026, 074, 075, 076
-- P1 · Current tree revision, core workflows and prerequisites (25) — 002, 005, 007, 008, 009, 017, 020, 024, 025, 028, 029, 030, 031, 035, 036, 037, 039, 040, 041, 043, 046, 058, 059, 073, 077
+- P1 · Current tree revision, core workflows and prerequisites (26) — 002, 005, 007, 008, 009, 017, 020, 024, 025, 028, 029, 030, 031, 035, 036, 037, 039, 040, 041, 043, 046, 058, 059, 073, 077, 078
 - P2 · Module completion and rollout checks (39) — 001, 006, 010, 011, 012, 013, 014, 015, 016, 018, 019, 022, 023, 027, 032, 033, 038, 042, 044, 045, 047, 048, 049, 050, 051, 056, 057, 060, 061, 062, 063, 064, 065, 066, 067, 068, 069, 070, 071
 - P3 · Later enhancements including optional tracking (6) — 034, 052, 053, 054, 055, 072
 
@@ -137,4 +143,4 @@ Priorities reflect risk and dependency, with no incident implied. Run the visual
 
 ## 9. Broader roadmap and existing parallel requests (not superseded)
 
-This index covers the 77 known interactive CR IDs. Other historic product and release work is retained in the repository; do not duplicate, discard or claim completion of separate PRs or areas. Review [product backlog and other change requests](SCE-BACKLOG.md), [master backlog](sportclubevo-v1-master-backlog.md), [product roadmap](01-roadmap.md), [technical debt](03-technical-debt.md), [post-v1 ideas](08-post-v1-ideas.md), [module dependencies](07-module-dependencies.md), [daytime/overnight handoff](SCE-OVERNIGHT-HANDOFF-20261227.md), and [roadmap documentation index](README.md) for their own evidence/owners. Rights/roles, consent/privacy, Sponsoring, communication, Finance contributions, tournament/planning, website/Infoboard and performance are also tracked there. The consolidated register is the entry point for this CR run, not authority to change unrelated work, grants or deployments.
+This index covers the original 77 interactive CR IDs plus CR078. Other historic product and release work is retained in the repository; do not duplicate, discard or claim completion of separate PRs or areas. Review [product backlog and other change requests](SCE-BACKLOG.md), [master backlog](sportclubevo-v1-master-backlog.md), [product roadmap](01-roadmap.md), [technical debt](03-technical-debt.md), [post-v1 ideas](08-post-v1-ideas.md), [module dependencies](07-module-dependencies.md), [daytime/overnight handoff](SCE-OVERNIGHT-HANDOFF-20261227.md), and [roadmap documentation index](README.md) for their own evidence/owners. Rights/roles, consent/privacy, Sponsoring, communication, Finance contributions, tournament/planning, website/Infoboard and performance are also tracked there. The consolidated register is the entry point for this CR run, not authority to change unrelated work, grants or deployments.
