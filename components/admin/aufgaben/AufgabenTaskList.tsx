@@ -1,4 +1,6 @@
 "use client";
+
+import { notifyPersonalTaskChange } from "@/lib/tasks/notify-personal-task-change";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { PersonPreview } from "@/components/shared/PersonPreview";
@@ -74,7 +76,8 @@ function TaskRowActions({
 
   function run(action: () => Promise<{ ok: boolean; message?: string }>) {
     startTransition(async () => {
-      await action();
+      const result = await action();
+      if (result.ok) notifyPersonalTaskChange();
       setOpen(false);
     });
   }

@@ -3,6 +3,7 @@
  */
 
 import { TaskDocumentReferenceVersionBinding } from "@prisma/client";
+import { cleanDevelopmentReferenceVersionWhere, type PrivateReferenceScanPolicy } from "./clean-reference-version";
 import { prisma } from "@/lib/db/prisma";
 import {
   filterReadableWorkspaceDocumentIds,
@@ -36,13 +37,17 @@ export type RequirementReferenceRow = {
 export async function resolveExactVersionReferencePresentations(
   ctx: WorkspaceDocumentAccessContext,
   rows: readonly RequirementReferenceRow[],
+  policy: PrivateReferenceScanPolicy = {},
 ): Promise<Map<string, WorkspaceVersionReferencePresentation>> {
   const result = new Map<string, WorkspaceVersionReferencePresentation>();
   if (rows.length === 0) return result;
 
   const versionIds = [...new Set(rows.map((r) => r.workspaceDocumentVersionId))];
   const versions = await prisma.workspaceDocumentVersion.findMany({
-    where: { tenantId: ctx.tenantId, id: { in: versionIds } },
+    where: {
+      ...(policy.requireCleanScan ? cleanDevelopmentReferenceVersionWhere(ctx.tenantId) : {}),
+      tenantId: ctx.tenantId, id: { in: versionIds },
+    },
     select: {
       id: true,
       documentId: true,
@@ -94,6 +99,7 @@ export async function resolveExactVersionReferencePresentations(
 export async function resolveTaskDocumentReferencePresentations(
   ctx: WorkspaceDocumentAccessContext,
   rows: readonly TaskReferenceRow[],
+  policy: PrivateReferenceScanPolicy = {},
 ): Promise<Map<string, WorkspaceVersionReferencePresentation>> {
   const result = new Map<string, WorkspaceVersionReferencePresentation>();
   if (rows.length === 0) return result;
@@ -121,7 +127,7 @@ export async function resolveTaskDocumentReferencePresentations(
     }
   }
 
-  const exactPresentations = await resolveExactVersionReferencePresentations(ctx, exactRows);
+  const exactPresentations = await resolveExactVersionReferencePresentations(ctx, exactRows, policy);
   for (const [id, presentation] of exactPresentations) {
     result.set(id, presentation);
   }

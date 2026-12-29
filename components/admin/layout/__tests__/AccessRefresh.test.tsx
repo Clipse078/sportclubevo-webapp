@@ -23,6 +23,7 @@ it("does not poll or refresh on startup and combines resume signals", () => {
   document.dispatchEvent(new Event("visibilitychange"));
   window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
   window.dispatchEvent(new Event("online"));
+  window.dispatchEvent(new Event("focus"));
   tick();
   expect(refresh).toHaveBeenCalledOnce();
 });
@@ -90,5 +91,12 @@ it("replaces a stale timer and defers an expired hidden view until it becomes vi
   view.rerender(<AccessRefresh expiresInMs={1500} />);
   view.unmount();
   vi.advanceTimersByTime(3000);
+  expect(refresh).toHaveBeenCalledOnce();
+});
+
+it("revalidates an already visible dashboard when its browser window regains focus", () => {
+  render(<AccessRefresh />);
+  window.dispatchEvent(new Event("focus"));
+  tick();
   expect(refresh).toHaveBeenCalledOnce();
 });

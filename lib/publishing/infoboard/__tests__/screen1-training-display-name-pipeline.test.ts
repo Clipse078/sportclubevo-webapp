@@ -59,6 +59,7 @@ function trainingItem(overrides: Partial<WeekplannerTrainingItem> = {}): Weekpla
     conflicts: [],
     trainingSeriesId: "series-e1",
     trainingSessionId: "session-e1",
+    teamSeasonId: "teamseason-e1",
     ...overrides,
   };
 }
@@ -68,6 +69,9 @@ function trainingPolicyRow(
 ): CanonicalTrainingSessionPolicyRow {
   return {
     id: "session-e1",
+    teamSeasonId: "teamseason-e1",
+    trainingSeriesId: "series-e1",
+    trainingSeries: { teamSeasonId: "teamseason-e1" },
     status: "SCHEDULED",
     teamSeason: {
       season: { key: "2026-2027" },

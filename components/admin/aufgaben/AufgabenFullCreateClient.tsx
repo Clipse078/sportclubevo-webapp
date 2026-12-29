@@ -1,5 +1,7 @@
 "use client";
 
+import { notifyPersonalTaskChange } from "@/lib/tasks/notify-personal-task-change";
+
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import Link from "next/link";
@@ -60,6 +62,7 @@ export default function AufgabenFullCreateClient({
     startTransition(async () => {
       const result = await createAufgabeFullAction(formData);
       if (result.ok && result.taskId) {
+        notifyPersonalTaskChange();
         router.push(taskWorkspaceHref(result.taskId));
         return;
       }

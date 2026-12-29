@@ -1,5 +1,7 @@
 "use client";
 
+import { notifyPersonalTaskChange } from "@/lib/tasks/notify-personal-task-change";
+
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import styles from "./RowAssignment.module.css";
 import { useRouter } from "next/navigation";
@@ -97,6 +99,7 @@ function Editor({ assignment, title, owner, close }: {
         form.set("assigneeUserIds", ids.join(","));
         const result = await assignAufgabeAction(form);
         if (!result.ok) throw new Error(result.message);
+        notifyPersonalTaskChange();
       } else {
         const goal = kind === "Target";
         const responsiblePersonId = clear ? null : person?.id;

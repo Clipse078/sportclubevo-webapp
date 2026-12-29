@@ -25,8 +25,9 @@ function inferMatchHomeTeam(item: WeekplannerMatchItem) {
 function eventOwner(item: WeekplannerItem, event: EventOwnership): OwnedEvent | null {
   if (item.type !== "MATCH" && item.type !== "TOURNAMENT") return null;
   if (event.teamSeasonId) {
-    // The persisted seasonal owner wins over compatibility team pointers.
-    return { teamSeasonId: event.teamSeasonId, seasonId: event.seasonId ?? null, teamId: null };
+    // A canonical seasonal owner is required when supplied, but conflicting
+    // compatibility pointers cannot authorise a potentially different team.
+    return { teamSeasonId: event.teamSeasonId, seasonId: event.seasonId ?? null, teamId: event.teamId ?? null };
   }
 
   const teamId = event.teamId || (item.type === "MATCH" ? inferMatchHomeTeam(item) : null);

@@ -6,6 +6,10 @@ import type { ApiTenantPermissionContext } from "@/lib/permissions/require-api-t
 import { buildPersonNameSearchOrClauses } from "@/lib/people/person-name-search";
 import { resolveLongTeamName } from "@/lib/teams/team-naming";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
+import { activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
+import { loadOrgUnitIds } from "@/lib/org/queries";
+import { buildActorContext } from "@/lib/visibility/actor-context";
+import { canAccessOrgUnit, canListOrgUnits } from "@/lib/visibility/org-unit-access";
 import { foldSearch, matchesSearchTerms } from "./query";
 import type { RecordResult } from "./records";
 
@@ -107,13 +111,46 @@ async function teams(tenantId: string, text: string, scoped: boolean): Promise<R
   });
 }
 
-export async function searchDirectoryRecords(access: ApiTenantPermissionContext, text: string, requested: { people: boolean; teams: boolean }): Promise<RecordResult[]> {
+/** The detail route admits global readers or members of the exact active unit.
+ * Narrow readers must use the explicit Organisation scope; no general browsing
+ * or transitive membership. Match authorised active rooted rows before the cap. */
+async function orgUnits(access: ApiTenantPermissionContext, text: string, scoped: boolean): Promise<RecordResult[]> {
+  const { tenantId, actorUserId, roleKeys, permissionKeys } = access;
+  const actor = buildActorContext({ id: actorUserId, roleKeys, permissionKeys }, [], [], tenantId);
+  const global = canListOrgUnits(actor);
+  if (!global && !scoped) return [];
+  const memberIds = global ? undefined : await loadOrgUnitIds(actorUserId, tenantId);
+  if (memberIds && !memberIds.length) return [];
+  const where: Prisma.OrgUnitWhereInput = {
+    ...activeRootedOrgUnitWhere(tenantId),
+    ...(memberIds ? { id: { in: memberIds } } : {}),
+  };
+  const select = { id: true, name: true } as const;
+  const orderBy = [{ name: "asc" as const }, { id: "asc" as const }];
+  const variants = directoryNameVariants(text);
+  const [exact, broad] = await Promise.all([
+    prisma.orgUnit.findMany({ where: { AND: [where, { OR: variants.map(name => ({ name: equals(name) })) }] },
+      select, orderBy, take: LIMIT }),
+    prisma.orgUnit.findMany({ where: { AND: [where, ...text.split(/\s+/).map(word => ({
+      OR: directoryNameVariants(word).map(name => ({ name: contains(name) })),
+    }))] }, select, orderBy, take: CANDIDATES }),
+  ]);
+  // Recheck the live narrow scope after fetching names, not the earlier membership snapshot alone.
+  const currentActor = memberIds ? { ...actor, orgUnitIds: await loadOrgUnitIds(actorUserId, tenantId) } : actor;
+  return [...new Map([...exact, ...broad].map(row => [row.id, row])).values()]
+    .filter(row => canAccessOrgUnit(row.id, currentActor))
+    .map(row => ({ kind: "orgUnits", title: row.name, href: "/dashboard/org-units/" + encodeURIComponent(row.id),
+      reference: null, status: null }));
+}
+
+export async function searchDirectoryRecords(access: ApiTenantPermissionContext, text: string, requested: { people: boolean; teams: boolean; orgUnits: boolean }): Promise<RecordResult[]> {
   const { tenantId, permissionKeys } = access;
   if (!tenantId || text.trim().length < 2) return [];
-  const scopes = Number(requested.people) + Number(requested.teams);
-  const [persons, clubTeams] = await Promise.all([
+  const scopes = Number(requested.people) + Number(requested.teams) + Number(requested.orgUnits);
+  const [persons, clubTeams, units] = await Promise.all([
     requested.people && permissionKeys.includes(P.PEOPLE_VIEW) ? people(tenantId, text, scopes === 1) : [],
     requested.teams && permissionKeys.some(key => key === P.TEAMS_VIEW || key === P.TEAMS_MANAGE) ? teams(tenantId, text, scopes === 1) : [],
+    requested.orgUnits ? orgUnits(access, text, scopes === 1) : [],
   ]);
-  return [...persons, ...clubTeams];
+  return [...persons, ...clubTeams, ...units];
 }

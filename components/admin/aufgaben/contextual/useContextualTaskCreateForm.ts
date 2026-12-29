@@ -1,5 +1,7 @@
 "use client";
 
+import { notifyPersonalTaskChange } from "@/lib/tasks/notify-personal-task-change";
+
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useTransition, type FormEventHandler } from "react";
 import type { TaskContextType } from "@prisma/client";
@@ -54,6 +56,7 @@ export function useContextualTaskCreateForm({
       startTransition(async () => {
         const result = await createContextualAufgabeAction(contextType, contextId, formData);
         if (result.ok && result.taskId) {
+          notifyPersonalTaskChange();
           clearDraft();
           onCreated?.();
           if (successMode === "navigate") {

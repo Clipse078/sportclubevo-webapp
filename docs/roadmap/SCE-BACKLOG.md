@@ -1,6 +1,18 @@
 # SCE product backlog
 
-[Consolidated interactive CR001–077 status, dependencies and next work](SCE-CHANGE-REQUEST-REGISTER.md). Existing broader product requests below remain authoritative for their separate scope.
+[Consolidated interactive CR001–083 status, dependencies and next work](SCE-CHANGE-REQUEST-REGISTER.md). Existing broader product requests below remain authoritative for their separate scope.
+
+## 29 December 2026 · CR083 and consolidated delivery
+
+[CR083 specification and implementation evidence](SCE-CR083-MY-TASKS.md) · [approved target gallery](../design/targets/README.md). Live task-only read, exact open/overdue/due-today counts and same-browser refresh candidate; separate attention aggregate, foreground cross-account freshness, seen/priority and role/device/performance checks stay open. Preserve same-session task routes, old native contract and current notification settings.
+
+Deliver the full 83-ID register through coherent packages, not independent deployments. CR004 is already verified live; 82 IDs remain outstanding. Reconcile the 30 source drafts already integrated in #1206 rather than reimplementing or blindly merging them. Prioritize P0 exact access/private documents/publication/native privacy; then personal work and development (CR078–083, CR002–013), team/organisation/season, membership contributions, material inventory, purchasing/Finance and knowledge workspace. The [execution order](SCE-CHANGE-REQUEST-REGISTER.md#8-execution-order-and-gates) retains the individual priorities and dependencies. One STAGE release candidate with the mandatory per-CR QA evidence; PROD approval remains separate.
+
+Reconciliation checkpoint (29 December): all 30 source draft heads from [the #1206 integration manifest](SCE-INTEGRATION-20261229.md) were rechecked against current GitHub metadata. 28 match their integrated snapshots; only [#1179](https://github.com/Clipse078/sportclubevo-webapp/pull/1179) (CR003, current head `fb0bb68c`) and [#1184](https://github.com/Clipse078/sportclubevo-webapp/pull/1184) (CR081, current head `017f5a98`) have moved. Preserve and reconcile those deltas plus #1208; do not re-merge the other 28 source snapshots. This is source accounting, not runtime acceptance. #1160, #1166, #1167, #1168 remain held separately, and #1207 targets PROD and is not authorized by this work.
+
+## 29 December 2026 · CR083 — Personal tasks freshness and dashboard
+
+Product owner reported two assigned tasks appeared only after a delay (one → three preview rows); one overdue item appeared separately. Register as P1; [CR083 design and acceptance](SCE-CR083-MY-TASKS.md) records source-review findings, research, compact task list, exact count, shared read-model freshness, role and performance gates. Root cause/timing in deployed revision unverified. Require immediately fresh authorized data on return, focus and same-session commit, and automatic remote assignment p95 ≤5s target under measured existing-cost capacity. Preserve operational attention, task/notification distinction, canonical shared backend and native compatibility; reconcile CR080, CR075 and CR077 in consolidated review. First live task reader and compact count/preview implemented in the existing draft; see the checkpoint in the CR brief. Product choices (new marker, quick action/detail and transport), active-session updates and responsive/performance acceptance remain pending. No release or new paid vendor.
 
 ## 27 December 2026 · Teams and organisation change requests
 
@@ -2022,3 +2034,22 @@ Batch BE rechecks canonical current trainer/player, assignment and direct/person
 ### 28 December 2026 · Interim release checkpoint requested
 
 Michael requested an interim STAGE merge and PROD promotion and green checks. Treat as release intent, not waiver of exact-candidate, current-role, migration, isolated STAGE/UAT and quality gates. Live FC Allschwil remains linked to the STAGE Git branch; isolated STAGE alias is separate. Do not merge directly as a test. Record failures and remediate without reducing coverage. See the interim release request in the interactive CR history.
+
+### 29 December 2026 · Search organisation units (CR081)
+
+Reconciled #1184 on current STAGE source and implemented minimal, authorised active rooted unit names and canonical routes. 44/44 local tests; disposable actual migrations only, including live revocation, exact narrow membership, org-only permission and foreign/inactive denial. See [specification and measurements](SCE-CR081-SEARCH.md). Scope decision: narrow member with existing search access needs explicit Organisation filter. Remaining: additional providers, quick actions, recents, approved filter UX, real signed-in responsive and combined release QA (9.5 per dimension). HOLD; no STAGE/PROD promotion or extra infrastructure.
+
+### 29 December 2026 · Workspace metadata provider (CR081)
+
+Existing draft #1184 extends authorised search with an explicit Document scope, no tenant-wide ACL graph on unscoped terms, ordinary ACL only plus exact active clean current version. 50/50 local tests (14 migration/route), scoped TypeScript/ESLint, entry budgets 14/14; shell 54,934/57,000 gzip bytes. Loaded full-suite document warm n=12 p50 312.48/p95 972.98 ms exceeds target; no quality or release pass. Document-only repeat n=12 p50 235.18/p95 426.59 ms still above target. ACL profiling/representative capacity pending. [Specification](SCE-CR081-SEARCH.md). Remaining providers, command/filter/recents, large-data and signed-in responsive QA and integrated release checks remain HOLD. No paid services, migrations or deployments.
+
+### 29 December 2026 · Workspace search ACL optimisation (CR081)
+
+Static-only ACL graph now avoids unused dynamic membership queries without changing canonical document-chain decisions; dynamic/future grants and live admin stay on existing rules. 107 distinct local checks including 1,000-doc/900-hidden A/B. Both corpus sizes 19→11 Prisma operations, small p50 163.57→79.37 ms, large p50 314.08→252.68 ms; p95 559.74 and 648.01 ms remain above target. Scoped TypeScript, changed-file ESLint and all 14 initial entry budgets passed (shell 54,934/57,000 gzip bytes). [Scope/evidence](SCE-CR081-SEARCH.md). Follow-up: profile graph hydration/dynamic realistic load, hosted and signed-in approved target QA plus remaining CR scope. HOLD; no deployments or extra infrastructure.
+
+### 29 December 2026 · CR003 private document command parity
+
+Draft [#1179](https://github.com/Clipse078/sportclubevo-webapp/pull/1179) retains the existing strategy → goal → task exact-version links and requires the exact active own-account membership across private pickers, downloads and link/unlink commands. [Scoped verification, access/impact review and remaining gates](SCE-CR003-PRIVATE-REFERENCE-PARITY-20261229.md). Owner Michael; 84 local checks passed in isolated synthetic/disposable migrated fixtures. Full integrated build, current role/lifecycle and concurrency evidence, signed-in responsive and native QA, measured 9.5 quality and isolated STAGE acceptance remain HOLD. No migration, provider, paid resource, production change or release approval.
+
+### 29 December 2026 · CR021 public Infoboard review and ownership parity
+Scoped follow-up on #1182. [Evidence and release HOLD](SCE-CR021-PUBLICATION-CHECKPOINT.md). Require live active tenant, event review approval, consistent team/season pointers and approved current parent training scope on both canonical screens; keep channel switches independent and apply no new grants. Canonical website current-week feed, combined candidate, authenticated desktop/mobile and independent performance acceptance remain outstanding.

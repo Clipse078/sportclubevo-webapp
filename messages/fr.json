@@ -218,7 +218,18 @@
       "emptyTitle": "Tout est fait",
       "emptyDescription": "Vous n'avez aucune tâche ouverte dans votre liste personnelle.",
       "rowAria": "{title}",
-      "rowAriaWithMeta": "{title}. {meta}"
+      "rowAriaWithMeta": "{title}. {meta}",
+      "openCount": "{count, plural, one {# ouverte} other {# ouvertes}}",
+      "showingCount": "Afficher {shown} tâches sur {count}",
+      "statusOpen": "Ouverte",
+      "statusInProgress": "En cours",
+      "noDeadline": "Sans échéance",
+      "overdue": "En retard",
+      "today": "Aujourd’hui",
+      "tomorrow": "Demain",
+      "overdueCount": "{count, plural, one {# tâche en retard} other {# tâches en retard}}",
+      "dueTodayCount": "{count, plural, one {# tâche à terminer aujourd’hui} other {# tâches à terminer aujourd’hui}}",
+      "refreshFailed": "Impossible d’actualiser les tâches."
     }
   },
   "TrainingCenter": {

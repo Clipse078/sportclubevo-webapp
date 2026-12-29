@@ -1,0 +1,44 @@
+# SCE integrated release execution · 29 December 2026
+
+**HOLD — no STAGE or PROD deployment.** [Authoritative CR register](SCE-CHANGE-REQUEST-REGISTER.md) · [Machine-readable release ledger](SCE-RELEASE-EXECUTION-20261229.json) · [Versioned design targets](../design/targets/README.md) · [Per-CR evidence template](../design/targets/QA-EVIDENCE-TEMPLATE.md)
+
+## One integration candidate, one roadmap
+
+- Pinned baseline: STAGE source `909eadbe0028c045d3abf51404c3564bd411ec28`; PROD review baseline `37713ee237691d704203c840f2fc1fa5850a32bf`.
+- Reconciled 36 open drafts as of this checkpoint: 21 source-equivalent three-way merges, four integrated source branches (#1208, #1184, #1179, #1182), four overlap reviews, two historical/register-only reviews, four separate holds and one excluded PROD review. Source equivalence does not close a CR. No originals deleted, closed or overwritten.
+- The named consolidation branch has automatic Vercel deploys disabled through its exact branch-only config. STAGE and PROD are not changed. Keep cloud CI deferred until allowance and exact-candidate gates are ready.
+- Prioritize the newest canonical implementation where drafts overlap. Compare one pinned tree, not time-of-day or number of commits. Do not duplicate code already in the candidate or overwrite newer lifecycle/permission tests.
+- One named candidate branch and durable commits; no hourly rebuild of identical code. Original drafts remain available as evidence. A newly found change is added to the relevant package and the register, not a second competing release branch.
+
+## Eight packages, 82 outstanding CRs
+
+| Package | Scope | CRs | Dependency |
+|---|---|---:|---|
+| A | Tenant, document, team and publication safety | 6 | First |
+| B | Club development, meetings, live tasks, notifications | 15 | A |
+| C | Team/season/sport, roster and registration | 20 | A |
+| D | People, membership, finance tariffs, family and person preview | 10 | A, C |
+| E | Knowledge and global search | 8 | A |
+| F | Material inventory and team custody | 12 | A, C |
+| G | Team budgets and procurement | 10 | D, F |
+| H | Web/native lifecycle | 1 | All other packages |
+
+Every CR appears exactly once in the machine-readable ledger; related features share target images and QA journeys. Optional CRs are included, not silently dropped. CR004 is separately verified live. Counts and scope are derived from the ledger, not from draft counts.
+
+## Execution loop
+
+1. Inspect current candidate and design references; reconcile all source branches before editing. Use `node scripts/sce-release-reconcile.mjs --classify --base=origin/STAGE` after fetching desired source refs. No automatic merge or PR closure.
+2. Work by dependency package. Fix real gaps, preserve existing permission paths, build reusable UI components/queries and use the target gallery. Scope commits and mobile-impact evidence by CR.
+3. Run a shared integrated local regression pass per package; include exact changed tests plus adjacent permission, mobile, design-system and migration coverage. Isolated disposable DB only; no external tenant data. Cache dependency install and build locally, never schedule duplicate paid builds.
+4. Retain actual results (revision, test name, pass/fail/skip, viewport, roles, screenshots, performance). Every impacted CR requires the evidence template; technical-only exemptions must be justified. Missing design/QA or blocked tests are HOLD, not green.
+5. Run full strict build/typecheck, migration replay, comprehensive tenant isolation, race/revocation, authenticated desktop/mobile review and applicable native-device checks for the exact combined revision. Record scoring dimensions and measured outcomes; 9.5/10 is a target, not an unmeasured claim.
+6. Deploy only once every acceptance gate is proven green, no additional spend, and isolated STAGE target verified. After deployment repeat authenticated smoke/access checks. PROD remains untouched; no activation of uploading/scanner, payments, external email or privacy collection.
+
+Do not use the ledger to infer that a draft or CR is accepted. It intentionally records all 82 outstanding items as HOLD at this checkpoint.
+
+## Preliminary integrated local verification
+
+- One affected-suite run: 26 test files, 24 passing and 2 skipped; 248 test cases passed, 0 failed, 4 skipped. A disposable schema database exercised the task snapshot and publication/search/reference behavior. The skipped database and actual-browser tests are not green. This preliminary run started during branch overlap inspection; final acceptance must rerun against the frozen exact candidate.
+- `node scripts/sce-release-reconcile.mjs`: pass (83 unique tracked requests, 82 HOLD, eight dependency packages).
+- `node scripts/mobile-impact.cjs origin/STAGE`: pass; reported branding, membership, module-review, schedule.
+- Full strict build/typecheck, full migration replay, overlap reviews, signed-in responsive QA and measured 9.5/10 sign-off are still outstanding.

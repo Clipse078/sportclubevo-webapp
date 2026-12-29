@@ -1,5 +1,7 @@
 "use client";
 
+import { notifyPersonalTaskChange } from "@/lib/tasks/notify-personal-task-change";
+
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useEffect, useId, useRef, useState } from "react";
 import type { TaskStatus } from "@prisma/client";
@@ -98,6 +100,7 @@ export default function VereinsentwicklungTaskStatusControl({
               );
               return;
             }
+            if (!res.redirected) notifyPersonalTaskChange();
             committedStatus.current = nextStatus;
             onUpdated?.(nextStatus);
           } catch {

@@ -1,5 +1,7 @@
 "use client";
 
+import { notifyPersonalTaskChange } from "@/lib/tasks/notify-personal-task-change";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEventHandler } from "react";
@@ -69,6 +71,7 @@ export default function AufgabenFullCreateCollapsibleCard({
     startTransition(async () => {
       const result = await createAufgabeFullAction(formData);
       if (result.ok && result.taskId) {
+        notifyPersonalTaskChange();
         clearDraft();
         setExpanded(false);
         router.push(taskWorkspaceHref(result.taskId));

@@ -2980,3 +2980,28 @@ Synthetic Chromium component, 500 articles with 16px padding. First result moved
 
 - `1ee44c9b` uses the existing Sunrise SVGs for the global Versand and Kampagnen destinations. The mapping test covers all five desktop mega menus with all capabilities and single-permission variants. An isolated Chromium render of the actual navigation panel checked all 25 second-level entries in the five menus at 1440 and 3440 CSS px. The fixture verified the shared gradient on white. Earlier browser coverage for mobile inbox selection, the primary button, status colours and forced colours passed again.
 - The suite used fictional fixture data and intercepted connections. The 9.5 score, signed-in workflows, mobile device performance and customer-themed hosted rendering remain unverified.
+
+
+## CR083 · Meine Aufgaben candidate (29 December 2026)
+
+Baseline STAGE 909eadbe; [target and spec](SCE-CR083-MY-TASKS.md). First slice: fresh exact own-account assigned Task count and five-row preview on server request, status and deadline, canonical task-filtered link and error/denial separation. Focused tests and migrated disposable database passed. Existing native client checks pass. Current live STAGE unchanged. Synthetic browser test cannot launch local Chromium; signed-in desktop/mobile, visual comparison, uninterrupted cross-account freshness, exact urgency summary and baseline/candidate performance are unverified. UI / UX / workflow / overall / performance all **Unverified**; release HOLD.
+
+
+### CR083 checkpoint 3 · task urgency summary
+
+Exact remote draft baseline `d8a2be63`, same canonical role/tenant predicates, bounded preview and aggregate query round trips. See [implementation, scope and QA evidence](SCE-CR083-MY-TASKS.md#implementation-checkpoint-3--exact-tenant-day-task-urgency-29-december-2026). The summary and date-label logic are tested locally, including migrated database and DST fixtures; separate attention rollup, active cross-device freshness, signed-in desktop/mobile and measured performance remain open. The existing local browser executable cannot launch. UI / UX / workflow / overall / performance remain **Unverified**; release HOLD.
+
+## 29 December 2026 · Global search organisation-unit checkpoint (CR081)
+
+Current STAGE source base 909eadbe; approved [desktop/mobile target](../design/targets/CR081/global-search-v1.webp) retained. Minimal type-specific title and route in existing dialog; no new surface or permissions. [CR081 evidence](SCE-CR081-SEARCH.md): 44/44 scoped tests, actual synthetic migration-backed ACL route, lint/TS and 14 entry budgets. Shell estimate 54,825/57,000 gzip bytes. Warm local unit n=12 p50 55.67/p95 126.66 ms; old provider absent, not comparable baseline. Mounted interaction tests are not screenshot evidence. Real signed-in synthetic-role portrait/mobile, desktop and ultrawide, tenant themes, full search journey, large data/real network performance and independent 9.5 dimension ratings remain unverified. **HOLD** until complete; no live deployment.
+
+## 29 December 2026 · Global search document metadata (CR081)
+
+Retained [owner-approved target](../design/targets/CR081/global-search-v1.webp) and existing responsive accessible dialog, added typed document result and explicit scope hint. [CR081 evidence](SCE-CR081-SEARCH.md): 50/50 local tests (14 migration/route), scoped TypeScript/ESLint, entry budgets 14/14; shell 54,934/57,000 gzip bytes. Loaded full-suite document warm n=12 p50 312.48/p95 972.98 ms exceeds target; no quality or release pass. Document-only repeat n=12 p50 235.18/p95 426.59 ms still above target. ACL profiling/representative capacity pending. No baseline document implementation existed; no speedup claim. Signed-in theme and device geometry, cold/network and representative capacity, integrated build, independent 9.5 UI/UX/workflow/performance/security/overall ratings remain **HOLD**. No deployment.
+
+## 29 December 2026 · Workspace search ACL performance (CR081)
+
+Technical-only follow-up to approved [desktop/mobile search](../design/targets/CR081/global-search-v1.webp); no UI/contract change. Same-route previous/current paired static fixture, 57 and 1,000 active clean documents: 19→11 ORM operations each, p50 163.57→79.37 and 314.08→252.68 ms; candidate p95 559.74/648.01 ms exceed 300/400 ms gates. 107 distinct local tests incl. dynamic ACL/role/identity/ancestor and capacity. Scoped TypeScript, changed-file ESLint and all 14 initial entry budgets passed (shell 54,934/57,000 gzip bytes). [Detailed measurements/limitations](SCE-CR081-SEARCH.md). Hosted/dynamic capacity, cold/network, signed-in and integration QA and independent 9.5 scores HOLD. No deployment.
+
+### CR021 · Canonical Infoboard publication follow-up (29 December)
+Technical-only server boundary; no new visual design or route. See [checkpoint](SCE-CR021-PUBLICATION-CHECKPOINT.md), including fixture results and unresolved integrated performance/desktop/mobile gate. Status HOLD; no 9.5 score claimed.

@@ -3,9 +3,10 @@
  * Does not use TASK_AUTH_INCLUDE; assignee scope is enforced in the WHERE clause.
  */
 
-import { TaskStatus as TaskStatusEnum, type TaskStatus } from "@prisma/client";
+import { Prisma, TaskStatus as TaskStatusEnum, type TaskStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { sortPersonalTasks } from "./personal-ordering";
+import type { LiveTaskDeadlineWindow } from "./live-task-deadline-window";
 import { loadAuthorizedParentTaskRefs } from "./visibility";
 import type { ListTasksFilter, PersonalTaskDto, TaskServiceContext } from "./types";
 
@@ -34,7 +35,7 @@ type PersonalActionTaskRow = {
   parentTaskId: string | null;
 };
 
-function myOpenAssigneeTaskWhere(ctx: TaskServiceContext) {
+export function myOpenAssigneeTaskWhere(ctx: TaskServiceContext) {
   return {
     tenantId: ctx.tenantId,
     assignees: { some: { userId: ctx.userId, tenantId: ctx.tenantId } },
@@ -201,4 +202,62 @@ export async function listMyOpenTasksForPersonalActions(
       row.parentTaskId ? parentById.get(row.parentTaskId) ?? null : null,
     ),
   );
+}
+
+/**
+ * CR083: a live, bounded personal task snapshot. Count and ordered preview
+ * share the same database snapshot and the same exact assignee predicate.
+ * Callers must resolve the current tenant membership and tasks.view first.
+ */
+export async function loadMyOpenTaskSnapshot(
+  ctx: TaskServiceContext,
+  limit: number,
+  deadlineWindow: Pick<LiveTaskDeadlineWindow, "todayStart" | "tomorrowStart">,
+): Promise<{ count: number; overdueCount: number; dueTodayCount: number; tasks: PersonalTaskDto[] }> {
+  const where = myOpenAssigneeTaskWhere(ctx);
+  const { todayStart, tomorrowStart } = deadlineWindow;
+  const [count, overdueCount, dueTodayCount, rows] = await prisma.$transaction(async (tx) => {
+    // One aggregate query, not three round trips. Match myOpenAssigneeTaskWhere:
+    // tenant-qualified assignee, exact account, OPEN or IN_PROGRESS; never count
+    // from the capped preview. The migrated-DB parity test covers malformed and
+    // cross-tenant assignments, completed tasks and exact date boundaries.
+    const [totals] = await tx.$queryRaw<{ count: number; overdueCount: number; dueTodayCount: number }[]>`
+      SELECT COUNT(*)::int AS "count",
+        COUNT(*) FILTER (WHERE t."dueAt" < ${todayStart})::int AS "overdueCount",
+        COUNT(*) FILTER (WHERE t."dueAt" >= ${todayStart} AND t."dueAt" < ${tomorrowStart})::int AS "dueTodayCount"
+      FROM "Task" t
+      WHERE t."tenantId" = ${where.tenantId}
+        AND t."status" IN (${OPEN_STATUSES[0]}::"TaskStatus", ${OPEN_STATUSES[1]}::"TaskStatus")
+        AND EXISTS (
+          SELECT 1 FROM "TaskAssignee" a WHERE a."taskId" = t."id"
+            AND a."tenantId" = ${where.assignees.some.tenantId} AND a."userId" = ${where.assignees.some.userId}
+        )
+    `;
+    if (!totals) throw new Error("Missing personal task aggregate");
+    const rows = await tx.task.findMany({
+      where,
+      select: PERSONAL_ACTION_TASK_ROW_SELECT,
+      orderBy: [
+        { dueAt: { sort: "asc", nulls: "last" } },
+        { createdAt: "asc" },
+        { id: "asc" },
+      ],
+      take: Math.min(DASHBOARD_OPEN_TASK_CANDIDATE_CAP, Math.max(1, limit)),
+    });
+    return [totals.count, totals.overdueCount, totals.dueTodayCount, rows] as const;
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+
+  const parentIds = [...new Set(rows.flatMap((row) =>
+    row.parentTaskId ? [row.parentTaskId] : [],
+  ))];
+  // Never project a parent title merely because the child is assigned to us.
+  const parentById = await loadAuthorizedParentTaskRefs(ctx, parentIds);
+  return {
+    count,
+    overdueCount,
+    dueTodayCount,
+    tasks: rows.map((row) => mapRowToPersonalTaskDto(
+      ctx, row, row.parentTaskId ? parentById.get(row.parentTaskId) ?? null : null,
+    )),
+  };
 }

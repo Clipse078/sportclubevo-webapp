@@ -1,6 +1,6 @@
 # SportClubEvo · Change-request register
 
-29 December 2026 · **82 requests · 81 outstanding · 1 verified live** · [Current priority list](#8-execution-order-and-gates) · [Verification after reconnect](#verification-after-reconnect)
+29 December 2026 · **83 requests · 82 outstanding · 1 verified live** · [Current priority list](#8-execution-order-and-gates) · [Verification after reconnect](#verification-after-reconnect)
 
 Design briefs on the scoped drafts · [Notifications](https://github.com/Clipse078/sportclubevo-webapp/blob/d51a7b1e782b4b67547e208a5f237fdcd26a127e/docs/roadmap/SCE-CR080-NOTIFICATIONS.md) · [Search](https://github.com/Clipse078/sportclubevo-webapp/blob/6fcc90cd4f28246038d71743a2f33fe4cddb9829/docs/roadmap/SCE-CR081-SEARCH.md) · [Person previews](https://github.com/Clipse078/sportclubevo-webapp/blob/937e74b7a4f6294fcf8ca81262e5cfcf6db630bb/docs/design/CR082-person-preview.md). The corresponding relative links in the tables resolve after integration.
 
@@ -160,16 +160,22 @@ Signed-in checks on the released revision covered the FC Allschwil strategy and 
 |---|---|---|---|
 | CR078 | Vereinsentwicklung · Verantwortlich dialog in active and backlog rows | P1 · Partial | Production screenshot shows clipped person matches, nested scrollbars and dark surface on a light page. Use the surrounding theme and one scroll area. Keep actions reachable, including with long names, keyboard navigation and small screens. Check strategy, goal and task assignment, reassignment, cancellation and removal at 390 and 1440 px. Local Chrome fixture with 25 synthetic results passed at 320, 390 and 1440 px for all three types. Checked keyboard scroll, footer reachability, cancellation, focus return and stale-response handling. Verify live permissions and persistence on STAGE. |
 
+## Personal task dashboard · CR083
+
+| CR | Scope | Priority · PROD | Evidence and acceptance |
+|---|---|---|---|
+| CR083 | [Meine Aufgaben — immediate assignment visibility and premium task overview](SCE-CR083-MY-TASKS.md) | P1 · Partial candidate, not released | Existing target and documentation from #1208. Live, bounded own-account read corrects omissions, exposes exact open, overdue and due-today counts, tenant-day deadline labels and same-browser invalidation. Cross-account active-tab propagation, separate attention aggregate, true new/priority ordering, native parity and actual signed-in release gates still open. |
+
 ## 8. Execution order and gates
 
-**82 tracked requests, 81 outstanding.** The combined queue has 6 P0, 30 P1, 39 P2 and 6 P3 items. CR004 was previously verified live. P1 includes the 26 items listed below plus CR079 (goal editor), CR080 (notifications), CR081 (search) and CR082 (person previews). Source checks and draft PRs do not establish delivery.
+**83 tracked requests, 82 outstanding.** The combined queue has 6 P0, 31 P1, 39 P2 and 6 P3 items. CR004 was previously verified live. P1 includes the 26 items listed below plus CR079 (goal editor), CR080 (notifications), CR081 (search) and CR082 (person previews) and CR083 (personal task dashboard). Source checks and draft PRs do not establish delivery.
 
 - P0 · Access, privacy and publication checks (6) — 003, 021, 026, 074, 075, 076
 - P1 · Current tree revision, core workflows and prerequisites (26) — 002, 005, 007, 008, 009, 017, 020, 024, 025, 028, 029, 030, 031, 035, 036, 037, 039, 040, 041, 043, 046, 058, 059, 073, 077, 078
 - P2 · Module completion and rollout checks (39) — 001, 006, 010, 011, 012, 013, 014, 015, 016, 018, 019, 022, 023, 027, 032, 033, 038, 042, 044, 045, 047, 048, 049, 050, 051, 056, 057, 060, 061, 062, 063, 064, 065, 066, 067, 068, 069, 070, 071
 - P3 · Later enhancements including optional tracking (6) — 034, 052, 053, 054, 055, 072
 
-Priorities reflect risk and dependency, with no incident implied. Run the visual correction alongside access checks. Resolve funding and commitments before trainer spending, stock balances before fulfilment. Separate work outside these 82 IDs includes #1167 PostgreSQL TLS and #1168 sponsor filing and shared upload UI. Keep message attachments paused. #1160 scanner work remains on hold. Native release is independent of web deployment.
+Priorities reflect risk and dependency, with no incident implied. Run the visual correction alongside access checks. Resolve funding and commitments before trainer spending, stock balances before fulfilment. Separate work outside these 83 IDs includes #1167 PostgreSQL TLS and #1168 sponsor filing and shared upload UI. Keep message attachments paused. #1160 scanner work remains on hold. Native release is independent of web deployment.
 
 ## Release evidence · 28 December 2026
 
@@ -201,7 +207,7 @@ The harness used STAGE 37713ee tests and relevant source files over a local depe
 
 ### Overnight queue across draft branches
 
-CR078 to CR082 are included in the priority totals. The individual draft links below track scope and verification.
+CR078 to CR083 are included in the priority totals. The individual draft links below track scope and verification.
 
 - [#1176](https://github.com/Clipse078/sportclubevo-webapp/pull/1176) · Archive, read-only closed records and mandatory Verlauf. At [ff14104](https://github.com/Clipse078/sportclubevo-webapp/commit/ff141044001cbe7d40b008d5dbbaf23bceb94c41), target-task comments and document changes bind the actor. Unlinking and its audit commit together. Duplicate links create no extra history. PGlite and 194 focused tests passed. Full build and authenticated STAGE testing remain open. [f806b32](https://github.com/Clipse078/sportclubevo-webapp/commit/f806b320d482e073f13beea4cb84692f9b10939a) adds signed-in strategy and goal actors, guarded reopening and protection for omitted goal fields. The local migration rehearsal, 246 focused tests, 31 database integration tests and scoped TypeScript passed. The full type check exited 137 twice. Local build preflight passed, then Turbopack could not fetch Inter and Barlow Semi Condensed. Four GitHub governance checks passed. The feature build was skipped.
 - [CR078 · #1177](https://github.com/Clipse078/sportclubevo-webapp/pull/1177) · Assignment dialog theme, clipped results and nested scrolling. Verify both pickers on desktop and mobile.
@@ -381,3 +387,19 @@ This index covers the original 77 interactive CR IDs plus CR078. Other historic 
 ## Visual target gallery
 
 See the [versioned target design image index](../design/targets/README.md) for per-CR visual traceability. The gallery distinguishes proposed design references, existing references and technical-only gates; written acceptance criteria remain authoritative.
+
+- CR081 · [#1184](https://github.com/Clipse078/sportclubevo-webapp/pull/1184) 29 December 13:40 CET checkpoint: authorised organisation unit results using existing exact access, rooted active tenant predicate before bounded candidates, fresh narrow membership recheck and canonical typed routes. 44/44 tests (13 actual migration/route cases), changed-scope TypeScript/ESLint, 14/14 initial entry budgets. Unit local n=12 p50 55.67/p95 126.66 ms; no hosted latency or 9.5 claim. [Scope and evidence](SCE-CR081-SEARCH.md). **HOLD**, not delivered; broader sources, filter/command/recents and signed-in desktop/mobile plus integrated build remain outstanding.
+
+- CR081 · [#1184](https://github.com/Clipse078/sportclubevo-webapp/pull/1184) Workspace document metadata checkpoint: explicit scope only, canonical normal ACL and exact active current same-tenant clean version before bounded results, strictly typed Workspace deep link. 50/50 local tests (14 migration/route), scoped TypeScript/ESLint, entry budgets 14/14; shell 54,934/57,000 gzip bytes. Loaded full-suite document warm n=12 p50 312.48/p95 972.98 ms exceeds target; no quality or release pass. Document-only repeat n=12 p50 235.18/p95 426.59 ms still above target. ACL profiling/representative capacity pending. [Detailed scope and QA](SCE-CR081-SEARCH.md). **HOLD**; no deployment or verified 9.5 rating.
+
+- CR081 · [#1184](https://github.com/Clipse078/sportclubevo-webapp/pull/1184) document performance checkpoint: static ACL A/B 19→11 Prisma operations, same canonical decision and complete dynamic fallback; live identity/admin and dynamic folder parity. 107 distinct local checks including 1,000-document capacity case. 57-doc p50 163.57→79.37 ms/p95 559.74 ms; 1,000-doc p50 314.08→252.68 ms/p95 648.01 ms. Scoped TypeScript, changed-file ESLint and all 14 initial entry budgets passed (shell 54,934/57,000 gzip bytes). [Scope and evidence](SCE-CR081-SEARCH.md). Still HOLD: p95 targets, remaining providers/flow, signed-in responsive and integrated QA; no 9.5 or deployment claim.
+
+### CR003 · Private reference delivery parity · 29 December 2026
+
+- [#1179](https://github.com/Clipse078/sportclubevo-webapp/pull/1179): exact strategy and task references use parent-bound private downloads rather than the ordinary Workspace link. Require a positive clean scan in search, version selection, metadata and delivery, irrespective of the ordinary Workspace policy. Existing links remain pinned; restricted content is not delivered and storage is not opened. No direct upload, schema change, paid service, or new native contract.
+- 70 existing regression checks, 3 new disposable migrated-database cases and 2 mounted UI cases passed (75 checks total). Scoped TypeScript, ESLint and route governance passed. See [verification and remaining gates](SCE-CR003-PRIVATE-REFERENCE-PARITY-20261229.md). CR003 remains Partial until combined full-build, signed-in desktop/mobile QA against the target and end-to-end STAGE validation pass.
+
+- Follow-up: exact current own-account membership is enforced for private strategy, goal and task pickers, content reads and web link/unlink commands (including transactional recheck). Six failing security cases reproduced; 84 distinct local checks passed. [Access review and release limitations](SCE-CR003-PRIVATE-REFERENCE-PARITY-20261229.md). CR003 remains Partial pending integrated candidate and signed-in role/desktop/mobile QA.
+
+### CR021 · 29 December scoped follow-up
+[Canonical Infoboard publication authority checkpoint](SCE-CR021-PUBLICATION-CHECKPOINT.md) on #1182; no change to deployed status. Current CR inventory/count is governed by the consolidated register on the latest STAGE documentation branch, not this older scoped draft.

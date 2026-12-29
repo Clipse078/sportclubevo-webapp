@@ -42,10 +42,11 @@
  *
  *   - TRAINING: Infoboard eligibility requires both the active team and
  *     its active TeamSeason to allow the channel. The canonical session
- *     provides its operational status, including cancellation. Legacy
+ *     provides its operational status, including cancellation. The parent
+ *     series must be approved, unarchived and have the same seasonal owner. Legacy
  *     Event(type=TRAINING) rows are never used.
  *   - MATCH / TOURNAMENT: team-owned events also require the active team and
- *     exact season's Infoboard permission. Tournament-only seasons suppress
+ *     exact season's Infoboard permission and approved/published review. Tournament-only seasons suppress
  *     team-owned matches. Club-wide events use their per-event authority.
  *     infoboardVisible / websiteVisible /
  *     trainingsplanVisible / status / homeAway / organizerName /
@@ -92,6 +93,8 @@
  */
 
 import { filterInfoboardTeamEvents, readInfoboardEventTeamSeasons } from "./team-event-visibility";
+import { memberEventReviewStageWhere } from "@/lib/events/member-event-visibility";
+import { trainingSeriesPublishedVisibilityWhere } from "@/lib/training/training-published-visibility";
 import type { Prisma } from "@prisma/client";
 import { WEEKPLANNER_DEFAULT_TIMEZONE, zonedDateKey, parseDayKey } from "@/lib/weekplanner/date";
 import { resolveTrainingDayWindow, resolveTrainingWeekWindow } from "@/lib/training/date-range";
@@ -185,6 +188,9 @@ export type CanonicalEventPolicyRow = {
 
 /** Publication-policy / display metadata for a canonical TRAINING (TrainingSession-backed). */
 export type CanonicalTrainingSessionPolicyRow = {
+  readonly teamSeasonId?: string;
+  readonly trainingSeriesId?: string;
+  readonly trainingSeries?: { readonly teamSeasonId: string };
   readonly id: string;
   readonly status: string;
   readonly teamSeason: {
@@ -439,7 +445,7 @@ async function loadEventPolicyByEventId(
   if (eventIds.length === 0) return new Map();
 
   const rows = await database.event.findMany({
-    where: { tenantId, id: { in: eventIds } },
+    where: { tenantId, tenant: { status: "ACTIVE" }, id: { in: eventIds }, ...memberEventReviewStageWhere() },
     select: { ...CANONICAL_EVENT_POLICY_SELECT, teamId: true, teamSeasonId: true, seasonId: true },
   });
   return new Map(rows.map((row) => [row.id, row]));
@@ -463,16 +469,23 @@ async function loadTrainingPolicyBySessionId(
     where: {
       tenantId,
       id: { in: sessionIds },
-      trainingSeries: { tenantId },
+      trainingSeries: { tenantId, ...trainingSeriesPublishedVisibilityWhere() },
       teamSeason: {
         status: "ACTIVE",
         infoboardVisible: true,
-        team: { tenantId, isActive: true, infoboardVisible: true },
+        team: { tenantId, tenant: { status: "ACTIVE" }, isActive: true, infoboardVisible: true },
       },
     } satisfies Prisma.TrainingSessionWhereInput,
-    select: CANONICAL_TRAINING_SESSION_POLICY_SELECT,
+    select: {
+      ...CANONICAL_TRAINING_SESSION_POLICY_SELECT,
+      teamSeasonId: true,
+      trainingSeriesId: true,
+      trainingSeries: { select: { teamSeasonId: true } },
+    },
   });
-  return new Map(rows.map((row) => [row.id, row]));
+  return new Map(rows.filter(row =>
+    Boolean(row.teamSeasonId && row.trainingSeriesId && row.teamSeasonId === row.trainingSeries?.teamSeasonId)
+  ).map((row) => [row.id, row]));
 }
 
 // ── WeekplannerItem -> Screen1SourceEvent mapping ──────────────────────────
@@ -873,7 +886,10 @@ function mapWeekplannerItem(
   switch (item.type) {
     case "TRAINING": {
       const eligibleSession = policy.trainingPolicyBySessionId.get(item.trainingSessionId);
-      return eligibleSession ? mapTrainingItem(item, eligibleSession) : null;
+      return eligibleSession &&
+        eligibleSession.teamSeasonId === item.teamSeasonId &&
+        eligibleSession.trainingSeriesId === item.trainingSeriesId
+        ? mapTrainingItem(item, eligibleSession) : null;
     }
     case "MATCH":
       return mapMatchItem(
@@ -915,7 +931,7 @@ export function createCanonicalInfoboardSourceLoader(
     const days = await Promise.all(
       dayKeys.map((dayKey) => resolveEffectiveDayItems(input.tenantId, dayKey)),
     );
-    const items: WeekplannerItem[] = days.flat().filter((item) => item.type !== "VERANSTALTUNG");
+    const items: WeekplannerItem[] = days.flat().filter((item) => item.tenantId === input.tenantId && item.type !== "VERANSTALTUNG");
 
     if (items.length === 0) return [];
 
@@ -925,7 +941,10 @@ export function createCanonicalInfoboardSourceLoader(
     ]);
 
     const channelItems = await filterInfoboardTeamEvents(
-      input.tenantId, items, eventPolicyByEventId, readEventTeamSeasons,
+      input.tenantId,
+      items.filter(item => item.type === "TRAINING" ||
+        ((item.type === "MATCH" || item.type === "TOURNAMENT") && eventPolicyByEventId.has(item.eventId))),
+      eventPolicyByEventId, readEventTeamSeasons,
     );
     const eventPolicies = channelItems.flatMap((item) => {
       if (item.type !== "MATCH" && item.type !== "TOURNAMENT") return [];

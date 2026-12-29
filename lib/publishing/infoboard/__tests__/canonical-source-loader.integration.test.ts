@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => ({
   trainingSessionFindMany: vi.fn(),
   eventFindMany: vi.fn(),
   weekplannerPlanFindFirst: vi.fn(),
+  wochenplanPlanFindFirst: vi.fn(),
   weekplannerPlanAllocationFindMany: vi.fn(),
   weekplannerPlanActivityOverrideFindMany: vi.fn(),
 }));
@@ -41,8 +42,15 @@ vi.mock("@/lib/db/prisma", () => ({
     trainingAllocation: { findMany: mocks.trainingAllocationFindMany },
     trainingSessionAllocation: { findMany: mocks.trainingSessionAllocationFindMany },
     trainingSession: { findMany: mocks.trainingSessionFindMany },
-    event: { findMany: mocks.eventFindMany },
+    event: { findMany: mocks.eventFindMany, count: vi.fn().mockResolvedValue(0) },
+    facilityResourceCodeAlias: { findMany: vi.fn().mockResolvedValue([]) },
+    tenant: { findFirst: vi.fn().mockResolvedValue(null), findUnique: vi.fn().mockResolvedValue(null) },
+    tenantDressingRoomOccupancyPreset: { findUnique: vi.fn().mockResolvedValue(null) },
+    tenantSfvConfig: { findUnique: vi.fn().mockResolvedValue(null) },
+    externalClub: { findMany: vi.fn().mockResolvedValue([]) },
     weekplannerPlan: { findFirst: mocks.weekplannerPlanFindFirst },
+    wochenplanPlan: { findFirst: mocks.wochenplanPlanFindFirst },
+    tenantMatchOperationalPolicy: { findUnique: vi.fn().mockResolvedValue(null) },
     weekplannerPlanAllocation: { findMany: mocks.weekplannerPlanAllocationFindMany },
     weekplannerPlanActivityOverride: { findMany: mocks.weekplannerPlanActivityOverrideFindMany },
   },
@@ -80,6 +88,7 @@ function trainingSessionRow(overrides: Record<string, unknown> = {}) {
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
     trainingSeries: {
+      teamSeasonId: "teamseason-1",
       title: "E2 Training",
       teamSeason: {
         displayName: "FC Allschwil E2",
@@ -124,6 +133,7 @@ beforeEach(() => {
   mocks.weekplannerPlanAllocationFindMany.mockResolvedValue([]);
   mocks.weekplannerPlanActivityOverrideFindMany.mockResolvedValue([]);
   mocks.weekplannerPlanFindFirst.mockResolvedValue(null); // Standardplan by default
+  mocks.wochenplanPlanFindFirst.mockResolvedValue(null);
 
   // trainingSession.findMany is called by TWO distinct callers sharing the
   // same underlying table:
@@ -182,8 +192,16 @@ describe("18. Standardplan parity with Weekplanner/Day Planning", () => {
 
 describe("19. Alternative Betriebsplan parity with Weekplanner/Day Planning", () => {
   function activatePlanWithOverrides() {
+    const definition = {
+      id: "definition-alt", tenantId: TENANT_A, name: "Schlechtwetterplan", description: null,
+      isDefault: false, isActive: true, archivedAt: null, displayOrder: 0,
+      createdAt: new Date("2026-08-01T00:00:00.000Z"), updatedAt: new Date("2026-08-01T00:00:00.000Z"),
+    };
+    mocks.wochenplanPlanFindFirst.mockImplementation(({ where }) =>
+      Promise.resolve(where.tenantId === TENANT_A ? definition : null));
     mocks.weekplannerPlanFindFirst.mockResolvedValue({
       id: PLAN_ID,
+      wochenplanPlanId: "definition-alt",
       tenantId: TENANT_A,
       weekId: WEEK_ID,
       name: "Schlechtwetterplan",
