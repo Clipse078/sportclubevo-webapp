@@ -4,7 +4,8 @@ import { watchNotificationSummary } from "./notification-refresh";
 import { updateNotificationReadState } from "./notification-read-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { CheckCheck } from "lucide-react";
 import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
 import { HeaderPopover, warmPopover } from "@/components/admin/layout/HeaderPopover";
@@ -58,6 +59,7 @@ function NotificationIcon({ item }: { item: NotificationListItem }) {
 export default function NotificationBell() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const refreshId = useId();
   const [autoRefresh, setAutoRefresh] = useState(process.env.NEXT_PUBLIC_SCE_NOTIFICATION_REFRESH === "1");
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<SummaryResponse>({ unreadCount: 0, latest: [] });
@@ -181,8 +183,8 @@ export default function NotificationBell() {
               </button>
             ) : null}
           </div>
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-[var(--text-2)]">
-            <input type="checkbox" checked={autoRefresh} onChange={e => setAutoRefresh(e.currentTarget.checked)} />
+          <label htmlFor={refreshId} className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-[var(--text-2)]">
+            <SwitchThumb id={refreshId} checked={autoRefresh} onChange={setAutoRefresh} />
             In diesem Tab alle 30 Sekunden aktualisieren
           </label>
         </div>
