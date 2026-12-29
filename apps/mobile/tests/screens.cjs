@@ -20,7 +20,7 @@ function compile(file){
  const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{fileName:file+'x',compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;
  const out={};new Function('exports','require',js)(out,key=>{
  if(key==='react')return React;if(key==='react-native')return native;if(key==='react-native-safe-area-context')return {SafeAreaProvider:View,SafeAreaView:View};
- if(key==='./calendar')return require('../calendar');if(key==='./Privacy')return compile('Privacy.js');if(key==='./client')return {client:()=>api};if(key==='./conflicts')return require('../conflicts');
+ if(key==='./calendar')return require('../calendar');if(key==='./Privacy')return compile('Privacy.js');if(key==='./client')return {...require('../client'),client:()=>api};if(key==='./conflicts')return require('../conflicts');
  if(key==='@expo/vector-icons/Ionicons')return none;throw Error(key)
  });return out;
 }

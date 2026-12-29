@@ -49,6 +49,7 @@ const BASE_SEASON = {
 };
 
 const FCA_TEAM = {
+  teamSeasons: [{ id: "ts1", seasonId: BASE_SEASON.id }],
   id: "team-fca",
   name: "FC Allschwil 1",
   slug: "aktive-1",

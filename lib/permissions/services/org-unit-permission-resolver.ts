@@ -38,7 +38,7 @@
  * ORG-ACCESS-02+. This resolver is the pure authorization primitive only.
  */
 
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -59,6 +59,12 @@ export interface HasPermissionInOrgUnitParams {
 // Internal helpers
 // ---------------------------------------------------------------------------
 
+const unitFields = { id: true, tenantId: true, parentId: true, status: true, archivedAt: true } as const;
+export const orgUnitChainSelect = {
+  ...unitFields, parent: { select: { ...unitFields, parent: { select: unitFields } } },
+} as const;
+type UnitChain = Prisma.OrgUnitGetPayload<{ select: typeof orgUnitChainSelect }>;
+
 /**
  * Loads the ordered ancestor chain for `targetOrgUnitId`, including the
  * target itself, as a Set of OrgUnit IDs.
@@ -75,11 +81,17 @@ async function loadAncestorChain(
 ): Promise<Set<string> | null> {
   // Even club-wide and exact-match grants must identify an existing, active
   // resource in this tenant. The current organisation editor permits 3 levels.
-  const fields = { id: true, tenantId: true, parentId: true, status: true, archivedAt: true } as const;
   const unit = await prisma.orgUnit.findUnique({
     where: { id: targetOrgUnitId, tenantId, status: "ACTIVE", archivedAt: null },
-    select: { ...fields, parent: { select: { ...fields, parent: { select: fields } } } },
+    select: orgUnitChainSelect,
   });
+  return activeOrgUnitAncestors(unit, tenantId, targetOrgUnitId);
+}
+
+/** Apply the same bounds to individual resources and sets of planning options. */
+export function activeOrgUnitAncestors(
+  unit: UnitChain | null, tenantId: string, targetOrgUnitId: string,
+): Set<string> | null {
   if (!unit || unit.id !== targetOrgUnitId) return null;
   const chain = [unit, unit.parent, unit.parent?.parent].filter(row => row != null);
   const ids = new Set<string>();

@@ -5,7 +5,7 @@ import { getTenantOperationalDurationPolicy } from "@/lib/operational/tenant-ope
 import { createPlanningAuthorizationPolicy } from "@/lib/planning/planning-authorization-policy";
 import type { SceActivityEffectiveGovernance } from "@/lib/sce/activity-governance/types";
 import { SCE_ACTIVITY_DEFAULT_PUBLICATION_AUTHORITY } from "@/lib/sce/activity-governance/types";
-import { findTeamSeasonsForTenant } from "@/lib/training/queries";
+import { trainingSeriesTeamSeasonEligibilityWhere } from "@/lib/training/team-season-eligibility";
 import { loadTrainingEffectiveGovernanceForSession } from "@/lib/training/composer/load-effective-governance-server";
 
 export type TrainingComposerCreateSurfaceProps = {
@@ -61,27 +61,32 @@ export async function loadTrainingComposerCreateSurfaceProps({
 }): Promise<TrainingComposerCreateSurfaceProps> {
   const policy = createPlanningAuthorizationPolicy(prisma);
 
-  const [teamSeasons, facilities, writableTeamIds, operationalDurationPolicy, effectiveGovernance] =
+  const [facilities, teamSeasons, operationalDurationPolicy, effectiveGovernance] =
     await Promise.all([
-      findTeamSeasonsForTenant(tenantId),
       getFacilitiesForTenant(tenantId),
-      policy.getWritableTeamIds({ userId, tenantId }, "training"),
+      policy.getWritableTeamIds({ userId, tenantId }, "training").then(ids =>
+        ids.length ? prisma.teamSeason.findMany({
+          where: { ...trainingSeriesTeamSeasonEligibilityWhere(tenantId), teamId: { in: ids } },
+          select: {
+            id: true, teamId: true,
+            team: { select: { name: true, category: true, genderGroup: true } },
+            season: { select: { name: true } },
+          },
+          orderBy: [{ team: { category: "asc" } }, { team: { sortOrder: "asc" } }, { team: { name: "asc" } }],
+        }) : [],
+      ),
       getTenantOperationalDurationPolicy(tenantId),
       loadTrainingEffectiveGovernanceForSession({ tenantId }),
     ]);
 
-  const writableTeamIdSet = new Set(writableTeamIds);
-  const filteredTeamSeasons =
-    writableTeamIds.length > 0 ? teamSeasons.filter((ts) => writableTeamIdSet.has(ts.teamId)) : teamSeasons;
-
   return {
-    teamSeasons: filteredTeamSeasons.map((ts) => ({
+    teamSeasons: teamSeasons.map((ts) => ({
       id: ts.id,
       teamId: ts.teamId,
-      teamName: ts.teamName,
-      seasonName: ts.seasonName,
-      category: ts.category ?? undefined,
-      genderGroup: ts.genderGroup,
+      teamName: ts.team.name,
+      seasonName: ts.season.name,
+      category: ts.team.category ?? undefined,
+      genderGroup: ts.team.genderGroup,
     })),
     pitchHallFacilityGroups: facilityGroupsForTypes(facilities, ["FULL_PITCH", "HALF_PITCH"]),
     dressingRoomFacilityGroups: facilityGroupsForTypes(facilities, ["DRESSING_ROOM"]),

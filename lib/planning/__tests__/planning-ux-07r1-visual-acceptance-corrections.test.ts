@@ -72,7 +72,10 @@ describe("PLANNING-UX-07R1 visual acceptance corrections", () => {
   });
 
   it("veranstaltung team selector avoids clipped compact height override", () => {
-    const editor = read("components/admin/veranstaltungen/ClubEventParticipationAudienceEditor.tsx");
+    const wrapper = read("components/admin/veranstaltungen/ClubEventParticipationAudienceEditor.tsx");
+    expect(wrapper).toContain("<ClubEventParticipationAudienceEditorCore");
+    const editor = read("components/admin/veranstaltungen/ClubEventParticipationAudienceEditorCore.tsx");
+    expect(editor).toContain('data-testid="club-event-audience-team-select"');
     expect(editor).toContain("teamSelectPlaceholder");
     expect(editor).not.toContain("h-8");
     expect(editor).toContain("min-h-[2.375rem]");

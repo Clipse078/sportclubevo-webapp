@@ -54,7 +54,7 @@ export default async function TeamRosterOverviewCard({
     : sortedSeasons;
 
   const assignmentOnlySuggestions =
-    currentSeason && showTrainer
+    currentSeason && showTrainer && canManage
       ? await listTrainerAssignmentOnlySuggestions({
           tenantId,
           teamId,

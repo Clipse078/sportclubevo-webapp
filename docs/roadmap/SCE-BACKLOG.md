@@ -1946,8 +1946,20 @@ Batch AP incorporates the final reviewed native source into `apps/mobile` withou
 
 ### 28 December 2026 · Exact own-account membership and participant visibility (CR075)
 
+29 December 2026 · Native post-action scope. The mobile client now checks the initiating user, membership, club ID and key again before fetching work after a command. A changed session fails with 409 and clears drafts through the existing screen error handler. Success messages omit the participant label. No new grants, server endpoints, uploads or data changes. Offline Node 24 client and impact suite passed 65/65 against the 37713ee base with this patch, and 68/68 with #1186 applied locally. Mounted screens, real roles, transactional revocation, native device and release checks remain open.
+
+29 December 2026 · CR075 response scope. Explicit conflicting club IDs now withhold the member logo, fallback colours or the entire work list. A conflicting user, club or membership on an acknowledgement leaves the result uncertain. The client refreshes from the original account without resending the command. Older responses can omit the new optional scope metadata. No new roles, endpoints, data writes or permission grants. The server remains authoritative for all roles including guardians and trainers.
+
+Six regression cases failed on the prior draft. The revised client passed 60 client, contract and action tests in isolated V8 with a simulated transport and test adapters. A combined source check including #1186 privacy passed 80, including those 60. The repository mobile impact script passed against in-memory staged files. Repeat the native Node checkpoint, staged Git check, screen and device flows and signed-in server tests before release. No hosted data used.
+
 Batch AQ reuses the live membership predicate across session resolution and own-account self-service participation, with repeat exact membership on sensitive read/command preflight, latest subject/roster read scope and the existing approved-training visibility rule. Still P0: actual verified guardian authority lifecycle (not inferred from a relationship label/consent), explicit trainer capabilities, all remaining event/communication/document/material scopes, transaction-level concurrent revocation/publication, native API identity/contract and device acceptance. No new rights or routes. See [consolidated handoff](SCE-WEB-NATIVE-HANDOFF-20261228.md) and [CR register](SCE-CHANGE-REQUEST-REGISTER.md).
 
+
+### 29 December 2026 · Workspace file version isolation (CR074)
+
+The download resolver checks the selected version against the tenant, document and exact current or requested version before returning storage metadata. Valid links keep their original destination. Inconsistent records are unavailable and require separate data review. No new grants, writes, migrations or upload changes. Existing route ACLs and scan modes are unchanged.
+
+Node 24 offline tests against 37713ee plus this draft passed 14 resolver checks and 18 delivery checks with synthetic Prisma, audit and storage adapters. Reproduce the delivery suite with `node --test scripts/workspace/document-delivery-scope.check.mjs`. It checks the clean-only path, not effective general tenant policy or real scanner operation. Verify live access revocation, pre-existing data consistency and role parity on isolated STAGE before release.
 
 ### 28 December 2026 · Current audience matching for Workspace and Dokumentation (CR075)
 

@@ -89,7 +89,7 @@
 .line[data-level="1"] .hierarchyIcon{color:var(--development-goal)}
 .line[data-level="2"] .hierarchyIcon{color:var(--development-task)}
 .ownerCell{gap:4px!important}
-.ownerCell>span{flex:none}
+.ownerCell>span{flex:1;min-width:0}
 .count{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;white-space:nowrap;color:var(--text-2);font-variant-numeric:tabular-nums}
 .countStack{display:flex;flex-direction:column;gap:2px;min-width:0}
 .countTrack{width:18px;height:4px;background:var(--border);border-radius:8px;overflow:hidden;flex:none}

@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "schedule",
+    "privacy",
+    "module-review"
+  ],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "The web team attendance service limits roster, history, event discovery and sheet results to current eligible people and events. Valid payloads keep their shape. Invalid sheet references return 400 or 404. No new native route or grant.",
+  "access": "Require team view or management rights and the same active membership, club, team and current season before returning data. Delete-only access, guardian status and job titles cannot expose attendance. Both attendance and participation links use the same current team read scope. Keep explicit staff recording rights separate. Current injured or absent players remain visible.",
+  "verification": "API handlers use the real permission resolver with synthetic sessions and a disposable database. Test replacement membership, in-flight permission removal, restricted menu and picker, manager and viewer paths. Confirm independent PostgreSQL clients and signed-in device behaviour before release. No new native route or permission."
+}

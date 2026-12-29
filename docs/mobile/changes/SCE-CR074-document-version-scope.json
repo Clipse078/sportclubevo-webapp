@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "membership",
+    "privacy"
+  ],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Check the selected file version against the requested tenant, document and exact version before returning its storage reference. No change to links or uploads.",
+  "access": "Existing route permissions and scan checks still apply. Inconsistent links are unavailable to all roles. No grants, schema or native API changes.",
+  "verification": "Scoped TypeScript and 144 local Vitest tests passed across nine suites. Preview and download reject inactive and mismatched tenant contexts before delivery. Node 24 passed 18 isolated delivery cases. Verify revocation, scanner policy and clean files with real authorised accounts before rollout."
+}

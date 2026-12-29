@@ -2,6 +2,7 @@ import Link from "next/link";
 
 type Props = {
   teamId: string;
+  showAttendance?: boolean;
 };
 
 const OPERATIONAL_LINKS = [
@@ -9,7 +10,8 @@ const OPERATIONAL_LINKS = [
   { key: "teilnahmen", label: "Teilnahmen", href: "/teilnahmen" },
 ] as const;
 
-export default function TeamOverviewOperationalLinks({ teamId }: Props) {
+export default function TeamOverviewOperationalLinks({ teamId, showAttendance }: Props) {
+  if (showAttendance === false) return null;
   const basePath = `/dashboard/teams/${teamId}`;
 
   return (

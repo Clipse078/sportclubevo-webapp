@@ -44,6 +44,7 @@ export async function PUT(req:Request){
    rows=goals;
  }
  const saved=await prisma.$transaction(async tx=>{
+    await tx.$queryRaw`SELECT set_config('sce.actor',${access.context.actorUserId},true)`;
    await tx.$executeRaw`INSERT INTO "DevelopmentOrder" ("tenantId","scope","ids") VALUES (${tenantId},${scope},ARRAY[]::text[]) ON CONFLICT DO NOTHING`;
    const [row]=await tx.$queryRaw<{ids:string[]}[]>`SELECT ids FROM "DevelopmentOrder" WHERE "tenantId"=${tenantId} AND scope=${scope} FOR UPDATE`;
    const ids=mergeOrder(row.ids,rows.map(r=>r.id),body.before,body.orderedIds);
@@ -70,6 +71,7 @@ export async function PATCH(req:Request){
  if(typeof body?.id!=="string"||!states.includes(body.next)||(body.before!==null&&!states.includes(body.before)))return new Response(null,{status:400});
  if(!(await listClubStrategies(actor,{skipDelivery:true})).some(x=>x.id===body.id))return new Response(null,{status:404});
  const changed=await prisma.$transaction(async tx=>{
+    await tx.$queryRaw`SELECT set_config('sce.actor',${access.context.actorUserId},true)`;
  const result=await tx.clubStrategy.updateMany({where:{tenantId,id:body.id,lifecycle:body.before},data:{lifecycle:body.next}});
  if(result.count)await writeAuditRecord(tx,{tenantId,actorUserId:access.context.actorUserId,moduleKey:"targets",entityType:"ClubStrategy",entityId:body.id,action:"STATUS_CHANGED",beforeJson:{status:body.before},afterJson:{status:body.next}});
  return result;
@@ -92,6 +94,7 @@ export async function DELETE(req:Request){
  if(!id || !(await listClubStrategies(actor,{skipDelivery:true})).some(x=>x.id===id))
    return deny(404,"Strategie nicht gefunden.");
  return prisma.$transaction(async tx=>{
+    await tx.$queryRaw`SELECT set_config('sce.actor',${access.context.actorUserId},true)`;
    const row=await tx.clubStrategy.findFirst({where:{id,tenantId},select:{
      title:true,updatedAt:true,_count:{select:{focusTargets:true,documentReferences:true}}
    }});
@@ -139,6 +142,7 @@ export async function POST(req:Request){
     if(before.some(k=>!allowed.has(k)))return new Response(null,{status:404});
     const scope="backlog:rank";
     const saved=await prisma.$transaction(async tx=>{
+    await tx.$queryRaw`SELECT set_config('sce.actor',${access.context.actorUserId},true)`;
       await tx.$executeRaw`INSERT INTO "DevelopmentOrder" ("tenantId","scope","ids") VALUES (${tenantId},${scope},ARRAY[]::text[]) ON CONFLICT DO NOTHING`;
       const orders=await tx.$queryRaw<{scope:string;ids:string[]}[]>`SELECT scope,ids FROM "DevelopmentOrder" WHERE "tenantId"=${tenantId} AND scope LIKE 'backlog:%' ORDER BY scope FOR UPDATE`;
       const membership=new Set(orders.filter(r=>r.scope!==scope).flatMap(r=>r.ids.map(id=>r.scope.slice(8)+":"+id)));
@@ -177,6 +181,7 @@ export async function POST(req:Request){
   if(!allowed)return new Response(null,{status:404});
   const scope="backlog:"+kind;
   const changed=await prisma.$transaction(async tx=>{
+    await tx.$queryRaw`SELECT set_config('sce.actor',${access.context.actorUserId},true)`;
     await tx.$executeRaw`INSERT INTO "DevelopmentOrder" ("tenantId","scope","ids") VALUES (${tenantId},${scope},ARRAY[]::text[]) ON CONFLICT DO NOTHING`;
     const [row]=await tx.$queryRaw<{ids:string[]}[]>`SELECT ids FROM "DevelopmentOrder" WHERE "tenantId"=${tenantId} AND scope=${scope} FOR UPDATE`;
     if(row.ids.includes(id)===parked)return false;

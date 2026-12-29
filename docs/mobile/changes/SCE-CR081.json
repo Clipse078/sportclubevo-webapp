@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "privacy",
+    "membership",
+    "branding"
+  ],
+  "impact": "shared-data",
+  "compatibility": "additive",
+  "reason": "Web header uses a minimal read-only typed record search contract plus the already filtered navigation model. Native search remains a follow-up using the same authorized providers, without changing existing mobile endpoints.",
+  "access": "Fresh session tenant and effective user membership, canonical goal and task predicates before ranking, no contact data or query storage, allowlisted internal record paths. No new privileges or writes. People and teams use exact existing directory/cockpit permissions; only active same-tenant records, current season team aliases and minimal names/routes.",
+  "verification": "12 real disposable Prisma integration cases (371 migrations), including exact team codes, umlaut alternatives, stale roles, inactive and foreign records. Warm mixed n=20 p50 79.82/p95 172.63/max 199.84 ms. Full build, authenticated STAGE and native device integration remain gated. 17 parser/navigation and 6 mounted dialog tests passed; changed-file ESLint and 14 initial entry budgets passed (navigation shell 56,743/57,000 gzip bytes)."
+}

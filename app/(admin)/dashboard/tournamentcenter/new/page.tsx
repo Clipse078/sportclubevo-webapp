@@ -8,7 +8,7 @@ import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { notFound } from "next/navigation";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import { auth } from "@/auth";
+import { planningEntry, retainsPlanningAccess } from "@/lib/sce/activity-create/planning-entry-membership.server";
 import { loadTournamentComposerCreateSurfaceProps } from "@/lib/tournaments/composer/load-tournament-composer-create-surface-props.server";
 import { loadTournamentEffectiveGovernanceForSession } from "@/lib/tournaments/composer/load-effective-governance-server";
 import { getTournamentComposerDraftForCreatorResume } from "@/lib/tournaments/composer/tournament-composer-draft-access.server";
@@ -27,10 +27,9 @@ export default async function NewTournamentCenterPage({ searchParams }: Props) {
 
   const tenantContext = await getActiveTenant();
   if (!tenantContext) notFound();
-
-  const authSession = await auth();
-  const userId = authSession?.user?.effectiveUserId ?? authSession?.user?.id;
-  if (!userId) notFound();
+  const entry = await planningEntry(session, tenantContext.id);
+  if (!entry) notFound();
+  const { userId } = entry;
 
   const tenantClubCrestUrl = await getTenantClubCrestUrlCached(tenantContext.id);
   const canManageFacilitiesTimeStandards = hasPermission(session, PERMISSIONS.FACILITIES_MANAGE);
@@ -62,6 +61,12 @@ export default async function NewTournamentCenterPage({ searchParams }: Props) {
       initialResumeDraft = { draftId: personDraft.draftId, payload: personDraft.payload };
     }
   }
+
+  const needed = hasPermission(session, PERMISSIONS.EVENTS_MANAGE)
+    ? PERMISSIONS.EVENTS_MANAGE : PERMISSIONS.EVENTS_VIEW;
+  if (!await retainsPlanningAccess(
+    entry, needed, ...(canManageFacilitiesTimeStandards ? [PERMISSIONS.FACILITIES_MANAGE] : []),
+  )) notFound();
 
   return (
     <PageShell>

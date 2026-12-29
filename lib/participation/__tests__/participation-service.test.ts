@@ -6,6 +6,8 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    $queryRaw: vi.fn(),
+    $transaction: vi.fn(),
     tenantMembership: { findFirst: vi.fn() },
     teamSeason: { findFirst: vi.fn() },
     trainingSession: { findFirst: vi.fn() },
@@ -91,6 +93,8 @@ function mockRoster() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(prisma.$queryRaw).mockResolvedValue([{ id: scope.membershipId }]);
+  vi.mocked(prisma.$transaction).mockImplementation(async run => run(prisma));
   vi.mocked(assertActorCanRespondForPerson).mockResolvedValue({ source: "PARENT", actorPersonId: "parent" });
   vi.mocked(prisma.tenantMembership.findFirst).mockResolvedValue({ id: scope.membershipId } as never);
 });
@@ -264,6 +268,20 @@ describe("TEAM-COCKPIT-03A — respondToParticipation", () => {
       status: "YES", responseSource: "PARENT",
     }, scope)).rejects.toBeInstanceOf(ParticipationUnauthorizedError);
     expect(prisma.participationResponse.create).toHaveBeenCalledTimes(1);
+    expect(prisma.participationResponse.update).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the initiating account no longer owns the locked scope", async () => {
+    mockTrainingEventContext();
+    mockRoster();
+    vi.mocked(prisma.participationResponse.findFirst).mockResolvedValue(null);
+    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([]);
+    await expect(respondToParticipation(TENANT_A, "user-01", {
+      personId: PERSON_ID, teamSeasonId: TEAM_SEASON_ID,
+      event: { eventKind: "TRAINING", trainingSessionId: SESSION_ID },
+      status: "YES", responseSource: "PARENT",
+    }, scope)).rejects.toBeInstanceOf(ParticipationUnauthorizedError);
+    expect(prisma.participationResponse.create).not.toHaveBeenCalled();
     expect(prisma.participationResponse.update).not.toHaveBeenCalled();
   });
 

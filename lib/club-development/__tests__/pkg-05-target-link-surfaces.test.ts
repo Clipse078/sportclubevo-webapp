@@ -46,7 +46,9 @@ describe("PKG-05 single Vorhaben linking surface", () => {
     expect(detail).toContain("TargetTasksSection");
     expect(detail).toContain("<GoalStrategyPicker goalId={id}");
     expect(detail).toContain("editable={canManageTarget && !session.user.isImpersonating}");
-    expect(detail).toContain("where: { tenantId, ...(!canManageTarget ? { focusTargets: { some: { tenantId, targetId: id } } } : {}) }");
+    expect(detail).toMatch(/where:\s*\{\s*tenantId,\s*\.\.\.\(canManageTarget/);
+    expect(detail).toContain('OR: [{ lifecycle: null }, { lifecycle: { not: "Abgeschlossen" } }]');
+    expect(detail).toContain(': { focusTargets: { some: { tenantId, targetId: id } } }');
   });
 });
 

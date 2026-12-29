@@ -166,6 +166,7 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
 
         <Suspense fallback={<div aria-hidden="true" style={{ height: "calc(var(--topnav-height) + 1px)", background: "var(--sce-app-chrome)" }} />}>
           <ResolvedNavigation
+            key={JSON.stringify([session.user.id, activeTenantId, session.user.activeMembershipId])}
             data={navigation}
             workspaceContext={workspaceContext}
             clubName={ctx?.name}

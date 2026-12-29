@@ -1,0 +1,15 @@
+{
+  "areas": [
+    "membership",
+    "privacy",
+    "native",
+    "module-review",
+    "api",
+    "branding"
+  ],
+  "impact": "shared-data",
+  "compatibility": "additive",
+  "reason": "CR076 adds a read-only native club notice endpoint with an independent disabled-by-default switch, canonical deployment/data fingerprint and approved tenant version pins. No consent or delivery activation.",
+  "access": "Only exact non-impersonated active member; one approved tenant-pinned policy/template pair, final membership and record recheck. No supplied tenant or version, approval metadata, contact data or mutations. Preview/custom and wrong data identities are denied.",
+  "verification": "Use npm run test:privacy-server in apps/mobile, which runs schema adversarial and actual migration replay suites. Native client transport is simulated; actual device/export, approved tenant wording, config approval, authenticated STAGE and full build remain release gates. Branding classification is from generated route metadata only; no theme behavior changed."
+}

@@ -20,6 +20,7 @@ const sizes = {
   28: "size-7 text-[0.7rem]",
   40: "size-10 text-sm",
   48: "size-12 text-base",
+  96: "size-24 text-3xl",
   80: "size-20 text-2xl",
 };
 

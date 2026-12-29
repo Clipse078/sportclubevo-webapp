@@ -56,7 +56,16 @@ describe("findNextTournamentEventForTeamSeason", () => {
     expect(call.where).toMatchObject({
       tenantId: TENANT_ID,
       teamSeasonId: TEAM_SEASON_ID,
-      teamSeason: { team: { tenantId: TENANT_ID } },
+      team: { tenantId: TENANT_ID, teamSeasons: { some: { id: TEAM_SEASON_ID } } },
+      OR: [
+        { seasonId: null },
+        { season: { teamSeasons: { some: { id: TEAM_SEASON_ID } } } },
+      ],
+      teamSeason: {
+        status: "ACTIVE", websiteVisible: true, showNextTournament: true,
+        team: { tenantId: TENANT_ID, isActive: true, websiteVisible: true, tenant: { status: "ACTIVE" } },
+      },
+      reviewStage: { in: ["APPROVED", "PUBLISHED"] },
       type: "TOURNAMENT",
     });
   });

@@ -20,7 +20,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireApiPermission.mockResolvedValue({
     ok: true,
-    session: { user: { activeTenantId: "tenant-a" } },
+    session: { user: { id: "manager", activeTenantId: "tenant-a", activeMembershipId: "member-a" } },
   });
 });
 
@@ -44,7 +44,7 @@ describe("SCE-PEOPLE-TEAM-ONBOARDING-01B person-context route", () => {
     expect(response.status).toBe(200);
     expect(mocks.requireApiPermission).toHaveBeenCalledWith("teams.view");
     expect(mocks.loadRosterPersonOnboardingContext).toHaveBeenCalledWith({
-      tenantId: "tenant-a",
+      userId: "manager", membershipId: "member-a", tenantId: "tenant-a",
       teamId: "t1",
       teamSeasonId: "ts1",
       personId: "p1",

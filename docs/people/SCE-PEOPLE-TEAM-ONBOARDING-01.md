@@ -117,7 +117,8 @@ Current season is resolved once server-side (`currentTeamSeasonId` from `getTeam
 
 | Action | Permission |
 |--------|------------|
-| View roster / person context | `teams.view` |
+| View the current roster and its own player or trainer membership hints | `teams.view` |
+| Look up candidates outside the current roster and see other active team hints during onboarding | `teams.view` and `teams.manage` |
 | Add/remove squad/trainer members | `teams.manage` |
 | Enable `isPlayer` / `isTrainer` on Person | `people.manage` |
 

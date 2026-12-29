@@ -4,6 +4,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { withTaskHistoryActor } from "./task-history-actor";
 import { MAX_TASK_COMMENT_BODY_LENGTH } from "./constants";
 import { TaskForbiddenError, TaskNotFoundError, TaskValidationError } from "./errors";
 import {
@@ -132,7 +133,7 @@ export async function createTaskComment(
   const normalizedBody = normalizeBody(body);
   const validatedMentions = await validateMentionedUsersForTask(ctx, task, mentionedUserIds);
 
-  const comment = await prisma.$transaction(async (tx) => {
+  const comment = await withTaskHistoryActor(ctx, task, async (tx) => {
     return tx.taskComment.create({
       data: {
         tenantId: ctx.tenantId,
@@ -196,7 +197,7 @@ export async function updateTaskComment(
   const oldMentionIds = new Set(existing.mentions.map((m) => m.userId));
   const addedMentions = validatedMentions.filter((id) => !oldMentionIds.has(id));
 
-  const comment = await prisma.$transaction(async (tx) => {
+  const comment = await withTaskHistoryActor(ctx, task, async (tx) => {
     await tx.taskCommentMention.deleteMany({
       where: { tenantId: ctx.tenantId, commentId },
     });
@@ -212,7 +213,7 @@ export async function updateTaskComment(
     }
 
     return tx.taskComment.update({
-      where: { id: commentId },
+      where: { id: commentId, tenantId: ctx.tenantId, taskId, authorUserId: ctx.userId, deletedAt: null },
       data: { body: normalizedBody },
       select: commentSelect,
     });
@@ -255,11 +256,13 @@ export async function deleteTaskComment(
     throw new TaskForbiddenError("Nur der Autor kann diesen Kommentar löschen.");
   }
 
-  const comment = await prisma.taskComment.update({
-    where: { id: commentId },
-    data: { deletedAt: new Date() },
-    select: commentSelect,
-  });
+  const comment = await withTaskHistoryActor(ctx, task, (tx) =>
+    tx.taskComment.update({
+      where: { id: commentId, tenantId: ctx.tenantId, taskId, deletedAt: null },
+      data: { deletedAt: new Date() },
+      select: commentSelect,
+    }),
+  );
 
   const [dto] = await enrichTaskComments(ctx.tenantId, [comment]);
   return dto!;

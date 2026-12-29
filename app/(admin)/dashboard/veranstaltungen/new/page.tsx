@@ -16,7 +16,7 @@ import { notFound } from "next/navigation";
 import { getClubEventComposerDraftForCreatorResume } from "@/lib/club-events/composer/club-event-composer-draft-access.server";
 import type { ClubEventComposerDraftPayload } from "@/lib/club-events/composer/club-event-composer-draft-types";
 import { resolvePersonIdForUser } from "@/lib/sce/activity-governance/persistence/resolve-person-id";
-import { auth } from "@/auth";
+import { planningEntry, retainsPlanningAccess } from "@/lib/sce/activity-create/planning-entry-membership.server";
 import { prisma } from "@/lib/db/prisma";
 
 type SearchParams = Promise<{ draftId?: string }>;
@@ -26,9 +26,12 @@ export default async function NewVeranstaltungPage({
 }: {
   searchParams?: SearchParams;
 }) {
-  await requirePermission(PERMISSIONS.EVENTS_MANAGE);
+  const session = await requirePermission(PERMISSIONS.EVENTS_MANAGE);
   const tenantContext = await getActiveTenant();
   if (!tenantContext) notFound();
+  const entry = await planningEntry(session, tenantContext.id);
+  if (!entry) notFound();
+  const { userId } = entry;
 
   const facilities = await getFacilitiesForTenant(tenantContext.id);
 
@@ -69,11 +72,7 @@ export default async function NewVeranstaltungPage({
   let initialResumeDraft: { draftId: string; payload: ClubEventComposerDraftPayload } | null = null;
 
   if (draftId) {
-    const session = await auth();
-    const personId =
-      session?.user?.id != null
-        ? await resolvePersonIdForUser(tenantContext.id, session.user.id)
-        : null;
+    const personId = await resolvePersonIdForUser(tenantContext.id, userId);
     if (!personId) {
       notFound();
     }
@@ -106,6 +105,8 @@ export default async function NewVeranstaltungPage({
   }
 
   const formTitle = initialResumeDraft ? t("draftTitle") : t("title");
+
+  if (!await retainsPlanningAccess(entry, PERMISSIONS.EVENTS_MANAGE)) notFound();
 
   return (
     <PageShell>
