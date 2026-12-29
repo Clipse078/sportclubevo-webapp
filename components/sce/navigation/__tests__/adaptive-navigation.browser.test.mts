@@ -1,0 +1,99 @@
+// @vitest-environment node
+import {existsSync,readFileSync} from "node:fs";
+import {build} from "esbuild";
+import {chromium} from "playwright";
+import {expect,it} from "vitest";
+
+const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE||chromium.executablePath();
+const browserTest=it.skipIf(!process.env.SCE_TEST_CHROMIUM_EXECUTABLE&&!existsSync(executablePath));
+type FixtureWindow=Window&{limited:()=>void};
+browserTest("CR084 responsive navigation reserves content space and remains stable across routes, resize and reduced permissions",async()=>{
+  const result=await build({bundle:true,write:false,jsx:"automatic",platform:"browser",define:{"process.env.NODE_ENV":'"production"'},
+    plugins:[{name:"synthetic-route",setup(b){
+      b.onResolve({filter:/^@\/components\/sce\/navigation\/IntentLink$/},()=>({path:"fixture-link",namespace:"fixture"}));
+      b.onLoad({filter:/.*/,namespace:"fixture"},()=>({loader:"tsx",resolveDir:process.cwd(),contents:`
+        export default function Link({href,onClick,...props}){
+          return <a {...props} href={href} onClick={e=>{e.preventDefault();onClick?.(e);window.fixtureNavigate(href)}}/>
+        }
+      `}));
+    }}],
+    stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
+      import {createRoot} from "react-dom/client";
+      import {useState} from "react";
+      import {AdaptiveNavigationSurface} from "./components/sce/navigation/AdaptiveNavigationSurface";
+      import {adaptiveClubNavigation} from "./lib/nav/adaptive-club-navigation";
+      import {buildAppNavigationModelForUser,resolveActiveAppNavigation,buildNavigationHref} from "./lib/nav/app-navigation-model";
+      import {PERMISSIONS} from "./lib/permissions/permissions";
+      const labels={navigation:"Navigation",areas:"Vereinsbereiche",expand:"Navigation ausklappen",collapse:"Navigation einklappen",dashboard:"Dashboard",overview:"Übersicht",personal:"Meine Aufgaben",tasks:"Aufgaben",planning:"Planung",more:"Mehr",mobile:"Mobile Hauptnavigation",close:"Navigation schliessen",submenu:"Untermenü"};
+      function Fixture(){
+        const [location,setLocation]=useState("/dashboard?season=2026%2F2027"),[moreOpen,setMoreOpen]=useState(false),[limited,setLimited]=useState(false);
+        window.fixtureNavigate=setLocation;window.limited=()=>{setLimited(true);setMoreOpen(false)};
+        const [pathname,query]=location.split("?"),search=new URLSearchParams(query);
+        const model=buildAppNavigationModelForUser(limited?[]:Object.values(PERMISSIONS),"club",{personalActionsModule:true,vereinsleitungWorkspace:!limited});
+        const navigation=adaptiveClubNavigation(model,true,!limited),active=resolveActiveAppNavigation(pathname,model,search);
+        return <div data-sce-modal-background data-sce-adaptive-club className="sce-authenticated-app-shell sce-app-shell-global-nav" style={{display:"flex",minHeight:"100vh",flexDirection:"column"}}>
+          <div className="sce-authenticated-sticky-shell-chrome">
+            <div className="synthetic-safety">Synthetic STAGE safety notice</div>
+            <header className="sce-global-app-header sce-adaptive-header"><strong>Test club</strong><button type="button">Suche</button></header>
+            <AdaptiveNavigationSurface key={String(limited)} {...{navigation,active,pathname,search,labels,moreOpen}} onMoreChange={setMoreOpen}
+              resolveHref={href=>buildNavigationHref(href,search.get("season"))} domainLabel={d=>d.id==="club"?"Verein":d.fallbackLabel}/>
+          </div>
+          <main className="sce-app-main-with-mobile-nav" style={{minHeight:"1900px",minWidth:0,padding:16}}><h1>Arbeitsbereich</h1><button type="button">Inhalt</button></main>
+        </div>
+      }
+      createRoot(document.getElementById("root")).render(<Fixture/>);
+    `}});
+  const css=["authenticated-shell","global-app-navigation","adaptive-club-navigation"].map(name=>readFileSync("app/(admin)/"+name+".css","utf8")).join("\n");
+  const browser=await chromium.launch({executablePath,headless:true});
+  try{
+    const page=await browser.newPage({locale:"de-CH",viewport:{width:1440,height:900}});
+    const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));await page.route("**/*",route=>route.abort());
+    await page.setContent('<!doctype html><html lang="de"><body><div id="root"></div></body></html>');
+    await page.addStyleTag({content:css+`
+      *{box-sizing:border-box}body{margin:0;font:15px system-ui}button{font:inherit;border:0;background:none;color:inherit}a{color:inherit}
+      :root{--sce-primary:#a3501a;--foreground:#18304a;--surface:white;--surface-2:#f5f6f7;--border:#d8dde2;--text-2:#52647a;--sce-app-chrome:white;--sce-app-background:white;--sce-app-background-image:none;--sce-warm-canvas:white;--sce-sand:#f7eee5;--sce-focus-ring-color:#a3501a}
+      .synthetic-safety{height:28px;background:#fff4d6;padding:4px 12px}
+    `});
+    await page.addScriptTag({content:result.outputFiles[0]!.text});page.setDefaultTimeout(6000);
+    const sidebar=page.getByRole("complementary",{name:"Navigation"}),club=sidebar.getByRole("button",{name:"Verein",exact:true});
+    await club.waitFor(); const main=page.getByRole("main");
+    const noOverflow=async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+    const geometry=async(inset:number)=>{
+      await expect.poll(async()=>Math.round((await sidebar.boundingBox())!.width)).toBe(inset);
+      await expect.poll(async()=>Math.round((await main.boundingBox())!.x)).toBe(inset);
+      expect(await sidebar.evaluate(el=>el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(901);
+      await noOverflow();
+    };
+    await geometry(252);
+    await club.click();const teams=sidebar.getByRole("link",{name:"Personen & Teams"});
+    await teams.hover();await main.getByRole("button",{name:"Inhalt"}).click();expect(await club.getAttribute("aria-expanded")).toBe("true");
+    await teams.click();expect(await club.getAttribute("aria-expanded")).toBe("true");
+    expect(await teams.getAttribute("aria-current")).toBe("page");
+    await page.evaluate(()=>window.scrollTo(0,400));await geometry(252);
+    expect(await sidebar.evaluate(el=>el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(90);
+    await sidebar.getByRole("button",{name:"Navigation einklappen"}).click();await geometry(72);
+    await club.focus();await page.keyboard.press("Enter");await geometry(252);
+    for(const width of [1200,1280,1920,3440,5120]){await page.setViewportSize({width,height:900});await geometry(252)}
+    await sidebar.getByRole("button",{name:"Navigation einklappen"}).click();
+    for(const width of [768,1024]){await page.setViewportSize({width,height:900});await geometry(72)}
+    await sidebar.getByRole("button",{name:"Navigation ausklappen"}).click();await geometry(252);
+    await page.setViewportSize({width:390,height:844});
+    const mobile=page.getByRole("navigation",{name:labelsMobile()});
+    await mobile.getByRole("button",{name:"Mehr"}).waitFor();
+    expect(await sidebar.isVisible()).toBe(false);await noOverflow();
+    expect(await mobile.getByRole("link").allTextContents()).toEqual(["Übersicht","Planung","Aufgaben"]);
+    await mobile.getByRole("button",{name:"Mehr"}).click();
+    const more=page.getByRole("region",{name:"Navigation"});
+    await expect.poll(()=>more.getByRole("button",{name:"Navigation schliessen"}).evaluate(el=>document.activeElement===el)).toBe(true);
+    expect(await main.isVisible()).toBe(false);
+    await page.setViewportSize({width:320,height:780});await noOverflow();
+    expect(await mobile.isVisible()).toBe(true);await page.keyboard.press("Escape");await expect.poll(()=>more.count()).toBe(0);
+    expect(await mobile.getByRole("button",{name:"Mehr"}).evaluate(el=>document.activeElement===el)).toBe(true);
+    await mobile.getByRole("button",{name:"Mehr"}).click();await page.evaluate(()=>(window as unknown as FixtureWindow).limited());
+    await expect.poll(()=>mobile.getByRole("link").allTextContents()).toEqual(["Übersicht","Aufgaben"]);
+    await mobile.getByRole("button",{name:"Mehr"}).click();expect(await more.getByRole("button",{name:"Administration"}).count()).toBe(0);
+    expect(await more.getByText("Finanzen",{exact:true}).count()).toBe(0);
+    await noOverflow();expect(errors).toEqual([]);
+  }finally{await browser.close()}
+},45000);
+function labelsMobile(){return "Mobile Hauptnavigation"}

@@ -1275,3 +1275,8 @@ Documentation creation follow-up: root/child requires existing module edit and i
 ### 29 December · CR050/051 atomic multi-item material custody
 
 Batch search binds own actor, tenant and exact existing Material with Teams or People authority before and after lookup; active selected holder required for issue, inactive known holder allowed only for return. One serializable checked write to exact selected current stock revisions, no partial commit on conflict; no role changes, new grant or native route. Quantity condition/lot split, audit batch correlation, bounded search and explicit pending controls. The 85 selected local tests include migration-backed rollback and previous access regressions. Exact season/dual-holder semantics, actual live role revocation and signed-in responsive acceptance remain HOLD. [Evidence](SCE-VERIFY-MATERIAL-BATCH-20261229.md).
+
+
+### 29 December · Adaptive club navigation
+
+CR084/081: adaptive navigation is a presentation projection of the existing filtered server model, with exact canonical link coverage tested across seven role combinations. Personal tasks distinct from task management; explicit task-create search command requires TASKS_CREATE plus the authorised task module. Tenant/session/actor switch resets shell state; no new grants, API or native role contracts. Signed-in revocation/cross-tenant/device acceptance HOLD. [Evidence](SCE-VERIFY-NAVIGATION-BATCH-20261229.md).

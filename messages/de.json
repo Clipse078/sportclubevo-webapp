@@ -2455,6 +2455,15 @@
     }
   },
   "AppShell": {
+    "adaptive": {
+      "areas": "Vereinsbereiche",
+      "expand": "Navigation ausklappen",
+      "collapse": "Navigation einklappen",
+      "overview": "Übersicht",
+      "personal": "Meine Aufgaben",
+      "tasks": "Aufgaben",
+      "submenu": "Untermenü"
+    },
     "primaryNavAria": "Hauptnavigation",
     "contextNavAria": "Kontextnavigation",
     "moduleNavAria": "Modulnavigation",

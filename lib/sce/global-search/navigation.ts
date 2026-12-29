@@ -1,5 +1,6 @@
 import type { NavigationDomain } from "@/lib/nav/app-navigation-domains";
 import { foldSearch } from "./query";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 export type Destination = { title: string; path: string; href: string };
 
@@ -30,4 +31,12 @@ export function matchDestinations(rows: Destination[], raw: string) {
     return { ...row, score };
   }).filter(row => row.score >= 0).sort((a, b) => b.score - a.score)
     .filter(row => !seen.has(row.href) && seen.add(row.href)).slice(0, 8);
+}
+
+/** Commands open existing forms only. The form reauthorizes; there is no mutation
+ * or caller-supplied route. Require the same create permission and visible task module. */
+export function permittedSearchActions(domains:readonly NavigationDomain[],permissionKeys:readonly string[]):Destination[]{
+  if(!permissionKeys.includes(PERMISSIONS.TASKS_CREATE) ||
+     !domains.some(domain=>domain.id==="club"&&domain.destinations.some(item=>item.key==="aufgaben")))return [];
+  return [{title:"Aufgabe erstellen",path:"Aufgaben · Formular öffnen",href:"/dashboard/aufgaben/neu"}];
 }

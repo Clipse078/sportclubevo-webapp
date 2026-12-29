@@ -2,9 +2,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NavigationSearch } from "../NavigationSearch";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 import type { NavigationDomain } from "@/lib/nav/app-navigation-domains";
 
-const model = [{ destinations: [{ label: "Aufgaben", href: "/dashboard/aufgaben" }] }] as unknown as NavigationDomain[];
+const model = [{ id:"club", destinations: [{ key:"aufgaben", label: "Aufgaben", href: "/dashboard/aufgaben" }] }] as unknown as NavigationDomain[];
 const navigate = vi.fn();
 const resolveHref = vi.fn((href: string) => href + "?season=fixture");
 const fetcher = vi.fn();
@@ -17,8 +18,8 @@ function deferred() {
 function response(results: unknown[]) {
   return { ok: true, json: async () => ({ results }) } as Response;
 }
-function setup() {
-  render(<NavigationSearch domains={model} domainLabel={() => "Verein"} navigate={navigate} resolveHref={resolveHref} beforeOpen={() => {}} />);
+function setup(permissionKeys:string[] = []) {
+  render(<NavigationSearch domains={model} permissionKeys={permissionKeys} domainLabel={() => "Verein"} navigate={navigate} resolveHref={resolveHref} beforeOpen={() => {}} />);
   fireEvent.click(screen.getByRole("button", { name: "Verein durchsuchen" }));
   return screen.getByRole("combobox");
 }
@@ -33,6 +34,23 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("SCE search dialog", () => {
+  it("opens only a permitted existing create form, without fetching or writing", () => {
+    const input=setup([PERMISSIONS.TASKS_CREATE]);
+    fireEvent.change(input,{target:{value:"> Aufgabe erstellen"}});
+    expect(screen.getByRole("option",{name:/Aufgabe erstellen/})).toBeTruthy();
+    fireEvent.keyDown(input,{key:"Enter"});
+    expect(navigate).toHaveBeenCalledWith("/dashboard/aufgaben/neu?season=fixture");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  it("does not expose create commands to readers or fall back to record lookups", () => {
+    const input=setup([PERMISSIONS.TASKS_VIEW]);
+    fireEvent.change(input,{target:{value:"> Aufgabe erstellen"}});
+    expect(screen.getByRole("status")).toHaveTextContent("Keine verfügbaren Aktionen");
+    expect(screen.queryByRole("option")).toBeNull();
+    fireEvent.keyDown(input,{key:"Enter"});
+    expect(navigate).not.toHaveBeenCalled();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
   it("runs a scoped personal shortcut without disclosing any user IDs", async () => {
     fetcher.mockResolvedValue(response([]));
     const input = setup();

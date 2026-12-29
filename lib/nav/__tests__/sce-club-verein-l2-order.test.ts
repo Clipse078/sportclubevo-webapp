@@ -40,13 +40,13 @@ describe("Club Verein L2 navigation order", () => {
     expect(groups.map((group) => group.label)).toEqual([...CLUB_VEREIN_L2_LABEL_ORDER]);
   });
 
-  it("uses the consolidated local workspace order, not duplicate mega-menu children", () => {
+  it("uses the consolidated one-page tree and direct meetings, not duplicate mega-menu children", () => {
     const model = buildAppNavigationModelForUser(CLUB_ADMIN_KEYS, "club", VL_CAPABILITIES);
     const hub = model.domains.find(d => d.id === "club")?.destinations.find(d => d.key === "club-entwicklung");
     expect(hub?.href).toBe("/vereinsleitung/club-entwicklung");
     expect(hub?.children ?? []).toHaveLength(0);
     expect(developmentTreeNavigation(["ziele","uebersicht","vorhaben","aufgaben","umsetzungsphasen"], true).map(link => link.label)).toEqual([
-      "Strategie & Ziele", "Übersicht", "Prioritäten", "Aufgaben", "Umsetzungsphasen", "Sitzungen",
+      "Strategie & Ziele", "Sitzungen",
     ]);
   });
 });

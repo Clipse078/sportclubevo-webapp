@@ -170,11 +170,11 @@ Signed-in checks on the released revision covered the FC Allschwil strategy and 
 
 | CR | Scope | Priority · PROD | Evidence and acceptance |
 |---|---|---|---|
-| CR084 | Simplified persistent role-aware navigation across desktop, tablet, phone | P1 · Approved / queued | [Issue #1211](https://github.com/Clipse078/sportclubevo-webapp/issues/1211) · [Research, proposal, targets and acceptance](SCE-CR084-ADAPTIVE-NAVIGATION.md). Users report disappearing navigation. Replace the temporary mega panel with a single labeled, manually collapsible sidebar and adaptive mobile navigation. v2 targets approved by Michael; exact-candidate real usability, route/access, performance and responsive acceptance pending. |
+| CR084 | Simplified persistent role-aware navigation across desktop, tablet, phone | P1 · Candidate implemented / QA HOLD | [Issue #1211](https://github.com/Clipse078/sportclubevo-webapp/issues/1211) · [Research, proposal, targets and acceptance](SCE-CR084-ADAPTIVE-NAVIGATION.md). Users report disappearing navigation. Replace the temporary mega panel with a single labeled, manually collapsible sidebar and adaptive mobile navigation. v2 targets approved by Michael; exact-candidate real usability, route/access, performance and responsive acceptance pending. |
 
 ## 8. Execution order and gates
 
-**Frozen baseline: 83 tracked requests, 82 outstanding.** CR084 is the new 84th request (83 outstanding across both scopes), tracked separately in the implementation queue; the original 82 acceptance gates are unchanged. The original combined queue has 6 P0, 31 P1, 39 P2 and 6 P3 items. CR004 was previously verified live. P1 includes the 26 items listed below plus CR079 (goal editor), CR080 (notifications), CR081 (search) and CR082 (person previews) and CR083 (personal task dashboard). Source checks and draft PRs do not establish delivery.
+**Frozen baseline: 83 tracked requests, 82 outstanding.** CR084 is the new 84th request (83 outstanding across both scopes), tracked separately in the consolidated candidate; the original 82 acceptance gates are unchanged. The original combined queue has 6 P0, 31 P1, 39 P2 and 6 P3 items. CR004 was previously verified live. P1 includes the 26 items listed below plus CR079 (goal editor), CR080 (notifications), CR081 (search) and CR082 (person previews) and CR083 (personal task dashboard). Source checks and draft PRs do not establish delivery.
 
 - P0 · Access, privacy and publication checks (6) — 003, 021, 026, 074, 075, 076
 - P1 · Current tree revision, core workflows and prerequisites (26) — 002, 005, 007, 008, 009, 017, 020, 024, 025, 028, 029, 030, 031, 035, 036, 037, 039, 040, 041, 043, 046, 058, 059, 073, 077, 078

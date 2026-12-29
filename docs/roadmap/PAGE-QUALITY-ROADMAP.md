@@ -3005,3 +3005,8 @@ Technical-only follow-up to approved [desktop/mobile search](../design/targets/C
 
 ### CR021 · Canonical Infoboard publication follow-up (29 December)
 Technical-only server boundary; no new visual design or route. See [checkpoint](SCE-CR021-PUBLICATION-CHECKPOINT.md), including fixture results and unresolved integrated performance/desktop/mobile gate. Status HOLD; no 9.5 score claimed.
+
+
+### 29 December · Adaptive club navigation
+
+CR084: implemented persistent 252px desktop sidebar, 72px tablet rail and mobile tabs/Mehr against owner-approved v2. New geometry/browser suite in draft CI; local model/mounted evidence is not real authenticated UX, theme, accessibility or user task-time acceptance. CR001/016/081 improvements verified separately. Quality 9.5 and STAGE HOLD. [Evidence](SCE-VERIFY-NAVIGATION-BATCH-20261229.md).

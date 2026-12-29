@@ -1,8 +1,8 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useRef, type CSSProperties, type PointerEvent } from "react";
-import { AlertTriangle, Users } from "lucide-react";
+import { useRef, type CSSProperties } from "react";
+import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
   itemHasCanonicalConflict,
@@ -246,6 +246,7 @@ export default function PlanningHubActivityBlock({
         geometry={detailGeometry}
       >
         {(detailReferenceProps) => (
+      <div className="flex h-full min-w-0 items-start gap-1">
       <button
         type="button"
         {...detailReferenceProps}
@@ -268,7 +269,7 @@ export default function PlanningHubActivityBlock({
           .filter(Boolean)
           .join(", ")}
         className={cn(
-          "block h-full w-full text-left select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-1",
+          "block h-full min-w-0 flex-1 text-left select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] focus-visible:ring-offset-1",
           canDrag && "cursor-grab active:cursor-grabbing",
         )}
         onPointerDown={(event) => {
@@ -384,6 +385,16 @@ export default function PlanningHubActivityBlock({
               <p className="truncate font-medium text-amber-800/90">{MATCH_END_TIME_ACTION_LABEL}</p>
             ) : null}
           </div>
+          {showOperationalIndicators && (hasConflict || requiresEndTimeAction) && !isGhost && (
+            <span
+              title={hasConflict ? "Planungskonflikt" : MATCH_END_TIME_ACTION_LABEL}
+              className="shrink-0 opacity-70 group-hover:opacity-100"
+            >
+              <AlertTriangle className="h-3 w-3 text-amber-600/90" aria-hidden />
+            </span>
+          )}
+        </div>
+      </button>
           {showInlineManipulationEdit ? (
             <button
               type="button"
@@ -398,16 +409,7 @@ export default function PlanningHubActivityBlock({
               {manipulationEditLabel}
             </button>
           ) : null}
-          {showOperationalIndicators && (hasConflict || requiresEndTimeAction) && !isGhost && (
-            <span
-              title={hasConflict ? "Planungskonflikt" : MATCH_END_TIME_ACTION_LABEL}
-              className="shrink-0 opacity-70 group-hover:opacity-100"
-            >
-              <AlertTriangle className="h-3 w-3 text-amber-600/90" aria-hidden />
-            </span>
-          )}
-        </div>
-      </button>
+      </div>
         )}
       </PlanningHubActivityDetailSurface>
 

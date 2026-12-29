@@ -87,7 +87,10 @@
       "registerStatus": "P2 · Partial",
       "package": "B",
       "target": "[Vereinsentwicklung – Strategie, Ziele und Aufgaben](CR002/development-tree-v1.webp); [Sitzungsmodus – Agenda, focus timer and results](CR013/meeting-focus-v1.webp); [Verein konfigurieren – Sport profiles and defaults](CR032/sport-tenant-setup-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Semantic Copper Glyph search results and icon adoption regression corrected; remaining cross-area sport variants and visual adoption unverified.",
+      "latestVerificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md"
     },
     {
       "id": "CR002",
@@ -248,8 +251,9 @@
       "target": "[Team-Cockpit – Unified sporting programme](CR016/team-programme-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Selected programme, matches, results, standings and data provider regressions pass; actual combined tournament/competition programme, provider availability and responsive workflow remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationRemaining": "Selected programme, matches, results, standings and data provider regressions pass; actual combined tournament/competition programme, provider availability and responsive workflow remain. Planning cards now expose independent keyboard-operable detail/edit sibling controls; 34 focused tests passed. Full programme workflows remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "latestVerificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md"
     },
     {
       "id": "CR017",
@@ -910,8 +914,9 @@
       "target": "[SCE Suche – Global command and authorised results](CR081/global-search-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Selected permission-aware search query and navigation green; new current-folder file search filters existing ACL-filtered DTOs without network requests. Actual unified results/actions, role/device and live revocation, complete search UX and performance remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md"
+      "verificationRemaining": "Selected permission-aware search query and navigation green; new current-folder file search filters existing ACL-filtered DTOs without network requests. Actual unified results/actions, role/device and live revocation, complete search UX and performance remain. Explicit permission-gated task creation command, semantic search icons, permitted shortcuts and migrated search authority covered; all other providers/actions, hosted performance, real signed-in journeys remain.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md",
+      "latestVerificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md"
     },
     {
       "id": "CR082",
@@ -1924,10 +1929,10 @@
     {
       "id": "CR084",
       "scope": "Persistent simplified adaptive app navigation, responsive and canonical permission filtering",
-      "priority": "P1 · Approved / queued",
+      "priority": "P1 · Candidate implemented / QA HOLD",
       "issue": 1211,
       "acceptance": "HOLD",
-      "releaseScope": "Additional approved CR in implementation queue; original 82 frozen baseline remains independently gated. Integrate only with clean acceptance.",
+      "releaseScope": "Additional approved CR included in the same consolidated candidate; original 82 frozen baseline remains independently gated. STAGE only after both scopes pass.",
       "target": "../design/targets/CR084/navigation-desktop-v2.webp",
       "evidence": "SCE-CR084-ADAPTIVE-NAVIGATION.md",
       "targetVersion": "v2",
@@ -1940,7 +1945,11 @@
         "mobile-more",
         "mobile-expanded"
       ],
-      "targetApproval": "Michael approved v2 design targets 2026-12-29"
+      "targetApproval": "Michael approved v2 design targets 2026-12-29",
+      "implementationStatus": "IMPLEMENTED_CANDIDATE",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationRemaining": "Exact candidate Chromium/build/native checks, signed-in role and device journeys, independent accessibility, field task-time baseline and comparison, performance and 9.5 acceptance remain HOLD.",
+      "verificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md"
     }
   ]
 }

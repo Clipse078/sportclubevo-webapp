@@ -1,6 +1,6 @@
 # CR084 · Persistent, simplified adaptive navigation
 
-**29 December 2026 · P1 · approved for implementation · [GitHub issue #1211](https://github.com/Clipse078/sportclubevo-webapp/issues/1211) · Target design v2 approved by Michael on 29 December 2026.** New scope after the frozen 82-CR consolidation; explicitly tracked separately, not mistaken for a completed or deployed item. No PROD changes, hosting change, paid service or dependency.
+**29 December 2026 · P1 · approved v2 · candidate implemented / QA HOLD · [GitHub issue #1211](https://github.com/Clipse078/sportclubevo-webapp/issues/1211) · Target design v2 approved by Michael on 29 December 2026.** New scope after the frozen 82-CR consolidation; explicitly tracked separately, not mistaken for a completed or deployed item. No PROD changes, hosting change, paid service or dependency.
 
 ## Problem and source review
 
@@ -77,3 +77,10 @@ v2 supersedes the three v1 concepts as the approved design direction; v1 files a
 | Security | Every allowed canonical destination reachable and forbidden link absent; independent route/API checks; same-tenant/team-season scoped coach and parent restrictions, mixed-role union, inactive/revoked data, cross-tenant and account switch, no UI/cache leak. |
 | Performance | Existing route/runtime/bundle budgets must pass. No new polling, full data fetch, heavy dependency, permissions or external request. Compare before/after build, interaction, CLS and route navigation. |
 | Release | Signed-in actual Chromium desktop/mobile and native parity review, documented real-user checks and owner quality 9.5/10 acceptance. Original 82 CRs remain independently gated; CR084 is a new follow-up unless deliberately added to the frozen candidate. PROD untouched. |
+
+
+## Implementation checkpoint — 29 December 2026
+
+Included in the existing consolidated draft PR #1210 along with the original 82, without changing the frozen baseline counts. The club shell now uses a persistent 252px desktop sidebar, compact 72px tablet rail, visible explicit collapse/expand, and mobile primary tabs with inline Mehr. Domain and nested group disclosure is click/keyboard controlled, active ancestors reveal on deep links, no hover-triggered display changes. Dashboard and personal tasks remain distinct from management tasks. Existing canonical route projection, security notices, season and tenant context, utility controls and native/platform navigation remain; no new authorisation, runtime service or storage of role data. Existing query parameters and fragments now survive season insertion. See [verification checkpoint](SCE-VERIFY-NAVIGATION-BATCH-20261229.md).
+
+The implementation is not yet accepted: fixture tests verify projected routes, mounted interaction and geometry contracts, not all actual authenticated pages or real user task times. Chromium is unavailable on this local host, so the existing standard public draft CI now includes an actual no-skip viewport test. Real signed-in role/tenant/accessible reflow, dark theme, representative performance and native parity review remain mandatory. No STAGE/PROD promotion or 9.5 score asserted.

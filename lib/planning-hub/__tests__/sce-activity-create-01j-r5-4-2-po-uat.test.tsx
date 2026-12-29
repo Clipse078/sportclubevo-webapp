@@ -77,8 +77,13 @@ function match(id: string): WeekplannerMatchItem {
     ...training(id),
     type: "MATCH",
     opponentName: "FC Rival",
+    eventId: id,
+    eventSource: "MANUAL",
+    homeSide: { displayName: "Junioren F3", logoUrl: null, isOwnTeam: true },
+    awaySide: { displayName: "FC Rival", logoUrl: null, isOwnTeam: false },
+    homeAway: "HOME",
     awayDressingRoomAllocations: [],
-  } as WeekplannerMatchItem;
+  };
 }
 
 function tournament(id: string): WeekplannerTournamentItem {
@@ -185,6 +190,21 @@ describe("SCE-ACTIVITY-CREATE-01J-R5.4.2 planner width matrix", () => {
     if (density !== "WIDE" || width < 140) {
       expect(plannerActivityBlockShowsInlineManipulationEdit(density, width)).toBe(false);
     }
+  });
+
+  it("exposes sibling activity/open and edit controls with independent keyboard and click actions",async()=>{
+    const activate=vi.fn(),edit=vi.fn();
+    const {container}=render(<PlanningHubActivityBlock item={training("keyboard")} locale="de-CH" timezone="UTC"
+      onActivate={activate} onOpenManipulationEdit={edit} manipulationEditLabel="Termin ändern"
+      blockLayoutPx={{width:180,height:72}} style={{width:180,height:72}}/>);
+    expect(container.querySelector("button button")).toBeNull();
+    const user=userEvent.setup();
+    const primary=screen.getByRole("button",{name:/Junioren F3/});
+    const change=screen.getByRole("button",{name:"Termin ändern"});
+    primary.focus(); await user.keyboard("{Enter}");
+    expect(activate).toHaveBeenCalledOnce();expect(edit).not.toHaveBeenCalled();
+    change.focus();await user.keyboard("{Enter}");
+    expect(edit).toHaveBeenCalledOnce();expect(activate).toHaveBeenCalledOnce();
   });
 
   it.each(WIDTH_MATRIX)("width %ipx — training block avoids inline Termin ändern when crowded", (width) => {

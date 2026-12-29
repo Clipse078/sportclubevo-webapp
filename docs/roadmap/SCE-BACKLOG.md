@@ -2088,3 +2088,8 @@ All 13 existing Verify CRs now have explicit local automated evidence (88 suites
 Michael approved the seven v2 navigation target images and asked to add CR084 to the change-request queue. [Issue #1211](https://github.com/Clipse078/sportclubevo-webapp/issues/1211), [scope, approved targets, implementation and acceptance](SCE-CR084-ADAPTIVE-NAVIGATION.md). Original 82-item release scope remains independently gated; new CR84 is separately registered and pending implementation and real signed-in usability, access, device and performance evidence. No PROD or paid infrastructure.
 
 - Package F continuation: [CR050/051 atomic issue, split return and reconciliation](SCE-VERIFY-MATERIAL-BATCH-20261229.md), 85 local tests across 11 files; 28 of 82 local automation passes / 54 other HOLD, all 82 final acceptance HOLD. Exact season and team-plus-person responsibility are separate open dependencies. CR084 v2 approved and queued in addition to baseline.
+
+
+### 29 December · Adaptive club navigation
+
+CR084 implementation checkpoint: persistent club navigation, approved v2 direction, separate local evidence and final HOLD. Related CR001/016/081 fixes included. [Evidence](SCE-VERIFY-NAVIGATION-BATCH-20261229.md). Original 28/82 local automation passes / 54 other HOLD unchanged; 83 total outstanding including CR084. No deployment.

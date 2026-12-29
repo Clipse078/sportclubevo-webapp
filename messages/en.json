@@ -1938,6 +1938,15 @@
     }
   },
   "AppShell": {
+    "adaptive": {
+      "areas": "Club areas",
+      "expand": "Expand navigation",
+      "collapse": "Collapse navigation",
+      "overview": "Overview",
+      "personal": "My tasks",
+      "tasks": "Tasks",
+      "submenu": "Submenu"
+    },
     "primaryNavAria": "Main navigation",
     "contextNavAria": "Context navigation",
     "moduleNavAria": "Module navigation",
