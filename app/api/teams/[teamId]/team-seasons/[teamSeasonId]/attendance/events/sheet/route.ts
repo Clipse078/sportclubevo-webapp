@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { AttendanceEventKind } from "@prisma/client";
+import { AttendanceEventNotFoundError, AttendanceValidationError } from "@/lib/attendance/errors";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { toAttendanceEventRef } from "@/lib/attendance/event-reference";
@@ -33,20 +33,25 @@ export async function GET(request: NextRequest, context: Context) {
     return NextResponse.json({ error: "Team-Saison nicht gefunden." }, { status: 404 });
   }
 
-  const eventKind = request.nextUrl.searchParams.get("eventKind") as AttendanceEventKind | null;
+  const eventKind = request.nextUrl.searchParams.get("eventKind");
   const trainingSessionId = request.nextUrl.searchParams.get("trainingSessionId");
   const eventId = request.nextUrl.searchParams.get("eventId");
 
-  if (!eventKind) {
-    return NextResponse.json({ error: "Event-Typ fehlt." }, { status: 400 });
+  if (
+    (eventKind !== "TRAINING" && eventKind !== "MATCH" && eventKind !== "TOURNAMENT") ||
+    (eventKind === "TRAINING" ? !trainingSessionId?.trim() || eventId : !eventId?.trim() || trainingSessionId)
+  ) {
+    return NextResponse.json({ error: "Ungültiger Teamtermin." }, { status: 400 });
   }
 
-  const event = toAttendanceEventRef({
-    eventKind,
-    trainingSessionId,
-    eventId,
-  });
-
-  const sheet = await getEventAttendanceSheet(tenantId, teamSeasonId, event);
-  return NextResponse.json(sheet);
+  try {
+    const event = toAttendanceEventRef({ eventKind, trainingSessionId, eventId });
+    const sheet = await getEventAttendanceSheet(tenantId, teamSeasonId, event);
+    return NextResponse.json(sheet);
+  } catch (error) {
+    if (error instanceof AttendanceEventNotFoundError || error instanceof AttendanceValidationError) {
+      return NextResponse.json({ error: error.message }, { status: error instanceof AttendanceValidationError ? 400 : 404 });
+    }
+    throw error;
+  }
 }
