@@ -21,7 +21,24 @@
  *   16. repeated rollover does not duplicate TeamSeason
  */
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { PrismaClient } from "@prisma/client";
+import { accessMigratedDatabase } from "../../../scripts/stage/access-memory.mjs";
+
+// Opt-in, network-free migration replay for environments without local PostgreSQL.
+// The normal PostgreSQL safety guard remains unchanged. Never fall back to a
+// hosted connection after fixture failure.
+const memoryMode = process.env.SCE_DISPOSABLE_MEMORY_TEST === "1";
+const memoryClient = vi.hoisted(() => ({ db: null as PrismaClient | null }));
+vi.mock("@/lib/db/prisma", async importOriginal => {
+  if (process.env.SCE_DISPOSABLE_MEMORY_TEST !== "1") return importOriginal();
+  return { get prisma() {
+    if (!memoryClient.db) throw Error("Disposable migration fixture not initialized");
+    return memoryClient.db;
+  } };
+});
+let fixture: Awaited<ReturnType<typeof accessMigratedDatabase>> | undefined;
+
 import { prisma } from "@/lib/db/prisma";
 import { activateSeason, createSeason } from "@/lib/seasons/mutations";
 import { registerTeamSeason, getExistingTeamsForTenant } from "@/lib/teams/team-registration-service";
@@ -34,7 +51,7 @@ import {
   canRunDbMutatingIntegrationTests,
 } from "@/lib/test/safe-test-database";
 
-const canRun = canRunDbMutatingIntegrationTests();
+const canRun = memoryMode || canRunDbMutatingIntegrationTests();
 
 function randomFutureStartYearBand(): number {
   return 4500 + Math.floor(Math.random() * 900) * 3;
@@ -43,15 +60,20 @@ function randomFutureStartYearBand(): number {
 describe.skipIf(!canRun)(
   "ADMIN-MASTERDATA-UX-01-C1 — Season Team rollover (isolated test DB)",
   () => {
-  beforeAll(() => {
-    assertSafeTestDatabase();
-  });
+  beforeAll(async () => {
+    if (memoryMode) {
+      if (process.env.TEST_DATABASE_URL || process.env.DATABASE_URL || process.env.DIRECT_URL) throw Error("Migration fixture requires no external database configuration");
+      fixture = await accessMigratedDatabase();
+      memoryClient.db = fixture.db;
+    } else assertSafeTestDatabase();
+  }, 90000);
 
   const tenantIds: string[] = [];
   const seasonIds: string[] = [];
   const teamIds: string[] = [];
 
   afterAll(async () => {
+    if (memoryMode) { await fixture?.close(); memoryClient.db = null; return; }
     if (teamIds.length > 0) {
       await prisma.teamSeasonOrgUnit.deleteMany({ where: { teamSeason: { teamId: { in: teamIds } } } });
       await prisma.teamSeason.deleteMany({ where: { teamId: { in: teamIds } } });

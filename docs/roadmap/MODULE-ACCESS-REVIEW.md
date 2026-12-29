@@ -1258,3 +1258,7 @@ Public current-week website read now requires live active tenant, reviewed same-
 ### 29 December · CR039 / CR041 finance preview
 
 Read-only preview state belongs to the selected tenant; a tenant change remounts preview, so an abandoned aggregate response cannot be presented in the new club. Synchronous in-flight guard deduplicates options/read, saved configuration and preview requests without added calls. Existing server permission recheck, explicit family intent, contact grants, aggregate-only output and independent tariff configuration unchanged; no invoice, fee, amount, payer, new grant, new scope or native contract change. Family relationships are not proof of payment responsibility. Actual family payer and amount target, per-person reconciliation, authenticated visual and performance acceptance remain HOLD.
+
+### 29 December · CR030 / CR026 / CR075 disposable skip recovery
+
+Opt-in synthetic migration replay for seven rollover and two public-directory/roster privacy test cases. Existing local PostgreSQL safety guards preserved. No change to runtime permissions, grants, navigation, data, schema or native API. Real concurrency, signed-in role journeys, native device and complete release gates remain HOLD.

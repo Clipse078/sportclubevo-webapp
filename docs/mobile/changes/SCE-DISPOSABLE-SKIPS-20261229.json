@@ -1,0 +1,9 @@
+{
+  "areas": ["membership", "schedule", "privacy", "module-review"],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Opt-in disposable migration-backed fixtures recover nine skipped rollover and public directory/roster privacy tests without external database configuration. No runtime or native API changes.",
+  "access": "Synthetic test data, existing PostgreSQL loopback safety guards retained, no role grants or production changes.",
+  "verification": "9/9 isolated migration-replay cases passed. Native device, physical browser, external PostgreSQL concurrency and integrated release acceptance remain separate HOLD gates.",
+  "backlog": "docs/roadmap/SCE-VERIFY-DISPOSABLE-SKIPS-20261229.md"
+}

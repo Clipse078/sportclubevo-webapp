@@ -352,7 +352,7 @@
       "target": "[Kader & Staff – Roster planning and role separation](CR017/team-roster-plan-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Migrated roster/person context and self-service scope tests; verified guardian authority and full person/staff/player assignment paths, independent role and device checks remain.",
+      "verificationRemaining": "Migrated roster/person context and self-service scope tests; verified guardian authority and full person/staff/player assignment paths, independent role and device checks remain. Both public directory/roster privacy cases passed using isolated migration replay.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     },
     {
@@ -392,9 +392,9 @@
       "package": "C",
       "target": "[Warteliste & Saisonwechsel – enrolment and rollover](CR029/registration-rollover-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Rollover API and team lifecycle tests pass; seven dedicated loopback rollover cases skipped in isolated run; exact current candidate DB and authenticated end-to-end remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationRemaining": "Rollover API, team lifecycle and all seven dedicated synthetic database rollover cases passed, with checked-in migration replay; actual PostgreSQL concurrency, full source review, exact candidate integrated database and authenticated end-to-end remain.",
+      "verificationBatch": "SCE-VERIFY-DISPOSABLE-SKIPS-20261229.md"
     },
     {
       "id": "CR031",
@@ -800,7 +800,7 @@
       "checkpoint": "SCE-CR075-NATIVE-WORK-READ-20261229.md",
       "implementationProgress": "Native club/work read, confirmed own-player RSVP and confirmed individually assigned context-free task completion; all three switches default off; remaining commands, verified guardian, and device gates HOLD.",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Native work and self-service scope migrated regression passed. General verified guardian authority, full trainer and parent team-season role matrix, supported native commands, device, web directory disposable fixture and release evidence remain.",
+      "verificationRemaining": "Native work and self-service scope migrated regression passed. General verified guardian authority, full trainer and parent team-season role matrix, supported native commands, device, full cross-channel role/roster revocation and release evidence remain. Both public directory/roster privacy cases passed using isolated migration replay.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     },
     {

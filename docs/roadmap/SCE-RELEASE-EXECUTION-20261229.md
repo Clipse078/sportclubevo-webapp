@@ -85,3 +85,7 @@ Follow-up checks: actual native route/database/client suite 17/17 passed; offlin
 ### Package C/D · second larger local batch
 
 [Selected evidence and remaining criteria](SCE-VERIFY-PACKAGE-C-D-20261229.md) · [latest test results](SCE-VERIFY-PACKAGE-C-D-20261229.json). CR015/040/042 advance to local automated passes. Finance CR039/041 preview scoped to tenant and duplicate requests prevented; actual payer/amount target stays partial. 687 passed / 0 failed / 7 explicit loopback skips across 47 files; 30/30 serial rerun after setup contention. Combined current run A/B + C/D: 1,427 passed, 10 skipped, 0 failures across 97 files. Scoped compiler and lint green. Local automation passes now 22, other outstanding 60; all 82 final acceptance HOLD. No hosting or PROD actions.
+
+### Package A/C · isolated skipped-case recovery
+
+[Reproduction, evidence and limitations](SCE-VERIFY-DISPOSABLE-SKIPS-20261229.md). Nine formerly skipped cases pass with opt-in actual migration replay: individual (2), bulk (5) and public roster privacy (2). Updated rolling selected-set tally: 1,436 passed, zero failures, one Chromium-dependent skip across the same 97 files. CR030 local automation green; 23 CRs now locally automated green, 59 other outstanding, all 82 final acceptance HOLD. No hosted or native app release actions.

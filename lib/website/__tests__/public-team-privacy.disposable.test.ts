@@ -1,5 +1,22 @@
 /** Synthetic fixtures only. Never connect this suite to a hosted database. */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { PrismaClient } from "@prisma/client";
+import { accessMigratedDatabase } from "../../../scripts/stage/access-memory.mjs";
+
+// Opt-in, network-free migration replay for environments without local PostgreSQL.
+// The normal PostgreSQL safety guard remains unchanged. Never fall back to a
+// hosted connection after fixture failure.
+const memoryMode = process.env.SCE_DISPOSABLE_MEMORY_TEST === "1";
+const memoryClient = vi.hoisted(() => ({ db: null as PrismaClient | null }));
+vi.mock("@/lib/db/prisma", async importOriginal => {
+  if (process.env.SCE_DISPOSABLE_MEMORY_TEST !== "1") return importOriginal();
+  return { get prisma() {
+    if (!memoryClient.db) throw Error("Disposable migration fixture not initialized");
+    return memoryClient.db;
+  } };
+});
+let fixture: Awaited<ReturnType<typeof accessMigratedDatabase>> | undefined;
+
 import { cleanupTestFixtures, createTestTenant, prisma, uniqueSuffix } from "@/lib/roles/__tests__/test-helpers";
 import { getPublicTeams, getPublicTeamDetail } from "../public-teams-feed";
 
@@ -8,14 +25,20 @@ vi.mock("@/lib/integrations/sfv/standings-resolution",()=>({resolveStandingsForT
 vi.mock("@/lib/teams/team-match-query-service",()=>({listTeamSeasonMatches:vi.fn().mockResolvedValue({upcoming:[],completed:[]})}));
 vi.mock("@/lib/teams/team-training-schedule",()=>({getTeamTrainingSchedule:vi.fn().mockResolvedValue([])}));
 
-describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST==="1")("Public directory and roster: real disposable tenant boundary",()=>{
+describe.runIf(memoryMode || process.env.SCE_DISPOSABLE_ORG_TEST==="1")("Public directory and roster: real disposable tenant boundary",()=>{
   let safe=false, a="", b="", team="", teamSeason="", season="", seasonKey="", unit="", foreignUnit="";
   const tenants:string[]=[], teams:string[]=[], units:string[]=[];
   beforeAll(async()=>{
-    const url=new URL(process.env.DATABASE_URL??"");
-    if(url.hostname!=="127.0.0.1"||url.pathname!=="/sce_disposable_role_test")throw Error("Disposable loopback DB required");
-    const [identity]=await prisma.$queryRaw<Array<{db:string;host:string;actor:string}>>`SELECT current_database() db, host(inet_server_addr()) host, current_user actor`;
-    if(identity?.db!=="sce_disposable_role_test"||identity.host!=="127.0.0.1"||identity.actor!=="sce_test")throw Error("Disposable identity mismatch");
+    if (memoryMode) {
+      if (process.env.TEST_DATABASE_URL || process.env.DATABASE_URL || process.env.DIRECT_URL) throw Error("Migration fixture requires no external database configuration");
+      fixture = await accessMigratedDatabase();
+      memoryClient.db = fixture.db;
+    } else {
+      const url=new URL(process.env.DATABASE_URL??"");
+      if(url.hostname!=="127.0.0.1"||url.pathname!=="/sce_disposable_role_test")throw Error("Disposable loopback DB required");
+      const [identity]=await prisma.$queryRaw<Array<{db:string;host:string;actor:string}>>`SELECT current_database() db, host(inet_server_addr()) host, current_user actor`;
+      if(identity?.db!=="sce_disposable_role_test"||identity.host!=="127.0.0.1"||identity.actor!=="sce_test")throw Error("Disposable identity mismatch");
+    }
     safe=true;
     a=(await createTestTenant("public-a")).id;tenants.push(a);
     b=(await createTestTenant("public-b")).id;tenants.push(b);
@@ -34,8 +57,9 @@ describe.runIf(process.env.SCE_DISPOSABLE_ORG_TEST==="1")("Public directory and 
       await prisma.trainerTeamMember.create({data:{teamSeasonId:teamSeason,personId,isWebsiteVisible:personId!==optedOut}});
     }
     await prisma.teamSeasonOrgUnit.create({data:{tenantId:a,teamSeasonId:teamSeason,orgUnitId:unit,isPrimary:true}});
-  },30000);
+  },memoryMode ? 90000 : 30000);
   afterAll(async()=>{
+    if(memoryMode){await fixture?.close();memoryClient.db=null;return;}
     if(!safe)return;
     if(teams.length)await prisma.team.deleteMany({where:{id:{in:teams}}});
     if(units.length)await prisma.orgUnit.deleteMany({where:{id:{in:units}}});
