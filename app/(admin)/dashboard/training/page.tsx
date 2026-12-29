@@ -227,6 +227,14 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
     activityCreateQuickAccessTrigger = (
       <SceActivityCreateMenu {...menuProps} presentation="quick-access" />
     );
+  } else if (canCreate) {
+    // Scoped viewers can still follow the training route. They must not
+    // receive coordinator draft data or other creation options here.
+    createTrigger = (
+      <SceActivityCreateMenu
+        permissions={{ training: true, match: false, tournament: false, veranstaltung: false }}
+      />
+    );
   }
 
   const archiveToggleHref = buildTrainingManagementHref("/dashboard/training", {
@@ -254,17 +262,7 @@ export default async function TrainingCenterPage({ searchParams }: Props) {
               {showArchived ? "Archiv ausblenden" : `Archiv einblenden (${archivedCount})`}
             </Link>
           ) : null}
-          {canCreate
-            ? createTrigger ?? (
-                <Link
-                  href="/dashboard/training/new"
-                  className="fca-button-primary inline-flex items-center gap-1.5 text-sm"
-                  data-testid="training-create-link"
-                >
-                  Training erstellen
-                </Link>
-              )
-            : null}
+          {createTrigger}
         </>
       }
     >

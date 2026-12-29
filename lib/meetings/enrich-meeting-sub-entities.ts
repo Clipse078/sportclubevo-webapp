@@ -99,7 +99,7 @@ export async function enrichMeetingSubEntitiesWithPersonLabels(
       if (!name && p.personId && looksLikeOpaquePersonId(p.personId)) {
         name = resolved?.label ?? null;
       }
-      return { ...p, imageUrl: resolved?.imageUrl ?? null, name: name ?? p.name };
+      return { ...p, resolvedPerson: Boolean(resolved), imageUrl: resolved?.imageUrl ?? null, name: name ?? p.name };
     }),
   };
 }

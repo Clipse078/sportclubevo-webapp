@@ -136,9 +136,9 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
   it("denies a stale allocation after tenant membership or account is deactivated", async () => {
     mockTrainerAllocation();
     mocks.membership.mockResolvedValueOnce(null);
-    expect(await resolveTeamDocumentAccess({ userId: USER_ID, tenantId: TENANT_A, tenantKey: TENANT_KEY_A, teamId: TEAM_A })).toBeNull();
+    expect(await resolveTeamDocumentAccess({ membershipId: "active", userId: USER_ID, tenantId: TENANT_A, tenantKey: TENANT_KEY_A, teamId: TEAM_A })).toBeNull();
     expect(mocks.membership).toHaveBeenCalledWith({ where: {
-      tenantId: TENANT_A, userId: USER_ID, isActive: true,
+      id: "active", tenantId: TENANT_A, userId: USER_ID, isActive: true,
       tenant: { key: TENANT_KEY_A, status: "ACTIVE" }, user: { isActive: true },
     }, select: { id: true } });
     expect(mocks.personFindFirst).not.toHaveBeenCalled();
@@ -149,6 +149,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
     mockPlayerAllocation();
 
     const access = await resolveTeamDocumentAccess({
+      membershipId: "active",
       userId: USER_ID,
       tenantId: TENANT_A,
       tenantKey: TENANT_KEY_A,
@@ -170,6 +171,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
     mocks.teamFindFirst.mockResolvedValueOnce(null);
 
     const access = await resolveTeamDocumentAccess({
+      membershipId: "active",
       userId: USER_ID,
       tenantId: TENANT_A,
       tenantKey: TENANT_KEY_A,
@@ -183,6 +185,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
     mockNoAllocation();
 
     const access = await resolveTeamDocumentAccess({
+      membershipId: "active",
       userId: USER_ID,
       tenantId: TENANT_A,
       tenantKey: TENANT_KEY_A,
@@ -196,6 +199,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
     mockClubAdmin();
 
     const access = await resolveTeamDocumentAccess({
+      membershipId: "active",
       userId: USER_ID,
       tenantId: TENANT_A,
       tenantKey: TENANT_KEY_A,
@@ -213,6 +217,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
     mocks.membership.mockResolvedValue(null);
 
     const access = await resolveTeamDocumentAccess({
+      membershipId: null,
       userId: USER_ID,
       tenantId: TENANT_A,
       tenantKey: TENANT_KEY_A,
@@ -232,6 +237,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
   it("explicit Staff read access never implies management", async () => {
     mocks.staffGrant.mockResolvedValueOnce({ id: "read" });
     const access = await resolveTeamDocumentAccess({
+      membershipId: "active",
       userId: USER_ID, tenantId: TENANT_A, tenantKey: TENANT_KEY_A, teamId: TEAM_A,
     });
     expect(access).toMatchObject({ canViewDocuments: true, canManageDocuments: false });
@@ -241,6 +247,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
     mockNoAllocation();
 
     const access = await resolveTeamDocumentAccess({
+      membershipId: "active",
       userId: USER_ID,
       tenantId: TENANT_A,
       tenantKey: TENANT_KEY_A,
@@ -254,6 +261,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
     mockNoAllocation();
 
     const access = await resolveTeamDocumentAccess({
+      membershipId: "active",
       userId: USER_ID,
       tenantId: TENANT_A,
       tenantKey: TENANT_KEY_A,
@@ -267,6 +275,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
     mockPlayerAllocation();
 
     const access = await resolveTeamDocumentAccess({
+      membershipId: "active",
       userId: USER_ID,
       tenantId: TENANT_A,
       tenantKey: TENANT_KEY_A,
@@ -281,6 +290,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
     mockTrainerAllocation();
 
     const access = await resolveTeamDocumentAccess({
+      membershipId: "active",
       userId: USER_ID,
       tenantId: TENANT_A,
       tenantKey: TENANT_KEY_A,
@@ -295,6 +305,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolveTeamDocumentAccess", () => {
     mocks.personFindFirst.mockResolvedValue(null);
 
     const access = await resolveTeamDocumentAccess({
+      membershipId: "active",
       userId: USER_ID,
       tenantId: TENANT_A,
       tenantKey: TENANT_KEY_A,
@@ -309,7 +320,9 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolvePersonCurrentTeamAllocation", ()
   it("uses current active season team season only", async () => {
     mockPlayerAllocation();
 
-    const allocation = await resolvePersonCurrentTeamAllocation(PERSON_ID, TEAM_A, TENANT_A);
+    const allocation = await resolvePersonCurrentTeamAllocation(PERSON_ID, TEAM_A, TENANT_A, {
+      userId: USER_ID, tenantKey: TENANT_KEY_A, membershipId: "active",
+    });
 
     expect(allocation).toEqual({
       isAllocated: true,
@@ -331,7 +344,9 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolvePersonCurrentTeamAllocation", ()
   it("returns unallocated when team has no current season", async () => {
     mocks.teamSeasonFindFirst.mockResolvedValue(null);
 
-    const allocation = await resolvePersonCurrentTeamAllocation(PERSON_ID, TEAM_A, TENANT_A);
+    const allocation = await resolvePersonCurrentTeamAllocation(PERSON_ID, TEAM_A, TENANT_A, {
+      userId: USER_ID, tenantKey: TENANT_KEY_A, membershipId: "active",
+    });
 
     expect(allocation).toEqual({
       isAllocated: false,
@@ -343,7 +358,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — resolvePersonCurrentTeamAllocation", ()
 
 describe("TEAM-COCKPIT-PREMIUM-01J-C — requireTeamDocumentAccess", () => {
   beforeEach(() => {
-    mocks.auth.mockResolvedValue({ user: { id: USER_ID } });
+    mocks.auth.mockResolvedValue({ user: { id: USER_ID, activeMembershipId: "active", activeTenantId: TENANT_A } });
     mocks.getActiveTenant.mockResolvedValue({ id: TENANT_A, key: TENANT_KEY_A });
   });
 
@@ -370,7 +385,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — requireTeamDocumentAccess", () => {
 describe("TEAM-COCKPIT-PREMIUM-01J-C — requireApiTeamDocumentAccess", () => {
   beforeEach(() => {
     mocks.auth.mockResolvedValue({
-      user: { id: USER_ID, activeTenantId: TENANT_A },
+      user: { id: USER_ID, activeMembershipId: "active", activeTenantId: TENANT_A },
     });
     mocks.tenantFindUnique.mockResolvedValue({ id: TENANT_A, key: TENANT_KEY_A });
   });
@@ -422,7 +437,7 @@ describe("TEAM-COCKPIT-PREMIUM-01J-C — requireApiTeamDocumentAccess", () => {
     mockClubAdmin();
     mocks.tenantFindUnique.mockResolvedValue({ id: TENANT_B, key: TENANT_KEY_B });
     mocks.auth.mockResolvedValue({
-      user: { id: USER_ID, activeTenantId: TENANT_B },
+      user: { id: USER_ID, activeMembershipId: "active", activeTenantId: TENANT_B },
     });
     mocks.teamFindFirst.mockResolvedValue(null);
 

@@ -8,7 +8,7 @@
   ],
   "impact": "shared-data",
   "compatibility": "unchanged",
-  "reason": "Preserve existing exact document links, limit version options to the selected document and club, and reuse one Workspace access graph per picker or presentation batch. No upload or native API changes.",
-  "access": "Require current Workspace view or manage plus existing strategic access. Changes require own club session. Verify each document independently. Refresh permissions for each new request.",
-  "verification": "176 checks across 11 suites passed on an isolated checkout, including real local Prisma access changes and a synthetic storage response. Scoped TypeScript and ESLint passed. Verify signed-in web and native access, exact clean versions, rescans and revocation in STAGE before release."
+  "reason": "Preserve existing exact private links across strategy, goal and task; strategy/task picker and retrieval now require a positive clean scan. General Workspace policy and native contract unchanged. No direct upload, schema or new storage service.",
+  "access": "Require current Workspace ACL and business-resource visibility. Parent-bound downloads revalidate own active membership and the exact version scan; blocked references disclose no file content. Ordinary Workspace policy is independent. Review exact membership parity for existing picker and mutation endpoints before STAGE.",
+  "verification": "Scoped local tests use disposable migrated PGlite and synthetic storage. Signed-in web, native access and actual desktop/mobile target comparison remain mandatory before STAGE."
 }

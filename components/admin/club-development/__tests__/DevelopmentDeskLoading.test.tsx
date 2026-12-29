@@ -27,7 +27,7 @@ vi.mock("@/lib/club-development/strategy-overview",()=>({loadStrategyOverview:re
 vi.mock("@/lib/club-development/club-strategy-service",()=>({listGoalStrategies:reads.groups,listClubStrategies:reads.strategies,loadClubStrategyAuthoring:async()=>null}));
 vi.mock("@/lib/club-development/vorhaben-workspace",()=>({loadVorhabenWorkspace:reads.backlog}));
 vi.mock("@/lib/club-development/vereinsentwicklung-leadership-dashboard",()=>({loadVereinsentwicklungLeadershipDashboard:reads.dashboard}));
-vi.mock("@/lib/db/prisma",()=>({prisma:{tenant:{findUnique:reads.timezone}, $queryRaw:reads.orders, clubStrategy:{findMany:reads.strategyState}}}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{tenant:{findUnique:reads.timezone}, $queryRaw:reads.orders, clubStrategy:{findMany:reads.strategyState}, task:{findMany:vi.fn(async()=>[])}}}));
 vi.mock("@/lib/meetings/queries",()=>({}));
 vi.mock("@/lib/targets/queries",()=>({}));
 vi.mock("@/lib/tasks/server-context",()=>({ buildTaskServiceContextForActor: reads.taskContext }));
@@ -41,91 +41,48 @@ vi.mock("@/components/admin/club-development/VereinsentwicklungWorkspaceToolbar"
 vi.mock("@/components/admin/club-development/DevelopmentPanels",()=>({Planning:"div",Tasks:"div",Priorities:"div"}));
 
 beforeEach(()=>{vi.clearAllMocks()});
-it.each([
-  ["ziele","",1,0],
-  ["umsetzungsphasen","",0,1],
-  ["umsetzungsphasen","ziele",1,1],
-  ["","",1,0],
-] as const)("scopes first load to %s plus %s", async(ansicht,bereiche,goals,phases)=>{
-  await ClubEntwicklungPage({searchParams:Promise.resolve({ansicht,bereiche})});
-  expect(reads.goals).toHaveBeenCalledTimes(goals);
-  expect(reads.overviewRenderer).not.toHaveBeenCalled();
-  const tree = ansicht !== "umsetzungsphasen";
-  expect(reads.groups).toHaveBeenCalledTimes(tree ? 0 : goals);
-  expect(reads.strategies).toHaveBeenCalledTimes(tree ? 1 : 0);
-  expect(reads.phases).toHaveBeenCalledTimes(phases);
-  expect(reads.timezone).toHaveBeenCalledTimes(tree ? 1 : 0);
-  expect(reads.orders).toHaveBeenCalledTimes(tree ? 1 : 0);
-  expect(reads.dashboard).not.toHaveBeenCalled();
-  expect(reads.backlog).not.toHaveBeenCalled();
+vi.mock("@/lib/club-development/target-connected-tasks",()=>({loadVisibleTaskRows:vi.fn(async()=>[])}));
+vi.mock("@/lib/permissions/services/effective-permission-resolver",()=>({
+  createEffectivePermissionResolver:()=>({hasTenantDeletionAuthority:async()=>false})
+}));
+const page=(query:Record<string,string>={})=>ClubEntwicklungPage({searchParams:Promise.resolve(query)});
+const base="/vereinsleitung/club-entwicklung";
+it.each(["ziele","strategie","uebersicht","vorhaben","aufgaben","umsetzungsphasen"])(
+  "canonicalises %s before any workspace data read",async ansicht=>{
+    await expect(page({ansicht,orgEinheit:"unauthorised",bereiche:"aufgaben",initiativeId:"old"}))
+      .rejects.toMatchObject({digest:expect.stringContaining(";"+base+";")});
+    for(const read of [reads.goals,reads.dashboard,reads.phases,reads.backlog,reads.strategies,reads.orders,reads.timezone,reads.options])
+      expect(read).not.toHaveBeenCalled();
 });
-it("cannot open or retain inaccessible sections through query parameters",async()=>{
-  reads.views.mockReturnValueOnce(["ziele"]);
-  await ClubEntwicklungPage({searchParams:Promise.resolve({ansicht:"umsetzungsphasen",bereiche:"aufgaben,uebersicht,umsetzungsphasen"})});
-  expect(reads.goals).toHaveBeenCalledOnce();
-  expect(reads.phases).not.toHaveBeenCalled();
-  expect(reads.dashboard).not.toHaveBeenCalled();
-  expect(reads.backlog).not.toHaveBeenCalled();
-});
-
-it.each([
-  ["", "", 1],
-  ["", "ziele", 1],
-  ["strategy-1", "", 1],
-] as const)("limits strategy targets for selection '%s' and retained '%s'", async (strategyId, bereiche, count) => {
-  await ClubEntwicklungPage({searchParams:Promise.resolve({ansicht:"strategie", strategyId, bereiche})});
-  expect(reads.timezone).toHaveBeenCalledOnce();
-  expect(reads.strategies).toHaveBeenCalledOnce();
-  expect(reads.groups).not.toHaveBeenCalled();
-  expect(reads.strategies).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({skipDelivery:false}));
-  expect(reads.goals).toHaveBeenCalledTimes(count);
-});
-
-it("keeps goal labels for a filtered backlog without loading strategy dates", async () => {
-  reads.backlog.mockResolvedValueOnce({canViewInitiatives:true});
-  await ClubEntwicklungPage({searchParams:Promise.resolve({ansicht:"vorhaben",targetId:"goal-1"})});
-  expect(reads.backlog).toHaveBeenCalledOnce();
-  expect(reads.goals).toHaveBeenCalledOnce();
-  expect(reads.timezone).not.toHaveBeenCalled();
-});
-
-it("keeps strategy progress when switching back to Ziele with a retained strategy", async () => {
-  await ClubEntwicklungPage({searchParams:Promise.resolve({ansicht:"ziele", bereiche:"strategie"})});
-  expect(reads.goals).toHaveBeenCalledOnce();
-  expect(reads.groups).not.toHaveBeenCalled();
-  expect(reads.strategies).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({skipDelivery:false}));
-});
-
-it("loads scoped strategy options without a redundant tenant reference lookup", async () => {
-  reads.actor.mockResolvedValueOnce({ permissionKeys: ["targets.view", "targets.manage"] });
-  await ClubEntwicklungPage({searchParams: Promise.resolve({ansicht: "strategie"})});
-  expect(reads.taskContext).toHaveBeenCalledWith("a", "qa", { includeReferenceCode: false });
-  expect(reads.options).toHaveBeenCalledWith({ tenantId: "qa" });
-  expect(reads.timezone).toHaveBeenCalledOnce();
-});
-
-it("does not load strategy mutation options for viewers", async () => {
-  await ClubEntwicklungPage({searchParams: Promise.resolve({ansicht: "strategie"})});
-  expect(reads.taskContext).not.toHaveBeenCalled();
-  expect(reads.options).not.toHaveBeenCalled();
-});
-
-it("opens the explicitly requested overview instead of intercepting it with the default tree", async () => {
-  reads.dashboard.mockResolvedValueOnce({ actionRows: [] });
-  await ClubEntwicklungPage({searchParams: Promise.resolve({ ansicht: "uebersicht" })});
-  expect(reads.dashboard).toHaveBeenCalledOnce();
-  expect(reads.overviewRenderer).toHaveBeenCalled();
+it.each(["bereiche","initiativeId","ansicht"])("preserves encoded detail selection from %s links",async key=>{
+  await expect(page({[key]:"legacy",strategyId:"s&1",targetId:"g",fokus:"t",returnTo:"https://example.invalid"}))
+    .rejects.toMatchObject({digest:expect.stringContaining(";"+base+"?strategyId=s%261&targetId=g&fokus=t;")});
   expect(reads.goals).not.toHaveBeenCalled();
-  expect(reads.strategies).not.toHaveBeenCalled();
-  expect(reads.orders).not.toHaveBeenCalled();
-  expect(reads.phases).not.toHaveBeenCalled();
 });
-
-it("loads only the consolidated tree when returning directly to goals, without eagerly loading the prior overview", async () => {
-  await ClubEntwicklungPage({searchParams: Promise.resolve({ ansicht: "ziele", bereiche: "uebersicht" })});
-  expect(reads.dashboard).not.toHaveBeenCalled();
-  expect(reads.overviewRenderer).not.toHaveBeenCalled();
-  expect(reads.goals).toHaveBeenCalledOnce();
+it("rejects unauthorised users before reading goals or task data",async()=>{
+  reads.views.mockReturnValueOnce([]);
+  await page({strategyId:"secret"});
+  for(const read of [reads.goals,reads.strategies,reads.orders,reads.options,reads.timezone])
+    expect(read).not.toHaveBeenCalled();
+});
+it.each([
+  ["targets.view"], ["targets.view","tasks.view"], ["targets.view","tasks.manage"], ["targets.view","targets.manage"],
+])("loads only the consolidated tree and authorised options for %s and %s",async (...permissionKeys:string[])=>{
+  reads.actor.mockResolvedValueOnce({permissionKeys});
+  await page();
+  expect(reads.goals).toHaveBeenCalledWith({permissionKeys},undefined,{
+    includeStrategyMetadata:false,includeTicketIndex:permissionKeys.some(k=>k.startsWith("tasks.")),
+  });
+  expect(reads.strategies).toHaveBeenCalledOnce();
   expect(reads.orders).toHaveBeenCalledOnce();
-  expect(reads.phases).not.toHaveBeenCalled();
+  expect(reads.timezone).toHaveBeenCalledOnce();
+  for(const read of [reads.overviewRenderer,reads.dashboard,reads.phases,reads.backlog])
+    expect(read).not.toHaveBeenCalled();
+  if(permissionKeys.includes("targets.manage")){
+    expect(reads.taskContext).toHaveBeenCalledWith("a","qa",{includeReferenceCode:false});
+    expect(reads.options).toHaveBeenCalledWith({tenantId:"qa"});
+  }else{
+    expect(reads.options).not.toHaveBeenCalled();
+    expect(reads.taskContext).not.toHaveBeenCalled();
+  }
 });

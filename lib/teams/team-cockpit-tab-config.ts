@@ -56,6 +56,7 @@ export function buildTeamCockpitTabNavigationConfig(input: {
   showAdministration: boolean;
   showStandings?: boolean;
   showMatches?: boolean;
+  showAttendance?: boolean;
 }): ContextTabNavigationConfig<TeamCockpitTabId> {
   const tabRoutes = buildTeamTabRoutes(input.teamId);
   const teamBase = buildTeamBasePath(input.teamId);
@@ -88,10 +89,10 @@ export function buildTeamCockpitTabNavigationConfig(input: {
   if (input.showMatches !== false) {
     tabs.push({ key: "spiele", label: "Nächste Spiele", placement: "overflow" });
   }
-  tabs.push(
-    { key: "anwesenheit", label: "Anwesenheit", placement: "overflow" },
-    { key: "teilnahmen", label: "Teilnahmen", placement: "overflow" },
-  );
+  if (input.showAttendance !== false) {
+    tabs.push({ key: "anwesenheit", label: "Anwesenheit", placement: "overflow" });
+    tabs.push({ key: "teilnahmen", label: "Teilnahmen", placement: "overflow" });
+  }
 
   return {
     contextKind: "TEAM_COCKPIT",

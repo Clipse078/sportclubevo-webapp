@@ -10,7 +10,9 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 
 import { prisma } from "@/lib/db/prisma";
-import { updateTeamSeasonPublication } from "../team-season-service";
+import { updateTeamSeasonPublication as savePublication } from "../team-season-service";
+
+const updateTeamSeasonPublication = savePublication.bind(null, prisma);
 
 const findFirst = vi.mocked(prisma.teamSeason.findFirst);
 const update = vi.mocked(prisma.teamSeason.update);

@@ -1,4 +1,7 @@
 import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { isOwnAccountMembershipActive, ownAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
+import { deliverCleanPrivateReference, privateReferenceUnavailable, validPrivateReferenceId } from "@/lib/workspace/reference/private-reference-download";
 import { hasWorkspaceTenantViewCapability } from "@/lib/workspace/access/workspace-authorization";
 import { NextRequest, NextResponse } from "next/server";
 import { ClubStrategyDocumentKind } from "@prisma/client";
@@ -7,6 +10,7 @@ import {
   unlinkClubStrategyDocument,
   searchClubStrategyDocumentCandidates,
   listClubStrategyDocumentVersions,
+  findStrategyDocumentReferenceForDownload,
 } from "@/lib/club-development/club-strategy-service";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireStrategicApiContext } from "@/lib/permissions/require-strategic-api-context";
@@ -42,10 +46,30 @@ async function authorize(write: boolean) {
 }
 
 export async function GET(request: NextRequest) {
-  const access = await authorize(false);
+  let access: Awaited<ReturnType<typeof authorize>>;
+  try { access = await authorize(false); } catch { return privateReferenceUnavailable(503); }
   if (!access.ok) return access.response;
 
   const mode = request.nextUrl.searchParams.get("mode");
+  if (mode === "download") {
+    const clubStrategyId = request.nextUrl.searchParams.get("clubStrategyId");
+    const referenceId = request.nextUrl.searchParams.get("referenceId");
+    if (request.nextUrl.searchParams.size !== 3 || !validPrivateReferenceId(clubStrategyId) ||
+      !validPrivateReferenceId(referenceId)) return privateReferenceUnavailable(400);
+    try {
+      const user = (await auth())?.user;
+      const scope = user ? ownAccountMembershipScope(user) : null;
+      if (!scope || scope.userId !== access.context.actorUserId ||
+        scope.tenantId !== access.context.tenantId ||
+        !await isOwnAccountMembershipActive(prisma, scope)) return privateReferenceUnavailable(403);
+      const version = await findStrategyDocumentReferenceForDownload(
+        access.context.actor, scope.userId, clubStrategyId, referenceId,
+      );
+      return await deliverCleanPrivateReference(scope, version);
+    } catch {
+      return privateReferenceUnavailable(503);
+    }
+  }
   if (mode === "search") {
     const q = request.nextUrl.searchParams.get("q") ?? "";
     const options = await searchClubStrategyDocumentCandidates(

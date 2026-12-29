@@ -317,7 +317,8 @@ describe("getPublicTeamDetail — nextMatches", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           id: TEAM_SEASON_ID,
-          team: { tenantId: TENANT_ID },
+          status: "ACTIVE", websiteVisible: true, tournamentOnly: false,
+          team: { tenantId: TENANT_ID, isActive: true, websiteVisible: true, tenant: { status: "ACTIVE" } },
         }),
       }),
     );
@@ -326,6 +327,8 @@ describe("getPublicTeamDetail — nextMatches", () => {
         where: expect.objectContaining({
           seasonId: SEASON_ID,
           type: "MATCH",
+          websiteVisible: true,
+          reviewStage: { in: ["APPROVED", "PUBLISHED"] },
         }),
       }),
     );
@@ -366,7 +369,18 @@ describe("getPublicTeamDetail — nextMatches", () => {
     expect(detail?.nextEvent).toBeNull();
   });
 
-  it.each([false, true])("keeps explicitly published tournaments and canonical logos (tournament only: %s)", async (tournamentOnly) => {
+  it.each([
+    { tournamentOnly: false, override: null },
+    { tournamentOnly: true, override: null },
+    { tournamentOnly: true, override: { reviewStage: "DRAFT" } },
+    { tournamentOnly: true, override: { tenantId: "foreign" } },
+    { tournamentOnly: true, override: { teamSeasonId: "other" } },
+    { tournamentOnly: true, override: { team: { id: "other" } } },
+    { tournamentOnly: true, override: { season: { key: "other" } } },
+    { tournamentOnly: true, override: { updatedAt: "2026-08-02T08:00:00.000Z" } },
+    { tournamentOnly: true, override: { visibility: { websiteVisible: true, teamPageVisible: false } } },
+    { tournamentOnly: true, override: { visibility: { websiteVisible: false, teamPageVisible: true } } },
+  ])("only keeps published tournaments and logos from the original team revision: %j", async ({ tournamentOnly, override }) => {
     mocks.teamFindFirst.mockResolvedValueOnce({
       id: TEAM_ID,
       name: "FC Example E1",
@@ -390,6 +404,7 @@ describe("getPublicTeamDetail — nextMatches", () => {
     });
     mocks.findNextTournamentEventForTeamSeason.mockResolvedValueOnce({
       id: "tournament-1",
+      updatedAt: new Date("2026-08-01T08:00:00.000Z"),
     });
     mocks.listTournamentsByIds.mockResolvedValueOnce([
       {
@@ -410,7 +425,8 @@ describe("getPublicTeamDetail — nextMatches", () => {
         resultLabel: null,
         remarks: null,
         season: { id: SEASON_ID, key: "2026-2027", name: "Saison 2026/27" },
-        team: null,
+        team: { id: TEAM_ID },
+        teamSeasonId: TEAM_SEASON_ID,
         teamLogoUrl: null,
         homeAway: "AWAY",
         participants: [
@@ -429,11 +445,12 @@ describe("getPublicTeamDetail — nextMatches", () => {
           infoboardVisible: true,
           homepageVisible: false,
           wochenplanVisible: true,
-          teamPageVisible: false,
+          teamPageVisible: true,
         },
         reviewStage: "PUBLISHED",
         createdAt: "2026-08-01T08:00:00.000Z",
         updatedAt: "2026-08-01T08:00:00.000Z",
+        ...override,
       },
     ]);
 
@@ -447,6 +464,11 @@ describe("getPublicTeamDetail — nextMatches", () => {
       TEAM_SEASON_ID,
       NOW,
     );
+    if (override) {
+      expect(detail?.nextTournament).toBeNull();
+      expect(detail?.nextEvent).toBeNull();
+      return;
+    }
     expect(detail?.nextTournament).toMatchObject({
       id: "tournament-1",
       organizer: {

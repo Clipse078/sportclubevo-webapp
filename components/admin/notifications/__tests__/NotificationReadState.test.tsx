@@ -64,3 +64,20 @@ it("returns to the previous unread page after clearing its last item", async () 
   fireEvent.click(screen.getByRole("button", { name: /Als gelesen · Spielplan/ }));
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/dashboard/notifications?view=unread&page=2"));
 });
+
+it("lets the user opt into focused tab refresh without writing a delivery preference", async () => {
+  const fetcher = vi.fn(async () => Response.json({ unreadCount: 2, latest: [] }));
+  vi.stubGlobal("fetch", fetcher);
+  render(<NotificationBell />);
+  fireEvent.click(await screen.findByRole("button", { name: /2 ungelesen/ }));
+  const toggle = await screen.findByRole("switch", { name: /In diesem Tab/ });
+  expect(toggle).toHaveAttribute("aria-checked", "false");
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-checked", "true");
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-checked", "false");
+  for (const args of fetcher.mock.calls as unknown as [string, RequestInit][]) {
+    expect(args[0]).toMatch(/^\/api\/notifications\/summary/);
+    expect(args[1]?.method ?? "GET").toBe("GET");
+  }
+});

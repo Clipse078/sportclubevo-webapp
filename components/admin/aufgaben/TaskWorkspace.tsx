@@ -1,6 +1,8 @@
 "use client";
+import ArchiveHistory from "@/components/admin/club-development/ArchiveHistory";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { PersonPreview } from "@/components/shared/PersonPreview";
 
 
 import Link from "next/link";
@@ -373,8 +375,11 @@ function AssigneeAvatars({ assignees }: { assignees: TaskDto["assignees"] }) {
           key={a.userId}
           className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)]/50 px-2 py-0.5 text-xs text-[var(--text-2)]"
         >
-          <PersonAvatar name={formatAssigneeName(a.firstName, a.lastName, a.displayName)} imageUrl={a.imageUrl} size={20} />
-          {formatAssigneeName(a.firstName, a.lastName, a.displayName)}
+          {a.resolvedPerson ? <PersonPreview name={formatAssigneeName(a.firstName, a.lastName, a.displayName)}
+            imageUrl={a.imageUrl} size={20} contextLabel="Verantwortlich" /> : <>
+            <PersonAvatar name={formatAssigneeName(a.firstName, a.lastName, a.displayName)} imageUrl={a.imageUrl} size={20} />
+            {formatAssigneeName(a.firstName, a.lastName, a.displayName)}
+          </>}
         </span>
       ))}
       {overflow > 0 ? (
@@ -759,8 +764,9 @@ export function TaskWorkspacePanel({
       </div>
 
       <div>
+        {bundle.events && <ArchiveHistory kind="Task" id={task.id} locked={task.status === "DONE"} ancestorLocked={bundle.ancestorLocked} allowed={!!bundle.mayReopen} entries={bundle.events}/>}
         <TaskActivitySection
-          followControl={<TaskFollowControl taskId={task.id} initialState={follow} />}
+          followControl={bundle.ancestorLocked || (bundle.events && task.status === "DONE") ? <></> : <TaskFollowControl taskId={task.id} initialState={follow} />}
           taskId={task.id}
           currentUserId={currentUserId}
           canCollaborate={capabilities.canCollaborate}

@@ -9,6 +9,7 @@ type Props = {
   coaches?: React.ReactNode;
   seasonLabel?: string;
   teamId: string;
+  showAttendance?: boolean;
   playerCount: number;
   trainerCount: number;
 };
@@ -46,7 +47,7 @@ function CountItem({ label, value, href, icon, children }: CountItemProps) {
 
 export default function TeamCompositionSummary({
   teamId,
-  players, coaches, seasonLabel,
+  players, coaches, seasonLabel, showAttendance,
   playerCount,
   trainerCount,
 }: Props) {
@@ -71,7 +72,7 @@ export default function TeamCompositionSummary({
           icon={<UserRound className="h-4 w-4" />}
         >{coaches}</CountItem>
       </div>
-      <TeamOverviewOperationalLinks teamId={teamId} />
+      <TeamOverviewOperationalLinks teamId={teamId} showAttendance={showAttendance} />
     </SectionCard>
   );
 }

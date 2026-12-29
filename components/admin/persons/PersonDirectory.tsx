@@ -18,10 +18,11 @@ import {
   UserX,
 } from "lucide-react";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
+import { PersonPreview } from "@/components/shared/PersonPreview";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { EmptyState } from "@/components/ui/page";
 import { PersonRolePills } from "./PersonRolePills";
-import { PERSON_FUNCTION_GROUPS } from "@/lib/people/functions";
+import { PERSON_FUNCTION_GROUPS, getPersonFunctionLabel } from "@/lib/people/functions";
 import type { PersonDirectoryRow as DirectoryEntry } from "@/lib/people/queries";
 type PersonDirectoryRow = DirectoryEntry & { linkedChildren?: string[]; club?: import("@/lib/people/directory-labels").ClubLabels };
 import PersonDeleteButton from "./PersonDeleteButton";
@@ -389,24 +390,13 @@ export default function PersonDirectory({
               ),
             ].slice(0, 2);
 
-            return (
-              <div
-                key={person.id}
-                className={`group flex items-center gap-2 px-3 py-4 sm:gap-4 sm:px-5 transition hover:bg-[var(--surface-2)] ${
-                  !isLast ? "border-b border-[var(--border)]" : ""
-                }`}
-              >
-                {/* Clickable row area (navigates to detail) */}
+            const primaryLink = (
                 <IntentLink
                   href={`/dashboard/persons/${person.id}`}
                   className="flex min-w-0 flex-1 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 sm:gap-4"
                 >
                   {/* Avatar */}
-                  <AdminAvatar
-                    name={person.name}
-                    imageSrc={person.imageUrl}
-                    size="sm"
-                  />
+                  {!person.isActive && <AdminAvatar name={person.name} imageSrc={person.imageUrl} size="sm" />}
 
                   {/* Name + functions + teams */}
                   <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
@@ -448,6 +438,21 @@ export default function PersonDirectory({
                     </div>
                   </div>
                 </IntentLink>
+            );
+            const previewAssignments = [...teamTags.map(a => a.team!.name), ...orgNames].slice(0,2);
+            const previewFunctions = [...new Set(functions.map(key => getPersonFunctionLabel(key)))].slice(0,2).join(" · ");
+            return (
+              <div
+                key={person.id}
+                className={`group flex items-center gap-2 px-3 py-4 sm:gap-4 sm:px-5 transition hover:bg-[var(--surface-2)] ${
+                  !isLast ? "border-b border-[var(--border)]" : ""
+                }`}
+              >
+                {/* Clickable row area (navigates to detail) */}
+                {person.isActive ? <PersonPreview layout="block" name={person.name} imageUrl={person.imageUrl}
+                  size={36} contextLabel={previewFunctions || undefined} assignments={previewAssignments}
+                  profileHref={`/dashboard/persons/${person.id}`} primaryAction={primaryLink} /> : primaryLink}
+
 
                 {/* Right: status + chevron + optional ••• menu */}
                 <div className="flex flex-shrink-0 items-center gap-2">

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileText, Paperclip, Plus, X } from "lucide-react";
 import type { TaskDocumentReferenceDto } from "@/lib/tasks/task-document-reference-service";
@@ -92,7 +91,18 @@ export function TaskDocumentReferencesSection({ taskId, references, canLink }: P
                   data-testid={`task-document-row-restricted-${ref.referenceId}`}
                 >
                   <FileText className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden="true" />
-                  <span>Dokument (kein Zugriff)</span>
+                  <span className="min-w-0 flex-1">Dokument nicht verfügbar</span>
+                  {canLink ? (
+                    <button
+                      type="button"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-red-300 focus-visible:outline-2"
+                      aria-label="Verknüpfung entfernen"
+                      disabled={pending}
+                      onClick={() => unlinkReference(ref.referenceId)}
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  ) : null}
                 </li>
               );
             }
@@ -114,7 +124,7 @@ export function TaskDocumentReferencesSection({ taskId, references, canLink }: P
                   {canLink ? (
                     <button
                       type="button"
-                      className="rounded p-1 text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-red-300"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-red-300 focus-visible:outline-2"
                       aria-label="Verknüpfung entfernen"
                       disabled={pending}
                       onClick={() => unlinkReference(ref.referenceId)}
@@ -134,13 +144,14 @@ export function TaskDocumentReferencesSection({ taskId, references, canLink }: P
               >
                 <FileText className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <Link
-                    href={presentation.canonicalWorkspaceUrl}
-                    className="text-sm font-medium text-[var(--foreground)] hover:text-[var(--primary)]"
+                  <a
+                    href={`/api/tasks/${encodeURIComponent(taskId)}/document-references?reference=${encodeURIComponent(ref.referenceId)}`}
+                    aria-label={`Datei herunterladen: ${presentation.documentTitle}, Version ${presentation.versionNumber}`}
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--foreground)] [overflow-wrap:anywhere] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2"
                     data-testid={`task-document-open-${ref.referenceId}`}
                   >
                     {presentation.documentTitle}
-                  </Link>
+                  </a>
                   <p className="text-xs text-[var(--muted)]">
                     Version {presentation.versionNumber} · {lifecycleLabel(presentation.documentLifecycle)}
                   </p>
@@ -148,7 +159,7 @@ export function TaskDocumentReferencesSection({ taskId, references, canLink }: P
                 {canLink ? (
                   <button
                     type="button"
-                    className="rounded p-1 text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-red-300"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-red-300 focus-visible:outline-2"
                     aria-label="Verknüpfung entfernen"
                     disabled={pending}
                     onClick={() => unlinkReference(ref.referenceId)}

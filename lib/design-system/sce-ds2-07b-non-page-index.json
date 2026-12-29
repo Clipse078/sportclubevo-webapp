@@ -2011,6 +2011,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/mobile/privacy/route.ts",
+    "urlPattern": "/api/mobile/privacy",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/news/[id]/media/route.ts",
     "urlPattern": "/api/news/[id]/media",
     "audience": "API"
@@ -2857,6 +2863,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/sce/search/route.ts",
+    "urlPattern": "/api/sce/search",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/sce/selector/discover/route.ts",
     "urlPattern": "/api/sce/selector/discover",
     "audience": "API"
@@ -3021,6 +3033,12 @@
     "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/targets/route.ts",
     "urlPattern": "/api/targets",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/tasks/[taskId]/document-references/route.ts",
+    "urlPattern": "/api/tasks/[taskId]/document-references",
     "audience": "API"
   },
   {

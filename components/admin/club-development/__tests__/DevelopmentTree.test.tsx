@@ -45,7 +45,9 @@ describe("Consolidated strategy detail hierarchy", () => {
     expect(screen.getByRole("link", { name: "Synthetic goal A" }).getAttribute("href")).toContain("/vereinsleitung/targets/goal-a");
     expect(screen.getByText("Aktiv")).toBeInTheDocument();
     expect(screen.getByText("Abgeschlossen")).toBeInTheDocument();
-    expect(screen.queryByText("Synthetic strategy")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Synthetic strategy" })).toBeNull();
+    expect(screen.getByText("Synthetic strategy").closest("details")).toContainElement(screen.getByText("Synthetic goal B"));
+    expect(screen.getByText("Synthetic goal A").closest("details")).toBeNull();
     expect(screen.queryByRole("button", { name: /Ziel hinzufügen|Reihenfolge ändern|löschen/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(request).not.toHaveBeenCalled();
@@ -71,7 +73,8 @@ describe("Consolidated strategy detail hierarchy", () => {
 describe("Compact rows and direct status", () => {
   it("exposes authoritatively supplied task counts only for task readers", () => {
     const view = render(tree(false, true));
-    expect(screen.getAllByText("0/3 Aufgaben")).toHaveLength(2);
+    expect(screen.getAllByText("0/3 Aufgaben")).toHaveLength(1);
+    expect(screen.getByText("Synthetic goal B").closest("details")).not.toHaveTextContent("0/3 Aufgaben");
     view.rerender(tree(false));
     expect(screen.queryByText("0/3 Aufgaben")).not.toBeInTheDocument();
   });
@@ -101,5 +104,36 @@ describe("Compact rows and direct status", () => {
     render(<TaskList id="goal-a" edit create/>);
     await waitFor(()=>expect(screen.getByRole("alert")).toHaveTextContent("Aufgaben konnten nicht geladen werden"));
     expect(screen.getByRole("button",{name:"Aufgabe hinzufügen"})).toBeVisible();
+  });
+});
+
+describe("Resolved responsibility preview", () => {
+  it("renders a separate preview button for active goal owners without taking over assignment", async () => {
+    const owned = { ...groups[0], goals: [
+      { ...groups[0].goals[0], ownerId: "active-person", responsibleLabel: "Fixture Owner" },
+      { ...groups[0].goals[1], responsibleLabel: "Historical label" },
+    ] };
+    render(<DevelopmentTree groups={[owned]} independent={[]} detail manage canAssign
+      readTasks={false} editTasks={false} options={[]} zone="Europe/Zurich" storageKey="synthetic-preview" />);
+    const assignment = screen.getByRole("button", { name: /Synthetic goal A · Verantwortlich: Fixture Owner ändern/ });
+    const preview = screen.getByRole("button", { name: "Personenkarte für Fixture Owner" });
+    expect(assignment.contains(preview)).toBe(false);
+    expect(preview.contains(assignment)).toBe(false);
+    expect(screen.queryByRole("button", { name: "Personenkarte für Historical label" })).toBeNull();
+    fireEvent.click(preview);
+    expect((await screen.findByRole("dialog", { name: "Fixture Owner" })).textContent).toContain("Verantwortlich");
+    expect(request).not.toHaveBeenCalled();
+  });
+  it("shows resolved task cards inside backlog and leaves unresolved account labels alone", async () => {
+    render(<TaskList id="goal-a" inBacklog edit={false} initial={[
+      { id:"task-a", title:"Resolved task", status:"OPEN",statusLabel:"Offen",responsibleLabel:"Fixture Person",
+        people:[{name:"Fixture Person",imageUrl:null,resolvedPerson:true}],href:"/dashboard/aufgaben/task-a" },
+      { id:"task-b", title:"Legacy task", status:"OPEN",statusLabel:"Offen",responsibleLabel:"Legacy label",
+        people:[{name:"Legacy label",imageUrl:null,resolvedPerson:false}],href:"/dashboard/aufgaben/task-b" },
+    ]}/>);
+    fireEvent.click(screen.getByRole("button", { name: "Personenkarte für Fixture Person" }));
+    expect(await screen.findByRole("dialog", { name:"Fixture Person" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name:"Personenkarte für Legacy label" })).toBeNull();
+    expect(request).not.toHaveBeenCalled();
   });
 });

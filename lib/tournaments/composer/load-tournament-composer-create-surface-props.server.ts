@@ -102,18 +102,7 @@ export async function loadTournamentComposerCreateSurfaceProps(input: {
           },
           orderBy: { name: "asc" },
         })
-      : await prisma.team.findMany({
-          where: { tenantId: input.tenantId, isActive: true },
-          select: {
-            id: true,
-            name: true,
-            shortName: true,
-            alternativeName: true,
-            ageGroup: true,
-            genderGroup: true,
-          },
-          orderBy: { name: "asc" },
-        });
+      : [];
 
   return {
     activeSeasonId: activeSeason?.id ?? "",

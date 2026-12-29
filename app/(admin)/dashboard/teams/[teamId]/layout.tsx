@@ -25,7 +25,7 @@ export default async function TeamCockpitLayout({
   params,
 }: LayoutProps) {
   const { teamId } = await params;
-  const { team, canManage, canDelete } = await requireTeamCockpitAccess(teamId);
+  const { team, canManage, canDelete, canViewAttendance } = await requireTeamCockpitAccess(teamId);
 
   const displayTitle = buildTeamCockpitDisplayTitle(team);
   const showMatches = team.currentSeasonPublication?.tournamentOnly !== true;
@@ -65,6 +65,7 @@ export default async function TeamCockpitLayout({
             teamId={team.id}
             canManage={canManage}
             canDelete={canDelete}
+            showAttendance={canViewAttendance}
             showMatches={showMatches}
             showStandings={team.currentSeasonSfvMapping != null && team.currentSeasonPublication?.standingsEnabled !== false}
           />

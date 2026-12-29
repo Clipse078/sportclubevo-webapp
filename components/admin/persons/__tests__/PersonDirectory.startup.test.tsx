@@ -74,3 +74,26 @@ it("combines function, organisation, team, status and email on minimal rows", ()
   fireEvent.change(view.getByLabelText("Status"), { target: { value: "inactive" } });
   expect(view.queryByRole("link")).toBeNull();
 });
+
+it("keeps the authorized directory link and previews only current public-in-context fields", async () => {
+  const team = { id: "t", name: "Testteam", shortName: null };
+  const view = render(<PersonDirectory persons={[
+    { id: "active-person", name: "Fixture Active", isActive: true, imageUrl: null,
+      email: "private@example.invalid", linkedChildren: ["Private child"],
+      assignments: [
+        { id: "a", functionKey: "TRAINER", status: "ACTIVE", team, orgUnit: null },
+        { id: "b", functionKey: "CARE", status: "INACTIVE", team: { ...team, name: "Old team" }, orgUnit: null },
+      ] },
+    { id: "inactive-person", name: "Fixture Inactive", isActive: false, imageUrl: null, email: null, assignments: [] },
+  ]} orgUnits={[]} teams={[team]} />);
+  expect(view.getByRole("link", {name: /Fixture Active/})).toHaveAttribute("href", "/dashboard/persons/active-person");
+  expect(view.queryByRole("button", {name: "Personenkarte für Fixture Inactive"})).toBeNull();
+  fireEvent.click(view.getByRole("button", {name: "Personenkarte für Fixture Active"}));
+  const card = await view.findByRole("dialog", {name: "Fixture Active"});
+  expect(card.textContent).toContain("Testteam");
+  expect(card.textContent).toContain("Trainer");
+  for (const privateText of ["private@example.invalid", "Private child", "Old team"]) {
+    expect(card.textContent).not.toContain(privateText);
+  }
+  expect(view.getByRole("link", {name: "Profil öffnen"})).toHaveAttribute("href", "/dashboard/persons/active-person");
+});

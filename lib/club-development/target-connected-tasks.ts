@@ -17,7 +17,7 @@ export type TargetConnectedTaskRow = {
   status: TaskStatus;
   statusLabel: string;
   dueAt?: string | null;
-  people?: { name: string; imageUrl: string | null }[];
+  people?: { name: string; imageUrl: string | null; resolvedPerson?: boolean }[];
   responsibleLabel: string | null;
   href: string;
 };
@@ -58,7 +58,7 @@ export async function loadVisibleTaskRows(
       priority: true, status: true, dueAt:true,
       assignees: {
         select: {
-          user: { select: { firstName: true, lastName: true, isActive: true, person: { select: {tenantId:true, isActive:true, firstName:true, lastName:true, imageUrl:true} } } },
+          user: { select: { firstName: true, lastName: true, isActive: true, tenantMemberships: { where: { tenantId, isActive: true }, select: { id: true }, take: 1 }, person: { select: {tenantId:true, isActive:true, firstName:true, lastName:true, imageUrl:true} } } },
         },
       },
     },
@@ -76,7 +76,7 @@ export async function loadVisibleTaskRows(
           ? user.person : null;
         const name = [person?.firstName, person?.lastName].join(" ").trim()
           || [user.firstName, user.lastName].join(" ").trim();
-        return {name, imageUrl:person?.imageUrl ?? null};
+        return {name, imageUrl:person?.imageUrl ?? null, resolvedPerson:!!person && user.tenantMemberships.length > 0};
       });
       return {
         id: row.id,

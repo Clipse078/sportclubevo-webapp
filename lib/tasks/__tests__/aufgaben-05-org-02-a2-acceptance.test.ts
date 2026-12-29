@@ -28,6 +28,7 @@ import { getTaskSeriesForRead } from "../task-series-service";
 import { ParentHasOpenSubtasksError, TaskForbiddenError } from "../errors";
 
 const mocks = vi.hoisted(() => ({
+  setActor: vi.fn().mockResolvedValue([]),
   taskCount: vi.fn(),
   taskFindMany: vi.fn(),
   taskFindFirst: vi.fn(),
@@ -63,6 +64,8 @@ vi.mock("../context-presentation", () => ({
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    tenant: { findUnique: vi.fn().mockResolvedValue({ name: "Matrix Club" }) },
+    person: { findMany: vi.fn().mockResolvedValue([]) },
     orgUnit: { findMany: mocks.orgUnitFindMany },
     userRole: { findMany: mocks.userRoleFindMany },
     task: {
@@ -79,6 +82,7 @@ vi.mock("@/lib/db/prisma", () => ({
     auditLog: { create: mocks.auditCreate },
     $transaction: vi.fn((fn: (tx: unknown) => unknown) =>
       fn({
+        $queryRaw: mocks.setActor,
         task: {
           update: mocks.taskUpdate,
         },
@@ -507,7 +511,10 @@ describe("AUFGABEN-05-ORG-02-A2 multi-role matrix Z (additive union)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     installTaskFixtureEngine(Object.values(tasks), matrixCtx);
-    mocks.tenantMembershipFindMany.mockResolvedValue([{ userId: USER }]);
+    mocks.tenantMembershipFindMany.mockResolvedValue([{
+      userId: USER,
+      user: { id: USER, firstName: "Matrix", lastName: "User", isActive: true },
+    }]);
   });
 
   it("simultaneous capability union across org, assignee, and personal views", async () => {
@@ -610,7 +617,10 @@ describe("AUFGABEN-05-ORG-02-A2 hidden subtask completion semantics", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.taskFindFirst.mockResolvedValue(parentRow);
-    mocks.tenantMembershipFindMany.mockResolvedValue([{ userId: USER }]);
+    mocks.tenantMembershipFindMany.mockResolvedValue([{
+      userId: USER,
+      user: { id: USER, firstName: "Matrix", lastName: "User", isActive: true },
+    }]);
   });
 
   it("blocks completion without revealing hidden actionable child", async () => {
@@ -641,6 +651,7 @@ describe("AUFGABEN-05-ORG-02-A2 hidden subtask completion semantics", () => {
     });
 
     const dto = await completeTask(actorCtx, parentId);
+    expect(mocks.setActor).toHaveBeenCalledWith(expect.any(Array), USER);
     expect(dto.status).toBe(TaskStatusEnum.DONE);
   });
 });

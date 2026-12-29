@@ -1,0 +1,89 @@
+name: SCE integration candidate
+on:
+  pull_request:
+    branches: [STAGE]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: sce-integration-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'feature/sce-integration-20261229' &&
+      github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [build, typecheck, club-development-regression, native-client, finance-regression, communication-regression, organisation-regression]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - if: endsWith(matrix.check, '-regression')
+        run: node_modules/.bin/playwright install --with-deps chromium
+      - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}
+      - name: Verify notification, search, card and member privacy flows
+        if: matrix.check == 'native-client'
+        run: |
+          node apps/mobile/scripts/checkpoint.cjs --privacy
+          node_modules/.bin/vitest run --maxWorkers=2 --testTimeout=30000 \
+            components/sce/navigation/__tests__/NavigationSearch.test.tsx \
+            components/admin/notifications/__tests__ components/shared/__tests__/PersonPreview.test.tsx \
+            lib/sce/global-search/__tests__ lib/notifications/__tests__
+  integrated-postgres:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'feature/sce-integration-20261229' &&
+      github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: sce_test
+          POSTGRES_PASSWORD: disposable_ci_only
+          POSTGRES_DB: sce_integration_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sce_test -d sce_integration_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Replay migrations and exercise scoped mutations on the isolated job service
+        run: |
+          set -euo pipefail
+          url=postgresql://sce_test:disposable_ci_only@127.0.0.1:5432/sce_integration_test
+          local_test() {
+            env -i PATH="$PATH" HOME="$HOME" CI=true NODE_ENV=test APP_ENV=test \
+              TEST_DATABASE_URL="$url" DATABASE_URL="$url" DIRECT_URL="$url" "$@"
+          }
+          local_test node_modules/.bin/prisma generate
+          local_test node_modules/.bin/prisma migrate deploy
+          local_test node_modules/.bin/vitest run --maxWorkers=1 --testTimeout=30000 --hookTimeout=60000 \
+            app/api/sce/search/__tests__/records.integration.test.ts \
+            'app/api/club-development/targets/[id]/owner/__tests__/assignment-notification.integration.test.ts' \
+            app/api/notifications/__tests__/strategic-assignments.integration.test.ts \
+            lib/tasks/__tests__/person-preview-scope.integration.test.ts \
+            'app/api/targets/[id]/__tests__/route.put-metrics.integration.test.ts' \
+            lib/club-development/__tests__/sce-cd-connected-workflow.integration.test.ts \
+            lib/targets/__tests__/target-document-references.integration.test.ts \
+            lib/workspace/__tests__/reference-version-picker.integration.test.ts

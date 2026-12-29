@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { logAction } from "@/lib/audit/log-action";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import {
   updateTeamSeasonPublication,
   type UpdateTeamSeasonPublicationResult,
 } from "@/lib/teams/team-season-service";
-import { getTenantFromSession } from "@/lib/tenants/queries";
+import { saveSeasonChange, seasonEditor } from "@/lib/teams/team-season-write";
 
 type Context = { params: Promise<{ teamId: string; teamSeasonId: string }> };
 
@@ -61,17 +61,9 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
-  const activeTenantId = access.session.user?.activeTenantId;
-  if (!activeTenantId) {
-    return NextResponse.json({ error: "Kein aktiver Mandant." }, { status: 403 });
-  }
-
-  const tenant = await getTenantFromSession(activeTenantId);
-  if (!tenant || tenant.id !== activeTenantId) {
-    return NextResponse.json(
-      { error: "Standard-Tenant nicht gefunden." },
-      { status: 500 },
-    );
+  const editor = seasonEditor(access.session.user);
+  if (!editor) {
+    return NextResponse.json({ error: "Veröffentlichungen erfordern eine eigene Sitzung." }, { status: 403 });
   }
 
   const parsed = publicationUpdateSchema.safeParse(
@@ -86,50 +78,35 @@ export async function PATCH(request: NextRequest, { params }: Context) {
 
   const changesSportMode = parsed.data.standingsEnabled !== undefined || parsed.data.tournamentOnly !== undefined;
   const changesVisibility = parsed.data.websiteVisible !== undefined || parsed.data.infoboardVisible !== undefined;
-  if (changesVisibility && access.session.user?.isImpersonating) {
-    return NextResponse.json({ error: "Sichtbarkeitseinstellungen erfordern eine eigene Sitzung." }, { status: 403 });
-  }
-  if (changesSportMode && access.session.user?.isImpersonating) {
-    return NextResponse.json({ error: "Sportangebot-Einstellungen erfordern eine eigene Sitzung." }, { status: 403 });
-  }
-
   const { teamId, teamSeasonId } = await params;
-  const result = await updateTeamSeasonPublication({
-    tenantId: tenant.id,
-    teamId,
-    teamSeasonId,
-    ...parsed.data,
-  });
-
-  if (!result.ok) {
-    return NextResponse.json(
-      { error: result.message },
-      { status: ERROR_STATUS[result.code] },
-    );
+  if (!teamId || !teamSeasonId) {
+    return NextResponse.json({ error: "Team-Saison nicht gefunden." }, { status: 404 });
   }
+  const response = await saveSeasonChange(editor, async tx => {
+    const result = await updateTeamSeasonPublication(tx, {
+      tenantId: editor.tenantId, teamId, teamSeasonId, ...parsed.data,
+    });
+    if (!result.ok) {
+      return NextResponse.json({ error: result.message }, { status: ERROR_STATUS[result.code] });
+    }
 
-  await logAction({
-    actorUserId:
-      access.session.user?.effectiveUserId ?? access.session.user?.id ?? null,
-    moduleKey: "teams",
-    entityType: "TeamSeason",
-    entityId: teamSeasonId,
-    action: "UPDATE",
-    beforeJson: result.before,
-    afterJson: result.publication,
-    metadataJson: {
-      teamId,
-      fields: Object.keys(parsed.data),
-    },
+    await writeAuditRecord(tx, {
+      tenantId: editor.tenantId, actorUserId: editor.userId,
+      moduleKey: "teams", entityType: "TeamSeason", entityId: teamSeasonId, action: "UPDATE",
+      beforeJson: result.before, afterJson: result.publication,
+      metadataJson: { teamId, fields: Object.keys(parsed.data) },
+    });
+
+    return NextResponse.json({
+      message: changesSportMode || changesVisibility
+        ? "Saisoneinstellungen wurden gespeichert."
+        : "Website-Veröffentlichung wurde gespeichert.",
+      publication: result.publication,
+    });
   });
-
-  revalidatePath("/dashboard/teams");
-  revalidatePath(`/dashboard/teams/${teamId}`, "layout");
-
-  return NextResponse.json({
-    message: changesSportMode || changesVisibility
-      ? "Saisoneinstellungen wurden gespeichert."
-      : "Website-Veröffentlichung wurde gespeichert.",
-    publication: result.publication,
-  });
+  if (response.ok) {
+    revalidatePath("/dashboard/teams");
+    revalidatePath(`/dashboard/teams/${teamId}`, "layout");
+  }
+  return response;
 }

@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "schedule",
+    "privacy",
+    "module-review"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Fix search truncation in web PeoplePicker. Keep the response shape and 20-result limit. No native API change.",
+  "access": "Require the existing live club permission and active people. Check club ownership, active team and active team-season before roster searches. Exclude current members only for the selected role and roster.",
+  "verification": "Exercise large rosters, duplicate names, cross-club and inactive teams, date limits and general searches on a disposable database. Verify the signed-in picker before release."
+}

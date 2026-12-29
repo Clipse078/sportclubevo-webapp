@@ -1,0 +1,15 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "privacy",
+    "membership",
+    "branding",
+    "schema"
+  ],
+  "impact": "shared-data",
+  "compatibility": "additive",
+  "reason": "Goal and strategy assignment use their persisted in-app-only producers and immutable audit IDs; recipients are resolved before opening the write transaction. New optional target/strategy relations and notification enum entries permit source authorization before badge counts, pagination, and read-state writes. Existing unrelated notifications and document linking are unchanged.",
+  "access": "Require live Vereinsleitung and targets.view/manage access, exact active tenant person/account link and committed ownership. Recheck membership and the current goal visibility inside the transaction; before inbox reads or marking, re-resolve live workspace and role access and filter at the DB, including explicit private user access and same-tenant relations. Closed strategy/goal owner changes are denied. Deleting a record sets the related reference null and hides the old notice without deleting its history. No new grants, uploads or outbound sending.",
+  "verification": "Nine earlier route/transaction fixture cases plus eight real-permissions strategy/goal/badge/centre cases passed on 373 disposable migrations. Final replay with the compound probe index passed all eight real-permission cases again. 144 focused unit/UI tests passed; scoped TypeScript and changed-file lint/mobile review checked. Warm synthetic fixture n=10 ordinary badge median 7.37 ms/max 9.65, strategic 77.08/max 108.98 with final index; pre-index 11.95/19.09 and 108.41/170.67 respectively, not a controlled hosted latency comparison. Full build and authenticated device QA remain open. Periodic refresh remains disabled by default to avoid increased hosting load."
+}

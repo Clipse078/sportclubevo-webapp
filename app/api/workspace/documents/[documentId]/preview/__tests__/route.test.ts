@@ -61,6 +61,7 @@ describe("Workspace private preview security", () => {
     mocks.getTenantFromSession.mockResolvedValue({
       id: "tenant-a",
       key: "tenant-a",
+      status: "ACTIVE",
     });
     mocks.getDocument.mockResolvedValue({
       documentId: "document-a",
@@ -87,6 +88,21 @@ describe("Workspace private preview security", () => {
       sizeBytes: 3,
       etag: "etag-a",
     });
+  });
+
+  it.each([
+    { id: "tenant-b", status: "ACTIVE" },
+    { id: "tenant-a", status: "INACTIVE" },
+    { id: "tenant-a", status: "ARCHIVED" },
+  ])("rejects %o before resolving a preview version", async (tenant) => {
+    mocks.getTenantFromSession.mockResolvedValueOnce(tenant);
+    const response = await GET(
+      new Request("http://localhost/api/workspace/documents/document-a/preview?versionId=version-a"),
+      { params: Promise.resolve({ documentId: "document-a" }) },
+    );
+    expect(response.status).toBe(404);
+    expect(mocks.getDocument).not.toHaveBeenCalled();
+    expect(mocks.download).not.toHaveBeenCalled();
   });
 
   it("uses the session tenant and prevents private response caching", async () => {

@@ -11,6 +11,7 @@
  * MATCH/TRAINING/OTHER event — never resolves here.
  */
 
+import { memberEventReviewStageWhere } from "@/lib/events/member-event-visibility";
 import { prisma } from "@/lib/db/prisma";
 import { SFV_PROVIDER } from "@/lib/integrations/sfv/season-bridge";
 import type { EventStatus, Prisma } from "@prisma/client";
@@ -218,8 +219,19 @@ export function findNextTournamentEventForTeamSeason(
     where: {
       tenantId,
       teamSeasonId,
-      teamSeason: { team: { tenantId } },
+      // Apply ownership before findFirst so a conflicting, earlier row
+      // cannot hide the next eligible tournament. Legacy seasons can be null.
+      team: { tenantId, teamSeasons: { some: { id: teamSeasonId } } },
+      OR: [
+        { seasonId: null },
+        { season: { teamSeasons: { some: { id: teamSeasonId } } } },
+      ],
+      teamSeason: {
+        status: "ACTIVE", websiteVisible: true, showNextTournament: true,
+        team: { tenantId, isActive: true, websiteVisible: true, tenant: { status: "ACTIVE" } },
+      },
       type: "TOURNAMENT",
+      ...memberEventReviewStageWhere(),
       websiteVisible: true,
       teamPageVisible: true,
       status: {

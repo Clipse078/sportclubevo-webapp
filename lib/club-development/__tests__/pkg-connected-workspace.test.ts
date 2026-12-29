@@ -65,7 +65,7 @@ describe("Connected Vereinsentwicklung workspace", () => {
   it("keeps one active local strategy and goal destination, not competing mega-menu children", () => {
     const links = developmentTreeNavigation(["ziele", "uebersicht", "vorhaben", "aufgaben", "umsetzungsphasen"], true);
     expect(links.filter((link) => link.current).map((link) => link.label)).toEqual(["Strategie & Ziele"]);
-    expect(links.find((link) => link.current)?.href).toBe("/vereinsleitung/club-entwicklung?ansicht=ziele");
+    expect(links.find((link) => link.current)?.href).toBe("/vereinsleitung/club-entwicklung");
     expect(developmentTreeNavigation(["aufgaben"], false).some((link) => link.current)).toBe(false);
   });
 });

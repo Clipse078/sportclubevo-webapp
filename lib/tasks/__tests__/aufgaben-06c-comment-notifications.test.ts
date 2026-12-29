@@ -76,10 +76,11 @@ describe("AUFGABEN-06C comment notifications", () => {
     mocks.createNotification.mockResolvedValue({ kind: "CREATED", notificationId: "n1" });
   });
 
-  it("defaults enable IN_APP and EMAIL for TASK_COMMENT", () => {
+  it("defaults enable IN_APP and EMAIL but leave push off for TASK_COMMENT", () => {
     expect(getDefaultNotificationPreferences().TASK_COMMENT).toEqual({
       inAppEnabled: true,
       emailEnabled: true,
+      pushEnabled: false,
     });
   });
 

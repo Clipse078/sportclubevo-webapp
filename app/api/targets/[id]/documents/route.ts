@@ -7,7 +7,7 @@ import { hasWorkspaceTenantViewCapability } from "@/lib/workspace/access/workspa
 import { downloadWorkspaceDocument, WorkspaceDocumentDownloadServiceError } from "@/lib/workspace/document-download-service";
 import { getWorkspaceAttachmentContentDisposition } from "@/lib/workspace/upload-types";
 import {
-  createTargetDocumentScope, findTargetDownloadVersion, linkTargetDocumentVersion,
+  canLinkTargetDocuments, createTargetDocumentScope, findTargetDownloadVersion, linkTargetDocumentVersion,
   listTargetDocuments, searchTargetDocumentOptions,
 } from "@/lib/targets/target-document-references";
 
@@ -46,6 +46,9 @@ async function authorize(targetId: string, write: boolean) {
   }
   const goal = await requireTargetAccess({ actor, id: targetId, access: write ? "write" : "read" });
   if (!goal.ok) return { ok: false as const, response: privateResponse(goal.response) };
+  if (write && !await canLinkTargetDocuments(tenantId, targetId)) {
+    return { ok: false as const, response: json({ error: "Ziel oder Strategie ist abgeschlossen. Dokumente sind schreibgeschützt." }, 409) };
+  }
   return { ok: true as const, context: access.context };
 }
 

@@ -8,6 +8,8 @@
 
 import type { Prisma } from "@prisma/client";
 import { TaskAccessGrantSubjectType, TaskVisibilityScope } from "@prisma/client";
+import { activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
+import { loadOrgUnitIds } from "@/lib/org/queries";
 import { getRenderUnitIds } from "@/lib/org/render-unit-ids";
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -126,19 +128,23 @@ function roleCarriesAnyTaskRead(keys: readonly string[]): boolean {
 export async function loadTaskAuthScope(
   userId: string,
   tenantId: string,
+  tx?: Prisma.TransactionClient,
 ): Promise<TaskAuthScope> {
+  const db = tx ?? prisma;
   const [memberOrgUnitIds, orgUnits, userRoles] = await Promise.all([
-    getRenderUnitIds(userId, tenantId),
-    prisma.orgUnit.findMany({
-      where: { tenantId, status: { not: "ARCHIVED" } },
+    tx ? loadOrgUnitIds(userId, tenantId, undefined, tx) : getRenderUnitIds(userId, tenantId),
+    db.orgUnit.findMany({
+      where: tx ? activeRootedOrgUnitWhere(tenantId) : { tenantId, status: { not: "ARCHIVED" } },
       select: { id: true, parentId: true },
     }),
-    prisma.userRole.findMany({
+    db.userRole.findMany({
       where: {
         userId,
         tenantId,
         orgUnitId: { not: null },
+        ...(tx ? { orgUnit: activeRootedOrgUnitWhere(tenantId) } : {}),
         role: {
+          ...(tx ? { isTemplate: false } : {}),
           scope: "TENANT",
           tenantId,
           isArchived: false,
@@ -410,6 +416,26 @@ function parentRowToAuthRecord(row: ParentTaskAuthRow): TaskAuthorizationRecord 
     orgUnitTenantId: row.orgUnit?.tenantId ?? null,
     accessGrants: grantsRowsToSnapshot(row.accessGrants ?? []),
   };
+}
+
+/** Called after checking the live management right in the same transaction. */
+export async function canManageArchivedTask(
+  tx: Prisma.TransactionClient,
+  ctx: TaskServiceContext,
+  id: string,
+): Promise<boolean> {
+  const task = await tx.task.findFirst({
+    where: {
+      tenantId: ctx.tenantId, id, contextType: "TARGET", status: "DONE",
+      accessGrants: { every: { tenantId: ctx.tenantId } },
+    },
+    select: PARENT_TASK_SELECT,
+  });
+  if (!task || (task.orgUnitId && task.orgUnit?.tenantId !== ctx.tenantId)) return false;
+  const auth = task.visibilityScope === TaskVisibilityScope.ORG_UNIT
+    ? await loadTaskAuthScope(ctx.userId, ctx.tenantId, tx)
+    : EMPTY_TASK_AUTH_SCOPE;
+  return canManageTask({ ...ctx, auth }, parentRowToAuthRecord(task));
 }
 
 /** Parent titles are omitted when the actor cannot read the parent Task. */

@@ -9,9 +9,12 @@ import { POST } from "@/app/api/teams/[teamId]/team-seasons/[teamSeasonId]/staff
 const attendance = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/attendance/route-helpers", () => ({ assertTeamSeasonAccess: async () => ({ id: "current" }) }));
 vi.mock("@/lib/attendance/attendance-service", () => ({ upsertAttendanceRecord: attendance }));
-vi.mock("@/lib/attendance/event-reference", () => ({ toAttendanceEventRef: () => ({}) }));
 
+const rights = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({ readFreshRecordSources: rights }));
 const db = vi.hoisted(() => ({
+  $queryRaw: vi.fn(),
+  auditLog: { create: vi.fn() },
   teamSeason: { findFirst: vi.fn() },
   person: { findFirst: vi.fn() },
   tenantMembership: { findFirst: vi.fn() },
@@ -37,9 +40,12 @@ function post(body: unknown) {
 describe("season Staff", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    db.$queryRaw.mockResolvedValue([{ key: "club" }]);
+    rights.mockResolvedValue({ tenant: ["teams.manage"], denied: new Set() });
+    staff.create.mockResolvedValue({ id: "new-role", revision: 1 });
     db.teamSeason.findFirst.mockResolvedValue({ id: input.teamSeasonId });
     db.person.findFirst.mockResolvedValue({ id: "person", userId: "account" });
-    gate.mockResolvedValue({ ok: true, session: { user: { id: "admin", activeTenantId: "club" } } });
+    gate.mockResolvedValue({ ok: true, session: { user: { id: "admin", activeTenantId: "club", activeMembershipId: "membership" } } });
   });
 
   it.each(roleKeys)("can grant attendance alone to %s", async role => {
@@ -76,7 +82,7 @@ describe("season Staff", () => {
   });
 
   it("rejects self-grants and duplicate assignments", async () => {
-    expect(await changeStaff(input, "account", grant)).toBe(403);
+    expect(await changeStaff({ ...input, membershipId: "membership" }, "account", grant)).toBe(403);
     staff.create.mockRejectedValue({ code: "P2002" });
     expect((await post(grant)).status).toBe(409);
   });
@@ -98,7 +104,7 @@ describe("season Staff", () => {
 
   it("updates a single revision and prevents stale removal", async () => {
     const target = { id: "r", revision: 2 };
-    staff.findFirst.mockResolvedValue({ person: { userId: "account" }, readDocuments: false });
+    staff.findFirst.mockResolvedValue({ person: { userId: "account" }, personId: "person", revision: 2, role: "CARE", readDocuments: false, recordAttendance: false });
     staff.updateMany.mockResolvedValue({ count: 1 });
     expect((await post({ ...target, action: "update", role: "PHYSIO", readDocuments: true, recordAttendance: false })).status).toBe(200);
     expect(staff.updateMany.mock.calls[0][0]).toMatchObject({
@@ -113,9 +119,9 @@ describe("season Staff", () => {
 
 it("only allows a team viewer to submit attendance while their scoped grant exists", async () => {
   const request = () => record(new NextRequest("https://example.invalid", {
-    method: "POST", body: JSON.stringify({ personId: "player", status: "PRESENT" }),
+    method: "POST", body: JSON.stringify({ personId: "player", status: "PRESENT", eventKind: "MATCH", eventId: "game" }),
   }), { params: Promise.resolve(input) });
-  gate.mockResolvedValue({ ok: true, session: { user: { id: "account", activeTenantId: "club" } } });
+  gate.mockResolvedValue({ ok: true, session: { user: { id: "account", activeTenantId: "club", activeMembershipId: "member" } } });
   const deny = { ok: false, status: 403, error: "Forbidden" };
   gate.mockResolvedValueOnce(deny);
   staff.findFirst.mockResolvedValueOnce(null);

@@ -2,6 +2,7 @@ import type { NotificationType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import {
   getDefaultNotificationPreferences,
+  isInAppOnly,
   resolveEffectivePreference,
   type NotificationChannelDefaults,
 } from "./defaults";
@@ -74,6 +75,10 @@ export async function upsertNotificationPreference(
     emailEnabled: boolean;
   },
 ): Promise<NotificationPreferenceDto> {
+  // The web form edits only in-app and email. Do not inherit the database's
+  // push=true default on first save or overwrite an existing push choice.
+  const { notificationType, inAppEnabled } = input;
+  const emailEnabled = !isInAppOnly(notificationType) && input.emailEnabled;
   const row = await prisma.userNotificationPreference.upsert({
     where: {
       tenantId_userId_notificationType: {
@@ -85,22 +90,19 @@ export async function upsertNotificationPreference(
     create: {
       tenantId,
       userId,
-      notificationType: input.notificationType,
-      inAppEnabled: input.inAppEnabled,
-      emailEnabled: input.emailEnabled,
+      notificationType,
+      inAppEnabled,
+      emailEnabled,
+      pushEnabled: getDefaultNotificationPreferences()[notificationType].pushEnabled,
     },
     update: {
-      inAppEnabled: input.inAppEnabled,
-      emailEnabled: input.emailEnabled,
+      inAppEnabled,
+      emailEnabled,
+      ...(isInAppOnly(notificationType) ? { pushEnabled: false } : {}),
     },
   });
 
-  return {
-    notificationType: row.notificationType,
-    inAppEnabled: row.inAppEnabled,
-    emailEnabled: row.emailEnabled,
-    pushEnabled: row.pushEnabled,
-  };
+  return { notificationType, ...resolveEffectivePreference(notificationType, row) };
 }
 
 type PreferenceDb = Prisma.TransactionClient | typeof prisma;

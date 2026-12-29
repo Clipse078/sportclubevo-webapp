@@ -10,7 +10,8 @@
     "test": "node scripts/checkpoint.cjs --client-unit",
     "verify:expo": "node scripts/verify-expo.cjs",
     "checkpoint": "node scripts/checkpoint.cjs",
-    "test:server": "node scripts/checkpoint.cjs --server"
+    "test:server": "node scripts/checkpoint.cjs --server",
+    "test:privacy-server": "node scripts/checkpoint.cjs --privacy"
   },
   "dependencies": {
     "expo": "~55.0.32",
