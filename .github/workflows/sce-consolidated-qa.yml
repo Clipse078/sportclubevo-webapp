@@ -41,7 +41,7 @@ jobs:
             lib/club-operations/StockReportDownload.browser.test.mts \
             components/admin/finance/__tests__/TeamAllocationReview.browser.test.ts \
             components/admin/finance/__tests__/SeasonFundingPreview.browser.test.ts \
-            components/admin/workspace/__tests__/WorkspaceDocumentTable.browser.test.mts
+            components/admin/workspace/__tests__/WorkspaceDocumentTable.browser.test.ts
           node - "$output" <<'JS'
           const fs = require("node:fs");
           const data = JSON.parse(fs.readFileSync(process.argv[2],"utf8"));
@@ -54,7 +54,7 @@ jobs:
           }
           console.log("Actual Chromium suites:", results.length, "passed cases:", cases.length, "skips: 0");
           JS
-      - name: Verify workspace discovery and migration replay in disposable database
+      - name: Verify workspace discovery, version authority and documentation creation
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/sce-discovery-results.json"
@@ -63,14 +63,17 @@ jobs:
             app/api/workspace/favorites/__tests__/collaboration-routes.test.ts \
             components/admin/workspace/__tests__/WorkspaceCollaboration.test.tsx \
             components/admin/workspace/__tests__/WorkspaceDocumentTable.discovery.test.tsx \
-            lib/workspace/__tests__/w06-sentinel.test.ts
+            lib/workspace/__tests__/w06-sentinel.test.ts \
+            lib/tenant-documentation/__tests__/documentation-read-api-db.test.ts \
+            lib/tenant-documentation/__tests__/page-tree-batch.test.ts \
+            components/admin/tenant-documentation/__tests__/TenantDocumentationWorkspaceClient.test.tsx
           node - "$output" <<'JS'
           const data = JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results = data.testResults ?? [];
           const cases = results.flatMap(result => result.assertionResults ?? []);
-          if (results.length !== 5 || cases.length < 51 || cases.some(test => test.status !== "passed") ||
+          if (results.length !== 8 || cases.length < 74 || cases.some(test => test.status !== "passed") ||
               data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) process.exit(1);
-          console.log("Workspace discovery and version authority:", cases.length, "passed, skips: 0");
+          console.log("Workspace discovery, version and documentation authority:", cases.length, "passed, skips: 0");
           JS
   integrated-compile:
     if: >-

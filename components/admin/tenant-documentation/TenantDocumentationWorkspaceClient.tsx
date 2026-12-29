@@ -148,6 +148,7 @@ function DocumentationPage(props: Props) {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
   const [creating, setCreating] = useState(false);
+  const creatingRef = useRef(false);
 
   const lifecycleBlocksEditing =
     props.lifecycleState === "ARCHIVED" || props.lifecycleState === "TRASHED";
@@ -209,13 +210,14 @@ function DocumentationPage(props: Props) {
   }
 
   function cancelPage() {
-    if (creating) return;
+    if (creatingRef.current) return;
     setDraft(null);
     requestAnimationFrame(() => trigger.current?.focus());
   }
 
   async function createPage() {
-    if (!props.canCreatePages || creating || !draft?.title.trim()) return;
+    if (!props.canCreatePages || creatingRef.current || !draft?.title.trim() || draft.title.trim().length > 120) return;
+    creatingRef.current = true;
     setCreating(true);
     setError("");
     try {
@@ -231,6 +233,7 @@ function DocumentationPage(props: Props) {
     } catch {
       setError("Seite konnte nicht erstellt werden. Bitte erneut versuchen.");
     } finally {
+      creatingRef.current = false;
       setCreating(false);
     }
   }
@@ -281,7 +284,7 @@ function DocumentationPage(props: Props) {
               onSubmit={event => {event.preventDefault(); void createPage();}}
               onKeyDown={event => { if (event.key === "Escape") cancelPage(); }}>
               <label htmlFor="doc-title">{draft.parentId ? "Titel der Unterseite" : "Titel der neuen Seite"}</label>
-              <input id="doc-title" autoFocus required disabled={creating} value={draft.title}
+              <input id="doc-title" autoFocus required maxLength={120} disabled={creating} value={draft.title}
                 className="min-h-11 min-w-0 rounded-lg border border-[var(--border)] px-2 text-base"
                 onChange={event => setDraft({...draft, title:event.target.value})} />
               {error && <p role="alert">{error}</p>}

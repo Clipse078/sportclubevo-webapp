@@ -796,7 +796,7 @@
       "target": "[Knowledge workspace – Documentation authoring and publishing](CR071/knowledge-documentation-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Existing page tree and active-draft authoring, scoped search, create cancellation/failure state and read-only boundary verified. Real collaborative autosave, publish/version/conflict, signed-in target and performance remain.",
+      "verificationRemaining": "Root/child creation now requires actual space edit and eligible same-space active parent, page+draft atomically, no unauthorized parent/space metadata or duplicate submit; 23 selected documentation cases green. Actual collaborative autosave, publish/version/conflicts, role target and performance remain.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md"
     },
     {
@@ -829,7 +829,7 @@
       "target": "[Knowledge workspace – Dateien & Ordner](CR068/knowledge-files-v1.webp); [Knowledge workspace – Documentation authoring and publishing](CR071/knowledge-documentation-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Workspace discovery now uses live readable scope before row limits, bounded enrichment and independent parent metadata access; 4 migrated discovery cases passed. Previous exact-head scanner verification and migration safety workflows green, not hosted scanner or actual role/performance acceptance.",
+      "verificationRemaining": "Workspace discovery scope before row limits, parent independently readable and bounded enrichment; 4 real migrated discovery cases. Documentation root/child scoped transactional creation and metadata privacy; 23 selected schema-only DB/tree/mounted cases. Previous exact-head scanner and migration workflows green; actual role/scan/operational/migration parity, performance/9.5 and full signed-in browser acceptance remain.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md"
     },
     {

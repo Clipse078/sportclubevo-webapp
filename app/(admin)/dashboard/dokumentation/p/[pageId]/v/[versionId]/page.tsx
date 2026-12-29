@@ -10,7 +10,10 @@ import { PageShell } from "@/components/ui/page";
 import { isRichTextValue } from "@/lib/cms/rich-text";
 import { enrichTipTapMentionLabels } from "@/lib/collaboration/mentions/enrich-mention-labels";
 import { richTextDocumentToHtmlWithMentions } from "@/lib/collaboration/mentions/render-inline-mentions-html";
-import { resolveTenantDocumentationActor } from "@/lib/tenant-documentation/authorization";
+import { TenantDocumentationAccessLevel } from "@prisma/client";
+import { accessLevelPermits, resolveEffectivePageAccess, resolveTenantDocumentationActor } from "@/lib/tenant-documentation/authorization";
+import { loadPageAccessContext } from "@/lib/tenant-documentation/page-access-service";
+import { actorCanDiscoverPage } from "@/lib/tenant-documentation/page-visibility-service";
 import { resolveTenantDocumentationHubRouteAccess } from "@/lib/tenant-documentation/route-access";
 import {
   loadPageVersionSnapshot,
@@ -63,7 +66,14 @@ export default async function TenantDocumentationVersionPage({ params }: PagePro
   const enriched = await enrichTipTapMentionLabels(access.tenantId, version.contentJson);
   const content = isRichTextValue(enriched) ? enriched : isRichTextValue(version.contentJson) ? version.contentJson : null;
 
-  const breadcrumb = [page.space.title, page.parent?.title].filter(Boolean) as string[];
+  const context = await loadPageAccessContext(pageId, access.tenantId);
+  if (!context) notFound();
+  const spaceAccess = resolveEffectivePageAccess(actor, {
+    spaceGrants: context.spaceGrants, pageGrants: [], spaceHasExplicitGrants: context.spaceHasExplicitGrants,
+  });
+  const spaceTitle = accessLevelPermits(spaceAccess, TenantDocumentationAccessLevel.VIEW) ? page.space.title : "Dokumentation";
+  const parentTitle = context.page.parentId && await actorCanDiscoverPage(actor, context.page.parentId) ? page.parent?.title : undefined;
+  const breadcrumb = [spaceTitle, parentTitle].filter(Boolean) as string[];
 
   return (
     <PageShell fullWidth>
@@ -80,7 +90,7 @@ export default async function TenantDocumentationVersionPage({ params }: PagePro
         pageId={page.id}
         spaceId={page.spaceId}
         pageTitle={page.title}
-        spaceTitle={page.space.title}
+        spaceTitle={spaceTitle}
         breadcrumb={breadcrumb}
         lifecycleState="ACTIVE"
         canManage={false}

@@ -132,6 +132,13 @@ export async function readAccessiblePageTree(
   return { tree: roots, canViewSpace };
 }
 
+export class DocumentationPageCreateError extends Error {
+  constructor(readonly status: 400 | 403 | 404 | 409, message: string) {
+    super(message);
+    this.name = "DocumentationPageCreateError";
+  }
+}
+
 export async function createDocumentationPage(input: {
   actor: TenantDocumentationActorContext;
   actorUserId: string;
@@ -139,68 +146,70 @@ export async function createDocumentationPage(input: {
   parentId: string | null;
   title: string;
   slug: string;
+  allowSlugSuffix?: boolean;
 }) {
-  const space = await prisma.tenantDocumentationSpace.findFirst({
-    where: { id: input.spaceId, tenantId: input.actor.identity.tenantId },
-  });
-  if (!space) throw new Error("Space not found");
-
-  const siblingConflict = await prisma.tenantDocumentationPage.findFirst({
-    where: {
-      spaceId: input.spaceId,
-      parentId: input.parentId,
-      slug: input.slug,
-    },
-  });
-  if (siblingConflict) {
-    throw new Error("Slug conflict");
+  const tenantId = input.actor.identity.tenantId;
+  const title = input.title.trim();
+  if (!title || title.length > 120 || !input.slug || input.slug.length > 120) {
+    throw new DocumentationPageCreateError(400, "Invalid title");
+  }
+  if (input.actor.identity.userId !== input.actorUserId ||
+      !input.actor.permissionKeys.includes(PERMISSIONS.TENANT_DOCUMENTATION_EDIT)) {
+    throw new DocumentationPageCreateError(403, "Forbidden");
   }
 
-  if (input.parentId) {
-    const parentCtx = await loadPageAccessContext(
-      input.parentId,
-      input.actor.identity.tenantId,
-    );
-    if (!parentCtx) throw new Error("Parent not found");
-    const effective = await resolvePageEffectiveAccess(input.actor, input.parentId);
-    if (!accessLevelPermits(effective, TenantDocumentationAccessLevel.EDIT)) {
-      throw new Error("Forbidden");
+  return prisma.$transaction(async tx => {
+    const space = await tx.tenantDocumentationSpace.findFirst({
+      where: { id: input.spaceId, tenantId },
+      select: { id: true },
+    });
+    if (!space) throw new DocumentationPageCreateError(404, "Not found");
+    if (input.parentId && !await tx.tenantDocumentationPage.findFirst({
+      where: { id: input.parentId, tenantId, spaceId: space.id, ...TENANT_DOCUMENTATION_ACTIVE_PAGE_WHERE },
+      select: { id: true },
+    })) {
+      throw new DocumentationPageCreateError(404, "Not found");
     }
-  }
+    const grants = await tx.tenantDocumentationAccessGrant.findMany({
+      where: { tenantId, OR: [
+        { resourceType: TenantDocumentationResourceType.SPACE, spaceId: space.id },
+        ...(input.parentId ? [{ resourceType: TenantDocumentationResourceType.PAGE, pageId: input.parentId }] : []),
+      ] },
+    });
+    const spaceGrants = grants.filter(grant => grant.resourceType === TenantDocumentationResourceType.SPACE);
+    const pageGrants = grants.filter(grant => grant.resourceType === TenantDocumentationResourceType.PAGE);
+    // New drafts have no explicit page grant. Permission to edit a shared
+    // existing page does not establish permission to create in its space.
+    const spaceAccess = resolveEffectivePageAccess(input.actor, { spaceGrants, pageGrants: [], spaceHasExplicitGrants: spaceGrants.length > 0 });
+    const parentAccess = resolveEffectivePageAccess(input.actor, { spaceGrants, pageGrants, spaceHasExplicitGrants: spaceGrants.length > 0 });
+    if (!accessLevelPermits(spaceAccess, TenantDocumentationAccessLevel.EDIT) ||
+        !accessLevelPermits(parentAccess, TenantDocumentationAccessLevel.EDIT)) {
+      throw new DocumentationPageCreateError(404, "Not found");
+    }
 
-  const maxSort = await prisma.tenantDocumentationPage.aggregate({
-    where: { spaceId: input.spaceId, parentId: input.parentId },
-    _max: { sortOrder: true },
-  });
-
-  return prisma.$transaction(async (tx) => {
+    // Check only after resource authorization; never leak hidden sibling
+    // existence through a slug collision or create in another space.
+    const siblingScope = { tenantId, spaceId: space.id, parentId: input.parentId };
+    let slug = input.slug;
+    for (let suffix = 2; await tx.tenantDocumentationPage.findFirst({ where: { ...siblingScope, slug }, select: { id: true } }); suffix++) {
+      if (!input.allowSlugSuffix || suffix > 100) throw new DocumentationPageCreateError(409, "Slug conflict");
+      slug = input.slug.slice(0, 115) + "-" + suffix;
+    }
+    const maxSort = await tx.tenantDocumentationPage.aggregate({ where: siblingScope, _max: { sortOrder: true } });
     const page = await tx.tenantDocumentationPage.create({
-      data: {
-        tenantId: input.actor.identity.tenantId,
-        spaceId: input.spaceId,
-        parentId: input.parentId,
-        title: input.title,
-        slug: input.slug,
-        sortOrder: (maxSort._max.sortOrder ?? -1) + 1,
-      },
+      data: { tenantId, spaceId: space.id, parentId: input.parentId, title, slug, sortOrder: (maxSort._max.sortOrder ?? -1) + 1 },
     });
 
     const initialState = emptyYjsState();
     const contentJson = yjsStateToRichTextSnapshot(initialState);
     await tx.tenantDocumentationPageDraft.create({
       data: {
-        pageId: page.id,
-        tenantId: input.actor.identity.tenantId,
-        contentJson,
-        yjsState: Buffer.from(initialState),
-        revision: BigInt(0),
-        saveStatus: TenantDocumentationDraftSaveStatus.SAVED,
-        updatedByUserId: input.actorUserId,
+        pageId: page.id, tenantId, contentJson, yjsState: Buffer.from(initialState), revision: BigInt(0),
+        saveStatus: TenantDocumentationDraftSaveStatus.SAVED, updatedByUserId: input.actorUserId,
       },
     });
-
     return page;
-  });
+  }, { isolationLevel: "Serializable" });
 }
 
 export function slugifyDocumentationTitle(title: string): string {

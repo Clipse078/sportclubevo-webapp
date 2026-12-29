@@ -16,9 +16,10 @@ import { richTextDocumentToHtmlWithMentions } from "@/lib/collaboration/mentions
 import { prisma } from "@/lib/db/prisma";
 import {
   accessLevelPermits,
+  resolveEffectivePageAccess,
   resolveTenantDocumentationActor,
 } from "@/lib/tenant-documentation/authorization";
-import { resolvePageEffectiveAccess } from "@/lib/tenant-documentation/page-access-service";
+import { loadPageAccessContext } from "@/lib/tenant-documentation/page-access-service";
 import { deriveTenantDocumentationPageLifecycle } from "@/lib/tenant-documentation/page-lifecycle";
 import {
   actorCanDiscoverPage,
@@ -73,7 +74,14 @@ export default async function TenantDocumentationPage({ params, searchParams }: 
     notFound();
   }
 
-  const pageAccess = await resolvePageEffectiveAccess(actor, pageId);
+  const pageContext = await loadPageAccessContext(pageId, tenantId);
+  if (!pageContext) notFound();
+  const pageAccess = resolveEffectivePageAccess(actor, pageContext);
+  const spaceAccess = resolveEffectivePageAccess(actor, {
+    spaceGrants: pageContext.spaceGrants,
+    pageGrants: [],
+    spaceHasExplicitGrants: pageContext.spaceHasExplicitGrants,
+  });
   const visibility = await resolvePublishAudienceView(pageId, tenantId);
 
   const publishedRaw = page.publishedVersion?.contentJson;
@@ -98,7 +106,9 @@ export default async function TenantDocumentationPage({ params, searchParams }: 
         ? `Version ${page.publishedVersion.versionNumber}`
         : null;
 
-  const breadcrumb = [page.space.title, page.parent?.title].filter(Boolean) as string[];
+  const spaceTitle = accessLevelPermits(spaceAccess, TenantDocumentationAccessLevel.VIEW) ? page.space.title : "Dokumentation";
+  const parentTitle = page.parentId && await actorCanDiscoverPage(actor, page.parentId) ? page.parent?.title : undefined;
+  const breadcrumb = [spaceTitle, parentTitle].filter(Boolean) as string[];
 
   const user = await prisma.user.findUnique({
     where: { id: actorUserId },
@@ -129,11 +139,11 @@ export default async function TenantDocumentationPage({ params, searchParams }: 
         pageId={page.id}
         spaceId={page.spaceId}
         pageTitle={page.title}
-        spaceTitle={page.space.title}
+        spaceTitle={spaceTitle}
         breadcrumb={breadcrumb}
         lifecycleState={lifecycleState}
         canManage={canManage}
-        canCreatePages={accessLevelPermits(pageAccess, TenantDocumentationAccessLevel.EDIT)}
+        canCreatePages={access.permissionKeys.includes(PERMISSIONS.TENANT_DOCUMENTATION_EDIT) && accessLevelPermits(spaceAccess, TenantDocumentationAccessLevel.EDIT) && accessLevelPermits(pageAccess, TenantDocumentationAccessLevel.EDIT)}
         visibilitySummary={{
           inheritedLabel: publishAudienceToLabel(visibility.inherited),
           effectiveLabel: publishAudienceToLabel(visibility.effective),
