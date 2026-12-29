@@ -2,6 +2,7 @@ import "server-only";
 
 import { Prisma } from "@prisma/client";
 
+import { closedStrategyLink } from "@/lib/club-development/archive-scope";
 import { bindDevelopmentActor } from "@/lib/club-development/history-actor";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { prisma } from "@/lib/db/prisma";
@@ -98,7 +99,7 @@ export async function canLinkTargetDocuments(
       tenantId,
       status: { not: "COMPLETED" },
       clubStrategyFocusLinks: {
-        none: { tenantId, clubStrategy: { tenantId, lifecycle: "Abgeschlossen" } },
+        none: closedStrategyLink(tenantId),
       },
     },
     select: { id: true },

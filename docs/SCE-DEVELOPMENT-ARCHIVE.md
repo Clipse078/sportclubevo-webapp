@@ -54,3 +54,15 @@ The link picker and link requests now return a private HTTP 409 for a closed goa
 Three new assertions failed on cd8cb95. With the fix, 43 route and integration tests passed across three suites after 372 disposable migrations. This covers closure, a cancelled child of a closed strategy, a second document and retrying a duplicate link. Stored references and audit counts stayed intact on refusal.
 
 The combined local fixture with #1179 at 96314f7, #1188 at e6c219e and #1200 at 1fd28e6 passed 41 tests across six suites. It closed the goal after linking and verified private delivery, redaction during rescanning and denial after removal of the last personal grant. The stored reference survived. Strategic context and storage were simulated. Totals overlap. Signed-in clients, real storage and independent PostgreSQL remain open.
+
+## Read-only detail pages · 29 December 2026
+
+A closed strategy also locks its goals, including cancelled goals. A task becomes read-only if its strategy, goal or parent task closes. Reopening the parent restores normal permission checks and leaves child statuses intact. Direct goal edit bookmarks return to the detail page while locked. Only a visible, independently closed item can show the reopening form. A reason consisting only of spaces cannot be submitted.
+
+The task read checks the chain in one tenant-scoped query after task authorization. It returns one boolean and no parent identity or title. Missing, cyclic or unresolved task ancestry is treated as read-only. The goal read selects at most one closed link and returns a boolean. The database triggers remain authoritative for writes.
+
+If closure happens while a user searches for or links a document, the picker closes and explains the read-only state. Previously linked documents remain available through existing checks. A successful link now leaves its confirmation visible after the picker closes. A change of goal or management rights resets the panel and cancels its outstanding reads. No upload controls or new grants.
+
+- All three inherited-lock cases failed on 3d655d8. The revised connected workflow and goal document suites passed 35 tests with 372 migrations on disposable PGlite. Each case checked blocked edits, denied child reopening, restoration after parent reopening and no false child history.
+- Nine route, component and workspace suites passed 102 tests. This includes direct edit bookmarks, whitespace-only reasons, lost permissions, cancellation of pending searches, exact version linking and lock responses during both search and save. The task registry fixture now checks every schema context and models the current workspace lookups.
+- Alternating 14 local reads per version after two warmups, the goal median went from 10 to 9.5 ms and the task workspace median from 138.5 to 124.5 ms. Maximum revised times were 19 and 165 ms. These small synthetic fixtures do not establish live latency. Verify signed-in roles, themes, devices, and independent PostgreSQL concurrency before release.

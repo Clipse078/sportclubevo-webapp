@@ -12,6 +12,7 @@ import {
   VisibilityScope,
   type PrismaClient,
 } from "@prisma/client";
+import { getTargetById } from "@/lib/targets/queries";
 import * as visibility from "@/lib/visibility/visibility-guards";
 import * as taskWorkspace from "@/lib/tasks/workspace-service";
 import { reopen } from "@/components/admin/club-development/reopen";
@@ -896,6 +897,65 @@ describeIntegration("PR #1017 connected workspace workflow (disposable Postgres)
         session.mockResolvedValue({ user: { id: userId, activeTenantId: tenantId, activeMembershipId: membershipId } });
       }
     },
+  );
+
+  it.each(["strategy", "goal", "parent task"])(
+    "disables inherited changes and reopening until the %s is reopened", async kind => {
+      const [schema] = await admin.$queryRaw<Array<{ installed: boolean }>>`
+        SELECT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'sce_dev_journal'
+          AND tgrelid = '"Target"'::regclass) AS installed`;
+      if (!schema.installed) return;
+      session.mockResolvedValue({ user: { id: userId, activeTenantId: tenantId, activeMembershipId: membershipId } });
+      const ctx = await buildTaskServiceContextForActor(userId, tenantId);
+      if (!ctx) throw Error("Expected manager");
+      const goal = await admin.target.create({ data: {
+        tenantId, title: "Inherited closure", status: "ACTIVE", category: "GOVERNANCE", period: "YEAR",
+        createdByUserId: userId, visibilityScope: VisibilityScope.ORGANISATION,
+      } });
+      const taskData = {
+        tenantId, title: "Local task", contextType: TaskContextType.TARGET, contextId: goal.id,
+        visibilityScope: TaskVisibilityScope.CLUB, createdByUserId: userId,
+      };
+      const parent = kind === "parent task" ? await admin.task.create({ data: taskData }) : null;
+      const cancelled = await admin.task.create({ data: {
+        ...taskData, parentTaskId: parent?.id, status: TaskStatus.CANCELLED,
+      } });
+      const done = await admin.task.create({ data: {
+        ...taskData, parentTaskId: parent?.id, status: TaskStatus.DONE, completedAt: new Date(),
+      } });
+      const workspace = (id: string) => taskWorkspace.loadTaskWorkspace(ctx, id, "de-CH", "Europe/Zurich");
+      expect((await workspace(cancelled.id)).capabilities.canEditTitle).toBe(true);
+      expect((await workspace(done.id)).mayReopen).toBe(true);
+      let key = { kind: "Target", id: goal.id };
+      if (kind === "strategy") {
+        const strategy = await admin.clubStrategy.create({ data: { tenantId, lifecycle: "Aktiv" } });
+        await admin.clubStrategyFocusTarget.create({ data: { tenantId, clubStrategyId: strategy.id, targetId: goal.id } });
+        await admin.target.update({ where: { id: goal.id }, data: { status: "CANCELLED" } });
+        await admin.clubStrategy.update({ where: { id: strategy.id }, data: { lifecycle: "Abgeschlossen" } });
+        key = { kind: "ClubStrategy", id: strategy.id };
+      } else if (parent) {
+        await admin.task.update({ where: { id: parent.id }, data: { status: TaskStatus.DONE, completedAt: new Date() } });
+        key = { kind: "Task", id: parent.id };
+      } else {
+        await admin.target.update({ where: { id: goal.id }, data: { status: "COMPLETED" } });
+      }
+
+      const locked = await workspace(cancelled.id);
+      expect(locked.ancestorLocked).toBe(true);
+      expect(locked.capabilities.readOnly).toBe(true);
+      expect(Object.entries(locked.capabilities).filter(([, allowed]) => allowed)).toEqual([["readOnly", true]]);
+      expect(locked.task.status).toBe(TaskStatus.CANCELLED);
+      expect((await workspace(done.id)).mayReopen).toBe(false);
+      expect(await reopen({ kind: "Task", id: done.id, reason: "Noch nicht" })).toBe(false);
+      expect(await getTargetById(goal.id, actor)).toMatchObject({ strategyLocked: kind === "strategy" });
+      expect(await reopen({ ...key, reason: "Korrektur" })).toBe(true);
+      expect((await workspace(cancelled.id)).capabilities.canEditTitle).toBe(true);
+      expect((await workspace(done.id)).mayReopen).toBe(true);
+      expect(await getTargetById(goal.id, actor)).toMatchObject({ strategyLocked: false });
+      expect(await admin.auditLog.count({ where: {
+        tenantId, entityId: { in: [cancelled.id, done.id] }, action: "REOPENED",
+      } })).toBe(0);
+    }, 30000,
   );
 
   it("rechecks scoped management when reopening an organisation task", async () => {

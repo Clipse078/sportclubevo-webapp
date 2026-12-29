@@ -1,3 +1,4 @@
+import { hasLockedTaskAncestor } from "@/lib/club-development/archive-scope";
 import { journal } from "@/lib/club-development/journal";
 import { canManageTask } from "./visibility";
 /**
@@ -113,6 +114,7 @@ export type TaskWorkspaceBundle = {
   creator: TaskWorkspaceCreator;
   events?: Awaited<ReturnType<typeof journal>>;
   mayReopen?: boolean;
+  ancestorLocked?: boolean;
   capabilities: TaskWorkspaceCapabilities;
   follow: TaskFollowStateDto;
   documentReferences: TaskDocumentReferenceDto[];
@@ -145,6 +147,8 @@ export async function loadTaskWorkspace(
     documentReferences,
     accessGrants,
     associations,
+    ancestorLocked,
+    events,
   ] = await Promise.all([
     task.parentTaskId ? Promise.resolve([]) : loadVisibleSubtasks(ctx, task.id),
     task.parentTaskId
@@ -187,6 +191,8 @@ export async function loadTaskWorkspace(
       task.contextType,
       task.contextId,
     ),
+    task.contextType === "TARGET" ? hasLockedTaskAncestor(ctx.tenantId, task.id) : false,
+    task.contextType === "TARGET" ? journal(ctx.tenantId, "Task", task.id) : undefined,
   ]);
 
   [task] = await enrichTaskDtosWithResponsibleDisplayNames(ctx.tenantId, [task]);
@@ -233,7 +239,7 @@ export async function loadTaskWorkspace(
     task.createdByUserId ? [task.createdByUserId] : [],
   );
 
-  const locked = task.contextType==="TARGET" && task.status==="DONE";
+  const locked = ancestorLocked || (task.contextType === "TARGET" && task.status === "DONE");
   const capabilities = resolveTaskWorkspaceCapabilities(ctx,task,options);
   if (locked) {
     for (const key of Object.keys(capabilities) as (keyof TaskWorkspaceCapabilities)[]) capabilities[key]=false;
@@ -241,8 +247,9 @@ export async function loadTaskWorkspace(
   }
   return {
     task,
-    events: task.contextType==="TARGET" ? await journal(ctx.tenantId,"Task",task.id) : undefined,
-    mayReopen: locked && canManageTask(ctx,{
+    events,
+    ancestorLocked,
+    mayReopen: locked && !ancestorLocked && canManageTask(ctx,{
       tenantId:task.tenantId,createdByUserId:task.createdByUserId,
       assigneeUserIds:task.assignees.map(a=>a.userId),visibilityScope:task.visibilityScope,orgUnitId:task.orgUnitId,
     }),

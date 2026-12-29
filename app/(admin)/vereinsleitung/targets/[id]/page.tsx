@@ -95,8 +95,8 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
     canManageTarget = actor.permissionKeys.includes(PERMISSIONS.TARGETS_MANAGE) && !session.user.isImpersonating;
   }
 
-  const locked = target.status==="COMPLETED";
-  const mayReopen = canManageTarget;
+  const locked = target.strategyLocked || target.status === "COMPLETED";
+  const mayReopen = canManageTarget && !target.strategyLocked;
   if (locked) { canManageTarget=false; canDelete=false; }
   const categoryLabel = TARGET_CATEGORY_LABELS[target.category] ?? target.category;
   const periodDisplay = formatTargetPeriodLabel(target.period, target.periodLabel);
@@ -112,7 +112,12 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
     loadTargetTaskOverview(actor, id, detailReturnTo),
     tenantId ? resolveTargetCreatorDisplayName(tenantId, target.createdByUserId) : Promise.resolve(null),
     tenantId ? prisma.clubStrategy.findMany({
-      where: { tenantId, ...(!canManageTarget ? { focusTargets: { some: { tenantId, targetId: id } } } : {}) },
+      where: {
+        tenantId,
+        ...(canManageTarget
+          ? { OR: [{ lifecycle: null }, { lifecycle: { not: "Abgeschlossen" } }] }
+          : { focusTargets: { some: { tenantId, targetId: id } } }),
+      },
       select: {
         id: true, title: true, scopeType: true, scePublicNumber: true, tenantPublicNumber: true,
         orgUnitAssignments: { select: { orgUnit: { select: { name: true } } } },
@@ -243,13 +248,13 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
                 </div>
               ) : null}
 
-              <div>
+              {!locked && <div>
                 <p className="text-xs text-slate-400 mb-2">Statuswechsel</p>
-                {!locked && <TargetStageActions
+                <TargetStageActions
                   targetId={id}
                   currentStage={target.reviewStage}
-                />}
-              </div>
+                />
+              </div>}
             </div>
           </details>
           </details>
@@ -286,7 +291,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
             deliveryProgressPercent={targetDeliveryPercent}
             deliveryProgressCount={ {completed:targetDelivery.completedCount,total:targetDelivery.totalCount} }
           />}
-          {tenantId && <Section title="Aktivität"><ArchiveHistory kind="Target" id={id} locked={locked} allowed={mayReopen} entries={await journal(tenantId,"Target",id)}/><DevelopmentHistory tenantId={tenantId} id={id}/></Section>}
+          {tenantId && <Section title="Aktivität"><ArchiveHistory kind="Target" id={id} locked={locked} ancestorLocked={target.strategyLocked} allowed={mayReopen} entries={await journal(tenantId,"Target",id)}/><DevelopmentHistory tenantId={tenantId} id={id}/></Section>}
           <details className="rounded-xl border border-[var(--border)] p-4">
             <summary className="cursor-pointer text-sm font-semibold">Kennzahlen</summary>
           <section className={VEREINSLEITUNG_PANEL_CLASS}>

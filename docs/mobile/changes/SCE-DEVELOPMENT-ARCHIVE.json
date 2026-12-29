@@ -9,7 +9,7 @@
   ],
   "impact": "shared-data",
   "compatibility": "unchanged",
-  "reason": "Web archive and explicit reopening for closed development records. Existing status values are retained.",
-  "access": "Only authorised managers can link to open goals. The picker and link operation respect both goal and parent strategy closure. Keep current visibility, membership, scan, version and role checks for every document read. No new grants, uploads or changes to stored references.",
-  "verification": "Check locked and active goals, a cancelled goal under a closed strategy, duplicate requests and exact-version reads on a migrated disposable database. Recheck after removing access or changing scan state. Repeat the signed-in desktop and mobile flows on STAGE before release."
+  "reason": "Web goal and task detail pages inherit read-only state from a closed strategy, goal or parent task. The record status and stored links are unchanged.",
+  "access": "Existing tenant visibility and management checks still apply. Only an authorised user can reopen an independent closed item with a reason. A task returns a lock flag without exposing ancestor details. No native route or permission grants added.",
+  "verification": "Three inherited-lock regressions were reproduced on the previous draft. Recheck closure, visibility, stale documents and restoration after reopening with existing roles. Native clients must respect server denials and refresh after a change. Confirm on signed-in desktop and mobile before release."
 }
