@@ -26,8 +26,11 @@ type Intent = {
 export function parseSearch(raw: string): Intent {
   const query = raw.trim().slice(0, 180);
   if (query.startsWith(">")) return { action: true, text: query.slice(1).trim() };
-  const exact = /^sce[ -]?(\d{1,12})$/i.exec(query);
+  const exact = /^sce[ -]?(\d{1,19})$/i.exec(query);
   if (exact) return { action: false, text: "", reference: "SCE-" + exact[1].padStart(6,"0") };
+
+  const tenantExact = /^([a-z0-9]{2,12})-(\d+)$/i.exec(query);
+  if (tenantExact) return { action: false, text: "", reference: query.toUpperCase() };
 
   const intent: Intent = { action: false, text: "" };
   const terms: string[] = [];

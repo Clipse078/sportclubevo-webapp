@@ -6,9 +6,9 @@
     "membership",
     "branding"
   ],
-  "impact": "web-only",
-  "compatibility": "unchanged",
-  "reason": "Header dialog searches the filtered navigation model locally, including child pages. No remote search or query storage.",
-  "access": "Search terms never grant access. Source-specific checks remain required.",
-  "verification": "17 Vitest tests and scoped Chrome fixture at 1440, 390 and 320 px passed. Validate header layout, real roles and season context on STAGE."
+  "impact": "shared-data",
+  "compatibility": "additive",
+  "reason": "Web header uses a minimal read-only typed record search contract plus the already filtered navigation model. Native search remains a follow-up using the same authorized providers, without changing existing mobile endpoints.",
+  "access": "Fresh session tenant and effective user membership, canonical goal and task predicates before ranking, no contact data or query storage, allowlisted internal record paths. No new privileges or writes.",
+  "verification": "Nine real disposable Prisma integration cases (371 migrations); 21 parser/nav and mounted dialog tests; scoped strict TypeScript and lint. Browser executable missing for updated geometry; authenticated STAGE and native integration remain gated."
 }

@@ -34,6 +34,10 @@ The live FCA board role was updated through the role editor (nine read keys), pl
 4. Regression tests: authorized reader, functional manager, unauthorized user, inactive membership, cross-tenant attempt, write/delete/send separation, and locked roles or selections.
 5. Update the access inventory test with review rationale when permissions or destinations change. Record signed-in previews and actual migration results. Release only with explicit approval.
 
+### CR081 · read-only global search providers (draft)
+
+The new /api/sce/search route exposes only minimal references for records the effective user may open in the same active tenant. It reuses existing target view/manage plus Vereinsleitung access, the target visibility state machine and existing Tasks view + canonical task read predicate. No new permissions, grants, role reconciliation, write authority or navigation destination. An unsupported source never receives a broad fallback query. Tenant and effective actor come only from fresh session context; private, restricted, foreign and revoked records stay absent. New disposable-schema route tests cover these boundaries, including hidden rows before the limit. Signed-in STAGE and integrated browser verification remain mandatory.
+
 ## Candidate UI work
 
 Active-first roles, facilities and accounts; filters preserve history. Read-only role details and appropriate action visibility. Provider mapping retains filters for empty results, corrects search input and reduces navigation history noise. Reference-club create action obeys manage rights. Competitions shows scope and filter reset. Email sender compatibility and technical details are collapsed without deleting active configuration. Seasons uses shorter descriptions and existing searchable status review.
