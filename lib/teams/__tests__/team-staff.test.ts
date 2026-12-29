@@ -9,7 +9,6 @@ import { POST } from "@/app/api/teams/[teamId]/team-seasons/[teamSeasonId]/staff
 const attendance = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/attendance/route-helpers", () => ({ assertTeamSeasonAccess: async () => ({ id: "current" }) }));
 vi.mock("@/lib/attendance/attendance-service", () => ({ upsertAttendanceRecord: attendance }));
-vi.mock("@/lib/attendance/event-reference", () => ({ toAttendanceEventRef: () => ({}) }));
 
 const db = vi.hoisted(() => ({
   teamSeason: { findFirst: vi.fn() },
@@ -113,9 +112,9 @@ describe("season Staff", () => {
 
 it("only allows a team viewer to submit attendance while their scoped grant exists", async () => {
   const request = () => record(new NextRequest("https://example.invalid", {
-    method: "POST", body: JSON.stringify({ personId: "player", status: "PRESENT" }),
+    method: "POST", body: JSON.stringify({ personId: "player", status: "PRESENT", eventKind: "MATCH", eventId: "game" }),
   }), { params: Promise.resolve(input) });
-  gate.mockResolvedValue({ ok: true, session: { user: { id: "account", activeTenantId: "club" } } });
+  gate.mockResolvedValue({ ok: true, session: { user: { id: "account", activeTenantId: "club", activeMembershipId: "member" } } });
   const deny = { ok: false, status: 403, error: "Forbidden" };
   gate.mockResolvedValueOnce(deny);
   staff.findFirst.mockResolvedValueOnce(null);
