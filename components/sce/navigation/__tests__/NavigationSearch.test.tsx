@@ -51,6 +51,20 @@ describe("SCE search dialog", () => {
     expect(navigate).toHaveBeenCalledWith(row.href);
     expect(resolveHref).not.toHaveBeenCalled();
   });
+  it.each([
+    { kind: "people", query: "Personen Müller", title: "Fixture person", href: "/dashboard/persons/person", wrong: "/dashboard/teams/person" },
+    { kind: "teams", query: "Team F2", title: "Fixture team", href: "/dashboard/teams/team", wrong: "/dashboard/persons/team" },
+  ])("opens an authorized $kind result and rejects a cross-kind route", async ({ kind, query, title, href, wrong }) => {
+    const result = { kind, title, href, reference: null, status: null };
+    fetcher.mockResolvedValue(response([result, { ...result, href: wrong }, { ...result, href: "//example.invalid" }]));
+    const input = setup();
+    fireEvent.change(input, { target: { value: query } });
+    expect(await screen.findByRole("option", { name: new RegExp(title) })).toBeTruthy();
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(navigate).toHaveBeenCalledWith(href);
+    expect(resolveHref).not.toHaveBeenCalled();
+  });
   it("aborts superseded requests, ignores stale replies and labels unsupported queries", async () => {
     const old = deferred(), fresh = deferred();
     fetcher.mockReturnValueOnce(old.promise).mockReturnValueOnce(fresh.promise);

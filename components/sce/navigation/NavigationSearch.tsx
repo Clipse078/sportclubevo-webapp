@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUpRight, Flag, Target, Square, Search, X } from "lucide-react";
+import { ArrowUpRight, Flag, Target, Square, Search, X, UserRound, UsersRound } from "lucide-react";
 import { isRecordResult, recordIntent, RECORD_LABELS, type RecordResult } from "@/lib/sce/global-search/records";
 import { destinations, matchDestinations } from "@/lib/sce/global-search/navigation";
 import type { NavigationDomain } from "@/lib/nav/app-navigation-domains";
@@ -99,7 +99,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
             aria-controls={id} aria-expanded={open} aria-autocomplete="list" maxLength={180}
             aria-activedescendant={results.length ? id + selected : undefined}
             className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-3 text-base focus-visible:outline-2"
-            placeholder="Titel, Ticket-Nr. oder Seite …" value={query}
+            placeholder="Name, Titel, Ticket-Nr. oder Seite …" value={query}
             onChange={e => { setQuery(e.target.value); setRemote(null); setIndex(0); e.target.closest("dialog")?.querySelector("ul")?.scrollTo?.(0, 0); }}
             onKeyDown={e => {
               if (!results.length || e.nativeEvent.isComposing) return;
@@ -115,7 +115,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
             onClick={() => dialog.current?.close()}><X aria-hidden size={19} /></button>
         </div>
         <p role="status" className="px-5 pt-4 text-sm text-[var(--text-2)]">
-          {intent.unsupported ? "Diese Suchoption ist noch nicht verfügbar. Suche nach Titel oder Ticket-Nr." :
+          {intent.unsupported ? "Diese Suchoption ist noch nicht verfügbar. Suche nach Name, Titel oder Ticket-Nr." :
             eligible && !remoteCurrent ? "Einträge werden gesucht …" :
             remoteCurrent?.failed ? "Eintragssuche vorübergehend nicht verfügbar." :
             !results.length ? "Keine passenden Ergebnisse in den verfügbaren Bereichen" : query.trim() ? "Suchergebnisse" : "Schnellzugriff"}
@@ -127,6 +127,8 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--surface-2)]">
               {row.record ? row.kind === "strategies" ? <Flag size={16} aria-hidden className="text-[var(--sce-primary)]" />
                 : row.kind === "goals" ? <Target size={16} aria-hidden className="text-[var(--sce-info)]" />
+                : row.kind === "people" ? <UserRound size={16} aria-hidden />
+                : row.kind === "teams" ? <UsersRound size={16} aria-hidden />
                 : <Square size={15} aria-hidden className="text-[var(--text-2)]" /> : <Search size={15} aria-hidden />}
             </span>
             <div className="min-w-0 flex-1 break-words text-sm"><strong>{row.title}</strong>
@@ -137,7 +139,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
           </li>)}
         </ul>
         <div className="shrink-0 border-t border-[var(--border)] px-5 py-3 text-xs text-[var(--text-2)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <span>Strategien, Ziele, Aufgaben und Seiten</span>
+          <span>Personen, Teams, Strategien, Ziele, Aufgaben und Seiten</span>
           <span className="hidden sm:float-right sm:inline">↑ ↓ Auswählen · Enter Öffnen · Esc Schliessen</span>
         </div>
       </div>

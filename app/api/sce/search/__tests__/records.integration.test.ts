@@ -26,6 +26,7 @@ run("Global search source authorization", () => {
   const ref = BigInt(Date.now()) * BigInt(1000) + BigInt(Math.floor(Math.random() * 1000));
   const ids = (rows: { href: string }[]) => rows.map(r => r.href);
   let readPermission: string;
+  let peoplePermission: string, teamsPermission: string;
   beforeAll(async () => {
     ({ prisma: db, pool } = await createSafeTestPrismaClient());
     state.client = db;
@@ -54,6 +55,32 @@ run("Global search source authorization", () => {
     ] });
     await db.userRole.createMany({ data: [
       { userId: reader, tenantId: a, roleId: role }, { userId: taskOnly, tenantId: a, roleId: taskRole },
+    ] });
+    const [peopleView, teamsView] = await Promise.all([
+      db.permission.upsert({ where: { key: P.PEOPLE_VIEW }, update: {}, create: { key: P.PEOPLE_VIEW, name: P.PEOPLE_VIEW, module: "PEOPLE", scope: "TENANT" } }),
+      db.permission.upsert({ where: { key: P.TEAMS_VIEW }, update: {}, create: { key: P.TEAMS_VIEW, name: P.TEAMS_VIEW, module: "TEAMS", scope: "TENANT" } }),
+    ]);
+    peoplePermission = peopleView.id; teamsPermission = teamsView.id;
+    await db.rolePermission.createMany({ data: [peopleView, teamsView].map(p => ({ roleId: role, permissionId: p.id })) });
+    await db.person.createMany({ data: [
+      { id: id("named"), tenantId: a, firstName: "André", lastName: "Müller", email: "hidden-probe@example.invalid" },
+      { id: id("named-inactive"), tenantId: a, firstName: "Inactive", lastName: "Müller", isActive: false },
+      { id: id("named-foreign"), tenantId: b, firstName: "Foreign", lastName: "Müller" },
+    ] });
+    await db.season.createMany({ data: [
+      { id: id("current"), key: id("current"), name: "Current", startDate: new Date("2026-07-01"), endDate: new Date("2027-06-30"), isActive: true },
+      { id: id("historic"), key: id("historic"), name: "Historic", startDate: new Date("2025-07-01"), endDate: new Date("2026-06-30"), isActive: false },
+    ] });
+    await db.team.createMany({ data: [
+      { id: id("f2"), tenantId: a, slug: id("f2"), name: "Junioren", shortName: "F2", category: "JUNIOREN" },
+      { id: id("f20"), tenantId: a, slug: id("f20"), name: "Junioren F20", shortName: "F20", category: "JUNIOREN" },
+      { id: id("ff2"), tenantId: a, slug: id("ff2"), name: "FF2", category: "JUNIOREN" },
+      { id: id("f2-inactive"), tenantId: a, slug: id("f2-inactive"), name: "Inactive F2", category: "JUNIOREN", isActive: false },
+      { id: id("f2-foreign"), tenantId: b, slug: id("f2-foreign"), name: "Foreign F2", category: "JUNIOREN" },
+    ] });
+    await db.teamSeason.createMany({ data: [
+      { teamId: id("f2"), seasonId: id("current"), displayName: "Junioren", shortName: "F2" },
+      { teamId: id("f2"), seasonId: id("historic"), displayName: "Legacy T9", shortName: "T9" },
     ] });
     // Real visibility branches: public, creator, explicit PRIVATE user, RESTRICTED role/user,
     // denied role, PRIVATE role-only, hidden tenant, and enough hidden rows to crowd a coarse limit.
@@ -162,9 +189,43 @@ run("Global search source authorization", () => {
     try { expect(await find("Unified")).toEqual([]); }
     finally { await db.tenantMembership.update({ where: { tenantId_userId: { tenantId: a, userId: reader } }, data: { isActive: true } }); }
   });
+  it("finds only authorized active people by name, never by contact information", async () => {
+    session();
+    for (const q of ["Personen Müller", "Personen Mueller", "Personen Muller"]) {
+      const rows = await find(q);
+      expect(rows).toEqual([{ kind: "people", title: "André Müller", href: "/dashboard/persons/" + id("named"), reference: null, status: null }]);
+    }
+    expect(await find("Personen hidden-probe")).toEqual([]);
+    expect(await find("Personen status:aktiv")).toEqual([]);
+    session(taskOnly);
+    expect(await find("Personen Müller")).toEqual([]);
+  });
+  it("matches exact numeric team codes and only current seasonal aliases", async () => {
+    session();
+    const expected = "/dashboard/teams/" + id("f2");
+    expect(ids(await find("Team F2"))).toEqual([expected]);
+    expect(ids(await find("Team F2 Junioren"))).toEqual([expected]);
+    expect(ids(await find("F2"))).toEqual([expected]);
+    expect(await find("Team Legacy T9")).toEqual([]);
+    expect(await find("Teams status:abgeschlossen")).toEqual([]);
+    session(taskOnly);
+    expect(await find("Team F2")).toEqual([]);
+  });
+  it("rechecks revoked directory roles and foreign membership", async () => {
+    session();
+    await db.rolePermission.deleteMany({ where: { roleId: role, permissionId: { in: [peoplePermission, teamsPermission] } } });
+    try {
+      expect(await find("Personen Müller")).toEqual([]);
+      expect(await find("Team F2")).toEqual([]);
+    } finally {
+      await db.rolePermission.createMany({ data: [peoplePermission, teamsPermission].map(permissionId => ({ roleId: role, permissionId })) });
+    }
+    session(reader, b);
+    expect(await find("Team F2")).toEqual([]);
+  });
   it("samples warm authorized record search latency with synthetic rows", async () => {
     session();
-    const queries = ["Ziele Unified", "SCE-" + ref, "Unified", "Meine offenen Aufgaben"];
+    const queries = ["Ziele Unified", "SCE-" + ref, "Unified", "Meine offenen Aufgaben", "Personen Müller", "Team F2"];
     for (const q of queries) await find(q);
     const times = [];
     for (let i = 0; i < 20; i++) {

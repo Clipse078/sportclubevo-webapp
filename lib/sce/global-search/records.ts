@@ -1,6 +1,6 @@
 import { parseSearch } from "./query";
 
-export type RecordKind = "strategies" | "goals" | "tasks";
+export type RecordKind = "strategies" | "goals" | "tasks" | "people" | "teams";
 export type RecordResult = {
   kind: RecordKind;
   title: string;
@@ -10,16 +10,18 @@ export type RecordResult = {
 };
 
 export const RECORD_LABELS: Record<RecordKind, string> = {
-  strategies: "Strategie", goals: "Ziel", tasks: "Aufgabe",
+  strategies: "Strategie", goals: "Ziel", tasks: "Aufgabe", people: "Person", teams: "Team",
 };
 
 // Only supported filters are executed; unsupported filters are never silently dropped.
 export function recordIntent(raw: string) {
   const intent = parseSearch(raw);
   const scope = intent.scope;
+  const directory = scope === "people" || scope === "teams";
   const unsupported = intent.action || !!intent.team || !!intent.when ||
     (scope != null && !Object.hasOwn(RECORD_LABELS, scope)) ||
     /(?:^|\s)[\p{L}]+:/u.test(intent.text) ||
+    (directory && (!!intent.owner || !!intent.status)) ||
     intent.status === "backlog" ||
     (intent.status === "offen" && scope !== "tasks") ||
     (intent.status === "aktiv" && (!scope || scope === "tasks"));
@@ -41,6 +43,8 @@ export function isRecordResult(raw: unknown): raw is RecordResult {
     strategies: new RegExp("^/vereinsleitung/club-entwicklung\\?strategyId=" + id + "$"),
     goals: new RegExp("^/vereinsleitung/targets/" + id + "$"),
     tasks: new RegExp("^/dashboard/aufgaben/" + id + "$"),
+    people: new RegExp("^/dashboard/persons/" + id + "$"),
+    teams: new RegExp("^/dashboard/teams/" + id + "$"),
   };
   return routes[r.kind].test(r.href);
 }
