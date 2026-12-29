@@ -4,7 +4,7 @@ import {useEffect,useId,useRef,useState} from "react";
 
 type Option={id:string;name:string};
 const selectHint="Bitte eine Person aus der Liste auswählen.";
-export function PersonPicker({lookup,staff=false}:{lookup:(term:string)=>Promise<Option[]>;staff?:boolean}){
+export function PersonPicker({lookup,staff=false,onChoice}:{lookup:(term:string)=>Promise<Option[]>;staff?:boolean;onChoice?:(id:string)=>void}){
   const [term,setTerm]=useState("");
   const [results,setResults]=useState<Option[]>([]);
   const [status,setStatus]=useState("");
@@ -50,6 +50,7 @@ export function PersonPicker({lookup,staff=false}:{lookup:(term:string)=>Promise
     focusOnChange.current=true;
     update("");
     setChoice(option);
+    onChoice?.(option?.id??"");
   }
   if(choice)return <div className="flex min-w-0 flex-wrap items-center gap-2">
     <input type="hidden" name={name} value={choice.id}/>

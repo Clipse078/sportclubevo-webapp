@@ -39,6 +39,10 @@ jobs:
             components/ui/dashboard/__tests__/CR083TasksPreview.browser.test.tsx \
             components/admin/vereinsleitung/__tests__/MaterialInventory.browser.test.ts \
             lib/club-operations/StockReportDownload.browser.test.mts \
+            lib/club-operations/StockBatch.browser.test.mts \
+            lib/club-operations/OperationForm.browser.test.mts \
+            lib/club-operations/StockMovement.browser.test.mts \
+            lib/club-operations/PersonPicker.browser.test.mts \
             components/admin/finance/__tests__/TeamAllocationReview.browser.test.ts \
             components/admin/finance/__tests__/SeasonFundingPreview.browser.test.ts \
             components/admin/workspace/__tests__/WorkspaceDocumentTable.browser.test.ts
@@ -47,12 +51,36 @@ jobs:
           const data = JSON.parse(fs.readFileSync(process.argv[2],"utf8"));
           const results = data.testResults ?? [];
           const cases = results.flatMap(result => result.assertionResults ?? []);
-          if (results.length !== 6 || cases.length < 6 || cases.some(test => test.status !== "passed") ||
+          if (results.length !== 10 || cases.length < 10 || cases.some(test => test.status !== "passed") ||
               data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) {
-            console.error("Chromium acceptance requires all six suites and every case to run and pass.");
+            console.error("Chromium acceptance requires all ten suites and every case to run and pass.");
             process.exit(1);
           }
           console.log("Actual Chromium suites:", results.length, "passed cases:", cases.length, "skips: 0");
+          JS
+      - name: Verify atomic material custody, reports, and authority
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/sce-material-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/club-operations/inventory-batch-actions.test.mts \
+            lib/club-operations/inventory-actions.test.mts \
+            lib/club-operations/workflows.test.mts \
+            lib/club-operations/access.test.mts \
+            lib/club-operations/stock-report-actions.test.mts \
+            lib/club-operations/stock-report.test.mts \
+            lib/club-operations/team-inventory.test.mts \
+            lib/club-operations/team-inventory-reader.test.mts \
+            lib/club-operations/team-inventory-view.test.mts \
+            components/admin/vereinsleitung/__tests__/MaterialInventory.access.test.ts \
+            lib/club-operations/__tests__/StockReportDownload.test.tsx
+          node - "$output" <<'JS'
+          const data = JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results = data.testResults ?? [];
+          const cases = results.flatMap(result => result.assertionResults ?? []);
+          if (results.length !== 11 || cases.length < 85 || cases.some(test => test.status !== "passed") ||
+              data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) process.exit(1);
+          console.log("Material custody and authorization:", cases.length, "passed, skips: 0");
           JS
       - name: Verify workspace discovery, version authority and documentation creation
         run: |

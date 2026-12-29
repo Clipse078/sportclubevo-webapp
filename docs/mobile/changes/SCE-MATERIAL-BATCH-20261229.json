@@ -1,0 +1,9 @@
+{
+  "areas": ["module-review", "membership", "schedule", "privacy"],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Atomic multi-item stock issue and split condition return in existing admin workspace. No native API, schema, new dependency, provider or role.",
+  "access": "Existing Material and exact team/person authority, bound own account and tenant, selected canonical holder. No trainer grant, foreign stock or inferred season.",
+  "verification": "85 selected local Material tests pass, including migrated batch rollback and partial reconciliation. Exact candidate real browser, native role/device, seasonal custody and final acceptance HOLD.",
+  "backlog": "docs/roadmap/SCE-VERIFY-MATERIAL-BATCH-20261229.md"
+}

@@ -590,7 +590,10 @@
       "registerStatus": "P2 · Queued",
       "package": "F",
       "target": "[Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationBatch": "SCE-VERIFY-MATERIAL-BATCH-20261229.md",
+      "verificationRemaining": "Atomic multi-item issue to an explicit authorized team or person, bounded selection and correct quantities locally tested. Simultaneous named responsible person and exact TeamSeason allocation depend on CR049, complete team cockpit on CR048; actual signed-in mobile/desktop and conflict/performance acceptance remaining."
     },
     {
       "id": "CR051",
@@ -599,9 +602,9 @@
       "package": "F",
       "target": "[Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Partial returns, explicit due lot, repair/damage/loss, remaining quantities and revision handling tested locally. Full season-bound handover, multi-item journey and actual concurrency/device acceptance remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationRemaining": "Atomic grouped partial return, intact/damaged/missing split, explicit due lot before FIFO, correct remaining quantities and single revision locally tested. Exact season handover/rollover, real concurrent permission change, authenticated desktop/mobile and performance remain.",
+      "verificationBatch": "SCE-VERIFY-MATERIAL-BATCH-20261229.md"
     },
     {
       "id": "CR052",
@@ -1921,10 +1924,10 @@
     {
       "id": "CR084",
       "scope": "Persistent simplified adaptive app navigation, responsive and canonical permission filtering",
-      "priority": "P1 · Proposed",
+      "priority": "P1 · Approved / queued",
       "issue": 1211,
       "acceptance": "HOLD",
-      "releaseScope": "Separate from frozen 82 until owner scheduling decision",
+      "releaseScope": "Additional approved CR in implementation queue; original 82 frozen baseline remains independently gated. Integrate only with clean acceptance.",
       "target": "../design/targets/CR084/navigation-desktop-v2.webp",
       "evidence": "SCE-CR084-ADAPTIVE-NAVIGATION.md",
       "targetVersion": "v2",
@@ -1936,7 +1939,8 @@
         "mobile",
         "mobile-more",
         "mobile-expanded"
-      ]
+      ],
+      "targetApproval": "Michael approved v2 design targets 2026-12-29"
     }
   ]
 }

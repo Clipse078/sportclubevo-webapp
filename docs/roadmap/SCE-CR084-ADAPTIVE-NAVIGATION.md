@@ -1,6 +1,6 @@
 # CR084 · Persistent, simplified adaptive navigation
 
-**29 December 2026 · P1 proposed · [GitHub issue #1211](https://github.com/Clipse078/sportclubevo-webapp/issues/1211) · Target design pending owner review.** New scope after the frozen 82-CR consolidation; explicitly tracked separately, not mistaken for a completed or deployed item. No PROD changes, hosting change, paid service or dependency.
+**29 December 2026 · P1 · approved for implementation · [GitHub issue #1211](https://github.com/Clipse078/sportclubevo-webapp/issues/1211) · Target design v2 approved by Michael on 29 December 2026.** New scope after the frozen 82-CR consolidation; explicitly tracked separately, not mistaken for a completed or deployed item. No PROD changes, hosting change, paid service or dependency.
 
 ## Problem and source review
 
@@ -8,7 +8,7 @@ Users report that navigating SCE is unintuitive because the menu disappears. The
 
 - `components/admin/layout/AppShellNavigation.tsx`: click-triggered domain overlay; path changes, outside pointer events, Escape and certain utility interactions dismiss it. This is an intentional interaction contract, not proof of a single runtime bug.
 - `components/sce/navigation/SceDomainNavigationPanel.tsx`: nested secondary selections can change on mouse pointer entry. As users cross the left column to reach the right, the displayed destinations can change.
-- `docs/roadmap/SCE-NAVBAR-UPGRADE-01.md`: previous design explicitly opposed permanent secondary desktop strips. CR084 proposes replacing that architectural decision after owner review, not quietly reverting it.
+- `docs/roadmap/SCE-NAVBAR-UPGRADE-01.md`: previous design explicitly opposed permanent secondary desktop strips. CR084 proposes replacing that architectural decision after owner target approval, not quietly reverting it.
 
 Screenshots and source support the investigation; actual occurrence frequency and task times remain unmeasured. Reproduce with club members and signed-in synthetic fixtures before scoring.
 
@@ -50,7 +50,7 @@ Fixed-light-palette image files, authored with the existing FC Allschwil brand m
 | Mobile 390 × 844 — Mehr, initially collapsed authorized groups | [Mehr](../design/targets/CR084/navigation-mobile-more-v2.webp) |
 | Mobile 390 × 900 — expanded group inline, never overlaying the navigation | [Expanded group](../design/targets/CR084/navigation-mobile-expanded-v2.webp) |
 
-v2 supersedes the three v1 concepts as the proposed design direction; v1 files are preserved for change history. All mockups were individually inspected for visible contrast, clipping and alignment. This is **not** a real browser, accessibility, permission or live data QA result. Owner approval remains pending.
+v2 supersedes the three v1 concepts as the approved design direction; v1 files are preserved for change history. All mockups were individually inspected for visible contrast, clipping and alignment. This is **not** a real browser, accessibility, permission or live data QA result. Visual target direction is approved; implementation and real-user acceptance remain pending.
 
 ### Behaviour
 
@@ -62,7 +62,7 @@ v2 supersedes the three v1 concepts as the proposed design direction; v1 files a
 
 ## Implementation plan
 
-1. Baseline: inventory registry/tree for board/admin, coach, parent, multi-role and revoked user. Reproduce current navigation, collect route count and task-time baseline using existing local/CI and synthetic test accounts. Review new desktop/mobile target with Michael and a small club-user sample.
+1. Baseline: inventory registry/tree for board/admin, coach, parent, multi-role and revoked user. Reproduce current navigation, collect route count and task-time baseline using existing local/CI and synthetic test accounts. Michael approved the v2 desktop/tablet/mobile targets; validate tasks and baseline with a small club-user sample.
 2. Build one reusable adaptive app shell, reusing canonical route registry and existing permission-filtered projection. Implement disclosure/active-route state, user-controlled collapse, responsive layout, account/session reset, focus and keyboard. No third-party component library or new infrastructure.
 3. Integrate only authenticated web shell in existing draft, retire redundant desktop mega trigger after parity; preserve native nav until separately validated. Keep code migration isolated/reversible. Add authorization and browser regressions before merge.
 4. Test exact candidate as below. No STAGE until integrated gates and owner approval; no PROD. Avoid one deployment per iteration.
