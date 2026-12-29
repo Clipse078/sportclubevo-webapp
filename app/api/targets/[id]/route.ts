@@ -1,7 +1,7 @@
-import { notifyTargetOwner } from "@/lib/notifications/target-producer";
+import { notifyTargetOwner, prepareAssignmentRecipient } from "@/lib/notifications/target-producer";
 import { z } from "zod";
 import {auth} from "@/auth";
-import {writeAuditRecord} from "@/lib/audit/audit-record";
+import {buildAuditData, writeAuditRecord} from "@/lib/audit/audit-record";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { TargetCategory, TargetStatus, TargetPeriod, VisibilityScope } from "@prisma/client";
@@ -182,8 +182,11 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     const parsed = summaryChange.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Ungültige Angaben." }, { status: 400 });
     const { before, value } = parsed.data;
+    const changingOwner = "responsiblePersonId" in value;
+    const recipient = changingOwner ? await prepareAssignmentRecipient(tenantId, value.responsiblePersonId, actor.userId) : null;
     const result = await prisma.$transaction(async tx => {
-      const where = { tenantId, id, updatedAt: new Date(before) };
+      const where = { tenantId, id, updatedAt: new Date(before),
+        ...(changingOwner ? { status: { not: "COMPLETED" as const } } : {}) };
       const current = await tx.target.findFirst({ where, select: {
         responsiblePersonId: true, startsAt: true, endsAt: true,
       } });
@@ -194,20 +197,22 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
         startsAt: value.startsAt ? new Date(value.startsAt) : null,
         endsAt: value.endsAt ? new Date(value.endsAt) : null,
       };
+      if (changingOwner && current.responsiblePersonId === value.responsiblePersonId) return true;
+      await tx.$queryRaw`SELECT set_config('sce.actor', ${actor.userId}, true)`;
       if (!(await tx.target.updateMany({ where, data })).count) return false;
-      await writeAuditRecord(tx, {
+      const audit = await tx.auditLog.create({ data: buildAuditData({
         actorUserId: actor.userId, tenantId, moduleKey: "targets", entityType: "Target", entityId: id,
         action: "UPDATE", afterJson: value,
         beforeJson: "responsiblePersonId" in value ? { responsiblePersonId: current.responsiblePersonId } :
           { startsAt: current.startsAt?.toISOString() ?? null, endsAt: current.endsAt?.toISOString() ?? null },
-      });
-      if ("responsiblePersonId" in value) {
+      }) as never, select: { id: true } });
+      if (changingOwner) {
         // Exactly one writer can consume this version via updateMany above.
         await notifyTargetOwner(tx, {
           tenantId, targetId: id, actorUserId: actor.userId,
           previousPersonId: current.responsiblePersonId, personId: value.responsiblePersonId,
-          eventId: where.updatedAt.toISOString(),
-        });
+          eventId: audit.id,
+        }, recipient);
       }
       return true;
     });

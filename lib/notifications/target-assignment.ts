@@ -19,6 +19,7 @@ export async function resolveTargetAssignment(
   tx: Pick<Prisma.TransactionClient, "target">,
   event: Assignment,
   canRead: (scope: RecipientScope) => Promise<boolean>,
+  visibility?: Prisma.TargetWhereInput,
 ) {
   const { tenantId, targetId, actorUserId, previousPersonId, personId, eventId } = event;
   if (!personId || previousPersonId === personId ||
@@ -27,10 +28,11 @@ export async function resolveTargetAssignment(
   const row = await tx.target.findFirst({
     where: {
       tenantId, id: targetId, responsiblePersonId: personId,
+      ...(visibility ? { AND: [visibility] } : {}),
       responsiblePerson: {
         is: {
           tenantId, id: personId, isActive: true,
-          user: { is: { isActive: true, tenantMemberships: { some: { tenantId, isActive: true } } } },
+          user: { is: { isActive: true, tenantMemberships: { some: { tenantId, isActive: true, tenant: { status: "ACTIVE" } } } } },
         },
       },
     },
@@ -41,6 +43,7 @@ export async function resolveTargetAssignment(
 
   return {
     tenantId, recipientUserId: userId,
+    entityType: "TARGET" as const, entityId: targetId, assignmentTargetId: targetId,
     href: `/vereinsleitung/targets/${encodeURIComponent(targetId)}`,
     title: "Ziel zugewiesen",
     body: "Du bist neu für ein Ziel verantwortlich.",

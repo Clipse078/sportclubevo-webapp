@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireStrategicApiContext } from "@/lib/permissions/require-strategic-api-context";
-import { notifyTargetOwner } from "@/lib/notifications/target-producer";
+import { notifyTargetOwner, prepareAssignmentRecipient } from "@/lib/notifications/target-producer";
 import { requireTargetAccess } from "@/lib/visibility/visibility-guards";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -21,6 +21,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const valid = (v: unknown) => v === null || (typeof v === "string" && v.trim() && v.length < 150);
   if (!valid(body?.personId) || !valid(body?.previousId)) return fail("Ungültige Auswahl.", 400);
   try {
+    const recipient = body.personId === body.previousId ? null
+      : await prepareAssignmentRecipient(tenantId, body.personId, actor.userId);
     const updated = await prisma.$transaction(async tx => {
       const person = body.personId === null ? null : await tx.person.findFirst({
         where: { id: body.personId, tenantId, isActive: true }, select: { id: true },
@@ -46,7 +48,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       await notifyTargetOwner(tx, {
         tenantId, targetId: id, actorUserId: actor.userId,
         previousPersonId: body.previousId, personId, eventId: change.id,
-      });
+      }, recipient);
       return "ok";
     }, { isolationLevel: "Serializable" });
     if (updated === "missing") return fail("Person nicht verfügbar.", 404);

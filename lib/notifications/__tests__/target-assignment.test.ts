@@ -19,7 +19,7 @@ describe("Ziel assignment notification", () => {
     expect(findFirst).toHaveBeenCalledWith({
       where: { tenantId: "club", id: "goal", responsiblePersonId: "person",
         responsiblePerson: { is: { tenantId: "club", id: "person", isActive: true,
-          user: { is: { isActive: true, tenantMemberships: { some: { tenantId: "club", isActive: true } } } } } } },
+          user: { is: { isActive: true, tenantMemberships: { some: { tenantId: "club", isActive: true, tenant: { status: "ACTIVE" } } } } } } } },
       select: { responsiblePerson: { select: { userId: true } } },
     });
     expect(check).toHaveBeenCalledWith({ tenantId: "club", targetId: "goal", userId: "receiver" });

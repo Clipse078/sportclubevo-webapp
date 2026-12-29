@@ -7,6 +7,7 @@ export type NotificationChannelDefaults = {
 };
 
 const DEFAULTS: Record<NotificationType, NotificationChannelDefaults> = {
+  STRATEGY_ASSIGNED: { inAppEnabled: true, emailEnabled: false, pushEnabled: false },
   TARGET_ASSIGNED: { inAppEnabled: true, emailEnabled: false, pushEnabled: false },
   TASK_ASSIGNED: { inAppEnabled: true, emailEnabled: true, pushEnabled: false },
   SUBTASK_ASSIGNED: { inAppEnabled: true, emailEnabled: true, pushEnabled: false },
@@ -57,7 +58,7 @@ export function isNotificationPreferenceType(value: unknown): value is Notificat
 }
 
 export function isInAppOnly(type: NotificationType): boolean {
-  return type === "SPONSOR_INVOICE_WORKFLOW" || type === "TARGET_ASSIGNED";
+  return type === "SPONSOR_INVOICE_WORKFLOW" || type === "TARGET_ASSIGNED" || type === "STRATEGY_ASSIGNED";
 }
 
 // Older preference payloads only carried the first two channels.

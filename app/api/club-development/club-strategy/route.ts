@@ -47,6 +47,12 @@ export async function PUT(request: NextRequest) {
     if (error instanceof Error && error.message === "FORBIDDEN") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
+    if (error instanceof Error && error.message === "STRATEGY_CLOSED") {
+      return NextResponse.json({ error: "Abgeschlossene Strategien können erst nach dem Wiedereröffnen neu zugewiesen werden." }, { status: 409 });
+    }
+    if (error instanceof Error && error.message === "PERSON_NOT_FOUND") {
+      return NextResponse.json({ error: "Verantwortliche Person nicht gefunden." }, { status: 404 });
+    }
     console.error("club-strategy PUT failed", error);
     return NextResponse.json({ error: "Speichern fehlgeschlagen." }, { status: 500 });
   }

@@ -25,6 +25,7 @@ const TYPE_LABELS: Record<string, string> = {
   MELDUNG_MENTION: "Erwähnung in einer Meldung",
   TENANT_DOCUMENTATION_MENTION: "Erwähnung in der Dokumentation",
   INTERNAL_COMMENT_MENTION: "Erwähnung in einem internen Kommentar",
+  STRATEGY_ASSIGNED: "Strategie zugewiesen",
   TARGET_ASSIGNED: "Ziel zugewiesen",
   TASK_ASSIGNED: "Neue Aufgabe",
   SUBTASK_ASSIGNED: "Neue Unteraufgabe",

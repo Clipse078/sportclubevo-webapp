@@ -1,17 +1,17 @@
 // The real Prisma mutation and notification delivery use only a disposable local DB.
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSafeTestPrismaClient } from "@/lib/test/safe-test-prisma";
 import { canRunDbMutatingIntegrationTests } from "@/lib/test/safe-test-database";
 
 const state = vi.hoisted(() => ({
   client: undefined as PrismaClient | undefined,
-  access: vi.fn(), guard: vi.fn(), auth: vi.fn(),
+  access: vi.fn(), guard: vi.fn(), auth: vi.fn(), reader: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({ get prisma() { return state.client; } }));
-vi.mock("@/lib/permissions/require-strategic-api-context", () => ({ requireStrategicApiContext: state.access }));
+vi.mock("@/lib/permissions/require-strategic-api-context", () => ({ requireStrategicApiContext: state.access, resolveLiveTenantActor: state.reader }));
 vi.mock("@/lib/visibility/visibility-guards", () => ({ requireTargetAccess: state.guard }));
 vi.mock("@/lib/visibility/get-actor-context", () => ({ getActorContext: async (user: { id: string }, tenantId: string) => ({userId: user.id, tenantId}) }));
 vi.mock("@/auth", () => ({ auth: state.auth }));
@@ -50,6 +50,7 @@ run("Goal assignment → notification → header badge", () => {
     vi.resetAllMocks();
     state.access.mockResolvedValue({ok:true,context:{tenantId,actorUserId:sender,actor:{userId:sender,tenantId,permissionKeys:["people.view","targets.manage"]}}});
     state.guard.mockResolvedValue({ok:true});
+    state.reader.mockImplementation(async (tenantId, userId) => ({tenantId,userId,permissionKeys:["targets.view"],roleKeys:[],orgUnitIds:[],targetGroupIds:[]}));
     state.auth.mockResolvedValue({user:{id:sender}});
     await db.target.update({where:{id:goal},data:{status:"ACTIVE",responsiblePersonId:null}});
     await db.notification.deleteMany({where:{tenantId}});
@@ -115,7 +116,7 @@ run("Goal assignment → notification → header badge", () => {
     expect((await getBadge()).status).toBe(401);
   });
   it("permits assignment but does not notify if recipient cannot read the goal",async()=>{
-    state.guard.mockImplementation(({access,actor})=>access==="read"&&actor.userId===receiver?{ok:false,response:NextResponse.json({}, {status:404})}:{ok:true});
+    state.reader.mockResolvedValue(null);
     expect((await save(person)).status).toBe(200);
     expect(await notices()).toHaveLength(0);
   });

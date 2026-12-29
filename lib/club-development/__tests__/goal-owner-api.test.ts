@@ -7,7 +7,7 @@ const f = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/permissions/require-strategic-api-context", () => ({ requireStrategicApiContext: f.access }));
 vi.mock("@/lib/visibility/visibility-guards", () => ({ requireTargetAccess: f.guard }));
-vi.mock("@/lib/notifications/target-producer", () => ({ notifyTargetOwner: f.notify }));
+vi.mock("@/lib/notifications/target-producer", () => ({ notifyTargetOwner: f.notify, prepareAssignmentRecipient: async () => null }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { $transaction: (run: (tx:unknown)=>unknown)=>run({target:{updateMany:f.update,findFirst:f.find}, person:{findFirst:f.person}, auditLog:{create:f.audit}, $queryRaw:f.actorBind}), person: { findFirst: f.person }, target: { updateMany: f.update } } }));
 
 const request = (data: unknown) => PATCH(new NextRequest("https://test.invalid/api/club-development/targets/g/owner", {
@@ -46,7 +46,7 @@ describe("goal owner", () => {
     expect(f.update).toHaveBeenCalledWith({where:{id:"g",tenantId:"club",responsiblePersonId:null,status:{not:"COMPLETED"}},data:{responsiblePersonId:"person"}});
     f.update.mockResolvedValueOnce({count:0});
     expect((await request({personId:null,previousId:"person"})).status).toBe(409);
-    expect(f.notify).toHaveBeenCalledExactlyOnceWith(expect.anything(),{tenantId:"club",targetId:"g",actorUserId:"sender",previousPersonId:null,personId:"person",eventId:"change"});
+    expect(f.notify).toHaveBeenCalledExactlyOnceWith(expect.anything(),{tenantId:"club",targetId:"g",actorUserId:"sender",previousPersonId:null,personId:"person",eventId:"change"},null);
     expect(f.update).toHaveBeenLastCalledWith({where:{id:"g",tenantId:"club",responsiblePersonId:"person",status:{not:"COMPLETED"}},data:{responsiblePersonId:null}});
   });
   it("records no change or notification for an unchanged assignment", async () => {

@@ -1,4 +1,4 @@
-import {writeAuditRecord} from "@/lib/audit/audit-record";
+import {buildAuditData} from "@/lib/audit/audit-record";
 import "server-only";
 
 import {
@@ -10,6 +10,8 @@ import {
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { logAuditEvent } from "@/lib/audit/audit-log";
+import { notifyStrategyOwner } from "@/lib/notifications/strategy-producer";
+import { prepareAssignmentRecipient } from "@/lib/notifications/assignment-access";
 import { parseEntityRefs } from "@/lib/linking/helpers";
 import { resolveMeetingPersonSnapshot } from "@/lib/meetings/meeting-person-payload";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -459,10 +461,14 @@ export async function createClubStrategy(
 
   let created: { id: string; scePublicNumber: bigint | null; tenantPublicNumber: bigint | null };
   const tenantShortCode = await loadTenantPublicReferenceShortCode(prisma, actor.tenantId!);
+  const recipient = await prepareAssignmentRecipient(actor.tenantId, responsiblePersonId, actorUserId);
   try {
     created = await prisma.$transaction(async (tx) => {
       const refs = await allocateSceRecordReferenceFields(tx, actor.tenantId!);
       const tenantId = actor.tenantId!;
+      if (responsiblePersonId && !await tx.person.findFirst({
+        where: { id: responsiblePersonId, tenantId, isActive: true }, select: { id: true },
+      })) throw new Error("RESPONSIBLE_NOT_FOUND");
       const row = await tx.clubStrategy.create({
         data: {
           tenantId,
@@ -497,6 +503,14 @@ export async function createClubStrategy(
           entityId: row.id,
         });
       }
+      const audit = await tx.auditLog.create({
+        data: buildAuditData({ actorUserId, tenantId, moduleKey: "targets", entityType: "Target",
+          entityId: row.id, action: "UPDATE", afterJson: { title, orgUnitIds, responsiblePersonId },
+          metadataJson: { clubStrategy: true, created: true } }) as never,
+        select: { id: true },
+      });
+      if (responsiblePersonId) await notifyStrategyOwner(tx, { tenantId, strategyId: row.id,
+        actorUserId, previousPersonId: null, personId: responsiblePersonId, eventId: audit.id }, recipient);
       return row;
     });
   } catch (error) {
@@ -509,15 +523,6 @@ export async function createClubStrategy(
     }
     throw error;
   }
-
-  void logAuditEvent({
-    actorUserId,
-    module: "targets",
-    entityId: created.id,
-    action: "UPDATE",
-    after: { title, orgUnitIds },
-    metadata: { clubStrategy: true },
-  });
 
   return {
     id: created.id,
@@ -850,18 +855,31 @@ export async function upsertClubStrategyAuthoring(
     data.contentRevision = { increment: 1 };
   }
 
+  const recipient = await prepareAssignmentRecipient(tenantId, responsiblePersonId ?? null, actorUserId);
   const updated=await prisma.$transaction(async tx=>{
-    const select={id:true,title:true,situationText:true,alignmentText:true,periodLabel:true,periodStartsAt:true,periodEndsAt:true,nextReviewAt:true,responsiblePersonId:true,contentRevision:true} as const;
+    const select={id:true,title:true,situationText:true,alignmentText:true,periodLabel:true,periodStartsAt:true,periodEndsAt:true,nextReviewAt:true,responsiblePersonId:true,contentRevision:true,lifecycle:true} as const;
     const previous=await tx.clubStrategy.findUniqueOrThrow({where:{id:strategyId,tenantId},select});
     if (input.expectedTitle !== undefined && previous.title !== input.expectedTitle) {
       throw new Error("STRATEGY_TITLE_CONFLICT");
     }
+    if (previous.lifecycle === "Abgeschlossen" && responsiblePersonId !== undefined && responsiblePersonId !== previous.responsiblePersonId) {
+      throw new Error("STRATEGY_CLOSED");
+    }
+    // Recheck the person inside the mutation, not only the earlier label lookup.
+    if (responsiblePersonId && !await tx.person.findFirst({
+      where: { id: responsiblePersonId, tenantId, isActive: true }, select: { id: true },
+    })) throw new Error("PERSON_NOT_FOUND");
     const next=await tx.clubStrategy.update({where:{id:strategyId,tenantId},data,select});
     const {situationText,alignmentText,...oldFields}=previous;
     const {situationText:newSituation,alignmentText:newAlignment,...newFields}=next;
-    await writeAuditRecord(tx,{actorUserId,tenantId,moduleKey:"targets",entityType:"Target",entityId:strategyId,action:"UPDATE",
+    const audit = await tx.auditLog.create({ data: buildAuditData({
+      actorUserId,tenantId,moduleKey:"targets",entityType:"Target",entityId:strategyId,action:"UPDATE",
       beforeJson:oldFields,afterJson:{...newFields,...(situationText!==newSituation||alignmentText!==newAlignment?{description:"changed"}:{})},
-      metadataJson:{clubStrategy:true}});
+      metadataJson:{clubStrategy:true}}) as never, select: { id: true } });
+    if (responsiblePersonId !== undefined && previous.responsiblePersonId !== next.responsiblePersonId) {
+      await notifyStrategyOwner(tx, { tenantId, strategyId, actorUserId,
+        previousPersonId: previous.responsiblePersonId, personId: next.responsiblePersonId, eventId: audit.id }, recipient);
+    }
     return next;
   },{isolationLevel:"Serializable"});
 

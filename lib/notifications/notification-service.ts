@@ -23,6 +23,8 @@ export type CreateNotificationInput = {
   href: string;
   entityType?: NotificationEntityType;
   entityId?: string;
+  assignmentTargetId?: string;
+  assignmentStrategyId?: string;
   deduplicationKey: string;
   preferences: NotificationChannelDefaults;
 };
@@ -133,6 +135,8 @@ export async function createNotificationIdempotent(
         href: input.href,
         entityType: input.entityType ?? null,
         entityId: input.entityId ?? null,
+        ...(input.assignmentTargetId ? { assignmentTargetId: input.assignmentTargetId } : {}),
+        ...(input.assignmentStrategyId ? { assignmentStrategyId: input.assignmentStrategyId } : {}),
         deduplicationKey: input.deduplicationKey,
       },
     });

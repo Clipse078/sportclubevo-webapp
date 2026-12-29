@@ -40,7 +40,7 @@ describe("notification channel settings", () => {
     expect(db.upsert).toHaveBeenCalledTimes(preferences.length);
   });
 
-  it.each(["TARGET_ASSIGNED", "SPONSOR_INVOICE_WORKFLOW"])("keeps %s in-app only", async (notificationType) => {
+  it.each(["TARGET_ASSIGNED", "STRATEGY_ASSIGNED", "SPONSOR_INVOICE_WORKFLOW"])("keeps %s in-app only", async (notificationType) => {
     const response = await save({ notificationType, inAppEnabled: false, emailEnabled: true, pushEnabled: true });
     const expected = { inAppEnabled: false, emailEnabled: false, pushEnabled: false };
     expect(await response.json()).toEqual({ preference: { notificationType, ...expected } });
