@@ -2980,3 +2980,8 @@ Synthetic Chromium component, 500 articles with 16px padding. First result moved
 
 - `1ee44c9b` uses the existing Sunrise SVGs for the global Versand and Kampagnen destinations. The mapping test covers all five desktop mega menus with all capabilities and single-permission variants. An isolated Chromium render of the actual navigation panel checked all 25 second-level entries in the five menus at 1440 and 3440 CSS px. The fixture verified the shared gradient on white. Earlier browser coverage for mobile inbox selection, the primary button, status colours and forced colours passed again.
 - The suite used fictional fixture data and intercepted connections. The 9.5 score, signed-in workflows, mobile device performance and customer-themed hosted rendering remain unverified.
+
+
+## CR083 · Meine Aufgaben candidate (29 December 2026)
+
+Baseline STAGE 909eadbe; [target and spec](SCE-CR083-MY-TASKS.md). First slice: fresh exact own-account assigned Task count and five-row preview on server request, status and deadline, canonical task-filtered link and error/denial separation. Focused tests and migrated disposable database passed. Existing native client checks pass. Current live STAGE unchanged. Synthetic browser test cannot launch local Chromium; signed-in desktop/mobile, visual comparison, uninterrupted cross-account freshness, exact urgency summary and baseline/candidate performance are unverified. UI / UX / workflow / overall / performance all **Unverified**; release HOLD.

@@ -160,15 +160,15 @@ Signed-in checks on the released revision covered the FC Allschwil strategy and 
 |---|---|---|---|
 | CR078 | Vereinsentwicklung · Verantwortlich dialog in active and backlog rows | P1 · Partial | Production screenshot shows clipped person matches, nested scrollbars and dark surface on a light page. Use the surrounding theme and one scroll area. Keep actions reachable, including with long names, keyboard navigation and small screens. Check strategy, goal and task assignment, reassignment, cancellation and removal at 390 and 1440 px. Local Chrome fixture with 25 synthetic results passed at 320, 390 and 1440 px for all three types. Checked keyboard scroll, footer reachability, cancellation, focus return and stale-response handling. Verify live permissions and persistence on STAGE. |
 
-## Personal dashboard tasks follow-up · CR083
+## Personal task dashboard · CR083
 
 | CR | Scope | Priority · PROD | Evidence and acceptance |
 |---|---|---|---|
-| CR083 | [Meine Aufgaben — immediate assignment visibility and premium personal task overview](SCE-CR083-MY-TASKS.md) | P1 · Queued | Owner observed 1 → 3 task rows only after waiting. STAGE source excludes urgent tasks from the preview and drops the actual total in the section. Establish root cause, canonical count/rows and immediate fresh read on entry, action, return and focus; automatic remote assignment p95 ≤5s target without additional paid service. Use one complete compact task list plus aggregate attention link, true workflow state, authorized context, real due date and newly assigned cue. Reconcile CR080 and native CR077; verify exact STAGE desktop/mobile, scope, cost and performance. No implementation or release yet. |
+| CR083 | [Meine Aufgaben — immediate assignment visibility and premium task overview](SCE-CR083-MY-TASKS.md) | P1 · Partial candidate, not released | Existing target and documentation from #1208. First live, bounded own-account task read corrects omissions, exposes exact count on a new request, status and deadlines independently of the persisted work snapshot. Same-session/cross-account active-tab propagation, attention aggregate, native parity and actual signed-in release gates still open. |
 
 ## 8. Execution order and gates
 
-**83 tracked requests, 82 outstanding.** The combined queue has 6 P0, 31 P1, 39 P2 and 6 P3 items. CR004 was previously verified live. P1 includes the 26 items listed below plus CR079 (goal editor), CR080 (notifications), CR081 (search), CR082 (person previews) and CR083 (personal tasks freshness and dashboard). Source checks and draft PRs do not establish delivery.
+**83 tracked requests, 82 outstanding.** The combined queue has 6 P0, 31 P1, 39 P2 and 6 P3 items. CR004 was previously verified live. P1 includes the 26 items listed below plus CR079 (goal editor), CR080 (notifications), CR081 (search) and CR082 (person previews) and CR083 (personal task dashboard). Source checks and draft PRs do not establish delivery.
 
 - P0 · Access, privacy and publication checks (6) — 003, 021, 026, 074, 075, 076
 - P1 · Current tree revision, core workflows and prerequisites (26) — 002, 005, 007, 008, 009, 017, 020, 024, 025, 028, 029, 030, 031, 035, 036, 037, 039, 040, 041, 043, 046, 058, 059, 073, 077, 078
@@ -207,7 +207,7 @@ The harness used STAGE 37713ee tests and relevant source files over a local depe
 
 ### Overnight queue across draft branches
 
-CR078 to CR083 are included in the current priority totals. The individual draft links below track scope and verification of the earlier work; CR083 is registered as a design proposal, not part of the overnight implementation.
+CR078 to CR083 are included in the priority totals. The individual draft links below track scope and verification.
 
 - [#1176](https://github.com/Clipse078/sportclubevo-webapp/pull/1176) · Archive, read-only closed records and mandatory Verlauf. At [ff14104](https://github.com/Clipse078/sportclubevo-webapp/commit/ff141044001cbe7d40b008d5dbbaf23bceb94c41), target-task comments and document changes bind the actor. Unlinking and its audit commit together. Duplicate links create no extra history. PGlite and 194 focused tests passed. Full build and authenticated STAGE testing remain open. [f806b32](https://github.com/Clipse078/sportclubevo-webapp/commit/f806b320d482e073f13beea4cb84692f9b10939a) adds signed-in strategy and goal actors, guarded reopening and protection for omitted goal fields. The local migration rehearsal, 246 focused tests, 31 database integration tests and scoped TypeScript passed. The full type check exited 137 twice. Local build preflight passed, then Turbopack could not fetch Inter and Barlow Semi Condensed. Four GitHub governance checks passed. The feature build was skipped.
 - [CR078 · #1177](https://github.com/Clipse078/sportclubevo-webapp/pull/1177) · Assignment dialog theme, clipped results and nested scrolling. Verify both pickers on desktop and mobile.
@@ -383,3 +383,7 @@ CR074 · Open gate against 37713ee. Four suites passed locally (26 tests across 
 ## 9. Earlier scope note and related work (before CR079–082)
 
 This index covers the original 77 interactive CR IDs plus CR078. Other historic product and release work is retained in the repository; do not duplicate, discard or claim completion of separate PRs or areas. Review [product backlog and other change requests](SCE-BACKLOG.md), [master backlog](sportclubevo-v1-master-backlog.md), [product roadmap](01-roadmap.md), [technical debt](03-technical-debt.md), [post-v1 ideas](08-post-v1-ideas.md), [module dependencies](07-module-dependencies.md), [daytime/overnight handoff](SCE-OVERNIGHT-HANDOFF-20261227.md), and [roadmap documentation index](README.md) for their own evidence/owners. Rights/roles, consent/privacy, Sponsoring, communication, Finance contributions, tournament/planning, website/Infoboard and performance are also tracked there. The consolidated register is the entry point for this CR run, not authority to change unrelated work, grants or deployments.
+
+## Visual target gallery
+
+See the [versioned target design image index](../design/targets/README.md) for per-CR visual traceability. The gallery distinguishes proposed design references, existing references and technical-only gates; written acceptance criteria remain authoritative.

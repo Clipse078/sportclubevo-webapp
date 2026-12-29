@@ -9,6 +9,7 @@ import type { ProgrammeFeedGroup } from "@/lib/personal-agenda/programme-feed-gr
 import type { PersonalProgrammeItem } from "@/lib/personal-agenda/personal-programme-types";
 import type {
   DashboardPersonalTaskPreviewItem,
+  DashboardPersonalTasksSnapshot,
   PersonalAttentionSnapshot,
 } from "@/lib/dashboard/personal-attention";
 import type { CommandCenterNewsItem } from "@/lib/dashboard/command-center-presentation";
@@ -18,6 +19,7 @@ import {
   loadPersonalDashboardProgrammeSection,
   loadPersonalDashboardSecondarySection,
   loadPersonalDashboardWorkSection,
+  loadPersonalDashboardTasksSection,
   personalDashboardUsesSharedReadModelCore,
 } from "./personal-dashboard-section-loaders";
 import {
@@ -129,21 +131,20 @@ export async function loadPersonalDashboardAttentionSectionOutcome(
 
 export async function loadPersonalDashboardTasksSectionOutcome(
   ctx: PersonalDashboardSectionContext,
-): Promise<PersonalDashboardSectionOutcome<WorkSectionPayload>> {
-  const work = await loadPersonalDashboardWorkSectionOutcome(ctx);
-  if (work.kind !== "success") {
-    return work.section === "tasks"
-      ? work
-      : { ...work, section: "tasks" as const };
+): Promise<PersonalDashboardSectionOutcome<DashboardPersonalTasksSnapshot>> {
+  try {
+    const data = await loadPersonalDashboardTasksSection(ctx);
+    if (!data.authorized) {
+      return { kind: "unavailable", section: "tasks", reason: "not_authorized" };
+    }
+    if (data.count === null) throw new Error("Missing task count");
+    return { kind: "success", section: "tasks", data, isEmpty: data.count === 0 };
+  } catch {
+    // Never render database/authorization error messages containing query details.
+    return personalDashboardSectionFailed(
+      "tasks", undefined, "Aufgaben konnten nicht aktualisiert werden.",
+    );
   }
-  if (!work.data.tasks.authorized) {
-    return { kind: "unavailable", section: "tasks", reason: "not_authorized" };
-  }
-  return {
-    ...work,
-    section: "tasks",
-    isEmpty: work.data.tasks.preview.length === 0,
-  };
 }
 
 export async function loadPersonalDashboardSecondarySectionOutcome(

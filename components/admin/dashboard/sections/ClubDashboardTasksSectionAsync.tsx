@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { buildPersonalInboxFilterHref } from "@/lib/personal-actions/aufgaben-scope";
 import { PersonalTasksPreview } from "@/components/ui/dashboard";
 import SceWorkspaceSectionShell from "@/components/sce/workspace/SceWorkspaceSectionShell";
 import { loadPersonalDashboardTasksSectionOutcome } from "@/lib/dashboard/personal-dashboard-section-status";
@@ -30,7 +31,7 @@ export default async function ClubDashboardTasksSectionAsync(
       >
         <PersonalDashboardSectionRetry
           title={tSection("loadFailedTitle")}
-          description={outcome.message}
+          description={tTasks("refreshFailed")}
           testId="personal-dashboard-tasks-error"
         />
       </SceWorkspaceSectionShell>
@@ -39,13 +40,13 @@ export default async function ClubDashboardTasksSectionAsync(
 
   return (
     <SceWorkspaceSectionShell
-      title={tTasks("title")}
-      href="/dashboard/aufgaben?bereich=meine"
+      title={outcome.data.count == null ? tTasks("title") : `${tTasks("title")} · ${tTasks("openCount", { count: outcome.data.count })}`}
+      href={buildPersonalInboxFilterHref("tasks")}
       linkLabel={tTasks("viewAll")}
       testId="personal-dashboard-tasks-section"
     >
       <div data-sce-section-readiness={outcome.isEmpty ? "empty" : "ready"}>
-      <PersonalTasksPreview previewItems={outcome.data.tasks.preview} embedded />
+        <PersonalTasksPreview previewItems={outcome.data.preview} totalCount={outcome.data.count} embedded />
       </div>
     </SceWorkspaceSectionShell>
   );

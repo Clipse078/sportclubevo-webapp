@@ -3,7 +3,7 @@
  * Does not use TASK_AUTH_INCLUDE; assignee scope is enforced in the WHERE clause.
  */
 
-import { TaskStatus as TaskStatusEnum, type TaskStatus } from "@prisma/client";
+import { Prisma, TaskStatus as TaskStatusEnum, type TaskStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { sortPersonalTasks } from "./personal-ordering";
 import { loadAuthorizedParentTaskRefs } from "./visibility";
@@ -34,7 +34,7 @@ type PersonalActionTaskRow = {
   parentTaskId: string | null;
 };
 
-function myOpenAssigneeTaskWhere(ctx: TaskServiceContext) {
+export function myOpenAssigneeTaskWhere(ctx: TaskServiceContext) {
   return {
     tenantId: ctx.tenantId,
     assignees: { some: { userId: ctx.userId, tenantId: ctx.tenantId } },
@@ -201,4 +201,42 @@ export async function listMyOpenTasksForPersonalActions(
       row.parentTaskId ? parentById.get(row.parentTaskId) ?? null : null,
     ),
   );
+}
+
+/**
+ * CR083: a live, bounded personal task snapshot. Count and ordered preview
+ * share the same database snapshot and the same exact assignee predicate.
+ * Callers must resolve the current tenant membership and tasks.view first.
+ */
+export async function loadMyOpenTaskSnapshot(
+  ctx: TaskServiceContext,
+  limit: number,
+): Promise<{ count: number; tasks: PersonalTaskDto[] }> {
+  const where = myOpenAssigneeTaskWhere(ctx);
+  const [count, rows] = await prisma.$transaction(async (tx) => {
+    const count = await tx.task.count({ where });
+    const rows = await tx.task.findMany({
+      where,
+      select: PERSONAL_ACTION_TASK_ROW_SELECT,
+      orderBy: [
+        { dueAt: { sort: "asc", nulls: "last" } },
+        { createdAt: "asc" },
+        { id: "asc" },
+      ],
+      take: Math.min(DASHBOARD_OPEN_TASK_CANDIDATE_CAP, Math.max(1, limit)),
+    });
+    return [count, rows] as const;
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+
+  const parentIds = [...new Set(rows.flatMap((row) =>
+    row.parentTaskId ? [row.parentTaskId] : [],
+  ))];
+  // Never project a parent title merely because the child is assigned to us.
+  const parentById = await loadAuthorizedParentTaskRefs(ctx, parentIds);
+  return {
+    count,
+    tasks: rows.map((row) => mapRowToPersonalTaskDto(
+      ctx, row, row.parentTaskId ? parentById.get(row.parentTaskId) ?? null : null,
+    )),
+  };
 }

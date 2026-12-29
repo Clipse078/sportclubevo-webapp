@@ -53,4 +53,16 @@ describe("personal dashboard previews", () => {
     expect(screen.getByRole("link", { name: /Bericht.*U14.*Montag/ })).toHaveAttribute("href", "/dashboard/aufgaben/a?returnTo=%2Fdashboard");
     expect(screen.getByText(/U15/)).toBeVisible();
   });
+  it("shows true workflow status, an explicit undated label and bounded result navigation", async () => {
+    render(await PersonalTasksPreview({
+      embedded: true, totalCount: 6,
+      previewItems: [{ id: "task", title: "Neue Aufgabe", subtitle: null, metaLine: null,
+        href: "/dashboard/aufgaben/task", sourceLabel: "Aufgabe", workflowStatus: "IN_PROGRESS",
+        deadline: { kind: "NONE", dateLabel: null } }],
+    }));
+    expect(screen.getByText("In Bearbeitung")).toBeVisible();
+    expect(screen.getByText("Ohne Termin")).toBeVisible();
+    expect(screen.getByRole("link", { name: "1 von 6 Aufgaben anzeigen" })).toHaveAttribute("href", "/dashboard/aufgaben?bereich=meine&filter=tasks");
+  });
+
 });

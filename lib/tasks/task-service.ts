@@ -82,7 +82,7 @@ import {
   snapshotTaskAccessGrantsToChild,
   validateTaskAccessGrantMutation,
 } from "./task-access-grants";
-import { listMyOpenTasksForPersonalActions } from "./my-open-tasks-personal-actions";
+import { listMyOpenTasksForPersonalActions, myOpenAssigneeTaskWhere, loadMyOpenTaskSnapshot } from "./my-open-tasks-personal-actions";
 
 const TASK_INCLUDE = TASK_AUTH_INCLUDE;
 
@@ -1343,13 +1343,12 @@ export async function countMyOpenTasks(ctx: TaskServiceContext): Promise<number>
     return 0;
   }
 
-  return prisma.task.count({
-    where: {
-      tenantId: ctx.tenantId,
-      assignees: { some: { userId: ctx.userId, tenantId: ctx.tenantId } },
-      status: { in: [TaskStatusEnum.OPEN, TaskStatusEnum.IN_PROGRESS] },
-    },
-  });
+  return prisma.task.count({ where: myOpenAssigneeTaskWhere(ctx) });
+}
+
+export async function getMyOpenTaskSnapshot(ctx: TaskServiceContext, limit: number) {
+  assertCanView(ctx);
+  return loadMyOpenTaskSnapshot(ctx, limit);
 }
 
 export async function resolvePersonalTasksAvailability(

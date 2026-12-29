@@ -1,6 +1,6 @@
 # CR083 · Meine Aufgaben — immediate assignment visibility and premium personal task overview
 
-**29 December 2026 · P1 · Queued / design for owner approval.** Product owner: Michael. Target: 9.5/10 independently for visual UI, UX, critical end-to-end workflow, overall and performance. This is a documentation-only proposal, not implementation, acceptance or a release. Integrate via the consolidated CR workstream; do not start a competing deployment.
+**29 December 2026 · P1 · Partial implementation candidate / release HOLD.** Product owner: Michael. Target: 9.5/10 independently for visual UI, UX, critical end-to-end workflow, overall and performance. The preceding design brief was documentation-only; the first implementation checkpoint is recorded below. Not accepted or released. Integrate via the consolidated CR workstream; do not start a competing deployment.
 
 ## Problem and source investigation
 
@@ -105,3 +105,27 @@ Role review: existing signed-in members/coaches/administrators with permitted ta
 ## Open decisions and release record
 
 Recommendation for approval: single premium list with exact total, urgent summary in attention, title+context+status+deadline, and permission-gated quick completion. New assignment marker, detail panel capability and cross-session transport depend on existing contracts and measured feasibility. The product owner reported eventual visibility, not measured latency or cause; no actual live data read or modified in this review. Design is a proposal and scores remain Unverified. Proposed delivery sequence: first correctness and freshness; second compact shared UI and attention aggregate; third responsive/role/performance UAT; finally release separately. Use a feature flag only if consistent with existing governance; rollback restores previous section presentation and known-good freshness path without deleting assignments, audit or notification records. No app code, tests, deployments or schema changes in this CR registration.
+
+## Implementation checkpoint · 29 December 2026
+
+**Base:** STAGE `909eadbe0028c045d3abf51404c3564bd411ec28` (#1209), integrating #1206. The linked CR083 target is preserved from #1208. A separate local candidate was used to avoid editing another working checkout or triggering a release; reconcile into the original draft without a forced update.
+
+### First slice delivered
+
+- The actual task widget now uses a live, bounded task-only read on a fresh server request rather than waiting for the stored dashboard projection or filtering mixed PersonalActions after their global cap. The count and five records use the same tenant/user/open-status predicate and Repeatable Read transaction. Urgent and undated tasks are no longer excluded. Canonical detail/return links and the task-filtered personal inbox remain the only destinations.
+- Require the exact own-account session, active membership ID and current tasks.view permission; recheck membership before disclosure. No impersonation/substituted identity, cross-tenant assignment, inherited guardian task access, new grants or management actions. Parent text only via the existing authorized parent service. Exact count, workflow state, date and explicit no-deadline labels; no fabricated new/seen state or quick completion. Keep genuine failure/denial distinct from zero. German, English, French and Italian.
+- This is a first correctness slice, not complete design or freshness acceptance. The old projected attention rail still needs a live exact urgent aggregate, and the five-row widget currently uses existing due-date/creation order, not new assignment/priority ordering. Uninterrupted cross-account foreground refresh (p95 ≤5s), cache/back/focus behavior, same-session command propagation, old projection consumers and mobile parity require follow-up. No new persistent polling or infrastructure/behavior flag has been enabled.
+
+### Evidence and disposition
+
+| Gate | Outcome |
+|---|---|
+| Local database | Network-free in-memory PostgreSQL using the checked-in migration replay; verified 1→3, unassignment, completed and cross-tenant/malformed assignment exclusion, 253 total / five displayed, role and membership revocation. Single session, not independent-session/concurrency performance evidence. |
+| Focused code | Final focused tests 28/28 (five suites, including migration replay); scoped TypeScript with existing Auth.js augmentation and changed-file lint passed. Broader regression initially 397/399; fixed the changed task-wiring assertion, then reran both affected suites (13/14). The remaining failure is an unchanged prior STAGE assertion requiring min-[380px]:grid-cols-2 in PersonalQuickAccess, whose base implementation already uses auto-fit. Release remains held. |
+| Responsive | Synthetic Chromium test written for 320–3440px and included in the existing design-system suite. Local Chromium wrapper failed to launch because the actual installed binary is absent. No screenshot or signed-in visual acceptance claimed. |
+| Native | Existing 105 client-unit tests passed. Native UI, API activation and device QA not part of this slice. |
+| Performance | Query candidate count and data transfer bounded (five task rows plus one batched parent read; live permission/membership and exact count). Comparative cold/warm, load, p95, query and cost measurements remain unverified. |
+| STAGE / PROD | Existing base deployment READY; no application merge, new STAGE deployment, data mutation or PROD authorization. |
+| Quality | UI/UX/workflow/overall/performance unverified. **HOLD** until exact candidate integration CI, signed-in synthetic desktop/mobile + security + performance evidence and remaining functional scope. |
+
+Rollback: revert this source slice only, restore prior presentation/read path; no database migration, settings mutation, outbound action, permission grant or paid service to undo.

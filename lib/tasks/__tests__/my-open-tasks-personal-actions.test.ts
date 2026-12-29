@@ -1,9 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { TaskStatus } from "@prisma/client";
+import { Prisma, TaskStatus, type Task } from "@prisma/client";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    $transaction: vi.fn(async (fn) => fn(prisma)),
     task: {
       count: vi.fn(),
       findMany: vi.fn(),
@@ -19,6 +20,7 @@ import { prisma } from "@/lib/db/prisma";
 import {
   DASHBOARD_OPEN_TASK_CANDIDATE_CAP,
   listMyOpenTasksForPersonalActions,
+  loadMyOpenTaskSnapshot,
 } from "../my-open-tasks-personal-actions";
 
 const ctx = {
@@ -27,6 +29,12 @@ const ctx = {
   permissionKeys: [PERMISSIONS.TASKS_VIEW],
 };
 
+// Prisma delegates are typed as complete rows in a mock even when a
+// select returns the deliberately minimal projection exercised here.
+function mockSelectedTasks(rows: Pick<Task, "id" | "title" | "status" | "priority" | "dueAt" | "createdAt" | "parentTaskId">[]) {
+  vi.mocked(prisma.task.findMany).mockResolvedValue(rows as Task[]);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -34,7 +42,7 @@ beforeEach(() => {
 describe("SCE-HOTFIX-LOGIN-01 R6 — listMyOpenTasksForPersonalActions", () => {
   it("uses minimal findMany (no TASK_AUTH_INCLUDE) and applies take limit", async () => {
     vi.mocked(prisma.task.count).mockResolvedValue(2);
-    vi.mocked(prisma.task.findMany).mockResolvedValue([
+    mockSelectedTasks([
       {
         id: "t1",
         title: "A",
@@ -91,5 +99,34 @@ describe("SCE-HOTFIX-LOGIN-01 R6 — listMyOpenTasksForPersonalActions", () => {
     for (const call of vi.mocked(prisma.task.findMany).mock.calls) {
       expect(call[0]?.take).toBeDefined();
     }
+  });
+});
+
+describe("CR083 current task snapshot", () => {
+  it("uses the same tenant/assignee/status predicate and one consistent snapshot", async () => {
+    vi.mocked(prisma.task.count).mockResolvedValue(251);
+    mockSelectedTasks([{
+      id: "urgent", title: "Urgent", status: TaskStatus.IN_PROGRESS,
+      priority: "HIGH", dueAt: new Date("2026-12-01"), createdAt: new Date("2026-11-01"),
+      parentTaskId: "restricted-parent",
+    }]);
+    const snapshot = await loadMyOpenTaskSnapshot(ctx, 5);
+    const where = {
+      tenantId: "tenant-a", assignees: { some: { userId: "user-a", tenantId: "tenant-a" } },
+      status: { in: [TaskStatus.OPEN, TaskStatus.IN_PROGRESS] },
+    };
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+    });
+    expect(prisma.task.count).toHaveBeenCalledWith({ where });
+    expect(prisma.task.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where, take: 5, orderBy: [
+        { dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }, { id: "asc" },
+      ],
+    }));
+    expect(snapshot.count).toBe(251);
+    expect(snapshot.tasks[0]).toMatchObject({
+      id: "urgent", status: TaskStatus.IN_PROGRESS, parentTask: null,
+    });
   });
 });
