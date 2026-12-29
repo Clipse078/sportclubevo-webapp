@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "membership",
+    "module-review",
+    "schedule",
+    "privacy",
+    "branding"
+  ],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Direct team staff changes can affect the people allowed to record attendance and read team documents. Native routes, payloads, branding and navigation remain unchanged.",
+  "access": "Check the initiating membership and live team management permission in the write transaction. Record the minimal assignment change atomically. No implicit staff grants, new upload path or document changes.",
+  "verification": "Local database tests cover actor, membership and permission changes, exact tenant and season, independent switches, conflicts and audit rollback. Recheck existing signed-in devices after revocation on STAGE before release."
+}
