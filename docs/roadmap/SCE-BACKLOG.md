@@ -1946,6 +1946,8 @@ Batch AP incorporates the final reviewed native source into `apps/mobile` withou
 
 ### 28 December 2026 · Exact own-account membership and participant visibility (CR075)
 
+29 December 2026 · Native post-action scope. The mobile client now checks the initiating user, membership, club ID and key again before fetching work after a command. A changed session fails with 409 and clears drafts through the existing screen error handler. Success messages omit the participant label. No new grants, server endpoints, uploads or data changes. Offline Node 24 client and impact suite passed 65/65 against the 37713ee base with this patch, and 68/68 with #1186 applied locally. Mounted screens, real roles, transactional revocation, native device and release checks remain open.
+
 Batch AQ reuses the live membership predicate across session resolution and own-account self-service participation, with repeat exact membership on sensitive read/command preflight, latest subject/roster read scope and the existing approved-training visibility rule. Still P0: actual verified guardian authority lifecycle (not inferred from a relationship label/consent), explicit trainer capabilities, all remaining event/communication/document/material scopes, transaction-level concurrent revocation/publication, native API identity/contract and device acceptance. No new rights or routes. See [consolidated handoff](SCE-WEB-NATIVE-HANDOFF-20261228.md) and [CR register](SCE-CHANGE-REQUEST-REGISTER.md).
 
 

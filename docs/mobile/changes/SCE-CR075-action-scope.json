@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "native",
+    "membership",
+    "privacy"
+  ],
+  "impact": "native-change",
+  "compatibility": "unchanged",
+  "reason": "Keep the post-command refresh within the original signed-in account and club. The server contract and normal login and resume behavior stay unchanged.",
+  "access": "Match user, membership, tenant ID and key before writing and reloading work. Reject ambiguous or unversioned actions. No new access grants.",
+  "verification": "Offline Node tests exercise session changes, denied writes and same-scope refresh. Mounted screen, native device, server transaction and revocation checks remain separate."
+}
