@@ -95,7 +95,10 @@
       "registerStatus": "P1 · Verify",
       "package": "B",
       "target": "[Vereinsentwicklung – Strategie, Ziele und Aufgaben](CR002/development-tree-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationBatch": "SCE-VERIFY13-20261229.json",
+      "verificationRemaining": "Actual persisted mixed parked branch restoration under restricted roles, target-aligned create/reorder signed-in journeys."
     },
     {
       "id": "CR003",
@@ -119,7 +122,10 @@
       "registerStatus": "P1 · Partial",
       "package": "B",
       "target": "[Vereinsentwicklung – Strategie, Ziele und Aufgaben](CR002/development-tree-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Exact hierarchy labels/colour contrast and responsive target parity remain to verify in authenticated browser.",
+      "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md"
     },
     {
       "id": "CR006",
@@ -127,7 +133,10 @@
       "registerStatus": "P2 · Partial",
       "package": "B",
       "target": "[Vereinsentwicklung – Inline Ziel / Aufgabe detail](CR006/development-details-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Routine title/key-field inline edit journey and permission/dirty-draft regressions remain to prove across all hierarchy levels.",
+      "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md"
     },
     {
       "id": "CR007",
@@ -135,7 +144,10 @@
       "registerStatus": "P1 · Verify",
       "package": "B",
       "target": "[Vereinsentwicklung – Inline Ziel / Aufgabe detail](CR006/development-details-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationBatch": "SCE-VERIFY13-20261229.json",
+      "verificationRemaining": "Actual authorized task detail and denial after permission loss; signed-in failure recovery and load timing."
     },
     {
       "id": "CR008",
@@ -143,7 +155,10 @@
       "registerStatus": "P1 · Verify",
       "package": "B",
       "target": "[Vereinsentwicklung – Strategie, Ziele und Aufgaben](CR002/development-tree-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationBatch": "SCE-VERIFY13-20261229.json",
+      "verificationRemaining": "Actual completion, reopening and backlog mutation across three levels; signed-in refresh and performance."
     },
     {
       "id": "CR009",
@@ -151,7 +166,10 @@
       "registerStatus": "P1 · Partial",
       "package": "B",
       "target": "[Vereinsentwicklung – Strategie, Ziele und Aufgaben](CR002/development-tree-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Real desktop and mobile widths, overflow, touch targets and wrapping remain unmeasured.",
+      "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md"
     },
     {
       "id": "CR010",
@@ -159,7 +177,10 @@
       "registerStatus": "P2 · Partial",
       "package": "B",
       "target": "[Vereinsentwicklung – Strategie, Ziele und Aufgaben](CR002/development-tree-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationRemaining": "Signed-in active and parked status, priority and permission journeys plus real desktop/mobile layout, performance and full integrated gates remain.",
+      "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md"
     },
     {
       "id": "CR011",
@@ -167,7 +188,10 @@
       "registerStatus": "P2 · Verify",
       "package": "B",
       "target": "[Sitzungsmodus – Agenda, focus timer and results](CR013/meeting-focus-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationBatch": "SCE-VERIFY13-20261229.json",
+      "verificationRemaining": "Actual button colour, contrast and theme across authorized read/write states."
     },
     {
       "id": "CR012",
@@ -175,7 +199,10 @@
       "registerStatus": "P2 · Verify",
       "package": "B",
       "target": "[Sitzungsmodus – Agenda, focus timer and results](CR013/meeting-focus-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationBatch": "SCE-VERIFY13-20261229.json",
+      "verificationRemaining": "Actual status colour/contrast/keyboard with role-specific attendance writes."
     },
     {
       "id": "CR013",
@@ -183,7 +210,10 @@
       "registerStatus": "P2 · Verify",
       "package": "B",
       "target": "[Sitzungsmodus – Agenda, focus timer and results](CR013/meeting-focus-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationBatch": "SCE-VERIFY13-20261229.json",
+      "verificationRemaining": "Cold chunk and real timer recovery/keyboard/focus, actual responsive focus layout."
     },
     {
       "id": "CR014",
@@ -191,7 +221,10 @@
       "registerStatus": "P2 · Verify",
       "package": "C",
       "target": "[Teams – Directory and organisation analytics](CR014/teams-directory-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationBatch": "SCE-VERIFY13-20261229.json",
+      "verificationRemaining": "Actual compact directory at phone and desktop widths, live counts/channels, alternate themes and data-size latency."
     },
     {
       "id": "CR015",
@@ -359,7 +392,10 @@
       "registerStatus": "P1 · Verify",
       "package": "C",
       "target": "[Kader & Staff – Roster planning and role separation](CR017/team-roster-plan-v1.webp); [Warteliste & Saisonwechsel – enrolment and rollover](CR029/registration-rollover-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationBatch": "SCE-VERIFY13-20261229.json",
+      "verificationRemaining": "Actual explicit draft save/publish end-to-end, role denial, scope and existing secondary placement persistence."
     },
     {
       "id": "CR036",
@@ -367,7 +403,10 @@
       "registerStatus": "P1 · Verify",
       "package": "D",
       "target": "[Mitgliedschaft – Tenant category catalog](CR036/membership-catalog-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationBatch": "SCE-VERIFY13-20261229.json",
+      "verificationRemaining": "Actual signed-in catalogue add/rename/archive/restore, keyboard and responsive layout."
     },
     {
       "id": "CR037",
@@ -375,7 +414,10 @@
       "registerStatus": "P1 · Verify",
       "package": "D",
       "target": "[Team erstellen – Season, organisation and publication defaults](CR023/team-settings-creation-v1.webp); [Person profile – Effective memberships, roles and tariff preview](CR038/person-membership-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationBatch": "SCE-VERIFY13-20261229.json",
+      "verificationRemaining": "Actual signed-in explicit selection vs inherited/team override, including changed defaults."
     },
     {
       "id": "CR038",
@@ -431,7 +473,10 @@
       "registerStatus": "P2 · Verify",
       "package": "D",
       "target": "[Mitgliedschaft – Tenant category catalog](CR036/membership-catalog-v1.webp); [Person profile – Effective memberships, roles and tariff preview](CR038/person-membership-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationBatch": "SCE-VERIFY13-20261229.json",
+      "verificationRemaining": "Actual category paint contrast and theme behaviour on directory and person profile."
     },
     {
       "id": "CR045",
@@ -615,7 +660,10 @@
       "registerStatus": "P2 · Verify",
       "package": "E",
       "target": "[Knowledge workspace – Dateien & Ordner](CR068/knowledge-files-v1.webp); [Knowledge workspace – Documentation authoring and publishing](CR071/knowledge-documentation-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationBatch": "SCE-VERIFY13-20261229.json",
+      "verificationRemaining": "Actual permission-filtered mixed-role navigation, no unauthorized links or files."
     },
     {
       "id": "CR068",
@@ -639,7 +687,10 @@
       "registerStatus": "P2 · Verify",
       "package": "E",
       "target": "[Knowledge workspace – Documentation authoring and publishing](CR071/knowledge-documentation-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationBatch": "SCE-VERIFY13-20261229.json",
+      "verificationRemaining": "Actual signed-in read-only setup/landing, restricted links and effective read scope."
     },
     {
       "id": "CR071",
@@ -707,7 +758,10 @@
       "registerStatus": "P1 · Partial",
       "package": "B",
       "target": "[Verantwortlich – Desktop und Smartphone](CR078/assignment-dialog-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "SOURCE_REVIEWED",
+      "verificationRemaining": "Complete direct assignment dialog, stale scope/rights, keyboard and responsive interaction checks remain.",
+      "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md"
     },
     {
       "id": "CR079",
@@ -715,7 +769,10 @@
       "registerStatus": "P1 · Partial",
       "package": "B",
       "target": "[Vereinsentwicklung – Inline Ziel / Aufgabe detail](CR006/development-details-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "verificationRemaining": "Authenticated goal/strategy editor visual parity, persisted list and checkbox formatting, mobile keyboard and full integrated gates remain.",
+      "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md"
     },
     {
       "id": "CR080",

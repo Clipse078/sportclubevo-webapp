@@ -51,7 +51,7 @@ for (const confirmed of [true, false]) {
     const moved = { ...card, status: "IN_PROGRESS", column: "IN_PROGRESS" };
     const request = vi.fn()
       .mockResolvedValueOnce(Response.json({ columns: { OPEN: [card] } }))
-      .mockResolvedValueOnce(Response.json(confirmed ? { task: moved } : {}))
+      .mockResolvedValueOnce(Response.json(confirmed ? { task: { ...moved, id: moved.taskId } } : {}))
       .mockResolvedValueOnce(Response.json({ columns: { IN_PROGRESS: [moved] } }));
     vi.stubGlobal("fetch", request);
     const view = render(<DevelopmentSprintBoard canCreateTasks sprintId="qa" currentUserId="qa" canManage />);
@@ -93,7 +93,7 @@ it("keeps task order and the creation draft across phone moves, filters and resi
   const done = { ...card, status: "DONE", column: "DONE" };
   const request = vi.fn()
     .mockResolvedValueOnce(Response.json({ columns: { OPEN: [card, other] } }))
-    .mockResolvedValueOnce(Response.json({ task: done }))
+    .mockResolvedValueOnce(Response.json({ task: { ...done, id: done.taskId } }))
     .mockResolvedValueOnce(Response.json({ columns: { OPEN: [other], DONE: [done] } }));
   vi.stubGlobal("fetch", request);
   const view = render(<DevelopmentSprintBoard canCreateTasks sprintId="qa" currentUserId="qa" canManage />);

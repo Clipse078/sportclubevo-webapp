@@ -2063,3 +2063,8 @@ PR #1210 now contains guarded additive club and own player/trainer schedule GET 
 
 ### 29 December 2026 · CR075/077/083 shared assigned task completion
 Confirmed native own-task completion integrated with canonical task transaction, exact membership and scoped assignment checks, audit and web-dashboard invalidation. Independently default-off; 21/21 native route/database/client tests green. [Implementation and remaining gates](SCE-CR075-NATIVE-WORK-READ-20261229.md). No release/CR acceptance; comments, context-bound tasks, move, verified guardian, role journeys, device and measured performance remain HOLD.
+
+### 29 December · Verification-first release throughput
+All 13 existing Verify CRs now have explicit local automated evidence (88 suites / 475 distinct cases), separate from final acceptance: [batch](SCE-VERIFY13-20261229.md). Historical register statuses preserved; per-CR remaining workflow/role/visual/performance acceptance tracked in the release ledger. Continue by functional package, not duplicate CR-specific release branches.
+
+- Subsequent Vereinsentwicklung partial batch: [CR005/006/009/010/078/079 evidence](SCE-VERIFY-PARTIAL-CLUB-20261229.md). Parked task direct status and confirmed response checks implemented; CR079 current rich description verified locally; 60/60 distinct checks. 15 CRs locally automated green, 67 other outstanding in the ledger, 82 final acceptance HOLD.

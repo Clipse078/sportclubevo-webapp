@@ -21,6 +21,25 @@ for (const r of ledger.requests) {
 for (const p of ledger.packages) if (p.dependsOn.some(d => !packages.has(d) || d >= p.id)) fail('Invalid package dependency: ' + p.id);
 if (new Set(ledger.drafts.map(p => p.n)).size !== ledger.drafts.length) fail('Duplicate draft in inventory');
 console.log('CR ledger:', ids.length, 'tracked;', ledger.requests.filter(r => r.acceptance === 'HOLD').length, 'HOLD; packages:', [...packages].join(', '));
+const localVerified = ledger.requests.filter(r => r.implementationVerification === 'LOCAL_AUTOMATION_PASS');
+for (const r of localVerified) {
+  if (!r.verificationBatch || !r.verificationRemaining) fail('Local verification missing evidence / follow-up: ' + r.id);
+  else {
+    try { readFileSync(new URL('../docs/roadmap/' + r.verificationBatch, import.meta.url)); }
+    catch { fail('Local verification evidence unavailable: ' + r.id); }
+  }
+}
+const verify13 = JSON.parse(readFileSync(new URL('../docs/roadmap/SCE-VERIFY13-20261229.json', import.meta.url)));
+const verifiedIds = verify13.requests.map(r => r.id);
+const verifiedFiles = Object.values(verify13.groups).flatMap(g => g.suites);
+if (verifiedIds.length !== 13 || new Set(verifiedIds).size !== 13 ||
+    verifiedIds.some(id => !localVerified.some(r => r.id === id)) ||
+    verifiedFiles.length !== verify13.suitesTotal ||
+    new Set(verifiedFiles.map(f => f.path)).size !== verify13.suitesTotal ||
+    verifiedFiles.reduce((n, f) => n + f.passed, 0) !== verify13.testsTotal) {
+  fail('Verification-first evidence count / CR links mismatch');
+}
+console.log('Implementation progress:', localVerified.length, 'local automated passes;', ledger.requests.filter(r => r.acceptance === 'HOLD' && r.implementationVerification !== 'LOCAL_AUTOMATION_PASS').length, 'other HOLD; final release acceptance is independent.');
 if (process.argv.includes('--classify')) {
   const base = process.argv.find(a => a.startsWith('--base='))?.slice(7) ?? ledger.stageBase;
   const baseTree = git('rev-parse', base + '^{tree}');

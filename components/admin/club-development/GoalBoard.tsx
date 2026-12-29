@@ -62,11 +62,11 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
     setNotice("Status wird gespeichert …");
     try {
       const response=await fetch("/api/club-development/tasks/"+encodeURIComponent(task.id)+"/status",{
-        method:"PATCH",headers:{"Content-Type":"application/json"},
+        method:"PATCH",redirect:"error",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({status:next,currentStatus:task.status}),
       });
       const data=await response.json().catch(()=>null);
-      if(!response.ok || data?.task?.status !== next) {
+      if(!response.ok || response.redirected || data?.task?.id !== task.id || data?.task?.status !== next) {
         setNotice("");
         setTasks(previous);
         setMessage(data?.error || "Status konnte nicht bestätigt werden.");

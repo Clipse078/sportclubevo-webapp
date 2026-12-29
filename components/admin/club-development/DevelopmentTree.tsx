@@ -114,6 +114,16 @@ export function StrategyStatus({group,manage}:{group:Group;manage:boolean}){
  </select>{error&&<span className={s.inlineError} role="alert">Nicht gespeichert. Bitte neu laden.</span>}</div>;
 }
 
+function BacklogTaskStatus({task,editable}:{task:Task;editable:boolean}){
+ const router=useRouter();
+ const [error,setError]=useState("");
+ return <div className={s.statusField}>
+   <VereinsentwicklungTaskStatusControl taskId={task.id} status={task.status} canEdit={editable}
+     fieldLabel={"Status · "+task.title} onUpdated={()=>{setError("");router.refresh();}} onError={setError}/>
+   {error&&<span role="alert" className={s.inlineError}>{error}</span>}
+ </div>;
+}
+
 function GoalCreator({group}:{group:Group}){
  const [open,set]=useState(true),[failed,report]=useState("");
  const router=useRouter();
@@ -261,7 +271,7 @@ export default function DevelopmentTree({archivedTasks=[],backlog={strategies:[]
          done={t?.status==="DONE"} open={open} toggle={canExpand?()=>toggle(key):undefined}
          priority={<DevelopmentPriority compact kind={row.kind} id={row.id} label={row.title} value={item.priority} editable={row.edit}/>}
          progress={b?<CompletionCount count={b.goalProgress} unit="Ziele"/>:g&&readTasks?<CompletionCount count={g.deliveryProgressCount}/>:null}
-         status={b?<StrategyStatus group={b} manage={row.edit}/>:g?<GoalStatus id={g.id} title={g.title} status={g.status} editable={row.edit}/>:t?<span className={s.status} data-sce-status-tone={sceStatusTone(t.status)}>{t.statusLabel}</span>:null}
+         status={b?<StrategyStatus group={b} manage={row.edit}/>:g?<GoalStatus id={g.id} title={g.title} status={g.status} editable={row.edit}/>:t?<BacklogTaskStatus task={t} editable={row.edit&&!filtered}/>:null}
          remove={<RowMenu parked row={row}/>}/>
        {open&&b&&children?.length?goals(children,"strategy:"+b.id,true,b.goals):null}
        {open&&g&&readTasks&&<TaskList inBacklog id={g.id} parked={parkedTasks} edit={editTasks&&canAssign} returnTo={row.href}/>}

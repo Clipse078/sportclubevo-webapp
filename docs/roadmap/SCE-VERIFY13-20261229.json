@@ -1,0 +1,478 @@
+{
+  "startingRevision": "1f99bb840da5fb17d4f04821c7994efa6eb83f0e",
+  "method": "Latest passing outcome per distinct suite/test, initial run 400/402, serial targeted follow-up 90/91, warmed original lazy-module composition recheck 18/18. No assertion or timeout relaxation. Fixture code added; exact final integrated build and stale-source/performance/device checks remain independent.",
+  "testsTotal": 475,
+  "suitesTotal": 88,
+  "groups": {
+    "development": {
+      "tests": 110,
+      "suites": [
+        {
+          "path": "components/admin/club-development/__tests__/BacklogOrder.test.tsx",
+          "passed": 11
+        },
+        {
+          "path": "components/admin/club-development/__tests__/DevelopmentDeskLoading.test.tsx",
+          "passed": 14
+        },
+        {
+          "path": "components/admin/club-development/__tests__/DevelopmentRowActions.test.tsx",
+          "passed": 7
+        },
+        {
+          "path": "components/admin/club-development/__tests__/DevelopmentTree.test.tsx",
+          "passed": 8
+        },
+        {
+          "path": "components/admin/club-development/__tests__/DevelopmentTreeNavigation.test.tsx",
+          "passed": 3
+        },
+        {
+          "path": "components/admin/club-development/__tests__/SceCompletionProgressInline.test.tsx",
+          "passed": 2
+        },
+        {
+          "path": "components/admin/club-development/__tests__/StrategyProgressIndicator.test.tsx",
+          "passed": 4
+        },
+        {
+          "path": "components/admin/club-development/__tests__/VereinsentwicklungBacklogReference.test.tsx",
+          "passed": 3
+        },
+        {
+          "path": "components/admin/club-development/__tests__/VereinsentwicklungConnectedTaskTable.reorder.test.tsx",
+          "passed": 8
+        },
+        {
+          "path": "lib/club-development/__tests__/backlog-order.test.ts",
+          "passed": 7
+        },
+        {
+          "path": "lib/club-development/__tests__/goal-branches.test.ts",
+          "passed": 1
+        },
+        {
+          "path": "lib/club-development/__tests__/goal-task-order.test.ts",
+          "passed": 3
+        },
+        {
+          "path": "lib/club-development/__tests__/goal-work.test.ts",
+          "passed": 6
+        },
+        {
+          "path": "lib/club-development/__tests__/pkg-05-contextual-creation.test.ts",
+          "passed": 6
+        },
+        {
+          "path": "lib/club-development/__tests__/pkg-05-workspace-consolidation.test.ts",
+          "passed": 6
+        },
+        {
+          "path": "lib/club-development/__tests__/pkg-05-workspace-progress-consistency.test.ts",
+          "passed": 3
+        },
+        {
+          "path": "lib/club-development/__tests__/sce-completion-progress.test.ts",
+          "passed": 4
+        },
+        {
+          "path": "lib/club-development/__tests__/sce-unified-backlog-progress-handoff.test.ts",
+          "passed": 2
+        },
+        {
+          "path": "lib/club-development/__tests__/strategy-overview-metadata.test.ts",
+          "passed": 2
+        },
+        {
+          "path": "lib/club-development/__tests__/strategy-progress-presentation.test.ts",
+          "passed": 3
+        },
+        {
+          "path": "lib/club-development/__tests__/task-child-rollup-progress.test.ts",
+          "passed": 1
+        },
+        {
+          "path": "lib/club-development/__tests__/vereinsentwicklung-connected-task-table.test.ts",
+          "passed": 1
+        },
+        {
+          "path": "lib/club-development/__tests__/vereinsentwicklung-goal-achievement-progress.test.ts",
+          "passed": 2
+        },
+        {
+          "path": "lib/club-development/__tests__/vereinsentwicklung-task-status.test.ts",
+          "passed": 3
+        }
+      ]
+    },
+    "meetings": {
+      "tests": 136,
+      "suites": [
+        {
+          "path": "app/(admin)/vereinsleitung/meetings/[slug]/__tests__/page.test.tsx",
+          "passed": 5
+        },
+        {
+          "path": "components/admin/meetings/workspace/__tests__/MeetingAgendaTimerProvider.chime.test.tsx",
+          "passed": 1
+        },
+        {
+          "path": "components/admin/meetings/workspace/__tests__/MeetingOutcomeMoreActionsMenu.test.tsx",
+          "passed": 3
+        },
+        {
+          "path": "components/admin/meetings/workspace/__tests__/MeetingPendenzenPanel.test.tsx",
+          "passed": 3
+        },
+        {
+          "path": "components/admin/meetings/workspace/__tests__/MeetingTraktandumAgendaNotes.test.tsx",
+          "passed": 4
+        },
+        {
+          "path": "components/admin/meetings/workspace/__tests__/MeetingWorkspaceDirtyShell.test.tsx",
+          "passed": 2
+        },
+        {
+          "path": "components/admin/meetings/workspace/__tests__/MeetingWorkspaceSectionNavigation.test.tsx",
+          "passed": 14
+        },
+        {
+          "path": "components/admin/meetings/workspace/__tests__/MeetingWorkspaceStatusBar.test.tsx",
+          "passed": 7
+        },
+        {
+          "path": "components/admin/meetings/workspace/__tests__/meeting-guided-outcomes.test.tsx",
+          "passed": 8
+        },
+        {
+          "path": "components/admin/meetings/workspace/__tests__/meeting-sitzungsmodus-compact-resume.test.tsx",
+          "passed": 1
+        },
+        {
+          "path": "components/admin/meetings/workspace/__tests__/meeting-sitzungsmodus-focus-experience.test.tsx",
+          "passed": 13
+        },
+        {
+          "path": "components/admin/meetings/workspace/__tests__/meeting-sitzungsmodus-focus-mount.test.tsx",
+          "passed": 4
+        },
+        {
+          "path": "components/admin/meetings/workspace/__tests__/meeting-sitzungsmodus-interaction.test.tsx",
+          "passed": 11
+        },
+        {
+          "path": "components/admin/meetings/workspace/__tests__/meeting-traceability-behavior.test.tsx",
+          "passed": 5
+        },
+        {
+          "path": "lib/meetings/__tests__/agenda-item-outcome-presentation.test.ts",
+          "passed": 2
+        },
+        {
+          "path": "lib/meetings/__tests__/meeting-presence-location.test.ts",
+          "passed": 4
+        },
+        {
+          "path": "lib/meetings/__tests__/meeting-sitzungsmodus-focus-css.test.ts",
+          "passed": 3
+        },
+        {
+          "path": "lib/meetings/__tests__/meeting-workspace-access.test.ts",
+          "passed": 2
+        },
+        {
+          "path": "lib/meetings/__tests__/meeting-workspace-scroll.test.ts",
+          "passed": 2
+        },
+        {
+          "path": "lib/meetings/__tests__/meeting-workspace-secondary-menu-styles.test.ts",
+          "passed": 2
+        },
+        {
+          "path": "lib/meetings/__tests__/meeting-workspace-status-summary.test.ts",
+          "passed": 1
+        },
+        {
+          "path": "lib/meetings/sitzungsmodus/__tests__/meeting-agenda-timer-a11y.test.ts",
+          "passed": 2
+        },
+        {
+          "path": "lib/meetings/sitzungsmodus/__tests__/meeting-agenda-timer-chime-scheduler.test.ts",
+          "passed": 10
+        },
+        {
+          "path": "lib/meetings/sitzungsmodus/__tests__/meeting-agenda-timer-chime.test.ts",
+          "passed": 2
+        },
+        {
+          "path": "lib/meetings/sitzungsmodus/__tests__/meeting-agenda-timer-engine.test.ts",
+          "passed": 15
+        },
+        {
+          "path": "lib/meetings/sitzungsmodus/__tests__/meeting-agenda-timer-storage.test.ts",
+          "passed": 2
+        },
+        {
+          "path": "lib/meetings/sitzungsmodus/__tests__/meeting-guided-session-summary.test.ts",
+          "passed": 2
+        },
+        {
+          "path": "lib/meetings/sitzungsmodus/__tests__/meeting-guided-sitzungsmodus.test.ts",
+          "passed": 3
+        },
+        {
+          "path": "lib/meetings/sitzungsmodus/__tests__/meeting-sitzungsmodus-focus-presentation.test.ts",
+          "passed": 3
+        }
+      ]
+    },
+    "teams": {
+      "tests": 90,
+      "suites": [
+        {
+          "path": "app/api/teams/__tests__/security-go-live-01h-c-roster-removal.test.ts",
+          "passed": 5
+        },
+        {
+          "path": "app/api/teams/__tests__/security-go-live-01h-c-roster.test.ts",
+          "passed": 7
+        },
+        {
+          "path": "components/admin/teams/__tests__/TeamsOverviewGrid.test.tsx",
+          "passed": 15
+        },
+        {
+          "path": "components/admin/teams/__tests__/sce-people-team-onboarding-01b-r3-team-directory.test.tsx",
+          "passed": 4
+        },
+        {
+          "path": "components/admin/teams/__tests__/sce-people-team-onboarding-01b-roster-ux.test.tsx",
+          "passed": 13
+        },
+        {
+          "path": "lib/org/__tests__/RosterPlan.test.tsx",
+          "passed": 2
+        },
+        {
+          "path": "lib/org/roster-access.test.mts",
+          "passed": 2
+        },
+        {
+          "path": "lib/org/roster-assignment.test.mts",
+          "passed": 12
+        },
+        {
+          "path": "lib/org/roster-draft.test.mts",
+          "passed": 13
+        },
+        {
+          "path": "lib/org/roster-lifecycle.test.mts",
+          "passed": 10
+        },
+        {
+          "path": "lib/org/roster-planning.test.mts",
+          "passed": 4
+        },
+        {
+          "path": "lib/org/roster-primary-transfer.test.mts",
+          "passed": 3
+        }
+      ]
+    },
+    "membership": {
+      "tests": 101,
+      "suites": [
+        {
+          "path": "app/api/membership-categories/__tests__/route.test.ts",
+          "passed": 19
+        },
+        {
+          "path": "app/api/org-units/[id]/__tests__/membership-default.test.ts",
+          "passed": 5
+        },
+        {
+          "path": "app/api/teams/[teamId]/team-seasons/[teamSeasonId]/org-units/__tests__/membership-default.test.ts",
+          "passed": 4
+        },
+        {
+          "path": "components/admin/persons/__tests__/MembershipCategoryAssignment.test.tsx",
+          "passed": 3
+        },
+        {
+          "path": "components/admin/persons/__tests__/MembershipCategoryReview.test.tsx",
+          "passed": 3
+        },
+        {
+          "path": "components/admin/persons/__tests__/MembershipCategoryStarterSet.test.tsx",
+          "passed": 4
+        },
+        {
+          "path": "lib/people/__tests__/membership-category-assignment.test.ts",
+          "passed": 15
+        },
+        {
+          "path": "lib/people/__tests__/membership-category-policy.test.ts",
+          "passed": 12
+        },
+        {
+          "path": "lib/people/__tests__/membership-category-review.test.ts",
+          "passed": 3
+        },
+        {
+          "path": "lib/people/__tests__/membership-category-service.test.ts",
+          "passed": 13
+        },
+        {
+          "path": "lib/people/__tests__/membership-category-starter.test.ts",
+          "passed": 6
+        },
+        {
+          "path": "lib/people/__tests__/membership-category-suggestion.test.ts",
+          "passed": 5
+        },
+        {
+          "path": "lib/people/__tests__/membership-roster-verification-db.test.ts",
+          "passed": 4
+        },
+        {
+          "path": "lib/people/__tests__/team-placement-membership-default.test.ts",
+          "passed": 5
+        }
+      ]
+    },
+    "knowledge": {
+      "tests": 38,
+      "suites": [
+        {
+          "path": "app/api/tenant-documentation/spaces/__tests__/spaces-read.test.ts",
+          "passed": 2
+        },
+        {
+          "path": "components/admin/knowledge/__tests__/KnowledgeWorkspaceNav.test.tsx",
+          "passed": 2
+        },
+        {
+          "path": "components/admin/tenant-documentation/__tests__/TenantDocumentationUnauthorizedState.test.tsx",
+          "passed": 2
+        },
+        {
+          "path": "components/admin/tenant-documentation/__tests__/TenantDocumentationWorkspaceClient.test.tsx",
+          "passed": 5
+        },
+        {
+          "path": "lib/design-system/__tests__/documentation-lifecycle-read.test.tsx",
+          "passed": 6
+        },
+        {
+          "path": "lib/permissions/__tests__/tenant-documentation-club-admin-contract.test.ts",
+          "passed": 3
+        },
+        {
+          "path": "lib/tenant-documentation/__tests__/documentation-read-api-db.test.ts",
+          "passed": 12
+        },
+        {
+          "path": "lib/tenant-documentation/__tests__/page-tree-batch.test.ts",
+          "passed": 3
+        },
+        {
+          "path": "lib/tenant-documentation/__tests__/sce-tenant-documentation-route-access.test.ts",
+          "passed": 3
+        }
+      ]
+    }
+  },
+  "requests": [
+    {
+      "id": "CR002",
+      "group": "development",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "releaseAcceptance": "HOLD",
+      "remaining": "Actual persisted mixed parked branch restoration under restricted roles, target-aligned create/reorder signed-in journeys."
+    },
+    {
+      "id": "CR007",
+      "group": "development",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "releaseAcceptance": "HOLD",
+      "remaining": "Actual authorized task detail and denial after permission loss; signed-in failure recovery and load timing."
+    },
+    {
+      "id": "CR008",
+      "group": "development",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "releaseAcceptance": "HOLD",
+      "remaining": "Actual completion, reopening and backlog mutation across three levels; signed-in refresh and performance."
+    },
+    {
+      "id": "CR011",
+      "group": "meetings",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "releaseAcceptance": "HOLD",
+      "remaining": "Actual button colour, contrast and theme across authorized read/write states."
+    },
+    {
+      "id": "CR012",
+      "group": "meetings",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "releaseAcceptance": "HOLD",
+      "remaining": "Actual status colour/contrast/keyboard with role-specific attendance writes."
+    },
+    {
+      "id": "CR013",
+      "group": "meetings",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "releaseAcceptance": "HOLD",
+      "remaining": "Cold chunk and real timer recovery/keyboard/focus, actual responsive focus layout."
+    },
+    {
+      "id": "CR014",
+      "group": "teams",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "releaseAcceptance": "HOLD",
+      "remaining": "Actual compact directory at phone and desktop widths, live counts/channels, alternate themes and data-size latency."
+    },
+    {
+      "id": "CR035",
+      "group": "teams",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "releaseAcceptance": "HOLD",
+      "remaining": "Actual explicit draft save/publish end-to-end, role denial, scope and existing secondary placement persistence."
+    },
+    {
+      "id": "CR036",
+      "group": "membership",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "releaseAcceptance": "HOLD",
+      "remaining": "Actual signed-in catalogue add/rename/archive/restore, keyboard and responsive layout."
+    },
+    {
+      "id": "CR037",
+      "group": "membership",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "releaseAcceptance": "HOLD",
+      "remaining": "Actual signed-in explicit selection vs inherited/team override, including changed defaults."
+    },
+    {
+      "id": "CR044",
+      "group": "membership",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "releaseAcceptance": "HOLD",
+      "remaining": "Actual category paint contrast and theme behaviour on directory and person profile."
+    },
+    {
+      "id": "CR067",
+      "group": "knowledge",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "releaseAcceptance": "HOLD",
+      "remaining": "Actual permission-filtered mixed-role navigation, no unauthorized links or files."
+    },
+    {
+      "id": "CR070",
+      "group": "knowledge",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "releaseAcceptance": "HOLD",
+      "remaining": "Actual signed-in read-only setup/landing, restricted links and effective read scope."
+    }
+  ]
+}

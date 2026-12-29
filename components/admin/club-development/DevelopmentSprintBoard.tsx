@@ -207,15 +207,16 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
     const moved = optimisticMove(board, taskId, status);
     setBoard(moved);
     startTransition(async () => {
-      const result = await clubDevelopmentFetchJson<{ task: { status: TaskStatus } }>(
+      const result = await clubDevelopmentFetchJson<{ task: { id: string; status: TaskStatus } }>(
         `/api/club-development/sprints/${encodeURIComponent(sprintId)}/board/tasks/${encodeURIComponent(taskId)}/status`,
         {
           method: "PATCH",
+          redirect: "error",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ status, currentStatus: card.status }),
         },
       );
-      if (!result.ok || result.data?.task?.status !== status) {
+      if (!result.ok || result.data?.task?.id !== taskId || result.data?.task?.status !== status) {
         setError(result.ok ? "Status konnte nicht bestätigt werden." : result.message);
         setBoard((current) => current === moved ? board : current);
         if (!result.ok && result.status === 409) loadBoard(result.message);

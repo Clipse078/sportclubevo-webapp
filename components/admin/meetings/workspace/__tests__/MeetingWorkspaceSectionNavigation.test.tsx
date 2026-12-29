@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from "react";
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { describe, expect, it, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({
@@ -95,6 +95,9 @@ function SectionNavigationHarness({ isDirty = false, canManageParticipants = tru
 
 describe("Meeting workspace section navigation (runtime)", () => {
   const originalHash = window.location.hash;
+
+  // Test the actual lazy invitation component, not cold TS transform time.
+  beforeAll(async () => { await import("@/components/admin/participation/SendEventInvitations"); });
 
   beforeEach(() => {
     window.history.replaceState(null, "", "/vereinsleitung/meetings/demo-meeting");

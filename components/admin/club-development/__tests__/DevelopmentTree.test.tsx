@@ -32,7 +32,7 @@ function tree(manage: boolean, readTasks = false) {
 }
 
 beforeEach(() => {
-  request.mockReset(); refresh.mockReset(); sessionStorage.clear();
+  request.mockReset(); refresh.mockReset(); sessionStorage.clear(); localStorage.clear();
   vi.stubGlobal("fetch", request);
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -134,6 +134,58 @@ describe("Resolved responsibility preview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Personenkarte für Fixture Person" }));
     expect(await screen.findByRole("dialog", { name:"Fixture Person" })).toBeTruthy();
     expect(screen.queryByRole("button", { name:"Personenkarte für Legacy label" })).toBeNull();
+    expect(request).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("CR010 direct parked task status and confirmation parity", () => {
+  const parked = { id:"parked-task", title:"Synthetic parked task", status:"OPEN" as const, statusLabel:"Offen", responsibleLabel:null, href:"/dashboard/aufgaben/parked-task" };
+  function parkedTree(editable: boolean) {
+    const withTask = { ...groups[0], goals: [{ ...groups[0].goals[0], indexedTaskIds: [parked.id] }, groups[0].goals[1]] };
+    return <DevelopmentTree groups={[withTask]} independent={[]} detail={false} manage={editable} canAssign={editable}
+      readTasks editTasks={editable} backlog={{ strategies:[], goals:[], tasks:[parked] }} options={[]}
+      zone="Europe/Zurich" storageKey="synthetic-parked"/>;
+  }
+  function openBacklog() {
+    fireEvent.click(screen.getByRole("button", { name: /Backlog.*1 Aufgabe/ }));
+  }
+
+  it("changes an individually parked task using the existing guarded status endpoint", async () => {
+    request.mockResolvedValue(Response.json({ task: { id: parked.id, status: "IN_PROGRESS" } }));
+    render(parkedTree(true));
+    openBacklog();
+    const select=screen.getByRole("combobox",{name:"Status · Synthetic parked task"});
+    fireEvent.change(select,{target:{value:"IN_PROGRESS"}});
+    await waitFor(()=>expect(refresh).toHaveBeenCalledTimes(1));
+    expect(select).toHaveValue("IN_PROGRESS");
+    expect(request).toHaveBeenCalledExactlyOnceWith("/api/club-development/tasks/parked-task/status",expect.objectContaining({
+      method:"PATCH",body:JSON.stringify({status:"IN_PROGRESS",currentStatus:"OPEN"})
+    }));
+  });
+
+  it.each([
+    { name:"conflict", response:()=>Response.json({error:"Status veraltet"},{status:409}), message:"Status veraltet" },
+    { name:"missing task", response:()=>Response.json({}), message:"nicht bestätigt" },
+    { name:"wrong record", response:()=>Response.json({task:{id:"foreign", status:"IN_PROGRESS"}}), message:"nicht bestätigt" },
+    { name:"wrong status", response:()=>Response.json({task:{id:parked.id, status:"OPEN"}}), message:"nicht bestätigt" },
+    { name:"redirected success", response:()=>Object.defineProperty(Response.json({task:{id:parked.id, status:"IN_PROGRESS"}}),"redirected",{value:true}), message:"nicht bestätigt" },
+  ])("rolls back $name without claiming persistence or refreshing", async ({response,message})=>{
+    request.mockResolvedValue(response());
+    render(parkedTree(true));
+    openBacklog();
+    const select=screen.getByRole("combobox",{name:"Status · Synthetic parked task"});
+    fireEvent.change(select,{target:{value:"IN_PROGRESS"}});
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(select).toHaveValue("OPEN");
+    expect(refresh).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the same status read-only without task management and assignment capability", ()=>{
+    render(parkedTree(false));openBacklog();
+    expect(screen.getByText("Synthetic parked task")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox",{name:"Status · Synthetic parked task"})).not.toBeInTheDocument();
     expect(request).not.toHaveBeenCalled();
   });
 });
