@@ -1,6 +1,6 @@
 # SCE — Versioned visual target index
 
-Audit date: 29 December 2026. Scope: CR001–CR083, current STAGE documentation and 36 open PRs. The register lists 82 outstanding CRs and one live CR. These are **proposed design references, not implementation evidence or approved specifications**. Shared targets are intentional where multiple CRs govern one user journey. Refer to the change request and its acceptance criteria for behaviour, permissions, responsive states and exact values. The first four targets are generated design concepts; the remaining targets are deterministic mock-ups rendered from authored UI compositions (not live screenshots). All examples use fictional records, and must not be interpreted as real tenant data. No mock-up should require production screenshots containing member data.
+Audit date: 29 December 2026. Scope: CR001–CR083, current STAGE documentation and 36 open PRs. The register lists 82 outstanding CRs and one live CR. These are **owner-approved visual implementation references as of 29 December 2026, not implementation evidence or a substitute for written specifications**. Shared targets are intentional where multiple CRs govern one user journey. Refer to the change request and its acceptance criteria for behaviour, permissions, responsive states and exact values. The first four targets are generated design concepts; the remaining targets are deterministic mock-ups rendered from authored UI compositions (not live screenshots). All examples use fictional records, and must not be interpreted as real tenant data. No mock-up should require production screenshots containing member data.
 
 ## Target gallery
 
@@ -127,5 +127,9 @@ Audit date: 29 December 2026. Scope: CR001–CR083, current STAGE documentation 
 
 - Create privacy-safe, versioned target image(s) for UI/UX CRs before implementation. Prefer a coherent journey over redundant one-image-per-CR duplicates; include mobile or alternate states when useful.
 - Store images under `docs/design/targets/CRnnn/` and link them from the CR/design brief and this index. Keep superseded versions for meaningful revision history.
-- Written criteria override illustrative text, counts, and icons. Treat target images as proposed design, not completed QA; validate actual desktop/mobile implementation, accessibility, roles and tenant isolation independently.
+- Written criteria override illustrative text, counts, and icons. Treat target images as approved visual direction, not completed QA; validate actual desktop/mobile implementation, accessibility, roles and tenant isolation independently.
 - For purely backend/security/release CRs, document technical test criteria; never invent a visual screen just to satisfy a checklist.
+
+## Mandatory acceptance before STAGE
+
+Each affected CR must use the versioned reference and complete the [design and QA evidence record](QA-EVIDENCE-TEMPLATE.md) for the exact integrated candidate before feature deployment to STAGE. Record actual signed-in desktop and mobile screenshots and functional checks, permissions, accessibility, performance and relevant regressions. Material deviations require owner approval; technical-only changes document a reasoned exemption. An unverified applicable result blocks deployment; repeat smoke checks after deployment. No release or implementation is implied by approval of the gallery.
