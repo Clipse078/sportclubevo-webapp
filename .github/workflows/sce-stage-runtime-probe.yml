@@ -1,0 +1,41 @@
+name: SCE STAGE runtime read-only probe
+on:
+  push:
+    branches: [codex/stage-runtime-probe-20261231]
+permissions:
+  contents: read
+concurrency:
+  group: sce-stage-runtime-probe
+  cancel-in-progress: true
+jobs:
+  verify-stable-alias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      EXPECTED_STAGE_SHA: '2d61d65db37ba263f303ddefb27e89dca74106ac'
+      EXPECTED_DB_FINGERPRINT: 'f2b339b5eb5271d1'
+    steps:
+      - name: Confirm public STAGE runtime identity (read only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --silent --show-error --fail --max-time 20 'https://stage.sportclubevo.com/api/health' > "$RUNNER_TEMP/stage-health.json"
+          curl --proto '=https' --silent --show-error --fail --max-time 20 'https://stage.sportclubevo.com/api/health/diag' > "$RUNNER_TEMP/stage-diag.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          health=json.loads((root/'stage-health.json').read_text())
+          diag=json.loads((root/'stage-diag.json').read_text())
+          deploy=diag['deployment']
+          identity=diag['identity']
+          database=diag['database']
+          policy=diag['operationalPolicy']
+          assert health.get('status')=='ok', 'STAGE health not OK'
+          assert deploy.get('commitSha')==os.environ['EXPECTED_STAGE_SHA'], 'Wrong STAGE commit'
+          assert deploy.get('commitRef')=='STAGE', 'Wrong STAGE branch'
+          assert identity.get('identityValid')=='PASS', 'Runtime identity not valid'
+          assert database.get('fingerprint')==os.environ['EXPECTED_DB_FINGERPRINT'], 'Database fingerprint changed'
+          assert policy.get('vlInvitationSendMode')=='DRY_RUN', 'Delivery mode changed'
+          print(json.dumps({'health':health['status'],'commitSha':deploy['commitSha'],'commitRef':deploy['commitRef'],'appEnvironment':deploy.get('appEnvironment'),'identityValid':identity['identityValid'],'fingerprint':database['fingerprint'],'invitationMode':policy['vlInvitationSendMode']}))
+          PY
