@@ -70,12 +70,15 @@ it("matches direct discovery for published and draft roots with mixed grants", a
   }
 });
 
-it("keeps hidden subtrees hidden, handles cycles and checks absent ancestors", async () => {
+it("promotes explicitly accessible children without leaking hidden ancestors, handles cycles and checks absent ancestors", async () => {
   db.tenantDocumentationPage.findMany.mockResolvedValue([
     page("hidden"), page("child", "hidden"), page("a", "b"), page("b", "a"), page("outside", "archived"),
   ]);
   db.tenantDocumentationAccessGrant.findMany.mockResolvedValue([grant("hidden", "restricted"), grant("child", null)]);
   db.tenantDocumentationPage.findFirst.mockResolvedValue(null);
-  expect(await listAccessiblePageTree(actor("junior"), "s")).toEqual([]);
+  const tree = await listAccessiblePageTree(actor("junior"), "s");
+  expect(tree.map(({id,parentId}) => ({id,parentId}))).toEqual([{id:"child",parentId:null}]);
+  expect(JSON.stringify(tree)).not.toContain("hidden");
   expect(db.tenantDocumentationPage.findFirst).toHaveBeenCalledTimes(1);
 });
+
