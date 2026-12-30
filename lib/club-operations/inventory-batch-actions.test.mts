@@ -7,11 +7,11 @@ import {inventoryNotices} from "./operation-feedback";
 import type {Inventory} from "./inventory";
 
 const mocks=vi.hoisted(()=>({context:vi.fn(),authority:vi.fn(),refresh:vi.fn(),tx:vi.fn(),read:vi.fn(),
-  person:{findFirst:vi.fn(),findMany:vi.fn()},team:{findFirst:vi.fn()}}));
+  person:{findFirst:vi.fn(),findMany:vi.fn()},team:{findFirst:vi.fn()},teamSeason:{findMany:vi.fn()}}));
 vi.mock("server-only",()=>({}));
 vi.mock("next/navigation",()=>({notFound:()=>{throw Error("denied")},redirect:(href:string)=>{throw Error("redirect:"+href)}}));
 vi.mock("next/cache",()=>({revalidatePath:mocks.refresh}));
-vi.mock("@/lib/db/prisma",()=>({prisma:{$transaction:mocks.tx,$queryRaw:mocks.read,person:mocks.person,team:mocks.team}}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{$transaction:mocks.tx,$queryRaw:mocks.read,person:mocks.person,team:mocks.team,teamSeason:mocks.teamSeason}}));
 vi.mock("./access",()=>({inventoryContext:mocks.context}));
 vi.mock("./mutation-authority",()=>({currentOperationAuthority:mocks.authority,concurrentOperation:(e:{code?:string})=>e?.code==="P2034"}));
 const tenant="batch-a",foreign="batch-b",actor="synthetic-admin",team="team:batch-team-a",person="person:batch-person-a";
@@ -31,7 +31,7 @@ async function latest(){
 }
 const row=(id:string,patch:Partial<BatchRow>={}):BatchRow=>({id,revision:1,quantity:1,action:"issue",returnDue:"",...patch});
 function form(rows:BatchRow[],holder=team,due="2027-01-05",note=""){
-  const f=new FormData();f.set("rows",JSON.stringify(rows));f.set("holder",holder);f.set("due",due);f.set("movementNote",note);f.set("_inline","yes");return f;
+  const f=new FormData();f.set("rows",JSON.stringify(rows));f.set("holder",holder);f.set("due",due);f.set("movementNote",note);f.set("_inline","yes");if(holder.startsWith("team:")&&["issue","handover"].includes(rows[0]?.action)){f.set("teamSeasonId","batch-season-a");f.set("custodian",person);}return f;
 }
 const save=(f:FormData)=>saveStockBatch(tenant,actor,f);
 const fail=(code:keyof typeof inventoryNotices)=>({message:inventoryNotices[code],stale:code==="stale"});
@@ -44,6 +44,8 @@ beforeAll(async()=>{
     {id:"batch-team-inactive",slug:"team-inactive",name:"Retired",tenantId:tenant,category:"JUNIOREN",isActive:false},
     {id:"batch-team-b",slug:"team-b",name:"Foreign",tenantId:foreign,category:"JUNIOREN",isActive:true}
   ]});
+  await db.season.createMany({data:[{id:"batch-season-1",key:"batch-season-1",name:"Synthetic first season",startDate:new Date("2026-07-01"),endDate:new Date("2027-06-30")},{id:"batch-season-2",key:"batch-season-2",name:"Synthetic next season",startDate:new Date("2027-07-01"),endDate:new Date("2028-06-30")}]});
+  await db.teamSeason.createMany({data:[{id:"batch-season-a",teamId:"batch-team-a",seasonId:"batch-season-1",displayName:"Synthetic current"},{id:"batch-season-next",teamId:"batch-team-a",seasonId:"batch-season-2",displayName:"Synthetic next"},{id:"batch-season-foreign",teamId:"batch-team-b",seasonId:"batch-season-1",displayName:"Foreign"}]});
   await db.person.createMany({data:[
     {id:"batch-person-a",tenantId:tenant,firstName:"Synthetic",lastName:"Active",isActive:true},
     {id:"batch-person-inactive",tenantId:tenant,firstName:"Synthetic",lastName:"Retired",isActive:false},
@@ -57,6 +59,7 @@ beforeEach(async()=>{
   mocks.context.mockResolvedValue(context);mocks.authority.mockResolvedValue(true);
   mocks.tx.mockImplementation((fn,opts)=>db.$transaction(fn,opts));
   mocks.read.mockImplementation((query:TemplateStringsArray|Prisma.Sql,...values:unknown[])=>db.$queryRaw(query,...values));
+  mocks.teamSeason.findMany.mockImplementation(args=>db.teamSeason.findMany(args));
   mocks.team.findFirst.mockImplementation(args=>db.team.findFirst(args));
   mocks.person.findFirst.mockImplementation(args=>db.person.findFirst(args));
   mocks.person.findMany.mockImplementation(args=>db.person.findMany(args));
@@ -90,7 +93,7 @@ describe("real migrated stock batch",()=>{
     await insert(fixture.db,tenant,"ball",2,stock("Ball current"));
     expect(await readTeamStockBatch(tenant,actor,"batch-team-a","team:batch-team-inactive",false,"")).toEqual({ok:false});
     const issued=await readTeamStockBatch(tenant,actor,"batch-team-a",team,true,"ball");
-    expect(issued).toEqual({ok:true,more:false,articles:[{id:"ball",revision:2,name:"Ball current · Lager",quantity:5,dates:[]}]});
+    expect(issued).toMatchObject({ok:true,more:false,seasons:[{id:"batch-season-next",name:"Synthetic next season"},{id:"batch-season-a",name:"Synthetic first season"}],articles:[{id:"ball",revision:2,name:"Ball current · Lager",quantity:5,dates:[]}]});
     expect(JSON.stringify(issued)).not.toMatch(/PRIVATE|SECRET|team:other|foreign/);
     const returned=await readStockBatch(tenant,actor,team,false,"");
     expect(returned).toMatchObject({ok:true,articles:[{id:"ball",quantity:3,dates:[["2026-12-28",1],["2027-01-05",2]]},{id:"shirt",quantity:3}]});
@@ -123,6 +126,7 @@ describe("real migrated stock batch",()=>{
     const all=await latest(),ball=all.find(r=>r.id==="ball")!,shirt=all.find(r=>r.id==="shirt")!;
     expect(ball).toMatchObject({revision:2,actor,action:expect.stringContaining("Sammelbuchung"),body:{stock:{loans:{[team]:5,"team:other":1}},batchId:expect.any(String)}});
     expect(shirt).toMatchObject({revision:2,body:{stock:{loans:{[team]:7,"team:other":1}},batchId:ball.body.batchId}});
+    expect(ball.body.lots?.at(-1)).toMatchObject({custody:{teamSeasonId:"batch-season-a",personId:"batch-person-a",id:expect.any(String)}});
     expect(mocks.tx).toHaveBeenCalledWith(expect.any(Function),{isolationLevel:"Serializable"});
     expect(mocks.refresh).toHaveBeenCalledOnce();
     expect(await save(form([row("ball",{quantity:2}),row("shirt",{quantity:4})]))).toEqual(fail("stale"));
@@ -203,4 +207,42 @@ describe("real migrated stock batch",()=>{
     expect((await latest()).find(r=>r.id==="retired")!.body.stock.loans).toEqual({});
     await expect(save(form([row("ball")],person))).rejects.toThrow("redirect:"+path);
   });
+});
+
+it("requires explicit authorized season and person, isolates identical-date allocations, and hands over partial custody without changing stock",async()=>{
+  const noScope=form([row("ball")]);noScope.delete("teamSeasonId");
+  const badSeason=form([row("ball")]);badSeason.set("teamSeasonId","batch-season-foreign");
+  const badPerson=form([row("ball")]);badPerson.set("custodian","person:batch-person-b");
+  const inactive=form([row("ball")]);inactive.set("custodian","person:batch-person-inactive");
+  const initial=await latest();
+  for(const data of [noScope,badSeason,badPerson,inactive])expect(await save(data)).toMatchObject({stale:false});
+  expect(await latest()).toEqual(initial);
+  await expect(save(form([row("ball",{quantity:2})]))).rejects.toThrow("redirect:"+path);
+  const issued=(await latest()).find(r=>r.id==="ball")!;
+  const allocation=issued.body.lots!.find(l=>l.custody)!.custody!.id;
+  const read=await readStockBatch(tenant,actor,team,false,"ball");
+  expect(read).toMatchObject({ok:true,articles:[{legacyQuantity:3,allocations:[{id:allocation,quantity:2,season:"Synthetic first season",custodian:"Synthetic Active"}]}]});
+  expect(JSON.stringify(read)).not.toContain("batch-person-a");
+  mocks.context.mockResolvedValue({...context,people:false});
+  const concealed=await readStockBatch(tenant,actor,team,false,"ball");
+  expect(JSON.stringify(concealed)).not.toMatch(/Synthetic Active|batch-person-a/);
+  expect(await save(form([row("ball",{revision:2})]))).toEqual(fail("holder"));
+  mocks.context.mockResolvedValue(context);
+  const transfer=form([row("ball",{revision:2,action:"handover",quantity:1,returnDue:"2027-01-05",allocation})],team,"2027-08-02","Confirmed transfer");
+  transfer.set("teamSeasonId","batch-season-next");
+  await expect(save(transfer)).rejects.toThrow("redirect:"+path);
+  const moved=(await latest()).find(r=>r.id==="ball")!;
+  expect(moved.body.stock).toEqual(issued.body.stock);
+  expect(moved.body.lots).toEqual(expect.arrayContaining([
+    expect.objectContaining({quantity:1,custody:{id:allocation,teamSeasonId:"batch-season-a",personId:"batch-person-a"}}),
+    expect.objectContaining({quantity:1,custody:{id:expect.any(String),teamSeasonId:"batch-season-next",personId:"batch-person-a"}})
+  ]));
+  const over=form([row("ball",{revision:3,action:"return",quantity:2,returnDue:"2027-01-05",allocation})],team,"");
+  expect(await save(over)).toEqual(fail("stock")); // cannot silently consume legacy at same due date
+  await expect(save(form([row("ball",{revision:3,action:"broken",quantity:1,returnDue:"2027-01-05",allocation})],team,"","Damage"))).rejects.toThrow("redirect:"+path);
+  const returned=(await latest()).find(r=>r.id==="ball")!;
+  expect(returned.body.stock).toMatchObject({repair:2,loans:{[team]:4}});
+  expect(returned.body.lots!.some(l=>l.custody?.id===allocation)).toBe(false);
+  expect(returned.body.lots!.some(l=>l.custody?.teamSeasonId==="batch-season-next")).toBe(true);
+  expect(returned.body.lots!.find(l=>l.holder===team&&l.due==="2027-01-05"&&!l.custody)?.quantity).toBe(2);
 });

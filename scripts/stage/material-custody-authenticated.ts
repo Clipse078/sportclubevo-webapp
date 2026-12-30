@@ -6,6 +6,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { chromium, type Page } from "playwright";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
+import type { Inventory } from "@/lib/club-operations/inventory";
 import { hashPassword } from "@/lib/auth/password";
 import {
   SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId,
@@ -42,7 +43,7 @@ async function fit(page:Page,width:number){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Horizontal overflow at "+width);
 }
 async function stock(){
-  return db.$queryRaw<{id:string;revision:number;body:{stock:{total:number;repair:number;loans:Record<string,number>};batchId?:string}}[]>`
+  return db.$queryRaw<{id:string;revision:number;body:Inventory}[]>`
     SELECT DISTINCT ON (id) id, revision, body FROM "ClubOperation" WHERE tenant=${tenantId}
       AND kind='stock' AND id IN ('custody-fixture-ball','custody-fixture-shirt') ORDER BY id, revision DESC`;
 }
@@ -50,6 +51,9 @@ async function main(){
   // Fixture-only role, already seeded by the existing isolated verifier.
   await db.role.update({where:{id:ids.clubAdminRoleId},data:{canAccessVereinsleitung:true}});
   await db.team.create({data:{id:team,tenantId,slug:team,name:"Synthetic Custody Team",category:"JUNIOREN",isActive:true}});
+  await db.season.createMany({data:[{id:"custody-s1",key:"custody-s1",name:"Synthetic 2026/27",startDate:new Date("2026-07-01"),endDate:new Date("2027-06-30")},{id:"custody-s2",key:"custody-s2",name:"Synthetic 2027/28",startDate:new Date("2027-07-01"),endDate:new Date("2028-06-30")}]});
+  await db.teamSeason.createMany({data:[{id:"custody-ts1",teamId:team,seasonId:"custody-s1",displayName:"Synthetic 2026/27"},{id:"custody-ts2",teamId:team,seasonId:"custody-s2",displayName:"Synthetic 2027/28"}]});
+  await db.person.createMany({data:[{id:"custody-person1",tenantId,firstName:"Synthetic",lastName:"Custodian Alpha",isActive:true},{id:"custody-person2",tenantId,firstName:"Synthetic",lastName:"Custodian Beta",isActive:true}]});
   const restricted="custody-restricted@example.test";
   await db.user.create({data:{id:"custody-restricted",email:restricted,firstName:"Synthetic",lastName:"Restricted",passwordHash:await hashPassword(password!),tenantId}});
   await db.tenantMembership.create({data:{tenantId,userId:"custody-restricted",isActive:true}});
@@ -76,6 +80,9 @@ async function main(){
     assert.equal(await page.getByRole("combobox",{name:"Team",exact:true}).inputValue(),holder);
     assert(await page.getByRole("combobox",{name:"Team",exact:true}).isDisabled());
     await page.getByRole("button",{name:"Verfügbaren Bestand laden"}).click();
+    await page.getByRole("combobox",{name:"Saison",exact:true}).selectOption("custody-ts1");
+    await page.getByRole("combobox",{name:"Verantwortung ändern"}).fill("Custodian Alpha");
+    await page.getByRole("option",{name:"Synthetic Custodian Alpha",exact:true}).click();
     await page.getByRole("button",{name:/Synthetic Ball.*Hinzufügen/}).click();
     await page.getByRole("button",{name:/Synthetic Shirt.*Hinzufügen/}).click();
     await page.getByRole("button",{name:/Zur Buchung/}).click();
@@ -101,6 +108,7 @@ async function main(){
     assert.deepEqual(issued.map(row=>row.revision),[2,2]);
     assert.equal(issued[0].body.stock.loans[holder],3);
     assert.equal(issued[1].body.stock.loans[holder],1);
+    const allocated=issued[0].body.lots?.find(l=>l.custody)?.custody;assert(allocated&&allocated.teamSeasonId==="custody-ts1"&&allocated.personId==="custody-person1");
     assert(issued[0].body.batchId && issued[0].body.batchId===issued[1].body.batchId);
     assert(new URL(page.url()).searchParams.get("team")===team,"Successful booking stays in team context");
     await page.getByRole("heading",{name:"Synthetic Custody Team",exact:true}).waitFor();
@@ -108,6 +116,7 @@ async function main(){
     await page.getByRole("button",{name:"Ausleihen laden"}).click();
     await page.getByRole("button",{name:/Synthetic Ball.*Hinzufügen/}).click();
     await page.getByRole("button",{name:/Zur Buchung/}).click();
+    await page.getByRole("combobox",{name:"Ausleihe"}).first().selectOption("allocation:"+allocated.id);
     await page.getByRole("button",{name:"Weitere Teilrücknahme"}).click();
     await page.getByRole("textbox",{name:"Grund (Pflicht)"}).fill("Synthetic damage");
     await page.locator('dl[aria-label="Rücknahmeübersicht"]').waitFor();
@@ -123,6 +132,22 @@ async function main(){
     assert.equal(returned[0].body.stock.loans[holder],1);
     assert.equal(returned[0].body.stock.repair,1);
     assert.equal(returned[1].revision,2);
+    // Partial rollover of the remaining unit, preserving the total and repair balance.
+    await page.getByRole("link",{name:"Übergabe / Saisonwechsel",exact:true}).click();
+    await page.getByRole("button",{name:"Ausleihen laden"}).click();
+    await page.getByRole("combobox",{name:"Saison",exact:true}).selectOption("custody-ts2");
+    await page.getByRole("combobox",{name:"Verantwortung ändern"}).fill("Custodian Beta");
+    await page.getByRole("option",{name:"Synthetic Custodian Beta",exact:true}).click();
+    await page.getByRole("button",{name:/Synthetic Ball.*Hinzufügen/}).click();
+    await page.getByRole("combobox",{name:"Ausleihe"}).selectOption("allocation:"+allocated.id);
+    await page.getByRole("textbox",{name:"Rückgabe bis (TT.MM.JJJJ)",exact:true}).fill(due.split("-").reverse().join("."));
+    await page.getByRole("textbox",{name:"Grund (Pflicht)"}).fill("Synthetic season handover");
+    for(const width of [320,390,1440,3440]){await fit(page,width);await page.evaluate(()=>window.scrollTo(0,0));if(width===390||width===1440)await page.screenshot({path:".tmp/material-custody-auth/handover-"+width+".png",fullPage:true});}
+    await page.getByRole("button",{name:"Übergabe bestätigen"}).click();
+    await page.getByText("Sammelbuchung vollständig gespeichert.",{exact:true}).waitFor();
+    const moved=await stock();assert.equal(moved[0].revision,4);assert.deepEqual(moved[0].body.stock,returned[0].body.stock);
+    assert(moved[0].body.lots?.some(l=>l.custody?.teamSeasonId==="custody-ts2"&&l.custody.personId==="custody-person2"&&l.quantity===1));
+    await page.getByText(/Synthetic 2027\/28 · Synthetic Custodian Beta · 1 Stk\./).waitFor();
     // A separate signed-in account without material authority must not
     // discover the stock editor by direct URL.
     const denied=await browser.newPage({viewport:{width:390,height:900}});
@@ -131,7 +156,7 @@ async function main(){
     await denied.goto(base+path+"?batch=1&team="+team);
     assert.equal(await denied.getByRole("heading",{name:"Sammelbuchung"}).count(),0);
     assert.equal(await denied.getByText("Synthetic Ball",{exact:true}).count(),0);
-    console.log("Signed-in real application: issue, return, persisted revisions, two viewports and denied role verified.");
+    console.log("Signed-in real application: season-specific issue, mixed return, rollover, persisted revisions, two viewports and denied role verified.");
   }finally{await browser.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{await db.$disconnect();await pool.end()});

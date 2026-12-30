@@ -10,7 +10,7 @@ import {currentOperationAuthority} from "@/lib/club-operations/mutation-authorit
 import { findHolders, saveInventory, stockHistory } from "@/lib/club-operations/inventory-actions";
 import { available } from "@/lib/club-operations/workflows";
 import { StockHistory, StockList, StockMovement, Stocktake } from "@/lib/club-operations/StockControls";
-import { shiftDay, stockFilter, returnWindow, byBorrower, type Inventory } from "@/lib/club-operations/inventory";
+import { shiftDay, stockFilter, returnWindow, byBorrower, loans, type Inventory } from "@/lib/club-operations/inventory";
 import { PersonPicker } from "@/lib/club-operations/PersonPicker";
 import { InventoryViewNav, TeamInventoryOverview } from "@/lib/club-operations/TeamInventoryOverview";
 import { InventoryReport } from "@/lib/club-operations/InventoryReport";
@@ -52,7 +52,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     if(requestedTeam&&!initialTeam)notFound();
     const overview=initialTeam?await readTeamInventory(ctx):null;
     if(!await currentOperationAuthority(prisma,t,user,{material:true,people:ctx.people,teams:ctx.teams}))notFound();
-    const booking=<StockBatch key={JSON.stringify([t,user,initialTeam,pick("modus")])} teams={teams.map((team,i)=>({...team,name:names[i].name}))} people={initialTeam?false:ctx.people} today={today} initialTeam={initialTeam} lockedTeam={Boolean(initialTeam)} initialMode={pick("modus")==="ruecknahme"||Boolean(initialTeam&&!teams[0]?.isActive)?"return":"issue"}
+    const booking=<StockBatch key={JSON.stringify([t,user,initialTeam,pick("modus")])} teams={teams.map((team,i)=>({...team,name:names[i].name}))} people={initialTeam?false:ctx.people} custodyPeople={ctx.people} today={today} initialTeam={initialTeam} lockedTeam={Boolean(initialTeam)} initialMode={pick("modus")==="ruecknahme"||Boolean(initialTeam&&!teams[0]?.isActive)?"return":pick("modus")==="uebergabe"&&ctx.people?"handover":"issue"}
       load={initialTeam?readTeamStockBatch.bind(null,t,user,initialTeam):readStockBatch.bind(null,t,user)} lookup={findBatchHolders.bind(null,t,user)} save={initialTeam?saveTeamStockBatch.bind(null,t,user,initialTeam):saveStockBatch.bind(null,t,user)}/>;
     const back=initialTeam?path+"?"+new URLSearchParams({sicht:"teams",team:initialTeam}):path+"?sicht=katalog";
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
@@ -98,7 +98,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-4 text-sm">
-        <InventoryViewNav teams/>{notice==="batch"&&<p role="status" className="rounded-xl p-3" data-sce-status-tone="success">{notices.batch}</p>}<TeamInventoryOverview result={result} selected={team} query={query}
+        <InventoryViewNav teams/>{notice==="batch"&&<p role="status" className="rounded-xl p-3" data-sce-status-tone="success">{notices.batch}</p>}<TeamInventoryOverview result={result} selected={team} query={query} canHandover={ctx.people}
           page={/^\d{1,5}$/.test(page)?Number(page):1}/>
       </div>
     </SceWorkspaceChrome>;
@@ -153,6 +153,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
       ...returnWindow(x,today,until),low:free<=x.minimum,borrowed:x.stock.total-x.stock.repair-free,archive:x.archived};
   }).sort((a,b)=>(a.firstLate||a.firstSoon||"9999-12-31").localeCompare(b.firstLate||b.firstSoon||"9999-12-31")||a.title.localeCompare(b.title,"de"));
   const quantity=<label>Menge<input className={input} type="number" name="quantity" min={1} max={9999999} defaultValue={1} required/></label>;
+  const hasScoped=(holder:string)=>Boolean(b&&loans(b).some(l=>l.holder===holder&&l.custody));
   const due=<label>Rückgabe bis<input className={input} type="date" name="due" min={today} required/></label>;
   const editor=<OperationForm action={send} className={grid}>
     <label>Artikel<input className={input} name="title" maxLength={100} required defaultValue={b?.title}/></label>
@@ -202,7 +203,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
                 {date&&date<today&&"Überfällig · "}{units} Stück · {date?date.split("-").reverse().join("."):"Ohne Frist"}
               </span>
               {names.has(holder)&&!active.has(holder)&&<p className="text-[color:var(--text-2)]">Inaktiv · nur Rücknahme und Ausbuchung möglich</p>}
-              {active.has(holder)&&date!=="9999-12-31"&&<details><summary className="cursor-pointer py-3">Frist verlängern</summary>
+              {active.has(holder)&&!hasScoped(holder)&&date!=="9999-12-31"&&<details><summary className="cursor-pointer py-3">Frist verlängern</summary>
                 <OperationForm action={send} className="flex flex-wrap items-end gap-2">
                   <input type="hidden" name="holder" value={holder}/>
                   <input type="hidden" name="quantity" value={units}/>
@@ -212,7 +213,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
                 </OperationForm>
               </details>}
             </div>)}
-            {names.has(holder)&&<StockMovement key={row?.revision} action={send} loan={{holder,quantity:n,dates}} free={available(b.stock)} repairs={b.stock.repair}/>}
+            {ctx.teams&&holder.startsWith("team:")&&hasScoped(holder)?<a className={button} href={path+"?"+new URLSearchParams({batch:"1",team:holder.slice(5),modus:"ruecknahme"})}>Saisonbezogene Rücknahme / Übergabe</a>:names.has(holder)&&<StockMovement key={row?.revision} action={send} loan={{holder,quantity:n,dates}} free={available(b.stock)} repairs={b.stock.repair}/>}
           </div>)}
         </section>}
         {!b.archived&&<section id="bestand-aendern" tabIndex={-1} className={panel+" scroll-mt-24"}>
@@ -224,11 +225,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
       <div className="min-w-0 space-y-4">
         {!b.archived&&available(b.stock)>0&&(ctx.people||ctx.teams)&&<section id="ausgeben" tabIndex={-1} className={panel+" scroll-mt-24"}>
           <h3 className="text-base font-semibold">Material ausgeben</h3>
-          {ctx.teams&&<OperationForm action={send} className="space-y-3">
-            <label className="block">Team<select className={input} name="holder" required defaultValue=""><option value="">Team wählen</option>
-              {teams.filter(x=>x.isActive).map(x=><option key={x.id} value={"team:"+x.id}>{who("team:"+x.id)}</option>)}</select></label>
-            <div className={grid}>{quantity}{due}</div><button className={primary} name="action" value="issue">An Team ausgeben</button>
-          </OperationForm>}
+          {ctx.teams&&ctx.people&&<a className={button} href={path+"?batch=1"}>An Team ausgeben · Saison und Verantwortung</a>}
           {ctx.people&&<details open={!ctx.teams}><summary className="cursor-pointer py-3 font-semibold">An Person ausgeben</summary>
             <OperationForm action={send} className="space-y-3"><PersonPicker lookup={lookup}/><div className={grid}>{quantity}{due}</div>
               <button className={primary} name="action" value="issue">Ausgabe bestätigen</button></OperationForm>

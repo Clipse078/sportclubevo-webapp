@@ -19,7 +19,7 @@ browserTest("atomic issue and mixed-condition return work at phone, desktop and 
       window.writes=[];
       const articles=[{id:"ball",revision:3,name:"Ball",quantity:4,dates:[["2026-12-28",1],["2027-01-05",3]]},
         {id:"shirt",revision:5,name:"Trikot "+"A".repeat(95),quantity:5,dates:[["",5]]}];
-      const load=async (holder,issue,query)=>({ok:true,more:false,articles:articles.filter(a=>a.name.includes(query)).map(a=>({...a,dates:issue?[]:a.dates}))});
+      const load=async (holder,issue,query)=>({ok:true,more:false,seasons:[{id:"example-season",name:"Saison 2026/27"}],articles:articles.filter(a=>a.name.includes(query)).map(a=>({...a,dates:issue?[]:a.dates}))});
       const lookup=async()=>[{id:"person:example",name:"Testperson"}];
       const save=async data=>{
         window.writes.push(Object.fromEntries(data));
@@ -42,6 +42,9 @@ browserTest("atomic issue and mixed-condition return work at phone, desktop and 
     const noOverflow=async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
     const confirmed=page.getByRole("button",{name:"Ausgabe bestätigen"});
     await page.getByRole("button",{name:"Verfügbaren Bestand laden"}).click();
+    await page.getByRole("combobox",{name:"Saison",exact:true}).selectOption("example-season");
+    await page.getByRole("combobox",{name:"Verantwortung ändern"}).fill("Te");
+    await page.getByRole("option",{name:"Testperson"}).click();
     await page.getByRole("button",{name:/Ball.*Hinzufügen/}).click();
     await page.getByRole("button",{name:/Trikot.*Hinzufügen/}).click();
     await page.getByRole("spinbutton",{name:/Menge/}).first().fill("5");
@@ -61,6 +64,7 @@ browserTest("atomic issue and mixed-condition return work at phone, desktop and 
     const first=await page.evaluate(()=>(window as FixtureWindow).writes[0]);
     expect(first.holder).toBe("team:example");
     expect(first.due).toBe("2027-01-05");
+    expect(first.teamSeasonId).toBe("example-season");expect(first.custodian).toBe("person:example");
     expect(JSON.parse(first.rows)).toEqual([{id:"ball",revision:3,quantity:2,action:"issue",returnDue:""},{id:"shirt",revision:5,quantity:1,action:"issue",returnDue:""}]);
     await page.evaluate(()=>(window as FixtureWindow).release());
     await page.getByRole("alert").waitFor();
