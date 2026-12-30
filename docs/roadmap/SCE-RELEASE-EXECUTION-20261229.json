@@ -755,41 +755,71 @@
     {
       "id": "CR036",
       "scope": "Tenant-managed membership types: add, rename, archive, restore; active, passive, honorary, supporting and custom",
-      "registerStatus": "P1 · Verify",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "D",
       "target": "[Mitgliedschaft – Tenant category catalog](CR036/membership-catalog-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual signed-in catalogue add/rename/archive/restore, keyboard and responsive layout.",
+      "verificationRemaining": "Actual signed-in catalogue add/rename/archive/restore, keyboard and responsive layout.\n144/144 focused tests; exact integrated build/typecheck/governance/migration/performance/lifecycle PASS; real disposable PostgreSQL authenticated desktop and mobile workflows passed incl setup, rename/archive/restore, explicit team/org dated defaults, date edit, renewal, independent periods, concurrent conflicting write 201/409, role/tenant isolation. No PROD or external service mutations.\n30 Dec 2026 18:25 CET: Vercel READY and stage.sportclubevo.com resolved to exact merge 04ce1400670b29662ec01f5e874a6e9dcb780e7e; /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser requested /dashboard/org-units?view=mitgliedschaftstypen and correctly redirected to app sign-in; no live authenticated session, but exact isolated desktop/mobile authenticated functional/security workflows passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.\nSTAGE-only evaluation with Michael's ‘Proceed’: Full target catalogue visual differences including tariff context; independent 9.5/10 and alternate-theme quality not independently verified.",
       "manualReleaseCandidate": {
         "pr": 1224,
         "head": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
-        "status": "STAGE_MERGED_DEPLOYMENT_BUILDING",
-        "stageLive": false,
+        "status": "STAGE_LIVE_EVALUATION",
+        "stageLive": true,
         "productionUntouched": true,
         "merge": "04ce1400670b29662ec01f5e874a6e9dcb780e7e",
-        "deploymentId": "dpl_EvV9dE44i8LKXn53WoQejy7yTVey"
+        "deploymentId": "dpl_EvV9dE44i8LKXn53WoQejy7yTVey",
+        "commit": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
+        "base": "1dbafc6005b57e6172a2839373f4848373d006e6",
+        "mergeCommit": "04ce1400670b29662ec01f5e874a6e9dcb780e7e",
+        "workflow": 52799909903,
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52799909903/artifacts/18261572287",
+        "evidence": "docs/roadmap/SCE-MEMBERSHIPS-STAGE-20261230.md",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "liveSmoke": "30 Dec 2026 18:25 CET: Vercel READY and stage.sportclubevo.com resolved to exact merge 04ce1400670b29662ec01f5e874a6e9dcb780e7e; /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser requested /dashboard/org-units?view=mitgliedschaftstypen and correctly redirected to app sign-in; no live authenticated session, but exact isolated desktop/mobile authenticated functional/security workflows passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
+          "condition": "Exact functional/security gates passed; STAGE only, ‘Proceed’ and documented evaluation limitations",
+          "open": "Full target catalogue visual differences including tariff context; independent 9.5/10 and alternate-theme quality not independently verified."
+        }
       }
     },
     {
       "id": "CR037",
       "scope": "Default membership suggestion from org and exact team-season, explicit override",
-      "registerStatus": "P1 · Verify",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "D",
       "target": "[Team erstellen – Season, organisation and publication defaults](CR023/team-settings-creation-v1.webp); [Person profile – Effective memberships, roles and tariff preview](CR038/person-membership-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual signed-in explicit selection vs inherited/team override, including changed defaults.",
+      "verificationRemaining": "Actual signed-in explicit selection vs inherited/team override, including changed defaults.\n144/144 focused tests; exact integrated build/typecheck/governance/migration/performance/lifecycle PASS; real disposable PostgreSQL authenticated desktop and mobile workflows passed incl setup, rename/archive/restore, explicit team/org dated defaults, date edit, renewal, independent periods, concurrent conflicting write 201/409, role/tenant isolation. No PROD or external service mutations.\n30 Dec 2026 18:25 CET: Vercel READY and stage.sportclubevo.com resolved to exact merge 04ce1400670b29662ec01f5e874a6e9dcb780e7e; /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser requested /dashboard/org-units?view=mitgliedschaftstypen and correctly redirected to app sign-in; no live authenticated session, but exact isolated desktop/mobile authenticated functional/security workflows passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.\nSTAGE-only evaluation with Michael's ‘Proceed’: Effective date organisation and exact team default suggestion, override and explicit acceptance passed; full target creation-settings/IA and independently assessed 9.5/10 remain open.",
       "manualReleaseCandidate": {
         "pr": 1224,
         "head": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
-        "status": "STAGE_MERGED_DEPLOYMENT_BUILDING",
-        "stageLive": false,
+        "status": "STAGE_LIVE_EVALUATION",
+        "stageLive": true,
         "productionUntouched": true,
         "merge": "04ce1400670b29662ec01f5e874a6e9dcb780e7e",
-        "deploymentId": "dpl_EvV9dE44i8LKXn53WoQejy7yTVey"
+        "deploymentId": "dpl_EvV9dE44i8LKXn53WoQejy7yTVey",
+        "commit": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
+        "base": "1dbafc6005b57e6172a2839373f4848373d006e6",
+        "mergeCommit": "04ce1400670b29662ec01f5e874a6e9dcb780e7e",
+        "workflow": 52799909903,
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52799909903/artifacts/18261572287",
+        "evidence": "docs/roadmap/SCE-MEMBERSHIPS-STAGE-20261230.md",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "liveSmoke": "30 Dec 2026 18:25 CET: Vercel READY and stage.sportclubevo.com resolved to exact merge 04ce1400670b29662ec01f5e874a6e9dcb780e7e; /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser requested /dashboard/org-units?view=mitgliedschaftstypen and correctly redirected to app sign-in; no live authenticated session, but exact isolated desktop/mobile authenticated functional/security workflows passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
+          "condition": "Exact functional/security gates passed; STAGE only, ‘Proceed’ and documented evaluation limitations",
+          "open": "Effective date organisation and exact team default suggestion, override and explicit acceptance passed; full target creation-settings/IA and independently assessed 9.5/10 remain open."
+        }
       }
     },
     {
@@ -817,21 +847,36 @@
     {
       "id": "CR040",
       "scope": "Independent effective-dated categories and multi-membership",
-      "registerStatus": "P1 · Partial",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "D",
       "target": "[Person profile – Effective memberships, roles and tariff preview](CR038/person-membership-v1.webp); [Family contributions – Preview and legacy review](CR041/family-reconciliation-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Local category overlap/renewal, date/policy and mounted membership tests pass; prior disposable evidence retained. Signed-in effective date editing, actual concurrency, financial integration and responsive/performance gates remain.",
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
+      "verificationRemaining": "Local category overlap/renewal, date/policy and mounted membership tests pass; prior disposable evidence retained. Signed-in effective date editing, actual concurrency, financial integration and responsive/performance gates remain.\n144/144 focused tests; exact integrated build/typecheck/governance/migration/performance/lifecycle PASS; real disposable PostgreSQL authenticated desktop and mobile workflows passed incl setup, rename/archive/restore, explicit team/org dated defaults, date edit, renewal, independent periods, concurrent conflicting write 201/409, role/tenant isolation. No PROD or external service mutations.\n30 Dec 2026 18:25 CET: Vercel READY and stage.sportclubevo.com resolved to exact merge 04ce1400670b29662ec01f5e874a6e9dcb780e7e; /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser requested /dashboard/org-units?view=mitgliedschaftstypen and correctly redirected to app sign-in; no live authenticated session, but exact isolated desktop/mobile authenticated functional/security workflows passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.\nSTAGE-only evaluation with Michael's ‘Proceed’: Actual UI editing, renewal, independent categories and concurrent overlap denial (201/409) passed; full cross-module financial/tariff integration and independent quality rating remain open.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
       "manualReleaseCandidate": {
         "pr": 1224,
         "head": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
-        "status": "STAGE_MERGED_DEPLOYMENT_BUILDING",
-        "stageLive": false,
+        "status": "STAGE_LIVE_EVALUATION",
+        "stageLive": true,
         "productionUntouched": true,
         "merge": "04ce1400670b29662ec01f5e874a6e9dcb780e7e",
-        "deploymentId": "dpl_EvV9dE44i8LKXn53WoQejy7yTVey"
+        "deploymentId": "dpl_EvV9dE44i8LKXn53WoQejy7yTVey",
+        "commit": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
+        "base": "1dbafc6005b57e6172a2839373f4848373d006e6",
+        "mergeCommit": "04ce1400670b29662ec01f5e874a6e9dcb780e7e",
+        "workflow": 52799909903,
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52799909903/artifacts/18261572287",
+        "evidence": "docs/roadmap/SCE-MEMBERSHIPS-STAGE-20261230.md",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "liveSmoke": "30 Dec 2026 18:25 CET: Vercel READY and stage.sportclubevo.com resolved to exact merge 04ce1400670b29662ec01f5e874a6e9dcb780e7e; /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser requested /dashboard/org-units?view=mitgliedschaftstypen and correctly redirected to app sign-in; no live authenticated session, but exact isolated desktop/mobile authenticated functional/security workflows passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
+          "condition": "Exact functional/security gates passed; STAGE only, ‘Proceed’ and documented evaluation limitations",
+          "open": "Actual UI editing, renewal, independent categories and concurrent overlap denial (201/409) passed; full cross-module financial/tariff integration and independent quality rating remain open."
+        }
       }
     },
     {
@@ -848,21 +893,36 @@
     {
       "id": "CR042",
       "scope": "Tenant self-service membership setup",
-      "registerStatus": "P2 · Partial",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "D",
       "target": "[Mitgliedschaft – Tenant category catalog](CR036/membership-catalog-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Six real schema-only local setup/rollback/permission/tenant tests, starter mounted UI and membership category route pass; signed-in complete setup and repeat/parallel runs with actual PostgreSQL isolation, responsive and performance remain.",
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
+      "verificationRemaining": "Six real schema-only local setup/rollback/permission/tenant tests, starter mounted UI and membership category route pass; signed-in complete setup and repeat/parallel runs with actual PostgreSQL isolation, responsive and performance remain.\n144/144 focused tests; exact integrated build/typecheck/governance/migration/performance/lifecycle PASS; real disposable PostgreSQL authenticated desktop and mobile workflows passed incl setup, rename/archive/restore, explicit team/org dated defaults, date edit, renewal, independent periods, concurrent conflicting write 201/409, role/tenant isolation. No PROD or external service mutations.\n30 Dec 2026 18:25 CET: Vercel READY and stage.sportclubevo.com resolved to exact merge 04ce1400670b29662ec01f5e874a6e9dcb780e7e; /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser requested /dashboard/org-units?view=mitgliedschaftstypen and correctly redirected to app sign-in; no live authenticated session, but exact isolated desktop/mobile authenticated functional/security workflows passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.\nSTAGE-only evaluation with Michael's ‘Proceed’: Actual tenant self-service setup, repeat rejection, catalogue lifecycle and role/tenant denial passed; initial setup two-request concurrency separately evidenced by scoped service tests, not explicitly raced in signed-in workflow. Full target design and independent quality remain open.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
       "manualReleaseCandidate": {
         "pr": 1224,
         "head": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
-        "status": "STAGE_MERGED_DEPLOYMENT_BUILDING",
-        "stageLive": false,
+        "status": "STAGE_LIVE_EVALUATION",
+        "stageLive": true,
         "productionUntouched": true,
         "merge": "04ce1400670b29662ec01f5e874a6e9dcb780e7e",
-        "deploymentId": "dpl_EvV9dE44i8LKXn53WoQejy7yTVey"
+        "deploymentId": "dpl_EvV9dE44i8LKXn53WoQejy7yTVey",
+        "commit": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
+        "base": "1dbafc6005b57e6172a2839373f4848373d006e6",
+        "mergeCommit": "04ce1400670b29662ec01f5e874a6e9dcb780e7e",
+        "workflow": 52799909903,
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52799909903/artifacts/18261572287",
+        "evidence": "docs/roadmap/SCE-MEMBERSHIPS-STAGE-20261230.md",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "liveSmoke": "30 Dec 2026 18:25 CET: Vercel READY and stage.sportclubevo.com resolved to exact merge 04ce1400670b29662ec01f5e874a6e9dcb780e7e; /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser requested /dashboard/org-units?view=mitgliedschaftstypen and correctly redirected to app sign-in; no live authenticated session, but exact isolated desktop/mobile authenticated functional/security workflows passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
+          "condition": "Exact functional/security gates passed; STAGE only, ‘Proceed’ and documented evaluation limitations",
+          "open": "Actual tenant self-service setup, repeat rejection, catalogue lifecycle and role/tenant denial passed; initial setup two-request concurrency separately evidenced by scoped service tests, not explicitly raced in signed-in workflow. Full target design and independent quality remain open."
+        }
       }
     },
     {
@@ -879,21 +939,36 @@
     {
       "id": "CR044",
       "scope": "Tenant-selectable accessible category colours",
-      "registerStatus": "P2 · Verify",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "D",
       "target": "[Mitgliedschaft – Tenant category catalog](CR036/membership-catalog-v1.webp); [Person profile – Effective memberships, roles and tariff preview](CR038/person-membership-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual category paint contrast and theme behaviour on directory and person profile.",
+      "verificationRemaining": "Actual category paint contrast and theme behaviour on directory and person profile.\n144/144 focused tests; exact integrated build/typecheck/governance/migration/performance/lifecycle PASS; real disposable PostgreSQL authenticated desktop and mobile workflows passed incl setup, rename/archive/restore, explicit team/org dated defaults, date edit, renewal, independent periods, concurrent conflicting write 201/409, role/tenant isolation. No PROD or external service mutations.\n30 Dec 2026 18:25 CET: Vercel READY and stage.sportclubevo.com resolved to exact merge 04ce1400670b29662ec01f5e874a6e9dcb780e7e; /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser requested /dashboard/org-units?view=mitgliedschaftstypen and correctly redirected to app sign-in; no live authenticated session, but exact isolated desktop/mobile authenticated functional/security workflows passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.\nSTAGE-only evaluation with Michael's ‘Proceed’: Actual custom hex palette with computed profile color and both responsive widths passed; exhaustive directory/theme contrast behavior and independent 9.5/10 remain open.",
       "manualReleaseCandidate": {
         "pr": 1224,
         "head": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
-        "status": "STAGE_MERGED_DEPLOYMENT_BUILDING",
-        "stageLive": false,
+        "status": "STAGE_LIVE_EVALUATION",
+        "stageLive": true,
         "productionUntouched": true,
         "merge": "04ce1400670b29662ec01f5e874a6e9dcb780e7e",
-        "deploymentId": "dpl_EvV9dE44i8LKXn53WoQejy7yTVey"
+        "deploymentId": "dpl_EvV9dE44i8LKXn53WoQejy7yTVey",
+        "commit": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
+        "base": "1dbafc6005b57e6172a2839373f4848373d006e6",
+        "mergeCommit": "04ce1400670b29662ec01f5e874a6e9dcb780e7e",
+        "workflow": 52799909903,
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52799909903/artifacts/18261572287",
+        "evidence": "docs/roadmap/SCE-MEMBERSHIPS-STAGE-20261230.md",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "liveSmoke": "30 Dec 2026 18:25 CET: Vercel READY and stage.sportclubevo.com resolved to exact merge 04ce1400670b29662ec01f5e874a6e9dcb780e7e; /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser requested /dashboard/org-units?view=mitgliedschaftstypen and correctly redirected to app sign-in; no live authenticated session, but exact isolated desktop/mobile authenticated functional/security workflows passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
+          "condition": "Exact functional/security gates passed; STAGE only, ‘Proceed’ and documented evaluation limitations",
+          "open": "Actual custom hex palette with computed profile color and both responsive widths passed; exhaustive directory/theme contrast behavior and independent 9.5/10 remain open."
+        }
       }
     },
     {
@@ -2628,8 +2703,8 @@
       ],
       "pr": 1224,
       "head": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
-      "status": "STAGE_MERGED_DEPLOYMENT_BUILDING",
-      "next": "Wait for Vercel READY, verify stage.sportclubevo.com matches exact merge, smoke and PROD alias unchanged before marking five requests live.",
+      "status": "STAGE_LIVE_EVALUATION",
+      "next": "Start next cohesive Knowledge CR067/068/070 on newly verified STAGE base. No PROD.",
       "priorLiveBatch": {
         "name": "Teams and seasons",
         "pr": 1223,
@@ -2644,7 +2719,11 @@
       "merge": "04ce1400670b29662ec01f5e874a6e9dcb780e7e",
       "deploymentId": "dpl_EvV9dE44i8LKXn53WoQejy7yTVey",
       "technicalEvidence": "144/144 focused tests; exact integrated build/typecheck/governance/migration/performance/lifecycle PASS; real disposable PostgreSQL authenticated desktop and mobile workflows passed incl setup, rename/archive/restore, explicit team/org dated defaults, date edit, renewal, independent periods, concurrent conflicting write 201/409, role/tenant isolation. No PROD or external service mutations.",
-      "stageEvaluationApproval": "Michael ‘Proceed’ 30 Dec 2026 after open STAGE evaluation proposal; independent 9.5/10 and remaining full target visual/IA/finance integration gaps recorded as evaluation only."
+      "stageEvaluationApproval": "Michael ‘Proceed’ 30 Dec 2026 after open STAGE evaluation proposal; independent 9.5/10 and remaining full target visual/IA/finance integration gaps recorded as evaluation only.",
+      "liveSmoke": "30 Dec 2026 18:25 CET: Vercel READY and stage.sportclubevo.com resolved to exact merge 04ce1400670b29662ec01f5e874a6e9dcb780e7e; /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser requested /dashboard/org-units?view=mitgliedschaftstypen and correctly redirected to app sign-in; no live authenticated session, but exact isolated desktop/mobile authenticated functional/security workflows passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.",
+      "workflow": 52799909903,
+      "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52799909903/artifacts/18261572287",
+      "evidence": "docs/roadmap/SCE-MEMBERSHIPS-STAGE-20261230.md"
     }
   }
 }
