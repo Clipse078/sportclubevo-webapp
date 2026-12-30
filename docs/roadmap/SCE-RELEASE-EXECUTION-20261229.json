@@ -267,10 +267,12 @@
         "pr": 1216,
         "mergeCommit": "65d987c59506a1e16f6f69b462bb94072acef313",
         "verifiedCandidate": "346f32f87024dad4ccc110c1d3711ce85ae613bd",
-        "state": "MERGED_STAGE_DEPLOYMENT_BUILDING",
+        "state": "DEPLOYED_STAGE_READY_ALIAS_VERIFIED",
         "deployment": "dpl_7pqbg9ne88TDUVT4Mv96GavgmYt5",
         "acceptance": "HOLD_SIGNED_IN_AND_REMAINING_SCOPE",
-        "evidence": "All applicable exact-head integrated, focused actual Chromium, disposable DB, design system, performance and route governance checks passed. No PROD promotion. Owner approved necessary STAGE build charges on 30 Dec 2026."
+        "evidence": "All applicable exact-head integrated, focused actual Chromium, disposable DB, design system, performance and route governance checks passed. No PROD promotion. Owner approved necessary STAGE build charges on 30 Dec 2026.",
+        "liveUrl": "https://stage.sportclubevo.com",
+        "readyAt": "2026-12-30T08:43:10.263Z"
       }
     },
     {
@@ -593,10 +595,12 @@
         "pr": 1216,
         "mergeCommit": "65d987c59506a1e16f6f69b462bb94072acef313",
         "verifiedCandidate": "346f32f87024dad4ccc110c1d3711ce85ae613bd",
-        "state": "MERGED_STAGE_DEPLOYMENT_BUILDING",
+        "state": "DEPLOYED_STAGE_READY_ALIAS_VERIFIED",
         "deployment": "dpl_7pqbg9ne88TDUVT4Mv96GavgmYt5",
         "acceptance": "HOLD_SIGNED_IN_AND_REMAINING_SCOPE",
-        "evidence": "All applicable exact-head integrated, focused actual Chromium, disposable DB, design system, performance and route governance checks passed. No PROD promotion. Owner approved necessary STAGE build charges on 30 Dec 2026."
+        "evidence": "All applicable exact-head integrated, focused actual Chromium, disposable DB, design system, performance and route governance checks passed. No PROD promotion. Owner approved necessary STAGE build charges on 30 Dec 2026.",
+        "liveUrl": "https://stage.sportclubevo.com",
+        "readyAt": "2026-12-30T08:43:10.263Z"
       }
     },
     {
@@ -682,10 +686,12 @@
         "pr": 1216,
         "mergeCommit": "65d987c59506a1e16f6f69b462bb94072acef313",
         "verifiedCandidate": "346f32f87024dad4ccc110c1d3711ce85ae613bd",
-        "state": "MERGED_STAGE_DEPLOYMENT_BUILDING",
+        "state": "DEPLOYED_STAGE_READY_ALIAS_VERIFIED",
         "deployment": "dpl_7pqbg9ne88TDUVT4Mv96GavgmYt5",
         "acceptance": "HOLD_SIGNED_IN_AND_REMAINING_SCOPE",
-        "evidence": "All applicable exact-head integrated, focused actual Chromium, disposable DB, design system, performance and route governance checks passed. No PROD promotion. Owner approved necessary STAGE build charges on 30 Dec 2026."
+        "evidence": "All applicable exact-head integrated, focused actual Chromium, disposable DB, design system, performance and route governance checks passed. No PROD promotion. Owner approved necessary STAGE build charges on 30 Dec 2026.",
+        "liveUrl": "https://stage.sportclubevo.com",
+        "readyAt": "2026-12-30T08:43:10.263Z"
       }
     },
     {
