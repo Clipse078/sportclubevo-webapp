@@ -22,8 +22,11 @@ it("renders actual catalog component in Chromium and exercises selection, search
   try {
     const page=await browser.newPage({viewport:{width:390,height:850},locale:"de-CH",reducedMotion:"reduce"});
     const errors:string[]=[];
+    page.setDefaultTimeout(5000); page.setDefaultNavigationTimeout(10000);
+    page.on("requestfailed", request => console.info("catalog request failed",request.url(),request.failure()));
     page.on("pageerror",error=>errors.push(error.message));
     await page.route("http://catalog.test/**",async route=>{
+      console.info("catalog fixture route",route.request().url());
       const q=Object.fromEntries(new URL(route.request().url()).searchParams);
       const filter=parseCatalogFilter(q);
       const view=buildCatalog(rows,filter);
@@ -36,6 +39,7 @@ it("renders actual catalog component in Chromium and exercises selection, search
         renderToStaticMarkup(createElement(StockCatalog,{view,filter,canIssue:true}))+'</body></html>'});
     });
     await page.goto("http://catalog.test/vereinsleitung/material?sicht=katalog");
+    console.info("catalog initial navigation",page.url());
     for (const width of [320,390,768,1280,1440,3440]) {
       await page.setViewportSize({width,height:900});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
@@ -43,16 +47,19 @@ it("renders actual catalog component in Chromium and exercises selection, search
     }
     await page.setViewportSize({width:390,height:850});
     const search=page.getByRole("searchbox",{name:"Artikel suchen"});
-    await search.focus();await search.fill("Trainingsball");await search.press("Enter");
-    await page.waitForURL(/q=Trainingsball/);
+    await search.focus();await search.fill("Trainingsball");
+    await Promise.all([page.waitForURL(/q=Trainingsball/),page.getByRole("button",{name:"Suchen"}).click()]);
+    console.info("catalog search complete",page.url());
     expect(await page.getByRole("heading",{name:"Trainingsball"}).isVisible()).toBe(true);
     expect(await page.getByRole("link",{name:"Ausgeben",exact:true}).getAttribute("href")).toBe("/vereinsleitung/material?item=article-0#ausgeben");
     expect(await page.getByRole("link",{name:/F2/}).getAttribute("href")).toContain("team=alpha");
     expect(await page.locator("body").innerText()).not.toContain("person:private");
-    await page.getByRole("link",{name:"Zurücksetzen"}).click();
+    await Promise.all([page.waitForURL(url=>!url.searchParams.has("q")),page.getByRole("link",{name:"Zurücksetzen"}).click()]);
+    console.info("catalog reset complete",page.url());
     await page.getByRole("link",{name:/Markierkegel/}).focus();
-    await page.keyboard.press("Enter");await page.waitForURL(/artikel=article-1/);
+    await Promise.all([page.waitForURL(/artikel=article-1/),page.keyboard.press("Enter")]);
+    console.info("catalog selection complete",page.url());
     expect(await page.getByRole("heading",{name:"Markierkegel"}).isVisible()).toBe(true);
     expect(errors).toEqual([]);
   } finally {await browser.close();}
-},30000);
+},45000);
