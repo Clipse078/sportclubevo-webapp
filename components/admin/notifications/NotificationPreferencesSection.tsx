@@ -119,8 +119,8 @@ export default function NotificationPreferencesSection({ initialPreferences }: P
   }
 
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-[var(--sce-surface-standard)] p-4 sm:p-5">
-      <h2 className="text-base font-semibold text-[var(--foreground)]">Benachrichtigungen</h2>
+    <section id="notification-preferences" aria-labelledby="notification-preferences-heading" className="scroll-mt-24 rounded-2xl border border-[var(--border)] bg-[var(--sce-surface-standard)] p-4 sm:p-5">
+      <h2 id="notification-preferences-heading" className="text-base font-semibold text-[var(--foreground)]">Benachrichtigungen</h2>
       <p className="mt-1 text-sm text-[var(--muted)]">
         Wähle, welche Nachrichten du in der App und per E-Mail erhältst.
       </p>

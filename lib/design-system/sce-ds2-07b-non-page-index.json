@@ -2047,6 +2047,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/notifications/[notificationId]/snooze/route.ts",
+    "urlPattern": "/api/notifications/[notificationId]/snooze",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/notifications/mark-all-read/route.ts",
     "urlPattern": "/api/notifications/mark-all-read",
     "audience": "API"

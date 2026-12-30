@@ -147,10 +147,11 @@ export type ActiveSubjectResponderContext = {
 export async function loadActiveSubjectResponderContexts(
   tenantId: string,
   subjectPersonIds: readonly string[],
+  db: Pick<Prisma.TransactionClient, "person" | "tenantCommunicationSafeguardingPolicy"> = prisma,
 ): Promise<Map<string, ActiveSubjectResponderContext>> {
   const uniqueIds = [...new Set(subjectPersonIds)];
   if (!uniqueIds.length) return new Map();
-  const people = await prisma.person.findMany({
+  const people = await db.person.findMany({
     where: { id: { in: uniqueIds }, tenantId, isActive: true, tenant: { status: "ACTIVE" } },
     select: {
       id: true, firstName: true, lastName: true, displayName: true, dateOfBirth: true,
@@ -164,7 +165,7 @@ export async function loadActiveSubjectResponderContexts(
   });
 
   const policy = people.some(person => person.guardianRelationshipsAsChild.length)
-    ? await loadTenantCommunicationSafeguardingPolicy(tenantId)
+    ? await loadTenantCommunicationSafeguardingPolicy(tenantId, db)
     : null;
   const referenceDate = new Date();
   const contexts = new Map<string, ActiveSubjectResponderContext>();

@@ -65,6 +65,7 @@ export async function readableAssignmentWhere(
 ): Promise<Prisma.NotificationWhereInput> {
   const strategicTypes = ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] as const;
   const other = { type: { notIn: [...strategicTypes] } };
+  if (typeof baseWhere.type === "object" && baseWhere.type !== null && Array.isArray(baseWhere.type.in) && !baseWhere.type.in.some(type => type === "TARGET_ASSIGNED" || type === "STRATEGY_ASSIGNED")) return other;
   const candidate = await prisma.notification.findFirst({
     where: { AND: [baseWhere, { tenantId, recipientUserId: userId, type: { in: [...strategicTypes] } }] },
     select: { id: true },

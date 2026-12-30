@@ -1,4 +1,4 @@
-import { NOTIFICATIONS_CHANGED } from "./notification-read-state";
+import { NOTIFICATIONS_CHANGED, externalNotificationInvalidation } from "./notification-read-state";
 
 /** Refresh on return even if the browser cannot share invalidations across tabs. */
 export function watchNotificationSummary(refresh: () => Promise<void>, periodic: boolean) {
@@ -27,7 +27,7 @@ export function watchNotificationSummary(refresh: () => Promise<void>, periodic:
   const invalidate = () => schedule(100);
   const pause = () => window.clearTimeout(timer);
   const onMessage = (event: MessageEvent) => {
-    if (event.data === "invalidate") invalidate();
+    if (externalNotificationInvalidation(event.data) === "summary") invalidate();
   };
   try {
     channel = new BroadcastChannel(NOTIFICATIONS_CHANGED);
@@ -50,5 +50,43 @@ export function watchNotificationSummary(refresh: () => Promise<void>, periodic:
     window.removeEventListener("offline", pause);
     window.removeEventListener("blur", pause);
     window.removeEventListener(NOTIFICATIONS_CHANGED, invalidate);
+  };
+}
+
+/** Full inbox listens only to external tab invalidation, not its own saves.
+ * Hidden/offline tabs retain a dirty bit until visible and connected. No poll. */
+export function watchInboxInvalidation(refresh: () => void) {
+  let channel: BroadcastChannel | undefined;
+  let timer: number | undefined;
+  let dirty = false;
+  let stopped = false;
+  const flush = () => {
+    window.clearTimeout(timer);
+    if (!dirty || stopped || document.hidden || navigator.onLine === false) return;
+    timer = window.setTimeout(() => {
+      if (stopped || document.hidden || navigator.onLine === false) return;
+      dirty = false;
+      refresh();
+    }, 100);
+  };
+  const onMessage = (event: MessageEvent) => {
+    if (!externalNotificationInvalidation(event.data)) return;
+    dirty = true;
+    flush();
+  };
+  try {
+    channel = new BroadcastChannel(NOTIFICATIONS_CHANGED);
+    channel.addEventListener("message", onMessage);
+  } catch { /* no extra requests if cross-tab channel is unavailable */ }
+  document.addEventListener("visibilitychange", flush);
+  window.addEventListener("focus", flush);
+  window.addEventListener("online", flush);
+  return () => {
+    stopped = true;
+    window.clearTimeout(timer);
+    channel?.close();
+    document.removeEventListener("visibilitychange", flush);
+    window.removeEventListener("focus", flush);
+    window.removeEventListener("online", flush);
   };
 }

@@ -6,6 +6,7 @@ import {
 import { prisma } from "@/lib/db/prisma";
 import {
   NOTIFICATION_EMAIL_DELIVERY_BATCH_SIZE,
+  TASK_ASSIGNMENT_EMAIL_DELAY_MS,
   NOTIFICATION_EMAIL_MAX_ATTEMPTS,
   NOTIFICATION_EMAIL_PROCESSING_LEASE_MS,
   NOTIFICATION_LOG_PREFIX,
@@ -15,6 +16,8 @@ import {
   SPONSOR_CONTRACT_EXPIRY,
 } from "@/lib/sponsoring/sponsor-reminder-email-eligibility";
 import { buildNotificationAbsoluteHref } from "./internal-href";
+import { requirementChangeEmailDestination, REQUIREMENT_CHANGE_COPY } from "./requirement-change-access";
+import { isTaskDeliveryNotice, taskEmailDeliveryBlockReason, taskEmailPreview } from "./task-email-delivery";
 import {
   getNotificationEmailProvider,
   NotificationEmailProviderError,
@@ -41,20 +44,29 @@ type DeliveryRow = Prisma.NotificationDeliveryGetPayload<{
 
 export async function processPendingNotificationDeliveries(
   batchSize = NOTIFICATION_EMAIL_DELIVERY_BATCH_SIZE,
+  now = new Date(),
 ): Promise<ProcessPendingDeliveriesResult> {
-  return processPendingEmailNotificationDeliveries(batchSize);
+  return processPendingEmailNotificationDeliveries(batchSize, now);
 }
 
 export async function processPendingEmailNotificationDeliveries(
   batchSize = NOTIFICATION_EMAIL_DELIVERY_BATCH_SIZE,
+  now = new Date(),
 ): Promise<ProcessPendingDeliveriesResult> {
-  await recoverStaleProcessingDeliveries();
+  await recoverStaleProcessingDeliveries(now);
+  const assignmentCutoff = new Date(now.getTime() - TASK_ASSIGNMENT_EMAIL_DELAY_MS);
 
   const candidates = await prisma.notificationDelivery.findMany({
     where: {
       channel: NotificationChannel.EMAIL,
       status: { in: [NotificationDeliveryStatus.PENDING, NotificationDeliveryStatus.FAILED] },
       attemptCount: { lt: NOTIFICATION_EMAIL_MAX_ATTEMPTS },
+      // Filter BEFORE take so fresh task assignments never starve unrelated mail.
+      // Existing persisted rows are treated the same; no new delivery is backfilled.
+      OR: [
+        { createdAt: { lte: assignmentCutoff } },
+        { notification: { is: { type: { notIn: ["TASK_ASSIGNED", "SUBTASK_ASSIGNED"] } } } },
+      ],
     },
     orderBy: { createdAt: "asc" },
     take: batchSize,
@@ -87,19 +99,28 @@ export async function processPendingEmailNotificationDeliveries(
       const recipientEmail = delivery.notification.recipient.email?.trim();
       const obsolete = delivery.notification.type === SPONSOR_CONTRACT_EXPIRY
         && !await isSponsorReminderEmailCurrent(delivery.notification);
-      if (!recipientEmail || obsolete) {
+      const taskBlock = recipientEmail && !obsolete
+        ? isTaskDeliveryNotice(delivery.notification) && delivery.tenantId !== delivery.notification.tenantId
+          ? "TASK_ACCESS_REVOKED"
+          : await taskEmailDeliveryBlockReason(delivery.notification, new Date(), recipientEmail)
+        : null;
+      const isRequirementChange = delivery.notification.type === "REQUIREMENT_CHANGED";
+      const requirementHref = isRequirementChange && recipientEmail && delivery.tenantId === delivery.notification.tenantId
+        ? await requirementChangeEmailDestination(delivery.notification.tenantId, delivery.notification.recipientUserId, delivery.notification.id, recipientEmail) : null;
+      const requirementBlock = isRequirementChange && !requirementHref;
+      if (!recipientEmail || obsolete || taskBlock || requirementBlock) {
         await prisma.notificationDelivery.update({
           where: { id: delivery.id },
           data: {
             status: NotificationDeliveryStatus.SKIPPED,
-            failureCode: obsolete ? "SPONSOR_REMINDER_OBSOLETE" : "MISSING_RECIPIENT_EMAIL",
+            failureCode: obsolete ? "SPONSOR_REMINDER_OBSOLETE" : taskBlock ?? (requirementBlock ? "REQUIREMENT_CHANGE_OBSOLETE" : "MISSING_RECIPIENT_EMAIL"),
           },
         });
         summary.skipped += 1;
         continue;
       }
 
-      const sendResult = await sendDeliveryEmail(provider, delivery, recipientEmail);
+      const sendResult = await sendDeliveryEmail(provider, delivery, recipientEmail, requirementHref);
       await prisma.notificationDelivery.update({
         where: { id: delivery.id },
         data: {
@@ -184,25 +205,26 @@ async function sendDeliveryEmail(
   provider: ReturnType<typeof getNotificationEmailProvider>,
   delivery: DeliveryRow,
   recipientEmail: string,
+  requirementHref: string | null,
 ): Promise<{ providerMessageId: string }> {
   const notification = delivery.notification;
-  const absoluteHref = buildNotificationAbsoluteHref(notification.href);
+  const absoluteHref = buildNotificationAbsoluteHref(requirementHref ?? notification.href);
 
   const tenant = notification.tenant;
 
-  const deadlineFromBody =
-    notification.body.match(/(?:Fällig|Neue Frist): (.+)$/m)?.[1] ?? null;
+  const taskPreview = requirementHref ? REQUIREMENT_CHANGE_COPY : isTaskDeliveryNotice(notification) ? taskEmailPreview(notification.type) : null;
+  const deadlineFromBody = taskPreview ? null : notification.body.match(/(?:Fällig|Neue Frist): (.+)$/m)?.[1] ?? null;
 
   return provider.send({
     tenantId: notification.tenantId,
     to: recipientEmail,
-    subject: notification.title,
+    subject: taskPreview?.title ?? notification.title,
     tenantName: tenant.name,
     platformName: "SportClubEvo",
-    notificationTitle: notification.title,
-    body: notification.body.replace(/\n/g, " "),
+    notificationTitle: taskPreview?.title ?? notification.title,
+    body: taskPreview?.body ?? notification.body.replace(/\n/g, " "),
     deadlineLabel: deadlineFromBody,
-    ctaLabel: "Aufgabe öffnen",
+    ctaLabel: requirementHref ? "Anforderung öffnen" : "Aufgabe öffnen",
     ctaUrl: absoluteHref,
     idempotencyKey: `notification-email:${delivery.id}`,
   });

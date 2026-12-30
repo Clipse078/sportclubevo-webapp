@@ -28,13 +28,13 @@ export async function PATCH(
   }
 
   try {
-    await markNotificationRead(
+    const change = await markNotificationRead(
       ctx.tenantId,
       ctx.userId,
       notificationId,
       body.read !== false,
     );
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, readAt: change.readAt?.toISOString() ?? null, updatedAt: change.updatedAt.toISOString() });
   } catch (error) {
     if (error instanceof NotificationAccessError) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });

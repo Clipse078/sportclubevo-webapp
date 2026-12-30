@@ -20,7 +20,9 @@ import AccountPageClient from "./AccountPageClient";
 
 export const metadata = { title: "Mein Konto" };
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }: { searchParams?: Promise<{ bereich?: string | string[] }> } = {}) {
+  const params = searchParams ? await searchParams : {};
+  const initialArea = params.bereich === "mitteilungen" ? "Mitteilungen" : "Profil";
   const session = await auth();
   if (!session?.user?.id) {
     redirect("/login");
@@ -92,7 +94,7 @@ export default async function AccountPage() {
         }}
       >
       <AccountPageClient
-        key={linkedPerson?.id ?? user.id}
+        key={`${linkedPerson?.id ?? user.id}:${initialArea}`}
         user={{
           id: user.id,
           email: user.email,
@@ -111,6 +113,7 @@ export default async function AccountPage() {
             : null
         }
         tenantName={tenantName}
+        initialArea={initialArea}
         notificationPreferences={notificationPreferences}
         communicationPreferences={communicationPreferences}
       />

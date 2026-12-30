@@ -2,6 +2,7 @@
  * AUFGABEN-06G1 — canonical Requirement domain service.
  */
 
+import { randomUUID } from "node:crypto";
 import { Prisma, type RequirementStatus } from "@prisma/client";
 import { notifyPersonalDashboardForPersonIds } from "@/lib/dashboard/read-model/invalidate-audience";
 import { prisma } from "@/lib/db/prisma";
@@ -39,6 +40,7 @@ import {
 import {
   emitRequirementAssignedNotifications,
   emitRequirementCancelledNotifications,
+  emitRequirementChangedNotifications,
 } from "@/lib/notifications/requirement-producer";
 import {
   RequirementForbiddenError,
@@ -325,7 +327,7 @@ export async function updateRequirementDraft(
     throw new RequirementValidationError("Requirement is read-only");
   }
 
-  const data: Prisma.RequirementUpdateInput = {};
+  const data: Prisma.RequirementUpdateManyMutationInput = {};
 
   if (existing.status === "DRAFT") {
     if (input.title !== undefined) data.title = normalizeTitle(input.title);
@@ -357,10 +359,26 @@ export async function updateRequirementDraft(
     throw new RequirementValidationError("Invalid requirement status for update");
   }
 
-  const row = await prisma.requirement.update({
-    where: { id: requirementId },
-    data,
-    include: REQUIREMENT_INCLUDE,
+  const materialChange = existing.status === "ACTIVE" && (
+    (typeof data.title === "string" && data.title !== existing.title) ||
+    (input.description !== undefined && (input.description?.trim() || null) !== existing.description) ||
+    (input.dueAt !== undefined && (input.dueAt?.getTime() ?? null) !== (existing.dueAt?.getTime() ?? null))
+  );
+  if (!Object.keys(data).length) return mapRequirement(existing);
+
+  const row = await prisma.$transaction(async tx => {
+    // Compare-and-set protects the authorization/status snapshot and prevents
+    // simultaneous edits from duplicating the same material notification event.
+    const updatedAt = new Date(Math.max(Date.now(), existing.updatedAt.getTime() + 1));
+    const result = await tx.requirement.updateMany({
+      where: { id: requirementId, tenantId: ctx.tenantId, status: existing.status, updatedAt: existing.updatedAt },
+      data: { ...data, updatedAt },
+    });
+    if (result.count !== 1) throw new RequirementValidationError("Requirement changed; reload before editing");
+    if (materialChange) await emitRequirementChangedNotifications(tx, {
+      tenantId: ctx.tenantId, requirementId, actorUserId: ctx.userId, changeToken: randomUUID(),
+    });
+    return tx.requirement.findUniqueOrThrow({ where: { id: requirementId }, include: REQUIREMENT_INCLUDE });
   });
 
   return mapRequirement(row);

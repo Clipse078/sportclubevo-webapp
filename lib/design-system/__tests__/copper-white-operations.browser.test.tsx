@@ -171,7 +171,7 @@ function fixture() {
         <OrgMembershipHistoryView orgUnitId="unit" seasons={[{id:"one",name:"Saison".repeat(12),key:"2026/27",isActive:true}]}
           currentSeasonId="one" history={[]} />
       </section>
-      <NotificationCenterClient filter="UNREAD" page={2} pageCount={3} totalCount={51}
+      <NotificationCenterClient filter="UNREAD" page={2} pageCount={3} totalCount={51} unreadCount={51}
         items={[{id:"notice", category:"REQUIREMENT", type:"REQUIREMENT_OVERDUE", unread:true, entityId:null,
           entityType:null, title:"Rückmeldung".repeat(8), body:"Beispiel", readAt:null, createdAt:"2026-12-21T08:00:00Z", href:"/example"}]} />
       <FinanceQuarterPeriodSlicer options={[0,1,2,3].map(index => ({
