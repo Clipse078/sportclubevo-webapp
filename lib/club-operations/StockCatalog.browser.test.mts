@@ -34,7 +34,7 @@ it("renders actual catalog component in Chromium and exercises selection, search
         const row=rows.find(row=>row.id===view.selected?.id)!;
         view.distribution=buildCatalogDistribution(catalogTeamHoldings(row),[{id:"alpha",name:"F2",isActive:true}]);
       }
-      await route.fulfill({contentType:"text/html",body:'<!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+css+
+      await route.fulfill({contentType:"text/html",body:'<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+css+
         ':root{--sce-primary:#925024;--text-2:#52606f;--surface:#fff;--surface-2:#f8f6f3;--border:#c8d1dc;--border-strong:#8796a5;--sce-color-surface-selected:#efdfd2}body{padding:16px;color:#18304a}.fca-button-secondary,.fca-button-primary{display:inline-flex;align-items:center;padding:8px 12px;border:1px solid #8796a5;border-radius:8px}.fca-button-primary{background:#925024;color:white}</style></head><body>'+
         renderToStaticMarkup(createElement(StockCatalog,{view,filter,canIssue:true}))+'</body></html>'});
     });
