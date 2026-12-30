@@ -5,7 +5,7 @@ import DevelopmentPriority from "@/components/admin/club-development/Development
 import ExistingGoalPicker, { type GoalOption } from "@/components/admin/targets/ExistingGoalPicker";
 import GoalStrategyPicker from "@/components/admin/targets/GoalStrategyPicker";
 import { AssignmentHeader, RowAssignment, type Assignment } from "./RowAssignment";
-import {useEffect,useRef,useState,type ReactNode} from "react";
+import {useCallback,useEffect,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
 import {ChevronRight,GripVertical,Flag,Target,Square,CheckSquare,Search,ArrowUp,ArrowDown} from "lucide-react";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
 import {PersonPreview} from "@/components/shared/PersonPreview";
@@ -114,6 +114,16 @@ export function StrategyStatus({group,manage}:{group:Group;manage:boolean}){
  </select>{error&&<span className={s.inlineError} role="alert">Nicht gespeichert. Bitte neu laden.</span>}</div>;
 }
 
+function BacklogTaskStatus({task,editable}:{task:Task;editable:boolean}){
+ const router=useRouter();
+ const [error,setError]=useState("");
+ return <div className={s.statusField}>
+   <VereinsentwicklungTaskStatusControl taskId={task.id} status={task.status} canEdit={editable}
+     fieldLabel={"Status · "+task.title} onUpdated={()=>{setError("");router.refresh();}} onError={setError}/>
+   {error&&<span role="alert" className={s.inlineError}>{error}</span>}
+ </div>;
+}
+
 function GoalCreator({group}:{group:Group}){
  const [open,set]=useState(true),[failed,report]=useState("");
  const router=useRouter();
@@ -122,33 +132,51 @@ function GoalCreator({group}:{group:Group}){
  contextualFocus={{onFinished:r=>{if(!r.linkOk)report(r.targetId);router.refresh();}}}/>}</div>
 }
 
-export function TaskList({id,edit,inBacklog=false,parked,prioritize=edit,initial,create=false,canDelete=false,returnTo}:{inBacklog?:boolean;parked?:Set<string>;prioritize?:boolean;canDelete?:boolean;id:string;edit:boolean;initial?:Task[];create?:boolean;returnTo?:string}){
+type TaskListProps={inBacklog?:boolean;parked?:Set<string>;prioritize?:boolean;canDelete?:boolean;id:string;edit:boolean;initial?:Task[];create?:boolean;returnTo?:string};
+
+export function TaskList(props:TaskListProps){
+ return <ScopedTaskList key={props.id} {...props}/>;
+}
+
+function ScopedTaskList({id,edit,inBacklog=false,parked,prioritize=edit,initial,create=false,canDelete=false,returnTo}:TaskListProps){
  const router=useRouter();
  const [rows,set]=useState(initial),[error,fail]=useState(""),[version,retry]=useState(0);
  const [statusError,setStatusError]=useState("");
- const refreshRef=useRef(false);
- // The server-rendered list is authoritative; never replace it with a loading
- // error from a redundant mount request. Explicit refreshes retain last data.
- useEffect(()=>{set(initial);fail("");refreshRef.current=false;},[id,initial]);
+ const [denied,setDenied]=useState(false);
+ const [source,setSource]=useState(initial);
+ // The exact current server list is authoritative. Reset derived state before
+ // committing a render with new props, not in a cascading effect afterward.
+ // The key above prevents any old goal's rows from appearing under another goal.
+ if(source!==initial){
+   setSource(initial);set(initial);fail("");setStatusError("");setDenied(false);retry(0);
+ }
  useEffect(()=>{
- if(initial!==undefined && !refreshRef.current)return;
+ if(initial!==undefined && version===0)return;
  const controller=new AbortController();
- fetch("/api/club-development/targets/"+encodeURIComponent(id)+"/tasks",{signal:controller.signal,cache:"no-store"})
- .then(async r=>{if(!r.ok)throw Error("Aufgaben konnten nicht geladen werden.");const data=await r.json();if(!Array.isArray(data.tasks))throw Error("Ungültige Aufgabenliste.");if(!controller.signal.aborted){set(data.tasks);fail("");}})
+ fetch("/api/club-development/targets/"+encodeURIComponent(id)+"/tasks",{signal:controller.signal,cache:"no-store",redirect:"manual"})
+ .then(async r=>{
+   if(controller.signal.aborted)return;
+   if(r.redirected||r.type==="opaqueredirect"||[401,403,404].includes(r.status)||(r.status>=300&&r.status<400)){
+     set(undefined);setStatusError("");setDenied(true);fail("Aufgaben konnten nicht geladen werden.");return;
+   }
+   if(!r.ok)throw Error("Aufgaben konnten nicht geladen werden.");
+   const data=await r.json();if(!Array.isArray(data.tasks))throw Error("Ungültige Aufgabenliste.");
+   if(!controller.signal.aborted){set(data.tasks);setDenied(false);fail("");}
+ })
  .catch(()=>{if(!controller.signal.aborted)fail("Aufgaben konnten nicht geladen werden.");});
  return ()=>controller.abort();
  },[id,initial,version]);
- function reload(){refreshRef.current=true;retry(v=>v+1);}
+ function reload(){retry(v=>v+1);}
  function changed(){if(initial!==undefined)router.refresh();else {reload();router.refresh();}}
  return <div className={s.nest}>
  {error&&<div role="alert" className={s.inlineError}>{error} <button onClick={reload}>Erneut laden</button></div>}
  {!rows?(error?null:"Aufgaben laden …"):!rows.length?<p>Noch keine Aufgaben</p>:
- <List all={rows} rows={rows.filter(t=>t.status!=="DONE"&&(inBacklog||!parked?.has(t.id)))} scope={"tasks:"+id} edit={edit&&!error} render={(t,h)=><Line priority={<DevelopmentPriority compact kind="Task" label={t.title} value={t.priority} id={t.id} editable={prioritize&&!error}/>} level={2} reference={t.publicReference} remove={<RowMenu parked={inBacklog&&parked?.has(t.id)} row={{kind:"Task",id:t.id,title:t.title,href:returnTo?taskWorkspaceHref(t.id,{returnTo}):t.href,edit:!!parked&&prioritize&&!error}}>{canDelete&&<DeleteRow kind="Aufgabe" id={t.id} title={t.title} refresh={changed}/>}</RowMenu>} handle={h} title={t.title} href={returnTo?taskWorkspaceHref(t.id,{returnTo}):t.href} assignment={prioritize&&!error?{kind:"Task",id:t.id,refresh:changed}:undefined} owner={t.responsibleLabel} image={t.people?.[0]?.imageUrl} resolvedOwner={t.people?.[0]?.resolvedPerson}
+ <List all={rows} rows={rows.filter(t=>t.status!=="DONE"&&(inBacklog||!parked?.has(t.id)))} scope={"tasks:"+id} edit={edit&&!error} render={(t,h)=><Line priority={<DevelopmentPriority compact kind="Task" label={t.title} value={t.priority} id={t.id} editable={prioritize&&!error}/>} level={2} reference={t.publicReference} remove={<RowMenu parked={inBacklog&&parked?.has(t.id)} row={{kind:"Task",id:t.id,title:t.title,href:returnTo?taskWorkspaceHref(t.id,{returnTo}):t.href,edit:!!parked&&prioritize&&!error}}>{canDelete&&!error&&<DeleteRow kind="Aufgabe" id={t.id} title={t.title} refresh={changed}/>}</RowMenu>} handle={h} title={t.title} href={returnTo?taskWorkspaceHref(t.id,{returnTo}):t.href} assignment={prioritize&&!error?{kind:"Task",id:t.id,refresh:changed}:undefined} owner={t.responsibleLabel} image={t.people?.[0]?.imageUrl} resolvedOwner={t.people?.[0]?.resolvedPerson}
  status={<VereinsentwicklungTaskStatusControl taskId={t.id} status={t.status} canEdit={edit&&!error} fieldLabel={"Status · "+t.title} onUpdated={next=>{setStatusError("");set(prev=>prev?.map(row=>row.id===t.id?{...row,status:next}:row));changed();}} onError={setStatusError}/>} date={t.dueAt} done={t.status==="DONE"}/>}/>}
  {statusError&&<div role="alert" className={s.inlineError}>{statusError}</div>}
  {initial && rows?.some(t=>t.status==="DONE") && <details className="my-3"><summary className="cursor-pointer">Abgeschlossene Aufgaben ({rows.filter(t=>t.status==="DONE").length})</summary>
  {rows.filter(t=>t.status==="DONE").map(t=><a key={t.id} className="block py-2" href={t.href}>{t.publicReference} · {t.title}</a>)}</details>}
- {create&&edit&&<InlineAdd kind="Aufgabe" parent={id} refresh={changed}/>}
+ {create&&edit&&!denied&&<InlineAdd kind="Aufgabe" parent={id} refresh={changed}/>}
  </div>;
 }
 
@@ -182,10 +210,45 @@ export default function DevelopmentTree({archivedTasks=[],backlog={strategies:[]
  const ranked=arrange(parkedRows.map(row=>({id:row.kind+":"+row.id,title:row.title,row})),backlog.order);
  const doneIds=new Set(archivedTasks.map(t=>t.id));
  const taskCount=Array.from(taskParents).filter(([id,g])=>!doneIds.has(id)&&(parkedTasks.has(id)||!activeIds.has(g.id))).length;
- const [expanded,set]=useState<string[]>([]),[search,find]=useState(""),[filter,choose]=useState("");
+ const [search,find]=useState(""),[filter,choose]=useState("");
+ const [filterClock,setFilterClock]=useState<number|null>(null);
+ function changeFilter(next:string){
+   choose(next);
+   setFilterClock(next==="late"?Date.now():null);
+ }
+ // Time is a browser input. A selected overdue filter updates without network
+ // requests, and the same timestamp is used for every row in the render.
+ useEffect(()=>{
+   if(filter!=="late")return;
+   const update=()=>setFilterClock(Date.now());
+   const timer=window.setInterval(update,60_000);
+   window.addEventListener("focus",update);
+   return ()=>{window.clearInterval(timer);window.removeEventListener("focus",update);};
+ },[filter]);
  const key="development:"+storageKey;
- useEffect(()=>{try{const ids=JSON.parse(sessionStorage.getItem(key)??"[]");if(Array.isArray(ids))set(ids);}catch{}},[key]);
- function toggle(id:string){const ids=expanded.includes(id)?expanded.filter(x=>x!==id):expanded.concat(id);set(ids);try{sessionStorage.setItem(key,JSON.stringify(ids));}catch{}}
+ const [localExpansion,setLocalExpansion]=useState<{key:string;value:string}|null>(null);
+ const readExpansion=useCallback(()=>{
+   if(localExpansion?.key===key)return localExpansion.value;
+   try{return sessionStorage.getItem(key)??"[]";}catch{return "[]";}
+ },[key,localExpansion]);
+ const subscribeExpansion=useCallback((notify:()=>void)=>{
+   const onStorage=(event:StorageEvent)=>{if(event.key===key||event.key===null)notify();};
+   const onLocal=(event:Event)=>{if((event as CustomEvent<string>).detail===key)notify();};
+   window.addEventListener("storage",onStorage);
+   window.addEventListener("sce-development-expansion",onLocal);
+   return ()=>{window.removeEventListener("storage",onStorage);window.removeEventListener("sce-development-expansion",onLocal);};
+ },[key]);
+ const expansionSnapshot=useSyncExternalStore(subscribeExpansion,readExpansion,()=>"[]");
+ let expanded:string[]=[];
+ try{const ids:unknown=JSON.parse(expansionSnapshot);if(Array.isArray(ids))expanded=ids.filter((id):id is string=>typeof id==="string");}catch{}
+ function toggle(id:string){
+   const value=JSON.stringify(expanded.includes(id)?expanded.filter(x=>x!==id):expanded.concat(id));
+   try{
+     sessionStorage.setItem(key,value);
+     if(localExpansion?.key===key)setLocalExpansion(null);
+     window.dispatchEvent(new CustomEvent("sce-development-expansion",{detail:key}));
+   }catch{setLocalExpansion({key,value});}
+ }
  const q=search.trim().toLocaleLowerCase(),filtered=!!q||!!filter,edit=manage&&!filtered&&!org;
  const archive=[
    ...groups.filter(b=>!detail&&b.state==="Abgeschlossen").map(b=>({type:"Strategie",title:b.title,ref:b.publicReference,owner:b.owner,parent:"",href:strategyRow(b).href})),
@@ -194,7 +257,7 @@ export default function DevelopmentTree({archivedTasks=[],backlog={strategies:[]
  ].filter(row=>(!filter||filter==="COMPLETED"&&row.type==="Ziel"||filter==="none"&&!row.owner)&&
    [row.title,row.ref,row.parent,row.owner].join(" ").toLocaleLowerCase().includes(q));
  function matches(title:string,owner?:string|null,status?:string,date?:string|null){
- return (title+" "+(owner??"")).toLocaleLowerCase().includes(q)&&(!filter||(filter==="none"?!owner:filter==="late"?date&&Date.parse(date)<Date.now()&&status!=="COMPLETED":status===filter));
+ return (title+" "+(owner??"")).toLocaleLowerCase().includes(q)&&(!filter||(filter==="none"?!owner:filter==="late"?date&&filterClock!==null&&Date.parse(date)<filterClock&&status!=="COMPLETED":status===filter));
  }
  function goals(rows:Goal[],scope:string,inBacklog=false,all=rows){
  return <List all={all} rows={rows.filter(g=>g.status!=="COMPLETED"&&!parkedGoals.has(g.id))} scope={scope} edit={edit&&(!inBacklog||canAssign)} render={(g,h)=>{
@@ -210,7 +273,7 @@ export default function DevelopmentTree({archivedTasks=[],backlog={strategies:[]
  const loose=independent.filter(g=>g.status!=="COMPLETED"&&matches([g.title,g.publicReference,...(g.taskReferences??[])].join(" "),g.responsibleLabel,g.status,g.endsAt));
  return <SceContextDirtyGuardProvider><section className={s.tree} data-detail={detail}>
  {!detail&&<div className={s.tools}><label className={s.search}><Search size={17} aria-hidden/><input type="search" placeholder="Titel, Person oder Ticketnummer suchen" aria-label="Titel, Person oder Ticketnummer suchen" value={search} onChange={e=>find(e.target.value)}/></label>
- <select aria-label="Filter" value={filter} onChange={e=>choose(e.target.value)}><option value="">Alle anzeigen</option><option value="none">Ohne Verantwortung</option><option value="late">Überfällige Ziele</option><option value="PAUSED">Pausierte Ziele</option><option value="COMPLETED">Erreichte Ziele</option></select>
+ <select aria-label="Filter" value={filter} onChange={e=>changeFilter(e.target.value)}><option value="">Alle anzeigen</option><option value="none">Ohne Verantwortung</option><option value="late">Überfällige Ziele</option><option value="PAUSED">Pausierte Ziele</option><option value="COMPLETED">Erreichte Ziele</option></select>
  {canAssign&&(manage||editTasks)&&<details ref={menu} className="relative" onKeyDown={e=>{if(e.key==="Escape")e.currentTarget.open=false;}}>
    <summary className={s.primary+" flex cursor-pointer list-none items-center gap-2"}><span aria-hidden="true" className="text-xl leading-none">+</span>Erstellen</summary>
    <div className="absolute right-0 z-30 grid w-48 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 shadow-lg">
@@ -261,7 +324,7 @@ export default function DevelopmentTree({archivedTasks=[],backlog={strategies:[]
          done={t?.status==="DONE"} open={open} toggle={canExpand?()=>toggle(key):undefined}
          priority={<DevelopmentPriority compact kind={row.kind} id={row.id} label={row.title} value={item.priority} editable={row.edit}/>}
          progress={b?<CompletionCount count={b.goalProgress} unit="Ziele"/>:g&&readTasks?<CompletionCount count={g.deliveryProgressCount}/>:null}
-         status={b?<StrategyStatus group={b} manage={row.edit}/>:g?<GoalStatus id={g.id} title={g.title} status={g.status} editable={row.edit}/>:t?<span className={s.status} data-sce-status-tone={sceStatusTone(t.status)}>{t.statusLabel}</span>:null}
+         status={b?<StrategyStatus group={b} manage={row.edit}/>:g?<GoalStatus id={g.id} title={g.title} status={g.status} editable={row.edit}/>:t?<BacklogTaskStatus task={t} editable={row.edit&&!filtered}/>:null}
          remove={<RowMenu parked row={row}/>}/>
        {open&&b&&children?.length?goals(children,"strategy:"+b.id,true,b.goals):null}
        {open&&g&&readTasks&&<TaskList inBacklog id={g.id} parked={parkedTasks} edit={editTasks&&canAssign} returnTo={row.href}/>}

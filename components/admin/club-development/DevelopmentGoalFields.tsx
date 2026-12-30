@@ -15,7 +15,7 @@ import s from "./DevelopmentTree.module.css";
 
 const GoalDescriptionEditor = dynamic(
   () => import("@/components/admin/aufgaben/TaskDescriptionFormField"),
-  { loading: () => <p role="status">Beschreibung wird geladen …</p> },
+  { ssr: false, loading: () => <p role="status">Beschreibung wird geladen …</p> },
 );
 
 type Field = "status" | "title" | "description";
@@ -154,7 +154,7 @@ function ScopedGoalField({ id, field, value, editable }: GoalFieldProps) {
     {field === "description" ?
       <GoalDescriptionEditor label="Beschreibung" optional compact disabled={pending}
         inputId={"goal-description-" + id} initialStored={baseline.current} placeholder="Ziel beschreiben …"
-        enableMentions mentionScope="tenant" onSerializedChange={setDraft} /> :
+        enableMentions mentionScope="tenant" deferEditorMount onSerializedChange={setDraft} /> :
       <input autoFocus aria-label={label} maxLength={180} required disabled={pending}
         value={draft} onChange={event => setDraft(event.target.value)} />}
     {description && draft.trim().length > 20000 && <p role="alert" className={s.inlineError}>Beschreibung inklusive Formatierung zu lang. Bitte kürzen.</p>}

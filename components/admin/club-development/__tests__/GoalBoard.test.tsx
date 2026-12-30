@@ -124,3 +124,14 @@ it("bounds the first render without limiting goal task prioritisation",async()=>
  fireEvent.click(ui.getByText("Weitere Aufgaben anzeigen · 20 von 1000"));
  expect(ui.container.querySelectorAll("article")).toHaveLength(70);
 });
+
+it("keeps completed goal tasks locked and routes reopening to the audited task detail",async()=>{
+ const request=vi.fn().mockResolvedValueOnce(Response.json({tasks:[{...task,status:"DONE"}]}));
+ const ui=open(request);
+ const href=await ui.findByRole("link",{name:"Wieder öffnen · Planung"});
+ expect(href.getAttribute("href")).toBe(task.href);
+ expect(ui.queryByRole("combobox",{name:"Status · Planung"})).toBeNull();
+ expect(ui.queryByRole("button",{name:"Status ändern für Planung"})).toBeNull();
+ expect(ui.container.querySelector("article")?.getAttribute("draggable")).toBe("false");
+ expect(request).toHaveBeenCalledTimes(1);
+});

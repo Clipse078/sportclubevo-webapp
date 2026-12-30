@@ -782,8 +782,11 @@ export function MeetingParticipantsSection({
     setError(null);
     startTransition(async () => {
       try {
-        await meetingWorkspaceApi.participants.update(meetingId, participant.id, { status });
-        onItemsChange(items.map((p) => (p.id === participant.id ? { ...p, status } : p)));
+        const result = await meetingWorkspaceApi.participants.update(meetingId, participant.id, { status, beforeStatus: participant.status });
+        if (result?.participant?.id !== participant.id || result.participant.status !== status) {
+          throw new Error("Anwesenheit nicht bestätigt. Bitte Sitzung neu laden.");
+        }
+        onItemsChange(items.map((p) => (p.id === participant.id ? { ...p, status: result.participant.status } : p)));
       } catch (e) {
         setError(e instanceof Error ? e.message : "Fehler");
       }
@@ -860,7 +863,7 @@ export function MeetingParticipantsSection({
           >
             Abbrechen
           </button>
-          <button type="button" className="min-h-11 rounded-lg bg-[var(--sce-primary)] px-4 text-sm font-semibold text-white disabled:opacity-50" disabled={pending || !selectedPerson} onClick={addParticipant}>
+          <button type="button" className={workspacePrimaryButtonClass} disabled={pending || !selectedPerson} onClick={addParticipant}>
             Speichern
           </button>
         </div>

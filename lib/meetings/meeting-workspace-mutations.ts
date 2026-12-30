@@ -22,6 +22,7 @@ export class MeetingWorkspaceApiError extends Error {
 export async function postJson<T>(url: string, method: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
     method,
+    redirect: "error",
     headers: { "Content-Type": "application/json" },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
@@ -63,7 +64,7 @@ export const meetingWorkspaceApi = {
     create: (meetingId: string, body: Record<string, unknown>) =>
       postJson<{ participant: MeetingSubEntities["participants"][number] }>(`/api/meetings/${meetingId}/participants`, "POST", body),
     update: (meetingId: string, participantId: string, body: Record<string, unknown>) =>
-      postJson(`/api/meetings/${meetingId}/participants/${participantId}`, "PATCH", body),
+      postJson<{ participant: Pick<MeetingSubEntities["participants"][number], "id" | "name" | "status"> }>(`/api/meetings/${meetingId}/participants/${participantId}`, "PATCH", body),
     remove: (meetingId: string, participantId: string) =>
       postJson(`/api/meetings/${meetingId}/participants/${participantId}`, "DELETE"),
   },

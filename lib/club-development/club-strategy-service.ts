@@ -763,7 +763,17 @@ export async function loadClubStrategyAuthoring(
   };
 }
 
+/** Only the fields needed to edit an existing owner; never creates a strategy. */
+export async function loadClubStrategyAssignment(actor: ActorContext, strategyId: string) {
+  if (!canManageClubStrategy(actor) || !actor.tenantId) throw new Error("FORBIDDEN");
+  return prisma.clubStrategy.findFirst({
+    where: { id: strategyId, tenantId: actor.tenantId },
+    select: { id: true, responsiblePersonId: true, responsibleLabel: true, contentRevision: true, lifecycle: true },
+  });
+}
+
 export type UpsertClubStrategyInput = {
+  expectedOwnerRevision?: number;
   expectedTitle?: string | null;
   clubStrategyId?: string | null;
   title?: string | null;
@@ -787,31 +797,16 @@ export async function upsertClubStrategyAuthoring(
   actor: ActorContext,
   actorUserId: string,
   input: UpsertClubStrategyInput,
-): Promise<{ id: string; contentRevision: number }> {
+): Promise<{ id: string; contentRevision: number; responsiblePersonId: string | null }> {
   if (!canManageClubStrategy(actor) || !actor.tenantId) {
     throw new Error("FORBIDDEN");
   }
   const tenantId = actor.tenantId;
 
-  if (input.expectedTitle !== undefined && !input.clubStrategyId?.trim()) {
+  if ((input.expectedTitle !== undefined || input.expectedOwnerRevision !== undefined) && !input.clubStrategyId?.trim()) {
     throw new Error("STRATEGY_NOT_FOUND");
   }
   const strategyId = await resolveManagedClubStrategyId(actor, actorUserId, input.clubStrategyId);
-
-  const before = await prisma.clubStrategy.findUnique({
-    where: { id: strategyId },
-    select: {
-      title: true,
-      situationText: true,
-      alignmentText: true,
-      responsiblePersonId: true,
-      periodLabel: true,
-      periodStartsAt: true,
-      periodEndsAt: true,
-      nextReviewAt: true,
-      contentRevision: true,
-    },
-  });
 
   let responsiblePersonId: string | null | undefined =
     input.responsiblePersonId !== undefined ? input.responsiblePersonId?.trim() || null : undefined;
@@ -847,27 +842,15 @@ export async function upsertClubStrategyAuthoring(
   if (ends !== undefined) data.periodEndsAt = ends;
   if (review !== undefined) data.nextReviewAt = review;
 
-  const narrativeChanged =
-    before &&
-    ((input.title !== undefined && (input.title?.trim() || null) !== before.title) ||
-      (input.situationText !== undefined && (input.situationText?.trim() || null) !== before.situationText) ||
-      (input.alignmentText !== undefined && (input.alignmentText?.trim() || null) !== before.alignmentText) ||
-      (responsiblePersonId !== undefined && responsiblePersonId !== before.responsiblePersonId) ||
-      (input.periodLabel !== undefined && (input.periodLabel?.trim() || null) !== before.periodLabel) ||
-      (starts !== undefined && (starts?.toISOString() ?? null) !== (before.periodStartsAt?.toISOString() ?? null)) ||
-      (ends !== undefined && (ends?.toISOString() ?? null) !== (before.periodEndsAt?.toISOString() ?? null)) ||
-      (review !== undefined && (review?.toISOString() ?? null) !== (before.nextReviewAt?.toISOString() ?? null)));
-
-  if (narrativeChanged) {
-    data.contentRevision = { increment: 1 };
-  }
-
   const recipient = await prepareAssignmentRecipient(tenantId, responsiblePersonId ?? null, actorUserId);
   const updated=await prisma.$transaction(async tx=>{
     const select={id:true,title:true,situationText:true,alignmentText:true,periodLabel:true,periodStartsAt:true,periodEndsAt:true,nextReviewAt:true,responsiblePersonId:true,contentRevision:true,lifecycle:true} as const;
     const previous=await tx.clubStrategy.findUniqueOrThrow({where:{id:strategyId,tenantId},select});
     if (input.expectedTitle !== undefined && previous.title !== input.expectedTitle) {
       throw new Error("STRATEGY_TITLE_CONFLICT");
+    }
+    if (input.expectedOwnerRevision !== undefined && previous.contentRevision !== input.expectedOwnerRevision) {
+      throw new Error("STRATEGY_OWNER_CONFLICT");
     }
     await bindDevelopmentActor(tx, actorUserId);
     if (previous.lifecycle === "Abgeschlossen" && responsiblePersonId !== undefined && responsiblePersonId !== previous.responsiblePersonId) {
@@ -877,6 +860,19 @@ export async function upsertClubStrategyAuthoring(
     if (responsiblePersonId && !await tx.person.findFirst({
       where: { id: responsiblePersonId, tenantId, isActive: true }, select: { id: true },
     })) throw new Error("PERSON_NOT_FOUND");
+    const narrativeChanged =
+      ((input.title !== undefined && (input.title?.trim() || null) !== previous.title) ||
+        (input.situationText !== undefined && (input.situationText?.trim() || null) !== previous.situationText) ||
+        (input.alignmentText !== undefined && (input.alignmentText?.trim() || null) !== previous.alignmentText) ||
+        (responsiblePersonId !== undefined && responsiblePersonId !== previous.responsiblePersonId) ||
+        (input.periodLabel !== undefined && (input.periodLabel?.trim() || null) !== previous.periodLabel) ||
+        (starts !== undefined && (starts?.toISOString() ?? null) !== (previous.periodStartsAt?.toISOString() ?? null)) ||
+        (ends !== undefined && (ends?.toISOString() ?? null) !== (previous.periodEndsAt?.toISOString() ?? null)) ||
+        (review !== undefined && (review?.toISOString() ?? null) !== (previous.nextReviewAt?.toISOString() ?? null)));
+
+    if (narrativeChanged) {
+      data.contentRevision = { increment: 1 };
+    }
     const next=await tx.clubStrategy.update({where:{id:strategyId,tenantId},data,select});
     const {situationText,alignmentText,...oldFields}=previous;
     const {situationText:newSituation,alignmentText:newAlignment,...newFields}=next;
@@ -891,7 +887,7 @@ export async function upsertClubStrategyAuthoring(
     return next;
   },{isolationLevel:"Serializable"});
 
-  return { id: updated.id, contentRevision: updated.contentRevision };
+  return { id: updated.id, contentRevision: updated.contentRevision, responsiblePersonId: updated.responsiblePersonId };
 }
 
 async function assertTenantMeetingSlugs(tenantId: string, meetingRefs: { slug: string; title: string }[]) {

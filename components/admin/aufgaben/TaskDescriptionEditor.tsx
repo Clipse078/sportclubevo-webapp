@@ -25,6 +25,8 @@ type Props = {
   "data-testid"?: string;
   inputId?: string;
   enableMentions?: boolean;
+  /** Lazy client-only surfaces can defer TipTap initialization until commit. */
+  deferEditorMount?: boolean;
   mentionScope?: "tenant" | "task";
   mentionTaskId?: string | null;
 };
@@ -38,6 +40,7 @@ export default function TaskDescriptionEditor({
   "data-testid": testId = "task-description-editor",
   inputId,
   enableMentions = false,
+  deferEditorMount = false,
   mentionScope = "tenant",
   mentionTaskId = null,
 }: Props) {
@@ -56,6 +59,7 @@ export default function TaskDescriptionEditor({
       data-testid={testId}
       inputId={inputId}
       enableMentions={enableMentions}
+      immediatelyRender={!deferEditorMount}
       onEditorReady={setEditorInstance}
       mentionOverlay={
         enableMentions && editorInstance && !disabled ? (

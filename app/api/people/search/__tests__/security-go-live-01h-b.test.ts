@@ -133,3 +133,22 @@ describe("SECURITY-GO-LIVE-01H-B GET /api/people/search", () => {
     expect(mocks.personFindMany).not.toHaveBeenCalled();
   });
 });
+
+it("matches every separate name token without widening tenant or active-person scope", async () => {
+  const response = await GET(request("q=Alice%20TenantA"));
+  expect(response.status).toBe(200);
+  expect(mocks.personFindMany).toHaveBeenCalledWith(expect.objectContaining({
+    where: expect.objectContaining({tenantId:"tenant-a",isActive:true,OR:expect.arrayContaining([{
+      AND: ["Alice","TenantA"].map(part=>({OR:[
+        {firstName:{contains:part,mode:"insensitive"}},
+        {lastName:{contains:part,mode:"insensitive"}},
+        {displayName:{contains:part,mode:"insensitive"}},
+      ]})),
+    }])}),
+    take:20,
+  }));
+});
+it("bounds oversized name queries before querying the database", async () => {
+  expect((await GET(request("q="+"a".repeat(161)))).status).toBe(400);
+  expect(mocks.personFindMany).not.toHaveBeenCalled();
+});

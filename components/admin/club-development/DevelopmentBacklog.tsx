@@ -27,19 +27,23 @@ function Move({row,parked,onDone}:{row:Row;parked:boolean;onDone?:()=>void}){
  const [error,fail]=useState("");
  const [busy,wait]=useState(false);
  const [refreshing,start]=useTransition();
+ const active=useRef(false), locked=useRef(false);
+ useEffect(()=>{active.current=true;return()=>{active.current=false;}},[]);
  async function move(){
-   if(busy||refreshing)return;
+   if(busy||refreshing||locked.current||!active.current)return;
+   locked.current=true;
    wait(true);fail("");
    try{
      const res=await fetch("/api/club-development/strategy-overview",{
-       method:"POST",headers:{"Content-Type":"application/json"},
+       method:"POST",redirect:"error",headers:{"Content-Type":"application/json"},
        body:JSON.stringify({kind:row.kind,id:row.id,parked:!parked})
      });
-     if(res.status!==204){fail(res.status===409?"Liste geändert. Bitte neu laden.":"Verschieben fehlgeschlagen.");return;}
+     if(!active.current)return;
+     if(res.redirected||res.status!==204){fail(res.status===409?"Liste geändert. Bitte neu laden.":"Verschieben fehlgeschlagen.");return;}
      onDone?.();
      start(()=>router.refresh());
-   }catch{fail("Status unklar. Bitte neu laden.");}
-   finally{wait(false);}
+   }catch{if(active.current)fail("Status unklar. Bitte neu laden.");}
+   finally{locked.current=false;if(active.current)wait(false);}
  }
  return <div><button type="button" className={action+" text-[var(--sce-primary)] disabled:opacity-50"}
    aria-label={(parked?"Reaktivieren":"In Backlog verschieben")+" · "+row.title}
@@ -74,7 +78,11 @@ export function RowMenu({row,children,parked=false}:{parked?:boolean;row:Row;chi
  </details>;
 }
 
-export function BacklogPanel({rows,counts,storageKey,choices,children}:{children:ReactNode;rows:Row[];counts:number[];storageKey:string;choices:Row[]}){
+type BacklogPanelProps={children:ReactNode;rows:Row[];counts:number[];storageKey:string;choices:Row[]};
+export function BacklogPanel(props:BacklogPanelProps){
+ return <ScopedBacklogPanel key={props.storageKey} {...props}/>;
+}
+function ScopedBacklogPanel({rows,counts,storageKey,choices,children}:BacklogPanelProps){
  const [open,toggle]=useState(false);
  const [adding,add]=useState(false);
  const [selected,select]=useState("");

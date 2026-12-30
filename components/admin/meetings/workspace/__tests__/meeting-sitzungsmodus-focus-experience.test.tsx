@@ -481,3 +481,20 @@ function MeetingSitzungsmodusFocusChromeProxy() {
   }
   return null;
 }
+it("does not carry a running timer or focus presentation into another meeting scope", () => {
+  const first = { meetingId: "scope-first", tenantId: "scope-tenant", userId: "scope-user" };
+  const second = { ...first, meetingId: "scope-second" };
+  function Probe() {
+    const timer = useMeetingAgendaTimer()!;
+    return <>
+      <button onClick={() => { timer.startMode(); timer.enterFocusPresentation(); timer.startTimer(5); }}>Start scoped timer</button>
+      <output data-testid="scoped-timer-state">{timer.state.modeActive ? "active" : "inactive"} · {timer.focusPresentationActive ? "focus" : "overview"}</output>
+    </>;
+  }
+  const view = (scope: typeof first) => <MeetingAgendaTimerProvider scope={scope} canManage agendaItems={agendaItems} displayOrder={displayOrder}><Probe /></MeetingAgendaTimerProvider>;
+  const tree = render(view(first));
+  fireEvent.click(screen.getByText("Start scoped timer"));
+  expect(screen.getByTestId("scoped-timer-state")).toHaveTextContent("active · focus");
+  tree.rerender(view(second));
+  expect(screen.getByTestId("scoped-timer-state")).toHaveTextContent("inactive · overview");
+});
