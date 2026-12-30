@@ -66,8 +66,8 @@ async function main(){
     await page.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
     await login(page,reader);
     await page.goto(base+path+"?folder="+folderId);
-    const files=page.getByRole("searchbox",{name:"Dateien in diesem Ordner suchen"});
-    const folders=page.getByRole("searchbox",{name:"Ordner suchen"});
+    const files=page.getByRole("searchbox",{name:"Dateien in diesem Ordner suchen",exact:true});
+    const folders=page.getByRole("searchbox",{name:"Ordner suchen",exact:true});
     await files.waitFor();await folders.waitFor();
     await folders.fill("ubersicht");
     await page.getByRole("link",{name:"Übersicht Archiv"}).waitFor();
@@ -78,13 +78,24 @@ async function main(){
     for(const width of [1440,390]){
       await page.setViewportSize({width,height:900});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Horizontal overflow at "+width);
+      await page.evaluate(()=>window.scrollTo(0,0));
       await page.screenshot({path:".tmp/knowledge-discovery-auth/files-"+width+".png",fullPage:true});
     }
-    await page.getByRole("combobox",{name:"Dateityp"}).selectOption("image");
+    // Test the actual mobile folder drawer as a separate interaction, not merely a resize.
+    await page.getByRole("button",{name:"Ordnernavigation öffnen",exact:true}).click();
+    const drawer=page.getByRole("dialog",{name:"Ordner",exact:true});
+    await drawer.waitFor();
+    await drawer.getByRole("searchbox",{name:"Ordner suchen",exact:true}).fill("ubersicht");
+    await drawer.getByRole("link",{name:"Übersicht Archiv",exact:true}).waitFor();
+    assert.equal(await drawer.getByText("Synthetic Hidden Folder",{exact:true}).count(),0);
+    await page.screenshot({path:".tmp/knowledge-discovery-auth/folders-390.png"});
+    await drawer.getByRole("button",{name:"Schließen",exact:true}).click();
+    await drawer.waitFor({state:"hidden"});
+    await page.getByRole("combobox",{name:"Dateityp",exact:true}).selectOption("image");
     await page.getByText("Keine passenden Dateien in diesem Ordner.").waitFor();
     await page.getByRole("button",{name:"Filter zurücksetzen"}).click();
     await page.goto(base+path+"?hub=favorites&folder="+folderId);
-    await page.getByText("Protokoll 10",{exact:true}).waitFor();
+    await page.getByTestId("workspace-hub-favorites-list").getByText("Protokoll 10",{exact:true}).waitFor();
     assert.equal(await page.getByText("Synthetic Hidden File",{exact:true}).count(),0);
     await page.screenshot({path:".tmp/knowledge-discovery-auth/favourites-390.png",fullPage:true});
     const favourites=await page.request.get(base+"/api/workspace/favorites");
@@ -97,7 +108,7 @@ async function main(){
     await login(other,denied);
     await other.goto(base+path+"?folder="+folderId);
     assert.equal(await other.getByText("Protokoll 10",{exact:true}).count(),0);
-    assert.equal(await other.getByRole("searchbox",{name:"Dateien in diesem Ordner suchen"}).count(),0);
+    assert.equal(await other.getByRole("searchbox",{name:"Dateien in diesem Ordner suchen",exact:true}).count(),0);
     const otherFavourites=await other.request.get(base+"/api/workspace/favorites");
     assert(otherFavourites.ok());assert.deepEqual((await otherFavourites.json()).favorites,[]);
     console.log("Real signed-in workspace: authorized folder/file search, responsive screenshots, private favorites and denied scope verified.");
