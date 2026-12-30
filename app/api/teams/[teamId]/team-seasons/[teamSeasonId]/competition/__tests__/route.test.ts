@@ -16,7 +16,7 @@
  *   1. Requires TEAMS_MANAGE — 403 when the caller lacks permission.
  *   2. Passes the parsed competitionId + trusted tenantId/teamId/teamSeasonId
  *      through to the service (never trusts a client-supplied tenantId).
- *   3. Normalizes an empty-string/omitted competitionId to null (clears).
+ *   3. Normalizes an explicit empty-string competitionId to null; rejects omitted values.
  *   4. Returns 200 with the updated competition on success.
  *   5. Maps TEAM_SEASON_NOT_FOUND to 404.
  *   6. Maps COMPETITION_NOT_ALLOWED to 400.
@@ -29,7 +29,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   requireApiPermission: vi.fn(),
-  getTenantFromSession: vi.fn(),
+  membership: vi.fn(), rights: vi.fn(), transaction: vi.fn(), refresh: vi.fn(),
   logAction: vi.fn(),
   setTeamSeasonCompetition: vi.fn(),
 }));
@@ -38,20 +38,17 @@ vi.mock("@/lib/permissions/require-api-permission", () => ({
   requireApiPermission: mocks.requireApiPermission,
 }));
 
-vi.mock("@/lib/tenants/queries", () => ({
-  getTenantFromSession: mocks.getTenantFromSession,
-}));
-
-vi.mock("@/lib/audit/log-action", () => ({
-  logAction: mocks.logAction,
-}));
+vi.mock("@/lib/db/prisma", () => ({ prisma: { $transaction: mocks.transaction } }));
+vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({ readFreshRecordSources: mocks.rights }));
+vi.mock("@/lib/audit/audit-record", () => ({ writeAuditRecord: mocks.logAction }));
+const tx = { $queryRaw: mocks.membership };
 
 vi.mock("@/lib/teams/team-season-service", () => ({
   setTeamSeasonCompetition: mocks.setTeamSeasonCompetition,
 }));
 
 vi.mock("next/cache", () => ({
-  revalidatePath: vi.fn(),
+  revalidatePath: mocks.refresh,
 }));
 
 import { PATCH } from "../route";
@@ -79,14 +76,16 @@ function makeSessionOk() {
     ok: true as const,
     status: 200,
     error: null,
-    session: { user: { id: "user-01", activeTenantId: "tenant-a" } },
+    session: { user: { id: "user-01", activeTenantId: "tenant-a", activeMembershipId: "membership-a" } },
   };
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireApiPermission.mockResolvedValue(makeSessionOk());
-  mocks.getTenantFromSession.mockResolvedValue({ id: "tenant-a", key: "fc-test" });
+  mocks.membership.mockResolvedValue([{ key: "fc-test" }]);
+  mocks.rights.mockResolvedValue({ tenant: ["teams.manage"], denied: new Set() });
+  mocks.transaction.mockImplementation(async fn => fn(tx));
   mocks.logAction.mockResolvedValue(undefined);
   mocks.setTeamSeasonCompetition.mockResolvedValue({
     ok: true,
@@ -119,7 +118,7 @@ describe("PATCH .../competition — request handling", () => {
       teamId: TEAM_ID,
       teamSeasonId: TEAM_SEASON_ID,
       competitionId: "comp-01",
-    });
+    }, tx);
   });
 
   it("3 — normalizes an empty-string competitionId to null (clears the assignment)", async () => {
@@ -128,18 +127,13 @@ describe("PATCH .../competition — request handling", () => {
     await PATCH(makeRequest({ competitionId: "" }), makeContext());
 
     expect(mocks.setTeamSeasonCompetition).toHaveBeenCalledWith(
-      expect.objectContaining({ competitionId: null }),
+      expect.objectContaining({ competitionId: null }), tx,
     );
   });
 
-  it("3b — normalizes an omitted competitionId to null", async () => {
-    mocks.setTeamSeasonCompetition.mockResolvedValueOnce({ ok: true, competition: null });
-
-    await PATCH(makeRequest({}), makeContext());
-
-    expect(mocks.setTeamSeasonCompetition).toHaveBeenCalledWith(
-      expect.objectContaining({ competitionId: null }),
-    );
+  it.each([{}, null, [], { competitionId: 1 }, { competitionId: {} }, { competitionId: "x", tenantId: "foreign" }])("rejects malformed or omitted assignments (%j)", async body => {
+    expect((await PATCH(makeRequest(body), makeContext())).status).toBe(400);
+    expect(mocks.setTeamSeasonCompetition).not.toHaveBeenCalled();
   });
 
   it("4 — returns 200 with the updated competition on success", async () => {
@@ -147,14 +141,16 @@ describe("PATCH .../competition — request handling", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(body.competition).toEqual({ id: "comp-01", officialName: "Liga 1", shortName: "L1" });
   });
 
   it("8 — writes an audit log entry on success", async () => {
     await PATCH(makeRequest({ competitionId: "comp-01" }), makeContext());
 
-    expect(mocks.logAction).toHaveBeenCalledWith(
+    expect(mocks.logAction).toHaveBeenCalledWith(tx,
       expect.objectContaining({
+        tenantId: "tenant-a", actorUserId: "user-01",
         moduleKey: "teams",
         entityType: "TeamSeasonCompetition",
         entityId: TEAM_SEASON_ID,
@@ -205,5 +201,35 @@ describe("PATCH .../competition — error-code to status mapping", () => {
     const response = await PATCH(makeRequest({ competitionId: "comp-01" }), makeContext());
 
     expect(response.status).toBe(409);
+  });
+});
+
+describe("live competition authority", () => {
+  it("rejects expired membership before touching the service", async () => {
+    mocks.membership.mockResolvedValueOnce([]);
+    expect((await PATCH(makeRequest({ competitionId: null }), makeContext())).status).toBe(403);
+    expect(mocks.setTeamSeasonCompetition).not.toHaveBeenCalled();
+  });
+  it("rejects explicit permission denial after cached allow", async () => {
+    mocks.rights.mockResolvedValueOnce({ tenant: ["teams.manage"], denied: new Set(["teams.manage"]) });
+    expect((await PATCH(makeRequest({ competitionId: null }), makeContext())).status).toBe(403);
+    expect(mocks.setTeamSeasonCompetition).not.toHaveBeenCalled();
+  });
+  it("rejects impersonation before starting a transaction", async () => {
+    const access = makeSessionOk();
+    mocks.requireApiPermission.mockResolvedValueOnce({ ...access, session: { user: { ...access.session.user, isImpersonating: true } } });
+    expect((await PATCH(makeRequest({ competitionId: null }), makeContext())).status).toBe(403);
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+  it("does not report success or refresh when transactional audit fails", async () => {
+    mocks.logAction.mockRejectedValueOnce(new Error("audit unavailable"));
+    expect((await PATCH(makeRequest({ competitionId: null }), makeContext())).status).toBe(500);
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+  it("returns a safe conflict for a concurrent write", async () => {
+    mocks.setTeamSeasonCompetition.mockRejectedValueOnce({ code: "P2034" });
+    expect((await PATCH(makeRequest({ competitionId: null }), makeContext())).status).toBe(409);
+    expect(mocks.logAction).not.toHaveBeenCalled();
+    expect(mocks.refresh).not.toHaveBeenCalled();
   });
 });

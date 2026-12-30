@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   legacySet: vi.fn(),
   readDefault: vi.fn(),
   setDefault: vi.fn(),
-  audit: vi.fn(),
+  audit: vi.fn(), membership: vi.fn(), rights: vi.fn(), transaction: vi.fn(), refresh: vi.fn(),
 }));
 vi.mock("@/lib/permissions/require-api-permission", () => ({ requireApiPermission: mocks.auth }));
 vi.mock("@/lib/tenants/queries", () => ({ getTenantFromSession: mocks.tenant }));
@@ -17,15 +17,18 @@ vi.mock("@/lib/people/team-placement-membership-default", () => ({
   getTeamPlacementMembershipDefault: mocks.readDefault,
   setTeamPlacementMembershipDefault: mocks.setDefault,
 }));
-vi.mock("@/lib/audit/log-action", () => ({ logAction: mocks.audit }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/audit/audit-record", () => ({ writeAuditRecord: mocks.audit }));
+vi.mock("@/lib/db/prisma", () => ({ prisma: { $transaction: mocks.transaction } }));
+vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({ readFreshRecordSources: mocks.rights }));
+vi.mock("next/cache", () => ({ revalidatePath: mocks.refresh }));
+const tx = { $queryRaw: mocks.membership };
 
 import { GET, PATCH } from "../route";
 
 const url = "http://fixture.local/api/teams/team-a/team-seasons/season-a/org-units";
 const params = { teamId: "team-a", teamSeasonId: "season-a" };
 const context = { params: Promise.resolve(params) };
-const user = { id: "editor", activeTenantId: "tenant-a" };
+const user = { id: "editor", activeTenantId: "tenant-a", activeMembershipId: "member-a" };
 const tenant = { id: "tenant-a", key: "club-a" };
 const patch = (body: object) => new NextRequest(url, {
   method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -35,6 +38,9 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.auth.mockResolvedValue({ ok: true, session: { user } });
   mocks.tenant.mockResolvedValue(tenant);
+  mocks.membership.mockResolvedValue([{ key: "club-a" }]);
+  mocks.rights.mockResolvedValue({ tenant: ["teams.manage"], denied: new Set() });
+  mocks.transaction.mockImplementation(async fn => fn(tx));
   mocks.legacySet.mockResolvedValue({ ok: true, orgUnit: null });
   mocks.readDefault.mockResolvedValue({ ok: true, settings: null });
   mocks.setDefault.mockResolvedValue({ ok: true, overrideCategoryId: "category-a" });
@@ -66,6 +72,41 @@ it("denies malformed override requests without entering the legacy clear path", 
 
 it("keeps the existing explicit organisation assignment path", async () => {
   expect((await PATCH(patch({ orgUnitId: null }), context)).status).toBe(200);
-  expect(mocks.legacySet).toHaveBeenCalledExactlyOnceWith({ ...params, tenantId: "tenant-a", orgUnitId: null });
+  expect(mocks.legacySet).toHaveBeenCalledExactlyOnceWith({ ...params, tenantId: "tenant-a", orgUnitId: null }, tx);
+  expect(mocks.audit).toHaveBeenCalledWith(tx, expect.objectContaining({ tenantId: "tenant-a", actorUserId: "editor", entityType: "TeamSeasonOrgUnit" }));
   expect(mocks.setDefault).not.toHaveBeenCalled();
+});
+
+it.each([{}, [], { orgUnitId: 1 }, { orgUnitId: {} }, { orgUnitId: "org-a", tenantId: "foreign" }])("rejects omitted or malformed placement without clearing (%j)", async body => {
+  expect((await PATCH(patch(body), context)).status).toBe(400);
+  expect(mocks.legacySet).not.toHaveBeenCalled();
+});
+it("does not write placement after membership revocation", async () => {
+  mocks.membership.mockResolvedValueOnce([]);
+  expect((await PATCH(patch({ orgUnitId: "org-a" }), context)).status).toBe(403);
+  expect(mocks.legacySet).not.toHaveBeenCalled();
+});
+it("does not write after fresh authority denial", async () => {
+  mocks.rights.mockResolvedValueOnce({ tenant: ["teams.manage"], denied: new Set(["teams.manage"]) });
+  expect((await PATCH(patch({ orgUnitId: "org-a" }), context)).status).toBe(403);
+  expect(mocks.legacySet).not.toHaveBeenCalled();
+});
+it("denies impersonation for both placement and membership override", async () => {
+  mocks.auth.mockResolvedValue({ ok: true, session: { user: { ...user, isImpersonating: true } } });
+  expect((await PATCH(patch({ orgUnitId: "org-a" }), context)).status).toBe(403);
+  expect((await PATCH(patch({ action: "membership-default", orgUnitId: "org-a", categoryId: null, expectedCategoryId: null }), context)).status).toBe(403);
+  expect(mocks.legacySet).not.toHaveBeenCalled();
+  expect(mocks.setDefault).not.toHaveBeenCalled();
+});
+it("does not refresh or return success when transactional audit fails", async () => {
+  mocks.audit.mockRejectedValueOnce(new Error("audit unavailable"));
+  expect((await PATCH(patch({ orgUnitId: "org-a" }), context)).status).toBe(500);
+  expect(mocks.refresh).not.toHaveBeenCalled();
+});
+it("returns private success on explicit placement", async () => {
+  mocks.legacySet.mockResolvedValueOnce({ ok: true, orgUnit: { id: "org-a", name: "A", key: "a" } });
+  const response = await PATCH(patch({ orgUnitId: "org-a" }), context);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
 });

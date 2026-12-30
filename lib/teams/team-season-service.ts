@@ -435,8 +435,11 @@ export type SetTeamSeasonCompetitionErrorCode =
  */
 export async function setTeamSeasonCompetition(
   input: SetTeamSeasonCompetitionInput,
+  transaction?: Prisma.TransactionClient,
 ): Promise<SetTeamSeasonCompetitionResult> {
-  const teamSeason = await prisma.teamSeason.findFirst({
+  // Route callers supply the live-authority transaction, including all reads.
+  const db = transaction ?? prisma;
+  const teamSeason = await db.teamSeason.findFirst({
     where: {
       id: input.teamSeasonId,
       teamId: input.teamId,
@@ -471,7 +474,7 @@ export async function setTeamSeasonCompetition(
   let competition: { id: string; officialName: string; shortName: string | null } | null = null;
 
   if (competitionId) {
-    const found = await prisma.competition.findFirst({
+    const found = await db.competition.findFirst({
       where: { id: competitionId, tenantId: input.tenantId },
       select: { id: true, officialName: true, shortName: true, isArchived: true },
     });
@@ -497,7 +500,7 @@ export async function setTeamSeasonCompetition(
   }
 
   try {
-    await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    const write = async (tx: Prisma.TransactionClient) => {
       await tx.teamSeasonCompetition.updateMany({
         where: { teamSeasonId: input.teamSeasonId, isPrimary: true },
         data: { isPrimary: false },
@@ -530,8 +533,12 @@ export async function setTeamSeasonCompetition(
           });
         }
       }
-    });
+    };
+    if (transaction) await write(transaction);
+    else await prisma.$transaction(write);
   } catch (err) {
+    // Never convert a failed outer transaction write into a successful return.
+    if (transaction) throw err;
     return {
       ok: false,
       code: "UNKNOWN_ERROR",
@@ -586,8 +593,11 @@ export type SetTeamSeasonOrgUnitErrorCode =
  */
 export async function setTeamSeasonOrgUnit(
   input: SetTeamSeasonOrgUnitInput,
+  transaction?: Prisma.TransactionClient,
 ): Promise<SetTeamSeasonOrgUnitResult> {
-  const teamSeason = await prisma.teamSeason.findFirst({
+  // Route callers supply the live-authority transaction, including all reads.
+  const db = transaction ?? prisma;
+  const teamSeason = await db.teamSeason.findFirst({
     where: {
       id: input.teamSeasonId,
       teamId: input.teamId,
@@ -613,7 +623,7 @@ export async function setTeamSeasonOrgUnit(
   let orgUnit: { id: string; name: string; key: string } | null = null;
 
   if (orgUnitId) {
-    const found = await prisma.orgUnit.findFirst({
+    const found = await db.orgUnit.findFirst({
       where: { id: orgUnitId, tenantId: input.tenantId },
       select: { id: true, name: true, key: true, status: true },
     });
@@ -638,7 +648,7 @@ export async function setTeamSeasonOrgUnit(
   }
 
   try {
-    await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    const write = async (tx: Prisma.TransactionClient) => {
       // Demote any existing primary row for this TeamSeason.
       await tx.teamSeasonOrgUnit.updateMany({
         where: { teamSeasonId: input.teamSeasonId, isPrimary: true },
@@ -673,8 +683,12 @@ export async function setTeamSeasonOrgUnit(
           });
         }
       }
-    });
+    };
+    if (transaction) await write(transaction);
+    else await prisma.$transaction(write);
   } catch (err) {
+    // Never convert a failed outer transaction write into a successful return.
+    if (transaction) throw err;
     return {
       ok: false,
       code: "UNKNOWN_ERROR",

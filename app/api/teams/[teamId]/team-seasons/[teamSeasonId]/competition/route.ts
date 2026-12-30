@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
-import { getTenantFromSession } from "@/lib/tenants/queries";
-import { logAction } from "@/lib/audit/log-action";
+import { z } from "zod";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
+import { saveSeasonChange, seasonEditor } from "@/lib/teams/team-season-write";
 import {
   setTeamSeasonCompetition,
   type SetTeamSeasonCompetitionErrorCode,
@@ -21,6 +22,10 @@ const ERROR_STATUS: Record<SetTeamSeasonCompetitionErrorCode, number> = {
   UNKNOWN_ERROR: 500,
 };
 
+const competitionUpdate = z.object({
+  competitionId: z.string().trim().max(128).nullable().transform(value => value || null),
+}).strict();
+
 /**
  * PATCH /api/teams/[teamId]/team-seasons/[teamSeasonId]/competition
  *
@@ -31,7 +36,7 @@ const ERROR_STATUS: Record<SetTeamSeasonCompetitionErrorCode, number> = {
  * wrapper around the canonical `setTeamSeasonCompetition` service; no
  * business rules are duplicated here.
  *
- * Body: `{ competitionId: string | null }` — null/omitted/empty clears the
+ * Body: `{ competitionId: string | null }` — explicit null/empty clears the
  * assignment. Strictly tenant-scoped; requires TEAMS_MANAGE.
  */
 export async function PATCH(request: NextRequest, { params }: Context) {
@@ -43,60 +48,31 @@ export async function PATCH(request: NextRequest, { params }: Context) {
 
   const { teamId, teamSeasonId } = await params;
 
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
-  if (!tenant) {
-    return NextResponse.json({ error: "Standard-Tenant nicht gefunden." }, { status: 500 });
-  }
+  const editor = seasonEditor(access.session.user);
+  if (!editor) return NextResponse.json({ error: "Keine Berechtigung für diese Änderung." }, { status: 403 });
+  if (!teamId || !teamSeasonId) return NextResponse.json({ error: "Team-Saison nicht gefunden." }, { status: 404 });
+  const parsed = competitionUpdate.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Wettkampf prüfen." }, { status: 400 });
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Ungültiger Anfragetext." }, { status: 400 });
-  }
-
-  const rawCompetitionId = (body as { competitionId?: unknown } | null)?.competitionId;
-  const competitionId =
-    rawCompetitionId === null || rawCompetitionId === undefined || rawCompetitionId === ""
-      ? null
-      : String(rawCompetitionId).trim();
-
-  const result = await setTeamSeasonCompetition({
-    tenantId: tenant.id,
-    teamId,
-    teamSeasonId,
-    competitionId,
+  const response = await saveSeasonChange(editor, async tx => {
+    const result = await setTeamSeasonCompetition({
+      tenantId: editor.tenantId, teamId, teamSeasonId, competitionId: parsed.data.competitionId,
+    }, tx);
+    if (!result.ok) return NextResponse.json({ error: result.message }, { status: ERROR_STATUS[result.code] });
+    await writeAuditRecord(tx, {
+      tenantId: editor.tenantId, actorUserId: editor.userId,
+      moduleKey: "teams", entityType: "TeamSeasonCompetition", entityId: teamSeasonId, action: "UPDATE",
+      afterJson: { teamId, teamSeasonId, competitionId: result.competition?.id ?? null,
+        competitionName: result.competition?.officialName ?? null },
+    });
+    return NextResponse.json({
+      message: result.competition ? "Wettbewerb wurde zugeordnet." : "Wettbewerb-Zuordnung wurde entfernt.",
+      competition: result.competition,
+    }, { headers: { "Cache-Control": "private, no-store" } });
   });
-
-  if (!result.ok) {
-    return NextResponse.json(
-      { error: result.message },
-      { status: ERROR_STATUS[result.code] ?? 400 },
-    );
+  if (response.ok) {
+    revalidatePath("/dashboard/teams");
+    revalidatePath("/dashboard/teams/" + teamId);
   }
-
-  await logAction({
-    actorUserId:
-      access.session?.user?.effectiveUserId ?? access.session?.user?.id ?? null,
-    moduleKey: "teams",
-    entityType: "TeamSeasonCompetition",
-    entityId: teamSeasonId,
-    action: "UPDATE",
-    afterJson: {
-      teamId,
-      teamSeasonId,
-      competitionId: result.competition?.id ?? null,
-      competitionName: result.competition?.officialName ?? null,
-    },
-  });
-
-  revalidatePath("/dashboard/teams");
-  revalidatePath("/dashboard/teams/" + teamId);
-
-  return NextResponse.json({
-    message: result.competition
-      ? "Wettbewerb wurde zugeordnet."
-      : "Wettbewerb-Zuordnung wurde entfernt.",
-    competition: result.competition,
-  });
+  return response;
 }
