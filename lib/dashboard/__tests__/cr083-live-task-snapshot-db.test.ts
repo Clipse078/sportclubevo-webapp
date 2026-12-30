@@ -44,7 +44,7 @@ beforeAll(async () => {
 
   await db.task.createMany({ data: [
     { id: "cr083-urgent", tenantId, title: "Overdue", dueAt: new Date("2026-12-01"), status: "IN_PROGRESS" },
-    { id: "cr083-new", tenantId, title: "New without deadline" },
+    { id: "cr083-new", tenantId, title: "New without deadline", createdAt: new Date("2026-01-01") },
     { id: "cr083-today", tenantId, title: "Today", dueAt: new Date("2026-12-29") },
     { id: "cr083-done", tenantId, title: "Completed", status: "DONE", dueAt: new Date("2026-12-01") },
     { id: "cr083-other-task", tenantId, title: "Another account", dueAt: new Date("2026-12-01") },

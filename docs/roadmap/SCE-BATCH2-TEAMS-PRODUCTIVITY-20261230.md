@@ -15,3 +15,7 @@ CR081 global search: documented representative tail latency still above target; 
 
 ## Release disposition
 HOLD pending exact combined CI, signed-in role desktop/mobile, target comparison and performance evidence. Do not promote or claim acceptance on compilation/fixture checks alone. STAGE-only after gates; PROD separate.
+
+## Measured optimization checkpoint
+
+First candidate `03c1ed1d4632c32233a4171a300045fd36e02119`: 68/68 targeted cases, 13 suites, no skips including two Chromium fixtures, route and performance governance green (Actions run 52715749218). First candidate query was too slow: 1,000-task disposable paired baseline 293.25 ms p50 / 502.38 ms p95 vs candidate 447.07 / 658.99 ms. Replaced with one tenant/assignee-scoped window aggregate and bounded preview query, rather than two; exact count and preview retain statement consistency. Revised 12-pair baseline p50/p95 301.34/479.13 ms vs optimized 280.90/530.46 ms. Median improved, but tail not accepted and no hosted performance claim. First-head browser and governance evidence does not transfer automatically: rerun final exact head. No Vercel candidate deployment observed; STAGE and PROD aliases unchanged.
