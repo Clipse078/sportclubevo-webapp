@@ -127,7 +127,7 @@ async function main(){
       // The exact review revision rejects a changed source without registering it.
       if(width===1440){
         await page.goto(base+"/dashboard/seasons");
-        await page.getByLabel("Saison suchen").fill("Synthetic Future Season");
+        await page.getByRole("searchbox",{name:"Saison suchen",exact:true}).fill("Synthetic Future Season");
         await page.getByRole("button",{name:"Teams übernehmen",exact:true}).click();
         await page.getByText("Synthetic Sporting Unit · Hauptzuordnung").waitFor();
         await shot(page,"rollover-review");
