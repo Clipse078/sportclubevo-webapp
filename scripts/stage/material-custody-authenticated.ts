@@ -154,6 +154,35 @@ async function main(){
     assert(moved[0].body.lots?.some(l=>l.custody?.teamSeasonId==="custody-ts2"&&l.custody.personId==="custody-person2"&&l.quantity===1));
     await page.getByText(/Synthetic 2027\/28 · Synthetic Custodian Beta · 1 Stk\./).waitFor();
     // Current season-scoped report: only the selected year, real download and no custodian IDs/names.
+    await page.goto(base+path+"?sicht=teams");
+    const filters=page.getByRole("form",{name:"Teams filtern"});
+    const teamSearch=filters.getByRole("searchbox",{name:"Team suchen"});
+    const materialStatus=filters.getByRole("combobox",{name:"Materialstatus"});
+    await teamSearch.fill("Synthetic Custody Team");
+    await materialStatus.selectOption("out");
+    await filters.getByRole("button",{name:"Suchen"}).press("Enter");
+    await page.waitForURL(/status=out/);
+    const teamLink=page.getByRole("region",{name:"Team-Material"}).getByRole("link",{name:/Synthetic Custody Team/});
+    await teamLink.waitFor();
+    for(const width of [1920,1440,1280,430,390,360]){
+      await fit(page,width);
+      const box=await materialStatus.boundingBox();
+      assert(box && box.height>=43 && box.x>=0 && box.x+box.width<=width+1);
+      await page.screenshot({path:".tmp/material-custody-auth/team-filter-"+width+".png",fullPage:true});
+    }
+    await teamLink.click();
+    await page.getByRole("link",{name:/Zur Trefferliste/}).click();
+    await filters.waitFor();
+    assert.equal(await materialStatus.inputValue(),"out");
+    assert.equal(await teamSearch.inputValue(),"Synthetic Custody Team");
+    await materialStatus.selectOption("empty");
+    await filters.getByRole("button",{name:"Suchen"}).click();
+    await page.waitForURL(/status=empty/);
+    await page.getByText("Keine Teams in dieser Ansicht.",{exact:true}).waitFor();
+    assert.equal(await teamLink.count(),0);
+    await filters.getByRole("link",{name:"Zurücksetzen"}).click();
+    await page.waitForURL(url=>!url.searchParams.has("status")&&!url.searchParams.has("q"));
+    await page.setViewportSize({width:1440,height:900});
     await page.goto(base+path+"?sicht=teams&team="+team);
     await page.getByRole("combobox",{name:"Saison",exact:true}).selectOption("custody-ts2");
     await page.getByRole("button",{name:"Anzeigen",exact:true}).click();
