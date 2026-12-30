@@ -5,6 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { chromium, type Page } from "playwright";
+import { hashPassword } from "@/lib/auth/password";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
 import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email, SCE_DS2_07G_VERIFICATION_USER_ID as userId } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
 
@@ -21,12 +22,12 @@ const out = ".tmp/club-workspace-auth";
 const strategy = "club-qa-strategy", goal = "club-qa-goal", task = "club-qa-task";
 const meeting = "club-qa-meeting", attendee = "club-qa-attendee", person = "club-qa-person";
 const tree = "/vereinsleitung/club-entwicklung";
-async function login(page: Page) {
+async function login(page: Page, loginEmail = email) {
   const csrf = await page.request.get(base + "/api/auth/csrf"); assert(csrf.ok());
   assert((await page.request.post(base + "/api/auth/callback/credentials", {
-    form: { csrfToken: (await csrf.json()).csrfToken, email, password: password!, json: "true" },
+    form: { csrfToken: (await csrf.json()).csrfToken, email: loginEmail, password: password!, json: "true" },
   })).ok());
-  assert.equal((await (await page.request.get(base + "/api/auth/session")).json())?.user?.email, email);
+  assert.equal((await (await page.request.get(base + "/api/auth/session")).json())?.user?.email, loginEmail);
 }
 async function screenshot(page: Page, name: string) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Horizontal overflow: " + name);
@@ -44,6 +45,18 @@ async function main() {
     { id: "club-qa-topic-two", meetingId: meeting, title: "Synthetic second topic", durationMin: 5, orderIndex: 2 },
   ] });
   await db.meetingParticipant.create({ data: { id: attendee, meetingId: meeting, name: "Synthetic attendee QA", role: "Chair", status: "INVITED" } });
+  const restricted = "club-qa-restricted", restrictedEmail = restricted + "@example.test";
+  const role = await db.role.create({ data: { key: restricted, name: "Synthetic restricted user", scope: "TENANT", tenantId } });
+  const viewPermission = await db.permission.findUniqueOrThrow({ where: { key: "workspace.view" } });
+  await db.rolePermission.create({ data: { roleId: role.id, permissionId: viewPermission.id } });
+  await db.user.create({ data: { id: restricted, tenantId, email: restrictedEmail, firstName: "Synthetic", lastName: "Restricted", passwordHash: await hashPassword(password!) } });
+  await db.tenantMembership.create({ data: { tenantId, userId: restricted, isActive: true } });
+  await db.userRole.create({ data: { tenantId, userId: restricted, roleId: role.id } });
+  const foreignTenant = "club-qa-foreign";
+  await db.tenant.create({ data: { id: foreignTenant, key: foreignTenant, name: "Synthetic foreign club" } });
+  await db.clubStrategy.create({ data: { id: "club-qa-foreign-strategy", tenantId: foreignTenant, title: "Private foreign strategy" } });
+  await db.meeting.create({ data: { id: "club-qa-foreign-meeting", tenantId: foreignTenant, slug: "club-qa-foreign-meeting", title: "Private foreign meeting", meetingDate: new Date("2026-12-30") } });
+  await db.meetingParticipant.create({ data: { id: "club-qa-foreign-attendee", meetingId: "club-qa-foreign-meeting", name: "Private foreign attendee" } });
   mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ headless: true });
   const samples: { width: number; route: string; ms: number; lcp: number | null }[] = [];
@@ -87,25 +100,97 @@ async function main() {
       assert.equal((await updated.json()).responsiblePersonId, selected);
       assert.equal((await page.request.patch(endpoint, { data: { ...body, responsiblePersonId: selected ? null : person } })).status(), 409);
       assert.equal((await page.request.get(endpoint + "?view=assignment&clubStrategyId=not-a-real-record")).status(), 404);
+      assert.equal((await page.request.get(endpoint + "?view=assignment&clubStrategyId=club-qa-foreign-strategy")).status(), 404);
+      assert.equal((await page.request.patch(endpoint, { data: { ...body, clubStrategyId: "club-qa-foreign-strategy" } })).status(), 404);
       await page.goto(base + tree);
       const groupToggle = page.getByRole("button", { name: "Synthetic strategy QA ausklappen" });
       if (await groupToggle.isVisible()) await groupToggle.click();
       const goalToggle = page.getByRole("button", { name: "Synthetic goal QA ausklappen" });
       if (await goalToggle.isVisible()) await goalToggle.click();
+      const goalAssignment = page.getByRole("button", { name: /Synthetic goal QA · Verantwortlich: .* ändern/ });
+      await goalAssignment.click();
+      const goalDialog = page.getByRole("dialog", { name: "Verantwortlich" });
+      await goalDialog.getByText(/Aktuell ·/).waitFor();
+      await goalDialog.getByRole("combobox").fill("Synthetic Assignee");
+      await goalDialog.getByRole("option").filter({ hasText: "Synthetic Assignee" }).click();
+      const goalWrite = page.waitForResponse(r => r.url().endsWith("/api/targets/" + goal) && r.request().method() === "PATCH");
+      await goalDialog.getByRole("button", { name: "Speichern", exact: true }).click();
+      assert((await goalWrite).ok());
+      await goalDialog.waitFor({ state: "hidden" });
+      assert.equal((await db.target.findUniqueOrThrow({ where: { id: goal } })).responsiblePersonId, person);
       const taskLink = page.getByRole("link", { name: "Synthetic task QA" });
       await taskLink.waitFor();
       assert((await taskLink.getAttribute("href"))?.includes(task));
+      await page.getByRole("button", { name: /Synthetic task QA · Verantwortlich: .* ändern/ }).click();
+      const taskDialog = page.getByRole("dialog", { name: "Verantwortlich" });
+      await taskDialog.getByPlaceholder("Personen suchen …").waitFor();
+      if (width === 1440) {
+        await taskDialog.getByPlaceholder("Personen suchen …").fill("Verification");
+        const option = taskDialog.getByRole("option").filter({ hasText: /Verification/ }).first();
+        await option.click();
+        await taskDialog.getByRole("button", { name: "Speichern", exact: true }).click();
+        await taskDialog.waitFor({ state: "hidden" });
+        assert.equal(await db.taskAssignee.count({ where: { taskId: task, tenantId, userId } }), 1);
+      } else {
+        await taskDialog.getByRole("button", { name: "Abbrechen", exact: true }).click();
+      }
       const status = page.getByRole("combobox", { name: "Status · Synthetic task QA" });
       const current = (await db.task.findUniqueOrThrow({ where: { id: task } })).status;
       const next = current === "OPEN" ? "IN_PROGRESS" : "OPEN";
+      const statusSaved = page.waitForResponse(r => r.url().endsWith("/api/club-development/tasks/" + task + "/status") && r.request().method() === "PATCH");
       await status.selectOption(next);
-      await page.waitForFunction(({ next }) => {
-        // UI response completion rather than fixed delay; actual persisted state below.
-        const select = document.querySelector('[aria-label="Status · Synthetic task QA"]') as HTMLSelectElement | null;
+      const statusResult = await statusSaved;
+      assert(statusResult.ok(), "Task status response: " + statusResult.status());
+      assert.equal((await statusResult.json()).task.status, next);
+      await page.waitForFunction(({ task, next }) => {
+        const select = document.querySelector('[data-testid="vereinsentwicklung-task-status-select-' + task + '"]') as HTMLSelectElement | null;
         return select?.value === next && !select.disabled;
-      }, { next });
+      }, { task, next });
       assert.equal((await db.task.findUniqueOrThrow({ where: { id: task } })).status, next);
       await screenshot(page, "task-" + width);
+      // Park a live task, exercise the same status editor in the backlog, then
+      // restore it. Actual navigation and authoritative task count are checked.
+      await page.getByLabel("Aktionen · Synthetic task QA", { exact: true }).click();
+      const parkResponse = page.waitForResponse(r => r.url().endsWith("/api/club-development/strategy-overview") && r.request().method() === "POST");
+      await page.getByRole("button", { name: "In Backlog verschieben · Synthetic task QA" }).click();
+      assert.equal((await parkResponse).status(), 204);
+      const backlog = page.locator("[data-backlog]");
+      const backlogToggle = backlog.getByRole("button", { name: /^Backlog/ });
+      if (await backlogToggle.getAttribute("aria-expanded") !== "true") await backlogToggle.click();
+      const parkedRow = backlog.getByRole("combobox", { name: "Status · Synthetic task QA" });
+      await parkedRow.waitFor();
+      const parkedStatus = next === "OPEN" ? "IN_PROGRESS" : "OPEN";
+      const parkedSaved = page.waitForResponse(r => r.url().endsWith("/api/club-development/tasks/" + task + "/status") && r.request().method() === "PATCH");
+      await parkedRow.selectOption(parkedStatus);
+      const parkedResult = await parkedSaved;
+      assert(parkedResult.ok(), "Parked status response: " + parkedResult.status());
+      assert.equal((await parkedResult.json()).task.status, parkedStatus);
+      await page.waitForFunction(({ task, parkedStatus }) => {
+        const select = document.querySelector('[data-backlog] [data-testid="vereinsentwicklung-task-status-select-' + task + '"]') as HTMLSelectElement | null;
+        return select?.value === parkedStatus && !select.disabled;
+      }, { task, parkedStatus });
+      assert.equal((await db.task.findUniqueOrThrow({ where: { id: task } })).status, parkedStatus);
+      await screenshot(page, "parked-task-" + width);
+      await backlog.getByLabel("Aktionen · Synthetic task QA", { exact: true }).click();
+      const restoreResponse = page.waitForResponse(r => r.url().endsWith("/api/club-development/strategy-overview") && r.request().method() === "POST");
+      await backlog.getByRole("button", { name: "Reaktivieren · Synthetic task QA" }).click();
+      assert.equal((await restoreResponse).status(), 204);
+      await backlog.getByRole("link", { name: "Synthetic task QA" }).waitFor({ state: "hidden" });
+      const goalRow = page.locator("[data-level='1']").filter({ has: page.getByRole("link", { name: "Synthetic goal QA", exact: true }) });
+      await goalRow.getByText("0/1 Aufgaben", { exact: true }).waitFor();
+      const taskWrite = base + "/api/club-development/tasks/" + task + "/status";
+      const completed = await page.request.patch(taskWrite, { data: { status: "DONE", currentStatus: parkedStatus } });
+      assert(completed.ok());
+      assert.equal((await completed.json()).task.id, task);
+      await page.reload();
+      const expandStrategy = page.getByRole("button", { name: "Synthetic strategy QA ausklappen" });
+      if (await expandStrategy.isVisible()) await expandStrategy.click();
+      await goalRow.getByText("1/1 Aufgaben", { exact: true }).waitFor();
+      const reopened = await page.request.patch(taskWrite, { data: { status: "OPEN", currentStatus: "DONE" } });
+      assert(reopened.ok());
+      await page.reload();
+      if (await expandStrategy.isVisible()) await expandStrategy.click();
+      await goalRow.getByText("0/1 Aufgaben", { exact: true }).waitFor();
       await page.goto(base + "/vereinsleitung/targets/" + goal);
       const editorButton = page.getByRole("button", { name: "Beschreibung bearbeiten" });
       await editorButton.click();
@@ -135,6 +220,7 @@ async function main() {
       assert((await page.request.patch(participantPath, { data: { status: nextAttendance, beforeStatus: previous } })).ok());
       assert.equal((await page.request.patch(participantPath, { data: { status: previous, beforeStatus: previous } })).status(), 409);
       assert.equal((await db.meetingParticipant.findUniqueOrThrow({ where: { id: attendee } })).role, "Chair");
+      assert.equal((await page.request.patch(base + "/api/meetings/club-qa-foreign-meeting/participants/club-qa-foreign-attendee", { data: { status: "PRESENT" } })).status(), 404);
       await page.reload();
       await page.getByTestId("meeting-sitzungsmodus-start").first().click();
       await page.getByTestId("meeting-sitzungsmodus-focus").waitFor();
@@ -146,14 +232,29 @@ async function main() {
         await visit(tree, "Synthetic strategy QA");
         await visit(meetingPath, "Synthetic meeting QA");
       }
+      console.log("Signed-in functional flow PASS", width);
       await page.close();
     }
+    const restrictedPage = await browser.newPage();
+    await login(restrictedPage, restrictedEmail);
+    assert.equal((await restrictedPage.request.get(base + "/api/club-development/club-strategy?view=assignment&clubStrategyId=" + strategy)).status(), 403);
+    assert.equal((await restrictedPage.request.patch(base + "/api/meetings/" + meeting + "/participants/" + attendee, { data: { status: "ABSENT" } })).status(), 403);
+    await restrictedPage.close();
     const anonymous = await browser.newPage();
     assert.equal((await anonymous.request.get(base + "/api/club-development/club-strategy?view=assignment&clubStrategyId=" + strategy)).status(), 401);
     assert.equal((await anonymous.request.patch(base + "/api/meetings/" + meeting + "/participants/" + attendee, { data: { status: "ABSENT" } })).status(), 401);
     await anonymous.close();
+    console.log("Restricted role, foreign tenant and anonymous checks PASS");
   } finally {
     writeFileSync(out + "/timings.json", JSON.stringify({ samples, environment: "local CI disposable PostgreSQL, Chromium; provisional lab observations" }, null, 2));
+    for (const [i, context] of browser.contexts().entries()) {
+      for (const [j, page] of context.pages().entries()) {
+        if (!page.isClosed()) {
+          await page.screenshot({ path: out + "/diagnostic-" + i + "-" + j + ".png", fullPage: true }).catch(() => {});
+          console.log("QA diagnostic", page.url(), await page.locator("[role=alert]").allTextContents().catch(() => []));
+        }
+      }
+    }
     await browser.close();
   }
 }
