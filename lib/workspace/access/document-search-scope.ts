@@ -26,14 +26,21 @@ function needsDynamicMembership(graph: WorkspaceResourceGraph): boolean {
  * The supplied tenant key was resolved by the search route from the active
  * tenant; the canonical admin check still verifies it with live membership.
  */
-export async function resolveWorkspaceDocumentSearchIds(
+async function resolveWorkspaceSearchActor(
   access: ApiTenantPermissionContext,
   tenantKey: string,
-): Promise<readonly string[]> {
+  foldersOnly = false,
+): Promise<WorkspaceActorContext | null> {
   const { tenantId, actorUserId, permissionKeys } = access;
-  if (!tenantId || !actorUserId || !hasWorkspaceTenantViewCapability(permissionKeys)) return [];
+  if (!tenantId || !actorUserId || !hasWorkspaceTenantViewCapability(permissionKeys)) return null;
   const graph = await loadWorkspaceResourceGraph(tenantId);
-  if (graph.tenantId !== tenantId) return [];
+  if (graph.tenantId !== tenantId) return null;
+  if (foldersOnly) {
+    // Exclude trashed nodes in this search-only graph, including ancestors.
+    const active = await prisma.workspaceFolder.findMany({ where: { tenantId, archivedAt: null, trashedAt: null }, select: { id: true } });
+    const ids = new Set(active.map(row => row.id));
+    for (const id of graph.folders.keys()) if (!ids.has(id)) graph.folders.delete(id);
+  }
 
   // Validate the live account and its single canonical person relation after
   // reading the ACL graph. No email/name inference or inactive/foreign person.
@@ -44,7 +51,7 @@ export async function resolveWorkspaceDocumentSearchIds(
     },
     select: { person: { select: { id: true, tenantId: true, isActive: true } } },
   });
-  if (!account) return [];
+  if (!account) return null;
   const personId = account.person?.tenantId === tenantId && account.person.isActive ? account.person.id : null;
 
   let actor: WorkspaceActorContext;
@@ -66,6 +73,13 @@ export async function resolveWorkspaceDocumentSearchIds(
     };
   }
 
+  return actor;
+}
+
+export async function resolveWorkspaceDocumentSearchIds(access: ApiTenantPermissionContext, tenantKey: string): Promise<readonly string[]> {
+  const actor = await resolveWorkspaceSearchActor(access, tenantKey);
+  if (!actor) return [];
+  const graph = actor.graph;
   // Evaluate only document chains; do not compute independent folder list
   // permissions or construct unused list-query predicates.
   const documentIds: string[] = [];
@@ -73,4 +87,11 @@ export async function resolveWorkspaceDocumentSearchIds(
     if (canWorkspaceView(actor, { resourceType: "DOCUMENT", documentId })) documentIds.push(documentId);
   }
   return documentIds;
+}
+
+/** Explicit folder discovery only. No partially hydrated actor leaves this module. */
+export async function resolveWorkspaceFolderSearchIds(access: ApiTenantPermissionContext, tenantKey: string): Promise<readonly string[]> {
+  const actor = await resolveWorkspaceSearchActor(access, tenantKey, true);
+  if (!actor) return [];
+  return [...actor.graph.folders.keys()].filter(folderId => canWorkspaceView(actor, { resourceType: "FOLDER", folderId }));
 }

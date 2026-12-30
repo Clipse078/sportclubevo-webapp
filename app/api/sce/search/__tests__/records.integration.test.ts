@@ -13,7 +13,7 @@ vi.mock("@/lib/workspace/access/document-search-scope", async importOriginal => 
   const real = await importOriginal<typeof import("@/lib/workspace/access/document-search-scope")>();
   const { resolveWorkspaceActorFromSessionUser } = await import("@/lib/workspace/access/actor-context");
   const { buildWorkspaceReadWhere } = await import("@/lib/workspace/access/query-predicate");
-  return { resolveWorkspaceDocumentSearchIds: async (access: Parameters<typeof real.resolveWorkspaceDocumentSearchIds>[0], tenantKey: string) => {
+  return { ...real, resolveWorkspaceDocumentSearchIds: async (access: Parameters<typeof real.resolveWorkspaceDocumentSearchIds>[0], tenantKey: string) => {
     if (!state.baseline) return real.resolveWorkspaceDocumentSearchIds(access, tenantKey);
     const actor = await resolveWorkspaceActorFromSessionUser({ tenantId: access.tenantId, userId: access.actorUserId, permissionKeys: access.permissionKeys });
     if (actor.identity.tenantId !== access.tenantId || actor.identity.userId !== access.actorUserId) return [];
@@ -479,6 +479,48 @@ describe("Global search source authorization", () => {
       expect(await find("Dokument Budget")).toEqual([]);
     } finally {
       await db.rolePermission.deleteMany({ where: { roleId: role, permissionId: permission.id } });
+    }
+  }, 120_000);
+  it("finds explicit authorised active folders across the hierarchy before limiting results", async () => {
+    const permission = await db.permission.upsert({ where: { key: P.WORKSPACE_VIEW }, update: {},
+      create: { key: P.WORKSPACE_VIEW, name: P.WORKSPACE_VIEW, module: "WORKSPACE", scope: "TENANT" } });
+    await db.rolePermission.create({ data: { roleId: role, permissionId: permission.id } });
+    const other = id("folder-hidden-person");
+    await db.person.create({ data: { id: other, tenantId: a, firstName: "Hidden", lastName: "Reader" } });
+    const folder = (key: string) => id("search-folder-" + key);
+    const create = async (key: string, name: string, owner: string, parentId?: string, archivedAt?: Date, trashedAt?: Date) => {
+      await db.workspaceFolder.create({ data: { id: folder(key), tenantId: a, name, parentId, archivedAt, trashedAt,
+        accessInheritanceMode: "EXPLICIT", description: "DO NOT RETURN FOLDER DESCRIPTION" } });
+      await db.workspaceAccessGrant.create({ data: { tenantId: a, folderId: folder(key), resourceType: "FOLDER",
+        subjectType: "PERSON", accessLevel: "VIEW", personId: owner } });
+    };
+    try {
+      await create("parent", "General parent", person);
+      await create("allowed", "Z Folderprobe", person, folder("parent"));
+      await create("restricted", "Restricted parent", other);
+      await create("hidden-child", "A Folderprobe hidden child", person, folder("restricted"));
+      await create("trash-parent", "Trashed parent", person, undefined, undefined, new Date());
+      await create("trash-child", "A Folderprobe trashed child", person, folder("trash-parent"));
+      await create("archive", "A Folderprobe archived", person, undefined, new Date());
+      for (let i = 0; i < 18; i++) await create("hidden-" + i, "A Folderprobe hidden " + i, other);
+      await db.workspaceFolder.create({ data: { id: folder("foreign"), tenantId: b, name: "A Folderprobe foreign", accessInheritanceMode: "EXPLICIT" } });
+      const expected = { kind: "folders", title: "Z Folderprobe", href: "/dashboard/workspace?folder=" + folder("allowed"), reference: null, status: null };
+      session();
+      expect(await find("Ordner Folderprobe")).toEqual([expected]);
+      expect(await find("Typ:Ordner Z Folderprobe")).toEqual([expected]);
+      expect(await find("Folderprobe")).toEqual([]);
+      expect(await find("Ordner %%")).toEqual([]);
+      expect(await find("Ordner DO NOT RETURN FOLDER DESCRIPTION")).toEqual([]);
+      session(taskOnly);
+      expect(await find("Ordner Folderprobe")).toEqual([]);
+      session(reader, b);
+      expect(await find("Ordner Folderprobe")).toEqual([]);
+      session();
+      await db.workspaceAccessGrant.updateMany({ where: { tenantId: a, folderId: folder("parent") }, data: { personId: other } });
+      expect(await find("Ordner Folderprobe")).toEqual([]);
+    } finally {
+      await db.rolePermission.deleteMany({ where: { roleId: role, permissionId: permission.id } });
+      session();
     }
   }, 120_000);
   it("benchmarks static document search across 1000 active clean metadata records", async () => {

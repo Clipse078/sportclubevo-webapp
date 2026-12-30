@@ -82,9 +82,22 @@ jobs:
           const data = JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results = data.testResults ?? [];
           const cases = results.flatMap(result => result.assertionResults ?? []);
-          if (results.length !== 14 || cases.length < 181 || cases.some(test => test.status !== "passed") ||
+          if (results.length !== 14 || cases.length < 184 || cases.some(test => test.status !== "passed") ||
               data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) process.exit(1);
           console.log("Adaptive navigation:", cases.length, "passed, skips: 0");
+          JS
+      - name: Verify global record and folder search against migrated disposable data
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/sce-record-search-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" app/api/sce/search/__tests__/records.integration.test.ts
+          node - "$output" <<'JS'
+          const data = JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results = data.testResults ?? [];
+          const cases = results.flatMap(result => result.assertionResults ?? []);
+          if (results.length !== 1 || cases.length < 16 || cases.some(test => test.status !== "passed") ||
+              data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) process.exit(1);
+          console.log("Global record and folder search:", cases.length, "passed, skips: 0");
           JS
       - name: Verify atomic material custody, reports, and authority
         run: |

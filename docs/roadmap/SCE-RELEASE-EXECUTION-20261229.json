@@ -784,8 +784,9 @@
       "target": "[Knowledge workspace – Dateien & Ordner](CR068/knowledge-files-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Implemented bounded favorites/recent row retrieval filtered by live tenant/user/readable ids before limiting, authorized parent metadata, stale-response/tenant binding, lazy recents, deduplication, retry and current-folder file search/filter/sort; actual migrated DB and mounted tests green. Cross-folder unified search, signed-in active revocation, independent performance and visual acceptance remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md"
+      "verificationRemaining": "Implemented bounded favorites/recent row retrieval filtered by live tenant/user/readable ids before limiting, authorized parent metadata, stale-response/tenant binding, lazy recents, deduplication, retry and current-folder file search/filter/sort; actual migrated DB and mounted tests green. Cross-folder unified search, signed-in active revocation, independent performance and visual acceptance remain. Candidate adds explicit cross-folder Ordner name discovery with existing canonical ACL, active ancestor lifecycle and bounded results, minimal deep links; new migrated DB and parser regression authored, CI and signed-in acceptance pending.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md",
+      "latestVerificationBatch": "SCE-VERIFY-FOLDER-SEARCH-20261230.md"
     },
     {
       "id": "CR070",
@@ -917,9 +918,9 @@
       "target": "[SCE Suche – Global command and authorised results](CR081/global-search-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Selected permission-aware search query and navigation green; new current-folder file search filters existing ACL-filtered DTOs without network requests. Actual unified results/actions, role/device and live revocation, complete search UX and performance remain. Explicit permission-gated task creation command, semantic search icons, permitted shortcuts and migrated search authority covered; all other providers/actions, hosted performance, real signed-in journeys remain.",
+      "verificationRemaining": "Selected permission-aware search query and navigation green; new current-folder file search filters existing ACL-filtered DTOs without network requests. Actual unified results/actions, role/device and live revocation, complete search UX and performance remain. Explicit permission-gated task creation command, semantic search icons, permitted shortcuts and migrated search authority covered; all other providers/actions, hosted performance, real signed-in journeys remain. Candidate adds explicit cross-folder Ordner name discovery with existing canonical ACL, active ancestor lifecycle and bounded results, minimal deep links; new migrated DB and parser regression authored, CI and signed-in acceptance pending.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md",
-      "latestVerificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md"
+      "latestVerificationBatch": "SCE-VERIFY-FOLDER-SEARCH-20261230.md"
     },
     {
       "id": "CR082",

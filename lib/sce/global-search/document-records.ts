@@ -2,7 +2,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import type { ApiTenantPermissionContext } from "@/lib/permissions/require-api-tenant-context";
-import { resolveWorkspaceDocumentSearchIds } from "@/lib/workspace/access/document-search-scope";
+import { resolveWorkspaceDocumentSearchIds, resolveWorkspaceFolderSearchIds } from "@/lib/workspace/access/document-search-scope";
 import { hasWorkspaceTenantViewCapability } from "@/lib/workspace/access/workspace-authorization";
 import { buildWorkspaceInternalLink } from "@/lib/workspace/internal-links";
 import type { RecordResult } from "./records";
@@ -44,6 +44,28 @@ export async function searchDocumentRecords(access: ApiTenantPermissionContext, 
   `);
   return rows.filter(row => /^[A-Za-z0-9_-]+$/.test(row.id) && row.name.trim()).map(row => ({
     kind: "documents", title: row.name, href: buildWorkspaceInternalLink({ type: "document", documentId: row.id }),
+    reference: null, status: null,
+  }));
+}
+
+/** Explicit Ordner scope only, with the normal canonical folder ACL before ranking. */
+export async function searchFolderRecords(access: ApiTenantPermissionContext, text: string, tenantKey: string): Promise<RecordResult[]> {
+  if (!access.tenantId || text.trim().length < 2 || !hasWorkspaceTenantViewCapability(access.permissionKeys)) return [];
+  const folderIds = await resolveWorkspaceFolderSearchIds(access, tenantKey);
+  if (!folderIds.length) return [];
+  const conditions = text.trim().split(/\s+/).map(word => Prisma.sql`f."name" ILIKE ${"%" + literal(word) + "%"}`);
+  const rows = await prisma.$queryRaw<{ id: string; name: string }[]>(Prisma.sql`
+    SELECT f."id", f."name" FROM "WorkspaceFolder" f
+    WHERE f."tenantId" = ${access.tenantId}
+      AND f."id" IN (SELECT jsonb_array_elements_text(CAST(${JSON.stringify(folderIds)} AS jsonb)))
+      AND f."archivedAt" IS NULL AND f."trashedAt" IS NULL
+      AND ${Prisma.join(conditions, " AND ")}
+    ORDER BY CASE WHEN lower(f."name") = lower(${text}) THEN 0
+      WHEN f."name" ILIKE ${literal(text) + "%"} THEN 1 ELSE 2 END, f."name", f."id"
+    LIMIT ${CANDIDATES}
+  `);
+  return rows.filter(row => /^[A-Za-z0-9_-]+$/.test(row.id) && row.name.trim()).map(row => ({
+    kind: "folders", title: row.name, href: buildWorkspaceInternalLink({ type: "folder", folderId: row.id }),
     reference: null, status: null,
   }));
 }

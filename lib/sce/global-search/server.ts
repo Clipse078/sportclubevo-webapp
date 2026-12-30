@@ -15,7 +15,7 @@ import { parseTenantPublicReference, resolveTenantPublicReferenceDisplay } from 
 import { TARGET_STATUS_LABELS } from "@/lib/targets/target-presentation";
 import { TASK_STATUS_LABELS } from "@/lib/tasks/management-labels";
 import { foldSearch, matchesSearchTerms } from "./query";
-import { searchDocumentRecords } from "./document-records";
+import { searchDocumentRecords, searchFolderRecords } from "./document-records";
 import { searchDirectoryRecords } from "./directory-records";
 import { isRecordResult, recordIntent, type RecordKind, type RecordResult } from "./records";
 
@@ -125,7 +125,7 @@ export async function searchRecords(access: ApiTenantPermissionContext, raw: str
   }
 
   const directoryAllowed = !!text && !intent.reference && !intent.owner && !intent.status;
-  const [strategies, goals, taskRows, directoryRows, documentRows] = await Promise.all([
+  const [strategies, goals, taskRows, directoryRows, documentRows, folderRows] = await Promise.all([
     scopedActor && selected("strategies") && strategicOwner ? candidates(text, !!match, (exact, take) =>
       prisma.clubStrategy.findMany({ where: { tenantId, ...commonMatch, ...titleWhere(exact), AND: terms,
         ...(intent.owner ? { responsiblePersonId: owner!.id } : {}),
@@ -147,6 +147,7 @@ export async function searchRecords(access: ApiTenantPermissionContext, raw: str
       }, select: { ...COMMON, status: true }, orderBy, take })) : [],
     directoryAllowed ? searchDirectoryRecords(access, text, { people: selected("people"), teams: selected("teams"), orgUnits: selected("orgUnits") }) : [],
     directoryAllowed && intent.scope === "documents" ? searchDocumentRecords(access, text, tenant.key) : [],
+    directoryAllowed && intent.scope === "folders" ? searchFolderRecords(access, text, tenant.key) : [],
   ]);
   const results = [
     ...strategies.map(row => result("strategies", row, row.lifecycle)),
@@ -154,6 +155,7 @@ export async function searchRecords(access: ApiTenantPermissionContext, raw: str
     ...taskRows.map(row => result("tasks", row, TASK_STATUS_LABELS[row.status])),
     ...directoryRows,
     ...documentRows,
+    ...folderRows,
   ].filter(isRecordResult).filter(row => text.split(/\s+/).filter(word => /\d/.test(word)).every(word => matchesSearchTerms(row.title, word)));
   // An unexpected legacy collision must never select a record arbitrarily.
   if (match && results.length !== 1) return [];
