@@ -186,6 +186,22 @@ jobs:
               data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) process.exit(1);
           console.log("Finance procurement and seasonal planning:", cases.length, "passed, skips: 0");
           JS
+      - name: Verify native work authority and shared live web tasks
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/sce-native-authority-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --testTimeout=60000 --hookTimeout=120000 --reporter=default --reporter=json --outputFile="$output" \
+            lib/mobile/__tests__/native-work-read-db.test.ts \
+            lib/mobile/__tests__/native-assigned-task-read-authority.test.ts \
+            lib/dashboard/__tests__/cr083-live-task-snapshot-db.test.ts
+          node - "$output" <<'JS'
+          const data = JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results = data.testResults ?? [];
+          const cases = results.flatMap(result => result.assertionResults ?? []);
+          if (results.length !== 3 || cases.length < 28 || cases.some(test => test.status !== "passed") ||
+              data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) process.exit(1);
+          console.log("Native work authority and shared web tasks:", cases.length, "passed, skips: 0");
+          JS
   integrated-compile:
     if: >-
       github.event.pull_request.number == 1210 &&
