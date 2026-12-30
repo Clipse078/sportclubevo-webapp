@@ -1,0 +1,11 @@
+# CR023/024/028 · team creation and publication checkpoint
+
+30 December 2026, candidate parent `49dcb822611fda58286b7582fa36bad94897ac30`. Prior exact-head [CI](https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52633634495) completed green: 14/14 real Chromium cases in 11 suites (CR084 focus regression corrected), 181/181 adaptive/search/notification, 85/85 Material and 74/74 workspace cases; zero skips within these selected groups. Integrated typecheck/build/native client and seven applicable safeguards green. Two branch-only workflows skipped; do not claim all release gates passed. STAGE and PROD refs matched frozen baselines before this change.
+
+## Functional batch
+- New registration accepts an explicit primary only when selected, preserving ordered secondary placements. Wizard submits its chosen first unit explicitly; existing clients with no field retain first-unit behavior. Null is not a new-registration option. Shared transaction write rejects an invalid explicit primary before creation; legacy rollover with null remains supported. Audit records the selected primary.
+- Canonical and legacy new-season creation use explicit true only for public visibility; omitted or malformed values remain private. Existing seasons and explicit publication settings unchanged. The separate legacy route still allows historical placement-less creation and requires further canonical lifecycle/authority review; no migration or grants.
+- Added focused registration, service and legacy-route tests, and six-suite fail-closed draft-only CI. Local checkout unavailable (DNS); tests have not been executed against this new candidate yet. Prior green counts do not transfer to the new commit.
+
+## HOLD
+Full authenticated creation, role/tenant/concurrency and browser journeys, remaining legacy placement, independent 9.5 and final acceptance unresolved. CR084 native/role/accessibility and field performance remain HOLD despite actual component browser pass. No deployment or new paid resource. Original ledger unchanged in count: 28 local automation passes, 35 partial, 19 without recorded verification; 82 original HOLD and CR084 separately HOLD.

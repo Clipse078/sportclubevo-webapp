@@ -84,6 +84,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Older clients choose the first ordered unit. An explicit primary must be selected;
+  // a new registration cannot request the historical unassigned-primary exception.
+  const primaryOrgUnitId = b.primaryOrgUnitId === undefined ? orgUnitIds[0] : b.primaryOrgUnitId;
+  if (typeof primaryOrgUnitId !== "string" || !orgUnitIds.includes(primaryOrgUnitId)) {
+    return NextResponse.json({ error: "Die primäre Organisationseinheit muss ausgewählt sein." }, { status: 400 });
+  }
+
   const teamObj = b.team && typeof b.team === "object" ? (b.team as Record<string, unknown>) : {};
   const teamName = typeof teamObj.name === "string" ? teamObj.name.trim() : "";
   if (!teamName) {
@@ -205,6 +212,7 @@ export async function POST(request: NextRequest) {
     tenantId: tenant.id,
     seasonId,
     orgUnitIds,
+    ...(b.primaryOrgUnitId !== undefined && { primaryOrgUnitId }),
     existingTeamId,
     team: {
       name: teamName,
@@ -279,6 +287,7 @@ export async function POST(request: NextRequest) {
         createdTeamIdentity: registrationResult.createdTeamIdentity,
         seasonId,
         orgUnitIds,
+        primaryOrgUnitId,
         participationType,
         ...sportOffer,
         competitionId,

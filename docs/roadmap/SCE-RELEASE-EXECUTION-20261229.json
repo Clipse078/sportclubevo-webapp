@@ -323,8 +323,9 @@
       "target": "[Team erstellen – Season, organisation and publication defaults](CR023/team-settings-creation-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Registration route, season rule and service regressions passed; target one-page full wizard and default/role/device parity remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationRemaining": "Registration route, season rule and service regressions passed; target one-page full wizard and default/role/device parity remain. 30 Dec candidate: explicit selected primary from wizard/API and canonical write guard, strict private defaults in canonical and legacy season creation. Six focused suites added to mandatory candidate CI; no local repository checkout and no exact new-head result yet. Actual authenticated workflows and quality acceptance HOLD.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "latestVerificationBatch": "SCE-VERIFY-TEAM-CREATION-20261230.md"
     },
     {
       "id": "CR024",
@@ -334,8 +335,9 @@
       "target": "[Team erstellen – Season, organisation and publication defaults](CR023/team-settings-creation-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Team-season scoped org tests and audience route pass; explicit primary placement, historical missing-placement rollover and actual organisation/season acceptance remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationRemaining": "Team-season scoped org tests and audience route pass; explicit primary placement, historical missing-placement rollover and actual organisation/season acceptance remain. 30 Dec candidate: explicit selected primary from wizard/API and canonical write guard, strict private defaults in canonical and legacy season creation. Six focused suites added to mandatory candidate CI; no local repository checkout and no exact new-head result yet. Actual authenticated workflows and quality acceptance HOLD.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "latestVerificationBatch": "SCE-VERIFY-TEAM-CREATION-20261230.md"
     },
     {
       "id": "CR025",
@@ -375,8 +377,9 @@
       "target": "[Team erstellen – Season, organisation and publication defaults](CR023/team-settings-creation-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Publication settings, initial privacy defaults and scoped registration tests pass; actual public preview, channel policy and signed-in role/viewport remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationRemaining": "Publication settings, initial privacy defaults and scoped registration tests pass; actual public preview, channel policy and signed-in role/viewport remain. 30 Dec candidate: explicit selected primary from wizard/API and canonical write guard, strict private defaults in canonical and legacy season creation. Six focused suites added to mandatory candidate CI; no local repository checkout and no exact new-head result yet. Actual authenticated workflows and quality acceptance HOLD.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "latestVerificationBatch": "SCE-VERIFY-TEAM-CREATION-20261230.md"
     },
     {
       "id": "CR029",
@@ -903,7 +906,7 @@
       "target": "[Benachrichtigungen – Desktop bell and mobile inbox](CR080/notifications-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Selected in-app recipient, assignment, badge/read-state and refresh regressions green; complete notification preferences, deduplication, actual web/mobile delivery, role and latency acceptance remain. Notification refresh now bounds coalescing latency under continuous invalidation, catches rejected refreshes and preserves optional polling/cleanup; two focused regression cases added to existing mandatory draft CI. Exact new candidate execution pending.",
+      "verificationRemaining": "Selected in-app recipient, assignment, badge/read-state and refresh regressions green; complete notification preferences, deduplication, actual web/mobile delivery, role and latency acceptance remain. Notification refresh now bounds coalescing latency under continuous invalidation, catches rejected refreshes and preserves optional polling/cleanup; two focused regression cases added to existing mandatory draft CI. Exact 49dcb822 consolidated CI green: 181 targeted navigation/search/notification cases, 14 actual Chromium cases, no skips; signed-in delivery/latency remains HOLD.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     },
     {
@@ -939,7 +942,7 @@
       "checkpoint": "SCE-CR083-MY-TASKS.md",
       "implementationProgress": "Shared native confirmed task completion integrates the canonical task transition and dashboard invalidation; active-tab, cross-device, visual and performance acceptance HOLD.",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Actual Chromium responsive CR083 passed on 897e25c0 (GH Actions run 52601238048, 5 suites/8 cases, 0 skips); exact latest head rerun required. Independent signed-in active-session remote assignment p95, roles, target visual and end-to-end performance remain. Shared notification invalidation no longer indefinitely postpones refresh under a continuous burst; no new polling or cross-device freshness claim. Exact candidate regression pending.",
+      "verificationRemaining": "Actual Chromium responsive CR083 passed on 897e25c0 (GH Actions run 52601238048, 5 suites/8 cases, 0 skips); exact latest head rerun required. Independent signed-in active-session remote assignment p95, roles, target visual and end-to-end performance remain. Shared notification invalidation no longer indefinitely postpones refresh under a continuous burst; no new polling or cross-device freshness claim. Exact 49dcb822 consolidated CI green: 181 targeted navigation/search/notification cases, 14 actual Chromium cases, no skips; signed-in delivery/latency remains HOLD.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
     }
   ],
@@ -1948,7 +1951,7 @@
       "targetApproval": "Michael approved v2 design targets 2026-12-29",
       "implementationStatus": "IMPLEMENTED_CANDIDATE",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Exact candidate 9ecb12c1: build, typecheck, native-client and seven applicable safeguards passed; Chromium discovered all 11 suites, 13 cases passed and CR084 failed at line 93 (tablet focus restoration). A local isolated Chromium reproduction confirms that CSS hiding the focused phone control resets activeElement to BODY before the media-query event. Candidate corrects that fallback without stealing visible header focus. New exact-head Chromium, authenticated role journeys, accessibility, performance and 9.5 acceptance remain HOLD.",
+      "verificationRemaining": "Exact candidate 9ecb12c1: build, typecheck, native-client and seven applicable safeguards passed; Chromium discovered all 11 suites, 13 cases passed and CR084 failed at line 93 (tablet focus restoration). A local isolated Chromium reproduction confirms that CSS hiding the focused phone control resets activeElement to BODY before the media-query event. Candidate corrects that fallback without stealing visible header focus. New exact-head Chromium, authenticated role journeys, accessibility, performance and 9.5 acceptance remain HOLD. Exact 49dcb822 CI run 52633634495 subsequently passed all 14 actual Chromium cases across 11 suites including focus fix, 181 targeted regression cases, 85 material and 74 workspace cases, all without skips. Build/typecheck/native-client and seven applicable safeguards passed. No signed-in or 9.5 acceptance.",
       "verificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md"
     }
   ]

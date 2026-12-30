@@ -55,15 +55,17 @@ export type CreateTeamSeasonInput = {
    * Duplicates are deduplicated automatically.
    */
   orgUnitIds: string[];
+  /** Explicit primary for new creation; must be one of the selected units. */
+  primaryOrgUnitId?: string;
   /** Optional explicit display name. Defaults to team name (tenant-neutral). */
   displayName?: string | null;
   /** Optional short name. Defaults to team name. */
   shortName?: string | null;
   /** Initial status. Defaults to ACTIVE. */
   status?: TeamSeasonStatus;
-  /** Seasonal website visibility. Defaults to true. */
+  /** Seasonal website visibility. Private unless explicitly enabled. */
   websiteVisible?: boolean;
-  /** Seasonal infoboard visibility. Defaults to true. */
+  /** Seasonal infoboard visibility. Private unless explicitly enabled. */
   infoboardVisible?: boolean;
 };
 
@@ -116,6 +118,10 @@ export async function createCanonicalTeamSeason(
       code: "ORG_UNIT_REQUIRED",
       message: "Mindestens eine Organisationseinheit ist erforderlich.",
     };
+  }
+
+  if (input.primaryOrgUnitId !== undefined && !uniqueOrgUnitIds.includes(input.primaryOrgUnitId)) {
+    return { ok: false, code: "ORG_UNIT_NOT_FOUND", message: "Die primäre Organisationseinheit muss ausgewählt sein." };
   }
 
   // 2. Validate Team exists and belongs to the correct tenant
@@ -224,11 +230,12 @@ export async function createCanonicalTeamSeason(
         seasonId: input.seasonId,
         tenantId: input.tenantId,
         uniqueOrgUnitIds,
+        primaryOrgUnitId: input.primaryOrgUnitId,
         displayName,
         shortName,
         status: input.status ?? TeamSeasonStatus.ACTIVE,
-        websiteVisible: input.websiteVisible ?? true,
-        infoboardVisible: input.infoboardVisible ?? true,
+        websiteVisible: input.websiteVisible === true,
+        infoboardVisible: input.infoboardVisible === true,
       });
     });
 
@@ -300,6 +307,10 @@ export async function writeTeamSeasonInTx(
   tx: Prisma.TransactionClient,
   input: WriteTeamSeasonInTxInput,
 ): Promise<string> {
+  // Validate explicit placement before any write. Null is reserved for historical rollover.
+  if (input.primaryOrgUnitId != null && !input.uniqueOrgUnitIds.includes(input.primaryOrgUnitId)) {
+    throw new Error("Die primäre Organisationseinheit muss ausgewählt sein.");
+  }
   const teamSeason = await tx.teamSeason.create({
     data: {
       teamId: input.teamId,
@@ -310,8 +321,8 @@ export async function writeTeamSeasonInTx(
       participationType: input.participationType ?? ParticipationType.TRAINING,
       ...(input.tournamentOnly !== undefined && { tournamentOnly: input.tournamentOnly }),
       ...(input.standingsEnabled !== undefined && { standingsEnabled: input.standingsEnabled }),
-      websiteVisible: input.websiteVisible,
-      infoboardVisible: input.infoboardVisible,
+      websiteVisible: input.websiteVisible === true,
+      infoboardVisible: input.infoboardVisible === true,
     },
     select: { id: true },
   });

@@ -694,3 +694,40 @@ describe("setTeamSeasonOrgUnit", () => {
   });
 });
 
+
+
+describe("CR023/024/028 — canonical team creation placement and private defaults", () => {
+  it("keeps a new season private unless each channel is explicitly enabled", async () => {
+    expect((await createCanonicalTeamSeason(baseInput)).ok).toBe(true);
+    expect(prisma.teamSeason.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ websiteVisible: false, infoboardVisible: false }) }));
+    expect((await createCanonicalTeamSeason({ ...baseInput, websiteVisible: true })).ok).toBe(true);
+    expect(prisma.teamSeason.create).toHaveBeenLastCalledWith(expect.objectContaining({ data: expect.objectContaining({ websiteVisible: true, infoboardVisible: false }) }));
+  });
+  it("keeps explicit primary selection independent of selected-unit order", async () => {
+    vi.mocked(prisma.orgUnit.findMany).mockResolvedValue([
+      { id: ORG_UNIT_ID_1, tenantId: TENANT_A, status: "ACTIVE", name: "First" },
+      { id: ORG_UNIT_ID_2, tenantId: TENANT_A, status: "ACTIVE", name: "Second" },
+    ] as never);
+    expect((await createCanonicalTeamSeason({ ...baseInput, orgUnitIds: [ORG_UNIT_ID_1, ORG_UNIT_ID_2], primaryOrgUnitId: ORG_UNIT_ID_2 })).ok).toBe(true);
+    expect(prisma.teamSeasonOrgUnit.createMany).toHaveBeenCalledWith({ data: [
+      { tenantId: TENANT_A, teamSeasonId: TEAM_SEASON_ID, orgUnitId: ORG_UNIT_ID_1, isPrimary: false, displayOrder: 0 },
+      { tenantId: TENANT_A, teamSeasonId: TEAM_SEASON_ID, orgUnitId: ORG_UNIT_ID_2, isPrimary: true, displayOrder: 1 },
+    ] });
+  });
+  it("rejects an unselected primary before any transaction", async () => {
+    expect(await createCanonicalTeamSeason({ ...baseInput, primaryOrgUnitId: ORG_UNIT_ID_2 })).toMatchObject({ ok: false, code: "ORG_UNIT_NOT_FOUND" });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+  it("rejects an invalid primary at the shared write boundary, before creating a season", async () => {
+    const create = vi.fn();
+    const createMany = vi.fn();
+    const tx = { teamSeason: { create }, teamSeasonOrgUnit: { createMany } } as never;
+    await expect(writeTeamSeasonInTx(tx, {
+      teamId: TEAM_ID, seasonId: SEASON_ID, tenantId: TENANT_A, uniqueOrgUnitIds: [ORG_UNIT_ID_1],
+      primaryOrgUnitId: ORG_UNIT_ID_2, displayName: "Example", shortName: null, status: TeamSeasonStatus.ACTIVE,
+      websiteVisible: false, infoboardVisible: false,
+    })).rejects.toThrow(/primäre Organisationseinheit/);
+    expect(create).not.toHaveBeenCalled();
+    expect(createMany).not.toHaveBeenCalled();
+  });
+});

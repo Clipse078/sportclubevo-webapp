@@ -35,8 +35,9 @@ export async function POST(request: NextRequest, context: Context) {
         ? null
         : String(body.shortName).trim() || null;
     const status = String(body.status ?? "ACTIVE").trim();
-    const websiteVisible = Boolean(body.websiteVisible);
-    const infoboardVisible = Boolean(body.infoboardVisible);
+    // The legacy season endpoint must use the same explicit opt-in as registration.
+    const websiteVisible = body.websiteVisible === true;
+    const infoboardVisible = body.infoboardVisible === true;
 
     if (!seasonId) {
       return NextResponse.json(
