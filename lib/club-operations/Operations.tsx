@@ -32,7 +32,7 @@ class Collision extends Error {}
 async function save(tenant:string,actor:string,id:string,rev:number,data:FormData) {
   "use server";
   const {t,user,today,teams}=await inventoryContext("forms");
-  if(t!==tenant||actor!==user||typeof id!=="string"||!/^[\w-]{1,110}$/.test(id)||!Number.isSafeInteger(rev)||rev<0) notFound();
+  if(t!==tenant||actor!==user||typeof id!=="string"||!/^[\w-]{1,110}$/.test(id)||!Number.isSafeInteger(rev)||rev<0||rev>=2147483647) notFound();
   const value=(k:string)=>String(data.get(k)??"").trim();
   let action=value("action");
   const fail=(code:keyof typeof notices)=>operationFailure(data,notices,code,path+"?notice="+code+(rev?"&item="+encodeURIComponent(id):"")+"#desk");
@@ -55,6 +55,7 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
   let label="";
   const returned=b.state==="returned";
   let selected:Article|undefined;
+  let submissionArticle:Article|undefined;
   let issue:{article:Article;issued:Inventory}|undefined;
   if(archiving){
     if(!old||b.owner!==user||b.state!=="draft")notFound();
@@ -80,7 +81,7 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
       const [item]=await prisma.$queryRaw<Article[]>`SELECT id,revision,body FROM "ClubOperation"
         WHERE tenant=${t} AND kind='stock' AND id=${value("article")} ORDER BY revision DESC LIMIT 1`;
       const due=value("due");
-      if(!team||!item||item.body.archived||!/^\d{4}-\d{2}-\d{2}$/.test(due)||due<today||
+      if(!team||!item||item.body.archived||item.body.sample||!/^\d{4}-\d{2}-\d{2}$/.test(due)||due<today||
         !Number.isFinite(Date.parse(due))||new Date(due).toISOString().slice(0,10)!==due)return fail("stock");
       selected=item;
       b.material={article:item.id,title:articleLabel(item.body),team:team.id,teamName:team.name,quantity:Number(value("quantity")),due};
@@ -112,6 +113,7 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
     try{
       const result=decideRequest(b,user,action as RequestState,reason,today,article?.body);
       if(result.issued && article)issue={article,issued:result.issued};
+      if(action==="submitted" && b.material && article)submissionArticle=article;
       b=result.request;
     }catch{return fail(b.material&&["submitted","approved"].includes(action)?"stock":"decision")}
     label=direct && returned?"Erneut eingereicht":states[b.state];
@@ -127,6 +129,13 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
       if(action==="approved"&&!await currentOperationAuthority(tx,t,b.owner))notFound();
       if(materialRequired&&b.material&&!await tx.team.findFirst({where:{
         tenantId:t,id:b.material.team,name:b.material.teamName,isActive:true},select:{id:true}}))throw new Collision();
+      // Submission does not reserve stock, but must not persist against a
+      // revision that changed since its availability check.
+      if(submissionArticle){
+        const [latest]=await tx.$queryRaw<{revision:number}[]>`SELECT revision FROM "ClubOperation"
+          WHERE tenant=${t} AND kind='stock' AND id=${submissionArticle.id} ORDER BY revision DESC LIMIT 1`;
+        if(latest?.revision!==submissionArticle.revision)throw new Collision();
+      }
       const saved=await tx.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action)
         VALUES(${t},${id},'request',${rev+1},${JSON.stringify(b)}::jsonb,${user},${label}) ON CONFLICT DO NOTHING`;
       if(!saved)throw new Collision();

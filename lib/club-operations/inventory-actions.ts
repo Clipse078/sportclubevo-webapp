@@ -16,6 +16,7 @@ const path = "/vereinsleitung/material";
 export async function findHolders(tenant:string, actor:string, term:string) {
   const ctx=await inventoryContext();
   if(tenant!==ctx.t || actor!==ctx.user || !ctx.people)return [];
+  if(!await currentOperationAuthority(prisma,tenant,actor,{material:true,people:true}))return [];
   const rows=await lookupPeople(tenant,term);
   if(!rows.length)return [];
   const current=await inventoryContext();
@@ -26,7 +27,7 @@ export async function findHolders(tenant:string, actor:string, term:string) {
 export async function saveInventory(tenant:string,actor:string,id:string,rev:number,data:FormData) {
   const ctx=await inventoryContext();
   const {t,user}=ctx;
-  if(t!==tenant || user!==actor || typeof id!=="string" || !/^[\w-]{1,110}$/.test(id) || !Number.isSafeInteger(rev) || rev<0) notFound();
+  if(t!==tenant || user!==actor || typeof id!=="string" || !/^[\w-]{1,110}$/.test(id) || !Number.isSafeInteger(rev) || rev<0 || rev>=2147483647) notFound();
   const value=(key:string)=>String(data.get(key)??"").trim();
   const fail=(msg:keyof typeof notices)=>operationFailure(data,notices,msg,path+"?notice="+msg+(rev?"&item="+id:"")+"#inventory");
   for(const key of ["action","holder","confirmCount","quantity","total","minimum","due","previousDue","returnDue","movementNote",
@@ -64,6 +65,7 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
     if(!b.title||b.title.length>100||b.category.length>70||b.variant.length>60||b.note.length>1600||b.location.length>100) return fail("invalid");
     if(!old)b.stock.total=number("total");
     if(!Number.isSafeInteger(b.minimum)||!Number.isSafeInteger(b.stock.total))return fail("invalid");
+    if(!ctx.people && data.has("responsible"))return fail("invalid");
     if(ctx.people && data.has("responsible")) {
       const key=value("responsible");
       if(key && (!key.startsWith("person:") || !await allowed(key))) return fail("invalid");
@@ -131,7 +133,8 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
 export async function stockHistory(tenant:string, actor:string, id:string, revision:number, cursor:number):Promise<MovementPage|null> {
   const ctx=await inventoryContext();
   if(ctx.t!==tenant || ctx.user!==actor || typeof id!=="string" || !/^[\w-]{1,110}$/.test(id) ||
-    !Number.isSafeInteger(revision) || !Number.isSafeInteger(cursor) || cursor<1 || cursor>revision)return null;
+    !Number.isSafeInteger(revision) || revision>2147483647 || !Number.isSafeInteger(cursor) || cursor<1 || cursor>revision)return null;
+  if(!await currentOperationAuthority(prisma,tenant,actor,{material:true,people:ctx.people,teams:ctx.teams}))return null;
   type Snapshot={
     revision:number;action:string;changed:Date;actor:string;holder:string|null;note:string|null;
     total:number;repair:number;borrowed:number;fields:string[]

@@ -173,3 +173,22 @@ test("fresh material workspace denial suppresses a previously read recipient sel
   db.authority.mockResolvedValueOnce(false);
   expect(await findHolders("club","manager","test")).toEqual([]);
 });
+
+
+test("fresh denial prevents directory and history reads before fetching private data",async()=>{
+  db.authority.mockResolvedValue(false);
+  expect(await findHolders("club","manager","Demo")).toEqual([]);
+  expect(await stockHistory("club","manager","balls",4,4)).toBeNull();
+  expect(db.lookup).not.toHaveBeenCalled();
+  expect(db.read).not.toHaveBeenCalled();
+  expect(db.person.findMany).not.toHaveBeenCalled();
+});
+test("an abandoned responsible-person edit is rejected and revision overflow never reaches SQL",async()=>{
+  db.session.mockResolvedValue({...scope,people:false});
+  const edit=fields("edit",{title:"Ball",minimum:"1",responsible:""});
+  expect(await write(edit)).toMatchObject({message:inventoryNotices.invalid});
+  await expect(saveInventory("club","manager","balls",2147483647,issue())).rejects.toThrow("denied");
+  expect(await stockHistory("club","manager","balls",2147483648,4)).toBeNull();
+  expect(db.write).not.toHaveBeenCalled();
+  expect(db.read).toHaveBeenCalledTimes(1);
+});

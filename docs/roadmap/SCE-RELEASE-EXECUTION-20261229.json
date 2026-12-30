@@ -600,7 +600,7 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY-MATERIAL-BATCH-20261229.md",
-      "verificationRemaining": "Atomic multi-item issue to an explicit authorized team or person, bounded selection and correct quantities locally tested. Simultaneous named responsible person and exact TeamSeason allocation depend on CR049, complete team cockpit on CR048; actual signed-in mobile/desktop and conflict/performance acceptance remaining."
+      "verificationRemaining": "Atomic multi-item issue to an explicit authorized team or person, bounded selection and correct quantities locally tested. Simultaneous named responsible person and exact TeamSeason allocation depend on CR049, complete team cockpit on CR048; actual signed-in mobile/desktop and conflict/performance acceptance remaining. 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim."
     },
     {
       "id": "CR051",
@@ -659,7 +659,7 @@
       "target": "[Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp); [Optional mobile inventory – QR scan and stock count](CR054/inventory-mobile-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Material layout and operation access regressions and mounted CSV interaction checks pass. Real browser/device, role matrix, accessible keyboard/touch, performance and field acceptance remain.",
+      "verificationRemaining": "Material layout and operation access regressions and mounted CSV interaction checks pass. Real browser/device, role matrix, accessible keyboard/touch, performance and field acceptance remain. 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
     },
     {
@@ -689,7 +689,7 @@
       "target": "[Trainer self-service – Catalogue and one-cart request](CR057/trainer-order-v1.webp); [Finance – Seasonal team budgets and economic commitments](CR058/finance-budget-v1.webp); [Material – Stock-first fulfilment and supplier order queue](CR060/material-order-queue-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Existing generic commitment lifecycle tests pass. Atomic stock reservations, seasonal team funding, price/tax variance and receipt reconciliation remain.",
+      "verificationRemaining": "Existing generic commitment lifecycle tests pass. Atomic stock reservations, seasonal team funding, price/tax variance and receipt reconciliation remain. 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
     },
     {
@@ -698,7 +698,8 @@
       "registerStatus": "P2 · Queued",
       "package": "G",
       "target": "[Material – Stock-first fulfilment and supplier order queue](CR060/material-order-queue-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "verificationRemaining": " 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim."
     },
     {
       "id": "CR061",

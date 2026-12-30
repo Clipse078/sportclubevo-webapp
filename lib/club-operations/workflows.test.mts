@@ -59,6 +59,8 @@ test("material request requires independent approval, current stock and unchange
   assert.throws(()=>decideRequest(ok.request,"b","approved","Grund",day,item));
   assert.throws(()=>decideRequest(req,"a","approved","Grund",day,item));
   assert.throws(()=>decideRequest(req,"b","approved","Grund",day,{...item,variant:"XL"}));
+  assert.throws(()=>decideRequest(req,"b","approved","Grund",day,{...item,sample:true}));
+  assert.throws(()=>decideRequest({...req,state:"draft"},"a","submitted","",day,{...item,sample:true}));
   assert.throws(()=>decideRequest(req,"b","approved","Grund",day,{...item,stock:{...item.stock,total:2}}));
   assert.throws(()=>decideRequest(req,"b","approved","Grund","2027-03-01",item));
   assert.equal(visibleTo({...req,reviewer:"c"},"b"),false);
