@@ -1,5 +1,25 @@
 {
   "Workspace": {
+    "globalDiscovery": {
+      "title": "Dateien und Ordner suchen",
+      "placeholder": "Dateien und Ordner suchen …",
+      "type": "Dateityp (gesamter Workspace)",
+      "sort": "Sortierung (gesamter Workspace)",
+      "all": "Alle Typen",
+      "folder": "Ordner",
+      "pdf": "PDF",
+      "image": "Bilder",
+      "other": "Andere Dateien",
+      "name": "Name",
+      "modified": "Zuletzt geändert",
+      "submit": "Suchen",
+      "clear": "Suche löschen",
+      "document": "Datei",
+      "empty": "Keine passenden Dateien oder Ordner.",
+      "count": "{count} Ergebnisse",
+      "limited": "Mehr als {count} Ergebnisse. Bitte suche genauer.",
+      "error": "Suche fehlgeschlagen. Bitte erneut suchen."
+    },
     "knowledge": {
       "label": "Wissen & Unterlagen",
       "files": "Dateien & Ordner",

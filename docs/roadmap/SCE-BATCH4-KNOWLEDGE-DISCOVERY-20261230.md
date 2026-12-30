@@ -16,3 +16,9 @@
 
 ## Authenticated QA blocker recovery
 The previous exact build and TypeScript passed; the signed-in test reached the real authorized page but ambiguous substring matching for `Ordner suchen` also selected the file search input. The new exact-name locator preserves both assertion targets; additionally verify mobile folder drawer open, filter, denied label and close, and capture the visible drawer. Rerun mandatory exact candidate gates. This correction is not a release or a claimed pass.
+
+## Unified search implementation
+
+Added whole-workspace authenticated search on the existing page: title/current filename and folder name across the active, rooted tenant graph, accent-insensitive multi-term matching, type filter, name/modified sorting, 50-result bound with refine prompt. The canonical authorized ID sets are applied before match and limit; unauthorized parent labels, storage metadata, inactive hierarchy and foreign versions are excluded. Explicit submission rather than automatic per-keystroke network calls; no new endpoint, service, database migration, grant or native route. One view-options widget controls the actual table on every viewport. Expanded migrated DB and real signed-in synthetic checks and screenshots. Direct-link view remains canonical; independent quality/performance and exact CI still require evidence.
+
+The local isolated PGlite query probe passed accent folding, active-ancestry exclusion, tenant and authorized-ID filtering, and direct-grant metadata redaction. Mobile impact classifier: module-review, zero errors. These are scoped checks, not full browser performance or release acceptance. The explicit document-only path now renders scanner-aware preview and permitted download without disclosing a containing folder or providing unsupported folder mutation controls.

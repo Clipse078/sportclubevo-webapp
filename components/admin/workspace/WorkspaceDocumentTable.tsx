@@ -93,7 +93,7 @@ export function WorkspaceDocumentTable({
           <option value="name">{t("sortName")}</option>
           <option value="modified">{t("sortNewest")}</option>
         </select>
-        <div className="sm:hidden">{viewOptionsSlot ?? (
+        <div>{viewOptionsSlot ?? (
           <WorkspaceListViewOptions
             onDensityChange={setDensity}
             onColumnsChange={setColumns}

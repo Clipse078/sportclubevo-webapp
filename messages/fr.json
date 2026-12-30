@@ -1,5 +1,25 @@
 {
   "Workspace": {
+    "globalDiscovery": {
+      "title": "Rechercher fichiers et dossiers",
+      "placeholder": "Rechercher fichiers et dossiers…",
+      "type": "Type (espace complet)",
+      "sort": "Tri (espace complet)",
+      "all": "Tous les types",
+      "folder": "Dossier",
+      "pdf": "PDF",
+      "image": "Images",
+      "other": "Autres fichiers",
+      "name": "Nom",
+      "modified": "Dernière modification",
+      "submit": "Rechercher",
+      "clear": "Effacer la recherche",
+      "document": "Fichier",
+      "empty": "Aucun fichier ou dossier correspondant.",
+      "count": "{count} résultats",
+      "limited": "Plus de {count} résultats. Affinez votre recherche.",
+      "error": "Recherche impossible. Réessayez."
+    },
     "knowledge": {
       "label": "Connaissances et documents",
       "files": "Fichiers et dossiers",

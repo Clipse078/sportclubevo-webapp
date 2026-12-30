@@ -1,5 +1,25 @@
 {
   "Workspace": {
+    "globalDiscovery": {
+      "title": "Cerca file e cartelle",
+      "placeholder": "Cerca file e cartelle…",
+      "type": "Tipo (intero spazio)",
+      "sort": "Ordine (intero spazio)",
+      "all": "Tutti i tipi",
+      "folder": "Cartella",
+      "pdf": "PDF",
+      "image": "Immagini",
+      "other": "Altri file",
+      "name": "Nome",
+      "modified": "Ultima modifica",
+      "submit": "Cerca",
+      "clear": "Cancella ricerca",
+      "document": "File",
+      "empty": "Nessun file o cartella corrispondente.",
+      "count": "{count} risultati",
+      "limited": "Più di {count} risultati. Affina la ricerca.",
+      "error": "Ricerca non riuscita. Riprova."
+    },
     "knowledge": {
       "label": "Conoscenze e documenti",
       "files": "File e cartelle",

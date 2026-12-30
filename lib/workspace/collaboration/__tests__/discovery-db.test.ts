@@ -5,6 +5,8 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { createWorkspaceActorContext } from "@/lib/workspace/access/workspace-authorization";
 import { listWorkspaceFavorites } from "../favorites-service";
 import { listWorkspaceRecent } from "../recent-service";
+import { parseWorkspaceSearch, searchWorkspace } from "../../search-workspace";
+import { buildWorkspaceReadWhere } from "../../access/query-predicate";
 import { collaborationDisplays, collaborationReadScope } from "../enrich-collaboration-list-item";
 
 const f = vi.hoisted(() => ({ db: null as PrismaClient | null }));
@@ -85,6 +87,42 @@ it("independently excludes a parent label absent from the readable folder set, e
     document: { id: "cd-readable", tenantId, status: "ACTIVE", archivedAt: null, trashedAt: null, name: "Readable file", folderId: "cf-private" },
   }], scope);
   expect(result[0]?.display).toMatchObject({ resourceId: "cd-readable", parentFolderName: null });
+});
+it("searches authorized active files and folders across the tenant, including filename, without private matches occupying the cap", async () => {
+  const db=fixture.db;
+  await db.workspaceFolder.createMany({data:[
+    {id:"search-child",tenantId,parentId:"cf-readable",name:"Übersicht 2027"},
+    {id:"search-trash",tenantId,parentId:"cf-readable",name:"Übersicht trash",trashedAt:new Date()},
+  ]});
+  await db.workspaceDocument.createMany({data:[
+    {id:"search-doc",tenantId,folderId:"search-child",name:"Protocol"},
+    {id:"search-trash-doc",tenantId,folderId:"search-trash",name:"Übersicht hidden"},
+    {id:"search-person-grant",tenantId,folderId:"cf-private",name:"Übersicht individually granted",accessInheritanceMode:"EXPLICIT"},
+  ]});
+  const version=await db.workspaceDocumentVersion.create({data:{tenantId,documentId:"search-doc",versionNumber:1,filename:"Übersicht 2027.pdf",mimeType:"application/pdf",sizeBytes:10,storageKey:"fixture"}});
+  await db.workspaceDocument.update({where:{id:"search-doc"},data:{currentVersionId:version.id}});
+  await db.workspaceAccessGrant.create({data:{tenantId,documentId:"search-person-grant",resourceType:"DOCUMENT",subjectType:"PERSON",personId,accessLevel:"VIEW"}});
+  try{
+    const scope=await buildWorkspaceReadWhere(await actor());
+    const res=await searchWorkspace(parseWorkspaceSearch({q:"ubersicht 2027"}),tenantId,scope);
+    expect(res.rows.map(row=>row.id).sort()).toEqual(["search-child","search-doc"]);
+    expect(res.rows.find(row=>row.id==="search-doc")?.parentName).toBe("Übersicht 2027");
+    const pdf=await searchWorkspace(parseWorkspaceSearch({q:"ubersicht",type:"pdf"}),tenantId,scope);
+    expect(pdf.rows.map(row=>row.id)).toEqual(["search-doc"]);
+    const all=await searchWorkspace(parseWorkspaceSearch({q:"ubersicht"}),tenantId,scope);
+    expect(all.rows.map(row=>row.id).sort()).toEqual(["search-child","search-doc","search-person-grant"]);
+    expect(all.rows.find(row=>row.id==="search-person-grant")?.parentName).toBeNull();
+    expect(JSON.stringify(all)).not.toMatch(/Private parent|trash|storageKey/);
+    expect((await searchWorkspace(parseWorkspaceSearch({q:"private"}),tenantId,scope)).rows).toEqual([]);
+    expect((await searchWorkspace(parseWorkspaceSearch({q:"Foreign"}),tenantId,scope)).rows).toEqual([]);
+    expect((await searchWorkspace(parseWorkspaceSearch({q:"ubersicht"}),foreign,scope)).rows).toEqual([]);
+    await db.workspaceDocument.createMany({data:Array.from({length:55},(_,i)=>({id:"search-limit-"+i,tenantId,folderId:"search-child",name:"Cap "+i}))});
+    const cap=await searchWorkspace(parseWorkspaceSearch({q:"cap"}),tenantId,await buildWorkspaceReadWhere(await actor()));
+    expect(cap.rows).toHaveLength(50);expect(cap.truncated).toBe(true);
+  }finally{
+    await db.workspaceDocument.deleteMany({where:{tenantId,id:{startsWith:"search-"}}});
+    await db.workspaceFolder.deleteMany({where:{tenantId,id:{startsWith:"search-"}}});
+  }
 });
 it("new actor after grant revocation sees neither former favorites nor recent rows; mismatched actor fails closed", async () => {
   const context = await actor();

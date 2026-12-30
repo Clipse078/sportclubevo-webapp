@@ -5,8 +5,8 @@
   ],
   "impact": "web-only",
   "compatibility": "unchanged",
-  "reason": "Authorized document and folder list discovery, bounded favourites and recent items on the existing web workspace. No schema, new route, dependency or native API.",
-  "access": "Existing view grants and exact tenant/actor scope; no new user or tenant grants. Native management workspace not currently exposed.",
-  "verification": "Local migrated DB, mounted UI and exact CI. Authenticated device and 9.5 acceptance remain separate.",
+  "reason": "Authorized whole-workspace search and read-only direct-document context on the existing page; no new route or API, native workspace is not exposed.",
+  "access": "Canonical live view grants, active rooted tenant scope, authorized before match and limit; no parent metadata to direct-only grant.",
+  "verification": "Migrated DB and real authenticated Chromium added, exact CI pending, native contract unchanged.",
   "backlog": "docs/roadmap/SCE-BATCH4-KNOWLEDGE-DISCOVERY-20261230.md"
 }

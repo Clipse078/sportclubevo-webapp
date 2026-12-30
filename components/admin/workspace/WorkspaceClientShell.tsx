@@ -36,7 +36,6 @@ import { useOptionalWorkspaceCollaborationScope } from "./WorkspaceCollaboration
 import { WorkspaceFavoriteToggle } from "./WorkspaceFavoriteToggle";
 import { WorkspaceActiveBrowseLayout } from "./WorkspaceActiveBrowseLayout";
 import { WorkspaceInspectorToggleButton } from "./WorkspaceInspectorToggleButton";
-import { WorkspaceListViewOptions } from "./WorkspaceListViewOptions";
 
 export type WorkspaceClientShellPane = "all" | "main" | "inspector";
 
@@ -202,7 +201,6 @@ function WorkspaceClientShellInner({
             <p className="mt-0.5 text-xs text-[var(--muted)]">{countLabel}</p>
           </div>
           <div className="flex max-w-full flex-wrap items-center gap-2">
-            {hasDocuments ? <WorkspaceListViewOptions /> : null}
             {resizableLayout ? <WorkspaceInspectorToggleButton /> : null}
           </div>
         </div>

@@ -48,12 +48,16 @@ async function main(){
   for(const [id,name,folder,filename,mimeType] of [
     ["knowledge-fixture-pdf","Protokoll 10",folderId,"Übersicht.pdf","application/pdf"],
     ["knowledge-fixture-image","Protokoll 2",folderId,"Bild.png","image/png"],
+    ["knowledge-fixture-child-pdf","Protokoll Archiv","knowledge-fixture-child","Übersicht Archiv.pdf","application/pdf"],
     ["knowledge-fixture-hidden","Synthetic Hidden File",hiddenId,"Hidden.pdf","application/pdf"],
+    ["knowledge-fixture-direct","Direct access document",hiddenId,"Direct.pdf","application/pdf"],
   ]){
     await db.workspaceDocument.create({data:{id,tenantId,name,folderId:folder}});
     const version=await db.workspaceDocumentVersion.create({data:{tenantId,documentId:id,versionNumber:1,filename,mimeType,sizeBytes:100,storageKey:"synthetic-fixture/"+id}});
     await db.workspaceDocument.update({where:{id},data:{currentVersionId:version.id}});
   }
+  await db.workspaceDocument.update({where:{id:"knowledge-fixture-direct"},data:{accessInheritanceMode:"EXPLICIT"}});
+  await db.workspaceAccessGrant.create({data:{tenantId,documentId:"knowledge-fixture-direct",resourceType:"DOCUMENT",subjectType:"PERSON",personId:reader+"-person",accessLevel:"VIEW"}});
   await db.workspaceFavorite.createMany({data:[
     {tenantId,userId:reader,resourceType:"DOCUMENT",documentId:"knowledge-fixture-pdf"},
     {tenantId,userId:reader,resourceType:"DOCUMENT",documentId:"knowledge-fixture-hidden"},
@@ -98,6 +102,27 @@ async function main(){
     await page.getByTestId("workspace-hub-favorites-list").getByText("Protokoll 10",{exact:true}).waitFor();
     assert.equal(await page.getByText("Synthetic Hidden File",{exact:true}).count(),0);
     await page.screenshot({path:".tmp/knowledge-discovery-auth/favourites-390.png",fullPage:true});
+    await page.goto(base+path+"?folder="+folderId);
+    const unified=page.getByRole("searchbox",{name:"Dateien und Ordner suchen",exact:true});
+    await unified.fill("ubersicht");
+    await page.getByRole("button",{name:"Suchen",exact:true}).click();
+    const results=page.getByTestId("workspace-global-results");
+    await results.getByRole("link",{name:/Protokoll Archiv/}).waitFor();
+    assert.equal(await results.getByRole("link").count(),3);
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:900});
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+      await page.screenshot({path:".tmp/knowledge-discovery-auth/unified-"+width+".png",fullPage:true});
+    }
+    await results.getByRole("link",{name:/Protokoll Archiv/}).click();
+    await page.getByText("Übersicht Archiv",{exact:true}).first().waitFor();
+    await page.getByRole("button",{name:"Details",exact:true}).click();
+    await page.getByTestId("workspace-document-inspector").waitFor();
+    await page.screenshot({path:".tmp/knowledge-discovery-auth/document-inspector-390.png"});
+    await page.goto(base+path+"?q=Direct+access");
+    await page.getByTestId("workspace-global-results").getByRole("link",{name:/Direct access document/}).click();
+    await page.getByTestId("workspace-direct-document").getByText("Direct access document",{exact:true}).waitFor();
+    assert.equal(await page.getByText("Synthetic Hidden Folder",{exact:true}).count(),0);
     const favourites=await page.request.get(base+"/api/workspace/favorites");
     assert(favourites.ok());assert.match(favourites.headers()["cache-control"]??"",/no-store/);
     assert(!JSON.stringify(await favourites.json()).includes("Synthetic Hidden"));
@@ -109,6 +134,9 @@ async function main(){
     await other.goto(base+path+"?folder="+folderId);
     assert.equal(await other.getByText("Protokoll 10",{exact:true}).count(),0);
     assert.equal(await other.getByRole("searchbox",{name:"Dateien in diesem Ordner suchen",exact:true}).count(),0);
+    await other.goto(base+path+"?q=ubersicht");
+    await other.getByTestId("workspace-global-results").waitFor();
+    assert.equal(await other.getByTestId("workspace-global-results").getByRole("link").count(),0);
     const otherFavourites=await other.request.get(base+"/api/workspace/favorites");
     assert(otherFavourites.ok());assert.deepEqual((await otherFavourites.json()).favorites,[]);
     console.log("Real signed-in workspace: authorized folder/file search, responsive screenshots, private favorites and denied scope verified.");
