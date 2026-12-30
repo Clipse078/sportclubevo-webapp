@@ -1,8 +1,9 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { GET } from "../route";
 
-const db = vi.hoisted(() => ({ count: vi.fn(), findMany: vi.fn() }));
+const db = vi.hoisted(() => ({ count: vi.fn(), findMany: vi.fn(), findFirst: vi.fn() }));
 const context = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/permissions/require-strategic-api-context", () => ({ resolveLiveTenantActor: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { notification: db } }));
 vi.mock("@/lib/notifications/server-context", () => ({ getNotificationRecipientContext: context }));
 
@@ -10,6 +11,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   context.mockResolvedValue({ tenantId: "club-a", userId: "person-a" });
   db.count.mockResolvedValue(17);
+  db.findFirst.mockResolvedValue(null);
   db.findMany.mockResolvedValue([]);
 });
 
@@ -20,6 +22,8 @@ it("limits initial badge to one authorised unread count and no message rows", as
   expect(db.count).toHaveBeenCalledExactlyOnceWith({ where: {
     tenantId: "club-a", recipientUserId: "person-a", readAt: null,
     deliveries: { some: { channel: "IN_APP", status: "SENT" } },
+    OR: [{ snoozedUntil: null }, { snoozedUntil: { lte: expect.any(Date) } }],
+    AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }],
   } });
   expect(db.findMany).not.toHaveBeenCalled();
 });
@@ -28,8 +32,10 @@ it("retains the latest messages on normal open", async () => {
   await GET(new Request("http://localhost/api/notifications/summary"));
   expect(db.findMany).toHaveBeenCalledExactlyOnceWith({
     where: { tenantId: "club-a", recipientUserId: "person-a",
-      deliveries: { some: { channel: "IN_APP", status: "SENT" } } },
-    take: 10, orderBy: { createdAt: "desc" },
+      deliveries: { some: { channel: "IN_APP", status: "SENT" } },
+      OR: [{ snoozedUntil: null }, { snoozedUntil: { lte: expect.any(Date) } }],
+      AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }] },
+    take: 10, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
 });
 

@@ -4,7 +4,7 @@ import {
   NotificationDeliveryStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { notificationFilterWhere, type NotificationFilter } from "./inbox-filter";
+import { activeInboxWhere, notificationFilterWhere, type NotificationFilter } from "./inbox-filter";
 import { readableAssignmentWhere } from "./assignment-access";
 import { NOTIFICATION_CENTER_PAGE_SIZE, NOTIFICATION_HEADER_LATEST_LIMIT } from "./constants";
 
@@ -27,6 +27,7 @@ export type NotificationListItem = {
   readAt: string | null;
   createdAt: string;
   unread: boolean;
+  snoozedUntil?: string | null;
 };
 
 function mapRow(row: {
@@ -41,6 +42,7 @@ function mapRow(row: {
   assignmentTargetId: string | null;
   assignmentStrategyId: string | null;
   readAt: Date | null;
+  snoozedUntil?: Date | null;
   createdAt: Date;
 }): NotificationListItem {
   const goal = row.type === "TARGET_ASSIGNED" && row.assignmentTargetId;
@@ -58,6 +60,7 @@ function mapRow(row: {
     readAt: row.readAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     unread: row.readAt === null,
+    snoozedUntil: row.snoozedUntil?.toISOString() ?? null,
   };
 }
 
@@ -82,6 +85,7 @@ export async function getNotificationHeaderSummary(
     tenantId,
     recipientUserId: userId,
     ...inAppVisibleNotificationWhere(),
+    ...activeInboxWhere(new Date()),
   };
 
   const scope = await readableAssignmentWhere(tenantId, userId,
@@ -116,7 +120,7 @@ export async function listNotificationsForUser(input: {
     tenantId: input.tenantId,
     recipientUserId: input.userId,
     ...inAppVisibleNotificationWhere(),
-    ...notificationFilterWhere(input.filter),
+    ...notificationFilterWhere(input.filter, new Date()),
   };
 
   const where = { ...baseWhere, AND: [await readableAssignmentWhere(input.tenantId, input.userId, baseWhere)] };
@@ -169,4 +173,23 @@ export async function markAllNotificationsRead(
     data: { readAt: new Date() },
   });
   return result.count;
+}
+
+/** Snooze is an inbox-only preference. It neither changes read state nor the underlying assignment. */
+export async function setNotificationSnooze(
+  tenantId: string,
+  userId: string,
+  notificationId: string,
+  duration: "hour" | "day" | "clear",
+): Promise<void> {
+  const baseWhere: Prisma.NotificationWhereInput = {
+    id: notificationId, tenantId, recipientUserId: userId, ...inAppVisibleNotificationWhere(),
+  };
+  const snoozedUntil = duration === "clear" ? null
+    : new Date(Date.now() + (duration === "hour" ? 1 : 24) * 60 * 60 * 1000);
+  const result = await prisma.notification.updateMany({
+    where: { ...baseWhere, AND: [await readableAssignmentWhere(tenantId, userId, baseWhere)] },
+    data: { snoozedUntil },
+  });
+  if (result.count !== 1) throw new NotificationAccessError();
 }

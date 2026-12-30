@@ -90,3 +90,17 @@ it("offers the assignment and mention views and preserves the latter across page
   expect(screen.getByRole("link", { name: "Zurück" })).toHaveAttribute("href", "/dashboard/notifications?view=mentions");
   expect(screen.getByText("Keine Erwähnungen vorhanden.")).toBeVisible();
 });
+
+it("persists snooze and offers restoration in the later view", async () => {
+  const request = vi.fn(async () => new Response(null, { status: 204 }));
+  vi.stubGlobal("fetch", request);
+  const { rerender } = render(<NotificationCenterClient filter="ALL" items={[item]} page={1} pageCount={1} totalCount={1} />);
+  fireEvent.click(screen.getByText("Später", { selector: "summary" }));
+  fireEvent.click(screen.getByRole("button", { name: "1 Stunde · Spielplan" }));
+  await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce());
+  expect(request).toHaveBeenCalledWith("/api/notifications/one/snooze", expect.objectContaining({ method: "PATCH", body: '{"duration":"hour"}' }));
+  rerender(<NotificationCenterClient filter="LATER" items={[{...item, snoozedUntil: "2026-12-30T12:00:00Z"}]} page={1} pageCount={1} totalCount={1} />);
+  fireEvent.click(screen.getByRole("button", { name: "Jetzt anzeigen · Spielplan" }));
+  await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
+  expect(request).toHaveBeenLastCalledWith("/api/notifications/one/snooze", expect.objectContaining({ body: '{"duration":"clear"}' }));
+});

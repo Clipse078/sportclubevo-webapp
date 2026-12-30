@@ -5880,6 +5880,7 @@ model Notification {
   assignmentStrategyId String?
   deduplicationKey String
   readAt          DateTime?
+  snoozedUntil    DateTime?
   createdAt       DateTime               @default(now())
   updatedAt       DateTime               @updatedAt
 
@@ -5895,6 +5896,7 @@ model Notification {
   @@unique([tenantId, deduplicationKey])
   @@index([tenantId, recipientUserId, readAt])
   @@index([tenantId, recipientUserId, createdAt])
+  @@index([tenantId, recipientUserId, snoozedUntil])
 }
 
 /// AUFGABEN-04N — channel delivery state decoupled from notification existence.

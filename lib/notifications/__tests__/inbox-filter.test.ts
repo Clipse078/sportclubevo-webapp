@@ -1,22 +1,27 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { notificationFilterHref, notificationFilterWhere, parseNotificationFilter } from "../inbox-filter";
-import { listNotificationsForUser } from "../read-service";
+import { listNotificationsForUser, setNotificationSnooze, getNotificationHeaderSummary, NotificationAccessError } from "../read-service";
 
 const mocks = vi.hoisted(() => ({
-  findMany: vi.fn(), count: vi.fn(), readable: vi.fn(),
+  findMany: vi.fn(), count: vi.fn(), readable: vi.fn(), updateMany: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { notification: {
-  findMany: mocks.findMany, count: mocks.count,
+  findMany: mocks.findMany, count: mocks.count, updateMany: mocks.updateMany,
 } } }));
 vi.mock("../assignment-access", () => ({ readableAssignmentWhere: mocks.readable }));
 
 describe("notification inbox filters", () => {
+  const now = new Date("2026-12-30T11:00:00Z");
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
     vi.clearAllMocks();
     mocks.findMany.mockResolvedValue([]);
     mocks.count.mockResolvedValue(41);
     mocks.readable.mockResolvedValue({ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } });
   });
+
+  afterEach(() => vi.useRealTimers());
 
   it("parses only supported views and retains the view in pagination links", () => {
     expect(parseNotificationFilter("assigned")).toBe("ASSIGNED");
@@ -28,8 +33,8 @@ describe("notification inbox filters", () => {
   });
 
   it("classifies distinct assignment and mention events without classifying deadlines or replies as mentions", () => {
-    const assigned = notificationFilterWhere("ASSIGNED").type;
-    const mentions = notificationFilterWhere("MENTIONS").type;
+    const assigned = notificationFilterWhere("ASSIGNED", now).type;
+    const mentions = notificationFilterWhere("MENTIONS", now).type;
     expect(assigned).toEqual({ in: [
       "TASK_ASSIGNED", "SUBTASK_ASSIGNED", "TARGET_ASSIGNED", "STRATEGY_ASSIGNED",
       "REQUIREMENT_ASSIGNED", "PLAYER_RELEASE_ASSIGNED", "MELDUNG_ASSIGNED",
@@ -37,8 +42,9 @@ describe("notification inbox filters", () => {
     expect(mentions).toEqual({ in: [
       "TASK_MENTION", "INTERNAL_COMMENT_MENTION", "MELDUNG_MENTION", "TENANT_DOCUMENTATION_MENTION",
     ] });
-    expect(notificationFilterWhere("UNREAD")).toEqual({ readAt: null });
-    expect(notificationFilterWhere("ALL")).toEqual({});
+    expect(notificationFilterWhere("UNREAD", now)).toMatchObject({ readAt: null });
+    expect(notificationFilterWhere("ALL", now)).toEqual({ OR: [{ snoozedUntil: null }, { snoozedUntil: { lte: now } }] });
+    expect(notificationFilterWhere("LATER", now)).toEqual({ snoozedUntil: { gt: now } });
   });
 
   it.each(["ASSIGNED", "MENTIONS"] as const)("applies %s to both count and page, ANDed with live visibility and recipient delivery", async filter => {
@@ -46,12 +52,26 @@ describe("notification inbox filters", () => {
     const where = {
       tenantId: "club-a", recipientUserId: "user-a",
       deliveries: { some: { channel: "IN_APP", status: "SENT" } },
-      ...notificationFilterWhere(filter),
+      ...notificationFilterWhere(filter, now),
       AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }],
     };
-    expect(mocks.readable).toHaveBeenCalledWith("club-a", "user-a", expect.objectContaining(notificationFilterWhere(filter)));
+    expect(mocks.readable).toHaveBeenCalledWith("club-a", "user-a", expect.objectContaining(notificationFilterWhere(filter, now)));
     expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({ where, skip: 20, take: 20 }));
     expect(mocks.count).toHaveBeenCalledWith({ where });
     expect(result).toEqual({ items: [], totalCount: 41, pageCount: 3 });
+  });
+  it("excludes future snoozes from the badge and uses the exact recipient, delivery and live scope on writes", async () => {
+    mocks.updateMany.mockResolvedValue({ count: 1 });
+    await getNotificationHeaderSummary("club-a", "user-a", "badge");
+    expect(mocks.count.mock.calls[0][0].where.OR).toEqual([{ snoozedUntil: null }, { snoozedUntil: { lte: now } }]);
+    await setNotificationSnooze("club-a", "user-a", "notice", "hour");
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: { id: "notice", tenantId: "club-a", recipientUserId: "user-a", deliveries: { some: { channel: "IN_APP", status: "SENT" } }, AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }] },
+      data: { snoozedUntil: new Date("2026-12-30T12:00:00Z") },
+    });
+    await setNotificationSnooze("club-a", "user-a", "notice", "clear");
+    expect(mocks.updateMany.mock.lastCall?.[0].data).toEqual({ snoozedUntil: null });
+    mocks.updateMany.mockResolvedValue({ count: 0 });
+    await expect(setNotificationSnooze("club-a", "user-a", "foreign", "day")).rejects.toBeInstanceOf(NotificationAccessError);
   });
 });

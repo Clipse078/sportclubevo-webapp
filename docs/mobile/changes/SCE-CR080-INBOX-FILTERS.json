@@ -1,11 +1,12 @@
 {
   "areas": [
-    "module-review"
+    "module-review",
+    "schema"
   ],
   "impact": "follow-up",
-  "compatibility": "unchanged",
-  "reason": "Responsive web inbox filters use canonical persisted notification type, existing recipient delivery and strategic visibility predicates. Native notification inbox adoption remains CR080/CR077 follow-up.",
-  "access": "No new permission, route, role, native contract, external delivery, provider, or background requests. Existing tenant and active-user boundaries remain unchanged.",
-  "verification": "Local scoped filter and UI tests; authenticated desktop/mobile browser and native delivery acceptance remain pending.",
+  "compatibility": "additive",
+  "reason": "Responsive web inbox filters and persisted snooze use existing recipient/delivery/strategic access rules; additive optional data field and inbox-specific web route; native inbox adoption remains CR080/CR077 follow-up.",
+  "access": "No new role, entitlement, external delivery, provider, paid service or polling. Snooze requires active recipient, successful in-app delivery and existing current entity scope, and leaves read and record status intact.",
+  "verification": "17 focused local unit, mounted React and route checks passed. Full DB migration replay, signed-in browser and native acceptance pending.",
   "backlog": "docs/roadmap/SCE-CR080-NOTIFICATIONS.md"
 }

@@ -9,6 +9,18 @@ export async function updateNotificationReadState(change?: { id: string; read: b
       })
     : await fetch("/api/notifications/mark-all-read", { method: "POST" });
   if (!response.ok || response.redirected) throw new Error("Notification update failed");
+  notifyInboxChanged();
+}
+
+export async function updateNotificationSnooze(id: string, duration: "hour" | "day" | "clear") {
+  const response = await fetch(`/api/notifications/${encodeURIComponent(id)}/snooze`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ duration }),
+  });
+  if (!response.ok || response.redirected) throw new Error("Notification update failed");
+  notifyInboxChanged();
+}
+
+function notifyInboxChanged() {
   window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
   // Broadcast invalidation only. Each tab resolves its own authenticated count.
   try {

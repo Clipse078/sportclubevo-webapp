@@ -1,6 +1,6 @@
 "use client";
 
-import { updateNotificationReadState } from "./notification-read-state";
+import { updateNotificationReadState, updateNotificationSnooze } from "./notification-read-state";
 import { NOTIFICATION_FILTERS, notificationFilterHref, type NotificationFilter } from "@/lib/notifications/inbox-filter";
 import { useRef, useState } from "react";
 import Link from "next/link";
@@ -41,6 +41,7 @@ export default function NotificationCenterClient({
   const [pending, setPending] = useState(false);
   const updating = useRef(false);
   const [error, setError] = useState(false);
+  const [snoozeError, setSnoozeError] = useState(false);
 
   async function update(change?: { id: string; read: boolean }) {
     if (updating.current) return;
@@ -64,11 +65,25 @@ export default function NotificationCenterClient({
     }
   }
 
+  async function snooze(id: string, duration: "hour" | "day" | "clear") {
+    if (updating.current) return;
+    updating.current = true;
+    setPending(true);
+    setSnoozeError(false);
+    try {
+      await updateNotificationSnooze(id, duration);
+      if (page > 1 && items.length === 1) router.replace(notificationFilterHref(filter, page - 1));
+      router.refresh();
+    } catch { setSnoozeError(true); }
+    finally { updating.current = false; setPending(false); }
+  }
+
   const emptyMessage: Record<NotificationFilter, string> = {
     ALL: "Keine Benachrichtigungen vorhanden",
     UNREAD: "Alles erledigt – keine ungelesenen Benachrichtigungen.",
     ASSIGNED: "Keine Zuweisungsbenachrichtigungen vorhanden.",
     MENTIONS: "Keine Erwähnungen vorhanden.",
+    LATER: "Keine zurückgestellten Benachrichtigungen.",
   };
 
   return (
@@ -101,6 +116,7 @@ export default function NotificationCenterClient({
       </div>
 
       {error && <p role="alert" className="text-sm text-[var(--destructive)]">Lesestatus konnte nicht gespeichert werden. Bitte erneut versuchen.</p>}
+      {snoozeError && <p role="alert" className="text-sm text-[var(--destructive)]">Zurückstellung konnte nicht gespeichert werden. Bitte erneut versuchen.</p>}
       {items.length === 0 ? (
         <p className="rounded-2xl bg-[var(--surface)] border border-dashed border-[var(--border)] px-4 py-10 text-center text-sm text-[var(--muted)]">
           {emptyMessage[filter]}
@@ -139,10 +155,11 @@ export default function NotificationCenterClient({
                     ) : null}
                   </div>
                   <p className="mt-1 whitespace-pre-line text-sm text-[var(--text-2)]">{item.body}</p>
+                  {filter === "LATER" && item.snoozedUntil && <p className="mt-1 text-xs text-[var(--text-2)]">Zurückgestellt bis <time dateTime={item.snoozedUntil}>{formatTimestamp(item.snoozedUntil)}</time></p>}
                   <time dateTime={item.createdAt} className="mt-1 block text-xs tabular-nums text-[var(--text-2)]">{formatTimestamp(item.createdAt)}</time>
                 </div>
               </div>
-              <div className="flex max-w-full shrink-0 justify-end gap-2 lg:pt-1">
+              <div className="flex max-w-full shrink-0 flex-wrap justify-end gap-2 lg:pt-1">
                 <Button
                   type="button"
                   variant="ghost"
@@ -154,6 +171,17 @@ export default function NotificationCenterClient({
                 >
                   {item.unread ? "Als gelesen" : "Als ungelesen"}
                 </Button>
+                {filter === "LATER" ? (
+                  <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={pending} aria-label={"Jetzt anzeigen · " + item.title} onClick={() => snooze(item.id, "clear")}>Jetzt anzeigen</Button>
+                ) : (
+                  <details className="relative">
+                    <summary className="flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-sm font-medium text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">Später</summary>
+                    <div className="flex flex-wrap gap-1">
+                      <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={pending} aria-label={"1 Stunde · " + item.title} onClick={() => snooze(item.id, "hour")}>1 Stunde</Button>
+                      <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={pending} aria-label={"24 Stunden · " + item.title} onClick={() => snooze(item.id, "day")}>24 Stunden</Button>
+                    </div>
+                  </details>
+                )}
               </div>
             </li>
           );

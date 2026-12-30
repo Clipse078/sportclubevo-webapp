@@ -5,6 +5,7 @@ export const NOTIFICATION_FILTERS = [
   { value: "UNREAD", query: "unread", label: "Ungelesen" },
   { value: "ASSIGNED", query: "assigned", label: "Mir zugewiesen" },
   { value: "MENTIONS", query: "mentions", label: "Erwähnungen" },
+  { value: "LATER", query: "later", label: "Später" },
 ] as const;
 
 export type NotificationFilter = (typeof NOTIFICATION_FILTERS)[number]["value"];
@@ -30,11 +31,17 @@ export function notificationFilterHref(filter: NotificationFilter, page = 1): st
 
 /** Combine with recipient, delivery and current-entity visibility predicates
  * before both count and pagination. No filtering of a paginated client list. */
-export function notificationFilterWhere(filter: NotificationFilter): Prisma.NotificationWhereInput {
+export function activeInboxWhere(now: Date): Prisma.NotificationWhereInput {
+  return { OR: [{ snoozedUntil: null }, { snoozedUntil: { lte: now } }] };
+}
+
+export function notificationFilterWhere(filter: NotificationFilter, now: Date): Prisma.NotificationWhereInput {
+  const active = activeInboxWhere(now);
   switch (filter) {
-    case "UNREAD": return { readAt: null };
-    case "ASSIGNED": return { type: { in: assignmentTypes } };
-    case "MENTIONS": return { type: { in: mentionTypes } };
-    case "ALL": return {};
+    case "UNREAD": return { ...active, readAt: null };
+    case "ASSIGNED": return { ...active, type: { in: assignmentTypes } };
+    case "MENTIONS": return { ...active, type: { in: mentionTypes } };
+    case "LATER": return { snoozedUntil: { gt: now } };
+    case "ALL": return active;
   }
 }
