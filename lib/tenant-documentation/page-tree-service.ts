@@ -20,7 +20,8 @@ import {
   wouldMoveBroadenPublishAudience,
 } from "@/lib/tenant-documentation/publish-audience";
 import { TENANT_DOCUMENTATION_ACTIVE_PAGE_WHERE } from "@/lib/tenant-documentation/page-lifecycle";
-import { emptyYjsState, yjsStateToRichTextSnapshot } from "@/lib/tenant-documentation/yjs-document";
+import { documentationTemplateSections, type DocumentationPageTemplateId } from "@/lib/tenant-documentation/page-templates";
+import { emptyYjsState, yjsStateFromTemplateSections, yjsStateToRichTextSnapshot } from "@/lib/tenant-documentation/yjs-document";
 
 export type TenantDocumentationTreeNode = {
   id: string;
@@ -141,11 +142,19 @@ export async function createDocumentationPage(input: {
   parentId: string | null;
   title: string;
   slug: string;
+  templateId?: DocumentationPageTemplateId;
 }) {
   const space = await prisma.tenantDocumentationSpace.findFirst({
     where: { id: input.spaceId, tenantId: input.actor.identity.tenantId },
   });
   if (!space) throw new Error("Space not found");
+  const spaceGrants = await prisma.tenantDocumentationAccessGrant.findMany({
+    where: { tenantId: input.actor.identity.tenantId, resourceType: TenantDocumentationResourceType.SPACE, spaceId: input.spaceId },
+  });
+  const spaceAccess = resolveEffectivePageAccess(input.actor, {
+    spaceGrants, pageGrants: [], spaceHasExplicitGrants: spaceGrants.length > 0,
+  });
+  if (!accessLevelPermits(spaceAccess, TenantDocumentationAccessLevel.EDIT)) throw new Error("Forbidden");
 
   const siblingConflict = await prisma.tenantDocumentationPage.findFirst({
     where: {
@@ -163,7 +172,7 @@ export async function createDocumentationPage(input: {
       input.parentId,
       input.actor.identity.tenantId,
     );
-    if (!parentCtx) throw new Error("Parent not found");
+    if (!parentCtx || parentCtx.page.spaceId !== input.spaceId) throw new Error("Parent not found");
     const effective = await resolvePageEffectiveAccess(input.actor, input.parentId);
     if (!accessLevelPermits(effective, TenantDocumentationAccessLevel.EDIT)) {
       throw new Error("Forbidden");
@@ -187,7 +196,7 @@ export async function createDocumentationPage(input: {
       },
     });
 
-    const initialState = emptyYjsState();
+    const initialState = yjsStateFromTemplateSections(documentationTemplateSections(input.templateId ?? "blank"));
     const contentJson = yjsStateToRichTextSnapshot(initialState);
     await tx.tenantDocumentationPageDraft.create({
       data: {

@@ -9,6 +9,21 @@ export function emptyYjsState(): Uint8Array {
   return Y.encodeStateAsUpdate(doc);
 }
 
+/** Create actual distinct collaborative paragraphs rather than a flattened single text block. */
+export function yjsStateFromTemplateSections(sections: readonly string[]): Uint8Array {
+  if (sections.length === 0) return emptyYjsState();
+  const doc = new Y.Doc();
+  const fragment = doc.getXmlFragment(TENANT_DOC_YJS_FRAGMENT);
+  for (const section of sections) {
+    const paragraph = new Y.XmlElement("paragraph");
+    const text = new Y.XmlText();
+    text.insert(0, section);
+    paragraph.insert(0, [text]);
+    fragment.insert(fragment.length, [paragraph]);
+  }
+  return Y.encodeStateAsUpdate(doc);
+}
+
 export function seedFragmentFromRichText(doc: Y.Doc, content: RichTextValue): void {
   const fragment = doc.getXmlFragment(TENANT_DOC_YJS_FRAGMENT);
   fragment.delete(0, fragment.length);

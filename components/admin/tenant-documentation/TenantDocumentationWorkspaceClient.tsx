@@ -16,6 +16,7 @@ import {
   TENANT_DOCUMENTATION_SIDEBAR_CLASS,
   TENANT_DOCUMENTATION_WORKSPACE_ROOT_CLASS,
 } from "@/lib/tenant-documentation/tenant-documentation-visual-styles";
+import { DOCUMENTATION_PAGE_TEMPLATES, type DocumentationPageTemplateId } from "@/lib/tenant-documentation/page-templates";
 import type { RichTextValue } from "@/lib/cms/rich-text";
 import type { TenantDocumentationPageLifecycleState } from "@/lib/tenant-documentation/page-lifecycle";
 
@@ -157,7 +158,7 @@ function DocumentationPage(props: Props) {
   const [treeError, setTreeError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [searchState, setSearchState] = useState<"loading" | "error" | "ready">("loading");
-  const [draft, setDraft] = useState<{ parentId: string | null; title: string } | null>(null);
+  const [draft, setDraft] = useState<{ parentId: string | null; title: string; templateId: DocumentationPageTemplateId } | null>(null);
   const [error, setError] = useState("");
   const trigger = useRef<HTMLButtonElement | null>(null);
   const searching = searchQuery.trim().length >= 2;
@@ -205,7 +206,7 @@ function DocumentationPage(props: Props) {
     if (!props.canCreatePages || draft) return;
     trigger.current = button;
     setError("");
-    setDraft({ parentId, title: "" });
+    setDraft({ parentId, title: "", templateId: "blank" });
   }
 
   function cancelPage() {
@@ -222,7 +223,7 @@ function DocumentationPage(props: Props) {
       const res = await fetch("/api/tenant-documentation/spaces/" + encodeURIComponent(props.spaceId) + "/pages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: draft.title.trim(), parentId: draft.parentId }),
+        body: JSON.stringify({ title: draft.title.trim(), parentId: draft.parentId, templateId: draft.templateId }),
       });
       const payload = await res.json();
       if (!res.ok || !payload.page?.id) throw new Error();
@@ -284,6 +285,12 @@ function DocumentationPage(props: Props) {
               <input id="doc-title" autoFocus required disabled={creating} value={draft.title}
                 className="min-h-11 min-w-0 rounded-lg border border-[var(--border)] px-2 text-base"
                 onChange={event => setDraft({...draft, title:event.target.value})} />
+              <label htmlFor="doc-template">Seitenvorlage</label>
+              <select id="doc-template" value={draft.templateId} disabled={creating}
+                onChange={event => setDraft({...draft, templateId: event.target.value as DocumentationPageTemplateId})}
+                className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-white px-2 text-base">
+                {DOCUMENTATION_PAGE_TEMPLATES.map(template => <option key={template.id} value={template.id}>{template.label}</option>)}
+              </select>
               {error && <p role="alert">{error}</p>}
               <div className="flex flex-wrap justify-end gap-3">
                 <button type="button" disabled={creating} className="min-h-11" onClick={cancelPage}>Abbrechen</button>
