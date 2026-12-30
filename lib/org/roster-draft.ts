@@ -1,8 +1,11 @@
 import "server-only";
 
+import { revalidatePath } from "next/cache";
+import { addPlayerToTeamSeason } from "@/lib/teams/roster-membership-service";
+import { assignPlannedRosterPrimary, supportsRosterPrimary } from "@/lib/teams/roster-primary";
 import { prisma } from "@/lib/db/prisma";
 import { liveRosterActor, rosterActor } from "./roster-access";
-import { proposalConflict, type RosterDraft, type RosterProposal, type SaveRosterDraftResult } from "./roster-planning";
+import { proposalConflict, ROSTER_PUBLISH_BATCH, type PublishRosterDraftResult, type RosterDraft, type RosterProposal, type SaveRosterDraftResult } from "./roster-planning";
 import { readRosterPlan } from "./roster-source";
 
 type DraftScope = { tenantId: string; fromSeasonId: string; toSeasonId: string };
@@ -97,5 +100,83 @@ export async function saveRosterDraft(
     }, { isolationLevel: "Serializable" });
   } catch (error) {
     return ["P2002", "P2034"].includes(String(errorCode(error))) ? changed : failed;
+  }
+}
+
+/** Publish a reviewed subset of the owner's saved draft into the upcoming
+ * internal squad. This is not a public website publication or a season switch. */
+export async function publishRosterDraft(
+  scope: DraftScope, revision: number, input: RosterProposal[], confirmed: boolean,
+): Promise<PublishRosterDraftResult> {
+  "use server";
+  const denied = { ok: false, message: "Kader nicht übernommen. Bitte den Entwurf und die Berechtigungen neu prüfen." } as const;
+  if (!validScope(scope) || !Number.isSafeInteger(revision) || revision < 1 || revision >= 2147483647 || confirmed !== true) return denied;
+  const requested = readProposals(input);
+  if (!requested?.length || requested.length > ROSTER_PUBLISH_BATCH) return denied;
+  const ownerId = await rosterActor(scope.tenantId, true);
+  if (!ownerId) return denied;
+  const key = draftKey(scope, ownerId);
+  try {
+    const result = await prisma.$transaction(async tx => {
+      if (await liveRosterActor(tx, scope.tenantId, ownerId, true) !== ownerId) return null;
+      const saved = await tx.rosterPlanDraft.findUnique({
+        where: { tenantId_ownerId_fromSeasonId_toSeasonId: key }, select: { revision: true, proposals: true },
+      });
+      const proposals = readProposals(saved?.proposals);
+      if (saved?.revision !== revision || !proposals) return null;
+      const savedByPerson = new Map(proposals.map(p => [p.personId, p.teamSeasonId]));
+      if (requested.some(p => savedByPerson.get(p.personId) !== p.teamSeasonId)) return null;
+      const plan = await readRosterPlan(tx, scope.tenantId, scope.fromSeasonId, scope.toSeasonId, requested.map(p => p.personId));
+      if (plan.tooLarge || plan.current?.id !== scope.fromSeasonId || !plan.current.active ||
+          plan.upcoming?.id !== scope.toSeasonId || plan.upcoming.active ||
+          plan.upcoming.start <= plan.current.start || !await supportsRosterPrimary(tx)) return null;
+      const people = new Map(plan.rows.map(row => [row.id, row]));
+      const teams = new Map(plan.upcomingTeams.map(team => [team.id, team]));
+      for (const proposal of requested) {
+        const person = people.get(proposal.personId), team = teams.get(proposal.teamSeasonId);
+        if (!person || !team?.teamId || proposalConflict(person, team)) return null;
+      }
+      if (await liveRosterActor(tx, scope.tenantId, ownerId, true) !== ownerId) return null;
+      // Claim the exact revision before making any roster mutation. A failed
+      // assignment, marker or audit rolls back the draft CAS as well.
+      const publishedIds = new Set(requested.map(p => p.personId));
+      const update = await tx.rosterPlanDraft.updateMany({
+        where: { ...key, revision },
+        data: { proposals: proposals.filter(p => !publishedIds.has(p.personId)), revision: { increment: 1 } },
+      });
+      if (update.count !== 1) return null;
+      const changedTeams = new Set<string>();
+      for (const proposal of requested) {
+        const team = teams.get(proposal.teamSeasonId)!;
+        const result = await addPlayerToTeamSeason({
+          tenantId: scope.tenantId, teamId: team.teamId!, teamSeasonId: team.id,
+          personId: proposal.personId, isWebsiteVisible: false,
+        }, tx);
+        if (!result.ok || result.outcome !== "CREATED") throw new Error("Roster changed");
+        await assignPlannedRosterPrimary(tx, {
+          tenantId: scope.tenantId, fromSeasonId: scope.fromSeasonId, seasonId: scope.toSeasonId,
+          teamSeasonId: team.id, personId: proposal.personId,
+        });
+        await tx.auditLog.create({ data: {
+          tenantId: scope.tenantId, actorUserId: ownerId, moduleKey: "teams",
+          action: "CREATE",
+          entityType: "PlayerSquadMember", entityId: result.squadMember.id,
+          metadataJson: { source: "roster-plan-publish", fromSeasonId: scope.fromSeasonId,
+            seasonId: scope.toSeasonId, teamSeasonId: team.id, personId: proposal.personId, placement: "primary" },
+        } });
+        changedTeams.add(team.teamId!);
+      }
+      return [...changedTeams];
+    }, { isolationLevel: "Serializable", timeout: 15000 });
+    if (!result) return denied;
+    // Commit is complete; an invalidation error must not imply rollback.
+    try {
+      revalidatePath("/dashboard/org-units");
+      revalidatePath("/dashboard/teams");
+      for (const id of result) revalidatePath("/dashboard/teams/" + id, "layout");
+    } catch { /* subsequent navigation reads the committed roster */ }
+    return { ok: true, revision: revision + 1, published: requested };
+  } catch {
+    return denied;
   }
 }

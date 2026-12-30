@@ -7,7 +7,7 @@ import { loadOrganisationTeamRoster, loadRosterPlan } from "./roster-source";
 import { previewRosterAssignment, saveRosterAssignment, searchRosterPeople } from "./roster-assignment";
 import { InlineRosterAssignment } from "./InlineRosterAssignment";
 import { RosterPlan } from "./RosterPlan";
-import { loadRosterDraft, saveRosterDraft } from "./roster-draft";
+import { loadRosterDraft, saveRosterDraft, publishRosterDraft } from "./roster-draft";
 import { rosterActor } from "./roster-access";
 
 const path = "/dashboard/org-units";
@@ -57,7 +57,8 @@ export async function OrganisationRosterPlanning({ tenantId, from, to, focusTeam
           rows={plan.rows} currentTeams={plan.currentTeams} upcomingTeams={plan.upcomingTeams}
           currentName={current.name} upcomingName={upcoming?.name} initialTeamId={initialTeamId}
           draft={draft && proposals ? { ...draft, proposals, hiddenCount: draft.proposals.length - proposals.length } : undefined}
-          saveDraftAction={draft && draftScope ? saveRosterDraft.bind(null, draftScope) : undefined} />}
+          saveDraftAction={draft && draftScope ? saveRosterDraft.bind(null, draftScope) : undefined}
+          publishDraftAction={draft && draftScope && current.active && upcoming && !upcoming.active ? publishRosterDraft.bind(null, draftScope) : undefined} />}
       </> : <p>Es sind noch keine Teamsaisons erfasst.</p>}
     </div>
   </ListPagePattern></PageShell>;

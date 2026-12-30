@@ -13,6 +13,8 @@ type CandidateTeam = {
   slug: string;
   hasOrgUnitHistory: boolean;
   sourceSeasonName?: string | null;
+  sourceRevision?: string;
+  sourceUnits?: {name:string;isPrimary:boolean}[];
   needsPrimaryReview?: boolean;
   sportOffer?: { tournamentOnly: boolean; standingsEnabled: boolean } | null;
 };
@@ -201,7 +203,10 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
       const response = await fetch(`/api/seasons/${seasonId}/team-rollover`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ teamIds: [...selectedIds], ...(applySportOffer && { carrySportOffer: true }) }),
+        body: JSON.stringify({ teamIds: [...selectedIds], ...(applySportOffer && { carrySportOffer: true }),
+          ...(candidates.filter(team=>selectedIds.has(team.id)).every(team=>team.sourceRevision) && {
+            sourceRevisions:Object.fromEntries(candidates.filter(team=>selectedIds.has(team.id)).map(team=>[team.id,team.sourceRevision])),
+          }) }),
       });
 
       const data = await response.json().catch(() => null);
@@ -327,9 +332,11 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
                   />
                   <span className="min-w-0 flex-[1_1_150px] [overflow-wrap:anywhere]">{team.name}</span>
                   <span className="min-w-0 text-xs [overflow-wrap:anywhere] text-[var(--muted)]">
-                    {!team.hasOrgUnitHistory
-                      ? "Keine Organisationseinheit wird übernommen"
-                      : team.sourceSeasonName}
+                    {team.sourceSeasonName && <span className="block">{team.sourceSeasonName}</span>}
+                    {!team.hasOrgUnitHistory && <span className="block">Keine Organisationseinheit wird übernommen</span>}
+                    {team.sourceUnits?.map((unit,index)=><span key={index} className="block">
+                      {unit.name}{unit.isPrimary ? " · Hauptzuordnung" : " · Zusatzzuordnung"}
+                    </span>)}
                     {team.needsPrimaryReview && (
                       <span className="block text-[var(--foreground)]">Hauptzuordnung prüfen</span>
                     )}
@@ -401,6 +408,7 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
                       (ohne Organisationseinheit)
                     </span>
                   ) : null}
+                  {outcome.status.startsWith("REJECTED") && <span className="block text-[var(--text-2)]">{outcome.message}</span>}
                   {outcome.needsPrimaryReview && (
                     <span className="ml-1.5 text-xs text-[var(--muted)]">(Hauptzuordnung prüfen)</span>
                   )}

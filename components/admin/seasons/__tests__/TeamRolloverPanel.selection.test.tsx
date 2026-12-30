@@ -158,3 +158,17 @@ it("limits mounted checkboxes and applies the stated scope across all matching p
   expect(button("972 Teams übernehmen")).toBeEnabled();
   expect(request).toHaveBeenCalledTimes(1);
 });
+
+it("shows actual source placements and sends reviewed revisions, including rejection reasons",async()=>{
+  const reviewed=teams.map(team=>({...team,sourceRevision:"a".repeat(64),sourceUnits:team.id==="0"?[{name:"Junioren",isPrimary:true}]:[]}));
+  const request=vi.fn().mockResolvedValueOnce({ok:true,json:async()=>({candidates:reviewed})})
+    .mockResolvedValueOnce({ok:true,json:async()=>({createdCount:5,alreadyPresentCount:0,rejectedCount:1,outcomes:[{
+      teamId:"0",teamName:"Junioren 0",status:"REJECTED_ERROR",message:"Ausgangsteam geändert. Bitte Auswahl neu laden."
+    }]})});
+  vi.stubGlobal("fetch",request);
+  render(panel());fireEvent.click(button("Teams übernehmen"));
+  expect(await screen.findByText("Junioren · Hauptzuordnung")).toBeVisible();
+  fireEvent.click(button("6 Teams übernehmen"));
+  expect(await screen.findByText("Ausgangsteam geändert. Bitte Auswahl neu laden.")).toBeVisible();
+  expect(JSON.parse(request.mock.calls[1]![1].body).sourceRevisions).toEqual(Object.fromEntries(reviewed.map(team=>[team.id,team.sourceRevision])));
+});

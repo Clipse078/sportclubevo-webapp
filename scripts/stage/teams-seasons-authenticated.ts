@@ -1,0 +1,185 @@
+// Exact signed-in release verification. All mutations target the guarded
+// disposable verification database. No external requests or hosted writes.
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
+import { chromium, type Page } from "playwright";
+import { hashPassword } from "@/lib/auth/password";
+import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
+import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email,
+  SCE_DS2_07G_VERIFICATION_TENANT_KEY as tenantKey, SCE_DS2_07G_VERIFICATION_USER_ID as userId } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
+import { workflowRolePrerequisites } from "@/lib/permissions/workflow-role-prerequisites";
+
+const base="http://127.0.0.1:3000", out=".tmp/teams-seasons-auth";
+const password=process.env.SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD;
+assert(password && process.env.APP_ENV==="local" && process.env.CI==="true");
+assertVerificationMutationAuthorized();
+const url=assertSafeVerificationDatabase();
+assert.equal(process.env.DATABASE_URL,url);assert.equal(process.env.DIRECT_URL,url);
+const pool=new Pool({connectionString:url});
+const db=new PrismaClient({adapter:new PrismaPg(pool)});
+const current="team-qa-current", future="team-qa-future", unit="team-qa-unit", foreign="team-qa-foreign";
+const team="team-qa-live", inactive="team-qa-inactive", unassigned="team-qa-unassigned", secondary="team-qa-secondary";
+const currentTeam=team+"-current", futureTeam=team+"-future";
+const planning="/dashboard/org-units?view=kaderplanung&from="+current+"&to="+future;
+const rollover=base+"/api/seasons/"+future+"/team-rollover";
+const publication=(id=team,season=currentTeam)=>base+"/api/teams/"+id+"/team-seasons/"+season+"/publication";
+async function login(page:Page,loginEmail=email){
+  const csrf=await page.request.get(base+"/api/auth/csrf");assert(csrf.ok());
+  assert((await page.request.post(base+"/api/auth/callback/credentials",{form:{csrfToken:(await csrf.json()).csrfToken,email:loginEmail,password:password!,json:"true"}})).ok());
+  assert.equal((await(await page.request.get(base+"/api/auth/session")).json()).user.email,loginEmail);
+}
+async function shot(page:Page,name:string){
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Overflow "+name);
+  await page.screenshot({path:out+"/"+name+".png",fullPage:true});
+}
+async function main(){
+  await db.tenant.update({where:{id:tenantId},data:{websiteEnabled:true}});
+  await db.tenant.create({data:{id:foreign,key:foreign,name:"Synthetic Foreign Team Club"}});
+  // Verification database only: select a single canonical active period.
+  await db.season.updateMany({where:{isActive:true},data:{isActive:false}});
+  await db.season.createMany({data:[
+    {id:current,key:"qa-2026-27",name:"Synthetic Current Season",startDate:new Date("2026-07-01"),endDate:new Date("2027-06-30"),isActive:true},
+    {id:future,key:"qa-2027-28",name:"Synthetic Future Season",startDate:new Date("2027-07-01"),endDate:new Date("2028-06-30")},
+  ]});
+  await db.orgUnit.create({data:{id:unit,tenantId,key:unit,name:"Synthetic Sporting Unit"}});
+  for(const [id,name,owner] of [[team,"Synthetic Red",tenantId],[inactive,"Synthetic Inactive",tenantId],[unassigned,"Synthetic Unassigned",tenantId],
+    [secondary,"Synthetic Secondary",tenantId],[foreign,"Synthetic Private Foreign",foreign]]){
+    await db.team.create({data:{id,tenantId:owner,name,slug:id,category:"AKTIVE",ageGroup:"Aktive",websiteVisible:true,infoboardVisible:true}});
+  }
+  for(const [id,name,status] of [[team,"Synthetic Red","ACTIVE"],[inactive,"Synthetic Inactive","INACTIVE"],[secondary,"Synthetic Secondary","ACTIVE"],[foreign,"Synthetic Private Foreign","ACTIVE"]] as const){
+    await db.teamSeason.create({data:{id:id+"-current",teamId:id,seasonId:current,displayName:name,status,websiteVisible:false,infoboardVisible:true}});
+  }
+  await db.teamSeason.create({data:{id:futureTeam,teamId:team,seasonId:future,displayName:"Synthetic Red Future",websiteVisible:false,infoboardVisible:false}});
+  await db.teamSeasonOrgUnit.create({data:{tenantId,teamSeasonId:secondary+"-current",orgUnitId:unit,isPrimary:true}});
+  for(const width of [1440,390]){
+    const id="team-qa-player-"+width;
+    await db.person.create({data:{id,tenantId,firstName:"Synthetic",lastName:"Roster"+width,isPlayer:true,isActive:true}});
+    await db.playerSquadMember.createMany({data:[
+      {id:id+"-primary",teamSeasonId:currentTeam,personId:id,status:"ACTIVE",isWebsiteVisible:false},
+      {id:id+"-secondary",teamSeasonId:secondary+"-current",personId:id,status:"INJURED",isWebsiteVisible:false},
+    ]});
+    assert.equal(await db.$executeRaw`UPDATE "PlayerSquadMember" SET "rosterPrimarySeasonId"=${current} WHERE id=${id+"-primary"}`,1);
+  }
+  const readOnly="team-qa-reader", readOnlyEmail=readOnly+"@example.test";
+  const role=await db.role.create({data:{key:readOnly,name:"Synthetic Team Reader",scope:"TENANT",tenantId}});
+  for(const key of new Set(["workspace.view",...workflowRolePrerequisites.rosterRead.keys])){
+    const permission=await db.permission.findUniqueOrThrow({where:{key}});
+    await db.rolePermission.create({data:{roleId:role.id,permissionId:permission.id}});
+  }
+  await db.user.create({data:{id:readOnly,tenantId,email:readOnlyEmail,firstName:"Synthetic",lastName:"Reader",passwordHash:await hashPassword(password!)}});
+  await db.tenantMembership.create({data:{tenantId,userId:readOnly,isActive:true}});
+  await db.userRole.create({data:{tenantId,userId:readOnly,roleId:role.id}});
+  mkdirSync(out,{recursive:true});
+  const browser=await chromium.launch({headless:true});
+  const timings:{width:number;route:string;ms:number;lcp:number|null}[]=[];
+  try{
+    for(const width of [1440,390]){
+      const page=await browser.newPage({viewport:{width,height:900},locale:"de-CH",timezoneId:"Europe/Zurich"});
+      page.setDefaultTimeout(30000);
+      await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+      await page.addInitScript(()=>{
+        (window as Window & {qaLcp?:number}).qaLcp=0;
+        new PerformanceObserver(list=>{const e=list.getEntries().at(-1);if(e)(window as Window & {qaLcp?:number}).qaLcp=e.startTime;})
+          .observe({type:"largest-contentful-paint",buffered:true});
+      });
+      await login(page);
+      async function visit(path:string,marker:string){
+        const start=performance.now();await page.goto(base+path);await page.getByTestId(marker).first().waitFor();
+        timings.push({width,route:path,ms:performance.now()-start,lcp:await page.evaluate(()=>(window as Window & {qaLcp?:number}).qaLcp||null)});
+      }
+      await visit("/dashboard/teams","teams-overview-grid");
+      const row=page.getByTestId("team-directory-row-"+team);
+      assert((await row.textContent())?.includes("Intern"));
+      assert((await page.getByTestId("team-directory-row-"+inactive).textContent())?.includes("Inaktiv"));
+      assert((await page.getByTestId("team-directory-row-"+unassigned).textContent())?.includes("Nicht zugeordnet"));
+      assert.equal(await page.getByTestId("team-directory-row-"+foreign).count(),0);
+      await page.getByLabel("Teamstatus").selectOption("inactive");
+      await row.waitFor({state:"detached"});
+      await page.getByLabel("Teamstatus").selectOption("");
+      await shot(page,"directory-"+width);
+      await row.click();
+      const header=page.getByTestId("team-cockpit-header-bar");
+      await header.waitFor();
+      const summary=header.locator("summary");
+      assert((await summary.textContent())?.includes("Intern"));
+      await summary.click();
+      const website=header.getByRole("switch",{name:"Website"});
+      const next=await website.getAttribute("aria-checked")!=="true";
+      const change=page.waitForResponse(r=>r.url()===publication()&&r.request().method()==="PATCH");
+      await website.click();
+      assert((await change).ok());
+      await page.waitForFunction(next=>document.querySelector('[data-testid="team-cockpit-channel-state"]')?.textContent?.includes(next?"Web an":"Web aus"),next);
+      assert.equal((await db.teamSeason.findUniqueOrThrow({where:{id:currentTeam}})).websiteVisible,next);
+      const pub=await page.request.get(base+"/api/public/"+tenantKey+"/website/teams");
+      assert(pub.ok(),"Public teams "+pub.status());
+      const values=(await pub.json()).data.teams as {slug:string}[];
+      assert.equal(values.some(t=>t.slug===team),next);
+      assert(!values.some(t=>t.slug===foreign||t.slug===inactive));
+      await shot(page,"cockpit-"+width);
+      if(width===1440) await page.getByTestId("team-cockpit-nav-programm").click();
+      else await page.getByLabel("Teambereich").selectOption("programm");
+      await page.waitForURL("**/dashboard/teams/"+team+"/programm");
+      await header.waitFor();await shot(page,"programme-"+width);
+      assert.equal((await page.request.patch(publication(foreign,foreign+"-current"),{data:{websiteVisible:true}})).status(),404);
+      // The exact review revision rejects a changed source without registering it.
+      if(width===1440){
+        await page.goto(base+"/dashboard/seasons");
+        await page.getByRole("searchbox",{name:"Saison suchen"}).fill("Synthetic Future Season");
+        await page.getByRole("button",{name:"Teams übernehmen",exact:true}).click();
+        await page.getByText("Synthetic Sporting Unit · Hauptzuordnung").waitFor();
+        await shot(page,"rollover-review");
+        const candidates=await(await page.request.get(rollover)).json();
+        const picked=candidates.candidates.find((c:{id:string})=>c.id===secondary);
+        assert(picked?.sourceRevision);
+        assert(!candidates.candidates.some((c:{id:string})=>c.id===foreign));
+        await db.orgUnit.update({where:{id:unit},data:{name:"Synthetic Changed Unit"}});
+        const stale=await page.request.post(rollover,{data:{teamIds:[secondary],sourceRevisions:{[secondary]:picked.sourceRevision}}});
+        assert(stale.ok());assert.equal((await stale.json()).rejectedCount,1);
+        assert.equal(await db.teamSeason.count({where:{teamId:secondary,seasonId:future}}),0);
+        const reloaded=await(await page.request.get(rollover)).json();
+        const fresh=reloaded.candidates.find((c:{id:string})=>c.id===secondary);
+        const saved=await page.request.post(rollover,{data:{teamIds:[secondary],sourceRevisions:{[secondary]:fresh.sourceRevision}}});
+        assert(saved.ok());assert.equal((await saved.json()).createdCount,1);
+        const placed=await db.teamSeason.findUniqueOrThrow({where:{teamId_seasonId:{teamId:secondary,seasonId:future}}});
+        assert(!placed.websiteVisible&&!placed.infoboardVisible);
+        assert.equal(await db.teamSeasonOrgUnit.count({where:{teamSeasonId:placed.id,orgUnitId:unit,isPrimary:true}}),1);
+      }
+      const person="team-qa-player-"+width;
+      await page.goto(base+planning);
+      const choose=page.getByRole("combobox",{name:"Zielteam für Synthetic Roster"+width});
+      await choose.waitFor();await choose.selectOption(futureTeam);
+      await page.getByRole("button",{name:"Entwurf speichern"}).click();
+      const openReview=page.getByRole("button",{name:"Kader übernehmen"});
+      await openReview.waitFor();
+      await page.waitForFunction(()=>Array.from(document.querySelectorAll("button")).some(b=>b.textContent==="Kader übernehmen"&&!b.disabled));
+      assert.equal(await db.playerSquadMember.count({where:{personId:person,teamSeasonId:futureTeam}}),0);
+      await page.reload();
+      assert.equal(await choose.inputValue(),futureTeam);
+      await openReview.click();
+      await page.getByRole("region",{name:"Kaderübernahme bestätigen"}).waitFor();
+      await shot(page,"roster-review-"+width);
+      await page.getByRole("button",{name:"Jetzt intern übernehmen"}).click();
+      await choose.waitFor({state:"detached"});
+      assert.equal(await db.playerSquadMember.count({where:{personId:person,teamSeasonId:futureTeam,isWebsiteVisible:false,status:"ACTIVE"}}),1);
+      assert.equal(await db.playerSquadMember.count({where:{personId:person,teamSeasonId:secondary+"-current",status:"INJURED"}}),1);
+      const marks=await db.$queryRaw<{rosterPrimarySeasonId:string}[]>`SELECT "rosterPrimarySeasonId" FROM "PlayerSquadMember" WHERE "personId"=${person} AND "rosterPrimarySeasonId" IS NOT NULL ORDER BY "rosterPrimarySeasonId"`;
+      assert.deepEqual(marks.map(x=>x.rosterPrimarySeasonId),[current,future]);
+      assert.equal(await db.auditLog.count({where:{tenantId,actorUserId:userId,entityType:"PlayerSquadMember",metadataJson:{path:["personId"],equals:person}}}),1);
+      await shot(page,"roster-published-"+width);
+      await page.close();
+    }
+    const restricted=await browser.newPage();await login(restricted,readOnlyEmail);
+    assert.equal((await restricted.request.get(rollover)).status(),403);
+    assert.equal((await restricted.request.patch(publication(),{data:{websiteVisible:true}})).status(),403);
+    await restricted.goto(base+planning);assert.equal(await restricted.getByRole("button",{name:"Kader übernehmen"}).count(),0);
+    const anon=await browser.newPage();
+    assert.equal((await anon.request.get(rollover)).status(),401);
+    assert.equal((await anon.request.patch(publication(),{data:{websiteVisible:true}})).status(),401);
+    writeFileSync(out+"/timings.json",JSON.stringify(timings,null,2));
+    console.log("Signed-in Teams, cockpit, reviewed rollover, roster publish and isolation passed.");
+  }finally{await browser.close();}
+}
+main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{await db.$disconnect();await pool.end();});

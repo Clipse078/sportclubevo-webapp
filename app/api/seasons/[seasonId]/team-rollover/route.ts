@@ -106,6 +106,18 @@ export async function POST(request: NextRequest, context: Context) {
     );
   }
 
+  let sourceRevisions: Record<string,string> | undefined;
+  if (fields.sourceRevisions !== undefined) {
+    if (!fields.sourceRevisions || typeof fields.sourceRevisions !== "object" || Array.isArray(fields.sourceRevisions)) {
+      return NextResponse.json({error:"Ungültiger Quellenstand."},{status:400});
+    }
+    const revisions=fields.sourceRevisions as Record<string,unknown>;
+    if (Object.keys(revisions).length !== new Set(teamIds).size || teamIds.some(id=>!Object.hasOwn(revisions,id) ||
+      typeof revisions[id] !== "string" || !/^[a-f0-9]{64}$/.test(revisions[id]))) {
+      return NextResponse.json({error:"Bitte die Team-Auswahl neu laden."},{status:400});
+    }
+    sourceRevisions=Object.fromEntries(teamIds.map(id=>[id,revisions[id] as string]));
+  }
   let result;
   try {
     result = await bulkRegisterExistingTeamsForSeason({
@@ -113,6 +125,7 @@ export async function POST(request: NextRequest, context: Context) {
       seasonId,
       teamIds,
       ...(carrySportOffer && { carrySportOffer }),
+      ...(sourceRevisions && {sourceRevisions}),
     });
   } catch (error) {
     if (error instanceof Error && error.message === "SEASON_NOT_FOUND") {

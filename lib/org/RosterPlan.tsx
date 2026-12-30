@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import {
-  placementStatus, projectRoster, proposalConflict, type PlanningRow, type PlanningTeam, type RosterDraft,
+  placementStatus, projectRoster, proposalConflict, ROSTER_PUBLISH_BATCH, type PublishRosterDraftResult, type PlanningRow, type PlanningTeam, type RosterDraft,
   type RosterProposal, type SaveRosterDraftResult,
 } from "./roster-planning";
 
@@ -21,9 +21,18 @@ type Props = {
   initialTeamId?: string;
   draft?: RosterDraft;
   saveDraftAction?: (revision: number, proposals: RosterProposal[]) => Promise<SaveRosterDraftResult>;
+  publishDraftAction?: (revision: number, proposals: RosterProposal[], confirmed: boolean) => Promise<PublishRosterDraftResult>;
 };
 
-export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upcomingName, initialTeamId, draft, saveDraftAction }: Props) {
+export function RosterPlan({ rows: sourceRows, currentTeams, upcomingTeams, currentName, upcomingName, initialTeamId, draft, saveDraftAction, publishDraftAction }: Props) {
+  const [published, setPublished] = useState<ReadonlyMap<string, string>>(() => new Map());
+  useEffect(() => { setPublished(new Map()); }, [sourceRows]);
+  const rows = useMemo(() => sourceRows.map(row => {
+    const target = published.get(row.id);
+    return target && !row.upcoming.length ? {...row, upcoming:[target], upcomingPrimary:target} : row;
+  }), [sourceRows, published]);
+  const busy = useRef(false);
+  const [reviewing, setReviewing] = useState(false);
   const [query, search] = useState("");
   const [teamFilter, setTeamFilter] = useState(initialTeamId ?? "");
   const [filter, setFilter] = useState<"all" | "open" | "conflicts">("all");
@@ -94,9 +103,37 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
   const dirty = saved.hiddenCount > 0 || proposals.size !== saved.proposals.size ||
     Array.from(proposals).some(([id, team]) => saved.proposals.get(id) !== team);
   const conflicts = proposalConflicts.size;
+  const reviewItems = useMemo(() => Array.from(proposals, ([personId, teamSeasonId]) => ({personId,teamSeasonId}))
+    .slice(0, ROSTER_PUBLISH_BATCH), [proposals]);
+  const canPublish = Boolean(publishDraftAction && !dirty && !conflicts && saved.revision && reviewItems.length);
+  const names = useMemo(() => new Map(rows.map(row => [row.id, row.name])), [rows]);
+
+  async function publish() {
+    if (!publishDraftAction || !canPublish || !reviewing || busy.current) return;
+    busy.current = true;
+    setSaveError("");
+    runSave(async () => {
+      try {
+        const result = await publishDraftAction(saved.revision, reviewItems, true);
+        if (!result.ok) { setSaveError(result.message); return; }
+        const next = new Map(proposals);
+        const ids = new Set(result.published.map(entry => entry.personId));
+        for (const id of ids) next.delete(id);
+        setSaved({ revision:result.revision, proposals:next, hiddenCount:0 });
+        propose(next);
+        select(previous => new Set([...previous].filter(id => !ids.has(id))));
+        setPublished(previous => new Map([...previous, ...result.published.map(entry => [entry.personId,entry.teamSeasonId] as const)]));
+        setReviewing(false);
+        announce(result.published.length + " Zuweisungen intern übernommen.");
+      } catch {
+        setSaveError("Kader konnte nicht übernommen werden. Bitte den Stand neu laden.");
+      } finally { busy.current = false; }
+    });
+  }
 
   function saveDraft() {
-    if (!saveDraftAction || !dirty || conflicts || saving) return;
+    if (!saveDraftAction || !dirty || conflicts || busy.current || reviewing) return;
+    busy.current = true;
     setSaveError("");
     const snapshot = new Map(proposals);
     const entries = Array.from(snapshot, ([personId, teamSeasonId]) => ({ personId, teamSeasonId }));
@@ -107,7 +144,7 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
         setSaved({ revision: result.revision, proposals: snapshot, hiddenCount: 0 });
       } catch {
         setSaveError("Der Entwurf konnte gerade nicht gespeichert werden.");
-      }
+      } finally { busy.current = false; }
     });
   }
 
@@ -124,7 +161,7 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
   }
 
   function addBatch() {
-    if (!choice || !batch.length || blocked.length) return;
+    if (!choice || !batch.length || blocked.length || busy.current || reviewing) return;
     propose(previous => {
       const next = new Map(previous);
       for (const row of batch) next.set(row.id, choice.id);
@@ -135,6 +172,7 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
   }
 
   function changeProposal(row: PlanningRow, teamId: string) {
+    if (busy.current || reviewing) return;
     const team = targets.get(teamId);
     propose(previous => {
       const next = new Map(previous);
@@ -152,8 +190,23 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
         <p role="status">{dirty ? "Ungespeicherte Änderungen" : saved.revision ? "Entwurf gespeichert" : "Noch kein Entwurf gespeichert"}</p>
         <p className="text-xs text-[color:var(--text-2)]">Nur für Sie sichtbar. Vorschläge werden nicht als Zuweisungen übernommen.</p>
       </div>
-      <button type="button" className="fca-button-primary min-h-11" disabled={saving || !dirty || conflicts > 0}
+      <button type="button" className="fca-button-primary min-h-11" disabled={saving || reviewing || !dirty || conflicts > 0}
         onClick={saveDraft}>{saving ? "Speichert …" : "Entwurf speichern"}</button>
+      {publishDraftAction && <button type="button" className={secondary}
+        disabled={saving || reviewing || !canPublish}
+        onClick={() => { setReviewing(true); setSaveError(""); }}>Kader übernehmen</button>}
+      {reviewing && <div className="basis-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-3 space-y-2" role="region" aria-label="Kaderübernahme bestätigen">
+        <strong>{reviewItems.length} {reviewItems.length === 1 ? "Person" : "Personen"} in die Saison {upcomingName} übernehmen</strong>
+        <p className="text-xs">Diese Vorschläge werden als interne Hauptteam-Zuweisungen gespeichert. Bestehende Zuweisungen und Website-Sichtbarkeit bleiben unverändert.</p>
+        {proposals.size > reviewItems.length && <p className="text-xs">{proposals.size - reviewItems.length} weitere Vorschläge bleiben im Entwurf.</p>}
+        <ul className="max-h-60 overflow-y-auto divide-y divide-[var(--border)]">{reviewItems.map(entry => <li key={entry.personId} className="py-2">
+          {names.get(entry.personId)} <span className="text-[var(--text-2)]">→ {targets.get(entry.teamSeasonId)?.name}</span>
+        </li>)}</ul>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="fca-button-primary min-h-11" disabled={saving || !canPublish} onClick={publish}>Jetzt intern übernehmen</button>
+          <button type="button" className={secondary} disabled={saving} onClick={() => setReviewing(false)}>Abbrechen</button>
+        </div>
+      </div>}
       {conflicts > 0 && <p role="alert" className="basis-full">Vor dem Speichern {conflicts} {conflicts === 1 ? "Konflikt" : "Konflikte"} lösen.</p>}
       {saved.hiddenCount > 0 && <p className="basis-full">{saved.hiddenCount} veraltete Vorschläge werden beim Speichern entfernt.</p>}
       {saveError && <p role="alert" className="basis-full text-red-800">{saveError}</p>}
@@ -252,7 +305,7 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
           <div className="min-w-0 space-y-1">
             <p className="text-xs text-[color:var(--text-2)] md:sr-only">{upcomingName ?? "Folgesaison"}</p>
             {upcomingName && row.current.length > 0 && !row.upcoming.length ?
-              <select aria-label={"Zielteam für " + row.name} className={field} value={proposed}
+              <select aria-label={"Zielteam für " + row.name} className={field} value={proposed} disabled={saving || reviewing}
                 onChange={event => changeProposal(row, event.target.value)}>
                 <option value="">Noch offen</option>
                 {upcomingTeams.map(team => {
@@ -279,11 +332,11 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
     </div>
     <div className="flex flex-wrap gap-2">
       {proposals.size > 0 && <button type="button" className={secondary}
-        onClick={() => { propose(new Map()); announce(""); }}>
+        disabled={saving || reviewing} onClick={() => { propose(new Map()); announce(""); }}>
         {canSave ? "Vorschläge leeren" : "Vorschläge verwerfen"} · {proposals.size}
       </button>}
       {canSave && dirty && <button type="button" className={secondary}
-        onClick={() => { propose(new Map(saved.proposals)); setSaveError(""); }}>Änderungen zurücksetzen</button>}
+        disabled={saving || reviewing} onClick={() => { propose(new Map(saved.proposals)); setSaveError(""); }}>Änderungen zurücksetzen</button>}
     </div>
   </section>;
 }

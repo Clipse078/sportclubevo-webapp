@@ -70,7 +70,7 @@ export async function getTeamsListData(tenantId: string, selectedSeasonKey?: str
           _count: {
             select: {
               playerSquadMembers: {
-                where: { person: { tenantId }, status: { in: ["ACTIVE", "INJURED", "ABSENT"] } },
+                where: { person: { tenantId, isActive: true }, status: { in: ["ACTIVE", "INJURED", "ABSENT"] } },
               },
             },
           },

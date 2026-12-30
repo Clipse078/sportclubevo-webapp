@@ -2,21 +2,24 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 const f = vi.hoisted(() => ({
   actor: vi.fn(), live: vi.fn(), lookup: vi.fn(), create: vi.fn(), update: vi.fn(),
-  readPlan: vi.fn(), tx: vi.fn(),
+  readPlan: vi.fn(), tx: vi.fn(), add:vi.fn(), assign:vi.fn(), supports:vi.fn(), audit:vi.fn(), revalidate:vi.fn(),
 }));
+vi.mock("next/cache", () => ({revalidatePath:f.revalidate}));
+vi.mock("@/lib/teams/roster-membership-service", () => ({addPlayerToTeamSeason:f.add}));
+vi.mock("@/lib/teams/roster-primary", () => ({assignPlannedRosterPrimary:f.assign,supportsRosterPrimary:f.supports}));
 vi.mock("./roster-access", () => ({ rosterActor: f.actor, liveRosterActor: f.live }));
 vi.mock("./roster-source", () => ({ readRosterPlan: f.readPlan }));
 vi.mock("@/lib/db/prisma", () => ({
   prisma: { $transaction: f.tx, rosterPlanDraft: { findUnique: f.lookup } },
 }));
-import { loadRosterDraft, saveRosterDraft } from "./roster-draft";
+import { loadRosterDraft, saveRosterDraft, publishRosterDraft } from "./roster-draft";
 
 const scope = { tenantId: "club", fromSeasonId: "s26", toSeasonId: "s27" };
 const person = { id: "player", current: ["original"], upcoming: [], blockedGroups: [] };
 const team = { id: "new", ageGroup: "C" };
 const proposal = { personId: "player", teamSeasonId: "new" };
 const plan = { current: { id: "s26" }, upcoming: { id: "s27" }, rows: [person], upcomingTeams: [team], tooLarge: false };
-const transaction = { rosterPlanDraft: { create: f.create, updateMany: f.update } };
+const transaction = { rosterPlanDraft: { create: f.create, updateMany: f.update, findUnique:f.lookup }, auditLog:{create:f.audit} };
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -106,4 +109,65 @@ test("rejects a concurrent first save and duplicate entries in a single draft", 
   expect(await saveRosterDraft(scope, 0, [proposal, { ...proposal, teamSeasonId: "two" }]))
     .toMatchObject({ ok: false });
   expect(f.tx).not.toHaveBeenCalled();
+});
+
+const publishPlan = { ...plan, current:{id:"s26",active:true,start:100}, upcoming:{id:"s27",active:false,start:200},
+  upcomingTeams:[{...team,teamId:"stable"}] };
+
+function setupPublish() {
+  f.readPlan.mockResolvedValue(publishPlan);
+  f.supports.mockResolvedValue(true);
+  f.add.mockResolvedValue({ok:true,outcome:"CREATED",squadMember:{id:"member"}});
+}
+test("publishes only the exact saved proposals as internal primary assignments, preserving the rest of the draft", async () => {
+  setupPublish();
+  const remaining = {personId:"other",teamSeasonId:"other-team"};
+  f.lookup.mockResolvedValue({revision:4,proposals:[proposal,remaining]});
+  expect(await publishRosterDraft(scope,4,[proposal],true)).toEqual({ok:true,revision:5,published:[proposal]});
+  expect(f.update).toHaveBeenCalledWith({where:{...scope,ownerId:"planner",revision:4},
+    data:{proposals:[remaining],revision:{increment:1}}});
+  expect(f.add).toHaveBeenCalledWith({tenantId:"club",teamId:"stable",teamSeasonId:"new",personId:"player",isWebsiteVisible:false},transaction);
+  expect(f.assign).toHaveBeenCalledWith(transaction,{tenantId:"club",fromSeasonId:"s26",seasonId:"s27",teamSeasonId:"new",personId:"player"});
+  expect(f.audit).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({tenantId:"club",actorUserId:"planner",entityId:"member",metadataJson:expect.objectContaining({source:"roster-plan-publish",placement:"primary"})})}));
+  expect(f.tx).toHaveBeenCalledWith(expect.any(Function),{isolationLevel:"Serializable",timeout:15000});
+});
+test("requires explicit confirmation, a saved exact revision, and matching saved person/team IDs",async()=>{
+  setupPublish();
+  expect(await publishRosterDraft(scope,4,[proposal],false)).toMatchObject({ok:false});
+  expect(await publishRosterDraft(scope,3,[proposal],true)).toMatchObject({ok:false});
+  expect(await publishRosterDraft(scope,4,[{...proposal,teamSeasonId:"foreign"}],true)).toMatchObject({ok:false});
+  expect(f.update).not.toHaveBeenCalled();
+  expect(f.add).not.toHaveBeenCalled();
+});
+test.each([
+  {...publishPlan,current:{id:"s26",active:false,start:100}},
+  {...publishPlan,upcoming:{id:"s27",active:true,start:200}},
+  {...publishPlan,rows:[{...person,upcoming:["secondary"]}]},
+  {...publishPlan,rows:[]},
+  {...publishPlan,upcomingTeams:[]},
+])("rejects stale, historical or unauthorized assignments",async next=>{
+  setupPublish();f.readPlan.mockResolvedValue(next);
+  expect(await publishRosterDraft(scope,4,[proposal],true)).toMatchObject({ok:false});
+  expect(f.update).not.toHaveBeenCalled();
+  expect(f.add).not.toHaveBeenCalled();
+});
+test("rejects revoked authority and conflicting draft updates without a roster write",async()=>{
+  setupPublish();f.live.mockResolvedValueOnce("planner").mockResolvedValueOnce(null);
+  expect(await publishRosterDraft(scope,4,[proposal],true)).toMatchObject({ok:false});
+  f.live.mockResolvedValue("planner");f.update.mockResolvedValue({count:0});
+  expect(await publishRosterDraft(scope,4,[proposal],true)).toMatchObject({ok:false});
+  expect(f.add).not.toHaveBeenCalled();
+});
+test("does not report success or invalidate on assignment/audit failure",async()=>{
+  setupPublish();f.assign.mockRejectedValue(new Error("conflict"));
+  expect(await publishRosterDraft(scope,4,[proposal],true)).toMatchObject({ok:false});
+  expect(f.audit).not.toHaveBeenCalled();
+  expect(f.revalidate).not.toHaveBeenCalled();
+});
+
+test("never replaces an archived or otherwise existing target membership during draft publication",async()=>{
+  setupPublish();f.add.mockResolvedValue({ok:true,outcome:"REACTIVATED",squadMember:{id:"existing"}});
+  expect(await publishRosterDraft(scope,4,[proposal],true)).toMatchObject({ok:false});
+  expect(f.assign).not.toHaveBeenCalled();
+  expect(f.audit).not.toHaveBeenCalled();
 });

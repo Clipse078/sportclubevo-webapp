@@ -11,6 +11,8 @@ export type PlanningRow = PlanningPerson & {
 export type PlanningSeason = { id: string; name: string; start: number; end: number; active: boolean };
 export type RosterProposal = { personId: string; teamSeasonId: string };
 export type RosterDraft = { revision: number; proposals: RosterProposal[]; hiddenCount?: number };
+export const ROSTER_PUBLISH_BATCH = 25;
+export type PublishRosterDraftResult = { ok: true; revision: number; published: RosterProposal[] } | { ok: false; message: string };
 export type SaveRosterDraftResult = { ok: true; revision: number } | { ok: false; message: string };
 
 export function planningSeasons(seasons: readonly PlanningSeason[], from?: string, to?: string) {

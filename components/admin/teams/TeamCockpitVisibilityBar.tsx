@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import TeamVisibilityControls from "@/components/admin/teams/TeamVisibilityControls";
 
 type Props = {
@@ -18,7 +19,11 @@ type Props = {
  * TEAM-COCKPIT-PREMIUM-01D: shared workspace header controls — visibility
  * toggles preserved in the stable team context across all cockpit routes.
  */
-export default function TeamCockpitVisibilityBar({
+export default function TeamCockpitVisibilityBar(props: Props) {
+  return <ScopedVisibility key={JSON.stringify([props.teamId,props.teamSeasonId,props.seasonActive,props.websiteVisible,props.infoboardVisible,props.websiteEnabledForTeam,props.infoboardEnabledForTeam])} {...props}/>;
+}
+
+function ScopedVisibility({
   teamId,
   teamSeasonId,
   seasonName,
@@ -29,12 +34,24 @@ export default function TeamCockpitVisibilityBar({
   infoboardVisible,
   canManage,
 }: Props) {
+  const [visible,setVisible]=useState({
+    websiteVisible:seasonActive && websiteEnabledForTeam && websiteVisible,
+    infoboardVisible:seasonActive && infoboardEnabledForTeam && infoboardVisible,
+  });
   return (
     <details
       className="min-w-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] open:shadow-sm"
       data-testid="team-cockpit-header-bar"
     >
-      <summary className="min-h-11 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] px-4 py-3 text-sm font-semibold marker:text-[var(--sce-primary)]">Sichtbarkeit</summary>
+      <summary className="min-h-11 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] px-4 py-3 text-sm font-semibold marker:text-[var(--sce-primary)]">Sichtbarkeit
+        <span className="ml-2 inline-flex flex-wrap gap-1 align-middle text-xs font-normal" data-testid="team-cockpit-channel-state">
+          {seasonActive ? <>
+            <span className="rounded-md bg-[var(--surface-2)] px-1.5 py-0.5">Intern</span>
+            <span className="rounded-md bg-[var(--surface-2)] px-1.5 py-0.5">Web {visible.websiteVisible ? "an" : "aus"}</span>
+            <span className="rounded-md bg-[var(--surface-2)] px-1.5 py-0.5">Board {visible.infoboardVisible ? "an" : "aus"}</span>
+          </> : <span className="text-[var(--text-2)]">Keine Veröffentlichung</span>}
+        </span>
+      </summary>
       <div className="space-y-2 px-3 pb-3">
         <p className="text-xs text-[var(--text-2)]">
           {seasonName ?? "Keine aktuelle Team-Saison"}
@@ -49,6 +66,7 @@ export default function TeamCockpitVisibilityBar({
           websiteBlocked={!websiteEnabledForTeam}
           infoboardBlocked={!infoboardEnabledForTeam}
           canManage={canManage && seasonActive && Boolean(teamSeasonId)}
+          onVisibilityChange={setVisible}
         />
         {canManage && seasonActive && (!websiteEnabledForTeam || !infoboardEnabledForTeam) && (
           <p className="text-xs text-[var(--text-2)]">Team-Freigaben werden in den Team-Einstellungen verwaltet.</p>

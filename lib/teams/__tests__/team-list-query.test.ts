@@ -575,7 +575,7 @@ it("scopes roster counts to the selected tenant and distinguishes empty from una
   const teams = await getTeamsListData("tenant-1");
   expect(teams.map(team => team.squadCount)).toEqual([0,null]);
   expect(mockFindMany.mock.calls[0][0].select.teamSeasons.select._count.select.playerSquadMembers.where)
-    .toEqual({person:{tenantId:"tenant-1"},status:{in:["ACTIVE","INJURED","ABSENT"]}});
+    .toEqual({person:{tenantId:"tenant-1",isActive:true},status:{in:["ACTIVE","INJURED","ABSENT"]}});
 });
 
 it("reports each channel only when the active team and the selected active season both allow it", async () => {
@@ -599,4 +599,14 @@ it("reports each channel only when the active team and the selected active seaso
     [false, false],
     [false, false],
   ]);
+});
+
+it("counts only same-tenant active people with effective roster memberships",async()=>{
+  mockFindMany.mockResolvedValueOnce([makeTeamRow()]);
+  await getTeamsListData("tenant-1");
+  expect(mockFindMany).toHaveBeenCalledWith(expect.objectContaining({
+    select:expect.objectContaining({teamSeasons:expect.objectContaining({select:expect.objectContaining({
+      _count:{select:{playerSquadMembers:{where:{person:{tenantId:"tenant-1",isActive:true},status:{in:["ACTIVE","INJURED","ABSENT"]}}}}}
+    })})})
+  }));
 });

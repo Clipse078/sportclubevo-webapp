@@ -282,7 +282,7 @@ describe("season organisation analysis",()=>{
     fireEvent.click(screen.getByRole("button",{name:/Haupteinheit prüfen/}));
     expect(screen.queryByTestId("team-directory-row-a")).toBeNull();
     expect(screen.getByTestId("team-directory-row-b")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button",{name:"Alle",exact:true}));
+    fireEvent.click(screen.getByRole("button",{name:"Alle"}));
     expect(screen.getByTestId("team-directory-row-a")).toBeTruthy();
     fireEvent.click(screen.getByRole("button",{name:/Website sichtbar/}));
     expect(screen.queryByTestId("team-directory-row-b")).toBeNull();
@@ -292,4 +292,39 @@ describe("season organisation analysis",()=>{
     expect(screen.queryByRole("complementary",{name:"Saisonanalyse"})).toBeNull();
     expect(screen.queryByText("Staff 2")).toBeNull();
   });
+});
+
+it("distinguishes inactive and archived seasonal placements from active and unassigned teams", () => {
+  const base = makeTeam();
+  render(<TeamsOverviewGrid selectedSeasonName="Test" teams={[
+    base,
+    makeTeam({id:"inactive",activeSeason:{...base.activeSeason!,status:"INACTIVE"},websiteVisible:false,infoboardVisible:false}),
+    makeTeam({id:"archived",activeSeason:{...base.activeSeason!,status:"ARCHIVED"},websiteVisible:false,infoboardVisible:false}),
+    makeTeam({id:"closed",isActive:false,websiteVisible:false,infoboardVisible:false}),
+    makeTeam({id:"missing",activeSeason:null,websiteVisible:false,infoboardVisible:false}),
+  ]}/>);
+  expect(screen.getByTestId("team-directory-row-inactive")).toHaveTextContent("Inaktiv");
+  expect(screen.getByTestId("team-directory-row-missing")).toHaveTextContent("Nicht zugeordnet");
+  expect(screen.getByTestId("team-directory-row-archived")).toHaveTextContent("Archiviert");
+  const choose = (value:string) => fireEvent.change(screen.getByLabelText("Teamstatus"),{target:{value}});
+  choose("active");
+  expect(screen.getByText("1 von 5 Teams")).toBeVisible();
+  choose("inactive");
+  expect(screen.getByTestId("team-directory-row-inactive")).toBeVisible();
+  expect(screen.getByText("1 von 5 Teams")).toBeVisible();
+  choose("archived");
+  expect(screen.getByText("2 von 5 Teams")).toBeVisible();
+  choose("unassigned");
+  expect(screen.getByTestId("team-directory-row-missing")).toBeVisible();
+  choose("");
+  fireEvent.change(screen.getByLabelText("Sichtbarkeit"),{target:{value:"internal"}});
+  expect(screen.getByText("Keine passenden Teams gefunden.")).toBeVisible();
+});
+
+it("makes the current-cockpit destination explicit when viewing another season", () => {
+  render(<TeamsOverviewGrid teams={[makeTeam()]} selectedSeasonKey="previous" seasons={[
+    {key:"previous",name:"2025/26",isActive:false},{key:"current",name:"2026/27",isActive:true}
+  ]}/>);
+  expect(screen.getByText(/Team-Cockpit öffnet die aktuelle Saison/)).toBeVisible();
+  expect(screen.getByTestId("team-directory-row-team-1")).toHaveAttribute("href","/dashboard/teams/team-1");
 });
