@@ -54,7 +54,7 @@ export async function taskEmailDeliveryBlockReason(notice: TaskNotice, now = new
   switch (notice.type) {
     case "TASK_ASSIGNED":
     case "SUBTASK_ASSIGNED":
-      if (!assigned || key !== (notice.type === "TASK_ASSIGNED" ? buildTaskAssignedDedupKey : buildSubtaskAssignedDedupKey)({ ...event, assignedAtMs: assigned.assignedAt.getTime() })) return "TASK_EVENT_OBSOLETE";
+      if (!assigned || task.status === "DONE" || task.status === "CANCELLED" || key !== (notice.type === "TASK_ASSIGNED" ? buildTaskAssignedDedupKey : buildSubtaskAssignedDedupKey)({ ...event, assignedAtMs: assigned.assignedAt.getTime() })) return "TASK_EVENT_OBSOLETE";
       break;
     case "TASK_DUE_SOON":
     case "TASK_OVERDUE": {

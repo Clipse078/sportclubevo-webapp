@@ -57,8 +57,22 @@ async function seed(){
   await db.notification.createMany({data:[...rows,{id:itemId,tenantId,recipientUserId:id,...taskRelation,type:"TASK_ASSIGNED",category:"TASK",title,body:"Synthetic benchmark focus",href:"/dashboard",deduplicationKey:itemId,createdAt:new Date(Date.UTC(2026,11,3)),readAt:null}]});
   await db.notificationDelivery.createMany({data:[...rows.map(row=>row.id),itemId].map(notificationId=>({tenantId,notificationId,channel:"IN_APP" as const,status:"SENT" as const}))});
 }
+type SignedInState=Awaited<ReturnType<BrowserContext["storageState"]>>;
+let signedInState:SignedInState|undefined;
+async function authenticate(browser:Browser){
+  const context=await browser.newContext();
+  try{
+    const page=await context.newPage();
+  const csrf=await page.request.get(base+"/api/auth/csrf");assert(csrf.ok());
+  const response=await page.request.post(base+"/api/auth/callback/credentials",{form:{csrfToken:(await csrf.json()).csrfToken,email,password:password!,json:"true"}});assert(response.ok(),"Benchmark credentials response "+response.status());
+  assert.equal((await (await page.request.get(base+"/api/auth/session")).json())?.user?.email,email);
+
+    signedInState=await context.storageState();
+  }finally{await context.close();}
+}
 async function open(browser:Browser,device:Device):Promise<{context:BrowserContext,page:Page}>{
-  const context=await browser.newContext({viewport:{width:device.width,height:device.height},locale:"de-CH",timezoneId:"Europe/Zurich",hasTouch:device.mobile,isMobile:device.mobile,deviceScaleFactor:device.mobile?2:1});
+  assert(signedInState,"Authenticate once before creating isolated benchmark contexts");
+  const context=await browser.newContext({storageState:signedInState,viewport:{width:device.width,height:device.height},locale:"de-CH",timezoneId:"Europe/Zurich",hasTouch:device.mobile,isMobile:device.mobile,deviceScaleFactor:device.mobile?2:1});
   const page=await context.newPage();page.setDefaultTimeout(30000);
   await page.route("**/*",route=>[base,coldBase].includes(new URL(route.request().url()).origin)?route.continue():route.abort());
   await page.addInitScript(()=>{
@@ -78,9 +92,6 @@ async function open(browser:Browser,device:Device):Promise<{context:BrowserConte
       }catch{/* unsupported metric remains explicitly unverified */}
     }
   });
-  const csrf=await page.request.get(base+"/api/auth/csrf");assert(csrf.ok());
-  const response=await page.request.post(base+"/api/auth/callback/credentials",{form:{csrfToken:(await csrf.json()).csrfToken,email,password:password!,json:"true"}});assert(response.ok());
-  assert.equal((await (await page.request.get(base+"/api/auth/session")).json())?.user?.email,email);
   if(device.mobile){
     const cdp=await context.newCDPSession(page);
     await cdp.send("Network.enable");
@@ -276,10 +287,11 @@ async function main(){
   await seed();
   const browser=await chromium.launch({headless:true});
   try{
+    await authenticate(browser);
     const results=[];
     mkdirSync(".tmp/notification-inbox-perf",{recursive:true});
     for(const device of devices)results.push(await runDevice(browser,device));
-    const evidence={mode,dataset:"1001 inbox notices, 501 unread, page size 20",environment:"isolated CI Postgres and Chromium; fresh authenticated browser contexts, 5 fresh loopback Node server processes/device, 30 warm reopens; Playwright routing disables browser cache; no field INP or hosted cold function measurements",mobile:"60ms network latency, 1.6Mbps down, .75Mbps up, 4x CPU throttle",results};
+    const evidence={mode,dataset:"1001 inbox notices, 501 unread, page size 20",environment:"isolated CI Postgres and Chromium; fresh browser contexts initialized with one authenticated session, 5 fresh loopback Node server processes/device, 30 warm reopens; Playwright routing disables browser cache; no field INP or hosted cold function measurements",mobile:"60ms network latency, 1.6Mbps down, .75Mbps up, 4x CPU throttle",results};
     mkdirSync(".tmp/notification-inbox-perf",{recursive:true});
     writeFileSync(".tmp/notification-inbox-perf/"+mode+".json",JSON.stringify(evidence,null,2));
     for(const result of results)console.log(JSON.stringify({mode,device:result.device,summary:result.summary}));

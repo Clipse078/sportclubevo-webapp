@@ -1,4 +1,17 @@
 export const NOTIFICATIONS_CHANGED = "sce:notifications-changed";
+let tabToken: string | undefined;
+export function notificationTabToken() {
+  // Ephemeral, non-identifying token; never persisted or used for authorization.
+  return tabToken ??= globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
+}
+export function externalNotificationInvalidation(data: unknown): "summary" | "inbox" | null {
+  // Older open tabs sent an invalidation string, so retain compatibility.
+  if (data === "invalidate") return "summary";
+  if (!data || typeof data !== "object") return null;
+  const message = data as { kind?: unknown; source?: unknown };
+  if (typeof message.source !== "string" || message.source === notificationTabToken()) return null;
+  return message.kind === "summary" || message.kind === "inbox" ? message.kind : null;
+}
 
 export async function updateNotificationReadState(change?: { id: string; read: boolean }) {
   const response = change
@@ -25,11 +38,11 @@ export async function updateNotificationSnooze(id: string, duration: "hour" | "d
   notifyInboxChanged();
 }
 
-function notifyInboxChanged() {
-  window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+export function notifyInboxChanged(kind: "summary" | "inbox" = "summary") {
+  if (kind === "summary") window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
   // Broadcast invalidation only. Each tab resolves its own authenticated count.
   try {
     const channel = new BroadcastChannel(NOTIFICATIONS_CHANGED);
-    try { channel.postMessage("invalidate"); } finally { channel.close(); }
+    try { channel.postMessage({ kind, source: notificationTabToken() }); } finally { channel.close(); }
   } catch { /* unavailable in some embedded browsers */ }
 }

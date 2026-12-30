@@ -500,6 +500,7 @@ jobs:
             lib/notifications/__tests__/cr080-task-email-delivery-db.test.ts \
             lib/notifications/__tests__/delivery-processor.test.ts \
             components/admin/notifications/__tests__/NotificationReadState.test.tsx \
+            components/admin/notifications/__tests__/NotificationRefresh.test.ts \
             app/api/notifications/summary/__tests__/header-summary.test.ts \
             'app/api/notifications/[notificationId]/snooze/__tests__/route.test.ts' \
             'app/api/notifications/[notificationId]/read/__tests__/route.test.ts'

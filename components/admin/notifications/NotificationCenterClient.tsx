@@ -1,8 +1,9 @@
 "use client";
 
-import { updateNotificationReadState, updateNotificationSnooze } from "./notification-read-state";
+import { updateNotificationReadState, updateNotificationSnooze, notifyInboxChanged } from "./notification-read-state";
 import { NOTIFICATION_FILTERS, notificationFilterHref, type NotificationFilter } from "@/lib/notifications/inbox-filter";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { watchInboxInvalidation } from "./notification-refresh";
 import { setNotificationTaskFollowingAction } from "@/app/(admin)/dashboard/notifications/actions";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -42,6 +43,7 @@ export default function NotificationCenterClient({
   unreadCount,
 }: Props) {
   const router = useRouter();
+  useEffect(() => watchInboxInvalidation(() => router.refresh()), [router]);
 
   const [pending, setPending] = useState(false);
   const updating = useRef(false);
@@ -117,6 +119,7 @@ export default function NotificationCenterClient({
       const result = await setNotificationTaskFollowingAction(item.id, following);
       if (!result.ok) throw new Error("Follow not saved");
       setFollowUpdate(previous => ({ items, rows: { ...(previous?.items === items ? previous.rows : {}), [result.taskId]: result.isFollowing } }));
+      notifyInboxChanged("inbox");
     } catch { setFollowError(true); }
     finally { updating.current = false; setPending(false); }
   }

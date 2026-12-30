@@ -6,6 +6,7 @@ import {
 import { prisma } from "@/lib/db/prisma";
 import {
   NOTIFICATION_EMAIL_DELIVERY_BATCH_SIZE,
+  TASK_ASSIGNMENT_EMAIL_DELAY_MS,
   NOTIFICATION_EMAIL_MAX_ATTEMPTS,
   NOTIFICATION_EMAIL_PROCESSING_LEASE_MS,
   NOTIFICATION_LOG_PREFIX,
@@ -42,20 +43,29 @@ type DeliveryRow = Prisma.NotificationDeliveryGetPayload<{
 
 export async function processPendingNotificationDeliveries(
   batchSize = NOTIFICATION_EMAIL_DELIVERY_BATCH_SIZE,
+  now = new Date(),
 ): Promise<ProcessPendingDeliveriesResult> {
-  return processPendingEmailNotificationDeliveries(batchSize);
+  return processPendingEmailNotificationDeliveries(batchSize, now);
 }
 
 export async function processPendingEmailNotificationDeliveries(
   batchSize = NOTIFICATION_EMAIL_DELIVERY_BATCH_SIZE,
+  now = new Date(),
 ): Promise<ProcessPendingDeliveriesResult> {
-  await recoverStaleProcessingDeliveries();
+  await recoverStaleProcessingDeliveries(now);
+  const assignmentCutoff = new Date(now.getTime() - TASK_ASSIGNMENT_EMAIL_DELAY_MS);
 
   const candidates = await prisma.notificationDelivery.findMany({
     where: {
       channel: NotificationChannel.EMAIL,
       status: { in: [NotificationDeliveryStatus.PENDING, NotificationDeliveryStatus.FAILED] },
       attemptCount: { lt: NOTIFICATION_EMAIL_MAX_ATTEMPTS },
+      // Filter BEFORE take so fresh task assignments never starve unrelated mail.
+      // Existing persisted rows are treated the same; no new delivery is backfilled.
+      OR: [
+        { createdAt: { lte: assignmentCutoff } },
+        { notification: { is: { type: { notIn: ["TASK_ASSIGNED", "SUBTASK_ASSIGNED"] } } } },
+      ],
     },
     orderBy: { createdAt: "asc" },
     take: batchSize,
