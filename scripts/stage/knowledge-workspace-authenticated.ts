@@ -53,15 +53,34 @@ async function main(){
     await db.workspaceDocument.update({where:{id},data:{currentVersionId:version.id}});
   }
   await db.workspaceAccessGrant.create({data:{tenantId,documentId:"knowledge-fixture-direct",resourceType:"DOCUMENT",subjectType:"PERSON",personId:reader+"-person",accessLevel:"VIEW"}});
+  // Published visibility intentionally supports CLUB and ORG_UNIT, not PERSON.
+  // Use actual active memberships to exercise the canonical published audience.
+  const visibleUnit="knowledge-fixture-visible-unit", hiddenUnit="knowledge-fixture-hidden-unit";
+  await db.orgUnit.createMany({data:[
+    {id:visibleUnit,tenantId,key:visibleUnit,name:"Synthetic Knowledge Readers"},
+    {id:hiddenUnit,tenantId,key:hiddenUnit,name:"Synthetic Restricted Unit"},
+  ]});
+  for(const user of [reader,docsOnly]) await db.orgUnitMembership.create({data:{tenantId,orgUnitId:visibleUnit,userId:user,personId:user+"-person",status:"ACTIVE"}});
   const spaceId="knowledge-fixture-doc-space", parentId="knowledge-fixture-private-parent", childId="knowledge-fixture-visible-child";
   await db.tenantDocumentationSpace.create({data:{id:spaceId,tenantId,slug:spaceId,title:"Synthetic Restricted Space"}});
-  await db.tenantDocumentationAccessGrant.create({data:{tenantId,spaceId,resourceType:"SPACE",subjectType:"PERSON",personId:denied+"-person",accessLevel:"VIEW"}});
+  await db.tenantDocumentationAccessGrant.create({data:{tenantId,spaceId,resourceType:"SPACE",subjectType:"ORG_UNIT",orgUnitId:hiddenUnit,accessLevel:"VIEW"}});
   for(const [id,title,parent] of [[parentId,"Synthetic Restricted Parent",null],[childId,"Synthetic Visible Handbook",parentId]] as const){
     await db.tenantDocumentationPage.create({data:{id,tenantId,spaceId,slug:id,title,parentId:parent}});
     const version=await db.tenantDocumentationPageVersion.create({data:{tenantId,pageId:id,versionNumber:1,contentJson:{type:"doc",content:[{type:"paragraph",content:[{type:"text",text:title+" content"}]}]},plainText:title+" content"}});
     await db.tenantDocumentationPage.update({where:{id},data:{publishedVersionId:version.id}});
   }
-  for(const user of [reader,docsOnly]) await db.tenantDocumentationAccessGrant.create({data:{tenantId,pageId:childId,resourceType:"PAGE",subjectType:"PERSON",personId:user+"-person",accessLevel:"VIEW"}});
+  await db.tenantDocumentationAccessGrant.create({data:{tenantId,pageId:childId,resourceType:"PAGE",subjectType:"ORG_UNIT",orgUnitId:visibleUnit,accessLevel:"VIEW"}});
+  // A separate empty disposable tenant validates explicit setup (never a read-side mutation).
+  const setupTenant="knowledge-fixture-empty-tenant", manager="knowledge-fixture-manager";
+  await db.tenant.create({data:{id:setupTenant,key:setupTenant,name:"Synthetic Knowledge Setup",locale:"de-CH",timezone:"Europe/Zurich"}});
+  await db.user.create({data:{id:manager,email:account(manager),firstName:"Synthetic",lastName:"Knowledge manager",passwordHash:await hashPassword(password!),tenantId:setupTenant}});
+  await db.tenantMembership.create({data:{tenantId:setupTenant,userId:manager,isActive:true}});
+  await db.person.create({data:{id:manager+"-person",tenantId:setupTenant,userId:manager,firstName:"Synthetic",lastName:"Manager"}});
+  const setupRole=await db.role.create({data:{key:manager,name:"Synthetic knowledge setup manager",scope:"TENANT",tenantId:setupTenant}});
+  await db.userRole.create({data:{tenantId:setupTenant,userId:manager,roleId:setupRole.id}});
+  const setupPermissions=await db.permission.findMany({where:{key:{in:["workspace.view","workspace.manage","tenant_documentation.view","tenant_documentation.edit","tenant_documentation.manage"]}}});
+  assert.equal(setupPermissions.length,5);
+  for(const permission of setupPermissions) await db.rolePermission.create({data:{roleId:setupRole.id,permissionId:permission.id}});
   const browser=await chromium.launch({headless:true});
   mkdirSync(".tmp/knowledge-workspace-auth",{recursive:true});
   const docsPath="/dashboard/dokumentation";
@@ -94,6 +113,8 @@ async function main(){
     await page.goto(base+path);
     const tabs=page.getByRole("navigation",{name:"Wissen & Unterlagen",exact:true});
     await tabs.getByRole("link",{name:"Dokumentation",exact:true}).click();
+    await page.waitForURL("**/dashboard/dokumentation");
+    await page.screenshot({path:".tmp/knowledge-workspace-auth/documentation-initial-390.png",fullPage:true});
     const handbook=page.getByRole("link",{name:"Synthetic Visible Handbook",exact:true});
     await handbook.waitFor();
     assert.equal(await page.getByText("Synthetic Restricted Parent",{exact:true}).count(),0);
@@ -126,7 +147,35 @@ async function main(){
     assert.equal(await docs.getByRole("navigation",{name:"Wissen & Unterlagen",exact:true}).count(),0);
     await docs.goto(base+path);
     assert(!new URL(docs.url()).pathname.endsWith("/workspace"));
-    console.log("Signed-in knowledge workspace: root file access, directory filtering, mixed module permissions, explicit descendant access, restricted metadata, desktop and mobile verified.");
+    const setup=await open(manager);
+    await setup.goto(base+docsPath);
+    const setupButton=setup.getByRole("button",{name:"Erste Seite erstellen",exact:true});
+    await setupButton.waitFor();
+    assert.equal(await db.tenantDocumentationSpace.count({where:{tenantId:setupTenant}}),0);
+    await screenshots(setup,"explicit-setup");
+    await setup.getByLabel("Seitentitel",{exact:true}).fill("Synthetic First Handbook");
+    await setupButton.click();
+    await setup.waitForURL("**/dashboard/dokumentation/p/*?edit=1");
+    await setup.getByTestId("workspace-page-title").waitFor();
+    const created=await db.tenantDocumentationPage.findFirstOrThrow({where:{tenantId:setupTenant,title:"Synthetic First Handbook"}});
+    assert.equal(created.publishedVersionId,null);
+    assert.equal(await db.tenantDocumentationPage.count({where:{tenantId:setupTenant}}),1);
+    await setup.goto(base+docsPath);
+    await setup.getByRole("link",{name:"Synthetic First Handbook",exact:true}).waitFor();
+    assert.equal(await setupButton.count(),0);
+    await setup.setViewportSize({width:1440,height:900});
+    await setup.goto(base+path);
+    const create=setup.getByRole("button",{name:"Ordner erstellen",exact:true}).last();
+    await create.click();
+    const dialog=setup.getByRole("dialog",{name:"Ordner erstellen",exact:true});
+    await dialog.getByLabel("Ordnername",{exact:true}).fill("Synthetic First Folder");
+    await dialog.getByRole("button",{name:"Erstellen",exact:true}).click();
+    await setup.waitForURL("**/dashboard/workspace?folder=*");
+    assert.equal(await db.workspaceFolder.count({where:{tenantId:setupTenant,name:"Synthetic First Folder"}}),1);
+    await setup.goto(base+path);
+    await setup.getByRole("link",{name:"Synthetic First Folder",exact:true}).first().waitFor();
+    await screenshots(setup,"created-root-folder");
+    console.log("Signed-in knowledge workspace: root file access, directory filtering, mixed module permissions, explicit descendant access, restricted metadata, explicit tenant setup and actual root-folder creation, desktop and mobile verified.");
   }finally{await browser.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{await db.$disconnect();await pool.end()});
