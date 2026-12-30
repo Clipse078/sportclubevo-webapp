@@ -761,7 +761,14 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual signed-in catalogue add/rename/archive/restore, keyboard and responsive layout."
+      "verificationRemaining": "Actual signed-in catalogue add/rename/archive/restore, keyboard and responsive layout.",
+      "manualReleaseCandidate": {
+        "pr": 1224,
+        "head": "a8cf0a2d7eee1113c83c4049d3037daf03e1df6b",
+        "status": "IMPLEMENTED_CANDIDATE_CI_RUNNING",
+        "stageLive": false,
+        "productionUntouched": true
+      }
     },
     {
       "id": "CR037",
@@ -772,7 +779,14 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual signed-in explicit selection vs inherited/team override, including changed defaults."
+      "verificationRemaining": "Actual signed-in explicit selection vs inherited/team override, including changed defaults.",
+      "manualReleaseCandidate": {
+        "pr": 1224,
+        "head": "a8cf0a2d7eee1113c83c4049d3037daf03e1df6b",
+        "status": "IMPLEMENTED_CANDIDATE_CI_RUNNING",
+        "stageLive": false,
+        "productionUntouched": true
+      }
     },
     {
       "id": "CR038",
@@ -805,7 +819,14 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationRemaining": "Local category overlap/renewal, date/policy and mounted membership tests pass; prior disposable evidence retained. Signed-in effective date editing, actual concurrency, financial integration and responsive/performance gates remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "manualReleaseCandidate": {
+        "pr": 1224,
+        "head": "a8cf0a2d7eee1113c83c4049d3037daf03e1df6b",
+        "status": "IMPLEMENTED_CANDIDATE_CI_RUNNING",
+        "stageLive": false,
+        "productionUntouched": true
+      }
     },
     {
       "id": "CR041",
@@ -827,7 +848,14 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationRemaining": "Six real schema-only local setup/rollback/permission/tenant tests, starter mounted UI and membership category route pass; signed-in complete setup and repeat/parallel runs with actual PostgreSQL isolation, responsive and performance remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "manualReleaseCandidate": {
+        "pr": 1224,
+        "head": "a8cf0a2d7eee1113c83c4049d3037daf03e1df6b",
+        "status": "IMPLEMENTED_CANDIDATE_CI_RUNNING",
+        "stageLive": false,
+        "productionUntouched": true
+      }
     },
     {
       "id": "CR043",
@@ -849,7 +877,14 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual category paint contrast and theme behaviour on directory and person profile."
+      "verificationRemaining": "Actual category paint contrast and theme behaviour on directory and person profile.",
+      "manualReleaseCandidate": {
+        "pr": 1224,
+        "head": "a8cf0a2d7eee1113c83c4049d3037daf03e1df6b",
+        "status": "IMPLEMENTED_CANDIDATE_CI_RUNNING",
+        "stageLive": false,
+        "productionUntouched": true
+      }
     },
     {
       "id": "CR045",
@@ -2507,7 +2542,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2026-12-30",
+    "asOf": "2026-12-30T17:01:00Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -2573,14 +2608,28 @@
       }
     ],
     "currentBatch": {
-      "name": "Teams and seasons",
-      "pr": 1223,
-      "head": "2a9997a35df41ece158bdd4ba4672bd23e17f3f8",
-      "status": "STAGE_LIVE_EVALUATION",
-      "next": "Start next cohesive batch People and memberships (CR036/037/040/042/044) on the newly verified STAGE base.",
-      "merge": "1dbafc6005b57e6172a2839373f4848373d006e6",
-      "deploymentId": "dpl_FCYNom1imBGDHFyaJUPse3gpzhu8",
-      "liveSmoke": "30 Dec 2026 17:45 CET: Vercel READY and stage.sportclubevo.com independently resolved to exact merge 1dbafc6005b57e6172a2839373f4848373d006e6; /api/health 200 OK; /api/health/diag 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser /dashboard/teams correctly redirected to sign-in; live authenticated smoke unavailable without app session; exact isolated signed-in desktop/mobile QA passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
+      "name": "People and memberships",
+      "crs": [
+        "CR036",
+        "CR037",
+        "CR040",
+        "CR042",
+        "CR044"
+      ],
+      "pr": 1224,
+      "head": "a8cf0a2d7eee1113c83c4049d3037daf03e1df6b",
+      "status": "IMPLEMENTED_CANDIDATE_CI_RUNNING",
+      "next": "Resolve exact-head focused, authenticated PostgreSQL/Chromium, build, typecheck and governance failures; merge STAGE only after approved functional/security gate. No next batch until verified live.",
+      "priorLiveBatch": {
+        "name": "Teams and seasons",
+        "pr": 1223,
+        "head": "2a9997a35df41ece158bdd4ba4672bd23e17f3f8",
+        "status": "STAGE_LIVE_EVALUATION",
+        "next": "Start next cohesive batch People and memberships (CR036/037/040/042/044) on the newly verified STAGE base.",
+        "merge": "1dbafc6005b57e6172a2839373f4848373d006e6",
+        "deploymentId": "dpl_FCYNom1imBGDHFyaJUPse3gpzhu8",
+        "liveSmoke": "30 Dec 2026 17:45 CET: Vercel READY and stage.sportclubevo.com independently resolved to exact merge 1dbafc6005b57e6172a2839373f4848373d006e6; /api/health 200 OK; /api/health/diag 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser /dashboard/teams correctly redirected to sign-in; live authenticated smoke unavailable without app session; exact isolated signed-in desktop/mobile QA passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
+      }
     }
   }
 }
