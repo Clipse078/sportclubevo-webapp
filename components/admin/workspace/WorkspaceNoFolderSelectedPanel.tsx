@@ -37,6 +37,7 @@ export function WorkspaceNoFolderSelectedPanel({ folders, canManage, documents =
   const label = useTranslations("Workspace.directory");
   const knowledge = useTranslations("Workspace.knowledge");
   const types = useTranslations("Workspace.fileTypes");
+  const discovery = useTranslations("Workspace.globalDiscovery");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(24);
   function search(value: string) { setLimit(24); setQuery(value); }
@@ -57,7 +58,7 @@ export function WorkspaceNoFolderSelectedPanel({ folders, canManage, documents =
           <span aria-live="polite" className="text-sm font-normal tabular-nums text-[var(--text-2)]">{entryCount}</span>
         </h2>
         {canManage && hasEntries && <CreateRootFolderDialog prominent />}
-        {hasEntries && <input type="search" aria-label={label("search")} placeholder={label("search")}
+        {hasEntries && <input type="search" aria-label={documents.length ? discovery("placeholder") : label("search")} placeholder={documents.length ? discovery("placeholder") : label("search")}
           value={query} onChange={event => search(event.target.value)}
           onKeyDown={event => { if (event.key === "Escape") search(""); }}
           className="min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] bg-white px-3 text-base sm:w-72" />}
@@ -78,7 +79,7 @@ export function WorkspaceNoFolderSelectedPanel({ folders, canManage, documents =
         </div>
       ) : entryCount === 0 ? (
         <div className="p-6 text-center text-sm">
-          <p role="status">{label("empty")}</p>
+          <p role="status">{documents.length ? discovery("empty") : label("empty")}</p>
           <button type="button" className="min-h-11 font-semibold text-[var(--sce-primary)]" onClick={() => search("")}>{label("reset")}</button>
         </div>
       ) : (
