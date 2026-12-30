@@ -153,7 +153,7 @@ export default function MembershipCategoryManager({ initialCategories, canManage
           </div>}
         </div>)}</>}
     </div>}
-    {canEdit && <MembershipCategoryReview key={categories.map(row => row.updatedAt).join(":")} />}
+    {canEdit && <MembershipCategoryReview categories={categories} key={categories.map(row => row.updatedAt).join(":")} />}
     <p className="text-xs text-[var(--text-2)]">Archivierte Typen bleiben mit ihren bisherigen Mitgliedschaften verknüpft. Keine Beitragsrechnung wird ausgelöst.</p>
   </section>;
 }
