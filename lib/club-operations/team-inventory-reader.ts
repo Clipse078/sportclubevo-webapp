@@ -1,6 +1,8 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
+import { exportTeamSeasonCsv } from "./team-season-inventory";
 import { inventoryContext } from "./access";
 import { currentOperationAuthority } from "./mutation-authority";
 import {loans} from "./inventory";
@@ -8,7 +10,7 @@ import {custodyDirectory} from "./season-custody";
 import { buildTeamInventory, TEAM_INVENTORY_ARTICLE_LIMIT, TEAM_INVENTORY_TEAM_LIMIT, type TeamInventoryResult, type TeamInventorySource } from "./team-inventory";
 
 /** Existing inventory + tenant-wide team authority; no broader team/coach grant. */
-export async function readTeamInventory(ctx: Awaited<ReturnType<typeof inventoryContext>>): Promise<TeamInventoryResult> {
+export async function readTeamInventory(ctx: Awaited<ReturnType<typeof inventoryContext>>, audit?: {team:string;season:string}): Promise<TeamInventoryResult> {
   if (!ctx.teams) notFound();
   const result = await prisma.$transaction(async tx => {
     if (!await currentOperationAuthority(tx, ctx.t, ctx.user, { material: true, teams: true,people:ctx.people })) notFound();
@@ -26,12 +28,18 @@ export async function readTeamInventory(ctx: Awaited<ReturnType<typeof inventory
     const preliminary=buildTeamInventory(teams,rows,ctx.today);
     if(!preliminary.ok)return preliminary;
     const scoped=rows.flatMap(row=>loans(row.body).filter(l=>l.custody&&l.holder.startsWith("team:")));
-    if(!scoped.length)return {...preliminary,groups:preliminary.groups.map(group=>({...group,items:group.items.map(item=>({...item,legacyQuantity:item.quantity}))}))};
-    const resolve=await custodyDirectory(tx,ctx.t,scoped,ctx.people);
-    return buildTeamInventory(teams,rows,ctx.today,resolve);
+    const value = scoped.length ? buildTeamInventory(teams,rows,ctx.today,await custodyDirectory(tx,ctx.t,scoped,ctx.people)) :
+      {...preliminary,groups:preliminary.groups.map(group=>({...group,items:group.items.map(item=>({...item,legacyQuantity:item.quantity}))}))};
+    if(audit&&value.ok){
+      const team=value.groups.find(g=>g.id===audit.team);
+      if(team&&exportTeamSeasonCsv(team,audit.season,ctx.today)){
+        await writeAuditRecord(tx,{tenantId:ctx.t,actorUserId:ctx.user,moduleKey:"material",entityType:"StockReport",entityId:"team",action:"EXPORT_PREPARED",metadataJson:{day:ctx.today,seasonFiltered:Boolean(audit.season)}});
+      }
+    }
+    return value;
   }, { isolationLevel: "RepeatableRead" });
   const current = await inventoryContext();
   if (current.t !== ctx.t || current.user !== ctx.user || !current.teams || current.people!==ctx.people || current.today !== ctx.today ||
-      !await currentOperationAuthority(prisma, ctx.t, ctx.user, { material: true, teams: true })) notFound();
+      !await currentOperationAuthority(prisma, ctx.t, ctx.user, { material: true, teams: true, people:ctx.people })) notFound();
   return result;
 }

@@ -1,5 +1,5 @@
 // Exact-candidate, signed-in browser verification. No operational DB or credentials.
-import { mkdirSync } from "node:fs";
+import { readFileSync, mkdirSync } from "node:fs";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -153,6 +153,25 @@ async function main(){
     const moved=await stock();assert.equal(moved[0].revision,4);assert.deepEqual(moved[0].body.stock,returned[0].body.stock);
     assert(moved[0].body.lots?.some(l=>l.custody?.teamSeasonId==="custody-ts2"&&l.custody.personId==="custody-person2"&&l.quantity===1));
     await page.getByText(/Synthetic 2027\/28 · Synthetic Custodian Beta · 1 Stk\./).waitFor();
+    // Current season-scoped report: only the selected year, real download and no custodian IDs/names.
+    await page.goto(base+path+"?sicht=teams&team="+team);
+    await page.getByRole("combobox",{name:"Saison",exact:true}).selectOption("custody-ts2");
+    await page.getByRole("button",{name:"Anzeigen",exact:true}).click();
+    await page.waitForURL(/saison=custody-ts2/);
+    await page.getByRole("heading",{name:"Synthetic Custody Team",exact:true}).waitFor();
+    assert(await page.getByText("1 Artikel · 1 Stück ausgegeben",{exact:true}).isVisible());
+    assert.equal(await page.getByText("Synthetic Shirt",{exact:true}).count(),0);
+    for(const width of [1440,390]){
+      await fit(page,width);
+      await page.screenshot({path:".tmp/material-custody-auth/season-report-"+width+".png",fullPage:true});
+    }
+    const [download]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"CSV exportieren"}).click()]);
+    const csv=readFileSync((await download.path())!,"utf8");
+    assert(csv.includes("Synthetic Ball")&&csv.includes("Synthetic 2027/28"));
+    assert(!/Synthetic Shirt|Custodian Beta|custody-person|custody-ts2/.test(csv));
+    await page.goto(base+path+"?sicht=teams&team="+team+"&saison=foreign-season");
+    await page.getByText("Saison nicht verfügbar. Bitte Auswahl prüfen.",{exact:true}).waitFor();
+    assert.equal(await page.getByRole("button",{name:"CSV exportieren"}).count(),0);
     // Real approval UI, two independent signed-in accounts, no stock reservation at submission.
     const forms="/dashboard/formulare-freigaben";
     await page.goto(base+forms);
@@ -207,6 +226,10 @@ async function main(){
     await denied.goto(base+path+"?batch=1&team="+team);
     assert.equal(await denied.getByRole("heading",{name:"Sammelbuchung"}).count(),0);
     assert.equal(await denied.getByText("Synthetic Ball",{exact:true}).count(),0);
+    await denied.goto(base+path+"?sicht=teams&team="+team+"&saison=custody-ts2");
+    assert.equal(await denied.getByRole("button",{name:"CSV exportieren"}).count(),0);
+    assert.equal(await denied.getByText("Synthetic Ball",{exact:true}).count(),0);
+    console.log("Current team-season filtering, actual CSV download, unknown season denial, role denial and 1440/390 verified.");
     console.log("Signed-in real application: season-specific issue, mixed return, rollover, persisted revisions, two-account scoped approval, two viewports and denied role verified.");
   }finally{await browser.close();}
 }

@@ -16,7 +16,7 @@ import { InventoryViewNav, TeamInventoryOverview } from "@/lib/club-operations/T
 import { InventoryReport } from "@/lib/club-operations/InventoryReport";
 import { parseReportFilter } from "@/lib/club-operations/inventory-report";
 import { readInventoryReport } from "@/lib/club-operations/inventory-report-reader";
-import { downloadInventoryReport } from "@/lib/club-operations/inventory-report-actions";
+import { downloadInventoryReport, downloadTeamInventoryReport } from "@/lib/club-operations/inventory-report-actions";
 import { readTeamInventory } from "@/lib/club-operations/team-inventory-reader";
 import { readStockCatalog } from "@/lib/club-operations/stock-catalog-reader";
 import { parseCatalogFilter } from "@/lib/club-operations/stock-catalog";
@@ -93,13 +93,15 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   }
   if(teamView&&(!ctx.teams||(pick("team")&&!/^[\w-]{1,110}$/.test(pick("team")))))notFound();
   if(teamView&&!id&&!creating) {
-    const team=pick("team"), query=pick("q").trim().slice(0,100), page=pick("seite");
+    const team=pick("team"), query=pick("q").trim().slice(0,100), page=pick("seite"), season=team?pick("saison"):"";
+    if(season&&!/^[\w-]{1,110}$/.test(season))notFound();
     const result=await readTeamInventory(ctx);
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-4 text-sm">
         <InventoryViewNav teams/>{notice==="batch"&&<p role="status" className="rounded-xl p-3" data-sce-status-tone="success">{notices.batch}</p>}<TeamInventoryOverview result={result} selected={team} query={query} canHandover={ctx.people}
-          page={/^\d{1,5}$/.test(page)?Number(page):1}/>
+          page={/^\d{1,5}$/.test(page)?Number(page):1} season={season} today={ctx.today}
+          load={team?downloadTeamInventoryReport.bind(null,t,user,team,season):undefined}/>
       </div>
     </SceWorkspaceChrome>;
   }
