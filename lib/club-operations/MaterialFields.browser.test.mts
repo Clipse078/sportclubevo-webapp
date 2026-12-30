@@ -20,12 +20,14 @@ browserTest("requester can correct stock shortages and omit material without sen
       import {MaterialFields} from "./lib/club-operations/MaterialFields";
       const root=createRoot(document.getElementById("root"));
       window.attempts=0;
-      window.startEmpty=()=>root.render(<form key="lazy"><MaterialFields today="2026-12-26" articles={[]} teams={[]}
+      const loadSeasons=async(team)=>[{id:team+"-season",name:"2026/27"}];
+      const lookupCustodians=async()=>[{id:"person:custodian",name:"Synthetic Custodian"}];
+      window.startEmpty=()=>root.render(<form key="lazy"><MaterialFields loadSeasons={loadSeasons} lookupCustodians={lookupCustodians} today="2026-12-26" articles={[]} teams={[]}
         loadAction={async()=>++window.attempts===1?null:{
           articles:[{id:"ball",name:"Ball",free:5}],teams:[{id:"green",name:"Team Grün"}]
         }}/></form>);
       root.render(<form>
-        <MaterialFields initial={{team:"blue",article:"box",quantity:5,due:"2027-01-01"}}
+        <MaterialFields loadSeasons={loadSeasons} lookupCustodians={lookupCustodians} initial={{team:"blue",article:"box",quantity:5,due:"2027-01-01",teamSeasonId:"blue-season",custodian:{id:"person:custodian",name:"Synthetic Custodian"}}}
           teams={[{id:"blue",name:"Team Blau"},{id:"blue2",name:"Team Blau"}]} today="2026-12-26"
           articles={[{id:"box",name:"Testbox".repeat(20),free:3},{id:"bag",name:"Tasche",free:0},{id:"bag2",name:"Tasche",free:0}]}/>
       </form>);
@@ -48,6 +50,7 @@ browserTest("requester can correct stock shortages and omit material without sen
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
     }
     await page.getByRole("spinbutton").fill("3");
+    await page.locator('[name="teamSeasonId"] option[value="blue-season"]').waitFor({state:"attached"});
     expect(await valid()).toBe(true);
     await page.locator('[name="due"]').fill("2026-12-25");
     expect(await valid()).toBe(false);
@@ -67,6 +70,10 @@ browserTest("requester can correct stock shortages and omit material without sen
     await page.getByText("Erneut versuchen").click();
     await page.locator('[name="article"]').selectOption("ball");
     await page.locator('[name="team"]').selectOption("green");
+    await page.locator('[name="teamSeasonId"]').selectOption("green-season");
+    await page.getByRole("combobox",{name:"Verantwortliche Person suchen"}).fill("Custodian");
+    await page.getByRole("option",{name:"Synthetic Custodian"}).click();
+    expect(await page.locator('[name="custodian"]').inputValue()).toBe("person:custodian");
     await page.getByRole("spinbutton").fill("3");
     await toggle.click();
     await page.getByText("3 × Ball").waitFor();
@@ -75,3 +82,4 @@ browserTest("requester can correct stock shortages and omit material without sen
     expect(await page.evaluate(()=>Reflect.get(window,"attempts"))).toBe(2);
   }finally{await browser.close()}
 },45000);
+

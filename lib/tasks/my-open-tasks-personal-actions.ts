@@ -6,6 +6,7 @@
 import { TaskStatus as TaskStatusEnum, type TaskStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { sortPersonalTasks } from "./personal-ordering";
+import type { LiveTaskDeadlineWindow } from "./live-task-deadline-window";
 import { loadAuthorizedParentTaskRefs } from "./visibility";
 import type { ListTasksFilter, PersonalTaskDto, TaskServiceContext } from "./types";
 
@@ -34,7 +35,7 @@ type PersonalActionTaskRow = {
   parentTaskId: string | null;
 };
 
-function myOpenAssigneeTaskWhere(ctx: TaskServiceContext) {
+export function myOpenAssigneeTaskWhere(ctx: TaskServiceContext) {
   return {
     tenantId: ctx.tenantId,
     assignees: { some: { userId: ctx.userId, tenantId: ctx.tenantId } },
@@ -201,4 +202,55 @@ export async function listMyOpenTasksForPersonalActions(
       row.parentTaskId ? parentById.get(row.parentTaskId) ?? null : null,
     ),
   );
+}
+
+/**
+ * CR083: a live, bounded personal task snapshot. Count and ordered preview
+ * share the same database snapshot and the same exact assignee predicate.
+ * Callers must resolve the current tenant membership and tasks.view first.
+ */
+export async function loadMyOpenTaskSnapshot(
+  ctx: TaskServiceContext,
+  limit: number,
+  deadlineWindow: Pick<LiveTaskDeadlineWindow, "todayStart" | "tomorrowStart">,
+): Promise<{ count: number; overdueCount: number; dueTodayCount: number; tasks: (PersonalTaskDto & { assignedAt: string })[] }> {
+  const where = myOpenAssigneeTaskWhere(ctx);
+  const { todayStart, tomorrowStart } = deadlineWindow;
+  // A single statement provides a consistent exact aggregate and bounded
+  // preview. Drive from the tenant/account assignment relation, not every club
+  // task. Window aggregates are computed before LIMIT; an empty result is zero.
+  const rows = await prisma.$queryRaw<(PersonalActionTaskRow & { assignedAt: Date; count: number; overdueCount: number; dueTodayCount: number })[]>`
+    SELECT t."id", t."title", t."status", t."priority", t."dueAt", t."createdAt",
+      t."parentTaskId", a."assignedAt",
+      (COUNT(*) OVER ())::int AS "count",
+      (COUNT(*) FILTER (WHERE t."dueAt" < ${todayStart}) OVER ())::int AS "overdueCount",
+      (COUNT(*) FILTER (WHERE t."dueAt" >= ${todayStart} AND t."dueAt" < ${tomorrowStart}) OVER ())::int AS "dueTodayCount"
+    FROM "TaskAssignee" a
+    JOIN "Task" t ON t."id" = a."taskId" AND t."tenantId" = a."tenantId"
+    WHERE a."tenantId" = ${where.tenantId} AND a."userId" = ${ctx.userId}
+      AND t."status" IN (${OPEN_STATUSES[0]}::"TaskStatus", ${OPEN_STATUSES[1]}::"TaskStatus")
+    ORDER BY CASE WHEN t."dueAt" < ${tomorrowStart} THEN 0
+      WHEN a."assignedAt" >= ${todayStart} AND a."assignedAt" < ${tomorrowStart} THEN 1
+      ELSE 2 END,
+      CASE WHEN t."dueAt" < ${tomorrowStart} THEN t."dueAt" END ASC NULLS LAST,
+      CASE WHEN a."assignedAt" >= ${todayStart} AND a."assignedAt" < ${tomorrowStart} THEN a."assignedAt" END DESC NULLS LAST,
+      t."dueAt" ASC NULLS LAST, a."assignedAt" DESC, t."id" ASC
+    LIMIT ${Math.min(DASHBOARD_OPEN_TASK_CANDIDATE_CAP, Math.max(1, limit))}
+  `;
+  const {count, overdueCount, dueTodayCount} = rows[0] ?? {count:0, overdueCount:0, dueTodayCount:0};
+
+  const parentIds = [...new Set(rows.flatMap((row) =>
+    row.parentTaskId ? [row.parentTaskId] : [],
+  ))];
+  // Never project a parent title merely because the child is assigned to us.
+  const parentById = await loadAuthorizedParentTaskRefs(ctx, parentIds);
+  return {
+    count,
+    overdueCount,
+    dueTodayCount,
+    tasks: rows.map((row) => ({
+      ...mapRowToPersonalTaskDto(ctx, row, row.parentTaskId ? parentById.get(row.parentTaskId) ?? null : null),
+      assignedAt: row.assignedAt.toISOString(),
+    })),
+  };
 }

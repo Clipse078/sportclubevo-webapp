@@ -1,0 +1,162 @@
+// Exact-candidate, signed-in browser verification. No operational DB or credentials.
+import { mkdirSync } from "node:fs";
+import assert from "node:assert/strict";
+import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
+import { chromium, type Page } from "playwright";
+import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
+import { hashPassword } from "@/lib/auth/password";
+import {
+  SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId,
+  SCE_DS2_07G_VERIFICATION_USER_ID as userId,
+  SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email,
+  SCE_DS2_07G_VERIFICATION_FIXTURE_IDS as ids,
+} from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
+
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { workflowRolePrerequisites } from "@/lib/permissions/workflow-role-prerequisites";
+import { PERSONAL_TASK_CHANGE_CHANNEL } from "@/lib/tasks/notify-personal-task-change";
+
+const base="http://127.0.0.1:3000";
+const password=process.env.SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD;
+assert(password && process.env.APP_ENV==="local" && process.env.CI==="true");
+assertVerificationMutationAuthorized();
+const dbUrl=assertSafeVerificationDatabase();
+assert.equal(process.env.DATABASE_URL,dbUrl);
+assert.equal(process.env.DIRECT_URL,dbUrl);
+const pool=new Pool({connectionString:dbUrl});
+const db=new PrismaClient({adapter:new PrismaPg(pool)});
+const restricted="productivity-restricted@example.test";
+const season="productivity-season";
+const season2="productivity-season-previous";
+const alpha="productivity-team-alpha";
+const beta="productivity-team-beta";
+const archived="productivity-team-archived";
+const org="productivity-org";
+const taskIds=["productivity-task-1","productivity-task-2","productivity-task-3"];
+async function login(page:Page, account:string){
+  const csrf=await page.request.get(base+"/api/auth/csrf");
+  assert(csrf.ok());
+  const response=await page.request.post(base+"/api/auth/callback/credentials",{form:{csrfToken:(await csrf.json()).csrfToken,email:account,password:password!,json:"true"}});
+  assert(response.ok());
+  const body=await (await page.request.get(base+"/api/auth/session")).json();
+  assert.equal(body?.user?.email,account,"Expected real signed-in fixture account");
+}
+async function fit(page:Page,width:number){
+  await page.setViewportSize({width,height:900});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Horizontal overflow at "+width);
+}
+async function main(){
+  const permissions=[...workflowRolePrerequisites.rosterRead.keys,PERMISSIONS.TASKS_VIEW];
+  for(const key of permissions){
+    const p=await db.permission.findUniqueOrThrow({where:{key}});
+    await db.rolePermission.createMany({data:[{roleId:ids.clubAdminRoleId,permissionId:p.id}],skipDuplicates:true});
+  }
+  await db.user.create({data:{id:"productivity-restricted",email:restricted,firstName:"Synthetic",lastName:"Restricted",passwordHash:await hashPassword(password!),tenantId}});
+  await db.tenantMembership.create({data:{tenantId,userId:"productivity-restricted",isActive:true}});
+  const role=await db.role.create({data:{key:"productivity-fixture-team-reader",name:"Synthetic team-only reader",scope:"TENANT",tenantId}});
+  const teamsView=await db.permission.findUniqueOrThrow({where:{key:PERMISSIONS.TEAMS_VIEW}});
+  await db.rolePermission.create({data:{roleId:role.id,permissionId:teamsView.id}});
+  await db.userRole.create({data:{tenantId,userId:"productivity-restricted",roleId:role.id}});
+  await db.season.createMany({data:[
+    {id:season,key:season,name:"Synthetic current season",startDate:new Date("2026-07-01"),endDate:new Date("2027-06-30")},
+    {id:season2,key:season2,name:"Synthetic previous season",startDate:new Date("2025-07-01"),endDate:new Date("2026-06-30")},
+  ]});
+  await db.orgUnit.create({data:{id:org,tenantId,key:org,name:"Synthetic Juniors"}});
+  await db.team.createMany({data:[
+    {id:alpha,tenantId,slug:alpha,name:"Synthetic Alpha",category:"JUNIOREN",websiteVisible:true,infoboardVisible:true},
+    {id:beta,tenantId,slug:beta,name:"Synthetic Beta",category:"JUNIOREN",websiteVisible:true,infoboardVisible:true},
+    {id:archived,tenantId,slug:archived,name:"Synthetic Archived",category:"JUNIOREN",isActive:false,websiteVisible:true,infoboardVisible:true},
+  ]});
+  await db.teamSeason.createMany({data:[
+    {id:alpha+"-s",teamId:alpha,seasonId:season,displayName:"Synthetic Alpha",websiteVisible:true,infoboardVisible:true},
+    {id:beta+"-s",teamId:beta,seasonId:season,displayName:"Synthetic Beta",websiteVisible:false,infoboardVisible:true},
+    {id:archived+"-s",teamId:archived,seasonId:season,displayName:"Synthetic Archived",websiteVisible:true,infoboardVisible:true},
+    {id:beta+"-old",teamId:beta,seasonId:season2,displayName:"Synthetic Beta historical",websiteVisible:true,infoboardVisible:true},
+  ]});
+  await db.teamSeasonOrgUnit.create({data:{tenantId,teamSeasonId:alpha+"-s",orgUnitId:org,isPrimary:true}});
+  await db.playerSquadMember.create({data:{teamSeasonId:alpha+"-s",personId:ids.personId,status:"ACTIVE"}});
+  await db.task.createMany({data:taskIds.map((id,i)=>({id,tenantId,title:"Synthetic assigned task "+(i+1)}))});
+  await db.taskAssignee.create({data:{tenantId,userId,taskId:taskIds[0]}});
+  mkdirSync(".tmp/teams-productivity-auth",{recursive:true});
+  const browser=await chromium.launch({headless:true});
+  try{
+    const context=await browser.newContext({viewport:{width:1440,height:900},locale:"de-CH"});
+    await context.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+    const page=await context.newPage();page.setDefaultTimeout(30000);
+    await login(page,email);
+    await page.goto(base+"/dashboard/teams?season="+season);
+    const analytics=page.getByRole("complementary",{name:"Saisonanalyse",exact:true});
+    await analytics.waitFor();
+    const summary=page.locator('dl[aria-label="Saisonkennzahlen"]');
+    assert.match(await summary.innerText(),/Aktive Teams\s+2/);
+    assert.match(await summary.innerText(),/Kaderplätze\s+1/);
+    await analytics.getByRole("button",{name:/Synthetic Juniors/}).click();
+    await page.getByTestId("team-directory-row-"+alpha).waitFor();
+    assert.equal(await page.getByTestId("team-directory-row-"+beta).count(),0);
+    await analytics.getByRole("button",{name:"Alle",exact:true}).click();
+    await analytics.getByRole("button",{name:/Website sichtbar/}).click();
+    await page.getByTestId("team-directory-row-"+alpha).waitFor();
+    assert.equal(await page.getByTestId("team-directory-row-"+beta).count(),0);
+    assert.equal(await page.getByTestId("team-directory-row-"+archived).count(),0);
+    await analytics.getByRole("button",{name:/Website sichtbar/}).click();
+    for(const width of [1440,390]){
+      await fit(page,width);await page.evaluate(()=>window.scrollTo(0,0));
+      if(width===390){const toggle=analytics.getByRole("button",{name:"Saisonanalyse",exact:true});await toggle.waitFor();assert.equal(await toggle.getAttribute("aria-expanded"),"false");await page.screenshot({path:".tmp/teams-productivity-auth/teams-390-compact.png",fullPage:true});await toggle.click();}
+      await page.screenshot({path:".tmp/teams-productivity-auth/teams-"+width+".png",fullPage:true});
+    }
+    await page.getByLabel("Saison",{exact:true}).selectOption(season2);
+    await page.waitForURL(url=>url.searchParams.get("season")===season2);
+    await page.getByRole("complementary",{name:"Saisonanalyse",exact:true}).waitFor();
+    await page.waitForFunction(()=>/Aktive Teams\s*1/.test(document.querySelector('dl[aria-label="Saisonkennzahlen"]')?.textContent??""));
+    assert.match(await summary.innerText(),/Aktive Teams\s+1/);
+    const deniedContext=await browser.newContext({viewport:{width:390,height:900},locale:"de-CH"});
+    await deniedContext.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+    const denied=await deniedContext.newPage();denied.setDefaultTimeout(30000);
+    await login(denied,restricted);await denied.goto(base+"/dashboard/teams?season="+season);
+    await denied.getByTestId("team-directory-row-"+alpha).waitFor();
+    assert.equal(await denied.getByRole("complementary",{name:"Saisonanalyse",exact:true}).count(),0);
+    await deniedContext.close();
+    await page.goto(base+"/dashboard");
+    const tasks=page.getByTestId("personal-dashboard-tasks-section");
+    await tasks.getByText("Synthetic assigned task 1",{exact:true}).waitFor();
+    const baselineCount=await db.task.count({where:{tenantId,status:{in:["OPEN","IN_PROGRESS"]},assignees:{some:{tenantId,userId}}}});
+    assert.match(await tasks.innerText(),new RegExp("\\b"+baselineCount+" offen\\b"));
+    assert.equal(await tasks.getByText("Synthetic assigned task 2",{exact:true}).count(),0);
+    assert.equal(await tasks.getByText("Synthetic assigned task 3",{exact:true}).count(),0);
+    // Mutate only the disposable DB, then exercise the browser invalidation
+    // transport. This is not evidence of remote-device push or mutation UI.
+    const sender=await context.newPage();await sender.goto(base+"/dashboard/teams?season="+season);
+    await page.bringToFront();
+    await db.taskAssignee.createMany({data:taskIds.slice(1).map(taskId=>({tenantId,userId,taskId}))});
+    await sender.evaluate(channel=>{const bc=new BroadcastChannel(channel);bc.postMessage("changed");bc.close();},PERSONAL_TASK_CHANGE_CHANNEL);
+    await tasks.getByText("Synthetic assigned task 2",{exact:true}).waitFor({timeout:5000});
+    await tasks.getByText("Synthetic assigned task 3",{exact:true}).waitFor({timeout:5000});
+    assert.match(await tasks.innerText(),new RegExp("\\b"+(baselineCount+2)+" offen\\b"));
+    await sender.close();
+    for(const width of [1440,390]){
+      await fit(page,width);await tasks.screenshot({path:".tmp/teams-productivity-auth/tasks-"+width+".png"});
+    }
+    // A separate Chromium context cannot receive the first context's
+    // BroadcastChannel message. No focus or navigation after the commit.
+    const remoteContext=await browser.newContext({viewport:{width:390,height:900},locale:"de-CH"});
+    await remoteContext.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+    const remote=await remoteContext.newPage();remote.setDefaultTimeout(30000);
+    await login(remote,email);await remote.goto(base+"/dashboard");
+    const remoteTasks=remote.getByTestId("personal-dashboard-tasks-section");
+    await remoteTasks.getByText("Synthetic assigned task 3",{exact:true}).waitFor();
+    await db.task.create({data:{id:"productivity-cross-device-task",tenantId,title:"Synthetic remote assignment"}});
+    await db.taskAssignee.create({data:{tenantId,userId,taskId:"productivity-cross-device-task"}});
+    const committed=performance.now();
+    await remoteTasks.getByText("Synthetic remote assignment",{exact:true}).waitFor({timeout:6500});
+    const elapsed=performance.now()-committed;
+    console.log("Cross-device task commit-to-render ms: "+Math.round(elapsed));
+    assert(elapsed<=5000,"Cross-device commit-to-render exceeds 5 seconds");
+    assert.match(await remoteTasks.innerText(),new RegExp("\\b"+(baselineCount+3)+" offen\\b"));
+    await remoteTasks.screenshot({path:".tmp/teams-productivity-auth/tasks-cross-device-390.png"});
+    await remoteContext.close();
+    console.log("Signed-in real application: current and historical season analytics, publication and org drilldown, restricted team-only role, synthetic 1-to-3 task assignments with same-browser invalidation; desktop/mobile evidence. Foreground remote-device revision check tested; no push mechanism or real assignment form asserted.");
+  }finally{await browser.close();}
+}
+main().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{await db.$disconnect();await pool.end()});

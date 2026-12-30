@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "module-review",
+    "membership",
+    "schedule",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Atomic multi-item stock issue and split condition return in existing admin workspace. No native API, schema, new dependency, provider or role. Linked from current catalog and team stock; preselected return mode and exact selected condition totals. Team-context inline panel and canonical Swiss-date input; native contract unchanged. CR049: explicitly assigned TeamSeason and named active custodian in existing web-only inventory JSON ledger; partial handover and rollover; no native endpoint change. Material requests now require exact TeamSeason and custodian, revalidated in the approval transaction; preexisting pending legacy requests must be returned for correction.",
+  "access": "Existing Material and exact team/person authority, bound own account and tenant, selected canonical holder. No trainer grant, foreign stock or inferred season. Team season and person authority revalidated together inside serializable transaction. No automatic allocation or new role; legacy stock remains explicit. Existing independent material, team and people role gates for approver and applicant, no new grants.",
+  "verification": "Exact combined candidate QA includes migrated DB, cross-tenant/role denial, mixed return and handover, signed-in desktop/mobile. Pending. 38 local request/workflow/template cases pass; exact two-account authenticated approval gate pending.",
+  "backlog": "docs/roadmap/SCE-BATCH3-MATERIAL-CUSTODY-20261230.md"
+}

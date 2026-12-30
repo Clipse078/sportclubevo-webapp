@@ -1,5 +1,25 @@
 {
   "Workspace": {
+    "globalDiscovery": {
+      "title": "Search files and folders",
+      "placeholder": "Search files and folders…",
+      "type": "File type (whole workspace)",
+      "sort": "Sort (whole workspace)",
+      "all": "All types",
+      "folder": "Folder",
+      "pdf": "PDF",
+      "image": "Images",
+      "other": "Other files",
+      "name": "Name",
+      "modified": "Last modified",
+      "submit": "Search",
+      "clear": "Clear search",
+      "document": "File",
+      "empty": "No matching files or folders.",
+      "count": "{count} results",
+      "limited": "More than {count} results. Refine your search.",
+      "error": "Search failed. Please try again."
+    },
     "knowledge": {
       "label": "Knowledge & files",
       "files": "Files & folders",
@@ -232,7 +252,19 @@
       "emptyTitle": "All done",
       "emptyDescription": "You have no open tasks in your personal list.",
       "rowAria": "{title}",
-      "rowAriaWithMeta": "{title}. {meta}"
+      "rowAriaWithMeta": "{title}. {meta}",
+      "openCount": "{count, plural, one {# open} other {# open}}",
+      "showingCount": "View {shown} of {count} tasks",
+      "statusOpen": "Open",
+      "statusInProgress": "In progress",
+      "noDeadline": "No deadline",
+      "overdue": "Overdue",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "overdueCount": "{count, plural, one {# overdue task} other {# overdue tasks}}",
+      "dueTodayCount": "{count, plural, one {# task due today} other {# tasks due today}}",
+      "assignedToday": "Assigned today",
+      "refreshFailed": "Tasks could not be refreshed."
     }
   },
   "TrainingCenter": {
@@ -303,7 +335,10 @@
     "operational": {
       "controlsHeading": "Controls & visibility",
       "zeitstandardLink": "Manage time standards",
-      "homeAway": { "home": "Home", "away": "Away" },
+      "homeAway": {
+        "home": "Home",
+        "away": "Away"
+      },
       "publication": {
         "heading": "Publication",
         "intro": "Control where this entry is published.",

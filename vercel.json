@@ -86,7 +86,11 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "codex/stage-release-material-roster-20261230": false
+      "codex/stage-release-material-roster-20261230": false,
+      "codex/stage-release-teams-productivity-20261230": false,
+      "codex/stage-release-material-custody-20261230": false,
+      "codex/stage-release-knowledge-discovery-20261230": false,
+      "codex/stage-release-five-crs-20261230": false
     }
   }
 }

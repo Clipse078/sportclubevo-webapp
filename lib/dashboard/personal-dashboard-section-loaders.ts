@@ -20,6 +20,7 @@ import {
   shiftMonthParam,
 } from "@/lib/calendar/month-grid";
 import { formatMonthParam } from "@/lib/personal-agenda/calendar-range";
+import { loadLivePersonalTaskSnapshot } from "./live-personal-task-snapshot";
 import { loadDashboardPersonalWork } from "@/lib/dashboard/personal-attention";
 import {
   getPersonalCommandCenterData,
@@ -158,6 +159,14 @@ const loadPersonalDashboardWorkSectionCached = cache(
     };
   },
 );
+
+export async function loadPersonalDashboardTasksSection(ctx: PersonalDashboardSectionContext) {
+  return loadLivePersonalTaskSnapshot({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    fmtCfg: ctx.fmtCfg,
+  });
+}
 
 export async function loadPersonalDashboardWorkSection(ctx: PersonalDashboardSectionContext) {
   return loadPersonalDashboardWorkSectionCached(ctx);

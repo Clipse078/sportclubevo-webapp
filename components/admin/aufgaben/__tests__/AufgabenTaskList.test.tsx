@@ -2,11 +2,16 @@
  * @vitest-environment jsdom
  */
 
-import { render, screen, fireEvent } from "@testing-library/react";
+import "@testing-library/jest-dom/vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
-import { assignAufgabeAction } from "@/app/(admin)/dashboard/aufgaben/actions";
+import { assignAufgabeAction, completeAufgabeAction } from "@/app/(admin)/dashboard/aufgaben/actions";
 import AufgabenTaskList from "../AufgabenTaskList";
+import type { TaskDto } from "@/lib/tasks/types";
 import type { TaskManagementListItem } from "@/lib/tasks/management-service";
+
+const notify = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/tasks/notify-personal-task-change", () => ({ notifyPersonalTaskChange: notify }));
 
 vi.mock("@/app/(admin)/dashboard/aufgaben/actions", () => ({
   assignAufgabeAction: vi.fn().mockResolvedValue({ ok: true }),
@@ -22,9 +27,17 @@ const baseTask = {
   status: "OPEN" as const,
   priority: "HIGH" as const,
   dueAt: "2026-10-17T12:00:00.000Z",
+  reminder1At: null,
+  reminder2At: null,
+  reminder1PresetKey: null,
+  reminder2PresetKey: null,
   completedAt: null,
   contextType: null,
   contextId: null,
+  primaryInitiativeId: null,
+  orgUnitId: null,
+  visibilityScope: "ASSIGNEES_ONLY",
+  publicReference: null,
   parentTaskId: null,
   taskSeriesId: null,
   createdByUserId: "user-1",
@@ -35,10 +48,11 @@ const baseTask = {
       userId: "user-2",
       firstName: "Michael",
       lastName: "Muster",
+      displayName: "Michael Muster",
       assignedAt: "2026-09-01T10:00:00.000Z",
     },
   ],
-};
+} satisfies TaskDto;
 
 const item: TaskManagementListItem = {
   task: baseTask,
@@ -68,6 +82,8 @@ const item: TaskManagementListItem = {
   seriesRecurrenceLabel: null,
   context: null,
   expandable: true,
+  organisationLabel: "Keine Organisationseinheit",
+  visibilityLabel: "Zugewiesene Personen",
 };
 
 describe("AufgabenTaskList", () => {
@@ -131,4 +147,16 @@ it("shows a portrait in the assignment menu and submits the selected user", asyn
   expect(form.get("assigneeUserId")).toBe("qa-3");
   expect(form.get("taskId")).toBe("task-1");
   await screen.findByTestId("aufgaben-row-menu-task-1");
+});
+
+it("signals other personal dashboards only after a committed task change", async () => {
+  notify.mockClear();
+  vi.mocked(completeAufgabeAction).mockResolvedValueOnce({ ok: false, message: "Denied" });
+  render(<AufgabenTaskList items={[item]} locale="de-CH" timeZone="Europe/Zurich" canAssign canComplete
+    assigneeOptions={[]} showParentContext={false} />);
+  fireEvent.click(screen.getByTestId("aufgaben-complete-task-1"));
+  await waitFor(() => expect(screen.getByTestId("aufgaben-complete-task-1")).not.toBeDisabled());
+  expect(notify).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId("aufgaben-complete-task-1"));
+  await waitFor(() => expect(notify).toHaveBeenCalledOnce());
 });

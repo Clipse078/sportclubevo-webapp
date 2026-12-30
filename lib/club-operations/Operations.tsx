@@ -3,7 +3,7 @@ import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {reviewerLabels} from "../reviewer-labels";
 import { requestNotices as notices, operationFailure } from "./operation-feedback";
 import { OperationForm } from "./OperationForm";
-import { materialOptions, requestOptions } from "./material-options";
+import { materialOptions, requestOptions, requestSeasons, requestCustodians } from "./material-options";
 import { MaterialFields } from "./MaterialFields";
 import { RequestQueue } from "./RequestQueue";
 import { ConsentHistory } from "./ConsentHistory";
@@ -18,6 +18,7 @@ import { prisma } from "@/lib/db/prisma";
 import { activeAdmin, inventoryContext, operationTime } from "./access";
 import {currentOperationAuthority, concurrentOperation} from "./mutation-authority";
 import type { RequestState } from "./workflows";
+import { activeCustodyAssignment } from "./season-custody";
 import { type Inventory } from "./inventory";
 import { inventoryHandoff, changedFields, changeDraftArchive, articleLabel, issuePreview, reviewChoice, decideRequest, visibleTo, type Application } from "./requests";
 
@@ -31,12 +32,12 @@ const states = {draft:"Entwurf",submitted:"Eingereicht",returned:"Zur Ergänzung
 class Collision extends Error {}
 async function save(tenant:string,actor:string,id:string,rev:number,data:FormData) {
   "use server";
-  const {t,user,today,teams}=await inventoryContext("forms");
+  const {t,user,today,teams,people}=await inventoryContext("forms");
   if(t!==tenant||actor!==user||typeof id!=="string"||!/^[\w-]{1,110}$/.test(id)||!Number.isSafeInteger(rev)||rev<0) notFound();
   const value=(k:string)=>String(data.get(k)??"").trim();
   let action=value("action");
   const fail=(code:keyof typeof notices)=>operationFailure(data,notices,code,path+"?notice="+code+(rev?"&item="+encodeURIComponent(id):"")+"#desk");
-  for(const key of ["action","title","category","note","reviewer","reason","acknowledge","article","team","quantity","due"]){
+  for(const key of ["action","title","category","note","reviewer","reason","acknowledge","article","team","quantity","due","teamSeasonId","custodian"]){
     const entries=data.getAll(key);
     if(entries.length>1 || entries.some(v=>typeof v!=="string" || v.includes("\0")))return fail("invalid");
   }
@@ -56,6 +57,7 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
   const returned=b.state==="returned";
   let selected:Article|undefined;
   let issue:{article:Article;issued:Inventory}|undefined;
+  let checkedStock:Article|undefined;
   if(archiving){
     if(!old||b.owner!==user||b.state!=="draft")notFound();
     try{b=changeDraftArchive(b,user,action==="park")}catch{return fail("stale")}
@@ -72,18 +74,20 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
     }
     if(!b.title||b.title.length>100||(direct&&!b.sheet&&!b.note)||b.note.length>1600||b.category.length>70)return fail("invalid");
     if(!direct && !b.assignedReviewer && b.reviewer && (b.reviewer===user || !await prisma.user.findFirst({where:{...activeAdmin(t),id:b.reviewer},select:{id:true}})))return fail("invalid");
-    if(b.material && !teams)return fail("stock");
+    if(b.material && (!teams||!people))return fail("stock");
     delete b.material;
-    if(value("article") || value("team") || value("quantity") || value("due")){
-      if(!teams || !/^\d{1,7}$/.test(value("quantity")) || Number(value("quantity"))<1)return fail("stock");
+    if(value("article") || value("team") || value("quantity") || value("due") || value("teamSeasonId") || value("custodian")){
+      if(!teams || !people || !/^\d{1,7}$/.test(value("quantity")) || Number(value("quantity"))<1)return fail("stock");
       const team=await prisma.team.findFirst({where:{tenantId:t,id:value("team"),isActive:true},select:{id:true,name:true}});
       const [item]=await prisma.$queryRaw<Article[]>`SELECT id,revision,body FROM "ClubOperation"
         WHERE tenant=${t} AND kind='stock' AND id=${value("article")} ORDER BY revision DESC LIMIT 1`;
       const due=value("due");
-      if(!team||!item||item.body.archived||!/^\d{4}-\d{2}-\d{2}$/.test(due)||due<today||
+      if(!team||!item||item.body.sample||item.body.archived||!/^\d{4}-\d{2}-\d{2}$/.test(due)||due<today||
         !Number.isFinite(Date.parse(due))||new Date(due).toISOString().slice(0,10)!==due)return fail("stock");
+      const teamSeasonId=value("teamSeasonId"),custodian=value("custodian");
+      if(!custodian.startsWith("person:")||!await activeCustodyAssignment(prisma,t,team.id,teamSeasonId,custodian.slice(7)))return fail("stock");
       selected=item;
-      b.material={article:item.id,title:articleLabel(item.body),team:team.id,teamName:team.name,quantity:Number(value("quantity")),due};
+      b.material={article:item.id,title:articleLabel(item.body),team:team.id,teamName:team.name,quantity:Number(value("quantity")),due,teamSeasonId,personId:custodian.slice(7)};
     }
     if(old && b.state==="returned"){b.state="draft";b.reason="";}
     label=old?"Entwurf geändert":"Entwurf erstellt";
@@ -103,14 +107,15 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
        !await prisma.user.findFirst({where:{...activeAdmin(t),id:b.owner},select:{id:true}})))return fail("inactive");
     let article=selected;
     if(!article && b.material && (action==="approved" || action==="submitted")){
-      if(!teams || (action==="approved" ? b.reviewer!==user || b.state!=="submitted" : b.owner!==user))notFound();
+      if(!teams || !people || (action==="approved" ? b.reviewer!==user || b.state!=="submitted" : b.owner!==user))notFound();
       const m=b.material;
       if(!await prisma.team.findFirst({where:{tenantId:t,id:m.team,name:m.teamName,isActive:true},select:{id:true}}))return fail("stock");
       [article]=await prisma.$queryRaw<Article[]>`SELECT id,revision,body FROM "ClubOperation"
         WHERE tenant=${t} AND kind='stock' AND id=${m.article} ORDER BY revision DESC LIMIT 1`;
     }
     try{
-      const result=decideRequest(b,user,action as RequestState,reason,today,article?.body);
+      const result=decideRequest(b,user,action as RequestState,reason,today,article?.body,randomUUID());
+      if(b.material&&action==="submitted")checkedStock=article;
       if(result.issued && article)issue={article,issued:result.issued};
       b=result.request;
     }catch{return fail(b.material&&["submitted","approved"].includes(action)?"stock":"decision")}
@@ -120,13 +125,19 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
     await prisma.$transaction(async tx=>{
       const materialRequired=Boolean((hadMaterial||b.material)&&
         ["edit","submitted","approved"].includes(action));
-      if(!await currentOperationAuthority(tx,t,user,{material:materialRequired,teams:materialRequired}))notFound();
+      if(!await currentOperationAuthority(tx,t,user,{material:materialRequired,teams:materialRequired,...(materialRequired?{people:true}:{})}))notFound();
       // A submitter/reviewer may lose their underlying role while the request
       // is being prepared. Check the independent account and exact team again.
       if(action==="submitted"&&!await currentOperationAuthority(tx,t,b.reviewer))notFound();
-      if(action==="approved"&&!await currentOperationAuthority(tx,t,b.owner))notFound();
+      if(action==="approved"&&!await currentOperationAuthority(tx,t,b.owner,materialRequired?{material:true,teams:true,people:true}:{}))notFound();
       if(materialRequired&&b.material&&!await tx.team.findFirst({where:{
         tenantId:t,id:b.material.team,name:b.material.teamName,isActive:true},select:{id:true}}))throw new Collision();
+      if(materialRequired&&b.material&&!await activeCustodyAssignment(tx,t,b.material.team,b.material.teamSeasonId??"",b.material.personId??""))throw new Collision();
+      if(checkedStock){
+        const [current]=await tx.$queryRaw<Article[]>`SELECT id,revision,body FROM "ClubOperation"
+          WHERE tenant=${t} AND kind='stock' AND id=${checkedStock.id} ORDER BY revision DESC LIMIT 1`;
+        if(!current||current.revision!==checkedStock.revision)throw new Collision();
+      }
       const saved=await tx.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action)
         VALUES(${t},${id},'request',${rev+1},${JSON.stringify(b)}::jsonb,${user},${label}) ON CONFLICT DO NOTHING`;
       if(!saved)throw new Collision();
@@ -197,7 +208,8 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
   const changed=b?changedFields(history.find(entry=>entry.prior)?.prior??undefined,b,user):null;
   const send=save.bind(null,t,user,row?.id??randomUUID(),row?.revision??0);
   const ownerDraft=b!==undefined && b.owner===user && !b.archived && (b.state==="draft"||b.state==="returned");
-  const editable=ownerDraft&&(!b?.material||canIssue);
+  const canAllocate=canIssue&&canLookup;
+  const editable=ownerDraft&&(!b?.material||canAllocate);
   const check=canIssue&&awaitingReview?b.material:undefined;
   const issued=canIssue&&b?.state==="approved"?b.material:undefined;
   const focus=check??issued;
@@ -205,7 +217,9 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
   // stock notes, borrower keys or individual loans to the forms workspace.
   const {articles,teams,offers}=canIssue&&(focus||(editable&&b?.material))
     ?await materialOptions(t,focus,!!issued):{articles:[],teams:[],offers:[]};
-  const preview=check?issuePreview(check,today,offers[0],teams[0]):undefined;
+  const assignment=canAllocate&&b?.material?await activeCustodyAssignment(prisma,t,b.material.team,b.material.teamSeasonId??"",b.material.personId??""):null;
+  const preview=check?canAllocate&&assignment?issuePreview(check,today,offers[0],teams[0]):
+    {ready:false,message:"Aktive Saison und verantwortliche Person erforderlich. Bitte Ergänzung anfordern."}:undefined;
   const handoff=issued?inventoryHandoff(issued,articles[0],teams[0]):null;
   const reviewers=people.filter(p=>p.id!==user && (!b?.assignedReviewer || b.assignedReviewer===p.id));
   const editor=<OperationForm key={JSON.stringify([t,user,row?.id,row?.revision])} action={send} className="grid gap-3 py-4 sm:grid-cols-2">
@@ -218,9 +232,9 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
     </select></label>
     {b?.assignedReviewer&&!reviewers.length&&<input type="hidden" name="reviewer" value={b.assignedReviewer}/>}
     {!reviewers.length&&<p>Für die Freigabe fehlt eine berechtigte zweite Person.</p>}
-    {canIssue&&<MaterialFields today={today} teams={teams}
-      articles={offers} loadAction={b?.material?undefined:requestOptions.bind(null,t,user)}
-      initial={b?.material?{article:b.material.article,team:b.material.team,quantity:b.material.quantity,due:b.material.due}:undefined}/>}
+    {canAllocate&&<MaterialFields today={today} teams={teams}
+      articles={offers} loadSeasons={requestSeasons.bind(null,t,user)} lookupCustodians={requestCustodians.bind(null,t,user)} loadAction={b?.material?undefined:requestOptions.bind(null,t,user)}
+      initial={b?.material?{article:b.material.article,team:b.material.team,quantity:b.material.quantity,due:b.material.due,teamSeasonId:b.material.teamSeasonId,custodian:assignment?.person}:undefined}/>}
     {b?.sheet&&reviewers.length>0&&<label className="flex min-h-11 items-center gap-3 sm:col-span-2">
       <NativeSwitch name="acknowledge" value="yes" required/>Ich bestätige meine Angaben für Version {b.sheet.template.version}. Keine E-Signatur.</label>}
     <div className="flex flex-wrap gap-2 sm:col-span-2">
@@ -259,13 +273,13 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       </section>}
       {!editable&&<>{b.note&&<p className="whitespace-pre-wrap">{b.note}</p>}
       <p>Von {name(b.owner)} · Freigabe durch {name(b.reviewer)}</p>
-      {b.material&&<p className="rounded-xl bg-[var(--surface-2)] p-3">{b.material.quantity} × {b.material.title} · {canIssue?b.material.teamName:"Team"} · bis <time className="whitespace-nowrap" dateTime={b.material.due}>{dayLabel(b.material.due)}</time></p>}</>}
+      {b.material&&<p className="rounded-xl bg-[var(--surface-2)] p-3">{b.material.quantity} × {b.material.title} · {canIssue?b.material.teamName:"Team"} · bis <time className="whitespace-nowrap" dateTime={b.material.due}>{dayLabel(b.material.due)}</time>{canAllocate&&<span className="block mt-1">{assignment?assignment.season+" · "+assignment.person.name:b.material.teamSeasonId?"Saison oder Verantwortung nicht mehr aktiv":"Keine Saison / Verantwortung zugeordnet"}</span>}</p>}</>}
       {handoff&&<div className="flex flex-wrap items-center justify-between gap-3">
         <p>Beim Team · <strong>{handoff.held} Stück</strong> <span className="text-[color:var(--text-2)]">aus allen Ausgaben dieses Artikels</span></p>
         <a className={button} href={handoff.href}>Zum Artikel</a>
       </div>}
       {b.reason&&<p className="rounded-xl bg-[var(--surface-2)] p-3"><strong>{b.state==="returned"?"Bitte ergänzen":"Begründung"}</strong> · {b.reason}</p>}
-      {ownerDraft&&!editable&&<div role="status" data-sce-status-tone="waiting" className="rounded-xl p-3">Für Änderungen am Materialantrag fehlt die Berechtigung für Material und Teams.</div>}
+      {ownerDraft&&!editable&&<div role="status" data-sce-status-tone="waiting" className="rounded-xl p-3">Für Änderungen am Materialantrag fehlt die Berechtigung für Material, Teams und Personen.</div>}
       {editable&&editor}
       <OperationForm key={JSON.stringify([t,user,row.id,row.revision])} action={send} className="flex flex-wrap gap-2">
         {b.owner===user&&b.state==="draft"&&(b.archived?
@@ -285,7 +299,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
               <label className="flex min-h-11 items-center gap-2"><input type="radio" required name="decision" value="rejected"/>Ablehnen</label>
             </div>
             {b.material&&<p role="status" className={preview?.ready?"text-[color:var(--sce-success)]":"text-[color:var(--sce-warning)]"}>
-              {preview?.message??"Zur Ausgabe fehlt die Berechtigung für Material und Teams."}
+              {preview?.message??"Zur Ausgabe fehlt die Berechtigung für Material, Teams und Personen."}
               {!unavailable&&preview?.ready&&" Bei Genehmigung wird der Bestand erneut geprüft und die Ausleihe sofort gebucht."}
             </p>}
             <label className="block">Begründung<textarea required name="reason" maxLength={500} rows={2} className={input}/></label>
@@ -320,3 +334,4 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
     </>}
   </div>;
 }
+

@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { collaborationJson, matchesCollaborationScope, readCollaborationBody } from "@/lib/workspace/collaboration/response";
 
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireWorkspaceApiActor } from "@/lib/workspace/workspace-api-actor";
@@ -7,38 +8,34 @@ import {
   toggleWorkspaceFavorite,
 } from "@/lib/workspace/collaboration/favorites-service";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const access = await requireWorkspaceApiActor(PERMISSIONS.WORKSPACE_VIEW);
   if (!access.ok) {
-    return NextResponse.json({ error: access.error }, { status: access.status });
+    return collaborationJson({ error: access.error }, access.status);
   }
+  if (!matchesCollaborationScope(request, access)) return collaborationJson({ error: "Forbidden" }, 403);
 
-  const favorites = await listWorkspaceFavorites({
-    tenantId: access.tenantId,
-    userId: access.actorUserId,
-    actor: access.actor,
-  });
-
-  return NextResponse.json({ favorites });
+  try {
+    const favorites = await listWorkspaceFavorites({
+      tenantId: access.tenantId,
+      userId: access.actorUserId,
+      actor: access.actor,
+    });
+    return collaborationJson({ favorites });
+  } catch {
+    return collaborationJson({ error: "Unable to load workspace discovery." }, 500);
+  }
 }
 
 export async function POST(request: NextRequest) {
   const access = await requireWorkspaceApiActor(PERMISSIONS.WORKSPACE_VIEW);
   if (!access.ok) {
-    return NextResponse.json({ error: access.error }, { status: access.status });
+    return collaborationJson({ error: access.error }, access.status);
   }
 
-  const body = (await request.json()) as {
-    resourceType?: string;
-    resourceId?: string;
-  };
-
-  if (
-    (body.resourceType !== "FOLDER" && body.resourceType !== "DOCUMENT") ||
-    !body.resourceId?.trim()
-  ) {
-    return NextResponse.json({ error: "Invalid payload." }, { status: 400 });
-  }
+  if (!matchesCollaborationScope(request, access)) return collaborationJson({ error: "Forbidden" }, 403);
+  const body = await readCollaborationBody(request);
+  if (!body) return collaborationJson({ error: "Invalid payload." }, 400);
 
   try {
     const result = await toggleWorkspaceFavorite({
@@ -48,8 +45,8 @@ export async function POST(request: NextRequest) {
       resourceType: body.resourceType,
       resourceId: body.resourceId,
     });
-    return NextResponse.json(result);
+    return collaborationJson(result);
   } catch {
-    return NextResponse.json({ error: "Not found." }, { status: 404 });
+    return collaborationJson({ error: "Not found." }, 404);
   }
 }

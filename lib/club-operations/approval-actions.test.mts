@@ -8,7 +8,7 @@ import { requestNotices } from "./operation-feedback";
 // the session synthetic. This suite never needs a connection or credentials.
 const m = vi.hoisted(() => ({
   read: vi.fn(), write: vi.fn(), transaction: vi.fn(), access: vi.fn(),
-  authority:vi.fn(), accounts: vi.fn(), active: vi.fn(), team: vi.fn(), refresh: vi.fn(),
+  authority:vi.fn(), accounts: vi.fn(), active: vi.fn(), team: vi.fn(), season:vi.fn(), person:vi.fn(), refresh: vi.fn(),
   action: null as null | ((data: FormData) => Promise<unknown>),
 }));
 vi.mock("next/navigation", () => ({
@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: m.refresh }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: {
   $queryRaw: m.read, $transaction: m.transaction,
-  user: {findMany: m.accounts, findFirst: m.active}, team: {findFirst: m.team},
+  user: {findMany: m.accounts, findFirst: m.active}, team: {findFirst: m.team}, teamSeason:{findFirst:m.season},person:{findFirst:m.person},
 } }));
 vi.mock("@/components/ui/page", () => ({ PageShell: ({ children }: {children:ReactNode}) => children }));
 vi.mock("./access", () => ({
@@ -37,6 +37,7 @@ vi.mock("./OperationForm", () => ({
 vi.mock("./TemplatePanel", () => ({ TemplatePanel: vi.fn() }));
 vi.mock("./consent-review", () => ({ canAudit: vi.fn() }));
 vi.mock("./material-options", () => ({
+  requestSeasons:vi.fn(),requestCustodians:vi.fn(),requestOptions:vi.fn(),
   materialOptions: async () => ({
     articles: [], teams: [{id:"junior", name:"Junioren"}],
     offers: [{id:"ball", name:"Ball · Halle", free:6}],
@@ -52,7 +53,7 @@ const request = {
 };
 const pending = {
   ...request, reviewer:"b", state:"submitted",
-  material:{team:"junior",teamName:"Junioren",article:"ball",title:"Ball · Halle",quantity:2,due:"2027-01-15"},
+  material:{team:"junior",teamName:"Junioren",article:"ball",title:"Ball · Halle",quantity:2,due:"2027-01-15",teamSeasonId:"junior-2027",personId:"custodian"},
 };
 const article = {
   id:"ball",revision:8,
@@ -83,7 +84,9 @@ beforeEach(() => {
   m.active.mockResolvedValue({id:"a"});
   m.team.mockResolvedValue({id:"junior"});
   m.authority.mockResolvedValue(true);
-  m.transaction.mockImplementation(async run => run({$executeRaw:m.write,team:{findFirst:m.team}}));
+  m.season.mockResolvedValue({id:"junior-2027",season:{name:"2026/27"}});
+  m.person.mockResolvedValue({id:"custodian",firstName:"Test",lastName:"Custodian"});
+  m.transaction.mockImplementation(async run => run({$executeRaw:m.write,$queryRaw:m.read,team:{findFirst:m.team},teamSeason:{findFirst:m.season},person:{findFirst:m.person}}));
   m.write.mockResolvedValue(1);
 });
 
@@ -115,7 +118,7 @@ test("another account and a stale detail cannot expose a private draft or its hi
 });
 
 test("a pending decision is bound to the session, club and live inventory permission",async () => {
-  const reviewer = {...ctx,user:"b",teams:true};
+  const reviewer = {...ctx,user:"b",teams:true,people:true};
   m.access.mockResolvedValue(reviewer);
   await show(pending);
   for (const changed of [{t:"other"},{user:"c"},{teams:false}]) {
@@ -128,7 +131,7 @@ test("a pending decision is bound to the session, club and live inventory permis
 });
 
 test("a decision requires a single outcome, a reason and an active applicant before issuing",async () => {
-  m.access.mockResolvedValue({...ctx,user:"b",teams:true});
+  m.access.mockResolvedValue({...ctx,user:"b",teams:true,people:true});
   await show(pending);
   const multiple = decision();
   multiple.append("decision","rejected");
@@ -144,7 +147,7 @@ test("a decision requires a single outcome, a reason and an active applicant bef
 });
 
 test("a changed team, a moved article or insufficient stock stops an otherwise valid decision",async () => {
-  m.access.mockResolvedValue({...ctx,user:"b",teams:true});
+  m.access.mockResolvedValue({...ctx,user:"b",teams:true,people:true});
   await show(pending);
   m.team.mockResolvedValueOnce(null);
   m.read.mockResolvedValueOnce([{revision:3,body:pending}]);
@@ -161,7 +164,7 @@ test("a changed team, a moved article or insufficient stock stops an otherwise v
 });
 
 test.each(["returned","rejected"])("%s keeps the reason on the request without a stock movement",async decision => {
-  m.access.mockResolvedValue({...ctx,user:"b",teams:true});
+  m.access.mockResolvedValue({...ctx,user:"b",teams:true,people:true});
   await show(pending);
   m.read.mockResolvedValueOnce([{revision:3,body:pending}]);
   const reason = "Bitte den Bedarf erläutern";
@@ -173,7 +176,7 @@ test.each(["returned","rejected"])("%s keeps the reason on the request without a
 });
 
 test("approval issues exactly once in the request transaction and stale retries never reissue",async () => {
-  m.access.mockResolvedValue({...ctx,user:"b",teams:true});
+  m.access.mockResolvedValue({...ctx,user:"b",teams:true,people:true});
   await show(pending);
   m.read.mockResolvedValueOnce([{revision:3,body:pending}]).mockResolvedValueOnce([article]);
   await expect(send(decision())).rejects.toThrow("redirect");
@@ -184,7 +187,11 @@ test("approval issues exactly once in the request transaction and stale retries 
   expect(approval.slice(1,4)).toEqual(["fixture",item,4]);
   expect(JSON.parse(approval[4])).toMatchObject({state:"approved",reason:"Bedarf geprüft"});
   expect(issue.slice(1,4)).toEqual(["fixture","ball",9]);
-  expect(JSON.parse(issue[4])).toMatchObject({stock:{loans:{"team:junior":2}}});
+  const approved=JSON.parse(approval[4]);
+  expect(JSON.parse(issue[4])).toMatchObject({stock:{loans:{"team:junior":2}},lots:[{holder:"team:junior",quantity:2,custody:{id:approved.material.allocationId,teamSeasonId:"junior-2027",personId:"custodian"}}]});
+  expect(approved.material.allocationId).toMatch(/^[\w-]+$/);
+  expect(m.season).toHaveBeenCalledWith(expect.objectContaining({where:{id:"junior-2027",teamId:"junior",team:{tenantId:"fixture",isActive:true},status:"ACTIVE"}}));
+  expect(m.person).toHaveBeenCalledWith(expect.objectContaining({where:{id:"custodian",tenantId:"fixture",isActive:true}}));
   expect(issue[5]).toBe("b");
   m.read.mockResolvedValueOnce([{revision:4,body:JSON.parse(approval[4])}]);
   expect(await send(decision())).toMatchObject({stale:true});
@@ -192,7 +199,7 @@ test("approval issues exactly once in the request transaction and stale retries 
 });
 
 test.each([1,2])("a revision collision at write %i rejects the transaction before refresh",async at => {
-  m.access.mockResolvedValue({...ctx,user:"b",teams:true});
+  m.access.mockResolvedValue({...ctx,user:"b",teams:true,people:true});
   await show(pending);
   m.read.mockResolvedValueOnce([{revision:3,body:pending}]).mockResolvedValueOnce([article]);
   if(at===2) m.write.mockResolvedValueOnce(1);
@@ -204,7 +211,7 @@ test.each([1,2])("a revision collision at write %i rejects the transaction befor
 });
 
 test("revocation in the transaction or an interrupted decision cannot book stock or approve",async()=>{
-  m.access.mockResolvedValue({...ctx,user:"b",teams:true});
+  m.access.mockResolvedValue({...ctx,user:"b",teams:true,people:true});
   await show(pending);
   m.authority.mockClear();
   for(const actorRevoked of [true,false]){
@@ -213,8 +220,8 @@ test("revocation in the transaction or an interrupted decision cannot book stock
     else m.authority.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     await expect(send(decision())).rejects.toThrow("unavailable");
   }
-  expect(m.authority.mock.calls[0].slice(1)).toEqual(["fixture","b",{material:true,teams:true}]);
-  expect(m.authority.mock.calls[2].slice(1)).toEqual(["fixture","a"]);
+  expect(m.authority.mock.calls[0].slice(1)).toEqual(["fixture","b",{material:true,teams:true,people:true}]);
+  expect(m.authority.mock.calls[2].slice(1)).toEqual(["fixture","a",{material:true,teams:true,people:true}]);
   m.read.mockResolvedValueOnce([{revision:3,body:pending}]).mockResolvedValueOnce([article]);
   m.transaction.mockRejectedValueOnce({code:"P2034"});
   expect(await send(decision())).toMatchObject({stale:true});
@@ -223,8 +230,29 @@ test("revocation in the transaction or an interrupted decision cannot book stock
 });
 
 test("the final current authority gate denies the private display after successful queries",async()=>{
-  m.access.mockResolvedValue({...ctx,user:"b",teams:true});
+  m.access.mockResolvedValue({...ctx,user:"b",teams:true,people:true});
   m.authority.mockResolvedValueOnce(false);
   await expect(show(pending)).rejects.toThrow("unavailable");
   expect(m.action).toBeNull();
+});
+
+
+test("legacy unallocated pending request is not approvable but can be returned",async()=>{
+  m.access.mockResolvedValue({...ctx,user:"b",teams:true,people:true});
+  const legacy={...pending,material:{...pending.material,teamSeasonId:undefined,personId:undefined}};
+  expect(await show(legacy)).toContain("Aktive Saison und verantwortliche Person erforderlich");
+  m.read.mockResolvedValueOnce([{revision:3,body:legacy}]).mockResolvedValueOnce([article]);
+  expect(await send(decision())).toMatchObject({message:requestNotices.stock});
+  expect(m.write).not.toHaveBeenCalled();
+  m.read.mockResolvedValueOnce([{revision:3,body:legacy}]);
+  await expect(send(data({action:"review",decision:"returned",reason:"Bitte Saison und Person ergänzen"}))).rejects.toThrow("redirect");
+  expect(m.write).toHaveBeenCalledTimes(1);
+});
+test.each(["season","person"] as const)("revoked or foreign %s prevents the atomic approval",async field=>{
+  m.access.mockResolvedValue({...ctx,user:"b",teams:true,people:true});
+  await show(pending);
+  m[field].mockResolvedValueOnce(null);
+  m.read.mockResolvedValueOnce([{revision:3,body:pending}]).mockResolvedValueOnce([article]);
+  expect(await send(decision())).toMatchObject({stale:true});
+  expect(m.write).not.toHaveBeenCalled();
 });

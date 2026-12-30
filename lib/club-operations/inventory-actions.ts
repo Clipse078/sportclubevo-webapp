@@ -47,6 +47,7 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
   if(b.archived && action!=="restore") return fail("invalid");
   b.detail="";
   delete b.movementNote;
+  delete b.batchId;
   async function allowed(key:string) {
     const where={tenantId:t,id:key.slice(7),isActive:true};
     if(key.startsWith("person:") && ctx.people) return Boolean(await prisma.person.findFirst({where,select:{id:true}}));
@@ -87,6 +88,8 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
     if(!Object.hasOwn(moves,action)) return fail("invalid");
     const key=action as keyof typeof moves, qty=number("quantity"), holder=value("holder");
     if(!Number.isSafeInteger(qty))return fail("invalid");
+    // All new team issues require exact season and custodian through the batch flow.
+    if(key==="issue"&&holder.startsWith("team:"))return fail("holder");
     if((key==="issue" || key==="extend") && !await allowed(holder)) return fail("holder");
     if(onLoan(key) && (!Object.hasOwn(b.stock.loans,holder) ||
       !(holder.startsWith("team:")?ctx.teams:holder.startsWith("person:") && ctx.people))) return fail("holder");

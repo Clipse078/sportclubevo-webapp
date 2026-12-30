@@ -1,3 +1,4 @@
+import { buildPersonalInboxFilterHref } from "@/lib/personal-actions/aufgaben-scope";
 import { withTaskReturnTo } from "@/lib/tasks/task-navigation";
 import Link from "@/components/sce/navigation/IntentLink";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
@@ -9,30 +10,46 @@ import { DashboardSection } from "./DashboardSection";
 import { DashboardEmptyState } from "./DashboardEmptyState";
 import SceWorkspaceEmptyState from "@/components/sce/workspace/SceWorkspaceEmptyState";
 import type { DashboardPersonalTaskPreviewItem } from "@/lib/dashboard/personal-attention";
+import type { LiveDashboardPersonalTaskSnapshot } from "@/lib/dashboard/live-personal-task-snapshot";
 
 type Props = {
   previewItems: DashboardPersonalTaskPreviewItem[];
+  totalCount?: number | null;
+  urgency?: LiveDashboardPersonalTaskSnapshot["urgency"];
   embedded?: boolean;
 };
 
-export async function PersonalTasksPreview({ previewItems, embedded = false }: Props) {
+export async function PersonalTasksPreview({ previewItems, totalCount, urgency, embedded = false }: Props) {
   const t = await getTranslations("PersonalDashboard.tasks");
   const hasItems = previewItems.length > 0;
 
   const list = hasItems ? (
-    <ul className="space-y-2" data-testid="personal-tasks-preview-list">
+    <ul className={embedded ? "divide-y divide-[var(--border)]" : "space-y-2"} data-testid="personal-tasks-preview-list">
       {previewItems.map((item) => {
         const inner = (
-          <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+          <div className="min-w-0 flex-1 basis-32 [overflow-wrap:anywhere]">
             <p className="text-sm font-semibold text-[var(--foreground)]">{item.title}</p>
-            {item.subtitle || item.metaLine ? (
+            {item.subtitle || item.metaLine || item.workflowStatus || item.assignedToday ? (
               <p className="mt-1 text-xs leading-relaxed text-[var(--text-2)]">
-                {[item.subtitle, item.metaLine].filter(Boolean).join(" · ")}
+                {[item.subtitle, item.workflowStatus ? t(item.workflowStatus === "OPEN" ? "statusOpen" : "statusInProgress") : null, item.assignedToday ? t("assignedToday") : null, item.metaLine].filter(Boolean).join(" · ")}
               </p>
             ) : null}
           </div>
         );
 
+        const deadline = item.deadline ? (
+          <div className="min-w-0 max-w-full shrink-0 text-right text-xs [overflow-wrap:anywhere] text-[var(--text-2)]">
+            <p className={cn("font-medium", item.deadline.kind === "OVERDUE" && "text-[var(--sce-danger)]")}>
+              {item.deadline.kind === "NONE" ? t("noDeadline") :
+                item.deadline.kind === "OVERDUE" ? t("overdue") :
+                item.deadline.kind === "TODAY" ? t("today") :
+                item.deadline.kind === "TOMORROW" ? t("tomorrow") : item.deadline.dateLabel}
+            </p>
+            {["OVERDUE", "TODAY", "TOMORROW"].includes(item.deadline.kind) && item.deadline.dateLabel ? (
+              <p className="mt-1 tabular-nums">{item.deadline.dateLabel}</p>
+            ) : null}
+          </div>
+        ) : null;
         return (
           <li key={item.id}>
             {item.href ? (
@@ -40,14 +57,16 @@ export async function PersonalTasksPreview({ previewItems, embedded = false }: P
                 href={withTaskReturnTo(item.href, "/dashboard")}
                 className={cn(
                   SCE_WORKSPACE_RECORD_ROW_CLASS,
-                  "flex items-center gap-3 text-[var(--foreground)] no-underline focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
+                  embedded && "rounded-none border-0 px-0 sm:px-0",
+                  "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 text-[var(--foreground)] no-underline focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
                 )}
               >
                 {inner}
+                {deadline}
                 <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden />
               </Link>
             ) : (
-              <div className={SCE_WORKSPACE_RECORD_ROW_CLASS}>{inner}</div>
+              <div className={cn(SCE_WORKSPACE_RECORD_ROW_CLASS, embedded && "rounded-none border-0 px-0 sm:px-0", "flex min-h-11 flex-wrap items-center gap-3")}>{inner}{deadline}</div>
             )}
           </li>
         );
@@ -65,7 +84,26 @@ export async function PersonalTasksPreview({ previewItems, embedded = false }: P
   );
 
   if (embedded) {
-    return <div data-testid="personal-tasks-preview">{list}</div>;
+    return (
+      <div data-testid="personal-tasks-preview">
+        {urgency && (urgency.overdueCount > 0 || urgency.dueTodayCount > 0) ? (
+          <p role="status" className="flex flex-wrap gap-x-3 gap-y-1 pb-2 text-sm font-medium tabular-nums" data-testid="personal-task-urgency">
+            {urgency.overdueCount > 0 ? (
+              <span className="text-[var(--sce-danger)]">{t("overdueCount", { count: urgency.overdueCount })}</span>
+            ) : null}
+            {urgency.dueTodayCount > 0 ? (
+              <span className="text-[var(--text-2)]">{t("dueTodayCount", { count: urgency.dueTodayCount })}</span>
+            ) : null}
+          </p>
+        ) : null}
+        {list}
+        {totalCount != null && totalCount > previewItems.length ? (
+          <Link href={buildPersonalInboxFilterHref("tasks")} className="sce-link-primary mt-2 inline-flex min-h-11 items-center text-sm font-medium">
+            {t("showingCount", { shown: previewItems.length, count: totalCount })}
+          </Link>
+        ) : null}
+      </div>
+    );
   }
 
   return (

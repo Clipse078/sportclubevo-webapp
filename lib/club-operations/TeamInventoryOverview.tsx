@@ -28,8 +28,8 @@ function Urgency({ late, soon, undated }: Pick<TeamInventoryGroup, "late" | "soo
   </div>;
 }
 
-export function TeamInventoryOverview({ result, selected = "", query = "", page = 1 }: {
-  result: TeamInventoryResult; selected?: string; query?: string; page?: number;
+export function TeamInventoryOverview({ result, selected = "", query = "", page = 1, bookingOpen = false,canHandover=false }: {
+  result: TeamInventoryResult; selected?: string; query?: string; page?: number; bookingOpen?: boolean;canHandover?:boolean;
 }) {
   if (!result.ok) return <section className="rounded-2xl border border-[var(--border)] p-4" role="alert">
     <h2 className="font-semibold">Teamübersicht nicht verfügbar</h2>
@@ -54,7 +54,12 @@ export function TeamInventoryOverview({ result, selected = "", query = "", page 
         <h2 className="text-lg font-semibold">{group.name}</h2>
         <p className="text-sm text-[var(--text-2)]">{n(group.items.length)} Artikel · {n(group.quantity)} Stück ausgegeben{!group.isActive && " · Inaktives Team"}</p>
         <Urgency {...group}/></div>
-      <a href={path} className={button}>Zum Artikelbestand</a>
+      <div className="flex flex-wrap gap-2">
+        {!bookingOpen&&group.isActive&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id})} className={button}>Sammelausgabe</a>}
+        {!bookingOpen&&group.items.some(item=>!item.sample&&item.quantity>0)&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id,modus:"ruecknahme"})} className={button}>Rücknahme / Abgleich</a>}
+        {!bookingOpen&&canHandover&&group.isActive&&group.items.some(item=>!item.sample&&item.quantity>0)&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id,modus:"uebergabe"})} className={button}>Übergabe / Saisonwechsel</a>}
+        <a href={path} className={button}>Zum Artikelbestand</a>
+      </div>
     </div> : <div className="flex flex-wrap items-center justify-between gap-2">
       <div><h2 className="text-base font-semibold">{n(result.groups.length)} Teams · {n(result.groups.filter(t => t.quantity > 0).length)} mit Material</h2>
         <p className="text-sm text-[var(--text-2)]">Offene Team-Ausgaben, saisonübergreifend</p></div>
@@ -79,6 +84,8 @@ export function TeamInventoryOverview({ result, selected = "", query = "", page 
         <div className="min-w-0"><strong>{item.title}</strong><p className="text-xs text-[var(--text-2)]">{[item.sample && "Testartikel", item.category, item.location].filter(Boolean).join(" · ")}</p></div>
         <div className="min-w-0 col-start-1 row-start-2 md:col-start-2 md:row-start-1">
           <Urgency {...item}/>
+          {item.custody?.map(a=><p key={a.id} className="text-xs text-[var(--text-2)]">{a.season} · {a.custodian} · {n(a.quantity)} Stk. · {day(a.due)}</p>)}
+          {Boolean(item.legacyQuantity)&&<p className="text-xs" data-sce-status-tone="waiting">{n(item.legacyQuantity!)} Stk. ohne Saisonzuordnung</p>}
           <p className="text-xs text-[var(--text-2)]">{item.dates.slice(0, 2).map(([d, q]) => n(q) + " · " + day(d)).join(" / ")}{item.dates.length > 2 && " · +" + (item.dates.length - 2) + " Fristen"}</p>
         </div>
         <div className="col-start-2 row-span-2 row-start-1 flex items-center gap-2 tabular-nums md:col-start-3 md:row-span-1"><strong>{n(item.quantity)} Stk.</strong><ChevronRight size={17} aria-hidden/></div>

@@ -1,10 +1,18 @@
 import { available, move, type Stock } from "./workflows";
 
+export type CustodyAllocation={id:string;teamSeasonId:string;personId:string};
+export type InventoryLot={holder:string;quantity:number;due:string;custody?:CustodyAllocation};
+const identifier=/^[\w-]{1,110}$/;
+export function validCustody(c:unknown):c is CustodyAllocation {
+  if(!c||typeof c!=="object")return false;
+  const a=c as CustodyAllocation;
+  return [a.id,a.teamSeasonId,a.personId].every(v=>typeof v==="string"&&identifier.test(v));
+}
 export type Inventory = {
   title: string; category: string; location: string; variant?: string; note: string;
   responsible?: string; minimum: number; archived: boolean; stock: Stock;
-  lots?: { holder: string; quantity: number; due: string }[];
-  detail: string; lastCount?: string; movementNote?: string; sample?: boolean;
+  lots?: InventoryLot[];
+  detail: string; batchId?: string; lastCount?: string; movementNote?: string; sample?: boolean;
 };
 export const moves = {
   receive: "Zugang", issue: "Ausgabe", return: "Rückgabe", damage: "In Reparatur",
@@ -12,10 +20,12 @@ export const moves = {
   broken: "Defekt zurück", discard: "Reparatur ausgebucht", extend: "Frist verlängert"
 };
 export function loans(item: Pick<Inventory, "stock" | "lots">) {
-  const entries = item.lots ?? Object.entries(item.stock.loans).map(([holder,quantity])=>({holder,quantity,due:""}));
+  const entries:InventoryLot[] = item.lots ?? Object.entries(item.stock.loans).map(([holder,quantity])=>({holder,quantity,due:""}));
   const totals = new Map<string,number>();
+  const allocations=new Set<string>();
   for (const lot of entries) {
     if (!Number.isSafeInteger(lot.quantity) || lot.quantity < 1) throw Error("Ungültige Ausleihe");
+    if(lot.custody){if(!lot.holder.startsWith("team:")||!validCustody(lot.custody)||allocations.has(lot.custody.id))throw Error("Ungültige Saisonzuordnung");allocations.add(lot.custody.id);}
     totals.set(lot.holder,(totals.get(lot.holder)??0)+lot.quantity);
   }
   if (totals.size !== Object.keys(item.stock.loans).length ||
@@ -31,13 +41,16 @@ export function onLoan(action: keyof typeof moves) {
 }
 
 export function book(item: Inventory, action: keyof typeof moves, quantity: number, holder: string, due: string,
-  today: string, previousDue = "", note = "", returnDue = ""): Inventory {
+  today: string, previousDue = "", note = "", returnDue = "", allocation = "", custody?:CustodyAllocation): Inventory {
   if (item.archived || !Object.hasOwn(moves,action) || !Number.isSafeInteger(quantity) || quantity < 1)
     throw Error("Keine Buchung möglich");
   if (note.length > 300 || note.includes("\0")) throw Error("Vermerk prüfen");
   if(returnDue&&(!["return","missing","broken"].includes(action)||
     (returnDue!=="undated"&&!/^\d{4}-\d{2}-\d{2}$/.test(returnDue))))throw Error("Rückgabeposten prüfen");
+  if(custody&&(action!=="issue"||!holder.startsWith("team:")||!validCustody(custody)))throw Error("Saisonzuordnung prüfen");
+  if(allocation&&(!identifier.test(allocation)||!(["return","missing","broken"] as string[]).includes(action)))throw Error("Ausleihe prüfen");
   const next = structuredClone(item);
+  delete next.batchId;
   const lots = loans(next);
   if (action === "issue" || action === "extend") {
     const d = new Date(due+"T00:00:00Z");
@@ -46,7 +59,7 @@ export function book(item: Inventory, action: keyof typeof moves, quantity: numb
   }
   if (action === "extend") {
     // Affect only this holder's units due on the selected day. Never move another term.
-    const selected = lots.filter(l=>l.holder===holder && l.due===previousDue);
+    const selected = lots.filter(l=>l.holder===holder && l.due===previousDue && !l.custody);
     if (due <= previousDue || selected.reduce((sum,lot)=>sum+lot.quantity,0)!==quantity)
       throw Error("Ausleihe oder Frist prüfen");
     for (const lot of selected) lot.due=due;
@@ -55,7 +68,7 @@ export function book(item: Inventory, action: keyof typeof moves, quantity: numb
     // Default to earliest first. An explicit selection may never consume
     // another due date, even if more stock is held by this borrower.
     const target=returnDue==="undated"?"":returnDue;
-    const matching=lots.filter(l=>l.holder===holder&&(!returnDue||l.due===target));
+    const matching=lots.filter(l=>l.holder===holder&&(!returnDue||l.due===target)&&(allocation?l.custody?.id===allocation:!l.custody));
     for (const lot of matching.sort((a,b)=>a.due.localeCompare(b.due))) {
       const part = Math.min(lot.quantity,remaining);
       lot.quantity -= part;
@@ -68,7 +81,7 @@ export function book(item: Inventory, action: keyof typeof moves, quantity: numb
     next.stock = move(move(next.stock,"repair",quantity),"loss",quantity);
   } else {
     next.stock = move(next.stock,action,quantity,holder);
-    if (action==="issue") lots.push({holder,quantity,due});
+    if (action==="issue") lots.push({holder,quantity,due,...(custody?{custody}:{})});
   }
   next.detail = action==="issue" || onLoan(action) ? holder : "";
   next.movementNote = note.trim();
@@ -123,6 +136,7 @@ export function stocktake(item:Inventory, counted:number, today:string, reason:s
   if(delta && !reason.trim()) throw Error("Begründung erforderlich");
   const next=delta ? book(item,delta>0?"receive":"loss",Math.abs(delta),"","",today,"",reason) :
     {...item,detail:"",movementNote:reason.trim()};
+  delete next.batchId;
   return {...next,lastCount:today};
 }
 
@@ -141,4 +155,15 @@ export type StockFilter = keyof typeof stockFilters;
 
 export function stockFilter(value: string): StockFilter {
   return Object.hasOwn(stockFilters,value) ? value as StockFilter : "all";
+}
+
+/** Explicit partial or full team custody handover; no change to stock or holder total. Legacy custody is never inferred. */
+export function transferCustody(item:Inventory,holder:string,quantity:number,source:string,sourceDue:string,due:string,today:string,note:string,custody:CustodyAllocation):Inventory{
+  if(item.archived||!holder.startsWith("team:")||!validCustody(custody)||!Number.isSafeInteger(quantity)||quantity<1||!note.trim()||note.length>300||note.includes("\0"))throw Error("Übergabe prüfen");
+  const date=new Date(due+"T00:00:00Z");if(!/^\d{4}-\d{2}-\d{2}$/.test(due)||!Number.isFinite(+date)||date.toISOString().slice(0,10)!==due||due<today)throw Error("Rückgabefrist prüfen");
+  if(!sourceDue||!(sourceDue==="undated"||/^\d{4}-\d{2}-\d{2}$/.test(sourceDue)))throw Error("Ausleihe wählen");
+  const next=structuredClone(item),lots=loans(next),target=sourceDue==="undated"?"":sourceDue;
+  const matches=lots.filter(l=>l.holder===holder&&l.due===target&&(source?l.custody?.id===source:!l.custody));
+  let remaining=quantity;for(const lot of matches){const take=Math.min(remaining,lot.quantity);lot.quantity-=take;remaining-=take;}if(remaining)throw Error("Zu viele Übergaben");
+  next.lots=[...lots.filter(l=>l.quantity>0),{holder,quantity,due,custody}];delete next.batchId;next.detail=holder;next.movementNote=note.trim();loans(next);available(next.stock);return next;
 }
