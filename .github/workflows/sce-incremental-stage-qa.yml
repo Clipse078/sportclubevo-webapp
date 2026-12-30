@@ -474,3 +474,28 @@ jobs:
           name: signed-in-knowledge-discovery
           path: .tmp/knowledge-discovery-auth/*.png
           if-no-files-found: warn
+
+  notification-inbox:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/stage-release-navigation-productivity-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Notification inbox unit, UI, route and migrated-database tests
+        run: |
+          set -euo pipefail
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 \
+            lib/notifications/__tests__/inbox-filter.test.ts \
+            lib/notifications/__tests__/cr080-inbox-db.test.ts \
+            components/admin/notifications/__tests__/NotificationReadState.test.tsx \
+            app/api/notifications/summary/__tests__/header-summary.test.ts \
+            'app/api/notifications/[notificationId]/snooze/__tests__/route.test.ts'
