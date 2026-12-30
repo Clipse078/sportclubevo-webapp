@@ -50,7 +50,7 @@ async function main(){
     ["knowledge-fixture-image","Protokoll 2",folderId,"Bild.png","image/png"],
     ["knowledge-fixture-child-pdf","Protokoll Archiv","knowledge-fixture-child","Übersicht Archiv.pdf","application/pdf"],
     ["knowledge-fixture-hidden","Synthetic Hidden File",hiddenId,"Hidden.pdf","application/pdf"],
-    ["knowledge-fixture-direct","Direct access document",hiddenId,"Direct.pdf","application/pdf"],
+    ["knowledge-fixture-direct","Direct access document",null,"Direct.pdf","application/pdf"],
   ]){
     await db.workspaceDocument.create({data:{id,tenantId,name,folderId:folder}});
     const version=await db.workspaceDocumentVersion.create({data:{tenantId,documentId:id,versionNumber:1,filename,mimeType,sizeBytes:100,storageKey:"synthetic-fixture/"+id}});
@@ -116,7 +116,7 @@ async function main(){
     }
     await results.getByRole("link",{name:/Protokoll Archiv/}).click();
     await page.getByText("Übersicht Archiv",{exact:true}).first().waitFor();
-    await page.getByRole("button",{name:"Details",exact:true}).click();
+    await page.getByRole("button",{name:"Detailbereich öffnen",exact:true}).click();
     await page.getByTestId("workspace-document-inspector").waitFor();
     await page.screenshot({path:".tmp/knowledge-discovery-auth/document-inspector-390.png"});
     await page.goto(base+path+"?q=Direct+access");

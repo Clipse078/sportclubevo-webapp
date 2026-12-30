@@ -97,11 +97,13 @@ it("searches authorized active files and folders across the tenant, including fi
   await db.workspaceDocument.createMany({data:[
     {id:"search-doc",tenantId,folderId:"search-child",name:"Protocol"},
     {id:"search-trash-doc",tenantId,folderId:"search-trash",name:"Übersicht hidden"},
-    {id:"search-person-grant",tenantId,folderId:"cf-private",name:"Übersicht individually granted",accessInheritanceMode:"EXPLICIT"},
+    {id:"search-closed-child",tenantId,folderId:"cf-private",name:"Übersicht closed child",accessInheritanceMode:"EXPLICIT"},
+    {id:"search-person-grant",tenantId,folderId:null,name:"Übersicht individually granted",accessInheritanceMode:"EXPLICIT"},
   ]});
   const version=await db.workspaceDocumentVersion.create({data:{tenantId,documentId:"search-doc",versionNumber:1,filename:"Übersicht 2027.pdf",mimeType:"application/pdf",sizeBytes:10,storageKey:"fixture"}});
   await db.workspaceDocument.update({where:{id:"search-doc"},data:{currentVersionId:version.id}});
   await db.workspaceAccessGrant.create({data:{tenantId,documentId:"search-person-grant",resourceType:"DOCUMENT",subjectType:"PERSON",personId,accessLevel:"VIEW"}});
+  await db.workspaceAccessGrant.create({data:{tenantId,documentId:"search-closed-child",resourceType:"DOCUMENT",subjectType:"PERSON",personId,accessLevel:"VIEW"}});
   try{
     const scope=await buildWorkspaceReadWhere(await actor());
     const res=await searchWorkspace(parseWorkspaceSearch({q:"ubersicht 2027"}),tenantId,scope);
