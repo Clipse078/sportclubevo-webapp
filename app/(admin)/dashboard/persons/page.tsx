@@ -95,6 +95,7 @@ export default async function PersonsPage() {
         }
       >
         <PersonsPageClient
+          clubName={tenant?.id===tenantId?tenant?.name:undefined}
           persons={persons.map(p=>({...p,club:labels?.get(p.id),linkedChildren:childNames.get(p.id)}))}
           orgUnits={orgUnitOptions}
           teams={teamOptions}

@@ -529,8 +529,12 @@ describe("effective calendar periods", () => {
       makeMembership({ id: "scheduled", memberNumber: "future", startsAt: new Date("2027-01-01") }),
       makeMembership({ id: "effective", memberNumber: "current", startsAt: new Date("2026-12-01"), endsAt: new Date("2026-12-27") }),
     ] });
-    expect(screen.getByRole("region", { name: "Mitgliedschaft", exact: true })).toHaveTextContent("current");
-    expect(screen.getByRole("region", { name: "Mitgliedschaft", exact: true })).not.toHaveTextContent("future");
+    const current=screen.getByRole("group",{name:"Gültiger Zeitraum"});
+    const upcoming=screen.getByRole("group",{name:"Geplant"});
+    expect(current).toHaveTextContent("current");
+    expect(current).not.toHaveTextContent("future");
+    expect(upcoming).toHaveTextContent("future");
+    expect(upcoming).not.toHaveTextContent("current");
   });
 
   it("shows future and expired records in their own sections and keeps the exit day current", () => {

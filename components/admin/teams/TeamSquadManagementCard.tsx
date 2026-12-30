@@ -8,6 +8,7 @@ import { Check, Pencil, Plus, Share2, UserMinus, X } from "lucide-react";
 import { useRosterFilter } from "./roster/useRosterFilter";
 import { RosterReleaseActions } from "./roster/RosterReleaseActions";
 import { CURRENT_ROSTER_PLAYER_STATUSES } from "@/lib/teams/player-squad-structural-filter";
+import {PersonPreview} from "@/components/shared/PersonPreview";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { PeoplePicker, type PersonPickerResult } from "@/components/shared/PeoplePicker";
@@ -807,8 +808,7 @@ function SeasonSquad({
                     {releaseSelected ? <Check className="h-4 w-4" aria-hidden /> : null}
                   </button>
                 ) : null}
-                <AdminAvatar name={getPersonName(member.person)} imageSrc={member.person.imageUrl} size="sm" />
-                <div className="min-w-0">
+                {member.status==="ACTIVE"?<PersonPreview layout="block" key={member.person.id} name={getPersonName(member.person)} imageUrl={member.person.imageUrl} size={32} contextLabel={"Spieler/in"} assignments={[teamSeason.displayName+" · "+teamSeason.season.name]} profileHref={canManagePeople?`/dashboard/persons/${member.person.id}`:undefined} primaryAction={<div className="min-w-0">
                   <Link
                     href={`/dashboard/persons/${member.person.id}`}
                     className="block text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere] hover:underline"
@@ -830,7 +830,29 @@ function SeasonSquad({
                       <p className="whitespace-pre-wrap rounded-lg bg-[var(--surface-2)] p-3 [overflow-wrap:anywhere]">{member.remarks}</p>
                     </details>
                   )}
-                </div>
+                </div>}/>:<><AdminAvatar name={getPersonName(member.person)} imageSrc={member.person.imageUrl} size="sm" /><div className="min-w-0">
+                  <Link
+                    href={`/dashboard/persons/${member.person.id}`}
+                    className="block text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere] hover:underline"
+                  >
+                    {getPersonName(member.person)}
+                  </Link>
+                  <p className="mt-1 text-xs text-[var(--muted)] empty:hidden [overflow-wrap:anywhere]">
+                    {[
+                      getBirthYear(member.person.dateOfBirth)?.toString() ?? null,
+                      member.positionLabel ?? null,
+                      member.shirtNumber != null ? `Nr. ${member.shirtNumber}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  {canManage && member.remarks?.trim() && (
+                    <details className="mt-1 text-sm">
+                      <summary className="min-h-11 cursor-pointer rounded-lg py-3 font-medium text-[var(--sce-primary)] focus-visible:outline-2">Interne Bemerkung</summary>
+                      <p className="whitespace-pre-wrap rounded-lg bg-[var(--surface-2)] p-3 [overflow-wrap:anywhere]">{member.remarks}</p>
+                    </details>
+                  )}
+                </div></>}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 max-sm:[&>button:first-of-type]:ml-auto">
