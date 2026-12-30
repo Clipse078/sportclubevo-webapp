@@ -10,3 +10,5 @@ Base: STAGE 65d987c59506a1e16f6f69b462bb94072acef313. Owner-approved [Material t
 - PROD untouched. Preview deployment disabled for this candidate; no STAGE deployment until pre-STAGE gates are satisfied.
 
 Local exact STAGE-file candidate: 19/19 in 3 suites (10 migrated database cases, 4 team view and 5 navigation); mobile impact check passed. Actual Chromium and integrated CI required on exact committed candidate.
+
+An exact-candidate signed-in CI gate has been authored using a disposable PostgreSQL service and existing verification fixture guard. It will sign into the real Next application, issue and return stock, verify persisted revisions and denied account, and capture 1440/390px synthetic screenshots. No external database, live credentials or deployment. This check is pending, not an acceptance result.
