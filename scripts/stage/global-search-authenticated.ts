@@ -47,6 +47,12 @@ async function main(){
    await db.workspaceDocumentVersionScan.create({data:{tenantId,workspaceDocumentVersionId:id+"-v",state:scan}});
    await db.workspaceDocument.update({where:{id},data:{currentVersionId:id+"-v"}});
  }
+ const corpus=Array.from({length:1000},(_,i)=>({id:"search-capacity-"+i,name:i===0?"Capacity Search Benchmark":i<100?"Z Capacity Search Benchmark "+i:"A Capacity Hidden Search Benchmark "+i,allowed:i<100}));
+ await db.workspaceDocument.createMany({data:corpus.map(row=>({id:row.id,tenantId,name:row.name,accessInheritanceMode:"EXPLICIT"}))});
+ await db.workspaceAccessGrant.createMany({data:corpus.map(row=>({tenantId,documentId:row.id,resourceType:"DOCUMENT",subjectType:"PERSON",personId:row.allowed?person:hiddenPerson,accessLevel:"VIEW"}))});
+ await db.workspaceDocumentVersion.createMany({data:corpus.map(row=>({id:row.id+"-v",tenantId,documentId:row.id,versionNumber:1,filename:"local.txt",mimeType:"text/plain",sizeBytes:1,storageKey:"local-fixture-only"}))});
+ await db.workspaceDocumentVersionScan.createMany({data:corpus.map(row=>({tenantId,workspaceDocumentVersionId:row.id+"-v",state:"CLEAN"}))});
+ await db.$executeRaw`UPDATE "WorkspaceDocument" d SET "currentVersionId"=v."id" FROM "WorkspaceDocumentVersion" v WHERE d."tenantId"=${tenantId} AND v."tenantId"=d."tenantId" AND v."documentId"=d."id" AND d."id" IN (SELECT jsonb_array_elements_text(CAST(${JSON.stringify(corpus.map(row=>row.id))} AS jsonb)))`;
  mkdirSync(out,{recursive:true});const browser=await chromium.launch({headless:true});
  try{
   for(const width of [1440,390]){
@@ -74,7 +80,8 @@ async function main(){
    try{assert.deepEqual(await query("Dokument Search Auth"),[]);assert.deepEqual(await query("Ordner Search Auth"),[]);}
    finally{await db.workspaceAccessGrant.create({data:{tenantId,folderId:folder,resourceType:"FOLDER",subjectType:"PERSON",personId:person,accessLevel:"VIEW"}});}
    // Real signed-in end-to-end latency for explicit scope over PostgreSQL.
-   const times:number[]=[];for(let i=0;i<20;i++){const started=performance.now();assert.equal((await query("Dokument Search Auth")).length,1);times.push(performance.now()-started)}
+   const capacity=async()=>{const results=await query("Dokument Capacity Search Benchmark");assert.equal(results.length,8);assert.equal(results[0].title,"Capacity Search Benchmark");assert(!JSON.stringify(results).includes("Hidden"));return results};
+   await capacity();const times:number[]=[];for(let i=0;i<20;i++){const started=performance.now();await capacity();times.push(performance.now()-started)}
    times.sort((a,b)=>a-b);console.log("Signed-in document lookup", {width,p50:times[9],p95:times[18],max:times[19]});
    assert(times[18]<=400,"Signed-in warm scoped search p95 > 400ms");
    await page.close();
