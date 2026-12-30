@@ -2,7 +2,7 @@ import { beforeAll, afterAll, beforeEach, expect, it, vi } from "vitest";
 import { accessDatabase } from "../../scripts/stage/access-memory.mjs";
 import { readFileSync } from "node:fs";
 import type { Prisma } from "@prisma/client";
-import { readTeamInventory } from "./team-inventory-reader";
+import { readTeamInventory, readCockpitTeamInventory } from "./team-inventory-reader";
 
 const mocks=vi.hoisted(()=>({tx:vi.fn(), authority:vi.fn(), context:vi.fn()}));
 vi.mock("server-only",()=>({}));
@@ -72,4 +72,19 @@ it.each([{t:"inv-beta"},{user:"other"},{teams:false},{today:"2026-12-29"}])("rej
 it("rechecks permission after query and denies revocation",async()=>{
   mocks.authority.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
   await expect(readTeamInventory(ctx)).rejects.toThrow("denied");
+});
+
+it("reads exact selected team from latest canonical stock only; no other tenant or holder information",async()=>{
+  const result=await readCockpitTeamInventory(ctx,"alpha-team");
+  expect(result).toMatchObject({ok:true,unresolvedQuantity:0,groups:[{id:"alpha-team",quantity:3,items:[{id:"balls",quantity:3}]}]});
+  expect(JSON.stringify(result)).not.toMatch(/alpha-zero|beta-team|Foreign name|PRIVATE|personal|foreign-holder/);
+  const empty=await readCockpitTeamInventory(ctx,"alpha-zero");
+  expect(empty).toMatchObject({ok:true,groups:[{id:"alpha-zero",quantity:0,items:[]}]});
+  await expect(readCockpitTeamInventory(ctx,"beta-team")).rejects.toThrow("denied");
+});
+it("denies missing and revoked authority on the selected-team route",async()=>{
+  await expect(readCockpitTeamInventory({...ctx,teams:false},"alpha-team")).rejects.toThrow("denied");
+  expect(mocks.tx).not.toHaveBeenCalled();
+  mocks.authority.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  await expect(readCockpitTeamInventory(ctx,"alpha-team")).rejects.toThrow("denied");
 });

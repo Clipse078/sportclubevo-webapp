@@ -218,6 +218,30 @@ async function main(){
       SELECT body FROM "ClubOperation" WHERE tenant=${tenantId} AND kind='request' AND id=${requestId} ORDER BY revision DESC LIMIT 1`;
     assert.equal(request.body.state,"approved");
     assert(afterApproval[1].body.lots?.some(l=>l.custody?.id===request.body.material.allocationId&&l.custody.teamSeasonId==="custody-ts2"&&l.custody.personId==="custody-person2"&&l.quantity===2));
+    // Dedicated cockpit: same tenant's unrelated stock is not selected by this team route.
+    const otherTeam="custody-other-fixture";
+    await db.team.create({data:{id:otherTeam,tenantId,slug:otherTeam,name:"Other Synthetic Team",category:"JUNIOREN",isActive:true}});
+    const otherBody={title:"Other private stock",category:"Synthetic",location:"Other storage",note:"",detail:"",minimum:1,archived:false,stock:{total:5,repair:0,loans:{["team:"+otherTeam]:2}},lots:[{holder:"team:"+otherTeam,quantity:2,due}]};
+    await db.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action) VALUES(${tenantId},'custody-other-item','stock',1,${JSON.stringify(otherBody)}::jsonb,${userId},'Fixture')`;
+    const cockpit="/dashboard/teams/"+team;
+    await page.setViewportSize({width:1440,height:900});
+    await page.goto(base+cockpit+"/material");
+    await page.getByRole("region",{name:"Team-Material"}).waitFor();
+    assert(await page.getByRole("heading",{name:"Material",exact:true}).isVisible());
+    assert(await page.getByText("Synthetic Ball",{exact:true}).isVisible());
+    assert.equal(await page.getByText("Other private stock",{exact:true}).count(),0);
+    assert(await page.getByRole("link",{name:"Materialverwaltung öffnen"}).isVisible());
+    for(const width of [1440,390]){
+      await fit(page,width);await page.screenshot({path:".tmp/material-custody-auth/cockpit-"+width+".png",fullPage:true});
+    }
+    assert.equal(await page.getByLabel("Teambereich").inputValue(),"material");
+    await page.getByRole("combobox",{name:"Saison",exact:true}).selectOption("custody-ts2");
+    await page.getByRole("button",{name:"Anzeigen",exact:true}).click();
+    await page.waitForURL(/\/material\?saison=custody-ts2/);
+    assert(await page.getByRole("button",{name:"CSV exportieren"}).isVisible());
+    assert.equal(await page.getByText("Other private stock",{exact:true}).count(),0);
+    await page.goto(base+"/dashboard/teams/unknown-team-fixture/material");
+    assert.equal(await page.getByRole("region",{name:"Team-Material"}).count(),0);
     // A separate signed-in account without material authority must not
     // discover the stock editor by direct URL.
     const denied=await browser.newPage({viewport:{width:390,height:900}});
@@ -229,6 +253,12 @@ async function main(){
     await denied.goto(base+path+"?sicht=teams&team="+team+"&saison=custody-ts2");
     assert.equal(await denied.getByRole("button",{name:"CSV exportieren"}).count(),0);
     assert.equal(await denied.getByText("Synthetic Ball",{exact:true}).count(),0);
+    await denied.goto(base+"/dashboard/teams/"+team+"/material");
+    assert.equal(await denied.getByRole("region",{name:"Team-Material"}).count(),0);
+    assert.equal(await denied.getByText("Synthetic Ball",{exact:true}).count(),0);
+    await denied.goto(base+"/dashboard/teams/"+team);
+    assert.equal(await denied.locator('select option[value="material"]').count(),0);
+    console.log("CR048 dedicated cockpit exact team-scoped stock, season selection, role/unknown-team denial and desktop/mobile verified.");
     console.log("Current team-season filtering, actual CSV download, unknown season denial, role denial and 1440/390 verified.");
     console.log("Signed-in real application: season-specific issue, mixed return, rollover, persisted revisions, two-account scoped approval, two viewports and denied role verified.");
   }finally{await browser.close();}
