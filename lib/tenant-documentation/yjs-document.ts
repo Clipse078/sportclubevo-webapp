@@ -27,12 +27,27 @@ export function yjsStateFromTemplateSections(sections: readonly string[]): Uint8
 export function seedFragmentFromRichText(doc: Y.Doc, content: RichTextValue): void {
   const fragment = doc.getXmlFragment(TENANT_DOC_YJS_FRAGMENT);
   fragment.delete(0, fragment.length);
-  const paragraph = new Y.XmlElement("paragraph");
-  const text = richTextToPlainText(content) || " ";
-  const textNode = new Y.XmlText();
-  textNode.insert(0, text);
-  paragraph.insert(0, [textNode]);
-  fragment.insert(0, [paragraph]);
+  // Match the Y/ProseMirror shape so restored drafts retain links, headings,
+  // list structure and inline marks rather than collapsing them to plain text.
+  function convert(node: unknown): Y.XmlElement | Y.XmlText | null {
+    if (!node || typeof node !== "object") return null;
+    const value = node as {type?:string;text?:string;attrs?:Record<string,unknown>;marks?:Array<{type:string;attrs?:Record<string,unknown>}>;content?:unknown[]};
+    if (value.type === "text" && value.text) {
+      const text = new Y.XmlText();
+      text.insert(0,value.text,Object.fromEntries((value.marks??[]).map(mark=>[mark.type,mark.attrs??{}])));
+      return text;
+    }
+    if (!value.type || !["paragraph","heading","bulletList","orderedList","listItem","hardBreak"].includes(value.type)) return null;
+    const element = new Y.XmlElement(value.type);
+    for (const [key, attribute] of Object.entries(value.attrs??{})) {
+      if (attribute != null) element.setAttribute(key, attribute as string);
+    }
+    const children = (value.content??[]).map(convert).filter((child):child is Y.XmlElement|Y.XmlText=>child!==null);
+    if(children.length)element.insert(0,children);
+    return element;
+  }
+  const nodes=content.content.map(convert).filter((node):node is Y.XmlElement|Y.XmlText=>node!==null);
+  fragment.insert(0,nodes.length?nodes:[new Y.XmlElement("paragraph")]);
 }
 
 export function mergeYjsUpdate(
@@ -82,24 +97,22 @@ export function yjsStateToRichTextSnapshot(state: Uint8Array): RichTextValue {
     Y.applyUpdate(doc, state);
   }
   const fragment = doc.getXmlFragment(TENANT_DOC_YJS_FRAGMENT);
-  const lines: string[] = [];
-  fragment.forEach((node) => {
+  // Yjs is the canonical merged state. Use deltas, never XmlText.toString()
+  // (which serializes rich marks as tags). Preserve each block and inline mark.
+  function read(node: Y.XmlElement | Y.XmlText): Record<string,unknown>[] {
     if (node instanceof Y.XmlText) {
-      lines.push(node.toString());
-    } else if (node instanceof Y.XmlElement) {
-      const inner: string[] = [];
-      node.forEach((child) => {
-        if (child instanceof Y.XmlText) inner.push(child.toString());
+      return node.toDelta().flatMap((delta:{insert:unknown;attributes?:Record<string,unknown>})=>{
+        if (typeof delta.insert!=="string" || !delta.insert) return [];
+        const marks=Object.entries(delta.attributes??{}).map(([key,attrs])=>({
+          type:key.split("--")[0],...(attrs&&typeof attrs==="object"&&Object.keys(attrs).length?{attrs}:{}),
+        }));
+        return [{type:"text",text:delta.insert,...(marks.length?{marks}:{})}];
       });
-      lines.push(inner.join(""));
     }
-  });
-  const body = lines.join("\n").trim() || " ";
-  return {
-    type: "doc",
-    content: body.split("\n").map((line) => ({
-      type: "paragraph" as const,
-      content: [{ type: "text" as const, text: line }],
-    })),
-  };
+    const attrs=node.getAttributes();
+    const children=node.toArray().flatMap(child=>child instanceof Y.XmlElement||child instanceof Y.XmlText?read(child):[]);
+    return [{type:node.nodeName,...(Object.keys(attrs).length?{attrs}:{}),...(children.length?{content:children}:{})}];
+  }
+  const content=fragment.toArray().flatMap(node=>node instanceof Y.XmlElement||node instanceof Y.XmlText?read(node):[]);
+  return {type:"doc",content:content.length?content:[{type:"paragraph",content:[{type:"text",text:" "}]}]} as RichTextValue;
 }

@@ -54,12 +54,14 @@ export function useTenantDocCollaboration(input: {
   const [revision, setRevision] = useState<string>("0");
   const [draftHydrated, setDraftHydrated] = useState(false);
   const dirtyRef = useRef(false);
+  const changeGeneration = useRef(0);
   const syncingRef = useRef(false);
   const lastSyncedStateVectorRef = useRef<Uint8Array | null>(null);
 
   const pushLocalUpdate = useCallback(() => {
     if (!input.enabled || !input.canEdit) return;
     dirtyRef.current = true;
+    changeGeneration.current += 1;
     setSaveStatus("saving");
   }, [input.canEdit, input.enabled]);
 
@@ -70,6 +72,8 @@ export function useTenantDocCollaboration(input: {
       syncingRef.current = true;
 
       try {
+        const sentGeneration = changeGeneration.current;
+        const sentVector = Y.encodeStateVector(ydoc);
         const update =
           dirtyRef.current && input.canEdit
             ? toBase64(
@@ -78,7 +82,7 @@ export function useTenantDocCollaboration(input: {
                   : Y.encodeStateAsUpdate(ydoc),
               )
             : undefined;
-        const stateVector = toBase64(Y.encodeStateVector(ydoc));
+        const stateVector = toBase64(sentVector);
 
         const response = await fetch(
           `/api/tenant-documentation/pages/${input.pageId}/collaboration`,
@@ -111,17 +115,22 @@ export function useTenantDocCollaboration(input: {
         if (payload.updateBase64) {
           applyYjsUpdateToDoc(ydoc, payload.updateBase64);
         }
-        lastSyncedStateVectorRef.current = Y.encodeStateVector(ydoc);
+        // Edits made while a request is in flight were not acknowledged. Never
+        // advance the delta baseline past those local edits.
+        const changedDuringSync = changeGeneration.current !== sentGeneration;
+        lastSyncedStateVectorRef.current = changedDuringSync ? sentVector : Y.encodeStateVector(ydoc);
         setDraftHydrated(true);
 
         setPresences(payload.presences);
         setRevision(payload.revision);
-        dirtyRef.current = false;
+        dirtyRef.current = changedDuringSync;
         setSaveStatus(
           markDisconnected || payload.saveStatus === "DISCONNECTED"
             ? "disconnected"
-            : "saved",
+            : changedDuringSync ? "saving" : "saved",
         );
+      } catch {
+        setSaveStatus("disconnected");
       } finally {
         syncingRef.current = false;
       }

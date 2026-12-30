@@ -135,6 +135,15 @@ export async function readAccessiblePageTree(
   return { tree: roots, canViewSpace };
 }
 
+export async function canCreateDocumentationPageInSpace(actor: TenantDocumentationActorContext, spaceId: string): Promise<boolean> {
+  const spaceGrants = await prisma.tenantDocumentationAccessGrant.findMany({
+    where: { tenantId: actor.identity.tenantId, resourceType: TenantDocumentationResourceType.SPACE, spaceId },
+  });
+  return accessLevelPermits(resolveEffectivePageAccess(actor, {
+    spaceGrants, pageGrants: [], spaceHasExplicitGrants: spaceGrants.length > 0,
+  }), TenantDocumentationAccessLevel.EDIT);
+}
+
 export async function createDocumentationPage(input: {
   actor: TenantDocumentationActorContext;
   actorUserId: string;
@@ -148,13 +157,7 @@ export async function createDocumentationPage(input: {
     where: { id: input.spaceId, tenantId: input.actor.identity.tenantId },
   });
   if (!space) throw new Error("Space not found");
-  const spaceGrants = await prisma.tenantDocumentationAccessGrant.findMany({
-    where: { tenantId: input.actor.identity.tenantId, resourceType: TenantDocumentationResourceType.SPACE, spaceId: input.spaceId },
-  });
-  const spaceAccess = resolveEffectivePageAccess(input.actor, {
-    spaceGrants, pageGrants: [], spaceHasExplicitGrants: spaceGrants.length > 0,
-  });
-  if (!accessLevelPermits(spaceAccess, TenantDocumentationAccessLevel.EDIT)) throw new Error("Forbidden");
+  if (!await canCreateDocumentationPageInSpace(input.actor,input.spaceId)) throw new Error("Forbidden");
 
   const siblingConflict = await prisma.tenantDocumentationPage.findFirst({
     where: {
@@ -168,6 +171,8 @@ export async function createDocumentationPage(input: {
   }
 
   if (input.parentId) {
+    const activeParent = await prisma.tenantDocumentationPage.findFirst({where:{id:input.parentId,tenantId:input.actor.identity.tenantId,spaceId:input.spaceId,...TENANT_DOCUMENTATION_ACTIVE_PAGE_WHERE},select:{id:true}});
+    if (!activeParent) throw new Error("Parent not found");
     const parentCtx = await loadPageAccessContext(
       input.parentId,
       input.actor.identity.tenantId,

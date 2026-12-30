@@ -4,6 +4,7 @@ import { parseDocumentationPageTemplate } from "@/lib/tenant-documentation/page-
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
   createDocumentationPage,
+  canCreateDocumentationPageInSpace,
   slugifyDocumentationTitle,
 } from "@/lib/tenant-documentation/page-tree-service";
 import { requireTenantDocumentationApiActor } from "@/lib/tenant-documentation/tenant-documentation-api-actor";
@@ -30,6 +31,8 @@ export async function POST(request: Request, context: RouteContext) {
   if (!space) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+
+  if (!await canCreateDocumentationPageInSpace(access.actor,spaceId)) return NextResponse.json({error:"Forbidden"},{status:403});
 
   let body: { title?: unknown; parentId?: unknown; templateId?: unknown };
   try {

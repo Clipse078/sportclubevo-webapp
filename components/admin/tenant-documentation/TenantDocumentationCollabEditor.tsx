@@ -5,6 +5,7 @@ import "@/lib/tenant-documentation/tenant-doc-yjs-client";
 import type { Editor } from "@tiptap/react";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 
+import { DocumentationContextPicker } from "@/components/admin/tenant-documentation/DocumentationContextPicker";
 import { SceInlineMentionSuggest } from "@/components/admin/shared/mentions/SceInlineMentionSuggest";
 import type { SceMentionCandidate } from "@/components/admin/shared/mentions/SceInlineMentionSuggest";
 import { SceWritingEngine } from "@/components/sce-writing/SceWritingEngine";
@@ -14,6 +15,7 @@ import type { TaskDescriptionDocument } from "@/lib/tasks/task-description";
 import type { YDoc } from "@/lib/tenant-documentation/tenant-doc-yjs-client";
 
 type Props = {
+  pageId: string;
   ydoc: YDoc;
   fragmentName: string;
   presences: CollaborationPresence[];
@@ -24,6 +26,7 @@ type Props = {
 };
 
 export function TenantDocumentationCollabEditor({
+  pageId,
   ydoc,
   fragmentName,
   presences,
@@ -62,6 +65,8 @@ export function TenantDocumentationCollabEditor({
     <PresenceShell
       selfPresence={selfPresence}
       editor={
+        <>
+        {editorInstance && !disabled ? <DocumentationContextPicker editor={editorInstance} pageId={pageId} /> : null}
         <SceWritingEngine
           profile="documentation"
           collaborationExtensions={collaborationExtensions}
@@ -86,6 +91,7 @@ export function TenantDocumentationCollabEditor({
             ) : null
           }
         />
+        </>
       }
     />
   );
