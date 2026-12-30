@@ -78,6 +78,12 @@ async function main(){
     await page.getByRole("button",{name:"Verfügbaren Bestand laden"}).click();
     await page.getByRole("button",{name:/Synthetic Ball.*Hinzufügen/}).click();
     await page.getByRole("button",{name:/Synthetic Shirt.*Hinzufügen/}).click();
+    await page.getByRole("button",{name:/Zur Buchung/}).click();
+    assert.equal(await page.getByRole("button",{name:/Artikelauswahl/}).getAttribute("aria-expanded"),"false");
+    assert.equal(await page.getByRole("button",{name:/Synthetic Ball.*Entfernen/}).isVisible(),false);
+    await page.getByRole("button",{name:/Artikelauswahl/}).click();
+    assert(await page.getByRole("button",{name:/Synthetic Ball.*Entfernen/}).isVisible());
+    await page.getByRole("button",{name:/Zur Buchung/}).click();
     await page.getByRole("spinbutton",{name:/Menge/}).first().fill("3");
     const due=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
     const dateField=page.getByRole("textbox",{name:"Rückgabe bis (TT.MM.JJJJ)",exact:true});
@@ -101,6 +107,7 @@ async function main(){
     await page.getByRole("link",{name:"Rücknahme / Abgleich"}).click();
     await page.getByRole("button",{name:"Ausleihen laden"}).click();
     await page.getByRole("button",{name:/Synthetic Ball.*Hinzufügen/}).click();
+    await page.getByRole("button",{name:/Zur Buchung/}).click();
     await page.getByRole("button",{name:"Weitere Teilrücknahme"}).click();
     await page.getByRole("textbox",{name:"Grund (Pflicht)"}).fill("Synthetic damage");
     await page.locator('dl[aria-label="Rücknahmeübersicht"]').waitFor();

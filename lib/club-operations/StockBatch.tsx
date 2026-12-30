@@ -1,6 +1,6 @@
 "use client";
 
-import {useCallback,useRef,useState,useTransition} from "react";
+import {useCallback,useId,useRef,useState,useTransition} from "react";
 import {formatIsoDateKeyToDisplay,parseDisplayDateInput} from "@/lib/sce/activity-datetime/sce-activity-datetime";
 import {PersonPicker} from "./PersonPicker";
 import {OperationForm,type OperationAction} from "./OperationForm";
@@ -37,17 +37,20 @@ function BatchEditor({issue,teams,people,today,load,lookup,save,initialTeam,lock
   const parsedDue=parseDisplayDateInput(dueText);
   const due=parsedDue.ok&&parsedDue.isoDateKey>=today?parsedDue.isoDateKey:"";
   const [result,setResult]=useState<BatchSearch|null>(null);
+  const [catalogOpen,setCatalogOpen]=useState(true);
+  const catalogId=useId();
+  const selectionSummary=useRef<HTMLHeadingElement>(null);
   const [selected,setSelected]=useState<Selection[]>([]);
   const [pending,start]=useTransition();
   const sequence=useRef(0);
   const nextKey=useRef(0);
   const changeHolder=(id:string)=>{
-    ++sequence.current;setHolder(id);setResult(null);setSelected([]);setTerm("");
+    ++sequence.current;setHolder(id);setResult(null);setSelected([]);setTerm("");setCatalogOpen(true);
   };
   function search(){
     const seq=++sequence.current;
     start(async()=>{
-      try{const next=await load(holder,issue,term);if(sequence.current===seq)setResult(next)}
+      try{const next=await load(holder,issue,term);if(sequence.current===seq){setResult(next);setCatalogOpen(true)}}
       catch{if(sequence.current===seq)setResult({ok:false})}
     });
   }
@@ -69,7 +72,7 @@ function BatchEditor({issue,teams,people,today,load,lookup,save,initialTeam,lock
   },{issue:0,return:0,broken:0,missing:0});
   const reason=selected.some(row=>row.action==="broken"||row.action==="missing");
   const update=(key:number,patch:Partial<Selection>)=>setSelected(rows=>rows.map(row=>row.key===key?{...row,...patch}:row));
-  return <div className="space-y-4">
+  return <div className="space-y-3">
     <fieldset disabled={saving} className="contents">
     {!lockedTeam&&people&&teams.length>0&&<label className="block">Empfängerart
       <select className={field} value={kind} onChange={e=>{setKind(e.target.value as typeof kind);changeHolder("")}}>
@@ -90,6 +93,8 @@ function BatchEditor({issue,teams,people,today,load,lookup,save,initialTeam,lock
     {pending&&<p role="status">Bestand wird geladen …</p>}
     {result&&!result.ok&&<p role="alert">Bestand nicht verfügbar. Bitte Berechtigung und Verbindung prüfen.</p>}
     {result?.ok&&<div className="space-y-2">
+      <button type="button" className={button+" flex w-full items-center justify-between"} aria-expanded={catalogOpen} aria-controls={catalogId} onClick={()=>setCatalogOpen(open=>!open)}><span>Artikelauswahl · {result.articles.length}</span><span aria-hidden>{catalogOpen?"−":"+"}</span></button>
+      <div id={catalogId} hidden={!catalogOpen} className="space-y-2">
       <p role="status">{result.articles.length} Artikel{result.more?" (erste 100 · Suche verfeinern)":""}. Maximal {BATCH_LIMIT} Bewegungen pro Buchung.</p>
       {!result.articles.length&&<p>Keine passenden Artikel.</p>}
       <ul className="max-h-80 divide-y divide-[var(--border)] overflow-y-auto rounded-xl border border-[var(--border)]">
@@ -104,31 +109,33 @@ function BatchEditor({issue,teams,people,today,load,lookup,save,initialTeam,lock
           </button></li>;
         })}
       </ul>
+      {selected.length>0&&<button type="button" className={button+" w-full"} onClick={()=>{setCatalogOpen(false);selectionSummary.current?.focus();}}>Zur Buchung · {selected.length} Bewegungen</button>}
+      </div>
     </div>}
     </fieldset>
     {selected.length>0&&<OperationForm action={save} onPendingChange={setSaving} className="min-w-0 space-y-3 border-t border-[var(--border)] pt-4">
-      <h3 className="font-semibold" role="status">{totals.size} Artikel · {selected.length} Bewegungen · {quantityTotal} Stück</h3>
-      {!issue&&valid&&<dl aria-label="Rücknahmeübersicht" className="grid grid-cols-1 gap-2 rounded-xl bg-[var(--surface-2)] p-3 sm:grid-cols-3">
-        {([["Intakt",conditionTotals.return],["Defekt",conditionTotals.broken],["Fehlt",conditionTotals.missing]] as const).map(([label,value])=><div key={label} className="flex items-center justify-between gap-2"><dt>{label}</dt><dd className="font-semibold tabular-nums">{value} Stk.</dd></div>)}
+      <h3 className="font-semibold" ref={selectionSummary} tabIndex={-1} role="status">{totals.size} Artikel · {selected.length} Bewegungen · {quantityTotal} Stück</h3>
+      {!issue&&valid&&<dl aria-label="Rücknahmeübersicht" className="grid grid-cols-3 gap-2 rounded-xl bg-[var(--surface-2)] p-2">
+        {([["Intakt",conditionTotals.return],["Defekt",conditionTotals.broken],["Fehlt",conditionTotals.missing]] as const).map(([label,value])=><div key={label} className="min-w-0 text-center"><dt className="text-xs">{label}</dt><dd className="font-semibold tabular-nums">{value} Stk.</dd></div>)}
       </dl>}
       <input type="hidden" name="holder" value={holder}/>
       <input type="hidden" name="rows" value={JSON.stringify(selected.map(row=>({
         id:row.article.id,revision:row.article.revision,quantity:Number(row.quantity),action:row.action,returnDue:row.returnDue
       })))}/>
-      {selected.map(row=><fieldset key={row.key} className={"grid min-w-0 gap-2 rounded-xl border border-[var(--border)] p-3 "+(lockedTeam?"":"sm:grid-cols-2")}>
+      {selected.map(row=><fieldset key={row.key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-end gap-2 rounded-xl border border-[var(--border)] p-2">
         <legend className="max-w-full px-1 font-medium [overflow-wrap:anywhere]">{row.article.name}</legend>
-        {!issue&&<label>Bewegung<select className={field} value={row.action}
+        {!issue&&<label className="col-span-2">Bewegung<select className={field} value={row.action}
           onChange={e=>update(row.key,{action:e.target.value as BatchRow["action"]})}>
           <option value="return">Intakt zurück</option><option value="broken">Defekt zurück</option><option value="missing">Fehlt / Verlust</option>
         </select></label>}
-        {!issue&&row.article.dates.length>0&&<label>Ausleihe<select className={field} value={row.returnDue}
+        {!issue&&row.article.dates.length>0&&<label className="col-span-2">Ausleihe<select className={field} value={row.returnDue}
           onChange={e=>update(row.key,{returnDue:e.target.value})}>
           <option value="">Älteste zuerst</option>{row.article.dates.map(([due,n])=><option key={due} value={due||"undated"}>{due?formatIsoDateKeyToDisplay(due):"Ohne Frist"} · {n} Stück</option>)}
         </select></label>}
         <label>Menge<input className={field} type="number" required min={1} max={limit(row)} value={row.quantity}
           onChange={e=>update(row.key,{quantity:e.target.value})}/><span className="text-xs">Max. {limit(row)} Stück</span></label>
-        <button type="button" className={button+" self-end justify-self-start"} onClick={()=>setSelected(rows=>rows.filter(r=>r.key!==row.key))}>Bewegung entfernen</button>
-        {!issue&&selected.length<BATCH_LIMIT&&<button type="button" className={button+" sm:col-span-2 justify-self-start"} onClick={()=>{
+        <button type="button" aria-label={"Bewegung entfernen: "+row.article.name} className={button+" self-end justify-self-end text-sm"} onClick={()=>setSelected(rows=>rows.filter(r=>r.key!==row.key))}>Entfernen</button>
+        {!issue&&selected.length<BATCH_LIMIT&&<button type="button" className={button+" col-span-2 justify-self-start"} onClick={()=>{
           const key=++nextKey.current;
           setSelected(rows=>rows.length>=BATCH_LIMIT?rows:[...rows,{...row,key,quantity:"1",action:row.action==="return"?"broken":"return"}]);
         }}>Weitere Teilrücknahme</button>}
