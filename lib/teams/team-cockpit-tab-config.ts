@@ -19,7 +19,7 @@ const TEAM_COCKPIT_SEGMENT_ORDER: Array<{ key: TeamCockpitTabId; suffix: string 
   { key: "resultate", suffix: "/resultate" },
   { key: "rangliste", suffix: "/rangliste" },
   { key: "kader", suffix: "/kader" },
-  { key: "trainerteam", suffix: "/trainerteam" },
+  { key: "kader", suffix: "/trainerteam" },
   { key: "kommunikation", suffix: "/kommunikation" },
   { key: "dokumente", suffix: "/dokumente" },
   { key: "administration", suffix: "/administration" },
@@ -66,8 +66,7 @@ export function buildTeamCockpitTabNavigationConfig(input: {
     { key: "programm", label: "Programm", placement: "primary" },
     { key: "resultate", label: "Resultate", placement: "primary" },
     { key: "rangliste", label: "Rangliste", placement: "primary" },
-    { key: "kader", label: "Kader", placement: "primary" },
-    { key: "trainerteam", label: "Staff", placement: "primary" },
+    { key: "kader", label: "Kader & Staff", placement: "primary" },
     { key: "kommunikation", label: "Kommunikation", placement: "primary" },
     { key: "dokumente", label: "Dokumente", placement: "primary" },
   ];

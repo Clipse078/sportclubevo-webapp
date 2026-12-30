@@ -27,15 +27,15 @@ import OrgUnitBuilderWorkspace from "@/components/admin/org/OrgUnitBuilderWorksp
 import { ListPagePattern } from "@/components/ui/patterns";
 import { PageShell } from "@/components/ui/page";
 
-type PageProps = { searchParams: Promise<{ view?: string; season?: string; stale?: string; from?: string; to?: string; team?: string }> };
+type PageProps = { searchParams: Promise<{ view?: string; season?: string; stale?: string; from?: string; to?: string; team?: string; focusTeam?: string }> };
 
 export default async function OrgUnitsPage({ searchParams }: PageProps) {
   await requireAnyPermission([PERMISSIONS.ORG_VIEW, PERMISSIONS.ORG_MANAGE]);
   const tenant = await getActiveTenant();
   if (!tenant) notFound();
 
-  const { view,season,stale,from,to,team } = await searchParams;
-  if (view === "kaderplanung") return <OrganisationRosterPlanning tenantId={tenant.id} from={from} to={to} />;
+  const { view,season,stale,from,to,team,focusTeam } = await searchParams;
+  if (view === "kaderplanung") return <OrganisationRosterPlanning tenantId={tenant.id} from={from} to={to} focusTeam={typeof focusTeam === "string" && focusTeam.length <= 120 ? focusTeam : undefined} />;
   if (view === "kader") {
     if (typeof season !== "string" || typeof team !== "string" || !season || !team || season.length > 120 || team.length > 120) notFound();
     return <OrganisationTeamRoster tenantId={tenant.id} seasonId={season} teamSeasonId={team} />;
