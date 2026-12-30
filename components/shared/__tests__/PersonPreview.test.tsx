@@ -41,8 +41,9 @@ describe("shared SCE person preview", () => {
     await user.keyboard("{Enter}");
     const card = await screen.findByRole("dialog", { name:"Nested Person" });
     expect(card.closest("dialog")?.getAttribute("aria-label")).toBe("Existing task workspace");
-    await user.keyboard("{Escape}");
+    expect(fireEvent.keyDown(card, { key: "Escape", cancelable: true })).toBe(false);
     await waitFor(() => expect(screen.queryByRole("dialog", {name:"Nested Person"})).toBeNull());
+    expect(fireEvent.keyDown(trigger, { key: "Escape", cancelable: true })).toBe(true);
   });
   it("leaves the name's existing assignment action accessible and separate", async () => {
     const assign = vi.fn();

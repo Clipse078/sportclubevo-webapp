@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "module-review",
+    "branding"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Browser-only Escape handling in native HTML dialogs. No native app, API, data or schema changes.",
+  "access": "No role, permission, tenant or lookup changes.",
+  "verification": "Exact signed-in desktop/mobile and scoped role/privacy checks pending.",
+  "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
+}

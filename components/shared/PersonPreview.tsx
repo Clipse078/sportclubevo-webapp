@@ -78,7 +78,12 @@ function Preview({ layout = "inline", primaryAction, size = 28, ...details }: Pr
     function otherPreview(event: Event) {
       if ((event as CustomEvent<string>).detail !== panel) close();
     }
-    function escape(event: KeyboardEvent) { if (event.key === "Escape") close(); }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.isComposing) return;
+      // The browser would otherwise dismiss the containing modal as well.
+      if (opened?.portalRoot?.open) event.preventDefault();
+      close();
+    }
     function outside(event: PointerEvent) {
       if (!(event.target instanceof Node)) return;
       if (!reference.current?.contains(event.target) && !document.getElementById(panel)?.contains(event.target)) close();

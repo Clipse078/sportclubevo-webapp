@@ -67,7 +67,7 @@ async function main(){
  await db.tenantMembership.create({data:{tenantId,userId:reader,isActive:true}});await db.userRole.create({data:{tenantId,userId:reader,roleId:role.id}});
  mkdirSync(out,{recursive:true});const browser=await chromium.launch({headless:true});
  try{
-  for(const width of [1440,390]){
+  for(const width of [1440,390,360,430,1280,1920]){
    const page=await browser.newPage({viewport:{width,height:900},locale:"de-CH",timezoneId:"Europe/Zurich"});
    page.setDefaultTimeout(30000);await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());await login(page);
    await page.goto(base+"/dashboard/persons");await page.getByRole("textbox",{name:"Personen suchen"}).fill(name);
@@ -76,10 +76,18 @@ async function main(){
    assert.equal(await group.locator("time").count(),3);assert(!(await link.innerText()).includes("Context Future"));assert(!(await link.innerText()).includes("Context History"));assert(!(await link.innerText()).includes("Freiwillig"));assert(!(await link.innerText()).includes("Private Foreign Team"));assert(!(await link.innerText()).includes("Präsident"));
    await shot(page,"directory-"+width);
    const trigger=page.getByRole("button",{name:"Personenkarte für "+name,exact:true});
-   if(width===1440){await trigger.hover();}else{const box=await trigger.boundingBox();assert(box&&box.height>=43&&box.width>=43);await trigger.click()}
+   if(width>=1280){await trigger.hover();}else{const box=await trigger.boundingBox();assert(box&&box.height>=43&&box.width>=43);await trigger.click()}
    const card=page.getByRole("dialog",{name,exact:true});await card.waitFor();
    const visible=await card.innerText();assert(visible.includes("Synthetic Context Team"));const club=await db.tenant.findUniqueOrThrow({where:{id:tenantId},select:{name:true}});assert(visible.includes(club.name));assert(!visible.includes("private-context@example.test"));assert(!visible.includes("0791112233"));assert(!visible.includes("Private Foreign Team"));await shot(page,"directory-card-"+width);
    await page.keyboard.press("Escape");await card.waitFor({state:"hidden"});
+   await trigger.focus();
+   await page.keyboard.press("Enter");
+   await card.waitFor();
+
+   await page.waitForFunction(() => document.activeElement?.closest('[role="dialog"]') != null);
+   await page.keyboard.press("Escape");
+   await card.waitFor({state:"hidden"});
+   await page.waitForFunction(el => el === document.activeElement, await trigger.elementHandle());
    await page.goto(base+"/dashboard/persons/"+person);
    const memberships=page.getByRole("region",{name:"Mitgliedschaft",exact:true});await memberships.waitFor();
    for(const label of ["Context Current One","Context Current Two","Context Future","Context History"])await memberships.getByText(label,{exact:true}).waitFor();
