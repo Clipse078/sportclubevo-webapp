@@ -450,7 +450,15 @@
       "target": "[Teams – Directory and organisation analytics](CR014/teams-directory-v1.webp); [Team-Cockpit – Unified sporting programme](CR016/team-programme-v1.webp)",
       "acceptance": "HOLD",
       "trialImplementation": "Added seasonal organisation analytics to existing Teams directory: active tenant/team-season and people scope, rooted primary placements only, no secondary double-counting, separate roster/staff/trainer counts, interactive organisation and public-channel filters. Five targeted aggregation/isolated data tests and 17 mounted directory tests pass; scoped TypeScript and lint passed. No migrations or new grants. Actual Chromium, exact-head and signed-in STAGE acceptance pending.",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS"
+      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "manualReleaseCandidate": {
+        "pr": 1217,
+        "commit": "03c1ed1d4632c32233a4171a300045fd36e02119",
+        "base": "65d987c59506a1e16f6f69b462bb94072acef313",
+        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "verification": "Integrated season analytics candidate; exact integrated CI running; signed-in visual/role/performance HOLD.",
+        "evidence": "docs/roadmap/SCE-BATCH2-TEAMS-PRODUCTIVITY-20261230.md"
+      }
     },
     {
       "id": "CR035",
@@ -971,7 +979,8 @@
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
       "verificationRemaining": "Selected permission-aware search query and navigation green; new current-folder file search filters existing ACL-filtered DTOs without network requests. Actual unified results/actions, role/device and live revocation, complete search UX and performance remain. Explicit permission-gated task creation command, semantic search icons, permitted shortcuts and migrated search authority covered; all other providers/actions, hosted performance, real signed-in journeys remain. Candidate adds explicit cross-folder Ordner name discovery with existing canonical ACL, active ancestor lifecycle and bounded results, minimal deep links; new migrated DB and parser regression authored, CI and signed-in acceptance pending.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md",
-      "latestVerificationBatch": "SCE-VERIFY-FOLDER-SEARCH-20261230.md"
+      "latestVerificationBatch": "SCE-VERIFY-FOLDER-SEARCH-20261230.md",
+      "manualReleaseDisposition": "Excluded from batch #1217: representative scoped source tail latency above 300/400 ms budgets; do not promote until optimized and verified."
     },
     {
       "id": "CR082",
@@ -995,7 +1004,15 @@
       "implementationProgress": "Shared native confirmed task completion integrates the canonical task transition and dashboard invalidation; active-tab, cross-device, visual and performance acceptance HOLD.",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
       "verificationRemaining": "Actual Chromium responsive CR083 passed on 897e25c0 (GH Actions run 52601238048, 5 suites/8 cases, 0 skips); exact latest head rerun required. Independent signed-in active-session remote assignment p95, roles, target visual and end-to-end performance remain. Shared notification invalidation no longer indefinitely postpones refresh under a continuous burst; no new polling or cross-device freshness claim. Exact 49dcb822 consolidated CI green: 181 targeted navigation/search/notification cases, 14 actual Chromium cases, no skips; signed-in delivery/latency remains HOLD. Exact predecessor 968ca0e0 CI 52691233548: 705 selected cases passed (14 actual Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team, 88 finance), zero skipped in these seven groups, all three compile jobs and seven applicable safety workflows green. Two separate branch-specific workflows skipped. New candidate rechecks final native task read permission and rooted org scope, with three authored race tests plus mandatory exact-head native route and shared migrated dashboard suites. CI pending; no signed-in/device or performance acceptance.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md",
+      "manualReleaseCandidate": {
+        "pr": 1217,
+        "commit": "03c1ed1d4632c32233a4171a300045fd36e02119",
+        "base": "65d987c59506a1e16f6f69b462bb94072acef313",
+        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "verification": "New assignment timestamp ordering: 14/14 focused local tests, including migrated isolated DB. Exact combined CI running; signed-in and cross-device/performance HOLD.",
+        "evidence": "docs/roadmap/SCE-BATCH2-TEAMS-PRODUCTIVITY-20261230.md"
+      }
     }
   ],
   "drafts": [
