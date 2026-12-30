@@ -791,9 +791,10 @@ export async function getBulkRolloverCandidateTeams(
   });
   if (!season) throw new Error("SEASON_NOT_FOUND");
 
+  // Overlapping alternative season records must not displace the last completed season.
   const previousSeason = await prisma.season.findFirst({
-    where: { startDate: { lt: season.startDate } },
-    orderBy: [{ startDate: "desc" }, { id: "asc" }],
+    where: { endDate: { lt: season.startDate } },
+    orderBy: [{ startDate: "desc" }, { isActive: "desc" }, { id: "asc" }],
     select: { id: true },
   });
   

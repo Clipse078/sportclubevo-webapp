@@ -130,8 +130,8 @@ describe("bulk rollover visibility and scope", () => {
       { sourceSeasonName: null, hasImmediateActiveSource: false },
     ]);
     expect(prisma.season.findFirst).toHaveBeenCalledWith({
-      where: { startDate: { lt: targetStart } },
-      orderBy: [{ startDate: "desc" }, { id: "asc" }],
+      where: { endDate: { lt: targetStart } },
+      orderBy: [{ startDate: "desc" }, { isActive: "desc" }, { id: "asc" }],
       select: { id: true },
     });
   });
