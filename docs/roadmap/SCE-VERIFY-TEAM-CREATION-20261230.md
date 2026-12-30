@@ -9,3 +9,11 @@
 
 ## HOLD
 Full authenticated creation, role/tenant/concurrency and browser journeys, remaining legacy placement, independent 9.5 and final acceptance unresolved. CR084 native/role/accessibility and field performance remain HOLD despite actual component browser pass. No deployment or new paid resource. Original ledger unchanged in count: 28 local automation passes, 35 partial, 19 without recorded verification; 82 original HOLD and CR084 separately HOLD.
+
+## 30 December 02:02 CET — legacy route consolidation
+
+Exact 59305123 CI 52642641315: 173 team registration/placement/publication tests, 14 Chromium, 181 navigation, 85 material, 74 workspace, 0 skips in those groups; build/typecheck/native and seven safeguards green. New draft legacy season route uses live membership and fresh authority, active tenant placement validation, shared canonical write and transactional audit; new cases pending exact-head CI.
+
+- Existing legacy callers may reuse the permanent team's explicitly stored active same-tenant placement if no selection is supplied; missing/inactive/foreign placements fail closed. This compatibility choice does not infer a placement from team names or seasons. Explicit ordered placement overrides the legacy pointer. No change to historical rollover or SFV imports.
+- Reuses the existing strict season editor (own active membership, no impersonation), serializable authority transaction, shared writer and atomic audit. Duplicate/serialization conflicts return 409. Existing success response retained, now private/no-store. No extra dependency or schema changes.
+- Added regression cases for authority revocation, malformed placement, duplicate conflicts and audit failure. Tests are source-authored, not yet executed; mock audit failure verifies no success/revalidation, not actual rollback. Local checkout unavailable; exact draft CI is required. Authenticated acceptance and 9.5 remain HOLD.
