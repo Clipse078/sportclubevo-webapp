@@ -95,21 +95,32 @@
     {
       "id": "CR002",
       "scope": "Unified Strategie → Ziel → Aufgabe workspace; fast creation",
-      "registerStatus": "P1 · Verify",
+      "registerStatus": "STAGE · Merged, deployment pending",
       "package": "B",
       "target": "[Vereinsentwicklung – Strategie, Ziele und Aufgaben](CR002/development-tree-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual persisted mixed parked branch restoration under restricted roles, target-aligned create/reorder signed-in journeys.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
+      "verificationRemaining": "Actual persisted mixed parked branch restoration under restricted roles, target-aligned create/reorder signed-in journeys.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.\n30 Dec 15:57 CET: exact signed-in hierarchy, descriptions, attendance, meeting pause/reload/recovery/next topic/exit and role/tenant security QA passed. React #418 recoverable hydration mismatches on meeting reload/repeated visits remain an open quality/performance issue. Michael explicitly approved immediate STAGE evaluation after functional/security pass, with independent 9.5/10 and remaining target differences open. PR #1222 merged to STAGE; Vercel BUILDING. No live claim before stable domain verification.",
       "manualReleaseCandidate": {
         "pr": 1222,
         "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
-        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "status": "STAGE_MERGED_DEPLOYMENT_PENDING",
         "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079.\nExact final run 52772858134 passed all required checks, including authenticated desktop/mobile and paired performance labs. User approved STAGE-only evaluation; PR merged, Vercel building.",
+        "mergeCommit": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
+        "vercelDeployment": "dpl_3dK6RoWbEgvEC866Rc4uBvf4xJFi",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "cae95e289aef7b33baf0c667e4d871b5996dce05",
+          "condition": "Exact functional/security checks passed; STAGE evaluation only, record gaps",
+          "open": "Independent 9.5/10 score, recoverable hydration mismatch and visual target differences; no PROD change."
+        },
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965"
       },
       "trialImplementation": "Hierarchy scope-safe loads, canonical row identities, backlog state remount and late-write protection."
     },
@@ -157,42 +168,64 @@
     {
       "id": "CR007",
       "scope": "Fix task loading and real task-ID navigation",
-      "registerStatus": "P1 · Verify",
+      "registerStatus": "STAGE · Merged, deployment pending",
       "package": "B",
       "target": "[Vereinsentwicklung – Inline Ziel / Aufgabe detail](CR006/development-details-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual authorized task detail and denial after permission loss; signed-in failure recovery and load timing.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
+      "verificationRemaining": "Actual authorized task detail and denial after permission loss; signed-in failure recovery and load timing.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.\n30 Dec 15:57 CET: exact signed-in hierarchy, descriptions, attendance, meeting pause/reload/recovery/next topic/exit and role/tenant security QA passed. React #418 recoverable hydration mismatches on meeting reload/repeated visits remain an open quality/performance issue. Michael explicitly approved immediate STAGE evaluation after functional/security pass, with independent 9.5/10 and remaining target differences open. PR #1222 merged to STAGE; Vercel BUILDING. No live claim before stable domain verification.",
       "manualReleaseCandidate": {
         "pr": 1222,
         "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
-        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "status": "STAGE_MERGED_DEPLOYMENT_PENDING",
         "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079.\nExact final run 52772858134 passed all required checks, including authenticated desktop/mobile and paired performance labs. User approved STAGE-only evaluation; PR merged, Vercel building.",
+        "mergeCommit": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
+        "vercelDeployment": "dpl_3dK6RoWbEgvEC866Rc4uBvf4xJFi",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "cae95e289aef7b33baf0c667e4d871b5996dce05",
+          "condition": "Exact functional/security checks passed; STAGE evaluation only, record gaps",
+          "open": "Independent 9.5/10 score, recoverable hydration mismatch and visual target differences; no PROD change."
+        },
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965"
       },
       "trialImplementation": "Exact task links, permission-aware task loading and stale response suppression."
     },
     {
       "id": "CR008",
       "scope": "Live actual completion counts across three levels",
-      "registerStatus": "P1 · Verify",
+      "registerStatus": "STAGE · Merged, deployment pending",
       "package": "B",
       "target": "[Vereinsentwicklung – Strategie, Ziele und Aufgaben](CR002/development-tree-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual completion, reopening and backlog mutation across three levels; signed-in refresh and performance.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
+      "verificationRemaining": "Actual completion, reopening and backlog mutation across three levels; signed-in refresh and performance.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.\n30 Dec 15:57 CET: exact signed-in hierarchy, descriptions, attendance, meeting pause/reload/recovery/next topic/exit and role/tenant security QA passed. React #418 recoverable hydration mismatches on meeting reload/repeated visits remain an open quality/performance issue. Michael explicitly approved immediate STAGE evaluation after functional/security pass, with independent 9.5/10 and remaining target differences open. PR #1222 merged to STAGE; Vercel BUILDING. No live claim before stable domain verification.",
       "manualReleaseCandidate": {
         "pr": 1222,
         "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
-        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "status": "STAGE_MERGED_DEPLOYMENT_PENDING",
         "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079.\nExact final run 52772858134 passed all required checks, including authenticated desktop/mobile and paired performance labs. User approved STAGE-only evaluation; PR merged, Vercel building.",
+        "mergeCommit": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
+        "vercelDeployment": "dpl_3dK6RoWbEgvEC866Rc4uBvf4xJFi",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "cae95e289aef7b33baf0c667e4d871b5996dce05",
+          "condition": "Exact functional/security checks passed; STAGE evaluation only, record gaps",
+          "open": "Independent 9.5/10 score, recoverable hydration mismatch and visual target differences; no PROD change."
+        },
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965"
       },
       "trialImplementation": "Server-backed progress counts, archive-aware completed task controls and audited reopen route."
     },
@@ -210,84 +243,128 @@
     {
       "id": "CR010",
       "scope": "Direct status changes and semantic priority vectors",
-      "registerStatus": "P2 · Partial",
+      "registerStatus": "STAGE · Merged, deployment pending",
       "package": "B",
       "target": "[Vereinsentwicklung – Strategie, Ziele und Aufgaben](CR002/development-tree-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Signed-in active and parked status, priority and permission journeys plus real desktop/mobile layout, performance and full integrated gates remain.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
+      "verificationRemaining": "Signed-in active and parked status, priority and permission journeys plus real desktop/mobile layout, performance and full integrated gates remain.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.\n30 Dec 15:57 CET: exact signed-in hierarchy, descriptions, attendance, meeting pause/reload/recovery/next topic/exit and role/tenant security QA passed. React #418 recoverable hydration mismatches on meeting reload/repeated visits remain an open quality/performance issue. Michael explicitly approved immediate STAGE evaluation after functional/security pass, with independent 9.5/10 and remaining target differences open. PR #1222 merged to STAGE; Vercel BUILDING. No live claim before stable domain verification.",
       "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md",
       "manualReleaseCandidate": {
         "pr": 1222,
         "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
-        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "status": "STAGE_MERGED_DEPLOYMENT_PENDING",
         "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079.\nExact final run 52772858134 passed all required checks, including authenticated desktop/mobile and paired performance labs. User approved STAGE-only evaluation; PR merged, Vercel building.",
+        "mergeCommit": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
+        "vercelDeployment": "dpl_3dK6RoWbEgvEC866Rc4uBvf4xJFi",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "cae95e289aef7b33baf0c667e4d871b5996dce05",
+          "condition": "Exact functional/security checks passed; STAGE evaluation only, record gaps",
+          "open": "Independent 9.5/10 score, recoverable hydration mismatch and visual target differences; no PROD change."
+        },
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965"
       },
       "trialImplementation": "Canonical status acknowledgements, active/parked task status controls, existing semantic priority vectors; real priority flow pending."
     },
     {
       "id": "CR011",
       "scope": "Consistent Copper Flow meeting buttons, remove accidental blue primary",
-      "registerStatus": "P2 · Verify",
+      "registerStatus": "STAGE · Merged, deployment pending",
       "package": "B",
       "target": "[Sitzungsmodus – Agenda, focus timer and results](CR013/meeting-focus-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual button colour, contrast and theme across authorized read/write states.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
+      "verificationRemaining": "Actual button colour, contrast and theme across authorized read/write states.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.\n30 Dec 15:57 CET: exact signed-in hierarchy, descriptions, attendance, meeting pause/reload/recovery/next topic/exit and role/tenant security QA passed. React #418 recoverable hydration mismatches on meeting reload/repeated visits remain an open quality/performance issue. Michael explicitly approved immediate STAGE evaluation after functional/security pass, with independent 9.5/10 and remaining target differences open. PR #1222 merged to STAGE; Vercel BUILDING. No live claim before stable domain verification.",
       "manualReleaseCandidate": {
         "pr": 1222,
         "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
-        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "status": "STAGE_MERGED_DEPLOYMENT_PENDING",
         "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079.\nExact final run 52772858134 passed all required checks, including authenticated desktop/mobile and paired performance labs. User approved STAGE-only evaluation; PR merged, Vercel building.",
+        "mergeCommit": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
+        "vercelDeployment": "dpl_3dK6RoWbEgvEC866Rc4uBvf4xJFi",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "cae95e289aef7b33baf0c667e4d871b5996dce05",
+          "condition": "Exact functional/security checks passed; STAGE evaluation only, record gaps",
+          "open": "Independent 9.5/10 score, recoverable hydration mismatch and visual target differences; no PROD change."
+        },
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965"
       },
       "trialImplementation": "Copper Flow carry-forward UI, scoped reads/writes, duplicate suppression and canonical outcome counts."
     },
     {
       "id": "CR012",
       "scope": "Attendance status colours and labels",
-      "registerStatus": "P2 · Verify",
+      "registerStatus": "STAGE · Merged, deployment pending",
       "package": "B",
       "target": "[Sitzungsmodus – Agenda, focus timer and results](CR013/meeting-focus-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual status colour/contrast/keyboard with role-specific attendance writes.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
+      "verificationRemaining": "Actual status colour/contrast/keyboard with role-specific attendance writes.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.\n30 Dec 15:57 CET: exact signed-in hierarchy, descriptions, attendance, meeting pause/reload/recovery/next topic/exit and role/tenant security QA passed. React #418 recoverable hydration mismatches on meeting reload/repeated visits remain an open quality/performance issue. Michael explicitly approved immediate STAGE evaluation after functional/security pass, with independent 9.5/10 and remaining target differences open. PR #1222 merged to STAGE; Vercel BUILDING. No live claim before stable domain verification.",
       "manualReleaseCandidate": {
         "pr": 1222,
         "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
-        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "status": "STAGE_MERGED_DEPLOYMENT_PENDING",
         "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079.\nExact final run 52772858134 passed all required checks, including authenticated desktop/mobile and paired performance labs. User approved STAGE-only evaluation; PR merged, Vercel building.",
+        "mergeCommit": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
+        "vercelDeployment": "dpl_3dK6RoWbEgvEC866Rc4uBvf4xJFi",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "cae95e289aef7b33baf0c667e4d871b5996dce05",
+          "condition": "Exact functional/security checks passed; STAGE evaluation only, record gaps",
+          "open": "Independent 9.5/10 score, recoverable hydration mismatch and visual target differences; no PROD change."
+        },
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965"
       },
       "trialImplementation": "Attendance compare-and-set and participant acknowledgement, role preserved."
     },
     {
       "id": "CR013",
       "scope": "Premium minimal meeting focus mode, timer and agenda/results flow",
-      "registerStatus": "P2 · Verify",
+      "registerStatus": "STAGE · Merged, deployment pending",
       "package": "B",
       "target": "[Sitzungsmodus – Agenda, focus timer and results](CR013/meeting-focus-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Cold chunk and real timer recovery/keyboard/focus, actual responsive focus layout.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
+      "verificationRemaining": "Cold chunk and real timer recovery/keyboard/focus, actual responsive focus layout.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.\n30 Dec 15:57 CET: exact signed-in hierarchy, descriptions, attendance, meeting pause/reload/recovery/next topic/exit and role/tenant security QA passed. React #418 recoverable hydration mismatches on meeting reload/repeated visits remain an open quality/performance issue. Michael explicitly approved immediate STAGE evaluation after functional/security pass, with independent 9.5/10 and remaining target differences open. PR #1222 merged to STAGE; Vercel BUILDING. No live claim before stable domain verification.",
       "manualReleaseCandidate": {
         "pr": 1222,
         "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
-        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "status": "STAGE_MERGED_DEPLOYMENT_PENDING",
         "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079.\nExact final run 52772858134 passed all required checks, including authenticated desktop/mobile and paired performance labs. User approved STAGE-only evaluation; PR merged, Vercel building.",
+        "mergeCommit": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
+        "vercelDeployment": "dpl_3dK6RoWbEgvEC866Rc4uBvf4xJFi",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "cae95e289aef7b33baf0c667e4d871b5996dce05",
+          "condition": "Exact functional/security checks passed; STAGE evaluation only, record gaps",
+          "open": "Independent 9.5/10 score, recoverable hydration mismatch and visual target differences; no PROD change."
+        },
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965"
       },
       "trialImplementation": "Scoped meeting timer/focus state, explicit-topic focus navigation."
     },
@@ -1145,42 +1222,64 @@
     {
       "id": "CR078",
       "scope": "Vereinsentwicklung · Verantwortlich dialog in active and backlog rows",
-      "registerStatus": "P1 · Partial",
+      "registerStatus": "STAGE · Merged, deployment pending",
       "package": "B",
       "target": "[Verantwortlich – Desktop und Smartphone](CR078/assignment-dialog-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Nine mounted assignment tests plus tree/sprint regressions; signed-in exact assignments/permission revocation, strategy concurrent edit behavior, target-aligned desktop/mobile viewport and performance remain.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
+      "verificationRemaining": "Nine mounted assignment tests plus tree/sprint regressions; signed-in exact assignments/permission revocation, strategy concurrent edit behavior, target-aligned desktop/mobile viewport and performance remain.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.\n30 Dec 15:57 CET: exact signed-in hierarchy, descriptions, attendance, meeting pause/reload/recovery/next topic/exit and role/tenant security QA passed. React #418 recoverable hydration mismatches on meeting reload/repeated visits remain an open quality/performance issue. Michael explicitly approved immediate STAGE evaluation after functional/security pass, with independent 9.5/10 and remaining target differences open. PR #1222 merged to STAGE; Vercel BUILDING. No live claim before stable domain verification.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md",
       "manualReleaseCandidate": {
         "pr": 1222,
         "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
-        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "status": "STAGE_MERGED_DEPLOYMENT_PENDING",
         "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079.\nExact final run 52772858134 passed all required checks, including authenticated desktop/mobile and paired performance labs. User approved STAGE-only evaluation; PR merged, Vercel building.",
+        "mergeCommit": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
+        "vercelDeployment": "dpl_3dK6RoWbEgvEC866Rc4uBvf4xJFi",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "cae95e289aef7b33baf0c667e4d871b5996dce05",
+          "condition": "Exact functional/security checks passed; STAGE evaluation only, record gaps",
+          "open": "Independent 9.5/10 score, recoverable hydration mismatch and visual target differences; no PROD change."
+        },
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965"
       },
       "trialImplementation": "Narrow versioned strategy owner contract, active private full-name search, existing tenant/role filters, goal/task dialog verification pending."
     },
     {
       "id": "CR079",
       "scope": "Inline Ziel description editor parity with Strategie",
-      "registerStatus": "P1 · Partial",
+      "registerStatus": "STAGE · Merged, deployment pending",
       "package": "B",
       "target": "[Vereinsentwicklung – Inline Ziel / Aufgabe detail](CR006/development-details-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Authenticated goal/strategy editor visual parity, persisted list and checkbox formatting, mobile keyboard and full integrated gates remain.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
+      "verificationRemaining": "Authenticated goal/strategy editor visual parity, persisted list and checkbox formatting, mobile keyboard and full integrated gates remain.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.\n30 Dec 15:57 CET: exact signed-in hierarchy, descriptions, attendance, meeting pause/reload/recovery/next topic/exit and role/tenant security QA passed. React #418 recoverable hydration mismatches on meeting reload/repeated visits remain an open quality/performance issue. Michael explicitly approved immediate STAGE evaluation after functional/security pass, with independent 9.5/10 and remaining target differences open. PR #1222 merged to STAGE; Vercel BUILDING. No live claim before stable domain verification.",
       "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md",
       "manualReleaseCandidate": {
         "pr": 1222,
         "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
-        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "status": "STAGE_MERGED_DEPLOYMENT_PENDING",
         "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079.\nExact final run 52772858134 passed all required checks, including authenticated desktop/mobile and paired performance labs. User approved STAGE-only evaluation; PR merged, Vercel building.",
+        "mergeCommit": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
+        "vercelDeployment": "dpl_3dK6RoWbEgvEC866Rc4uBvf4xJFi",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "cae95e289aef7b33baf0c667e4d871b5996dce05",
+          "condition": "Exact functional/security checks passed; STAGE evaluation only, record gaps",
+          "open": "Independent 9.5/10 score, recoverable hydration mismatch and visual target differences; no PROD change."
+        },
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965"
       },
       "trialImplementation": "Existing rich description editor on current STAGE; exact fixture for persisted checked checklist and desktop/mobile parity pending."
     },
@@ -2364,8 +2463,10 @@
       "pr": 1222,
       "head": "cae95e289aef7b33baf0c667e4d871b5996dce05",
       "workflow": 52772858134,
-      "status": "DRAFT_HOLD_NOT_DEPLOYED",
-      "next": "Merge only after exact functional/security and required performance/visual acceptance or explicit STAGE-only decision; verify stable domain exact merge, then proceed."
+      "status": "STAGE_MERGED_DEPLOYMENT_PENDING",
+      "next": "Verify Vercel READY, stable STAGE alias, /api/health and /api/health/diag exact revision and isolated environment, anonymous guards; then next batch.",
+      "mergeCommit": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
+      "deployment": "dpl_3dK6RoWbEgvEC866Rc4uBvf4xJFi"
     }
   }
 }
