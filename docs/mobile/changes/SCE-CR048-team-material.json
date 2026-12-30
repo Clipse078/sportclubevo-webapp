@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "module-review",
+    "membership",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Read-only cockpit inventory summary for users already granted both Material and tenant-wide team rights; no new native endpoint, schema or permissions.",
+  "access": "Current own account only; fresh material and team authority before, during and after query, exact same-tenant selected team, latest canonical stock and scoped projection; no other holder data returned.",
+  "verification": "9 disposable DB reader cases and 2 static-render cases passed on recovered local checkout. Dedicated Material tab, seasonal custody, native/role/device and final 9.5 acceptance remain HOLD.",
+  "backlog": "docs/roadmap/SCE-TRIAL-CR048-20261230.md"
+}

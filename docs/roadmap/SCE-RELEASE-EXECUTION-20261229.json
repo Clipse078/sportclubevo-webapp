@@ -581,7 +581,10 @@
       "registerStatus": "P2 · Queued",
       "package": "F",
       "target": "[Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "First functional cockpit slice: read-only Material card with current team-only issued quantities, overdue/soon totals, due dates and deep link to existing selected-team inventory. Existing tenant-wide material + teams authority checked before, inside and after transaction; no new trainer grant. Nine isolated reader tests and two mounted/static presentation tests passed on a recovered local checkout with exact original touched file blobs; scoped TypeScript and ESLint passed before optional read-failure handling. Dedicated Material tab, season allocations, handover and signed-in role/device/performance/target parity remain HOLD.",
+      "latestVerificationBatch": "SCE-TRIAL-CR048-20261230.md"
     },
     {
       "id": "CR049",

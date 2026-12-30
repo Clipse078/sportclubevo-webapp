@@ -13,6 +13,8 @@ import { getTeamTrainingSchedule } from "@/lib/teams/team-training-schedule";
 import { getOrgUnits } from "@/lib/org/queries";
 import { getEligibleCompetitions } from "@/lib/competitions/queries";
 import { auth } from "@/auth";
+import { readCockpitTeamInventory } from "@/lib/club-operations/team-inventory-reader";
+import TeamMaterialSummary from "@/components/admin/teams/overview/TeamMaterialSummary";
 import { resolveTeamDocumentAccess } from "@/lib/teams/team-document-auth";
 import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
 
@@ -24,7 +26,7 @@ type Props = {
 
 export default async function TeamOverviewPage({ params }: Props) {
   const { teamId } = await params;
-  const { tenantId, tenantKey, tenant, team, canManage, canViewAttendance } =
+  const { viewerId, tenantId, tenantKey, tenant, team, canManage, canViewAttendance } =
     await requireTeamCockpitAccess(teamId);
 
   const session = await auth();
@@ -39,6 +41,13 @@ export default async function TeamOverviewPage({ params }: Props) {
         })
       : null;
   const canManagePhoto = photoAccess?.canManageDocuments ?? false;
+  const materialPromise = session?.user?.id === viewerId && !session.user.isImpersonating &&
+    (!session.user.effectiveUserId || session.user.effectiveUserId === viewerId) &&
+    (!session.user.actorUserId || session.user.actorUserId === viewerId)
+    ? readCockpitTeamInventory({ tenantId, userId: viewerId, teamId, today: new Intl.DateTimeFormat("sv-SE", {
+        timeZone: tenant.timezone || "UTC",
+      }).format(new Date()) }).catch(() => null)
+    : Promise.resolve(null);
 
   const activeSeason =
     team.teamSeasons.find((entry) => entry.id === team.currentTeamSeasonId) ?? null;
@@ -109,6 +118,7 @@ export default async function TeamOverviewPage({ params }: Props) {
     timezone: tenant?.timezone,
   };
 
+  const material = await materialPromise;
   return (
     <TeamCockpitOverviewContent
       team={team}
@@ -144,6 +154,7 @@ export default async function TeamOverviewPage({ params }: Props) {
         officialName: c.officialName,
         shortName: c.shortName,
       }))}
+      materialPanel={material !== null ? <TeamMaterialSummary teamId={team.id} material={material} /> : null}
       relatedTasksPanel={
         <ContextRelatedTasksPanel
           contextType="TEAM"

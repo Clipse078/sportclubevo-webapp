@@ -87,6 +87,7 @@ type Props = {
   availableOrgUnits: OrgUnitOption[];
   availableCompetitions: CompetitionOption[];
   relatedTasksPanel?: ReactNode;
+  materialPanel?: ReactNode;
 };
 
 /**
@@ -110,6 +111,7 @@ export default function TeamCockpitOverviewContent({
   availableOrgUnits,
   availableCompetitions,
   relatedTasksPanel,
+  materialPanel,
 }: Props) {
   return (
     <div className="space-y-4" data-testid="team-cockpit-overview-content">
@@ -134,6 +136,7 @@ export default function TeamCockpitOverviewContent({
         />
       )}
 
+      {materialPanel}
       {relatedTasksPanel}
 
       {(canManage || canManagePhoto || team.photoUrl) && (
