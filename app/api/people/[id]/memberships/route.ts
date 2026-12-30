@@ -22,6 +22,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { parseMembershipDay } from "@/lib/people/membership-validation";
+import { isMembershipAdapterWriteConflict } from "@/lib/people/membership-category-write-conflict";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -157,7 +158,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ membership }, { status: 201 });
   } catch (error) {
     if (error instanceof MembershipCategoryAssignmentError) return NextResponse.json({ error: error.message }, { status: error.status });
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return NextResponse.json({ error: "Mitgliedschaft wurde geändert. Bitte neu laden." }, { status: 409 });
+    if (isMembershipAdapterWriteConflict(error) || (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034")) return NextResponse.json({ error: "Mitgliedschaft wurde geändert. Bitte neu laden." }, { status: 409 });
     console.error("Create membership failed:", error);
     return NextResponse.json({ error: "Mitgliedschaft konnte nicht erstellt werden." }, { status: 500 });
   }

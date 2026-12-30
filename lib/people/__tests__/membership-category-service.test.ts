@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { mutateMembershipCategory, listMembershipCategories, listMembershipCategoryUsage } from "../membership-category-service";
+import { mutateMembershipCategory, initializeMembershipCategories, listMembershipCategories, listMembershipCategoryUsage } from "../membership-category-service";
 import { parseCategoryInput } from "../membership-category-policy";
 
 const mocks = vi.hoisted(() => ({
@@ -92,4 +92,14 @@ describe("membership catalogue transaction guards", () => {
     expect(await mutateMembershipCategory("tenant-a",actor,{type:"restore",id:row.id,version})).toMatchObject({ok:true});
     expect(mocks.update).toHaveBeenLastCalledWith(expect.objectContaining({data:{archivedAt:null}}));
   });
+});
+
+it("maps direct adapter serialization conflicts to a safe catalogue 409", async () => {
+  const conflict=Object.assign(new Error("TransactionWriteConflict", {cause:{kind:"TransactionWriteConflict",originalCode:"40001"}}),{name:"DriverAdapterError"});
+  mocks.transaction.mockRejectedValueOnce(conflict);
+  expect(await mutateMembershipCategory("tenant-a",actor,create)).toMatchObject({ok:false,status:409});
+  mocks.transaction.mockRejectedValueOnce(conflict);
+  expect(await initializeMembershipCategories("tenant-a",actor,[{name:"New type",colorHex:"#123456",legacyType:"OTHER"}])).toMatchObject({ok:false,status:409});
+  expect(mocks.create).not.toHaveBeenCalled();
+  expect(mocks.audit).not.toHaveBeenCalled();
 });

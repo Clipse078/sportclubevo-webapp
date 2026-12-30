@@ -111,8 +111,14 @@ async function main(){
       const pill=page.getByText("Synthetic Players",{exact:true}).first();
       const colors=await pill.evaluate(node=>({background:getComputedStyle(node).backgroundColor,foreground:getComputedStyle(node).color}));
       assert.deepEqual(colors,{background:"rgb(18, 52, 86)",foreground:"rgb(255, 255, 255)"});
-      await page.getByRole("button",{name:"Mitgliedschaft Synthetic Players erneuern"}).click();
       const dialog=page.getByRole("dialog");
+      await page.getByRole("button",{name:"Mitgliedschaft bearbeiten",exact:true}).click();
+      await dialog.getByLabel(/Eintrittsdatum/).fill("2026-07-02");
+      await dialog.getByRole("button",{name:"Speichern"}).click();
+      await dialog.waitFor({state:"hidden"});
+      const edited=await db.personMembership.findFirstOrThrow({where:{tenantId,personId:person,categoryId:player.id}});
+      assert.equal(edited.startsAt.toISOString().slice(0,10),"2026-07-02");
+      await page.getByRole("button",{name:"Mitgliedschaft Synthetic Players erneuern"}).click();
       await dialog.getByRole("option",{name:"Synthetic Players",exact:true}).waitFor({state:"attached"});
       assert.equal(await dialog.getByLabel(/Eintrittsdatum/).inputValue(),"2027-01-01");
       await dialog.getByLabel(/Eintrittsdatum/).fill("2026-12-31");
@@ -135,6 +141,9 @@ async function main(){
       const honorary=await db.membershipCategory.findFirstOrThrow({where:{tenantId,name:"Ehrenmitglied"}});
       const simultaneous=await Promise.all([1,2].map(()=>page.request.post(endpoint,{data:{categoryId:honorary.id,membershipType:"HONORARY_MEMBER",startsAt:"2027-01-01"}})));
       assert.deepEqual(simultaneous.map(r=>r.status()).sort(),[201,409]);
+      const conflict=await simultaneous.find(r=>r.status()===409)!.json();
+      assert.equal(typeof conflict.error,"string");
+      assert(!/TransactionWriteConflict|SQLSTATE|40001/.test(conflict.error));
       assert.equal(await db.personMembership.count({where:{tenantId,personId:person,categoryId:honorary.id}}),1);
       await page.goto(cataloguePage);
       await page.getByRole("button",{name:"Synthetic Players archivieren"}).click();

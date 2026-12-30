@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { isMembershipAdapterWriteConflict } from "@/lib/people/membership-category-write-conflict";
 import { prisma } from "@/lib/db/prisma";
 import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
 import { MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "./membership-category-access";
@@ -83,7 +84,7 @@ export async function mutateMembershipCategory(tenantId: string, actor: Actor, m
       return { ok: true, category };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code)) {
+    if (isMembershipAdapterWriteConflict(error) || (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code))) {
       return { ok: false, status: 409, error: "Name bereits vergeben oder gleichzeitig geändert. Bitte neu laden." };
     }
     throw error;
@@ -127,7 +128,7 @@ export async function initializeMembershipCategories(tenantId: string, actor: Ac
       return { ok: true, categories };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code)) {
+    if (isMembershipAdapterWriteConflict(error) || (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code))) {
       return { ok: false, status: 409, error: "Die Einrichtung wurde gleichzeitig geändert. Bitte neu laden." };
     }
     throw error;
