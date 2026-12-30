@@ -1,0 +1,8 @@
+{
+  "areas": ["module-review", "schedule", "membership"],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Reuse current task status mutation for individually parked tasks with exact response confirmation; goal and sprint boards enforce the same TaskDto identity and status. Existing native confirmed own-task route and shared domain unchanged. The membership and roster additions are disposable test fixtures only.",
+  "access": "Existing editTasks and canAssign conditions, existing server-side strategic and task service checks retained. Read-only and cancelled tasks remain read-only; no new grants or backend contract change. Failed, wrong-record and redirected responses cannot claim success or trigger the web task notification.",
+  "verification": "Grouped hierarchy, goal description, priority, goal/sprint board and backlog local tests; shared native client protocol unchanged. Signed-in desktop/mobile, real role/persistence, performance and native parity remain release HOLD."
+}

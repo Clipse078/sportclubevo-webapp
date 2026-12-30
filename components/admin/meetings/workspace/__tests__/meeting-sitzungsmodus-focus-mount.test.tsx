@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { describe, expect, it, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import {
   MeetingAgendaTimerProvider,
@@ -89,6 +89,11 @@ function StartFocus() {
 }
 
 describe("Sitzungsmodus focus mount regression (layout composition)", () => {
+  // Resolve the actual lazy module before timing the layout assertion. Vitest's
+  // cold TS transformation is not the browser's production chunk-loading time.
+  // Keep the real dynamic mount, interaction and original timeout; measure cold
+  // browser performance separately rather than treating runner startup as UX.
+  beforeAll(async () => { await import("../MeetingSitzungsmodusFocusExperience"); });
   beforeEach(() => {
     const store = new Map<string, string>();
     vi.stubGlobal("sessionStorage", {

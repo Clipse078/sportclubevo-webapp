@@ -18,12 +18,14 @@ type Props = {
   upcomingTeams: PlanningTeam[];
   currentName: string;
   upcomingName?: string;
+  initialTeamId?: string;
   draft?: RosterDraft;
   saveDraftAction?: (revision: number, proposals: RosterProposal[]) => Promise<SaveRosterDraftResult>;
 };
 
-export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upcomingName, draft, saveDraftAction }: Props) {
+export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upcomingName, initialTeamId, draft, saveDraftAction }: Props) {
   const [query, search] = useState("");
+  const [teamFilter, setTeamFilter] = useState(initialTeamId ?? "");
   const [filter, setFilter] = useState<"all" | "open" | "conflicts">("all");
   const [offset, move] = useState(0);
   const [selected, select] = useState<ReadonlySet<string>>(() => new Set());
@@ -74,10 +76,11 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
   const assignmentConflicts = useMemo(() => new Set(rows.filter(row =>
     placementStatus(row.current, row.currentPrimary).needsReview ||
     placementStatus(row.upcoming, row.upcomingPrimary).needsReview).map(row => row.id)), [rows]);
-  const allConflictCount = new Set([...assignmentConflicts, ...proposalConflicts.keys()]).size;
   const term = query.trim().toLocaleLowerCase("de-CH");
-  const openCount = rows.filter(row => row.current.length && !row.upcoming.length && !proposals.has(row.id)).length;
-  const matches = index.filter(({ row, text }) => text.includes(term) &&
+  const inTeam = (row: PlanningRow) => !teamFilter || row.current.includes(teamFilter);
+  const scopedConflictCount = rows.filter(row => inTeam(row) && (assignmentConflicts.has(row.id) || proposalConflicts.has(row.id))).length;
+  const openCount = rows.filter(row => inTeam(row) && row.current.length && !row.upcoming.length && !proposals.has(row.id)).length;
+  const matches = index.filter(({ row, text }) => text.includes(term) && inTeam(row) &&
     (filter !== "open" || row.current.length > 0 && !row.upcoming.length && !proposals.has(row.id)) &&
     (filter !== "conflicts" || (proposalConflicts.has(row.id) || assignmentConflicts.has(row.id)))).map(({ row }) => row);
   const start = offset < matches.length ? offset : 0;
@@ -158,6 +161,15 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
       <strong>Ungespeicherte Vorschau.</strong> Vorschläge gehen beim Neuladen oder Verlassen der Ansicht verloren.
     </p>}
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      <label className="min-w-0 w-full sm:w-auto">
+        <span className="sr-only">Ausgangsteam filtern</span>
+        <select className={field} value={teamFilter} onChange={event => {
+          setTeamFilter(event.target.value); move(0); select(new Set()); announce("");
+        }}>
+          <option value="">Alle Ausgangsteams</option>
+          {currentTeams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
+        </select>
+      </label>
       <input type="search" aria-label="Kader durchsuchen" placeholder="Name oder Team suchen" value={query}
         autoComplete="off" maxLength={100} className={field + " sm:max-w-xs"}
         onChange={event => { search(event.target.value); move(0); }} />
@@ -165,10 +177,10 @@ export function RosterPlan({ rows, currentTeams, upcomingTeams, currentName, upc
         <NativeSwitch checked={filter === "open"} onChange={event => { setFilter(event.target.checked ? "open" : "all"); move(0); }} />
         Noch offen · {openCount}
       </label>}
-      {(allConflictCount > 0 || filter === "conflicts") && <label className="flex min-h-11 cursor-pointer items-center gap-2">
+      {(scopedConflictCount > 0 || filter === "conflicts") && <label className="flex min-h-11 cursor-pointer items-center gap-2">
         <NativeSwitch checked={filter === "conflicts"}
           onChange={event => { setFilter(event.target.checked ? "conflicts" : "all"); move(0); }} />
-        Prüfen · {allConflictCount}
+        Prüfen · {scopedConflictCount}
       </label>}
       <p role="status" className="ml-auto tabular-nums">{matches.length} {matches.length === 1 ? "Person" : "Personen"}</p>
     </div>

@@ -13,7 +13,18 @@ import { StockHistory, StockList, StockMovement, Stocktake } from "@/lib/club-op
 import { shiftDay, stockFilter, returnWindow, byBorrower, type Inventory } from "@/lib/club-operations/inventory";
 import { PersonPicker } from "@/lib/club-operations/PersonPicker";
 import { InventoryViewNav, TeamInventoryOverview } from "@/lib/club-operations/TeamInventoryOverview";
+import { InventoryReport } from "@/lib/club-operations/InventoryReport";
+import { parseReportFilter } from "@/lib/club-operations/inventory-report";
+import { readInventoryReport } from "@/lib/club-operations/inventory-report-reader";
+import { downloadInventoryReport } from "@/lib/club-operations/inventory-report-actions";
 import { readTeamInventory } from "@/lib/club-operations/team-inventory-reader";
+import { readStockCatalog } from "@/lib/club-operations/stock-catalog-reader";
+import { parseCatalogFilter } from "@/lib/club-operations/stock-catalog";
+import { StockCatalog } from "@/lib/club-operations/StockCatalog";
+import { exportStockReport, exportTeamStockReport } from "@/lib/club-operations/stock-report-actions";
+import { StockBatch } from "@/lib/club-operations/StockBatch";
+import { findBatchHolders,readStockBatch,saveStockBatch } from "@/lib/club-operations/inventory-batch-actions";
+import { StockReportDownload } from "@/lib/club-operations/StockReportDownload";
 
 export const dynamic = "force-dynamic";
 type Row={id:string;revision:number;body:Inventory};
@@ -30,6 +41,44 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const pick=(name:string)=>typeof params[name]==="string"?String(params[name]):"";
   const id=pick("item"),creating=pick("new")==="1"&&!id,notice=pick("notice");
   const teamView=pick("sicht")==="teams";
+  if(pick("sicht")==="bericht"&&!id&&!creating&&pick("batch")!=="1"){
+    const filter=parseReportFilter(params.status,params.q);
+    const report=await readInventoryReport(ctx,filter);
+    const page=pick("seite");
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
+      header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
+      <div id="inventory" className="min-w-0 space-y-4 text-sm">
+        <InventoryViewNav teams={false} report showTeams={ctx.teams}/>
+        <InventoryReport report={report} filter={filter} page={/^\d{1,5}$/.test(page)?Number(page):1}
+          load={downloadInventoryReport.bind(null,t,user,filter.status,filter.query)}/>
+      </div>
+    </SceWorkspaceChrome>;
+  }
+  if(pick("sicht")==="katalog"&&!id&&!creating&&pick("batch")!=="1"){
+    const filter=parseCatalogFilter(params);
+    const view=await readStockCatalog(ctx,filter);
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
+      header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
+      <div id="inventory" className="min-w-0 space-y-3 text-sm">
+        <InventoryViewNav teams={false} catalog showTeams={ctx.teams}/>
+        <StockCatalog view={view} filter={filter} canIssue={ctx.people||ctx.teams}/>
+      </div>
+    </SceWorkspaceChrome>;
+  }
+  if(pick("batch")==="1"){
+    if(!ctx.people&&!ctx.teams)notFound();
+    const teams=ctx.teams?await prisma.team.findMany({where:{tenantId:t},select:{id:true,name:true,isActive:true},orderBy:{name:"asc"}}):[];
+    const names=reviewerLabels(teams,"Team");
+    if(!await currentOperationAuthority(prisma,t,user,{material:true,people:ctx.people,teams:ctx.teams}))notFound();
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
+      header={{title:"Material & Inventar",primaryAction:<a className={button} href={path}>Zur Liste</a>}}>
+      <div id="inventory" className="min-w-0 space-y-4 text-sm">
+        {Object.hasOwn(notices,notice)&&<div role="alert" className="rounded-xl p-3" data-sce-status-tone="waiting">{notices[notice as keyof typeof notices]}</div>}
+        <StockBatch key={JSON.stringify([t,user])} teams={teams.map((team,i)=>({...team,name:names[i].name}))} people={ctx.people} today={today} initialTeam={teams.some(team=>team.id===pick("team"))?pick("team"):undefined}
+          load={readStockBatch.bind(null,t,user)} lookup={findBatchHolders.bind(null,t,user)} save={saveStockBatch.bind(null,t,user)}/>
+      </div>
+    </SceWorkspaceChrome>;
+  }
   if(teamView&&(!ctx.teams||(pick("team")&&!/^[\w-]{1,110}$/.test(pick("team")))))notFound();
   if(teamView&&!id&&!creating) {
     const team=pick("team"), query=pick("q").trim().slice(0,100), page=pick("seite");
@@ -37,7 +86,11 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-4 text-sm">
-        <InventoryViewNav teams/><TeamInventoryOverview result={result} selected={team} query={query}
+        <InventoryViewNav teams/>
+        <a className={button} href={path+"?"+new URLSearchParams({batch:"1",...(team&&result.ok&&result.groups.some(group=>group.id===team)?{team}:{})})}>Sammelbuchung</a>
+        {team&&result.ok&&result.groups.some(group=>group.id===team)&&
+          <StockReportDownload key={JSON.stringify([t,user,team])} exportAction={exportTeamStockReport.bind(null,t,user,team)} label="Teambestand exportieren (CSV)"/>}
+        <TeamInventoryOverview result={result} selected={team} query={query}
           page={/^\d{1,5}$/.test(page)?Number(page):1}/>
       </div>
     </SceWorkspaceChrome>;
@@ -116,8 +169,10 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     }}
   >
     <div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="min-w-0 scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
-    {!b&&!creating&&ctx.teams&&<InventoryViewNav teams={false}/>}
-    {Object.hasOwn(notices,notice)&&<div role="alert" data-sce-status-tone="waiting" className="rounded-xl p-3">{notices[notice as keyof typeof notices]}</div>}
+    {!b&&!creating&&<InventoryViewNav teams={false} showTeams={ctx.teams}/>}
+    {!b&&!creating&&(ctx.people||ctx.teams)&&<a className={button} href={path+"?batch=1"}>Sammelbuchung</a>}
+    {!b&&!creating&&<StockReportDownload exportAction={exportStockReport.bind(null,t,user)}/>}
+    {Object.hasOwn(notices,notice)&&<div role={notice==="batch"?"status":"alert"} data-sce-status-tone={notice==="batch"?"success":"waiting"} className="rounded-xl p-3">{notices[notice as keyof typeof notices]}</div>}
     {creating?<section className={panel}><h2 className="text-lg font-semibold">Artikel erfassen</h2>{editor}</section>:b?
     <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
       <div className="min-w-0 space-y-4">

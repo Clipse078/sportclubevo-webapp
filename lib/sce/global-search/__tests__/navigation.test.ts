@@ -26,3 +26,12 @@ it("accepts only supplied destinations with local links", () => {
     .map(row => row.href)).toEqual(["/club", "/teams"]);
   expect(destinations([], () => "Verein")).toEqual([]);
 });
+
+it("offers an exact task create action only when both module and create right are present",async()=>{
+  const { permittedSearchActions }=await import("../navigation");
+  const { PERMISSIONS }=await import("@/lib/permissions/permissions");
+  const model=[{id:"club",destinations:[{key:"aufgaben",href:"/dashboard/aufgaben",label:"Aufgaben"}]}] as unknown as Parameters<typeof permittedSearchActions>[0];
+  expect(permittedSearchActions(model,[PERMISSIONS.TASKS_VIEW])).toEqual([]);
+  expect(permittedSearchActions([],[PERMISSIONS.TASKS_CREATE])).toEqual([]);
+  expect(permittedSearchActions(model,[PERMISSIONS.TASKS_CREATE])).toEqual([{title:"Aufgabe erstellen",path:"Aufgaben · Formular öffnen",href:"/dashboard/aufgaben/neu"}]);
+});

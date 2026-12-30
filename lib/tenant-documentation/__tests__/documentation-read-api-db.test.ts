@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import { accessDatabase } from "../../../scripts/stage/access-memory.mjs";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { GET as treeGet } from "@/app/api/tenant-documentation/spaces/[spaceId]/tree/route";
+import { POST as pagePost } from "@/app/api/tenant-documentation/spaces/[spaceId]/pages/route";
 import { GET as searchGet } from "@/app/api/tenant-documentation/search/route";
 import { requireTenantDocumentationApiActor, requireTenantDocumentationReadActor } from "../tenant-documentation-api-actor";
 
@@ -159,4 +160,47 @@ it("observes a membership revocation and explicit VIEW denial without a new sess
     data: { tenantId: "alpha", userId: "manager", permissionId: "reader", effect: "DENY" },
   });
   expect((await tree("open")).status).toBe(403);
+});
+
+
+const create = (spaceId: string, body: unknown) => pagePost(new Request("https://fixture.invalid/pages", {
+  method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" },
+}), { params: Promise.resolve({ spaceId }) });
+
+it("rejects hidden-space creation, cross-space parent, foreign space, page-only grant and malformed title without writing", async () => {
+  signedIn("editor");
+  const db = fixture.db;
+  const before = [await db.tenantDocumentationPage.count(), await db.tenantDocumentationPageDraft.count()];
+  for (const [spaceId, body, status] of [
+    ["restricted", { title: "Private" }, 404],
+    ["restricted-empty", { title: "Private" }, 404],
+    ["foreign", { title: "Foreign" }, 404],
+    ["open", { title: "Child", parentId: "hidden" }, 404],
+    ["shared", { title: "Child", parentId: "shared-page" }, 404],
+    ["open", { title: 5 }, 400],
+    ["open", { title: "x".repeat(121) }, 400],
+    ["open", null, 400],
+  ] as const) {
+    const result = await create(spaceId, body);
+    expect(result.status).toBe(status);
+    expect(result.headers.get("cache-control")).toBe("private, no-store");
+  }
+  expect([await db.tenantDocumentationPage.count(), await db.tenantDocumentationPageDraft.count()]).toEqual(before);
+});
+
+it("authorized root and child create one initial unpublished draft, duplicate slug suffix and archived parent denial", async () => {
+  signedIn("editor");
+  const root = await create("open", { title: "Handbook" });
+  expect(root.status).toBe(200);
+  const rootId = (await root.json()).page.id;
+  const another = await create("open", { title: "Handbook" });
+  expect(another.status).toBe(200);
+  const anotherId = (await another.json()).page.id;
+  const rootRow = await fixture.db.tenantDocumentationPage.findUniqueOrThrow({ where: { id: rootId }, include: { draft: true } });
+  expect(rootRow).toMatchObject({ slug: "handbook", tenantId: "alpha", spaceId: "open", publishedVersionId: null, draft: { tenantId: "alpha", revision: BigInt(0) } });
+  expect(await fixture.db.tenantDocumentationPage.findUniqueOrThrow({ where: { id: anotherId } })).toMatchObject({ slug: "handbook-2" });
+  const child = await create("open", { title: "Child", parentId: rootId });
+  expect(child.status).toBe(200);
+  await fixture.db.tenantDocumentationPage.update({ where: { id: rootId }, data: { archivedAt: new Date() } });
+  expect((await create("open", { title: "Late child", parentId: rootId })).status).toBe(404);
 });

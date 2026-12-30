@@ -43,7 +43,7 @@ export async function saveSeasonChange(
       return apply(tx);
     }, { isolationLevel: "Serializable" });
   } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "P2034") {
+    if (error && typeof error === "object" && "code" in error && (error.code === "P2034" || error.code === "P2002")) {
       return NextResponse.json({ error: "Gleichzeitige Änderung. Bitte neu laden." }, { status: 409 });
     }
     return NextResponse.json({ error: "Team-Saison konnte nicht gespeichert werden." }, { status: 500 });

@@ -1,0 +1,151 @@
+{
+  "scope": "selected F/G current distinct evidence; latest report rerun supersedes earlier cases",
+  "files": 20,
+  "passed": 150,
+  "failed": 0,
+  "skipped": 0,
+  "results": {
+    "lib/club-operations/access.test.mts": {
+      "passed": 8,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/club-operations/inventory-actions.test.mts": {
+      "passed": 9,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/club-operations/stock-report-actions.test.mts": {
+      "passed": 8,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/club-operations/stock-report.test.mts": {
+      "passed": 5,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/club-operations/team-inventory-reader.test.mts": {
+      "passed": 7,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/club-operations/team-inventory-view.test.mts": {
+      "passed": 3,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/club-operations/team-inventory.test.mts": {
+      "passed": 10,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/club-operations/workflows.test.mts": {
+      "passed": 13,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "components/admin/vereinsleitung/__tests__/MaterialInventory.access.test.ts": {
+      "passed": 9,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/club-operations/__tests__/StockReportDownload.test.tsx": {
+      "passed": 3,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/finance/__tests__/finance-07a-commitment-architecture.test.ts": {
+      "passed": 14,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/finance/__tests__/finance-07b-commitment-workspace.test.ts": {
+      "passed": 22,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/finance/__tests__/finance-07e-supplier-bill-evidence.test.ts": {
+      "passed": 5,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/finance/__tests__/finance-commitment-approval-policy-presentation.test.tsx": {
+      "passed": 2,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/finance/__tests__/resolve-finance-commitment-selected-year.test.ts": {
+      "passed": 3,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/finance/__tests__/season-funding-preview-db.test.ts": {
+      "passed": 4,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/finance/__tests__/season-funding-preview.test.ts": {
+      "passed": 16,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/finance/__tests__/team-allocation-review-db.test.ts": {
+      "passed": 3,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/finance/__tests__/team-allocation-review.test.ts": {
+      "passed": 4,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "lib/finance/__tests__/finance-commitment-status-presentation.test.ts": {
+      "passed": 2,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  },
+  "additionalRolloverRetest": 2,
+  "releaseAcceptance": "HOLD"
+}

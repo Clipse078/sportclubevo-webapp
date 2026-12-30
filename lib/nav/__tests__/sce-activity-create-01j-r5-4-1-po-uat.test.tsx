@@ -94,13 +94,15 @@ describe("SCE-ACTIVITY-CREATE-01J-R5.4.1 Mobile App channel icon", () => {
 });
 
 describe("SCE-ACTIVITY-CREATE-01J-R5.4.1 impersonation shell order", () => {
-  it("mounts impersonation safety chrome before AppShellNavigation inside sticky shell", () => {
+  it("mounts impersonation safety chrome before resolved club/platform navigation inside sticky shell", () => {
     const layout = readRelative("app/(admin)/layout.tsx");
+    expect(layout.indexOf("<ResolvedNavigation")).toBeGreaterThan(0);
+    expect(layout).toContain('identity.workspaceContext === "platform" ? AppShellNavigation : AdaptiveClubNavigation');
     expect(layout.indexOf("<ImpersonationSafetyChrome")).toBeLessThan(
-      layout.indexOf("<AppShellNavigation"),
+      layout.indexOf("<ResolvedNavigation"),
     );
     expect(layout.indexOf("sce-authenticated-safety-chrome-stack")).toBeLessThan(
-      layout.indexOf("<AppShellNavigation"),
+      layout.indexOf("<ResolvedNavigation"),
     );
   });
 });

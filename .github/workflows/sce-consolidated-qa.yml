@@ -1,0 +1,226 @@
+name: SCE consolidated draft QA
+on:
+  pull_request:
+    branches: [STAGE]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: sce-consolidated-qa-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    if: >-
+      github.event.pull_request.number == 1210 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/sce-consolidated-release-20261229' &&
+      github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Install ephemeral Chromium, no persistent artifact or cache
+        run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Execute actual Chromium checks, reject every skip
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          output="$RUNNER_TEMP/sce-browser-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" \
+            node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            components/ui/dashboard/__tests__/CR083TasksPreview.browser.test.tsx \
+            components/admin/vereinsleitung/__tests__/MaterialInventory.browser.test.ts \
+            lib/club-operations/StockReportDownload.browser.test.mts \
+            lib/club-operations/StockBatch.browser.test.mts \
+            components/sce/navigation/__tests__/adaptive-navigation.browser.test.mts \
+            lib/club-operations/OperationForm.browser.test.mts \
+            lib/club-operations/StockMovement.browser.test.mts \
+            lib/club-operations/PersonPicker.browser.test.mts \
+            components/admin/finance/__tests__/TeamAllocationReview.browser.test.ts \
+            components/admin/finance/__tests__/SeasonFundingPreview.browser.test.ts \
+            components/admin/workspace/__tests__/WorkspaceDocumentTable.browser.test.ts
+          node - "$output" <<'JS'
+          const fs = require("node:fs");
+          const data = JSON.parse(fs.readFileSync(process.argv[2],"utf8"));
+          const results = data.testResults ?? [];
+          const cases = results.flatMap(result => result.assertionResults ?? []);
+          if (results.length !== 11 || cases.length < 11 || cases.some(test => test.status !== "passed") ||
+              data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) {
+            console.error("Chromium acceptance requires all eleven suites and every case to run and pass.");
+            process.exit(1);
+          }
+          console.log("Actual Chromium suites:", results.length, "passed cases:", cases.length, "skips: 0");
+          JS
+      - name: Verify adaptive navigation access, routes and interaction
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/sce-adaptive-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=2 --reporter=default --reporter=json --outputFile="$output" \
+            lib/nav/__tests__/adaptive-club-navigation.test.ts \
+            components/sce/navigation/__tests__/adaptive-navigation-surface.test.tsx \
+            lib/nav/__tests__/nav-config.test.ts \
+            lib/nav/__tests__/sce-visual-03-app-navigation.test.ts \
+            lib/nav/__tests__/sce-club-verein-l2-order.test.ts \
+            lib/nav/__tests__/nav-ia-v2-04-app-explorer.test.ts \
+            lib/nav/__tests__/sce-activity-create-01j-r5-4-1-po-uat.test.tsx \
+            lib/nav/__tests__/sce-icons-10-product-adoption.test.ts \
+            components/sce/navigation/__tests__/NavigationSearch.test.tsx \
+            lib/sce/global-search/__tests__/navigation.test.ts \
+            components/admin/notifications/__tests__/notification-refresh.test.ts \
+            lib/sce/global-search/__tests__/query.test.ts \
+            lib/planning-hub/__tests__/sce-activity-create-01j-r5-4-2-po-uat.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubActivityDetailSurface.test.tsx
+          node - "$output" <<'JS'
+          const data = JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results = data.testResults ?? [];
+          const cases = results.flatMap(result => result.assertionResults ?? []);
+          if (results.length !== 14 || cases.length < 184 || cases.some(test => test.status !== "passed") ||
+              data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) process.exit(1);
+          console.log("Adaptive navigation:", cases.length, "passed, skips: 0");
+          JS
+      - name: Verify global record and folder search against migrated disposable data
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/sce-record-search-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" app/api/sce/search/__tests__/records.integration.test.ts
+          node - "$output" <<'JS'
+          const data = JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results = data.testResults ?? [];
+          const cases = results.flatMap(result => result.assertionResults ?? []);
+          if (results.length !== 1 || cases.length < 16 || cases.some(test => test.status !== "passed") ||
+              data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) process.exit(1);
+          console.log("Global record and folder search:", cases.length, "passed, skips: 0");
+          JS
+      - name: Verify atomic material custody, reports, and authority
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/sce-material-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/club-operations/inventory-batch-actions.test.mts \
+            lib/club-operations/inventory-actions.test.mts \
+            lib/club-operations/approval-actions.test.mts \
+            lib/club-operations/workflows.test.mts \
+            lib/club-operations/access.test.mts \
+            lib/club-operations/stock-report-actions.test.mts \
+            lib/club-operations/stock-report.test.mts \
+            lib/club-operations/team-inventory.test.mts \
+            lib/club-operations/team-inventory-reader.test.mts \
+            lib/club-operations/team-inventory-view.test.mts \
+            components/admin/vereinsleitung/__tests__/MaterialInventory.access.test.ts \
+            lib/club-operations/__tests__/StockReportDownload.test.tsx
+          node - "$output" <<'JS'
+          const data = JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results = data.testResults ?? [];
+          const cases = results.flatMap(result => result.assertionResults ?? []);
+          if (results.length !== 12 || cases.length < 100 || cases.some(test => test.status !== "passed") ||
+              data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) process.exit(1);
+          console.log("Material custody and authorization:", cases.length, "passed, skips: 0");
+          JS
+      - name: Verify workspace discovery, version authority and documentation creation
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/sce-discovery-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/workspace/collaboration/__tests__/discovery-db.test.ts \
+            app/api/workspace/favorites/__tests__/collaboration-routes.test.ts \
+            components/admin/workspace/__tests__/WorkspaceCollaboration.test.tsx \
+            components/admin/workspace/__tests__/WorkspaceDocumentTable.discovery.test.tsx \
+            lib/workspace/__tests__/w06-sentinel.test.ts \
+            lib/tenant-documentation/__tests__/documentation-read-api-db.test.ts \
+            lib/tenant-documentation/__tests__/page-tree-batch.test.ts \
+            components/admin/tenant-documentation/__tests__/TenantDocumentationWorkspaceClient.test.tsx
+          node - "$output" <<'JS'
+          const data = JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results = data.testResults ?? [];
+          const cases = results.flatMap(result => result.assertionResults ?? []);
+          if (results.length !== 8 || cases.length < 74 || cases.some(test => test.status !== "passed") ||
+              data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) process.exit(1);
+          console.log("Workspace discovery, version and documentation authority:", cases.length, "passed, skips: 0");
+          JS
+      - name: Verify team registration, ordered placement and private publication
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/sce-team-registration-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            'lib/teams/__tests__/team-season-service.test.ts' \
+            'app/api/teams/register/__tests__/route.test.ts' \
+            'app/api/teams/[teamId]/team-seasons/__tests__/route.test.ts' \
+            'lib/teams/__tests__/team-season-org-unit.test.ts' \
+            'lib/teams/__tests__/team-registration-service.test.ts' \
+            'lib/teams/__tests__/team-registration-participation.test.ts' \
+            'lib/teams/__tests__/team-season-competition.test.ts' \
+            'app/api/teams/[teamId]/team-seasons/[teamSeasonId]/competition/__tests__/route.test.ts' \
+            'app/api/teams/[teamId]/team-seasons/[teamSeasonId]/org-units/__tests__/membership-default.test.ts'
+          node - "$output" <<'JS'
+          const data = JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results = data.testResults ?? [];
+          const cases = results.flatMap(result => result.assertionResults ?? []);
+          if (results.length !== 9 || cases.length < 186 || cases.some(test => test.status !== "passed") ||
+              data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) process.exit(1);
+          console.log("Team registration and publication:", cases.length, "passed, skips: 0");
+          JS
+      - name: Verify finance approval policy and supplier evidence authority
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/sce-finance-procurement-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/finance/__tests__/finance-07b-commitment-workspace.test.ts \
+            lib/finance/__tests__/finance-07c-approval-inbox.test.ts \
+            lib/finance/__tests__/finance-07d-approval-policy.test.ts \
+            lib/finance/__tests__/finance-07e-supplier-bill-evidence.test.ts \
+            lib/finance/__tests__/season-funding-preview.test.ts \
+            lib/finance/__tests__/season-funding-preview-db.test.ts
+          node - "$output" <<'JS'
+          const data = JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results = data.testResults ?? [];
+          const cases = results.flatMap(result => result.assertionResults ?? []);
+          if (results.length !== 6 || cases.length < 48 || cases.some(test => test.status !== "passed") ||
+              data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) process.exit(1);
+          console.log("Finance procurement and seasonal planning:", cases.length, "passed, skips: 0");
+          JS
+      - name: Verify native work authority and shared live web tasks
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/sce-native-authority-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --testTimeout=60000 --hookTimeout=120000 --reporter=default --reporter=json --outputFile="$output" \
+            lib/mobile/__tests__/native-work-read-db.test.ts \
+            lib/mobile/__tests__/native-assigned-task-read-authority.test.ts \
+            lib/dashboard/__tests__/cr083-live-task-snapshot-db.test.ts
+          node - "$output" <<'JS'
+          const data = JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results = data.testResults ?? [];
+          const cases = results.flatMap(result => result.assertionResults ?? []);
+          if (results.length !== 3 || cases.length < 28 || cases.some(test => test.status !== "passed") ||
+              data.numPendingTests || data.numTodoTests || data.numFailedTests || results.some(result => result.status !== "passed")) process.exit(1);
+          console.log("Native work authority and shared web tasks:", cases.length, "passed, skips: 0");
+          JS
+  integrated-compile:
+    if: >-
+      github.event.pull_request.number == 1210 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/sce-consolidated-release-20261229' &&
+      github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [typecheck, build, native-client]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}

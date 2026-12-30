@@ -16,14 +16,15 @@ const secondary = "fca-button-secondary min-h-11";
 const date = new Intl.DateTimeFormat("de-CH", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
 const range = (season: { start: number; end: number }) => date.format(season.start) + " – " + date.format(season.end);
 
-export async function OrganisationRosterPlanning({ tenantId, from, to }: {
-  tenantId: string; from?: string; to?: string;
+export async function OrganisationRosterPlanning({ tenantId, from, to, focusTeam }: {
+  tenantId: string; from?: string; to?: string; focusTeam?: string;
 }) {
   const actor = await rosterActor(tenantId);
   if (!actor) notFound();
   const plan = await loadRosterPlan(tenantId, from, to);
   if (!plan) notFound();
   const { current, upcoming } = plan;
+  const initialTeamId = !plan.tooLarge && focusTeam ? plan.currentTeams.find(team => team.teamId === focusTeam)?.id : undefined;
   const draftScope = current && upcoming && !plan.tooLarge
     ? { tenantId, fromSeasonId: current.id, toSeasonId: upcoming.id } : null;
   const loadedDraft = draftScope ? await loadRosterDraft(draftScope) : null;
@@ -39,6 +40,7 @@ export async function OrganisationRosterPlanning({ tenantId, from, to }: {
       {current ? <>
         <form method="get" className="grid items-end gap-3 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
           <input type="hidden" name="view" value="kaderplanung" />
+          {initialTeamId && focusTeam && <input type="hidden" name="focusTeam" value={focusTeam} />}
           <label>Ausgangssaison<select name="from" className={field} defaultValue={current.id}>
             {plan.seasons.map(season => <option key={season.id} value={season.id}>{season.name}</option>)}
           </select><span className="block text-xs text-[color:var(--text-2)]">{range(current)}</span></label>
@@ -51,9 +53,9 @@ export async function OrganisationRosterPlanning({ tenantId, from, to }: {
         {!upcoming && <p className="text-sm">Für diese Ausgangssaison ist keine spätere Teamsaison erfasst.</p>}
         {plan.tooLarge ? <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
           Dieser Saisonvergleich überschreitet die Anzeigegrenze. Bitte ein anderes Saisonpaar wählen.
-        </p> : <RosterPlan key={JSON.stringify([tenantId, current.id, upcoming?.id])}
+        </p> : <RosterPlan key={JSON.stringify([tenantId, current.id, upcoming?.id, initialTeamId])}
           rows={plan.rows} currentTeams={plan.currentTeams} upcomingTeams={plan.upcomingTeams}
-          currentName={current.name} upcomingName={upcoming?.name}
+          currentName={current.name} upcomingName={upcoming?.name} initialTeamId={initialTeamId}
           draft={draft && proposals ? { ...draft, proposals, hiddenCount: draft.proposals.length - proposals.length } : undefined}
           saveDraftAction={draft && draftScope ? saveRosterDraft.bind(null, draftScope) : undefined} />}
       </> : <p>Es sind noch keine Teamsaisons erfasst.</p>}

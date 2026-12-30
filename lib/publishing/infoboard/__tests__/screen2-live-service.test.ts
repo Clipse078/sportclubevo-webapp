@@ -37,6 +37,12 @@ vi.mock("@/lib/weekplanner/plan-service", () => ({
   getOperationalWeekplannerPlan: vi.fn().mockResolvedValue(null),
 }));
 
+// The live service now loads tenant-specific duration defaults in addition to
+// the injected feed database. Use the real default mapping with a synthetic miss.
+vi.mock("@/lib/db/prisma", () => ({
+  prisma: { tenantMatchOperationalPolicy: { findUnique: vi.fn().mockResolvedValue(null) } },
+}));
+
 import {
   buildScreen2LivePayload,
   type Screen2SourceDatabase,

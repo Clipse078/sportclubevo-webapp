@@ -522,3 +522,21 @@ describe("POST /api/teams/register — success", () => {
     );
   });
 });
+
+
+describe("CR024 — explicit primary organisation in new registrations", () => {
+  it("accepts the selected primary and preserves ordered secondary placements", async () => {
+    const orgUnitIds = ["org-unit-01", "org-unit-02"];
+    const primaryOrgUnitId = orgUnitIds[1];
+    const res = await POST(makeRequest({ ...VALID_BODY, orgUnitIds, primaryOrgUnitId }));
+    expect(res.status).toBe(201);
+    expect(mocks.registerTeamSeason).toHaveBeenCalledWith(expect.objectContaining({ orgUnitIds, primaryOrgUnitId }));
+    expect(mocks.logAction).toHaveBeenCalledWith(expect.objectContaining({ afterJson: expect.objectContaining({ orgUnitIds, primaryOrgUnitId }) }));
+  });
+  it.each([null, 12, "", "foreign-org", " org-unit-01 "])("rejects unselected or invalid primary %s without writing", async primaryOrgUnitId => {
+    const res = await POST(makeRequest({ ...VALID_BODY, primaryOrgUnitId }));
+    expect(res.status).toBe(400);
+    expect(mocks.registerTeamSeason).not.toHaveBeenCalled();
+    expect(mocks.logAction).not.toHaveBeenCalled();
+  });
+});

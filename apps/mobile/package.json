@@ -11,7 +11,8 @@
     "verify:expo": "node scripts/verify-expo.cjs",
     "checkpoint": "node scripts/checkpoint.cjs",
     "test:server": "node scripts/checkpoint.cjs --server",
-    "test:privacy-server": "node scripts/checkpoint.cjs --privacy"
+    "test:privacy-server": "node scripts/checkpoint.cjs --privacy",
+    "test:work-read": "node scripts/checkpoint.cjs --work-read"
   },
   "dependencies": {
     "expo": "~55.0.32",

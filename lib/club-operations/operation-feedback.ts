@@ -12,6 +12,7 @@ export const requestNotices={
   decision:"Unabhängige Freigabeperson und Begründung prüfen."
 };
 export const inventoryNotices={
+  batch:"Sammelbuchung vollständig gespeichert.",
   stale:"Bestand inzwischen geändert. Bitte erneut prüfen.",invalid:"Bitte Eingaben prüfen.",
   holder:"Bitte eine berechtigte Person oder ein Team auswählen.",open:"Zuerst Ausleihen und Reparaturen abschliessen.",
   reason:"Bitte den Grund für diese Bewegung erfassen.",

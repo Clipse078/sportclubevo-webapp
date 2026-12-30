@@ -83,7 +83,7 @@ beforeEach(() => {
   m.active.mockResolvedValue({id:"a"});
   m.team.mockResolvedValue({id:"junior"});
   m.authority.mockResolvedValue(true);
-  m.transaction.mockImplementation(async run => run({$executeRaw:m.write,team:{findFirst:m.team}}));
+  m.transaction.mockImplementation(async run => run({$executeRaw:m.write,$queryRaw:m.read,team:{findFirst:m.team}}));
   m.write.mockResolvedValue(1);
 });
 
@@ -227,4 +227,27 @@ test("the final current authority gate denies the private display after successf
   m.authority.mockResolvedValueOnce(false);
   await expect(show(pending)).rejects.toThrow("unavailable");
   expect(m.action).toBeNull();
+});
+
+
+test("test stock cannot satisfy a real material approval",async()=>{
+  m.access.mockResolvedValue({...ctx,user:"b",teams:true});
+  await show(pending);
+  m.read.mockResolvedValueOnce([{revision:3,body:pending}]).mockResolvedValueOnce([{...article,body:{...article.body,sample:true}}]);
+  expect(await send(decision())).toMatchObject({message:requestNotices.stock});
+  expect(m.transaction).not.toHaveBeenCalled();
+  expect(m.write).not.toHaveBeenCalled();
+});
+test("submission rechecks the exact stock revision in its transaction without reserving units",async()=>{
+  const draft={...pending,state:"draft"};
+  m.access.mockResolvedValue({...ctx,teams:true});
+  await show(draft);
+  const submit=()=>send(data({action:"submitted"}));
+  m.read.mockResolvedValueOnce([{revision:3,body:draft}]).mockResolvedValueOnce([article]).mockResolvedValueOnce([{revision:9}]);
+  expect(await submit()).toMatchObject({stale:true});
+  expect(m.write).not.toHaveBeenCalled();
+  m.read.mockResolvedValueOnce([{revision:3,body:draft}]).mockResolvedValueOnce([article]).mockResolvedValueOnce([{revision:8}]);
+  await expect(submit()).rejects.toThrow("redirect");
+  expect(m.write).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(m.write.mock.calls[0][4])).toMatchObject({state:"submitted"});
 });

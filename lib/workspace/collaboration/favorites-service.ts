@@ -7,11 +7,8 @@ import { prisma } from "@/lib/db/prisma";
 import type { WorkspaceActorContext } from "@/lib/workspace/access/workspace-authorization";
 import {
   canWorkspaceView,
-  computeAuthorizedReadableResourceIds,
 } from "@/lib/workspace/access/workspace-authorization";
-import { deriveWorkspaceDocumentLifecycle } from "@/lib/workspace/lifecycle/lifecycle-domain";
-import { deriveWorkspaceFolderLifecycle } from "@/lib/workspace/lifecycle/lifecycle-domain";
-import { loadCollaborationResourceDisplay } from "@/lib/workspace/collaboration/enrich-collaboration-list-item";
+import { collaborationReadScope, collaborationResourceSelect, collaborationDisplays } from "@/lib/workspace/collaboration/enrich-collaboration-list-item";
 
 export type WorkspaceFavoriteListItem = {
   resourceType: "FOLDER" | "DOCUMENT";
@@ -29,6 +26,7 @@ export async function toggleWorkspaceFavorite(input: {
   resourceType: "FOLDER" | "DOCUMENT";
   resourceId: string;
 }): Promise<{ favorited: boolean }> {
+  if (input.actor.identity.tenantId !== input.tenantId || input.actor.identity.userId !== input.userId) throw new Error("Resource not accessible.");
   const resourceId = input.resourceId.trim();
   if (!resourceId) {
     throw new Error("resourceId is required.");
@@ -105,64 +103,15 @@ export async function listWorkspaceFavorites(input: {
   userId: string;
   actor: WorkspaceActorContext;
 }): Promise<WorkspaceFavoriteListItem[]> {
-  const readable = computeAuthorizedReadableResourceIds(input.actor);
-
+  const scope = collaborationReadScope(input);
+  if (!scope) return [];
   const rows = await prisma.workspaceFavorite.findMany({
-    where: { tenantId: input.tenantId, userId: input.userId },
-    orderBy: { createdAt: "desc" },
+    where: scope.where,
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     take: 100,
+    select: { ...collaborationResourceSelect, createdAt: true },
   });
-
-  const items: WorkspaceFavoriteListItem[] = [];
-
-  for (const row of rows) {
-    if (row.folderId) {
-      if (!readable.folderIds.includes(row.folderId)) continue;
-      const folder = await prisma.workspaceFolder.findFirst({
-        where: { id: row.folderId, tenantId: input.tenantId },
-        select: { archivedAt: true, trashedAt: true },
-      });
-      if (!folder) continue;
-      const display = await loadCollaborationResourceDisplay({
-        tenantId: input.tenantId,
-        resourceType: "FOLDER",
-        resourceId: row.folderId,
-      });
-      if (!display) continue;
-      items.push({
-        resourceType: "FOLDER",
-        resourceId: row.folderId,
-        lifecycle: deriveWorkspaceFolderLifecycle(folder),
-        createdAt: row.createdAt.toISOString(),
-        name: display.name,
-        parentFolderName: display.parentFolderName,
-      });
-      continue;
-    }
-
-    if (row.documentId) {
-      if (!readable.documentIds.includes(row.documentId)) continue;
-      const document = await prisma.workspaceDocument.findFirst({
-        where: { id: row.documentId, tenantId: input.tenantId },
-        select: { status: true, archivedAt: true, trashedAt: true },
-      });
-      if (!document) continue;
-      const display = await loadCollaborationResourceDisplay({
-        tenantId: input.tenantId,
-        resourceType: "DOCUMENT",
-        resourceId: row.documentId,
-      });
-      if (!display) continue;
-      items.push({
-        resourceType: "DOCUMENT",
-        resourceId: row.documentId,
-        lifecycle: deriveWorkspaceDocumentLifecycle(document),
-        createdAt: row.createdAt.toISOString(),
-        name: display.name,
-        parentFolderName: display.parentFolderName,
-      });
-    }
-  }
-
-  return items;
+  return (await collaborationDisplays(rows, scope)).map(({ row, display }) => ({
+    ...display, createdAt: row.createdAt.toISOString(),
+  }));
 }

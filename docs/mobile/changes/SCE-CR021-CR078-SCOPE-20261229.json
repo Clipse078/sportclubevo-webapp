@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "privacy",
+    "membership"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Current-week public website publication and web hierarchy/assignment scoped state; selected native privacy and work read regression only.",
+  "access": "Narrower exact live website publication check; existing web mutation permissions and native route contract unchanged.",
+  "verification": "Selected mounted interactions and migrated database regressions; signed-in desktop/mobile web, actual native device and release gate remain HOLD."
+}

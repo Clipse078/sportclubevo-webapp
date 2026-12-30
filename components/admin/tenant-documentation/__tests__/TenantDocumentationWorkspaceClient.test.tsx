@@ -125,3 +125,21 @@ it("opens an explicitly created active draft directly in authoring, but not a re
   render(<TenantDocumentationWorkspaceClient {...props} canEdit={false}/>);
   expect(screen.queryByTestId("edit-panel-stub")).toBeNull();
 });
+
+it("rejects duplicate creation submits before the first POST settles", async () => {
+  let complete!: (value: unknown) => void;
+  const request = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => tree })
+    .mockImplementationOnce(() => new Promise(resolve => { complete = resolve; }));
+  vi.stubGlobal("fetch", request);
+  mount();
+  fireEvent.click(await screen.findByRole("button", { name: /Unterseite erstellen für Start/ }));
+  const input = screen.getByLabelText("Titel der Unterseite");
+  fireEvent.change(input, { target: { value: "New page" } });
+  const form = input.closest("form")!;
+  fireEvent.submit(form);
+  fireEvent.submit(form);
+  expect(request).toHaveBeenCalledTimes(2);
+  complete({ ok: false, json: async () => ({}) });
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(input).toHaveValue("New page");
+});

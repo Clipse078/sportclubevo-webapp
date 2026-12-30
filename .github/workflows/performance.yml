@@ -19,6 +19,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
+          cache: ${{ github.head_ref != 'codex/sce-consolidated-release-20261229' && 'npm' || '' }}
       - run: npm ci
       - run: npm run test:performance

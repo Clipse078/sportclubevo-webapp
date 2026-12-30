@@ -248,7 +248,19 @@
       "uploadedByHeader": "Hochgeladen von",
       "favoriteHeader": "Favorit",
       "actionsHeader": "Aktionen",
-      "tableAriaLabel": "Dokumente"
+      "tableAriaLabel": "Dokumente",
+      "searchInFolder": "Dateien in diesem Ordner suchen",
+      "filterAll": "Alle Dateitypen",
+      "filterImages": "Bilder",
+      "filterOther": "Weitere Dateien",
+      "filterUnversioned": "Ohne Version",
+      "sortLabel": "Dateien sortieren",
+      "sortDefault": "Standard",
+      "sortName": "Name A–Z",
+      "sortNewest": "Zuletzt geändert",
+      "filteredCount": "{count} von {total} Dokumenten",
+      "noMatchingFiles": "Keine passenden Dateien in diesem Ordner.",
+      "clearFilters": "Filter zurücksetzen"
     },
 
     "emptyState": {
@@ -655,7 +667,18 @@
       "emptyTitle": "Alles erledigt",
       "emptyDescription": "Aktuell gibt es keine offenen Aufgaben in deiner persönlichen Liste.",
       "rowAria": "{title}",
-      "rowAriaWithMeta": "{title}. {meta}"
+      "rowAriaWithMeta": "{title}. {meta}",
+      "openCount": "{count, plural, one {# offen} other {# offen}}",
+      "showingCount": "{shown} von {count} Aufgaben anzeigen",
+      "statusOpen": "Offen",
+      "statusInProgress": "In Bearbeitung",
+      "noDeadline": "Ohne Termin",
+      "overdue": "Überfällig",
+      "today": "Heute",
+      "tomorrow": "Morgen",
+      "overdueCount": "{count, plural, one {# überfällige Aufgabe} other {# überfällige Aufgaben}}",
+      "dueTodayCount": "{count, plural, one {# heute fällige Aufgabe} other {# heute fällige Aufgaben}}",
+      "refreshFailed": "Aufgaben konnten nicht aktualisiert werden."
     }
   },
   "TrainingCenter": {
@@ -2432,6 +2455,15 @@
     }
   },
   "AppShell": {
+    "adaptive": {
+      "areas": "Vereinsbereiche",
+      "expand": "Navigation ausklappen",
+      "collapse": "Navigation einklappen",
+      "overview": "Übersicht",
+      "personal": "Meine Aufgaben",
+      "tasks": "Aufgaben",
+      "submenu": "Untermenü"
+    },
     "primaryNavAria": "Hauptnavigation",
     "contextNavAria": "Kontextnavigation",
     "moduleNavAria": "Modulnavigation",

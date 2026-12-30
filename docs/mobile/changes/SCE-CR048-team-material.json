@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "module-review",
+    "membership",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Dedicated Material cockpit tab and summary using canonical issued-stock data for existing authorised users. No native route, schema, new grant or provider.",
+  "access": "Current own account only; fresh material and team authority before, during and after query, exact same-tenant selected team, latest canonical stock and scoped projection; no other holder data returned.",
+  "verification": "9 reader and 19 targeted route, presentation and navigation cases passed on recovered local checkout. New-route evidence remains blocking; seasonal custody and signed-in role/device acceptance pending.",
+  "backlog": "docs/roadmap/SCE-TRIAL-CR048-20261230.md"
+}

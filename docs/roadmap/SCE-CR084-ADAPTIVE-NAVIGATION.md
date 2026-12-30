@@ -1,0 +1,86 @@
+# CR084 · Persistent, simplified adaptive navigation
+
+**29 December 2026 · P1 · approved v2 · candidate implemented / QA HOLD · [GitHub issue #1211](https://github.com/Clipse078/sportclubevo-webapp/issues/1211) · Target design v2 approved by Michael on 29 December 2026.** New scope after the frozen 82-CR consolidation; explicitly tracked separately, not mistaken for a completed or deployed item. No PROD changes, hosting change, paid service or dependency.
+
+## Problem and source review
+
+Users report that navigating SCE is unintuitive because the menu disappears. The two supplied screenshots show the dashboard unobstructed and then a dominant three-column mega panel with a background scrim. They include private data and are not stored in the repo. The 29 December draft currently uses:
+
+- `components/admin/layout/AppShellNavigation.tsx`: click-triggered domain overlay; path changes, outside pointer events, Escape and certain utility interactions dismiss it. This is an intentional interaction contract, not proof of a single runtime bug.
+- `components/sce/navigation/SceDomainNavigationPanel.tsx`: nested secondary selections can change on mouse pointer entry. As users cross the left column to reach the right, the displayed destinations can change.
+- `docs/roadmap/SCE-NAVBAR-UPGRADE-01.md`: previous design explicitly opposed permanent secondary desktop strips. CR084 proposes replacing that architectural decision after owner target approval, not quietly reverting it.
+
+Screenshots and source support the investigation; actual occurrence frequency and task times remain unmeasured. Reproduce with club members and signed-in synthetic fixtures before scoring.
+
+## Research findings
+
+| Evidence | Application to SCE |
+|---|---|
+| [NN/g Menu Design Checklist, 2024](https://www.nngroup.com/articles/menu-design/) and [hidden-navigation experiment, 2016](https://www.nngroup.com/articles/hamburger-menus/) | Visible desktop app navigation and current-location cues improve discoverability; concealed links add interaction cost. Do not cover the workspace with the menu. These studies are not SCE-specific measurements. |
+| [NN/g Hamburger menu recognizability, 2025](https://www.nngroup.com/articles/hamburger-menu-icon-recognizability/) | Recognition has improved, but hiding primary navigation still has disadvantages; mobile only as necessary. |
+| [NN/g timing of hidden content](https://www.nngroup.com/articles/timing-exposing-content/) | Hover-triggered multi-column menus risk accidental changes when moving diagonally. Merely tuning timers retains the underlying complexity. |
+| [Carbon UI shell left panel, updated 2 Oct 2026](https://www.carbondesignsystem.com/building-blocks/core/components/ui-shell-left-panel/guidelines) | Frequent cross-module switching and numerous secondary links warrant a persistent left pane. Expand submenus on explicit click and push items down; deeper content belongs in pages/tabs. |
+| [Fluent 2 Nav](https://fluent2.microsoft.design/components/web/react/core/nav/usage) | Keep primary destinations available, labels familiar, active ancestor identifiable, and collapse explicit. Approximately 260px is a reasonable starting width. |
+| [Jira navigation](https://www.atlassian.com/software/jira/guides/navigation/overview) and [old vs new](https://support.atlassian.com/navigation/docs/old-vs-new-navigation-in-jira/) | Comparable complex work applications use persistent sidebar access; Jira replaced top menus with sidebar work contexts. Use the principle, not a copy of the visual design. |
+| [Material 3 adaptive rail](https://m3.material.io/components/navigation-rail/specs) and [Apple HIG tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars) | Adapt navigation to viewport and platform; retain labeled frequent destinations and stable tab positions. |
+| [WAI consistent navigation](https://www.w3.org/WAI/WCAG22/Understanding/consistent-navigation), [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow), [hover/focus](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html), [disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) and [target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum) | Maintain stable ordering, visible active/focused states, predictable explicit disclosure, safe sticky controls and touch interaction. Use semantic links and buttons (not an ARIA application menubar). WCAG 2.2 AA is the minimum, SCE aims for larger 44px targets. |
+
+## Options and recommendation
+
+| Pattern | Suitability | Trade-off |
+|---|---|---|
+| Current mega panel with longer delay/click-only | Low; short-term mitigation only | Low effort but still obstructs page and requires reopening every time. |
+| Existing top-level domains + permanent contextual sidebar | Medium; transitional approach | Preserves familiarity but splits global/local navigation and consumes two persistent surfaces. |
+| **One persistent adaptive left sidebar + utility header** | **Recommended** | Stable spatial locations; one navigation surface; costs about 250–260px desktop space. Explicit collapse and adaptive views protect dense data screens. |
+| Full-screen app launcher / search-only | Low as primary route | Useful secondary accelerator, not substitute for discoverable navigation. |
+
+Do not redesign the whole dashboard or all modules. Keep existing brand, semantic Copper Flow icons, text labels, canonical registry, route aliases, role gates and content components.
+
+## Proposed targets v2 · original SCE mockups, synthetic records (not live screenshots)
+
+Fixed-light-palette image files, authored with the existing FC Allschwil brand mark and SCE Copper White palette. They avoid theme inheritance and are directly reviewable independently of the chat preview. The example member/task/team records, counts and notification badge are illustrative. The team workspace is a navigation example, not a request to redesign the team module.
+
+| State | Target |
+|---|---|
+| Desktop 1600 × 1000 — default, five quiet collapsed groups | [Dashboard](../design/targets/CR084/navigation-desktop-v2.webp) |
+| Desktop 1600 × 1000 — expanded Verein and highlighted leaf, local tabs | [Context](../design/targets/CR084/navigation-desktop-context-v2.webp) |
+| Desktop 1600 × 1000 — explicitly collapsed rail, wider content, labeled reopen button | [Collapsed](../design/targets/CR084/navigation-desktop-collapsed-v2.webp) |
+| Tablet 1024 × 768 — compact rail, explicitly expandable | [Tablet](../design/targets/CR084/navigation-tablet-v2.webp) |
+| Mobile 390 × 844 — persistent labeled primary tabs | [Dashboard](../design/targets/CR084/navigation-mobile-v2.webp) |
+| Mobile 390 × 844 — Mehr, initially collapsed authorized groups | [Mehr](../design/targets/CR084/navigation-mobile-more-v2.webp) |
+| Mobile 390 × 900 — expanded group inline, never overlaying the navigation | [Expanded group](../design/targets/CR084/navigation-mobile-expanded-v2.webp) |
+
+v2 supersedes the three v1 concepts as the approved design direction; v1 files are preserved for change history. All mockups were individually inspected for visible contrast, clipping and alignment. This is **not** a real browser, accessibility, permission or live data QA result. Visual target direction is approved; implementation and real-user acceptance remain pending.
+
+### Behaviour
+
+- Wide screen: expanded ~250–260 CSS px pane, fixed/sticky within the app shell with independent vertical scrolling when necessary, never overlays main content. Brand and utility header (search, notification, account, tenant/season context) remain; remove duplicate mega navigation. Dashboard and Meine Aufgaben visible as direct links. Keep Verein, Planung, Veröffentlichen, Kommunikation, Administration as groups, plus all currently permitted child routes. Default to quiet collapsed domain groups on the dashboard unless a deliberate same-account preference applies; reveal active ancestry on a module route. General Aufgaben and Meine Aufgaben are distinct destinations.
+- Click/Enter/Space disclose group without navigating; visible chevrons and active leaf/ancestor indicator, active branch automatically revealed on deep link, no transient hover changes, no close after route, pointer move, content click or scroll. If pane explicitly collapsed, maintain an always-accessible labeled toggle, accessible names and clear active-route context; no auto expansion on hover. Prefer inline disclosure with at most two navigational levels; where the current registry has a third level, flatten useful leaf labels or use accessible in-page module tabs without losing paths. One source of route truth.
+- Tablet (starting breakpoint hypothesis 768–1199 CSS px): compact rail with explicit labeled expansion, choose nonmodal vs modal based on space; preserve focus. Desktop expands by default at >=1200 but respect explicit preference. Validate real components at breakpoints, not arbitrary fixed pixels.
+- Mobile (<768 starting hypothesis): four stable labeled items Übersicht, Planung, Aufgaben, Mehr where authorized; if a role lacks a destination, use a deliberate role-specific fixed mapping, not shifting order during a session. Mehr is a full-screen navigation page or explicitly controlled drawer with complete permitted destinations and clear back/close semantics. No hover. Native app mirrors concepts only after checking native role/route mapping and safe areas. Account and tenant switches clear sensitive/cross-account preferences; never persist raw role/grant/route payloads in browser storage. No new grants.
+- Preserve route-specific filters, back/forward, deep links, active state, dashboard shortcuts/search/notifications, sign-out, tenant and season switch; don't change page-specific tabs or public website marketing header. Don't change navigation on PROD or alter roles. Use existing design-system tokens and canonical filtered server menu model.
+
+## Implementation plan
+
+1. Baseline: inventory registry/tree for board/admin, coach, parent, multi-role and revoked user. Reproduce current navigation, collect route count and task-time baseline using existing local/CI and synthetic test accounts. Michael approved the v2 desktop/tablet/mobile targets; validate tasks and baseline with a small club-user sample.
+2. Build one reusable adaptive app shell, reusing canonical route registry and existing permission-filtered projection. Implement disclosure/active-route state, user-controlled collapse, responsive layout, account/session reset, focus and keyboard. No third-party component library or new infrastructure.
+3. Integrate only authenticated web shell in existing draft, retire redundant desktop mega trigger after parity; preserve native nav until separately validated. Keep code migration isolated/reversible. Add authorization and browser regressions before merge.
+4. Test exact candidate as below. No STAGE until integrated gates and owner approval; no PROD. Avoid one deployment per iteration.
+
+## Acceptance matrix — target, not achieved results
+
+| Area | Pass criteria |
+|---|---|
+| Usability | Zero unintended disappearance/hover replacement, stable expanded context after route change or content clicks, immediately find Dashboard/Meine Aufgaben. At least 95% successful completion and at least 25% median task-time improvement against measured baseline (proposed targets; revise only with owner approval). Key destinations within 1–2 deliberate interactions from default/context. Test real users with five representative tasks: assigned task, team, member, calendar/week, material/finance (role permitting). Report sample sizes and before/after median/error counts; no invented measurements. |
+| Accessibility | WCAG 2.2 AA: contrast, 320 CSS px reflow, 200% zoom, focus visible/not obscured, stable DOM tab order, semantic named nav, aria-current, aria-expanded, Enter/Space, touch, screen reader, focus return on modal close; 44px action targets SCE goal. |
+| Responsive | Desktop 1440/1920, laptop 1024/1280, tablet 768, phone 320/390, portrait/landscape, long German/French labels, both current themes, dense finance/team tables, focus and safe areas. No horizontal shell overflow, content scrim on desktop, clipped controls or surprise layout shifts. |
+| Security | Every allowed canonical destination reachable and forbidden link absent; independent route/API checks; same-tenant/team-season scoped coach and parent restrictions, mixed-role union, inactive/revoked data, cross-tenant and account switch, no UI/cache leak. |
+| Performance | Existing route/runtime/bundle budgets must pass. No new polling, full data fetch, heavy dependency, permissions or external request. Compare before/after build, interaction, CLS and route navigation. |
+| Release | Signed-in actual Chromium desktop/mobile and native parity review, documented real-user checks and owner quality 9.5/10 acceptance. Original 82 CRs remain independently gated; CR084 is a new follow-up unless deliberately added to the frozen candidate. PROD untouched. |
+
+
+## Implementation checkpoint — 29 December 2026
+
+Included in the existing consolidated draft PR #1210 along with the original 82, without changing the frozen baseline counts. The club shell now uses a persistent 252px desktop sidebar, compact 72px tablet rail, visible explicit collapse/expand, and mobile primary tabs with inline Mehr. Domain and nested group disclosure is click/keyboard controlled, active ancestors reveal on deep links, no hover-triggered display changes. Dashboard and personal tasks remain distinct from management tasks. Existing canonical route projection, security notices, season and tenant context, utility controls and native/platform navigation remain; no new authorisation, runtime service or storage of role data. Existing query parameters and fragments now survive season insertion. See [verification checkpoint](SCE-VERIFY-NAVIGATION-BATCH-20261229.md).
+
+The implementation is not yet accepted: fixture tests verify projected routes, mounted interaction and geometry contracts, not all actual authenticated pages or real user task times. Chromium is unavailable on this local host, so the existing standard public draft CI now includes an actual no-skip viewport test. Real signed-in role/tenant/accessible reflow, dark theme, representative performance and native parity review remain mandatory. No STAGE/PROD promotion or 9.5 score asserted.

@@ -55,15 +55,17 @@ export type CreateTeamSeasonInput = {
    * Duplicates are deduplicated automatically.
    */
   orgUnitIds: string[];
+  /** Explicit primary for new creation; must be one of the selected units. */
+  primaryOrgUnitId?: string;
   /** Optional explicit display name. Defaults to team name (tenant-neutral). */
   displayName?: string | null;
   /** Optional short name. Defaults to team name. */
   shortName?: string | null;
   /** Initial status. Defaults to ACTIVE. */
   status?: TeamSeasonStatus;
-  /** Seasonal website visibility. Defaults to true. */
+  /** Seasonal website visibility. Private unless explicitly enabled. */
   websiteVisible?: boolean;
-  /** Seasonal infoboard visibility. Defaults to true. */
+  /** Seasonal infoboard visibility. Private unless explicitly enabled. */
   infoboardVisible?: boolean;
 };
 
@@ -116,6 +118,10 @@ export async function createCanonicalTeamSeason(
       code: "ORG_UNIT_REQUIRED",
       message: "Mindestens eine Organisationseinheit ist erforderlich.",
     };
+  }
+
+  if (input.primaryOrgUnitId !== undefined && !uniqueOrgUnitIds.includes(input.primaryOrgUnitId)) {
+    return { ok: false, code: "ORG_UNIT_NOT_FOUND", message: "Die primäre Organisationseinheit muss ausgewählt sein." };
   }
 
   // 2. Validate Team exists and belongs to the correct tenant
@@ -224,11 +230,12 @@ export async function createCanonicalTeamSeason(
         seasonId: input.seasonId,
         tenantId: input.tenantId,
         uniqueOrgUnitIds,
+        primaryOrgUnitId: input.primaryOrgUnitId,
         displayName,
         shortName,
         status: input.status ?? TeamSeasonStatus.ACTIVE,
-        websiteVisible: input.websiteVisible ?? true,
-        infoboardVisible: input.infoboardVisible ?? true,
+        websiteVisible: input.websiteVisible === true,
+        infoboardVisible: input.infoboardVisible === true,
       });
     });
 
@@ -300,6 +307,10 @@ export async function writeTeamSeasonInTx(
   tx: Prisma.TransactionClient,
   input: WriteTeamSeasonInTxInput,
 ): Promise<string> {
+  // Validate explicit placement before any write. Null is reserved for historical rollover.
+  if (input.primaryOrgUnitId != null && !input.uniqueOrgUnitIds.includes(input.primaryOrgUnitId)) {
+    throw new Error("Die primäre Organisationseinheit muss ausgewählt sein.");
+  }
   const teamSeason = await tx.teamSeason.create({
     data: {
       teamId: input.teamId,
@@ -310,8 +321,8 @@ export async function writeTeamSeasonInTx(
       participationType: input.participationType ?? ParticipationType.TRAINING,
       ...(input.tournamentOnly !== undefined && { tournamentOnly: input.tournamentOnly }),
       ...(input.standingsEnabled !== undefined && { standingsEnabled: input.standingsEnabled }),
-      websiteVisible: input.websiteVisible,
-      infoboardVisible: input.infoboardVisible,
+      websiteVisible: input.websiteVisible === true,
+      infoboardVisible: input.infoboardVisible === true,
     },
     select: { id: true },
   });
@@ -424,8 +435,11 @@ export type SetTeamSeasonCompetitionErrorCode =
  */
 export async function setTeamSeasonCompetition(
   input: SetTeamSeasonCompetitionInput,
+  transaction?: Prisma.TransactionClient,
 ): Promise<SetTeamSeasonCompetitionResult> {
-  const teamSeason = await prisma.teamSeason.findFirst({
+  // Route callers supply the live-authority transaction, including all reads.
+  const db = transaction ?? prisma;
+  const teamSeason = await db.teamSeason.findFirst({
     where: {
       id: input.teamSeasonId,
       teamId: input.teamId,
@@ -460,7 +474,7 @@ export async function setTeamSeasonCompetition(
   let competition: { id: string; officialName: string; shortName: string | null } | null = null;
 
   if (competitionId) {
-    const found = await prisma.competition.findFirst({
+    const found = await db.competition.findFirst({
       where: { id: competitionId, tenantId: input.tenantId },
       select: { id: true, officialName: true, shortName: true, isArchived: true },
     });
@@ -486,7 +500,7 @@ export async function setTeamSeasonCompetition(
   }
 
   try {
-    await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    const write = async (tx: Prisma.TransactionClient) => {
       await tx.teamSeasonCompetition.updateMany({
         where: { teamSeasonId: input.teamSeasonId, isPrimary: true },
         data: { isPrimary: false },
@@ -519,8 +533,12 @@ export async function setTeamSeasonCompetition(
           });
         }
       }
-    });
+    };
+    if (transaction) await write(transaction);
+    else await prisma.$transaction(write);
   } catch (err) {
+    // Never convert a failed outer transaction write into a successful return.
+    if (transaction) throw err;
     return {
       ok: false,
       code: "UNKNOWN_ERROR",
@@ -575,8 +593,11 @@ export type SetTeamSeasonOrgUnitErrorCode =
  */
 export async function setTeamSeasonOrgUnit(
   input: SetTeamSeasonOrgUnitInput,
+  transaction?: Prisma.TransactionClient,
 ): Promise<SetTeamSeasonOrgUnitResult> {
-  const teamSeason = await prisma.teamSeason.findFirst({
+  // Route callers supply the live-authority transaction, including all reads.
+  const db = transaction ?? prisma;
+  const teamSeason = await db.teamSeason.findFirst({
     where: {
       id: input.teamSeasonId,
       teamId: input.teamId,
@@ -602,7 +623,7 @@ export async function setTeamSeasonOrgUnit(
   let orgUnit: { id: string; name: string; key: string } | null = null;
 
   if (orgUnitId) {
-    const found = await prisma.orgUnit.findFirst({
+    const found = await db.orgUnit.findFirst({
       where: { id: orgUnitId, tenantId: input.tenantId },
       select: { id: true, name: true, key: true, status: true },
     });
@@ -627,7 +648,7 @@ export async function setTeamSeasonOrgUnit(
   }
 
   try {
-    await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    const write = async (tx: Prisma.TransactionClient) => {
       // Demote any existing primary row for this TeamSeason.
       await tx.teamSeasonOrgUnit.updateMany({
         where: { teamSeasonId: input.teamSeasonId, isPrimary: true },
@@ -662,8 +683,12 @@ export async function setTeamSeasonOrgUnit(
           });
         }
       }
-    });
+    };
+    if (transaction) await write(transaction);
+    else await prisma.$transaction(write);
   } catch (err) {
+    // Never convert a failed outer transaction write into a successful return.
+    if (transaction) throw err;
     return {
       ok: false,
       code: "UNKNOWN_ERROR",

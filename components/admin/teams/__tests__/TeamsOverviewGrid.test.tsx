@@ -264,3 +264,32 @@ it("finds accent-free queries and clears just the requested filter", () => {
   expect(screen.getByText("1 von 2 Teams")).toBeVisible();
   expect(screen.getByTestId("team-directory-row-team-1")).toBeVisible();
 });
+
+describe("season organisation analysis",()=>{
+  const teams=[makeTeam({id:"a",name:"Active juniors",websiteVisible:true}),makeTeam({id:"b",name:"Active seniors",category:"SENIOREN",websiteVisible:false})];
+  const analytics={ok:true as const,teams:[{teamId:"a",unitId:"jun",roster:12,staff:2,trainerAccess:1,website:true,infoboard:true},
+    {teamId:"b",unitId:null,roster:4,staff:1,trainerAccess:0,website:false,infoboard:true}],
+    groups:[{id:"jun",name:"Juniorenabteilung",teams:1,roster:12,staff:2}],unassigned:{teams:1,roster:4,staff:1},
+    totals:{teams:2,roster:16,staff:3,trainerAccess:1,website:1,infoboard:2}};
+  it("filters by actual organisation assignment; shows real roster and staff quantities",()=>{
+    render(<TeamsOverviewGrid teams={teams} analytics={analytics} selectedSeasonName="2027/28"/>);
+    expect(screen.getByText("Staff 2")).toBeTruthy();
+    const group=screen.getByRole("button",{name:/Juniorenabteilung/});
+    fireEvent.click(group);
+    expect(group.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("team-directory-row-a")).toBeTruthy();
+    expect(screen.queryByTestId("team-directory-row-b")).toBeNull();
+    fireEvent.click(screen.getByRole("button",{name:/Haupteinheit prüfen/}));
+    expect(screen.queryByTestId("team-directory-row-a")).toBeNull();
+    expect(screen.getByTestId("team-directory-row-b")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button",{name:"Alle",exact:true}));
+    expect(screen.getByTestId("team-directory-row-a")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button",{name:/Website sichtbar/}));
+    expect(screen.queryByTestId("team-directory-row-b")).toBeNull();
+  });
+  it("does not show organisation analytics for users who have no analytics payload",()=>{
+    render(<TeamsOverviewGrid teams={teams}/>);
+    expect(screen.queryByRole("complementary",{name:"Saisonanalyse"})).toBeNull();
+    expect(screen.queryByText("Staff 2")).toBeNull();
+  });
+});

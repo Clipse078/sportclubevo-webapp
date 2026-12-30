@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { isOwnAccountMembershipActive } from "@/lib/auth/active-tenant-membership";
+import { resolvePrivateReferenceMembership } from "@/lib/workspace/reference/private-reference-session";
+import { deliverCleanPrivateReference } from "@/lib/workspace/reference/private-reference-download";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireStrategicApiContext } from "@/lib/permissions/require-strategic-api-context";
 import { requireTargetAccess } from "@/lib/visibility/visibility-guards";
 import { hasWorkspaceTenantViewCapability } from "@/lib/workspace/access/workspace-authorization";
-import { downloadWorkspaceDocument, WorkspaceDocumentDownloadServiceError } from "@/lib/workspace/document-download-service";
-import { getWorkspaceAttachmentContentDisposition } from "@/lib/workspace/upload-types";
 import {
   canLinkTargetDocuments, createTargetDocumentScope, findTargetDownloadVersion, linkTargetDocumentVersion,
   listTargetDocuments, searchTargetDocumentOptions,
@@ -33,23 +34,19 @@ async function authorize(targetId: string, write: boolean) {
     : [PERMISSIONS.TARGETS_VIEW, PERMISSIONS.TARGETS_MANAGE]);
   if (!access.ok) return { ok: false as const, response: privateResponse(access.response) };
   const { actor, actorUserId, tenantId } = access.context;
-  if (!hasWorkspaceTenantViewCapability(actor.permissionKeys)) {
+  if (actor.userId !== actorUserId || actor.tenantId !== tenantId || !hasWorkspaceTenantViewCapability(actor.permissionKeys)) {
     return { ok: false as const, response: json({ error: "Dokumente sind nicht verfügbar." }, 403) };
   }
-  if (write) {
-    const user = (await auth())?.user;
-    if (user?.id !== actorUserId || user.activeTenantId !== tenantId || user.isImpersonating ||
-      (user.effectiveUserId && user.effectiveUserId !== actorUserId) ||
-      (user.actorUserId && user.actorUserId !== actorUserId)) {
-      return { ok: false as const, response: json({ error: "Eine eigene Vereinssitzung ist erforderlich." }, 403) };
-    }
+  const membership = await resolvePrivateReferenceMembership({ userId: actorUserId, tenantId });
+  if (!membership) {
+    return { ok: false as const, response: json({ error: "Eine eigene Vereinssitzung ist erforderlich." }, 403) };
   }
   const goal = await requireTargetAccess({ actor, id: targetId, access: write ? "write" : "read" });
   if (!goal.ok) return { ok: false as const, response: privateResponse(goal.response) };
   if (write && !await canLinkTargetDocuments(tenantId, targetId)) {
     return { ok: false as const, response: json({ error: "Ziel oder Strategie ist abgeschlossen. Dokumente sind schreibgeschützt." }, 409) };
   }
-  return { ok: true as const, context: access.context };
+  return { ok: true as const, context: access.context, membership };
 }
 
 export async function GET(request: Request, { params }: RouteContext) {
@@ -67,30 +64,18 @@ export async function GET(request: Request, { params }: RouteContext) {
     const access = await authorize(id, search !== null);
     if (!access.ok) return access.response;
     const scope = await createTargetDocumentScope(access.context);
-    if (search !== null) return json(await searchTargetDocumentOptions(scope, search.trim()));
-    if (reference === null) return json(await listTargetDocuments(scope, id, Number(rawOffset ?? 0)));
-
-    const version = await findTargetDownloadVersion(scope, id, reference);
-    if (!version) return json({ error: "Datei ist nicht verfügbar." }, 404);
-    const download = await downloadWorkspaceDocument({
-      tenantId: scope.tenantId,
-      actorUserId: scope.actorUserId,
-      documentId: version.documentId,
-      versionId: version.id,
-      requireCleanScan: true,
-    });
-    return new Response(download.stream, {
-      headers: {
-        ...privateHeaders,
-        "Content-Type": "application/octet-stream",
-        "Content-Disposition": getWorkspaceAttachmentContentDisposition(download.filename),
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
-  } catch (error) {
-    if (error instanceof WorkspaceDocumentDownloadServiceError) {
-      return json({ error: "Datei ist nicht verfügbar." }, 404);
+    if (search !== null || reference === null) {
+      const result = search !== null
+        ? await searchTargetDocumentOptions(scope, search.trim())
+        : await listTargetDocuments(scope, id, Number(rawOffset ?? 0));
+      return await isOwnAccountMembershipActive(prisma, access.membership)
+        ? json(result) : json({ error: "Dokumente sind nicht verfügbar." }, 403);
     }
+    const version = await findTargetDownloadVersion(scope, id, reference);
+    return await deliverCleanPrivateReference(access.membership, version ? {
+      documentId: version.documentId, versionId: version.id,
+    } : null);
+  } catch {
     return json({ error: "Dokumente konnten nicht geladen werden." }, 503);
   }
 }
@@ -108,7 +93,10 @@ export async function POST(request: Request, { params }: RouteContext) {
     const access = await authorize(id, true);
     if (!access.ok) return access.response;
     const scope = await createTargetDocumentScope(access.context);
-    const saved = await linkTargetDocumentVersion(scope, id, body.versionId);
+    if (!await isOwnAccountMembershipActive(prisma, access.membership)) {
+      return json({ error: "Dokumente sind nicht verfügbar." }, 403);
+    }
+    const saved = await linkTargetDocumentVersion(scope, id, body.versionId, access.membership);
     return saved
       ? json({ ok: true })
       : json({ error: "Datei ist nicht verfügbar." }, 404);

@@ -1,0 +1,202 @@
+import {afterAll,beforeAll,beforeEach,describe,it,expect,vi} from "vitest";
+import type {Prisma} from "@prisma/client";
+import {accessMigratedDatabase} from "../../scripts/stage/access-memory.mjs";
+import {readStockBatch,saveStockBatch,findBatchHolders} from "./inventory-batch-actions";
+import {parseBatch,BATCH_LIMIT,type BatchRow} from "./inventory-batch";
+import {inventoryNotices} from "./operation-feedback";
+import type {Inventory} from "./inventory";
+
+const mocks=vi.hoisted(()=>({context:vi.fn(),authority:vi.fn(),refresh:vi.fn(),tx:vi.fn(),read:vi.fn(),
+  person:{findFirst:vi.fn(),findMany:vi.fn()},team:{findFirst:vi.fn()}}));
+vi.mock("server-only",()=>({}));
+vi.mock("next/navigation",()=>({notFound:()=>{throw Error("denied")},redirect:(href:string)=>{throw Error("redirect:"+href)}}));
+vi.mock("next/cache",()=>({revalidatePath:mocks.refresh}));
+vi.mock("@/lib/db/prisma",()=>({prisma:{$transaction:mocks.tx,$queryRaw:mocks.read,person:mocks.person,team:mocks.team}}));
+vi.mock("./access",()=>({inventoryContext:mocks.context}));
+vi.mock("./mutation-authority",()=>({currentOperationAuthority:mocks.authority,concurrentOperation:(e:{code?:string})=>e?.code==="P2034"}));
+const tenant="batch-a",foreign="batch-b",actor="synthetic-admin",team="team:batch-team-a",person="person:batch-person-a";
+const context={t:tenant,user:actor,teams:true,people:true,today:"2026-12-29",zone:"UTC"};
+const path="/vereinsleitung/material?notice=batch#inventory";
+let fixture:Awaited<ReturnType<typeof accessMigratedDatabase>>;
+const stock=(title:string,patch:Partial<Inventory>={}):Inventory=>({title,category:"Training",location:"Lager",note:"PRIVATE",detail:"SECRET",
+  minimum:1,archived:false,stock:{total:10,repair:1,loans:{[team]:3,"team:other":1}},
+  lots:[{holder:team,quantity:1,due:"2026-12-28"},{holder:team,quantity:2,due:"2027-01-05"},{holder:"team:other",quantity:1,due:""}],...patch});
+async function insert(db:Pick<Prisma.TransactionClient,"$executeRaw">,t:string,id:string,revision:number,body:Inventory,kind="stock"){
+  await db.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action)
+    VALUES(${t},${id},${kind},${revision},${JSON.stringify(body)}::jsonb,'fixture','Seed')`;
+}
+async function latest(){
+  return fixture.db.$queryRaw<{id:string;revision:number;body:Inventory;action:string;actor:string}[]>`
+    SELECT DISTINCT ON(id) id,revision,body,action,actor FROM "ClubOperation" WHERE tenant=${tenant} AND kind='stock' ORDER BY id,revision DESC`;
+}
+const row=(id:string,patch:Partial<BatchRow>={}):BatchRow=>({id,revision:1,quantity:1,action:"issue",returnDue:"",...patch});
+function form(rows:BatchRow[],holder=team,due="2027-01-05",note=""){
+  const f=new FormData();f.set("rows",JSON.stringify(rows));f.set("holder",holder);f.set("due",due);f.set("movementNote",note);f.set("_inline","yes");return f;
+}
+const save=(f:FormData)=>saveStockBatch(tenant,actor,f);
+const fail=(code:keyof typeof inventoryNotices)=>({message:inventoryNotices[code],stale:code==="stale"});
+beforeAll(async()=>{
+  fixture=await accessMigratedDatabase();
+  const {db}=fixture;
+  await db.tenant.createMany({data:[{id:tenant,key:tenant,name:"Synthetic A"},{id:foreign,key:foreign,name:"Synthetic B"}]});
+  await db.team.createMany({data:[
+    {id:"batch-team-a",slug:"team-a",name:"Synthetic A",tenantId:tenant,category:"JUNIOREN",isActive:true},
+    {id:"batch-team-inactive",slug:"team-inactive",name:"Retired",tenantId:tenant,category:"JUNIOREN",isActive:false},
+    {id:"batch-team-b",slug:"team-b",name:"Foreign",tenantId:foreign,category:"JUNIOREN",isActive:true}
+  ]});
+  await db.person.createMany({data:[
+    {id:"batch-person-a",tenantId:tenant,firstName:"Synthetic",lastName:"Active",isActive:true},
+    {id:"batch-person-inactive",tenantId:tenant,firstName:"Synthetic",lastName:"Retired",isActive:false},
+    {id:"batch-person-b",tenantId:foreign,firstName:"Synthetic",lastName:"Foreign",isActive:true}
+  ]});
+},90000);
+afterAll(async()=>fixture?.close());
+beforeEach(async()=>{
+  const {db}=fixture;
+  vi.resetAllMocks();
+  mocks.context.mockResolvedValue(context);mocks.authority.mockResolvedValue(true);
+  mocks.tx.mockImplementation((fn,opts)=>db.$transaction(fn,opts));
+  mocks.read.mockImplementation((query:TemplateStringsArray|Prisma.Sql,...values:unknown[])=>db.$queryRaw(query,...values));
+  mocks.team.findFirst.mockImplementation(args=>db.team.findFirst(args));
+  mocks.person.findFirst.mockImplementation(args=>db.person.findFirst(args));
+  mocks.person.findMany.mockImplementation(args=>db.person.findMany(args));
+  await db.$executeRaw`DELETE FROM "ClubOperation" WHERE tenant IN (${tenant},${foreign})`;
+  await insert(db,tenant,"ball",1,stock("Ball"));
+  await insert(db,tenant,"shirt",1,stock("Shirt"));
+  await insert(db,tenant,"archived",1,stock("Archived",{archived:true}));
+  await insert(db,tenant,"sample",1,stock("Sample",{sample:true}));
+  await insert(db,tenant,"retired",1,stock("Retired",{stock:{total:4,repair:0,loans:{"team:batch-team-inactive":2}},
+    lots:[{holder:"team:batch-team-inactive",quantity:2,due:""}]}));
+  await insert(db,tenant,"request",1,stock("Private request"),"request");
+  await insert(db,foreign,"foreign",1,stock("Foreign"));
+});
+
+describe("batch parser",()=>{
+  it("rejects duplicate, overflowing, malformed and mixed operation rows",()=>{
+    for(const rows of [[row("ball"),row("ball")], Array.from({length:BATCH_LIMIT+1},(_,i)=>row("id-"+i)),
+      [row("ball",{quantity:1.2})],[row("ball",{quantity:0})],[row("ball",{revision:0})],
+      [row("ball",{revision:2147483647})],[row("ball",{id:"foo?bar"})],
+      [row("ball"),row("shirt",{action:"return"})],[row("ball",{returnDue:"undated"})]]){
+      expect(parseBatch(form(rows))).toBeNull();
+    }
+    const duplicated=form([row("ball")]);duplicated.append("holder",team);expect(parseBatch(duplicated)).toBeNull();
+    expect(parseBatch(form([row("ball")],"team:foreign#id"))).toBeNull();
+    expect(parseBatch(form([row("ball")]))).toMatchObject({holder:team,rows:[row("ball")]});
+  });
+});
+
+describe("real migrated stock batch",()=>{
+  it("selects only eligible latest tenant stock, projects no loan keys or private fields, and bounds lookup",async()=>{
+    await insert(fixture.db,tenant,"ball",2,stock("Ball current"));
+    const issued=await readStockBatch(tenant,actor,team,true,"ball");
+    expect(issued).toEqual({ok:true,more:false,articles:[{id:"ball",revision:2,name:"Ball current · Lager",quantity:5,dates:[]}]});
+    expect(JSON.stringify(issued)).not.toMatch(/PRIVATE|SECRET|team:other|foreign/);
+    const returned=await readStockBatch(tenant,actor,team,false,"");
+    expect(returned).toMatchObject({ok:true,articles:[{id:"ball",quantity:3,dates:[["2026-12-28",1],["2027-01-05",2]]},{id:"shirt",quantity:3}]});
+    expect(await readStockBatch(tenant,actor,"team:batch-team-b",true,"")).toEqual({ok:false});
+    expect(await readStockBatch(tenant,actor,team,true,"x".repeat(101))).toEqual({ok:false});
+    await fixture.db.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action)
+      SELECT ${tenant},'bounded-'||n,'stock',1,${JSON.stringify(stock("Bounded stock"))}::jsonb,'fixture','Seed'
+      FROM generate_series(1,101) n`;
+    const bounded=await readStockBatch(tenant,actor,team,true,"bounded stock");
+    expect(bounded).toMatchObject({ok:true,more:true});
+    expect(bounded.ok&&bounded.articles).toHaveLength(100);
+  });
+  it("does not expose stale scope, revoked rights or changed account after lookup",async()=>{
+    mocks.context.mockResolvedValueOnce(context).mockResolvedValueOnce({...context,user:"other"});
+    expect(await readStockBatch(tenant,actor,team,true,"")).toEqual({ok:false});
+    mocks.authority.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    expect(await readStockBatch(tenant,actor,team,true,"")).toEqual({ok:false});
+    mocks.context.mockResolvedValueOnce({...context,teams:false});
+    expect(await readStockBatch(tenant,actor,team,true,"")).toEqual({ok:false});
+    expect(await findBatchHolders(tenant,actor,true,"Synthetic")).toEqual([{id:person,name:"Synthetic Active"}]);
+    expect(await findBatchHolders(tenant,actor,false,"Synthetic")).toEqual([{id:person,name:"Synthetic Active"},{id:"person:batch-person-inactive",name:"Synthetic Retired"}]);
+    mocks.context.mockResolvedValueOnce(context).mockResolvedValueOnce({...context,people:false});
+    expect(await findBatchHolders(tenant,actor,false,"Synthetic")).toEqual([]);
+  });
+  it("atomically issues multiple articles, preserves other custody and records same batch audit correlation",async()=>{
+    await expect(save(form([row("ball",{quantity:2}),row("shirt",{quantity:4})]))).rejects.toThrow("redirect:"+path);
+    const all=await latest(),ball=all.find(r=>r.id==="ball")!,shirt=all.find(r=>r.id==="shirt")!;
+    expect(ball).toMatchObject({revision:2,actor,action:expect.stringContaining("Sammelbuchung"),body:{stock:{loans:{[team]:5,"team:other":1}},batchId:expect.any(String)}});
+    expect(shirt).toMatchObject({revision:2,body:{stock:{loans:{[team]:7,"team:other":1}},batchId:ball.body.batchId}});
+    expect(mocks.tx).toHaveBeenCalledWith(expect.any(Function),{isolationLevel:"Serializable"});
+    expect(mocks.refresh).toHaveBeenCalledOnce();
+    expect(await save(form([row("ball",{quantity:2}),row("shirt",{quantity:4})]))).toEqual(fail("stale"));
+    expect(await latest()).toEqual(all);
+  });
+  it("books intact returns, damaged returns and explicit due lots with remaining custody",async()=>{
+    const f=form([row("ball",{action:"return",returnDue:"2027-01-05"}),row("shirt",{action:"broken",quantity:2,returnDue:"2027-01-05"})],team,"","Synthetic damage");
+    await expect(save(f)).rejects.toThrow("redirect:"+path);
+    const all=await latest(),ball=all.find(r=>r.id==="ball")!,shirt=all.find(r=>r.id==="shirt")!;
+    expect(ball.body).toMatchObject({stock:{total:10,repair:1,loans:{[team]:2,"team:other":1}},lots:[{holder:team,quantity:1,due:"2026-12-28"},{holder:team,quantity:1,due:"2027-01-05"},{holder:"team:other",quantity:1,due:""}]});
+    expect(shirt.body).toMatchObject({stock:{total:10,repair:3,loans:{[team]:1,"team:other":1}},movementNote:"Synthetic damage",batchId:ball.body.batchId});
+    await expect(save(form([row("ball",{revision:2,action:"missing",returnDue:"2026-12-28"})],team,"","Lost"))).rejects.toThrow("redirect:"+path);
+    expect((await latest()).find(r=>r.id==="ball")!.body).toMatchObject({stock:{total:9,repair:1,loans:{[team]:1,"team:other":1}}});
+  });
+  it("splits same article return by condition in a single revision and preserves explicit lot before FIFO",async()=>{
+    const data=form([row("ball",{action:"return",quantity:2}),row("ball",{action:"broken",quantity:1,returnDue:"2027-01-05"}),row("shirt",{action:"return",quantity:1})],team,"","Split condition");
+    expect(parseBatch(data)?.rows).toHaveLength(3);
+    await expect(save(data)).rejects.toThrow("redirect:"+path);
+    const all=await latest(),ball=all.find(r=>r.id==="ball")!,shirt=all.find(r=>r.id==="shirt")!;
+    expect(ball.revision).toBe(2);expect(ball.body.stock).toEqual({total:10,repair:2,loans:{"team:other":1}});
+    expect(ball.action).toContain("Defekt zurück · 1 · Frist 2027-01-05 + Rückgabe · 2");
+    expect(ball.body.batchId).toBe(shirt.body.batchId);
+    expect(await fixture.db.$queryRaw`SELECT count(*)::int AS n FROM "ClubOperation" WHERE tenant=${tenant} AND id='ball'`).toEqual([{n:2}]);
+  });
+  it("fails atomically for a split that exceeds one due lot or repeats the same movement",async()=>{
+    const before=await latest();
+    expect(await save(form([row("ball",{action:"return",quantity:1,returnDue:"2026-12-28"}),row("ball",{action:"broken",quantity:1,returnDue:"2026-12-28"})],team,"","Split"))).toEqual(fail("stock"));
+    expect(parseBatch(form([row("ball",{action:"return"}),row("ball",{action:"return"})],team,""))).toBeNull();
+    expect(parseBatch(form([row("ball",{action:"return"}),row("ball",{action:"broken",revision:2})],team,"","Split"))).toBeNull();
+    expect(await latest()).toEqual(before);
+  });
+  it("does not write any article when one article is overdrawn, stale, archived, sample, foreign or wrong due",async()=>{
+    const initial=await latest();
+    for(const [data,error] of [
+      [form([row("ball"),row("shirt",{quantity:6})]),"stock"],
+      [form([row("ball"),row("shirt",{revision:2})]),"stale"],
+      [form([row("ball"),row("archived")]),"stock"],
+      [form([row("ball"),row("sample")]),"stale"],
+      [form([row("ball"),row("foreign")]),"stale"],
+      [form([row("ball"),row("request")]),"stale"],
+      [form([row("ball",{action:"return"}),row("shirt",{action:"return",quantity:2,returnDue:"2026-12-28"})],team,""),"stock"],
+      [form([row("ball",{action:"broken"})],team,""),"reason"],
+      [form([row("ball")],team,"2026-12-28"),"stock"],
+    ] as const){
+      expect(await save(data)).toEqual(fail(error));expect(await latest()).toEqual(initial);
+    }
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+  it("rolls back all the SQL inserts if even one revision conflicts after planning",async()=>{
+    const before=await latest();
+    mocks.tx.mockImplementationOnce((fn,opts)=>fixture.db.$transaction(async tx=>{
+      const intercepted=new Proxy(tx,{get(target,key,receiver){
+        if(key==="$executeRaw")return async(...args:Parameters<typeof tx.$executeRaw>)=>{
+          await insert(tx,tenant,"shirt",2,stock("Simulated late collision"));
+          return tx.$executeRaw(...args);
+        };
+        return Reflect.get(target,key,receiver);
+      }});
+      return fn(intercepted);
+    },opts));
+    expect(await save(form([row("ball"),row("shirt")]))).toEqual(fail("stale"));
+    expect(await latest()).toEqual(before);
+  });
+  it("denies absent team and person permissions and revoked write authority, inactive issue but permits old custody return",async()=>{
+    const before=await latest();
+    await expect(saveStockBatch(foreign,actor,form([row("ball")]))).rejects.toThrow("denied");
+    await expect(saveStockBatch(tenant,"other",form([row("ball")]))).rejects.toThrow("denied");
+    mocks.context.mockResolvedValueOnce({...context,teams:false});
+    await expect(save(form([row("ball")]))).rejects.toThrow("denied");
+    mocks.context.mockResolvedValueOnce({...context,people:false});
+    await expect(save(form([row("ball")],person))).rejects.toThrow("denied");
+    mocks.authority.mockResolvedValueOnce(false);
+    await expect(save(form([row("ball")]))).rejects.toThrow("denied");
+    expect(await save(form([row("ball")],"team:batch-team-b"))).toEqual(fail("holder"));
+    expect(await save(form([row("ball")],"team:batch-team-inactive"))).toEqual(fail("holder"));
+    expect(await latest()).toEqual(before);
+    await expect(save(form([row("retired",{action:"return",quantity:2,returnDue:"undated"})],"team:batch-team-inactive",""))).rejects.toThrow("redirect:"+path);
+    expect((await latest()).find(r=>r.id==="retired")!.body.stock.loans).toEqual({});
+    await expect(save(form([row("ball")],person))).rejects.toThrow("redirect:"+path);
+  });
+});

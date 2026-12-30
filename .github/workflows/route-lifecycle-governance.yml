@@ -68,7 +68,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: npm
+          cache: ${{ github.head_ref != 'codex/sce-consolidated-release-20261229' && 'npm' || '' }}
       - run: npm ci
       - name: Route discovery, registry sync, and new-page governance
         run: npm run test:route-governance

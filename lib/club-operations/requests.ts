@@ -21,7 +21,7 @@ export function decideRequest(record:Application, actor:string, target:RequestSt
   const m=record.material;
   const request={...record,state,reason};
   if(!m || (state!=="approved" && state!=="submitted"))return {request};
-  if(!item || m.title!==articleLabel(item))throw Error("Artikel geändert");
+  if(!item || item.sample || m.title!==articleLabel(item))throw Error("Artikel geändert");
   const issued=book(item,"issue",m.quantity,"team:"+m.team,m.due,today);
   // Submission checks availability but does not reserve or issue stock.
   return state==="approved"?{request,issued}:{request};

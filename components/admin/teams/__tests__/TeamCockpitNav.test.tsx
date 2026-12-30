@@ -36,8 +36,10 @@ describe("TEAM-COCKPIT-PREMIUM-01D — TeamCockpitNav active state", () => {
     const picker = screen.getByRole("combobox", { name: "Teambereich" });
     expect(picker).toHaveValue("kader");
     expect(screen.queryByRole("option", { name: "Administration" })).toBeNull();
-    fireEvent.change(picker, { target: { value: "trainerteam" } });
-    expect(push).toHaveBeenCalledWith(BASE_PATH + "/trainerteam");
+    expect(screen.getByRole("option", { name: "Kader & Staff" })).toBeDefined();
+    expect(screen.queryByRole("option", { name: "Staff" })).toBeNull();
+    fireEvent.change(picker, { target: { value: "programm" } });
+    expect(push).toHaveBeenCalledWith(BASE_PATH + "/programm");
   });
 
   it("marks Übersicht active only on the exact team root path", () => {
@@ -71,7 +73,7 @@ describe("TEAM-COCKPIT-PREMIUM-01D — TeamCockpitNav active state", () => {
       { key: "programm", path: "/programm", label: "Programm" },
       { key: "resultate", path: "/resultate", label: "Resultate" },
       { key: "rangliste", path: "/rangliste", label: "Rangliste" },
-      { key: "trainerteam", path: "/trainerteam", label: "Trainerteam" },
+      { key: "kader", path: "/trainerteam", label: "Kader & Staff" },
       { key: "dokumente", path: "/dokumente", label: "Dokumente" },
       { key: "administration", path: "/administration", label: "Administration" },
     ];
@@ -174,5 +176,19 @@ describe("isTabActive helper", () => {
         exact: true,
       }),
     ).toBe(false);
+  });
+});
+
+describe("team Material navigation is opt-in to existing permission", () => {
+  it("keeps Material absent for the default cockpit viewer", () => {
+    mockedUsePathname.mockReturnValue(BASE_PATH);
+    render(<TeamCockpitNav teamId={TEAM_ID} canManage canDelete />);
+    expect(screen.queryByRole("option", { name: "Material" })).toBeNull();
+  });
+  it("selects the dedicated Material route for explicitly authorized users", () => {
+    mockedUsePathname.mockReturnValue(BASE_PATH + "/material");
+    render(<TeamCockpitNav teamId={TEAM_ID} canManage={false} canDelete={false} showMaterial />);
+    expect(screen.getByRole("combobox", { name: "Teambereich" })).toHaveValue("material");
+    expect(screen.getByTestId("team-cockpit-nav-material")).toHaveAttribute("aria-selected", "true");
   });
 });

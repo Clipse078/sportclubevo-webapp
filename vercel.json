@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "codex/sce-consolidated-release-20261229": false } },
   "regions": ["fra1"],
   "installCommand": "npm install",
   "buildCommand": "npm run build",

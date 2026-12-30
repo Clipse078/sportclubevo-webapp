@@ -1,0 +1,311 @@
+{
+  "asOf": "2026-12-29",
+  "startingCommit": "c4b30bc103f96b4a088dce7b55b4134554253a31",
+  "scope": "Selected local regression files, latest result per file; not the full repository or release acceptance. Earlier test runs are not double counted.",
+  "suitesTotal": 50,
+  "passed": 740,
+  "failed": 0,
+  "skipped": 3,
+  "suites": [
+    {
+      "path": "app/api/club-development/club-strategy/document-references/__tests__/document-session.test.ts",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "app/api/club-development/club-strategy/document-references/__tests__/route.scoping.test.ts",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "app/api/notifications/summary/__tests__/header-summary.test.ts",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "app/api/public/[tenant]/website/weekplan/__tests__/season-scope.test.ts",
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "app/api/targets/[id]/documents/__tests__/route.test.ts",
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "app/api/teams/[teamId]/team-seasons/[teamSeasonId]/publication/__tests__/route.test.ts",
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "app/api/tenant/roles/__tests__/member-privacy.test.ts",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "components/admin/club-development/__tests__/CR003PrivateReferenceLinks.test.tsx",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "components/admin/club-development/__tests__/DevelopmentSprintBoard.test.tsx",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "components/admin/club-development/__tests__/DevelopmentTree.test.tsx",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "components/admin/club-development/__tests__/RowAssignment.test.tsx",
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "components/admin/dashboard/__tests__/PersonalTaskRefresh.test.tsx",
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "components/admin/notifications/__tests__/NotificationReadState.test.tsx",
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "components/admin/notifications/__tests__/notification-refresh.test.ts",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "components/shared/__tests__/PersonPreview.test.tsx",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "components/ui/dashboard/__tests__/CR083TasksPreview.browser.test.tsx",
+      "passed": 0,
+      "failed": 0,
+      "skipped": 1
+    },
+    {
+      "path": "lib/consent/__tests__/member-privacy-migrated-db.test.ts",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/consent/__tests__/member-privacy-notice-db.test.ts",
+      "passed": 44,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/dashboard/__tests__/live-personal-task-snapshot.test.ts",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/mobile/__tests__/native-work-read-db.test.ts",
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/notifications/__tests__/notification-recipient-context.test.ts",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/notifications/__tests__/notification-service.test.ts",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/notifications/__tests__/target-assignment.test.ts",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/notifications/__tests__/target-producer.test.ts",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/participation/__tests__/self-service-scope-db.test.ts",
+      "passed": 85,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/publishing/infoboard/__tests__/canonical-publication-db.test.ts",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/publishing/infoboard/__tests__/canonical-source-loader.test.ts",
+      "passed": 37,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/publishing/policy/__tests__/infoboard-website-independence.test.ts",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/publishing/policy/__tests__/publication-policy.test.ts",
+      "passed": 97,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/sce/global-search/__tests__/navigation.test.ts",
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/sce/global-search/__tests__/query.test.ts",
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/tasks/__tests__/aufgaben-06d-a1-acceptance.test.ts",
+      "passed": 31,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/tasks/__tests__/aufgaben-06d-document-reference-service.test.ts",
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/teams/__tests__/roster-person-context-db.test.ts",
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/teams/__tests__/team-season-publication.test.ts",
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/website/__tests__/public-team-privacy.disposable.test.ts",
+      "passed": 0,
+      "failed": 0,
+      "skipped": 2
+    },
+    {
+      "path": "lib/wochenplan/__tests__/public-current-week.test.ts",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/wochenplan/__tests__/public-feed-authority-db.test.ts",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/wochenplan/__tests__/public-feed-dressing-room.test.ts",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/wochenplan/__tests__/public-feed.test.ts",
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/wochenplan/__tests__/public-weekplan-active-plan.integration.test.ts",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/wochenplan/__tests__/public-weekplan-training-contract.test.ts",
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/wochenplan/__tests__/publication-policy.test.ts",
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/workspace/__tests__/cr003-private-reference-parity-db.test.ts",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/workspace/__tests__/document-access.test.ts",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/workspace/__tests__/document-download-service.test.ts",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/workspace/__tests__/document-version-access-service.test.ts",
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/workspace/access/__tests__/explicit-revocation.test.ts",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/workspace/access/__tests__/live-audience-scope-db.test.ts",
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "path": "lib/workspace/access/__tests__/w02-sentinel.test.ts",
+      "passed": 47,
+      "failed": 0,
+      "skipped": 0
+    }
+  ]
+}

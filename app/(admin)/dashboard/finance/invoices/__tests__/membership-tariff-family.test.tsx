@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MembershipTariffOptions, MembershipTariffResult } from "@/lib/finance/invoicing/membership-tariff-preview";
 import { MembershipTariffPreview } from "../MembershipTariffPreview";
@@ -36,7 +36,10 @@ async function open() {
   const ui = render(<MembershipTariffPreview tenantId={tenant} defaultDay={day} />);
   expect(loadMembershipTariffOptions).not.toHaveBeenCalled();
   const details = ui.getByText("Mitgliedschaftstypen und Tarife prüfen").parentElement as HTMLDetailsElement;
-  details.open = true;
+  await act(async () => {
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
+  });
   await waitFor(() => expect(ui.getByRole("button", { name: "Vorschau berechnen" })).toBeTruthy());
   fireEvent.click(ui.getByRole("button", { name: "Gespeicherte übernehmen" }));
   await ui.findByText("Gespeicherte Zuordnungen für den Stichtag übernommen.");
@@ -90,4 +93,19 @@ it("clears a family preview on denied recalc and never shows partial family coun
   await ui.findByRole("alert");
   expect(ui.queryByRole("switch")).toBeNull();
   expect(ui.queryByRole("region", { name: "Tarifvorschau" })).toBeNull();
+});
+
+it("never presents an abandoned tenant's in-flight aggregate in a new tenant scope", async () => {
+  let finish: (value: Awaited<ReturnType<typeof previewMembershipTariffs>>) => void;
+  vi.mocked(previewMembershipTariffs).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const ui = await open();
+  const calculate = ui.getByRole("button", {name:"Vorschau berechnen"});
+  fireEvent.click(calculate);
+  fireEvent.click(calculate);
+  expect(previewMembershipTariffs).toHaveBeenCalledTimes(1);
+  ui.rerender(<MembershipTariffPreview tenantId="synthetic-b" defaultDay={day}/>);
+  await act(async()=>finish({ok:true,data:result}));
+  expect(ui.queryByText("3 Personen in der Auswahl")).toBeNull();
+  expect(ui.queryByRole("region",{name:"Tarifvorschau"})).toBeNull();
+  expect(loadMembershipTariffOptions).toHaveBeenCalledTimes(1);
 });

@@ -368,6 +368,7 @@ export default function TeamRegistrationWizard() {
       const payload = {
         seasonId: form.seasonId,
         orgUnitIds: form.orgUnitIds,
+        primaryOrgUnitId: form.orgUnitIds[0],
         existingTeamId: form.existingTeamId ?? undefined,
         team: {
           name: form.teamName,

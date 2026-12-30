@@ -1,0 +1,9 @@
+{
+  "areas": ["module-review", "membership", "schedule", "privacy"],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Web admin CSV report of aggregate stock and selected team custody using existing canonical inventory. No native route, contract, grant, schema or external service.",
+  "access": "Exact existing Material and selected-team permissions, live before/after checks and own account; no person/holder IDs, private notes or financial operations. Legacy holdings are explicitly not allocated to a guessed season.",
+  "verification": "75 selected Material cases green (including migrated report query and mounted download), 75 adjacent finance foundation cases green. Native role/device, future seasonal scope, real browser and integrated acceptance remain HOLD.",
+  "backlog": "docs/roadmap/SCE-VERIFY-PACKAGE-F-G-20261229.md"
+}

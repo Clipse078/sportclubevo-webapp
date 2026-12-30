@@ -15,6 +15,7 @@ export function WorkspaceHubClient({ tab }: { tab: Exclude<WorkspaceDiscoveryTab
         items={favorites.favorites}
         loading={favorites.loading}
         error={favorites.error}
+        onRetry={() => void favorites.reload()}
       />
     );
   }
@@ -25,6 +26,7 @@ export function WorkspaceHubClient({ tab }: { tab: Exclude<WorkspaceDiscoveryTab
       items={recent.recent}
       loading={recent.loading}
       error={recent.error}
+      onRetry={() => void recent.reload()}
     />
   );
 }

@@ -1,0 +1,15 @@
+{
+  "areas": [
+    "native",
+    "api",
+    "membership",
+    "schedule",
+    "branding",
+    "module-review"
+  ],
+  "impact": "shared-data",
+  "compatibility": "additive",
+  "reason": "Integrate own-account native club/programme reads and independently gated confirmed own-player RSVP with canonical transaction and audit. Older clients already support reply actions; when disabled, existing programme reads remain read-only.",
+  "access": "Exact active membership, current roster, publication, server-derived own person, event/team and live deadline; version and CAS, no cross-tenant, proxy guardian, trainer command, task or move privilege. Both feature flags remain off by default.",
+  "verification": "Real route, disposable schema and installed client contract cases; serial fixture regression, scoped checks, role denial and stale confirmation. Real concurrent PostgreSQL, device/UI and remaining commands, legal guardian authority, strict build and isolated STAGE remain HOLD."
+}

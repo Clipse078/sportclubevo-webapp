@@ -3826,6 +3826,29 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
     "defects": []
   },
   {
+    "urlPattern": "/dashboard/teams/[teamId]/material",
+    "sourceFile": "app/(admin)/dashboard/teams/[teamId]/material/page.tsx",
+    "module": "teams",
+    "requiredPermissions": [
+      "teams.view"
+    ],
+    "testPersona": "Teams workspace editor",
+    "pageArchetype": "detail",
+    "intercept": false,
+    "parallelSlot": null,
+    "architectureAdoption": "IMPLEMENTED",
+    "automatedChecks": "PASSED",
+    "desktop": "PENDING",
+    "compactDesktop": "PENDING",
+    "tablet": "PENDING",
+    "mobile": "PENDING",
+    "accessibility": "PENDING",
+    "functional": "PENDING",
+    "authenticatedVisual": "PENDING",
+    "evidenceReferences": [],
+    "defects": []
+  },
+  {
     "urlPattern": "/dashboard/teams/[teamId]/programm",
     "sourceFile": "app/(admin)/dashboard/teams/[teamId]/programm/page.tsx",
     "module": "teams",
@@ -6474,12 +6497,12 @@ export const SCE_DS2_07G_VERIFICATION_MATRIX: SceDs207gVerificationMatrixEntry[]
 export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
   "matrixVersion": "2026-11-11-batch-11",
   "evidenceContractVersion": "2026-11-11-batch-11",
-  "generatedAt": "2026-12-27T02:36:36.746Z",
-  "totalCanonicalRoutes": 233,
+  "generatedAt": "2026-12-30T07:51:45.351Z",
+  "totalCanonicalRoutes": 234,
   "verifiedAuthenticatedVisualCount": 0,
-  "pendingAuthenticatedVisualCount": 233,
+  "pendingAuthenticatedVisualCount": 234,
   "blockedCount": 0,
-  "automatedChecksPassedCount": 233,
+  "automatedChecksPassedCount": 234,
   "highRiskBatchSize": 45,
   "highRiskVerifiedCount": 0,
   "highRiskResponsiveVerifiedCount": 41,
@@ -6499,6 +6522,6 @@ export const SCE_DS2_07G_VERIFICATION_SUMMARY: SceDs207gVerificationSummary = {
 };
 
 export const SCE_DS2_07G_STATIC_AUDIT = {
-  "entriesScanned": 233,
+  "entriesScanned": 234,
   "defects": []
 };

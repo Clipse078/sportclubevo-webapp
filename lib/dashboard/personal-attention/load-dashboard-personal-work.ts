@@ -17,6 +17,7 @@ import { getRequestEffectivePermissions } from "@/lib/permissions/request-effect
 import {
   DASHBOARD_PERSONAL_ATTENTION_DISPLAY_LIMIT,
   DASHBOARD_PERSONAL_WORK_AGGREGATE_LIMIT,
+  DASHBOARD_PERSONAL_TASK_PREVIEW_LIMIT,
 } from "./constants";
 import { mapPersonalActionsToAttentionItems } from "./map-attention-items";
 import { mapDomainOperationalAttentionItems } from "./map-domain-operational-attention";
@@ -40,7 +41,7 @@ import {
 const SKIP_OPERATIONAL_FOR_ISOLATION =
   process.env.SCE_HOTFIX_LOGIN_01_SKIP_OPERATIONAL === "1";
 
-export const DASHBOARD_PERSONAL_TASK_PREVIEW_LIMIT = 5;
+export { DASHBOARD_PERSONAL_TASK_PREVIEW_LIMIT } from "./constants";
 
 export async function loadDashboardPersonalWork(args: {
   tenantId: string;

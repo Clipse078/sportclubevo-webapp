@@ -1,0 +1,87 @@
+{
+  "scope": "Package E selected latest distinct test files; earlier fixture/setup failures replaced by focused reruns, excludes new real Chromium suite pending exact-head CI",
+  "files": 26,
+  "passed": 189,
+  "failed": 0,
+  "skipped": 0,
+  "results": {
+    "lib/workspace/__tests__/w06-a1-sentinel.test.ts": {
+      "passed": 7
+    },
+    "lib/workspace/__tests__/w06-sentinel.test.ts": {
+      "passed": 38
+    },
+    "components/admin/knowledge/__tests__/KnowledgeWorkspaceNav.test.tsx": {
+      "passed": 2
+    },
+    "components/admin/tenant-documentation/__tests__/TenantDocumentationUnauthorizedState.test.tsx": {
+      "passed": 2
+    },
+    "components/admin/tenant-documentation/__tests__/TenantDocumentationWorkspaceClient.test.tsx": {
+      "passed": 5
+    },
+    "components/admin/workspace/__tests__/CreateRootFolderDialog.test.tsx": {
+      "passed": 28
+    },
+    "components/admin/workspace/__tests__/WorkspaceAccessGrantEditor.test.tsx": {
+      "passed": 16
+    },
+    "components/admin/workspace/__tests__/WorkspaceAccessManagementDialog.test.tsx": {
+      "passed": 2
+    },
+    "components/admin/workspace/__tests__/WorkspaceAccessSummaryPanel.test.tsx": {
+      "passed": 2
+    },
+    "components/admin/workspace/__tests__/WorkspaceClientShell.document-url.test.tsx": {
+      "passed": 5
+    },
+    "components/admin/workspace/__tests__/WorkspaceCollaboration.test.tsx": {
+      "passed": 3
+    },
+    "components/admin/workspace/__tests__/WorkspaceCommandBar.test.tsx": {
+      "passed": 9
+    },
+    "components/admin/workspace/__tests__/WorkspaceDocumentActions.portal.test.tsx": {
+      "passed": 1
+    },
+    "components/admin/workspace/__tests__/WorkspaceDocumentRow.layout.test.tsx": {
+      "passed": 1
+    },
+    "components/admin/workspace/__tests__/WorkspaceDocumentVersionHistoryDialog.test.tsx": {
+      "passed": 8
+    },
+    "components/admin/workspace/__tests__/WorkspaceFloatingContextMenu.test.tsx": {
+      "passed": 2
+    },
+    "components/admin/workspace/__tests__/WorkspaceFolderTreePanel.runtime-boundary.test.tsx": {
+      "passed": 2
+    },
+    "components/admin/workspace/__tests__/WorkspaceNoFolderSelectedPanel.test.tsx": {
+      "passed": 3
+    },
+    "components/admin/workspace/__tests__/WorkspaceSidebarNavigation.test.tsx": {
+      "passed": 1
+    },
+    "components/admin/workspace/__tests__/WorkspaceUploadControls.test.tsx": {
+      "passed": 12
+    },
+    "components/admin/workspace/__tests__/WorkspaceUploadDropzone.test.tsx": {
+      "passed": 4
+    },
+    "lib/sce/global-search/__tests__/navigation.test.ts": {
+      "passed": 4
+    },
+    "lib/sce/global-search/__tests__/query.test.ts": {
+      "passed": 22
+    },
+    "lib/workspace/collaboration/__tests__/discovery-db.test.ts": {
+      "passed": 4
+    },
+    "app/api/workspace/favorites/__tests__/collaboration-routes.test.ts": {
+      "passed": 4
+    },
+    "components/admin/workspace/__tests__/WorkspaceDocumentTable.discovery.test.tsx": {
+      "passed": 2
+    }
+  }
+}
