@@ -41,3 +41,17 @@ it("offers a new root folder even when folders already exist",()=>{
   expect(screen.getByText("Create")).toBeTruthy();
   expect(screen.getByRole("link",{name:"Sport"})).toBeInTheDocument();
 });
+
+
+it("shows directly accessible root documents even with no visible folders, with search and no create action for readers", () => {
+  render(<WorkspaceNoFolderSelectedPanel folders={[]} canManage={false} documents={[
+    {id:"root/file",name:"Budget.pdf",updatedAt:"2026-12-29T00:00:00Z",mimeType:"application/pdf",sizeBytes:2048},
+    {id:"other",name:"Minutes.txt",updatedAt:"2026-12-29T00:00:00Z",mimeType:"text/plain",sizeBytes:15},
+  ]}/>);
+  expect(screen.getByRole("link",{name:/Budget.pdf/})).toHaveAttribute("href","/dashboard/workspace?document=root%2Ffile");
+  expect(screen.queryByText("Create")).toBeNull();
+  expect(screen.queryByText("noPermissionNote")).toBeNull();
+  fireEvent.change(screen.getByRole("searchbox"),{target:{value:"budget"}});
+  expect(screen.queryByText("Minutes.txt")).toBeNull();
+  expect(screen.getByText("Budget.pdf")).toBeInTheDocument();
+});
