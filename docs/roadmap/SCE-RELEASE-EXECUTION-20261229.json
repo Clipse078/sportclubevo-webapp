@@ -453,10 +453,10 @@
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "manualReleaseCandidate": {
         "pr": 1217,
-        "commit": "78d38b4dc5c6ff62219d92760dc6c87799928a71",
+        "commit": "b0e67bde4ff1095d6e5f802a8b09dd539d9d700a",
         "base": "65d987c59506a1e16f6f69b462bb94072acef313",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "verification": "68/68 previous integrated targeted fixtures including CR034 real Chromium; final exact CI rerun required; signed-in role/visual and performance HOLD. Exact optimized head 78d38b4 completed all applicable GitHub workflows green; signed-in and performance HOLD unchanged.",
+        "verification": "68/68 previous integrated targeted fixtures including CR034 real Chromium; final exact CI rerun required; signed-in role/visual and performance HOLD. Exact optimized head 78d38b4 completed all applicable GitHub workflows green; signed-in and performance HOLD unchanged. New exact b0e67bde adds real signed-in Next/PostgreSQL workflow for season analytics, organisation and publication filters, historical season, restricted team-only role, and dashboard synthetic assignment count + same-browser BroadcastChannel invalidation at 1440/390. Fixture mutation is direct isolated database assignment, not assignment UI or remote device. Exact CI pending; p95 and remote-device acceptance still HOLD.",
         "evidence": "docs/roadmap/SCE-BATCH2-TEAMS-PRODUCTIVITY-20261230.md"
       }
     },
@@ -1036,10 +1036,10 @@
       "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md",
       "manualReleaseCandidate": {
         "pr": 1217,
-        "commit": "78d38b4dc5c6ff62219d92760dc6c87799928a71",
+        "commit": "b0e67bde4ff1095d6e5f802a8b09dd539d9d700a",
         "base": "65d987c59506a1e16f6f69b462bb94072acef313",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "verification": "68/68 first-head targeted Chromium and DB cases (13 suites, 0 skips); rejected regression and optimized to one SQL query. Revised local 15/15 checks including 1000-task benchmark; paired median 301.34→280.90 ms, p95 479.13→530.46 ms. Final exact CI rerun required; signed-in/cross-device/hosted performance HOLD. Exact optimized head 78d38b4 completed all applicable GitHub workflows green; signed-in and performance HOLD unchanged.",
+        "verification": "68/68 first-head targeted Chromium and DB cases (13 suites, 0 skips); rejected regression and optimized to one SQL query. Revised local 15/15 checks including 1000-task benchmark; paired median 301.34→280.90 ms, p95 479.13→530.46 ms. Final exact CI rerun required; signed-in/cross-device/hosted performance HOLD. Exact optimized head 78d38b4 completed all applicable GitHub workflows green; signed-in and performance HOLD unchanged. New exact b0e67bde adds real signed-in Next/PostgreSQL workflow for season analytics, organisation and publication filters, historical season, restricted team-only role, and dashboard synthetic assignment count + same-browser BroadcastChannel invalidation at 1440/390. Fixture mutation is direct isolated database assignment, not assignment UI or remote device. Exact CI pending; p95 and remote-device acceptance still HOLD.",
         "evidence": "docs/roadmap/SCE-BATCH2-TEAMS-PRODUCTIVITY-20261230.md"
       }
     }
