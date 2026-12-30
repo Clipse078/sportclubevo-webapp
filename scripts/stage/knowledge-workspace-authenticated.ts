@@ -107,6 +107,11 @@ async function main(){
     await page.getByText("Synthetic Visible Handbook content",{exact:true}).waitFor();
     assert.equal(await page.getByText("Synthetic Restricted Parent",{exact:true}).count(),0);
     assert.equal(await page.getByText("Synthetic Restricted Space",{exact:true}).count(),0);
+    const version=await db.tenantDocumentationPage.findUniqueOrThrow({where:{id:childId},select:{publishedVersionId:true}});
+    await page.goto(base+docsPath+"/p/"+childId+"/v/"+version.publishedVersionId);
+    await page.getByText("Synthetic Visible Handbook content",{exact:true}).waitFor();
+    assert.equal(await page.getByText("Synthetic Restricted Parent",{exact:true}).count(),0);
+    assert.equal(await page.getByText("Synthetic Restricted Space",{exact:true}).count(),0);
     const deniedPage=await page.goto(base+docsPath+"/p/"+parentId);
     assert(deniedPage && (deniedPage.status()===404 || !await page.getByText("Synthetic Restricted Parent content",{exact:true}).count()));
     const files=await open(denied);
