@@ -261,7 +261,8 @@
       "registerStatus": "P1 · Partial",
       "package": "C",
       "target": "[Kader & Staff – Roster planning and role separation](CR017/team-roster-plan-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "trialImplementation": "Unified Kader & Staff primary navigation; both legacy routes and role boundaries retained. Authorized team-specific deep link into existing private season draft, initial source-team filter, filter switch clears bulk selection without deleting global draft proposals. Exact STAGE-base scoped TypeScript and ESLint pass, 18 targeted tests pass. Actual Chromium responsive evidence pending CI; no change to publication or access grants."
     },
     {
       "id": "CR018",

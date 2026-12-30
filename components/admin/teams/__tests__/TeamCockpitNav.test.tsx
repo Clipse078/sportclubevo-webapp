@@ -36,8 +36,10 @@ describe("TEAM-COCKPIT-PREMIUM-01D — TeamCockpitNav active state", () => {
     const picker = screen.getByRole("combobox", { name: "Teambereich" });
     expect(picker).toHaveValue("kader");
     expect(screen.queryByRole("option", { name: "Administration" })).toBeNull();
-    fireEvent.change(picker, { target: { value: "trainerteam" } });
-    expect(push).toHaveBeenCalledWith(BASE_PATH + "/trainerteam");
+    expect(screen.getByRole("option", { name: "Kader & Staff" })).toBeDefined();
+    expect(screen.queryByRole("option", { name: "Staff" })).toBeNull();
+    fireEvent.change(picker, { target: { value: "programm" } });
+    expect(push).toHaveBeenCalledWith(BASE_PATH + "/programm");
   });
 
   it("marks Übersicht active only on the exact team root path", () => {
@@ -71,7 +73,7 @@ describe("TEAM-COCKPIT-PREMIUM-01D — TeamCockpitNav active state", () => {
       { key: "programm", path: "/programm", label: "Programm" },
       { key: "resultate", path: "/resultate", label: "Resultate" },
       { key: "rangliste", path: "/rangliste", label: "Rangliste" },
-      { key: "trainerteam", path: "/trainerteam", label: "Trainerteam" },
+      { key: "kader", path: "/trainerteam", label: "Kader & Staff" },
       { key: "dokumente", path: "/dokumente", label: "Dokumente" },
       { key: "administration", path: "/administration", label: "Administration" },
     ];

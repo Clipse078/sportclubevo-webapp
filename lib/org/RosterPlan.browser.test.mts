@@ -46,6 +46,9 @@ browserTest("separates comparison, private draft persistence and effective addit
           draft={revision:revision+1,proposals};
           return {ok:true,revision:draft.revision};
         }}/>);
+      window.focused=()=>root.render(<RosterPlan key="focused" rows={rows.map((row,i)=>({...row,current:[i===3?"other":"old"]}))}
+        currentTeams={[{id:"old",teamId:"stable",name:"Rot"},{id:"other",teamId:"second",name:"Gelb"}]}
+        upcomingTeams={upcomingTeams} currentName="2026/27" upcomingName="2027/28" initialTeamId="other" />);
       window.assignment=()=>root.render(<InlineRosterAssignment team="Blau"
         searchAction={async()=>people.slice(2,4)}
         previewAction={async(role,ids)=>({revision:"preview",rows:ids.map(id=>({...people.find(p=>p.id===id),otherTeams:["Rot"]}))})}
@@ -142,6 +145,22 @@ browserTest("separates comparison, private draft persistence and effective addit
     await save.click();
     await page.getByText("Entwurf gespeichert", { exact: true }).waitFor();
     expect(await page.evaluate("window.draftCalls[1]")).toEqual({ revision: 1, proposals: [] });
+
+    await page.evaluate("window.focused()");
+    const teamFilter = page.getByRole("combobox", { name: "Ausgangsteam filtern" });
+    await teamFilter.waitFor();
+    expect(await teamFilter.inputValue()).toBe("other");
+    await page.getByText("Testperson 3", { exact: true }).waitFor();
+    expect(await page.getByText("Testperson 2", { exact: true }).count()).toBe(0);
+    await page.getByRole("switch", { name: "Testperson 3 auswählen" }).check();
+    await teamFilter.selectOption("old");
+    expect(await page.getByRole("button", { name: "Auswahl vorschlagen" }).count()).toBe(0);
+    await page.getByText("Testperson 2", { exact: true }).waitFor();
+    expect(await page.getByText("Testperson 3", { exact: true }).count()).toBe(0);
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 880 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+    }
 
     await page.evaluate("window.assignment()");
     await page.getByLabel("Rolle").selectOption("trainer");
