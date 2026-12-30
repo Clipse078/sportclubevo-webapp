@@ -97,8 +97,9 @@ export default async function WorkspacePage({
   const canManage = hasPermission(session, PERMISSIONS.WORKSPACE_MANAGE);
   const canDelete = hasPermission(session, PERMISSIONS.WORKSPACE_DELETE);
 
-  const userId = session.user?.id;
-  if (!userId) notFound();
+  const sessionUserId = session.user?.id;
+  const userId = session.user?.effectiveUserId ?? sessionUserId;
+  if (!sessionUserId || !userId) notFound();
 
   const { platform, tenant: tenantPerms } = await getRequestEffectivePermissions(
     userId,
@@ -288,7 +289,9 @@ export default async function WorkspacePage({
           title: t("page.title"),
         }}
       >
-      <WorkspaceCollaborationProvider>
+      <WorkspaceCollaborationProvider
+        key={JSON.stringify([tenantId, sessionUserId, userId])}
+        scope={{ tenantId, actorUserId: userId }} activeTab={hubView}>
 
       {directLinkLifecycle && directLinkLifecycle !== "ACTIVE" ? (
         <p className="mb-3 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2 text-sm text-[var(--text-2)]">

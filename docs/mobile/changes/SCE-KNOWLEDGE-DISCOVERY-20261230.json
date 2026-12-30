@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "membership"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Authorized document and folder list discovery, bounded favourites and recent items on the existing web workspace. No schema, new route, dependency or native API.",
+  "access": "Existing view grants and exact tenant/actor scope; no new user or tenant grants. Native management workspace not currently exposed.",
+  "verification": "Local migrated DB, mounted UI and exact CI. Authenticated device and 9.5 acceptance remain separate.",
+  "backlog": "docs/roadmap/SCE-BATCH4-KNOWLEDGE-DISCOVERY-20261230.md"
+}

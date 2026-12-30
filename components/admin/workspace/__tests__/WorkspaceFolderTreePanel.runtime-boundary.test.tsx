@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  * W08-07A — render boundary: WorkspaceFolderTreePanel mounts without server function props.
  */
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { WorkspaceFolderTreePanel } from "@/components/admin/workspace/WorkspaceFolderTreePanel";
@@ -14,6 +14,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => "de-CH",
 }));
 
 vi.mock("@/app/(admin)/dashboard/workspace/actions", () => ({
@@ -61,4 +62,23 @@ describe("WorkspaceFolderTreePanel W08-07A runtime boundary", () => {
 
     expect(screen.queryByRole("button", { name: "toggleButton" })).not.toBeInTheDocument();
   });
+});
+
+it("finds authorized folders without losing their ancestor context and clears the query", () => {
+  const nested = [{ ...folders[0]!, name: "Vorstand", children: [
+    { ...folders[0]!, id: "child", name: "Übersicht", parentId: "folder-a" },
+    { ...folders[0]!, id: "other", name: "Andere", parentId: "folder-a" },
+  ] }, { ...folders[0]!, id: "second", name: "Zweit" }];
+  render(<WorkspaceFolderTreePanel folders={nested} selectedFolderId="child" canManage={false} />);
+  fireEvent.change(screen.getByRole("searchbox", { name: "searchFolders" }), { target: { value: "ubersicht" } });
+  expect(screen.getByRole("link", { name: "Vorstand" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Übersicht" })).toHaveAttribute("aria-current", "page");
+  expect(screen.queryByRole("link", { name: "Andere" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Zweit" })).not.toBeInTheDocument();
+  fireEvent.change(screen.getByRole("searchbox", { name: "searchFolders" }), { target: { value: "unbekannt" } });
+  expect(screen.getByText("noMatchingFolders")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "clearSearch" }));
+  expect(screen.getByRole("link", { name: "Andere" })).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("combobox", { name: "sortFolders" }), { target: { value: "name" } });
+  expect(screen.getAllByRole("link").map(link => link.textContent)).toEqual(["Vorstand", "Andere", "Übersicht", "Zweit"]);
 });

@@ -32,6 +32,7 @@ import type { DocumentInspectorWorkflowCapabilitiesDto } from "@/lib/workspace/d
 import type { ContextualTaskCreateDialogProps } from "@/components/admin/aufgaben/contextual/ContextualTaskCreateDialog";
 import { WorkspaceDocumentInspectorSkeleton } from "./inspector/WorkspaceDocumentInspectorView";
 import { useWorkspaceRecentRecorder } from "./useWorkspaceCollaboration";
+import { useOptionalWorkspaceCollaborationScope } from "./WorkspaceCollaborationProvider";
 import { WorkspaceFavoriteToggle } from "./WorkspaceFavoriteToggle";
 import { WorkspaceActiveBrowseLayout } from "./WorkspaceActiveBrowseLayout";
 import { WorkspaceInspectorToggleButton } from "./WorkspaceInspectorToggleButton";
@@ -78,7 +79,6 @@ function WorkspaceClientShellInner({
   folderCreatedAt,
   folderUpdatedAt,
   folderPath,
-  canManage: _canManage,
   canUpload = false,
   canCreateFolder = false,
   canManageFolderAccess = false,
@@ -100,7 +100,9 @@ function WorkspaceClientShellInner({
     initialSelectedDocumentId,
   );
 
+  const collaborationScope = useOptionalWorkspaceCollaborationScope();
   useWorkspaceRecentRecorder({
+    scope: collaborationScope,
     folderId: folderId,
     documentId: selectedDocumentId,
   });
@@ -243,6 +245,7 @@ function WorkspaceClientShellInner({
               }`}
             >
               <WorkspaceDocumentTable
+                key={`${folderId ?? "root"}:${lifecycleView}`}
                 documents={documents}
                 selectedDocumentId={selectedDocumentId}
                 onSelectDocument={handleSelectDocument}

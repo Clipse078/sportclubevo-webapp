@@ -69,7 +69,7 @@ function dedupeLocators(
  * failures fail closed.
  */
 export async function purgeWorkspaceVersionStorageKeys(
-  client: Pick<PrismaClient, "workspaceDocumentVersion">,
+  client: { workspaceDocumentVersion: Pick<PrismaClient["workspaceDocumentVersion"], "count"> },
   tenantId: string,
   documentId: string,
   locators: readonly WorkspaceVersionStorageLocator[],

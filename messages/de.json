@@ -41,6 +41,13 @@
     },
 
     "folders": {
+      "searchFolders": "Ordner suchen",
+      "sortFolders": "Ordner sortieren",
+      "sortDefault": "Standard",
+      "sortName": "Name A–Z",
+      "matchingFolders": "{count, plural, one {# passender Ordner} other {# passende Ordner}}",
+      "clearSearch": "Suche löschen",
+      "noMatchingFolders": "Keine passenden Ordner.",
       "panelTitle": "Ordner",
       "workspaceNavTitle": "Workspace",
       "noFoldersTitle": "Noch keine Ordner",
@@ -248,7 +255,19 @@
       "uploadedByHeader": "Hochgeladen von",
       "favoriteHeader": "Favorit",
       "actionsHeader": "Aktionen",
-      "tableAriaLabel": "Dokumente"
+      "tableAriaLabel": "Dokumente",
+      "searchInFolder": "Dateien in diesem Ordner suchen",
+      "filterAll": "Alle Dateitypen",
+      "filterImages": "Bilder",
+      "filterOther": "Weitere Dateien",
+      "filterUnversioned": "Ohne Version",
+      "sortLabel": "Dateien sortieren",
+      "sortDefault": "Standard",
+      "sortName": "Name A–Z",
+      "sortNewest": "Zuletzt geändert",
+      "filteredCount": "{count} von {total} Dokumenten",
+      "noMatchingFiles": "Keine passenden Dateien in diesem Ordner.",
+      "clearFilters": "Filter zurücksetzen"
     },
 
     "emptyState": {
