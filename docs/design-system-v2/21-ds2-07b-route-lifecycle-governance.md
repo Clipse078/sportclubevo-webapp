@@ -15,9 +15,9 @@ Authenticated browser coverage for this package: **none**.
 
 | Classification | Count |
 | --- | ---: |
-| Page entries | 308 |
-| Authenticated renderable pages | 240 |
-| Authenticated visual pages (completion denominator) | 233 |
+| Page entries | 309 |
+| Authenticated renderable pages | 241 |
+| Authenticated visual pages (completion denominator) | 234 |
 | Authenticated redirect aliases | 25 |
 | Public renderable pages | 42 |
 | Public redirect aliases | 1 |
@@ -32,12 +32,12 @@ Counts below are authenticated renderable pages excluding approved exceptions. T
 
 | Architecture | Count |
 | --- | ---: |
-| CANONICAL | 233 |
+| CANONICAL | 234 |
 | PARTIAL | 0 |
 | LEGACY | 0 |
 | NOT_APPLICABLE | 0 |
 
-Architectural canonical adoption: **233 / 233 (100%)**.
+Architectural canonical adoption: **234 / 234 (100%)**.
 
 ## Verification
 
@@ -45,11 +45,11 @@ Architectural canonical adoption: **233 / 233 (100%)**.
 | --- | ---: |
 | NOT_STARTED | 0 |
 | IN_PROGRESS | 0 |
-| IMPLEMENTED | 226 |
+| IMPLEMENTED | 227 |
 | VERIFIED | 7 |
 | EXCEPTION | 75 |
 
-Verified authenticated visual pages: **7 / 233 (3%)**.
+Verified authenticated visual pages: **7 / 234 (3%)**.
 
 `IMPLEMENTED` means canonical workspace architecture is present. `VERIFIED` additionally requires recorded visual, accessibility, functional, and responsive evidence.
 
@@ -63,7 +63,7 @@ Unassigned authenticated visual routes: **0**.
 | DS2-07D | 0 | Communication and website CMS |
 | DS2-07E | 0 | Planning, matches, training, tournaments and events |
 | DS2-07F | 0 | Vereinsleitung and remaining workspaces |
-| DS2-07G | 226 | Authenticated visual/accessibility verification and closure |
+| DS2-07G | 227 | Authenticated visual/accessibility verification and closure |
 
 Canonical pages that are not yet visually verified stay on DS2-07G. Legacy and partial pages stay on DS2-07C–F. Existing tracked debt does not fail CI.
 
@@ -259,6 +259,7 @@ None.
 | `/dashboard/teams/[teamId]/dokumente` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/teams/[teamId]/dokumente/page.tsx` |
 | `/dashboard/teams/[teamId]/kader` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/teams/[teamId]/kader/page.tsx` |
 | `/dashboard/teams/[teamId]/kommunikation` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/teams/[teamId]/kommunikation/page.tsx` |
+| `/dashboard/teams/[teamId]/material` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/teams/[teamId]/material/page.tsx` |
 | `/dashboard/teams/[teamId]/programm` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/teams/[teamId]/programm/page.tsx` |
 | `/dashboard/teams/[teamId]/rangliste` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/teams/[teamId]/rangliste/page.tsx` |
 | `/dashboard/teams/[teamId]/resultate` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/teams/[teamId]/resultate/page.tsx` |
@@ -358,19 +359,24 @@ None.
 
 ## Changes since the baseline
 
-New routes introduced since the previous baseline: **6**.
+New routes introduced since the previous baseline: **7**.
 
 - `app/(admin)/dashboard/finance/banking/page.tsx` (`/dashboard/finance/banking`)
 - `app/(admin)/dashboard/finance/invoices/page.tsx` (`/dashboard/finance/invoices`)
 - `app/(admin)/dashboard/finance/planning/page.tsx` (`/dashboard/finance/planning`)
 - `app/(admin)/dashboard/spielbetrieb/anfragen/page.tsx` (`/dashboard/spielbetrieb/anfragen`)
+- `app/(admin)/dashboard/teams/[teamId]/material/page.tsx` (`/dashboard/teams/[teamId]/material`)
 - `app/public/consent/[tenantId]/page.tsx` (`/public/consent/[tenantId]`)
 - `app/sce-preview/consent/page.tsx` (`/sce-preview/consent`)
 
 ## CI
 
-Blocking violations: **0**. Tracked existing debt: **0**.
+Blocking violations: **1**. Tracked existing debt: **0**.
 
 Blocking codes cover unregistered pages, duplicate URLs, missing lifecycle reconciliation, non-canonical new authenticated pages, missing verification evidence, redirect aliases marked verified, and invalid package assignments. Tracked debt is reported and does not fail the job.
+
+### Blocking violations
+
+- `DS2-07B-NEW-PAGE-EVIDENCE` app/(admin)/dashboard/teams/[teamId]/material/page.tsx New authenticated page requires responsive, accessibility, functional, and visual verification evidence
 
 Regenerate with `node scripts/sce-ds2-06-route-inventory-scan.mjs`. Check with `node scripts/sce-ds2-07b-route-governance-check.mjs`.

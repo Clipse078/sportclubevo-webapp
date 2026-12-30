@@ -8,6 +8,7 @@ export type TeamCockpitTabId =
   | "kader"
   | "trainerteam"
   | "kommunikation"
+  | "material"
   | "dokumente"
   | "administration"
   | "spiele"
@@ -21,6 +22,7 @@ const TEAM_COCKPIT_SEGMENT_ORDER: Array<{ key: TeamCockpitTabId; suffix: string 
   { key: "kader", suffix: "/kader" },
   { key: "trainerteam", suffix: "/trainerteam" },
   { key: "kommunikation", suffix: "/kommunikation" },
+  { key: "material", suffix: "/material" },
   { key: "dokumente", suffix: "/dokumente" },
   { key: "administration", suffix: "/administration" },
   { key: "spiele", suffix: "/spiele" },
@@ -42,6 +44,7 @@ function buildTeamTabRoutes(teamId: string): Record<TeamCockpitTabId, string> {
     kader: `${base}/kader`,
     trainerteam: `${base}/trainerteam`,
     kommunikation: `${base}/kommunikation`,
+    material: `${base}/material`,
     dokumente: `${base}/dokumente`,
     administration: `${base}/administration`,
     spiele: `${base}/spiele`,
@@ -57,6 +60,7 @@ export function buildTeamCockpitTabNavigationConfig(input: {
   showStandings?: boolean;
   showMatches?: boolean;
   showAttendance?: boolean;
+  showMaterial?: boolean;
 }): ContextTabNavigationConfig<TeamCockpitTabId> {
   const tabRoutes = buildTeamTabRoutes(input.teamId);
   const teamBase = buildTeamBasePath(input.teamId);
@@ -69,10 +73,12 @@ export function buildTeamCockpitTabNavigationConfig(input: {
     { key: "kader", label: "Kader", placement: "primary" },
     { key: "trainerteam", label: "Staff", placement: "primary" },
     { key: "kommunikation", label: "Kommunikation", placement: "primary" },
+    { key: "material", label: "Material", placement: "primary" },
     { key: "dokumente", label: "Dokumente", placement: "primary" },
   ];
 
   const tabs = primaryTabs.filter(tab => {
+    if (tab.key === "material") return input.showMaterial === true;
     if (tab.key === "rangliste") return input.showStandings !== false && input.showMatches !== false;
     if (tab.key === "resultate") return input.showMatches !== false;
     return true;

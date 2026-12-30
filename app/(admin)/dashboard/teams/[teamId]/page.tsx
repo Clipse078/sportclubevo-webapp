@@ -14,6 +14,7 @@ import { getOrgUnits } from "@/lib/org/queries";
 import { getEligibleCompetitions } from "@/lib/competitions/queries";
 import { auth } from "@/auth";
 import { readCockpitTeamInventory } from "@/lib/club-operations/team-inventory-reader";
+import { resolveTeamMaterialActor } from "@/lib/club-operations/team-material-access";
 import TeamMaterialSummary from "@/components/admin/teams/overview/TeamMaterialSummary";
 import { resolveTeamDocumentAccess } from "@/lib/teams/team-document-auth";
 import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
@@ -41,12 +42,9 @@ export default async function TeamOverviewPage({ params }: Props) {
         })
       : null;
   const canManagePhoto = photoAccess?.canManageDocuments ?? false;
-  const materialPromise = session?.user?.id === viewerId && !session.user.isImpersonating &&
-    (!session.user.effectiveUserId || session.user.effectiveUserId === viewerId) &&
-    (!session.user.actorUserId || session.user.actorUserId === viewerId)
-    ? readCockpitTeamInventory({ tenantId, userId: viewerId, teamId, today: new Intl.DateTimeFormat("sv-SE", {
-        timeZone: tenant.timezone || "UTC",
-      }).format(new Date()) }).catch(() => null)
+  const materialActor = resolveTeamMaterialActor(session?.user, { viewerId, tenantId, timezone: tenant.timezone });
+  const materialPromise = materialActor
+    ? readCockpitTeamInventory({ ...materialActor, teamId }).catch(() => null)
     : Promise.resolve(null);
 
   const activeSeason =

@@ -176,3 +176,17 @@ describe("isTabActive helper", () => {
     ).toBe(false);
   });
 });
+
+describe("team Material navigation is opt-in to existing permission", () => {
+  it("keeps Material absent for the default cockpit viewer", () => {
+    mockedUsePathname.mockReturnValue(BASE_PATH);
+    render(<TeamCockpitNav teamId={TEAM_ID} canManage canDelete />);
+    expect(screen.queryByRole("option", { name: "Material" })).toBeNull();
+  });
+  it("selects the dedicated Material route for explicitly authorized users", () => {
+    mockedUsePathname.mockReturnValue(BASE_PATH + "/material");
+    render(<TeamCockpitNav teamId={TEAM_ID} canManage={false} canDelete={false} showMaterial />);
+    expect(screen.getByRole("combobox", { name: "Teambereich" })).toHaveValue("material");
+    expect(screen.getByTestId("team-cockpit-nav-material")).toHaveAttribute("aria-selected", "true");
+  });
+});

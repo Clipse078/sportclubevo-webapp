@@ -9,6 +9,8 @@ import {
 import { PageShell } from "@/components/ui/page";
 import { DetailPagePattern } from "@/components/ui/patterns";
 import { Badge } from "@/components/ui";
+import { auth } from "@/auth";
+import { canShowTeamMaterial, resolveTeamMaterialActor } from "@/lib/club-operations/team-material-access";
 
 type LayoutProps = {
   children: ReactNode;
@@ -25,8 +27,10 @@ export default async function TeamCockpitLayout({
   params,
 }: LayoutProps) {
   const { teamId } = await params;
-  const { team, canManage, canDelete, canViewAttendance } = await requireTeamCockpitAccess(teamId);
+  const { viewerId, tenantId, tenant, team, canManage, canDelete, canViewAttendance } = await requireTeamCockpitAccess(teamId);
 
+  const materialActor = resolveTeamMaterialActor((await auth())?.user, { viewerId, tenantId, timezone: tenant.timezone });
+  const showMaterial = materialActor ? await canShowTeamMaterial(materialActor).catch(() => false) : false;
   const displayTitle = buildTeamCockpitDisplayTitle(team);
   const showMatches = team.currentSeasonPublication?.tournamentOnly !== true;
 
@@ -66,6 +70,7 @@ export default async function TeamCockpitLayout({
             canManage={canManage}
             canDelete={canDelete}
             showAttendance={canViewAttendance}
+            showMaterial={showMaterial}
             showMatches={showMatches}
             showStandings={team.currentSeasonSfvMapping != null && team.currentSeasonPublication?.standingsEnabled !== false}
           />
