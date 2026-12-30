@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
+import { resolvePrivateReferenceMembership } from "@/lib/workspace/reference/private-reference-session";
 import {
   loadClubStrategyAuthoring,
   loadClubStrategyAssignment,
@@ -28,11 +29,12 @@ export async function GET(request: NextRequest) {
   if (!access.ok) return access.response;
 
   const selected = request.nextUrl.searchParams.get("clubStrategyId")?.trim() || null;
-  const authoring = await loadClubStrategyAuthoring(access.context.actor, access.context.actorUserId, selected);
+  const membership = await resolvePrivateReferenceMembership({userId: access.context.actorUserId, tenantId: access.context.tenantId});
+  const authoring = await loadClubStrategyAuthoring(access.context.actor, access.context.actorUserId, selected, membership);
   if (selected && authoring?.id !== selected) {
     return NextResponse.json({ error: "Strategie nicht gefunden." }, { status: 404 });
   }
-  return NextResponse.json({ authoring });
+  return NextResponse.json({ authoring }, {headers: {"Cache-Control": "private, no-store"}});
 }
 
 export async function PUT(request: NextRequest) {

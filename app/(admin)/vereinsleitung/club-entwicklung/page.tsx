@@ -27,6 +27,7 @@ import { prisma } from "@/lib/db/prisma";
 import { filterVisibleConnectedViews } from "@/lib/club-development/vereinsentwicklung-connected-workspace";
 import { parseOrgEinheitQuery, resolveVereinsentwicklungOrgEinheitFilter } from "@/lib/club-development/vereinsentwicklung-workspace-org-filter";
 import { hasSprintManagePermission } from "@/lib/club-development/sprints/queries";
+import { ownAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
 import { listClubStrategies, loadClubStrategyAuthoring } from "@/lib/club-development/club-strategy-service";
 import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
 import { loadStrategyOverview } from "@/lib/club-development/strategy-overview";
@@ -69,7 +70,7 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   const [strategies, {targets}, authoring, orgUnitOptions, tenant] = await Promise.all([
     listClubStrategies(actor, { orgUnitId: org?.id, skipDelivery: false }),
     readGoals(),
-    strategyId ? loadClubStrategyAuthoring(actor,userId,strategyId) : null,
+    strategyId ? loadClubStrategyAuthoring(actor,userId,strategyId,ownAccountMembershipScope(session.user)) : null,
     userId && permissions.includes(P.TARGETS_MANAGE) ? buildTaskServiceContextForActor(userId, tenantId, { includeReferenceCode: false }).then(ctx =>
       ctx ? import("@/lib/tasks/task-org-options").then(m=>m.loadTaskOrgUnitMutationOptions(ctx)) : []) : [],
     prisma.tenant.findUnique({where:{id:tenantId},select:{timezone:true}}),

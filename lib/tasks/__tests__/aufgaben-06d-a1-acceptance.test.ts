@@ -185,10 +185,7 @@ describe("AUFGABEN-06D-A1 link authorization matrix (R17–R22)", () => {
   it("R17/R22 super admin without task read cannot link references", () => {
     expect(
       canEditTaskDocumentReferences(
-        {
-          ...serviceCtx("super-admin", [PERMISSIONS.TASKS_VIEW, PERMISSIONS.WORKSPACE_VIEW]),
-          auth: { ...EMPTY_TASK_AUTH_SCOPE, isSuperAdmin: true },
-        },
+        serviceCtx("super-admin", ["platform.super_admin", PERMISSIONS.TASKS_VIEW, PERMISSIONS.WORKSPACE_VIEW]),
         authRecord(),
       ),
     ).toBe(false);
@@ -462,7 +459,8 @@ describe("AUFGABEN-06D-A1 wiring (R41–R42)", () => {
     const actions = read("app/(admin)/dashboard/aufgaben/actions.ts");
     expect(actions).toMatch(/export async function linkTaskDocumentAction/);
     expect(actions).toMatch(/export async function unlinkTaskDocumentAction/);
-    expect(actions).toMatch(/await linkTaskDocument\(ctx, taskId, input\)/);
+    expect(actions).toMatch(/await linkTaskDocument\(ctx, taskId, input, session\.membership\)/);
+    expect(actions).toMatch(/const session = await getTaskReferenceSession\(\)/);
   });
 
   it("R42 workspace bundle loads documentReferences for the requested task", () => {

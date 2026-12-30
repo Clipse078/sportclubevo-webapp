@@ -28,6 +28,7 @@ run("private development references — disposable database, synthetic storage",
   const otherClub = randomUUID();
   const userId = randomUUID();
   const personId = randomUUID();
+  const membershipId = randomUUID();
   const replacementPersonId = randomUUID();
   const targetId = randomUUID();
   const ctx = { tenantId, userId, permissionKeys: [PERMISSIONS.WORKSPACE_VIEW, PERMISSIONS.TARGETS_MANAGE] };
@@ -41,12 +42,12 @@ run("private development references — disposable database, synthetic storage",
   beforeAll(async () => {
     ({ prisma: db, pool } = createSafeTestPrismaClient());
     f.db = db;
-    f.auth.mockResolvedValue({ user: { id: userId, activeTenantId: tenantId } });
+    f.auth.mockResolvedValue({ user: { id: userId, activeTenantId: tenantId, activeMembershipId: membershipId } });
     f.context.mockResolvedValue({ ok: true, context: { actor: ctx, tenantId, actorUserId: userId } });
     await db.tenant.createMany({ data: [tenantId, otherClub].map(id => ({ id, key: id, name: "Synthetic club" })) });
     await db.user.create({ data: { id: userId, tenantId, email: userId + "@fixture.invalid",
       firstName: "Synthetic", lastName: "Reader", passwordHash: "!" } });
-    await db.tenantMembership.create({ data: { tenantId, userId, isActive: true } });
+    await db.tenantMembership.create({ data: { id: membershipId, tenantId, userId, isActive: true } });
     await db.person.create({ data: { id: personId, userId, tenantId, firstName: "Synthetic", lastName: "Reader" } });
     await db.person.create({ data: { id: replacementPersonId, tenantId, firstName: "Synthetic", lastName: "Other" } });
     await db.target.create({ data: { id: targetId, tenantId, title: "Synthetic goal", status: "ACTIVE" } });
