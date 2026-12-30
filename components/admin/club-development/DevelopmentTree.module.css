@@ -61,7 +61,7 @@
 }
 
 .tree,.nest{container-type:inline-size}
-@container (max-width:850px){
+@container (max-width:1039px){
 .head{display:none}
 .line{display:flex;flex-wrap:wrap;gap:4px 12px;padding:8px 0}
 .title{width:100%;gap:4px}
@@ -108,7 +108,7 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
 .editorActions{display:flex;gap:12px;align-items:center}
 .editorActions button{min-height:44px}
 .fieldEditor button:disabled{opacity:.5}
-@container (min-width:851px){
+@container (min-width:1040px){
  .head,.line{display:grid;align-items:center}
  .title{width:auto;gap:5px}
  .line>span{font-size:12px}
@@ -118,13 +118,8 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
  .line[data-level="2"] .title{padding-left:18px}
  .tree[data-detail="true"] .line[data-level="1"] .title,.nest .line[data-level="2"] .title{padding-left:0}
 }
-@container (min-width:851px) and (max-width:880px){
- .head,.line{grid-template-columns:minmax(125px,1fr) 89px 70px 38px minmax(78px,.65fr) 101px 68px 34px;gap:4px}
- .countTrack{display:none}
- .line .title button,.line .space{width:24px}
- .line .trash{width:32px}
-}
-@container (max-width:850px){
+
+@container (max-width:1039px){
  .head{display:none}
  .line {
    --inset:calc(28px + var(--depth,0) * var(--step,27px));
@@ -156,7 +151,7 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
  :global([data-theme="dark"]) .tree,:global([data-theme="dark"]) .nest{--development-strategy:#f2b28c;--development-goal:#7dd3fc;--development-task:#bdc8da}
 }
 
-@container (min-width:851px) {
+@container (min-width:1040px) {
  .ticketCell {white-space:nowrap;font-variant-numeric:tabular-nums}
 
 
@@ -181,14 +176,7 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
  }
  .tree:not(:has(.dateCell:not(:empty))) :is(.head>span:nth-child(7),.line .dateCell) {display:none}
 }
-@container (min-width:851px) and (width < 1040px) {
- .head,.line {grid-template-columns:minmax(0,1fr) 104px 44px minmax(110px,15cqi) 106px 40px;row-gap:2px}
- .head>span:nth-child(5),.head>span:nth-child(7){display:none}
- .line .progressCell,.line .dateCell {grid-row:2;font-size:12px}
- .line .progressCell {grid-column:4}
- .line .dateCell {grid-column:2}
- .line .progressCell:empty,.line .dateCell:empty {display:none}
-}
+
 
 /* Keep the drag grip in one gutter. Each child owns its elbow. The
    parent rail runs alongside expanded descendants up to the last sibling. */
@@ -254,7 +242,7 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
 .line [data-row-actions] .trash {position:static;width:100%;min-height:44px;justify-content:flex-start;padding:0 12px;color:var(--sce-danger);gap:12px}
 .line [data-row-actions] .deleteLabel {display:inline}
 .line .actionCell details[open] > summary {border-radius:999px;background:var(--surface-2)}
-@container (max-width:850px) {
+@container (max-width:1039px) {
  .tree [data-rank] {--grip:24px;--step:27px;--rail:45px}
  .tree [data-branch] > .line {--joint:34px}
  .tree .tools .search {width:100%}
@@ -270,3 +258,44 @@ select.status:focus-visible,.fieldTrigger:focus-visible,.fieldEditor textarea:fo
 .tree [data-backlog] .head {background:var(--surface)}
 .tree [data-backlog] > div:last-child {background:var(--surface)}
 .tree [data-backlog] .line:hover {background:var(--surface-2)}
+
+/* Explicit hierarchy identity, compact row title and inline routine edit.
+   Labels remain visible without colour, and desktop truncation has the full
+   title available by focus/hover; narrow cards wrap and preserve touch controls. */
+.hierarchyType{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:11px;line-height:1.2;font-weight:650;white-space:nowrap;border-radius:7px;padding:3px 5px;background:color-mix(in srgb,currentColor 9%,var(--surface));}
+.hierarchyType[data-hierarchy-kind="strategy"]{color:var(--development-strategy)}
+.hierarchyType[data-hierarchy-kind="goal"]{color:var(--development-goal)}
+.hierarchyType[data-hierarchy-kind="task"]{color:var(--development-task)}
+.rowTitleText{display:flex;align-items:center;gap:5px;min-width:0;flex:1}
+.recordLink{min-width:0;color:var(--foreground);text-decoration:none;font-weight:inherit}
+.recordLink:hover{text-decoration:underline;color:var(--sce-primary)}
+.rowParent{color:var(--text-2);font-size:11px;font-weight:400;min-width:0}
+.rowTitleEdit,.rowTitleForm button{border-radius:7px;flex:none;color:var(--sce-primary);min-height:32px}
+.rowTitleEdit:hover,.rowTitleForm button:hover{background:var(--surface-2)}
+.rowTitleEdit:focus-visible,.recordLink:focus-visible,.rowTitleForm :focus-visible{outline:2px solid var(--sce-primary);outline-offset:2px}
+.rowTitleForm{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:12px}
+.rowTitleForm input{flex:1 1 110px;width:100%;min-width:0;height:36px;border:1px solid var(--border);border-radius:7px;padding-inline:7px;color:var(--foreground);background:var(--surface);font-size:14px}
+.rowTitleForm button{padding-inline:6px;font-size:12px;width:auto!important}
+.rowTitleForm button:disabled{opacity:.5}
+.rowTitleForm [role="alert"]{flex:1 1 100%;color:var(--sce-color-status-error,#ac382d);overflow-wrap:anywhere}
+@container (min-width:1040px){
+ .line:not(:has([data-row-title-editor])){min-height:44px;padding-block:4px}
+ .line[data-level="0"]:not(:has([data-row-title-editor])){min-height:50px;font-size:14px}
+ .line .recordLink,.line .rowParent{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .line .recordLink{flex:1}
+ .line .rowParent{max-width:20%}
+ .line .count{white-space:nowrap;font-size:11px}
+ .line .rowTitleEdit{width:24px}
+}
+@container (max-width:1039px){
+ .line .rowTitleText{flex-wrap:wrap;align-items:center}
+ .line .recordLink{overflow-wrap:anywhere;flex:1 1 78%}
+ .line .rowParent{flex:1 1 100%;order:2;overflow-wrap:anywhere}
+ .line .rowTitleEdit{min-height:44px;width:44px}
+ .line .rowTitleForm input{font-size:16px;min-height:44px}
+ .line .rowTitleForm button{min-height:44px}
+}
+@container (max-width:1039px){
+ .tree .line .title{flex-wrap:wrap;align-items:center}
+ .line .rowTitleText,.line .rowTitleForm{flex-basis:100%;padding-inline-start:24px}
+}

@@ -132,7 +132,7 @@ export async function PATCH(request: NextRequest) {
     await upsertClubStrategyAuthoring(access.context.actor, access.context.actorUserId, {
       clubStrategyId, title, expectedTitle: before,
     });
-    return NextResponse.json({ title });
+    return NextResponse.json({ id: clubStrategyId, title });
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });

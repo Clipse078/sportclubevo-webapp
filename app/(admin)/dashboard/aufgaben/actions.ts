@@ -84,7 +84,7 @@ import {
 import type { WorkspaceDocumentPickerOption } from "@/lib/workspace/document-access";
 
 export type AufgabenActionResult =
-  | { ok: true; taskId?: string; publicReference?: string | null }
+  | { ok: true; taskId?: string; publicReference?: string | null; title?: string }
   | { ok: false; message: string };
 
 export type TaskTimelineActionResult =
@@ -698,12 +698,12 @@ export async function updateAufgabeTitleAction(
     if (typeof taskId !== "string" || !taskId.trim()) {
       return { ok: false, message: "Aufgabe fehlt." };
     }
-    await updateTask(ctx, taskId.trim(), {
+    const saved=await updateTask(ctx, taskId.trim(), {
       title: typeof title === "string" ? title : "",
       ...(typeof before === "string" && { expectedTitle: before }),
     });
     revalidateTaskPaths(taskId.trim());
-    return { ok: true };
+    return { ok: true, taskId:saved.id, title:saved.title };
   } catch (error) {
     return failure(error);
   }

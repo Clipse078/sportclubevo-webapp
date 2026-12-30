@@ -11,6 +11,8 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+vi.mock("@/app/(admin)/dashboard/aufgaben/actions", () => ({ updateAufgabeTitleAction: vi.fn() }));
+
 function goal(id: string, title: string, status: string): StrategyTargetOverview {
   return {
     id, title, status, createdAt: "2026-12-01T00:00:00Z", publicReference: null,
@@ -41,6 +43,8 @@ describe("Consolidated strategy detail hierarchy", () => {
   it("renders each linked goal once with its own status, no duplicate strategy or write controls for a reader", () => {
     render(tree(false));
     expect(screen.getAllByText("Synthetic goal A")).toHaveLength(1);
+    expect(screen.getByRole("link",{name:"Synthetic goal A"}).closest("[data-level]")?.querySelector("[data-hierarchy-kind=goal]")).toHaveTextContent("Ziel");
+    expect(screen.queryByRole("button",{name:"Synthetic goal A · Titel bearbeiten"})).not.toBeInTheDocument();
     expect(screen.getAllByText("Synthetic goal B")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Synthetic goal A" }).getAttribute("href")).toContain("/vereinsleitung/targets/goal-a");
     expect(screen.getByText("Aktiv")).toBeInTheDocument();
