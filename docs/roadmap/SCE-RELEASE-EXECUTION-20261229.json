@@ -378,24 +378,38 @@
     {
       "id": "CR014",
       "scope": "Compact Teams directory with identity, roster, status and channels",
-      "registerStatus": "P2 · Verify",
+      "registerStatus": "STAGE · Candidate QA pending",
       "package": "C",
       "target": "[Teams – Directory and organisation analytics](CR014/teams-directory-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual compact directory at phone and desktop widths, live counts/channels, alternate themes and data-size latency."
+      "verificationRemaining": "Actual compact directory at phone and desktop widths, live counts/channels, alternate themes and data-size latency.\n30 Dec 16:21 CET: actual increment PR #1223, exact head 79aaeb0b4074a9a78a2c3e7e9488a3fec83a7ded. New directory status and internal channel display, scoped active roster counts, confirmed shared cockpit header, input-source review and serializable stale rollover guard, and explicit internal future primary draft publication. Local mounted/unit/SQL QA passed; integrated/authenticated workflows pending. Exact full target/independent 9.5/10 unverified; future secondary proposals and draft status editing remain open. No STAGE merge or PROD change.",
+      "manualReleaseCandidate": {
+        "pr": 1223,
+        "commit": "79aaeb0b4074a9a78a2c3e7e9488a3fec83a7ded",
+        "base": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
+        "status": "EXACT_CANDIDATE_QA_PENDING",
+        "evidence": "docs/roadmap/SCE-TEAMS-SEASONS-STAGE-20261230.md"
+      }
     },
     {
       "id": "CR015",
       "scope": "Persistent unified team cockpit, minimal header, reduce duplicate navigation/cards",
-      "registerStatus": "P2 · Partial",
+      "registerStatus": "STAGE · Candidate QA pending",
       "package": "C",
       "target": "[Teams – Directory and organisation analytics](CR014/teams-directory-v1.webp); [Team-Cockpit – Unified sporting programme](CR016/team-programme-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Mounted cockpit navigation/overview and tenant-scoped shell/tab regression; actual persistent shared header, route transitions and target parity at desktop/mobile, complete signed-in rights/performance remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationRemaining": "Mounted cockpit navigation/overview and tenant-scoped shell/tab regression; actual persistent shared header, route transitions and target parity at desktop/mobile, complete signed-in rights/performance remain.\n30 Dec 16:21 CET: actual increment PR #1223, exact head 79aaeb0b4074a9a78a2c3e7e9488a3fec83a7ded. New directory status and internal channel display, scoped active roster counts, confirmed shared cockpit header, input-source review and serializable stale rollover guard, and explicit internal future primary draft publication. Local mounted/unit/SQL QA passed; integrated/authenticated workflows pending. Exact full target/independent 9.5/10 unverified; future secondary proposals and draft status editing remain open. No STAGE merge or PROD change.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "manualReleaseCandidate": {
+        "pr": 1223,
+        "commit": "79aaeb0b4074a9a78a2c3e7e9488a3fec83a7ded",
+        "base": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
+        "status": "EXACT_CANDIDATE_QA_PENDING",
+        "evidence": "docs/roadmap/SCE-TEAMS-SEASONS-STAGE-20261230.md"
+      }
     },
     {
       "id": "CR016",
@@ -465,13 +479,20 @@
     {
       "id": "CR021",
       "scope": "Effective internal, website and Infoboard visibility",
-      "registerStatus": "P0 · Partial",
+      "registerStatus": "STAGE · Candidate QA pending",
       "package": "A",
       "target": "[Team erstellen – Season, organisation and publication defaults](CR023/team-settings-creation-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Actual migrated current-week and Infoboard policy, channel switch and legacy season-route regressions; real publication settings, tournament participant privacy, revocation concurrency and scope parity on all external channels, authenticated visual, cold/warm response time remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
+      "verificationRemaining": "Actual migrated current-week and Infoboard policy, channel switch and legacy season-route regressions; real publication settings, tournament participant privacy, revocation concurrency and scope parity on all external channels, authenticated visual, cold/warm response time remain.\n30 Dec 16:21 CET: actual increment PR #1223, exact head 79aaeb0b4074a9a78a2c3e7e9488a3fec83a7ded. New directory status and internal channel display, scoped active roster counts, confirmed shared cockpit header, input-source review and serializable stale rollover guard, and explicit internal future primary draft publication. Local mounted/unit/SQL QA passed; integrated/authenticated workflows pending. Exact full target/independent 9.5/10 unverified; future secondary proposals and draft status editing remain open. No STAGE merge or PROD change.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md",
+      "manualReleaseCandidate": {
+        "pr": 1223,
+        "commit": "79aaeb0b4074a9a78a2c3e7e9488a3fec83a7ded",
+        "base": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
+        "status": "EXACT_CANDIDATE_QA_PENDING",
+        "evidence": "docs/roadmap/SCE-TEAMS-SEASONS-STAGE-20261230.md"
+      }
     },
     {
       "id": "CR022",
@@ -561,13 +582,20 @@
     {
       "id": "CR030",
       "scope": "Season rollover, source review and inactive team lifecycle",
-      "registerStatus": "P1 · Partial",
+      "registerStatus": "STAGE · Candidate QA pending",
       "package": "C",
       "target": "[Warteliste & Saisonwechsel – enrolment and rollover](CR029/registration-rollover-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Rollover API, team lifecycle and all seven dedicated synthetic database rollover cases passed, with checked-in migration replay; actual PostgreSQL concurrency, full source review, exact candidate integrated database and authenticated end-to-end remain.",
-      "verificationBatch": "SCE-VERIFY-DISPOSABLE-SKIPS-20261229.md"
+      "verificationRemaining": "Rollover API, team lifecycle and all seven dedicated synthetic database rollover cases passed, with checked-in migration replay; actual PostgreSQL concurrency, full source review, exact candidate integrated database and authenticated end-to-end remain.\n30 Dec 16:21 CET: actual increment PR #1223, exact head 79aaeb0b4074a9a78a2c3e7e9488a3fec83a7ded. New directory status and internal channel display, scoped active roster counts, confirmed shared cockpit header, input-source review and serializable stale rollover guard, and explicit internal future primary draft publication. Local mounted/unit/SQL QA passed; integrated/authenticated workflows pending. Exact full target/independent 9.5/10 unverified; future secondary proposals and draft status editing remain open. No STAGE merge or PROD change.",
+      "verificationBatch": "SCE-VERIFY-DISPOSABLE-SKIPS-20261229.md",
+      "manualReleaseCandidate": {
+        "pr": 1223,
+        "commit": "79aaeb0b4074a9a78a2c3e7e9488a3fec83a7ded",
+        "base": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
+        "status": "EXACT_CANDIDATE_QA_PENDING",
+        "evidence": "docs/roadmap/SCE-TEAMS-SEASONS-STAGE-20261230.md"
+      }
     },
     {
       "id": "CR031",
@@ -639,13 +667,20 @@
     {
       "id": "CR035",
       "scope": "Preserve Kaderplanung: drafts, primary/secondary roles, explicit publish",
-      "registerStatus": "P1 · Verify",
+      "registerStatus": "STAGE · Candidate QA pending",
       "package": "C",
       "target": "[Kader & Staff – Roster planning and role separation](CR017/team-roster-plan-v1.webp); [Warteliste & Saisonwechsel – enrolment and rollover](CR029/registration-rollover-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual explicit draft save/publish end-to-end, role denial, scope and existing secondary placement persistence."
+      "verificationRemaining": "Actual explicit draft save/publish end-to-end, role denial, scope and existing secondary placement persistence.\n30 Dec 16:21 CET: actual increment PR #1223, exact head 79aaeb0b4074a9a78a2c3e7e9488a3fec83a7ded. New directory status and internal channel display, scoped active roster counts, confirmed shared cockpit header, input-source review and serializable stale rollover guard, and explicit internal future primary draft publication. Local mounted/unit/SQL QA passed; integrated/authenticated workflows pending. Exact full target/independent 9.5/10 unverified; future secondary proposals and draft status editing remain open. No STAGE merge or PROD change.",
+      "manualReleaseCandidate": {
+        "pr": 1223,
+        "commit": "79aaeb0b4074a9a78a2c3e7e9488a3fec83a7ded",
+        "base": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
+        "status": "EXACT_CANDIDATE_QA_PENDING",
+        "evidence": "docs/roadmap/SCE-TEAMS-SEASONS-STAGE-20261230.md"
+      }
     },
     {
       "id": "CR036",
@@ -2468,15 +2503,11 @@
       }
     ],
     "currentBatch": {
-      "name": "Club development and meetings",
-      "pr": 1222,
-      "head": "cae95e289aef7b33baf0c667e4d871b5996dce05",
-      "workflow": 52772858134,
-      "status": "STAGE_LIVE_EVALUATION",
-      "next": "Teams and seasons CR014/015/021/030/035",
-      "mergeCommit": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd",
-      "deployment": "dpl_3dK6RoWbEgvEC866Rc4uBvf4xJFi",
-      "liveSmoke": "30 Dec 2026 16:03 CET: Vercel READY; stable stage.sportclubevo.com resolves to exact merge 3b8fa816b251ce5a90f1c7017151c5b1ee7594bd, /api/health HTTP 200 ok, /api/health/diag HTTP 200 exact STAGE ref, identity PASS and expected isolated database fingerprint, invitation DRY_RUN; anonymous assignment endpoint HTTP 401. Exact isolated signed-in QA passed; live signed-in smoke unavailable without app session. PROD branch and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
+      "name": "Teams and seasons",
+      "pr": 1223,
+      "head": "79aaeb0b4074a9a78a2c3e7e9488a3fec83a7ded",
+      "status": "EXACT_CANDIDATE_QA_PENDING",
+      "next": "Verify exact focused, production build/typecheck, isolated PostgreSQL rollover, signed-in desktop/mobile and role/tenant guards; inspect screenshots and resolve remaining gaps."
     }
   }
 }
