@@ -28,3 +28,13 @@ export async function custodyDirectory(db:Db,tenant:string,lots:InventoryLot[],p
     return {id:c.id,due:lot.due,quantity:lot.quantity,season:season?.teamId===lot.holder.slice(5)?season.season.name:"Saison nicht verfügbar",custodian:people?names.get(c.personId)??"Person nicht verfügbar":"Verantwortung geschützt"};
   };
 }
+
+/** The same explicit destination predicate for direct and approval-based issues. */
+export async function activeCustodyAssignment(db:Db,tenant:string,team:string,seasonId:string,personId:string){
+  if(![team,seasonId,personId].every(id=>typeof id==="string"&&/^[\w-]{1,110}$/.test(id)))return null;
+  const [season,person]=await Promise.all([
+    db.teamSeason.findFirst({where:{id:seasonId,teamId:team,team:{tenantId:tenant,isActive:true},status:"ACTIVE"},select:{id:true,season:{select:{name:true}}}}),
+    db.person.findFirst({where:{id:personId,tenantId:tenant,isActive:true},select:{id:true,firstName:true,lastName:true}}),
+  ]);
+  return season&&person?{season:season.season.name,person:{id:"person:"+person.id,name:[person.firstName,person.lastName].join(" ").trim()}}:null;
+}

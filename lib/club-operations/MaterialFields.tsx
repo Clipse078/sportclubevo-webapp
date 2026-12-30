@@ -1,18 +1,21 @@
 "use client";
 
 import { reviewerLabels } from "../reviewer-labels";
-import {useMemo,useRef,useState,useTransition} from "react";
+import {PersonPicker} from "./PersonPicker";
+import {useEffect,useMemo,useRef,useState,useTransition} from "react";
 
 type Option={id:string;name:string};
-type Prefill={article:string;team:string;quantity:number;due:string};
+type Prefill={article:string;team:string;quantity:number;due:string;teamSeasonId?:string;custodian?:Option};
 const input="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-base";
 
 type Options={articles:(Option&{free:number})[];teams:Option[]};
 
-export function MaterialFields({articles:stored,teams:groups,today,initial,loadAction}:Options&{
+export function MaterialFields({articles:stored,teams:groups,today,initial,loadAction,loadSeasons,lookupCustodians}:Options&{
   loadAction?:()=>Promise<Options|null>;
   today:string;
   initial?:Prefill;
+  loadSeasons:(team:string)=>Promise<Option[]>;
+  lookupCustodians:(term:string)=>Promise<Option[]>;
 }){
   const lazy=!!loadAction&&!initial;
   const [options,set]=useState<Options|null|undefined>();
@@ -29,6 +32,7 @@ export function MaterialFields({articles:stored,teams:groups,today,initial,loadA
       finally{fetching.current=false}
     });
   }
+  const [team,setTeam]=useState(initial?.team??"");
   const [id,select]=useState(initial?.article??"");
   const [amount,setAmount]=useState(String(initial?.quantity??1));
   const teamOptions=useMemo(()=>reviewerLabels(teams,"Team"),[teams]);
@@ -60,11 +64,12 @@ export function MaterialFields({articles:stored,teams:groups,today,initial,loadA
       {id&&(!current||!teams.length)&&<p role="alert" className="sm:col-span-2">Bitte Artikel und Team prüfen oder «Kein Material» wählen.</p>}
       {current&&teams.length>0&&<>
         <label className="min-w-0 sm:col-span-2">Team
-          <select required name="team" className={input} defaultValue={initial?.team}>
+          <select required name="team" className={input} value={team} onChange={e=>setTeam(e.target.value)}>
             <option value="">Team wählen</option>
             {teamOptions.map(team=><option key={team.id} value={team.id}>{team.name}</option>)}
           </select>
         </label>
+        {team&&<CustodyFields key={team} team={team} initial={team===initial?.team?initial:undefined} loadSeasons={loadSeasons} lookupCustodians={lookupCustodians}/>}
         <label>Menge<input key={id} type="number" name="quantity" className={input} required min={1} max={current.free}
           value={amount} onChange={e=>setAmount(e.target.value)}/></label>
         <label>Rückgabe bis<input type="date" name="due" className={input} required min={today} defaultValue={initial?.due}/></label>
@@ -75,4 +80,27 @@ export function MaterialFields({articles:stored,teams:groups,today,initial,loadA
       </>}
     </div>}
   </details>;
+}
+
+
+function CustodyFields({team,initial,loadSeasons,lookupCustodians}:{team:string;initial?:Prefill;loadSeasons:(team:string)=>Promise<Option[]>;lookupCustodians:(term:string)=>Promise<Option[]>}){
+  const [seasons,setSeasons]=useState<Option[]|null>(null);
+  const [season,setSeason]=useState(initial?.teamSeasonId??"");
+  const [loading,start]=useTransition();
+  const [attempt,retry]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    start(async()=>{try{const result=await loadSeasons(team);if(active){setSeasons(result);if(!result.some(s=>s.id===season))setSeason("");}}catch{if(active)setSeasons([]);}});
+    return ()=>{active=false};
+    // Season choices are fetched on team change or deliberate retry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[team,loadSeasons,attempt]);
+  return <div className="sm:col-span-2 grid gap-3 sm:grid-cols-2">
+    <label>Saison<select name="teamSeasonId" required className={input} value={season} onChange={e=>setSeason(e.target.value)}>
+      <option value="">{loading||seasons===null?"Saisons werden geladen …":"Saison wählen"}</option>
+      {seasons?.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
+    </select></label>
+    <PersonPicker lookup={lookupCustodians} initialChoice={initial?.custodian} fieldName="custodian" fieldLabel="Verantwortliche Person suchen"/>
+    {seasons?.length===0&&<p role="status" className="sm:col-span-2">Keine aktive Teamsaison verfügbar. <button type="button" className="underline min-h-11" onClick={()=>retry(n=>n+1)}>Erneut versuchen</button></p>}
+  </div>;
 }

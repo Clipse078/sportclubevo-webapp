@@ -8,7 +8,7 @@ export const requestNotices={
   unchanged:"Keine Änderungen. Die bisherige Version bleibt bestehen.",
   template:"Bitte eindeutige Feldnamen, Pflichtfelder und Auswahloptionen prüfen.",
   invalid:"Bitte Pflichtfelder und Zuständigkeit prüfen.",stale:"Antrag oder Bestand inzwischen geändert. Bitte erneut prüfen.",
-  stock:"Artikel, Team, verfügbare Menge oder Rückgabefrist prüfen. Es wurde nichts gebucht.",
+  stock:"Artikel, Team, Saison, verantwortliche Person, verfügbare Menge oder Rückgabefrist prüfen. Es wurde nichts gebucht.",
   decision:"Unabhängige Freigabeperson und Begründung prüfen."
 };
 export const inventoryNotices={

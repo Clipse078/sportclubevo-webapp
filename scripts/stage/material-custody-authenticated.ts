@@ -54,6 +54,11 @@ async function main(){
   await db.season.createMany({data:[{id:"custody-s1",key:"custody-s1",name:"Synthetic 2026/27",startDate:new Date("2026-07-01"),endDate:new Date("2027-06-30")},{id:"custody-s2",key:"custody-s2",name:"Synthetic 2027/28",startDate:new Date("2027-07-01"),endDate:new Date("2028-06-30")}]});
   await db.teamSeason.createMany({data:[{id:"custody-ts1",teamId:team,seasonId:"custody-s1",displayName:"Synthetic 2026/27"},{id:"custody-ts2",teamId:team,seasonId:"custody-s2",displayName:"Synthetic 2027/28"}]});
   await db.person.createMany({data:[{id:"custody-person1",tenantId,firstName:"Synthetic",lastName:"Custodian Alpha",isActive:true},{id:"custody-person2",tenantId,firstName:"Synthetic",lastName:"Custodian Beta",isActive:true}]});
+  const reviewerEmail="custody-reviewer@example.test";
+  const reviewerId="custody-reviewer";
+  await db.user.create({data:{id:reviewerId,email:reviewerEmail,firstName:"Synthetic",lastName:"Reviewer",passwordHash:await hashPassword(password!),tenantId}});
+  await db.tenantMembership.create({data:{tenantId,userId:reviewerId,isActive:true}});
+  await db.userRole.create({data:{tenantId,userId:reviewerId,roleId:ids.clubAdminRoleId}});
   const restricted="custody-restricted@example.test";
   await db.user.create({data:{id:"custody-restricted",email:restricted,firstName:"Synthetic",lastName:"Restricted",passwordHash:await hashPassword(password!),tenantId}});
   await db.tenantMembership.create({data:{tenantId,userId:"custody-restricted",isActive:true}});
@@ -148,6 +153,49 @@ async function main(){
     const moved=await stock();assert.equal(moved[0].revision,4);assert.deepEqual(moved[0].body.stock,returned[0].body.stock);
     assert(moved[0].body.lots?.some(l=>l.custody?.teamSeasonId==="custody-ts2"&&l.custody.personId==="custody-person2"&&l.quantity===1));
     await page.getByText(/Synthetic 2027\/28 · Synthetic Custodian Beta · 1 Stk\./).waitFor();
+    // Real approval UI, two independent signed-in accounts, no stock reservation at submission.
+    const forms="/dashboard/formulare-freigaben";
+    await page.goto(base+forms);
+    await page.getByText("+ Antrag erstellen",{exact:true}).click();
+    await page.getByLabel("Betreff",{exact:true}).fill("Synthetic season material request");
+    await page.getByLabel("Antrag",{exact:true}).fill("Synthetic custody approval flow");
+    await page.getByLabel("Freigabe durch",{exact:true}).selectOption(reviewerId);
+    await page.getByText("Material für ein Team anfordern",{exact:true}).click();
+    await page.locator('[name="article"]').selectOption("custody-fixture-shirt");
+    await page.locator('[name="team"]').selectOption(team);
+    await page.locator('[name="teamSeasonId"]').selectOption("custody-ts2");
+    await page.getByRole("combobox",{name:"Verantwortliche Person suchen"}).fill("Custodian Beta");
+    await page.getByRole("option",{name:"Synthetic Custodian Beta",exact:true}).click();
+    await page.locator('[name="quantity"]').fill("2");
+    await page.locator('[name="due"]').fill(due);
+    for(const width of [390,1440]){
+      await fit(page,width);await page.evaluate(()=>window.scrollTo(0,0));
+      await page.screenshot({path:".tmp/material-custody-auth/approval-request-"+width+".png",fullPage:true});
+    }
+    await page.getByRole("button",{name:"Einreichen",exact:true}).click();
+    await page.getByRole("heading",{name:"Synthetic season material request",exact:true}).waitFor();
+    const requestId=new URL(page.url()).searchParams.get("item");assert(requestId);
+    assert.deepEqual(await stock(),moved,"Submission did not reserve or change stock");
+    const reviewer=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH"});
+    await reviewer.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+    await login(reviewer,reviewerEmail);
+    await reviewer.goto(base+forms+"?item="+encodeURIComponent(requestId));
+    await reviewer.getByText("Synthetic 2027/28 · Synthetic Custodian Beta",{exact:true}).waitFor();
+    await reviewer.getByRole("radio",{name:"Genehmigen und ausgeben"}).check();
+    await reviewer.getByLabel("Begründung",{exact:true}).fill("Synthetic custody confirmed");
+    for(const width of [390,1440]){
+      await fit(reviewer,width);await reviewer.evaluate(()=>window.scrollTo(0,0));
+      await reviewer.screenshot({path:".tmp/material-custody-auth/approval-review-"+width+".png",fullPage:true});
+    }
+    await reviewer.getByRole("button",{name:"Entscheidung bestätigen"}).click();
+    await reviewer.getByText("Genehmigt",{exact:true}).waitFor();
+    const afterApproval=await stock();
+    assert.equal(afterApproval[1].revision,3);
+    assert.equal(afterApproval[1].body.stock.loans[holder],3);
+    const [request]=await db.$queryRaw<{body:{state:string;material:{allocationId:string}}}[]>`
+      SELECT body FROM "ClubOperation" WHERE tenant=${tenantId} AND kind='request' AND id=${requestId} ORDER BY revision DESC LIMIT 1`;
+    assert.equal(request.body.state,"approved");
+    assert(afterApproval[1].body.lots?.some(l=>l.custody?.id===request.body.material.allocationId&&l.custody.teamSeasonId==="custody-ts2"&&l.custody.personId==="custody-person2"&&l.quantity===2));
     // A separate signed-in account without material authority must not
     // discover the stock editor by direct URL.
     const denied=await browser.newPage({viewport:{width:390,height:900}});
@@ -156,7 +204,7 @@ async function main(){
     await denied.goto(base+path+"?batch=1&team="+team);
     assert.equal(await denied.getByRole("heading",{name:"Sammelbuchung"}).count(),0);
     assert.equal(await denied.getByText("Synthetic Ball",{exact:true}).count(),0);
-    console.log("Signed-in real application: season-specific issue, mixed return, rollover, persisted revisions, two viewports and denied role verified.");
+    console.log("Signed-in real application: season-specific issue, mixed return, rollover, persisted revisions, two-account scoped approval, two viewports and denied role verified.");
   }finally{await browser.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{await db.$disconnect();await pool.end()});

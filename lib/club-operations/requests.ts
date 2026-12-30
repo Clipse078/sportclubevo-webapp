@@ -1,9 +1,9 @@
 import { completeSheet, type ResponseSheet } from "./templates";
-import { book, type Inventory } from "./inventory";
+import { book, validCustody, type Inventory } from "./inventory";
 import { decide, type RequestState, type RequestRecord } from "./workflows";
 
 export type MaterialRequest = {
-  article: string; title: string; team: string; teamName: string; quantity: number; due: string;
+  article: string; title: string; team: string; teamName: string; quantity: number; due: string; teamSeasonId?:string; personId?:string; allocationId?:string;
 };
 export type Application = RequestRecord & {
   title:string; category:string; note:string; reason:string; material?:MaterialRequest; sheet?:ResponseSheet; assignedReviewer?:string; archived?:boolean;
@@ -12,7 +12,7 @@ export function visibleTo(record:RequestRecord, actor:string) {
   return Boolean(actor) && (record.owner===actor || (record.reviewer===actor && record.state!=="draft"));
 }
 export function decideRequest(record:Application, actor:string, target:RequestState, reason:string,
-  today:string, item?:Inventory) {
+  today:string, item?:Inventory, allocationId="") {
   if(record.archived)throw Error("Zuerst den Entwurf wiederherstellen");
   const state=decide(record,actor,target,reason);
   if(record.assignedReviewer && record.assignedReviewer!==record.reviewer)throw Error("Zuweisung prüfen");
@@ -21,10 +21,12 @@ export function decideRequest(record:Application, actor:string, target:RequestSt
   const m=record.material;
   const request={...record,state,reason};
   if(!m || (state!=="approved" && state!=="submitted"))return {request};
-  if(!item || m.title!==articleLabel(item))throw Error("Artikel geändert");
-  const issued=book(item,"issue",m.quantity,"team:"+m.team,m.due,today);
+  if(!item || item.sample || m.title!==articleLabel(item))throw Error("Artikel geändert");
+  const custody={id:allocationId,teamSeasonId:m.teamSeasonId,personId:m.personId};
+  if(!validCustody(custody))throw Error("Saison und verantwortliche Person erforderlich");
+  const issued=book(item,"issue",m.quantity,"team:"+m.team,m.due,today,"","","","",custody);
   // Submission checks availability but does not reserve or issue stock.
-  return state==="approved"?{request,issued}:{request};
+  return state==="approved"?{request:{...request,material:{...m,allocationId}},issued}:{request};
 }
 export const articleLabel=(item:Pick<Inventory,"title"|"variant"|"location">)=>[item.title,item.variant,item.location].filter(Boolean).join(" · ");
 
@@ -79,6 +81,8 @@ export function changedFields(previous:Application|undefined,current:Application
   if(a&&b){
     if(a.article!==b.article||a.title!==b.title)changes.push("Artikel");
     if(a.team!==b.team||a.teamName!==b.teamName)changes.push("Team");
+    if(a.teamSeasonId!==b.teamSeasonId)changes.push("Saison");
+    if(a.personId!==b.personId)changes.push("Verantwortung");
     if(a.quantity!==b.quantity)changes.push("Menge");
     if(a.due!==b.due)changes.push("Rückgabefrist");
   }
@@ -100,3 +104,4 @@ export function inventoryHandoff(m:MaterialRequest,
     !Number.isSafeInteger(item.held) || item.held<0)return null;
   return {held:item.held,href:"/vereinsleitung/material?item="+encodeURIComponent(item.id)+"#inventory"};
 }
+

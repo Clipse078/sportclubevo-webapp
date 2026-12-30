@@ -50,17 +50,21 @@ import { decideRequest, visibleTo, type Application } from "./requests";
 test("material request requires independent approval, current stock and unchanged item",()=>{
   const item:Inventory={title:"Ball",category:"Material",location:"Lager",note:"",detail:"",minimum:1,archived:false,stock:{total:12,repair:0,loans:{}}};
   const req:Application={title:"Test",category:"Sport",note:"Test",reason:"",owner:"a",reviewer:"b",state:"submitted",
-    material:{article:"id",title:"Ball · Lager",quantity:4,due:"2027-01-01",team:"x",teamName:"Test"}};
+    material:{article:"id",title:"Ball · Lager",quantity:4,due:"2027-01-01",team:"x",teamName:"Test",teamSeasonId:"season-x",personId:"person-x"}};
   const day="2026-12-25";
-  const ok=decideRequest(req,"b","approved","Grund",day,item);
+  const ok=decideRequest(req,"b","approved","Grund",day,item,"allocation-test");
   assert.equal(ok.issued?.stock.loans["team:x"],4);
+  assert.deepEqual(ok.issued?.lots?.[0].custody,{id:"allocation-test",teamSeasonId:"season-x",personId:"person-x"});
+  assert.equal(ok.request.material?.allocationId,"allocation-test");
+  assert.throws(()=>decideRequest({...req,material:{...req.material!,teamSeasonId:undefined}},"b","approved","Grund",day,item,"allocation-test"));
+  assert.throws(()=>decideRequest(req,"b","approved","Grund",day,{...item,sample:true},"allocation-test"));
   assert.equal(available(item.stock),12);
   assert.equal(decideRequest(req,"b","rejected","Nein",day,item).issued,undefined);
   assert.throws(()=>decideRequest(ok.request,"b","approved","Grund",day,item));
   assert.throws(()=>decideRequest(req,"a","approved","Grund",day,item));
-  assert.throws(()=>decideRequest(req,"b","approved","Grund",day,{...item,variant:"XL"}));
-  assert.throws(()=>decideRequest(req,"b","approved","Grund",day,{...item,stock:{...item.stock,total:2}}));
-  assert.throws(()=>decideRequest(req,"b","approved","Grund","2027-03-01",item));
+  assert.throws(()=>decideRequest(req,"b","approved","Grund",day,{...item,variant:"XL"},"allocation-test"));
+  assert.throws(()=>decideRequest(req,"b","approved","Grund",day,{...item,stock:{...item.stock,total:2}},"allocation-test"));
+  assert.throws(()=>decideRequest(req,"b","approved","Grund","2027-03-01",item,"allocation-test"));
   assert.equal(visibleTo({...req,reviewer:"c"},"b"),false);
   assert.equal(visibleTo({...req,state:"draft"},"b"),false);
   assert.equal(visibleTo(req,"b"),true);
@@ -175,16 +179,16 @@ test("extension applies to exactly one holder and due date, then FIFO considers 
 
 test("submission checks loans without reserving stock and approval rechecks the balance",()=>{
   const record:Application={owner:"a",reviewer:"b",state:"draft",note:"Test",title:"Test",category:"Material",reason:"",
-    material:{article:"id",title:"Kegel",team:"t",teamName:"Team",quantity:4,due:"2026-12-30"}};
+    material:{article:"id",title:"Kegel",team:"t",teamName:"Team",quantity:4,due:"2026-12-30",teamSeasonId:"season-t",personId:"person-t"}};
   const item:Inventory={title:"Kegel",category:"",location:"",note:"",detail:"",minimum:0,archived:false,
     stock:{total:4,repair:0,loans:{}}};
   const day="2026-12-25";
-  const result=decideRequest(record,"a","submitted","",day,item);
+  const result=decideRequest(record,"a","submitted","",day,item,"allocation-test");
   assert.equal(result.issued,undefined);
   assert.equal(available(item.stock),4);
-  assert.throws(()=>decideRequest(record,"a","submitted","","2027-01-01",item));
-  assert.throws(()=>decideRequest(record,"a","submitted","",day,{...item,archived:true}));
-  assert.throws(()=>decideRequest(result.request,"b","approved","Test",day,{...item,stock:{...item.stock,repair:1}}));
+  assert.throws(()=>decideRequest(record,"a","submitted","","2027-01-01",item,"allocation-test"));
+  assert.throws(()=>decideRequest(record,"a","submitted","",day,{...item,archived:true},"allocation-test"));
+  assert.throws(()=>decideRequest(result.request,"b","approved","Test",day,{...item,stock:{...item.stock,repair:1}},"allocation-test"));
 });
 
 import { returnWindow, shiftDay } from "./inventory";
@@ -279,3 +283,4 @@ test("approved request handoff shows only a verified team-wide balance, includin
   for(const other of [undefined,{...team,name:"Neu"},{...team,id:"t2"}])
     assert.equal(inventoryHandoff(m,item,other),null);
 });
+

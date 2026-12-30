@@ -2,6 +2,8 @@ import "server-only";
 import { prisma } from "@/lib/db/prisma";
 import { inventoryContext } from "./access";
 import {currentOperationAuthority} from "./mutation-authority";
+import { activeCustodySeasons } from "./season-custody";
+import { lookupPeople } from "./lookup-people";
 import { articleLabel, type MaterialRequest } from "./requests";
 
 // Internal helper for already authorised requests. Only an approved request
@@ -16,7 +18,7 @@ export async function materialOptions(t:string,focus?:MaterialRequest,issued=fal
       FROM (SELECT DISTINCT ON (id) id,body FROM "ClubOperation"
         WHERE tenant=${t} AND kind='stock' AND (${!focus} OR id=${focus?.article??""})
         ORDER BY id,revision DESC) latest
-      WHERE COALESCE((body->>'archived')::boolean,false)=false ORDER BY title,variant,location,id`,
+      WHERE COALESCE((body->>'archived')::boolean,false)=false AND NOT (body @> '{"sample":true}'::jsonb) ORDER BY title,variant,location,id`,
     prisma.team.findMany({where:{tenantId:t,isActive:true,...(focus?{id:focus.team}:{})},select:{id:true,name:true},orderBy:{name:"asc"}}),
   ]);
   const offers=articles.filter(a=>Number.isSafeInteger(a.free)&&a.free>=0)
@@ -30,10 +32,29 @@ export async function requestOptions(tenant:string,actor:string){
   "use server";
   async function allowed(){
     const ctx=await inventoryContext("forms");
-    return ctx.t===tenant && ctx.user===actor && ctx.teams;
+    return ctx.t===tenant && ctx.user===actor && ctx.teams && ctx.people;
   }
   if(!await allowed())return null;
   const {offers,teams}=await materialOptions(tenant);
-  if(!await allowed()||!await currentOperationAuthority(prisma,tenant,actor,{material:true,teams:true}))return null;
+  if(!await allowed()||!await currentOperationAuthority(prisma,tenant,actor,{material:true,teams:true,people:true}))return null;
   return {articles:offers,teams:teams.map(({id,name})=>({id,name}))};
+}
+
+
+async function allowedCustody(tenant:string,actor:string){
+  const ctx=await inventoryContext("forms");
+  return ctx.t===tenant&&ctx.user===actor&&ctx.teams&&ctx.people&&
+    await currentOperationAuthority(prisma,tenant,actor,{material:true,teams:true,people:true});
+}
+export async function requestSeasons(tenant:string,actor:string,team:string){
+  "use server";
+  if(typeof team!=="string"||!/^[\w-]{1,110}$/.test(team)||!await allowedCustody(tenant,actor))return [];
+  const seasons=await activeCustodySeasons(prisma,tenant,team);
+  return await allowedCustody(tenant,actor)?seasons:[];
+}
+export async function requestCustodians(tenant:string,actor:string,term:string){
+  "use server";
+  if(!await allowedCustody(tenant,actor))return [];
+  const results=await lookupPeople(tenant,term,true);
+  return await allowedCustody(tenant,actor)?results:[];
 }
