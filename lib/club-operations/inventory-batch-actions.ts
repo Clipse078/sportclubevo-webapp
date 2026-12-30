@@ -59,12 +59,19 @@ export async function readStockBatch(tenant:string,actor:string,holder:string,is
   }catch{return {ok:false}}
 }
 class BatchConflict extends Error {}
-export async function saveStockBatch(tenant:string,actor:string,data:FormData){
+export async function readTeamStockBatch(tenant:string,actor:string,team:string,holder:string,issue:boolean,term:string):Promise<BatchSearch>{
+  return holder==="team:"+team?readStockBatch(tenant,actor,holder,issue,term):{ok:false};
+}
+export async function saveTeamStockBatch(tenant:string,actor:string,team:string,data:FormData){
+  return saveStockBatch(tenant,actor,data,team);
+}
+export async function saveStockBatch(tenant:string,actor:string,data:FormData,teamContext?:string){
   const ctx=await inventoryContext();
   if(ctx.t!==tenant||ctx.user!==actor)notFound();
-  const fail=(code:keyof typeof inventoryNotices)=>operationFailure(data,inventoryNotices,code,batchPath+"&notice="+code+"#inventory");
+  const fail=(code:keyof typeof inventoryNotices)=>operationFailure(data,inventoryNotices,code,batchPath+(teamContext?"&team="+encodeURIComponent(teamContext):"")+"&notice="+code+"#inventory");
   const input=parseBatch(data);
   if(!input)return fail("invalid");
+  if(teamContext&&input.holder!=="team:"+teamContext)return fail("holder");
   const scope=holderKind(input.holder)!;
   if(!ctx[scope])notFound();
   try{
@@ -92,5 +99,5 @@ export async function saveStockBatch(tenant:string,actor:string,data:FormData){
     throw error;
   }
   revalidatePath(path);
-  redirect(path+"?notice=batch#inventory");
+  redirect(teamContext?path+"?"+new URLSearchParams({sicht:"teams",team:teamContext,notice:"batch"})+"#inventory":path+"?notice=batch#inventory");
 }

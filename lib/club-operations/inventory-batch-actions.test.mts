@@ -1,7 +1,7 @@
 import {afterAll,beforeAll,beforeEach,describe,it,expect,vi} from "vitest";
 import type {Prisma} from "@prisma/client";
 import {accessMigratedDatabase} from "../../scripts/stage/access-memory.mjs";
-import {readStockBatch,saveStockBatch,findBatchHolders} from "./inventory-batch-actions";
+import {readStockBatch,saveStockBatch,findBatchHolders,readTeamStockBatch,saveTeamStockBatch} from "./inventory-batch-actions";
 import {parseBatch,BATCH_LIMIT,type BatchRow} from "./inventory-batch";
 import {inventoryNotices} from "./operation-feedback";
 import type {Inventory} from "./inventory";
@@ -88,7 +88,8 @@ describe("batch parser",()=>{
 describe("real migrated stock batch",()=>{
   it("selects only eligible latest tenant stock, projects no loan keys or private fields, and bounds lookup",async()=>{
     await insert(fixture.db,tenant,"ball",2,stock("Ball current"));
-    const issued=await readStockBatch(tenant,actor,team,true,"ball");
+    expect(await readTeamStockBatch(tenant,actor,"batch-team-a","team:batch-team-inactive",false,"")).toEqual({ok:false});
+    const issued=await readTeamStockBatch(tenant,actor,"batch-team-a",team,true,"ball");
     expect(issued).toEqual({ok:true,more:false,articles:[{id:"ball",revision:2,name:"Ball current · Lager",quantity:5,dates:[]}]});
     expect(JSON.stringify(issued)).not.toMatch(/PRIVATE|SECRET|team:other|foreign/);
     const returned=await readStockBatch(tenant,actor,team,false,"");
@@ -115,7 +116,10 @@ describe("real migrated stock batch",()=>{
     expect(await findBatchHolders(tenant,actor,false,"Synthetic")).toEqual([]);
   });
   it("atomically issues multiple articles, preserves other custody and records same batch audit correlation",async()=>{
-    await expect(save(form([row("ball",{quantity:2}),row("shirt",{quantity:4})]))).rejects.toThrow("redirect:"+path);
+    const input=form([row("ball",{quantity:2}),row("shirt",{quantity:4})]);
+    expect(await saveTeamStockBatch(tenant,actor,"batch-team-inactive",input)).toEqual(fail("holder"));
+    expect((await latest()).find(r=>r.id==="ball")?.revision).toBe(1);
+    await expect(saveTeamStockBatch(tenant,actor,"batch-team-a",input)).rejects.toThrow("redirect:/vereinsleitung/material?sicht=teams&team=batch-team-a&notice=batch#inventory");
     const all=await latest(),ball=all.find(r=>r.id==="ball")!,shirt=all.find(r=>r.id==="shirt")!;
     expect(ball).toMatchObject({revision:2,actor,action:expect.stringContaining("Sammelbuchung"),body:{stock:{loans:{[team]:5,"team:other":1}},batchId:expect.any(String)}});
     expect(shirt).toMatchObject({revision:2,body:{stock:{loans:{[team]:7,"team:other":1}},batchId:ball.body.batchId}});

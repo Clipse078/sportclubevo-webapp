@@ -48,6 +48,9 @@ describe("team inventory server presentation",()=>{
 
 it("offers scoped batch issue or return only for the selected eligible team",()=>{
   expect(render("team-0")).toContain("Sammelausgabe");
+  const inline=renderToStaticMarkup(createElement(TeamInventoryOverview,{result,selected:"team-0",bookingOpen:true}));
+  expect(inline).not.toContain("Sammelausgabe");
+  expect(inline).toContain("12 Stück ausgegeben");
   expect(render("team-0")).not.toContain("modus=ruecknahme"); // sample stock cannot be booked
   expect(render("foreign")).not.toContain("batch=1");
   const groups=result.ok?result.groups:[];

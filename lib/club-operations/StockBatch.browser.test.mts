@@ -47,7 +47,12 @@ browserTest("atomic issue and mixed-condition return work at phone, desktop and 
     await page.getByRole("spinbutton",{name:/Menge/}).first().fill("5");
     expect(await confirmed.isDisabled()).toBe(true);
     await page.getByRole("spinbutton",{name:/Menge/}).first().fill("2");
-    await page.locator('input[name="due"]').fill("2027-01-05");
+    const dueField=page.getByRole("textbox",{name:"Rückgabe bis (TT.MM.JJJJ)",exact:true});
+    await dueField.fill("31.02.2027");
+    expect(await confirmed.isDisabled()).toBe(true);
+    await dueField.fill("28.12.2026");
+    expect(await confirmed.isDisabled()).toBe(true);
+    await dueField.fill("05.01.2027");
     for(const width of [320,390,1440,1920]){await page.setViewportSize({width,height:780});await noOverflow()}
     await confirmed.click();
     await page.waitForFunction(()=>(window as FixtureWindow).writes.length===1);
@@ -55,6 +60,7 @@ browserTest("atomic issue and mixed-condition return work at phone, desktop and 
     expect(await page.getByRole("combobox",{name:"Team",exact:true}).isDisabled()).toBe(true);
     const first=await page.evaluate(()=>(window as FixtureWindow).writes[0]);
     expect(first.holder).toBe("team:example");
+    expect(first.due).toBe("2027-01-05");
     expect(JSON.parse(first.rows)).toEqual([{id:"ball",revision:3,quantity:2,action:"issue",returnDue:""},{id:"shirt",revision:5,quantity:1,action:"issue",returnDue:""}]);
     await page.evaluate(()=>(window as FixtureWindow).release());
     await page.getByRole("alert").waitFor();

@@ -7,8 +7,8 @@
   ],
   "impact": "web-only",
   "compatibility": "unchanged",
-  "reason": "Atomic multi-item stock issue and split condition return in existing admin workspace. No native API, schema, new dependency, provider or role. Linked from current catalog and team stock; preselected return mode and exact selected condition totals.",
+  "reason": "Atomic multi-item stock issue and split condition return in existing admin workspace. No native API, schema, new dependency, provider or role. Linked from current catalog and team stock; preselected return mode and exact selected condition totals. Team-context inline panel and canonical Swiss-date input; native contract unchanged.",
   "access": "Existing Material and exact team/person authority, bound own account and tenant, selected canonical holder. No trainer grant, foreign stock or inferred season.",
-  "verification": "Manual candidate: focused local migrated DB, browser fixtures and exact CI; signed-in and native/device evidence remain incomplete.",
+  "verification": "Exact predecessor signed-in and integrated gates passed; revised team-context locking, date and visual evidence pending exact candidate CI.",
   "backlog": "docs/roadmap/SCE-BATCH3-MATERIAL-CUSTODY-20261230.md"
 }

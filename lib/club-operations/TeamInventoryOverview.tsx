@@ -28,8 +28,8 @@ function Urgency({ late, soon, undated }: Pick<TeamInventoryGroup, "late" | "soo
   </div>;
 }
 
-export function TeamInventoryOverview({ result, selected = "", query = "", page = 1 }: {
-  result: TeamInventoryResult; selected?: string; query?: string; page?: number;
+export function TeamInventoryOverview({ result, selected = "", query = "", page = 1, bookingOpen = false }: {
+  result: TeamInventoryResult; selected?: string; query?: string; page?: number; bookingOpen?: boolean;
 }) {
   if (!result.ok) return <section className="rounded-2xl border border-[var(--border)] p-4" role="alert">
     <h2 className="font-semibold">Teamübersicht nicht verfügbar</h2>
@@ -55,8 +55,8 @@ export function TeamInventoryOverview({ result, selected = "", query = "", page 
         <p className="text-sm text-[var(--text-2)]">{n(group.items.length)} Artikel · {n(group.quantity)} Stück ausgegeben{!group.isActive && " · Inaktives Team"}</p>
         <Urgency {...group}/></div>
       <div className="flex flex-wrap gap-2">
-        {group.isActive&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id})} className={button}>Sammelausgabe</a>}
-        {group.items.some(item=>!item.sample&&item.quantity>0)&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id,modus:"ruecknahme"})} className={button}>Rücknahme / Abgleich</a>}
+        {!bookingOpen&&group.isActive&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id})} className={button}>Sammelausgabe</a>}
+        {!bookingOpen&&group.items.some(item=>!item.sample&&item.quantity>0)&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id,modus:"ruecknahme"})} className={button}>Rücknahme / Abgleich</a>}
         <a href={path} className={button}>Zum Artikelbestand</a>
       </div>
     </div> : <div className="flex flex-wrap items-center justify-between gap-2">

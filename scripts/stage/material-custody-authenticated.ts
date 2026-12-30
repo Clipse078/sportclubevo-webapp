@@ -71,15 +71,22 @@ async function main(){
     await login(page,email);
     await page.goto(base+path+"?batch=1&team="+team);
     await page.getByRole("heading",{name:"Sammelbuchung"}).waitFor();
+    await page.getByTestId("team-custody-workspace").waitFor();
+    await page.getByRole("heading",{name:"Synthetic Custody Team",exact:true}).waitFor();
     assert.equal(await page.getByRole("combobox",{name:"Team",exact:true}).inputValue(),holder);
+    assert(await page.getByRole("combobox",{name:"Team",exact:true}).isDisabled());
     await page.getByRole("button",{name:"Verfügbaren Bestand laden"}).click();
     await page.getByRole("button",{name:/Synthetic Ball.*Hinzufügen/}).click();
     await page.getByRole("button",{name:/Synthetic Shirt.*Hinzufügen/}).click();
     await page.getByRole("spinbutton",{name:/Menge/}).first().fill("3");
     const due=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
-    await page.locator('input[name="due"]').fill(due);
+    const dateField=page.getByRole("textbox",{name:"Rückgabe bis (TT.MM.JJJJ)",exact:true});
+    await dateField.fill("31.02.2027");
+    assert(await page.getByRole("button",{name:"Ausgabe bestätigen"}).isDisabled());
+    await dateField.fill(due.split("-").reverse().join("."));
     for(const width of [1440,390]){
       await fit(page,width);
+      await page.evaluate(()=>window.scrollTo(0,0));
       await page.screenshot({path:".tmp/material-custody-auth/issue-"+width+".png",fullPage:true});
     }
     await page.getByRole("button",{name:"Ausgabe bestätigen"}).click();
@@ -89,7 +96,8 @@ async function main(){
     assert.equal(issued[0].body.stock.loans[holder],3);
     assert.equal(issued[1].body.stock.loans[holder],1);
     assert(issued[0].body.batchId && issued[0].body.batchId===issued[1].body.batchId);
-    await page.goto(base+path+"?sicht=teams&team="+team);
+    assert(new URL(page.url()).searchParams.get("team")===team,"Successful booking stays in team context");
+    await page.getByRole("heading",{name:"Synthetic Custody Team",exact:true}).waitFor();
     await page.getByRole("link",{name:"Rücknahme / Abgleich"}).click();
     await page.getByRole("button",{name:"Ausleihen laden"}).click();
     await page.getByRole("button",{name:/Synthetic Ball.*Hinzufügen/}).click();
@@ -98,6 +106,7 @@ async function main(){
     await page.locator('dl[aria-label="Rücknahmeübersicht"]').waitFor();
     for(const width of [1440,390]){
       await fit(page,width);
+      await page.evaluate(()=>window.scrollTo(0,0));
       await page.screenshot({path:".tmp/material-custody-auth/return-"+width+".png",fullPage:true});
     }
     await page.getByRole("button",{name:"Rücknahme bestätigen"}).click();
