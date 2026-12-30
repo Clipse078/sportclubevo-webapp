@@ -460,21 +460,24 @@
         "evidence": "docs/roadmap/SCE-BATCH2-TEAMS-PRODUCTIVITY-20261230.md",
         "integratedCandidate": {
           "pr": 1220,
-          "commit": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
+          "commit": "28241553537fe79ad1e28341c4121569ed831fd2",
           "base": "65d987c59506a1e16f6f69b462bb94072acef313",
           "status": "DRAFT_HOLD_NOT_DEPLOYED",
-          "workflow": 52736863842,
+          "workflow": 52738393301,
           "stageEvaluationException": {
             "owner": "Michael",
             "date": "2026-12-30",
             "exactCommit": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
             "condition": "All exact functional/security QA must pass; STAGE only; no PROD or operational FCA alias change",
-            "open": "Independent performance 9.5/10 not verified; CR048 full Team Cockpit material design remains separate; do not mark accepted."
-          }
+            "open": "Independent performance 9.5/10 not verified; CR048 full Team Cockpit material design remains separate; do not mark accepted.",
+            "testOnlyFollowupCommit": "28241553537fe79ad1e28341c4121569ed831fd2"
+          },
+          "previousTestHead": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
+          "verification": "Predecessor ada60f16: 76 material tests incl Chromium, integrated full build/typecheck, all applicable standalone guards, signed-in teams/tasks and knowledge green; new signed-in approval test timed out selecting exact-label reviewer. Test-only correction asserts actual eligible reviewer option before approval. Exact 28241553 CI pending."
         },
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52732069197/artifacts/18233382108"
       },
-      "verificationRemaining": "\nPrior b0e67bde exact signed-in integrated CI green; art 18232866188. New exact ee9bfc19a05e959a3a90b2082ce8706c97b1fcd7: owner-approved 4s foreground-only change check, scoped hashed authorized snapshot, one in flight, hidden/offline stop, error delay, unchanged no refresh. Real distinct browser context <=5s test authored. Compact mobile analytics, default collapsed and duplicate season tile removed; 30 paired timezone/day helper samples p50 2.481→0.272ms, p95 8.610→0.767ms (CPU helper only, not hosted). Actions 52732069197 pending. Full quality/hosted performance HOLD.\n30 Dec: prior exact integrated 611e37ff all applicable workflows green including authenticated material, teams and knowledge. Follow-up ada60f16 adds CR049 approval-path exact custody and expanded browser/approval suite; final exact CI 52736863842 pending. No deployment; visual and independent performance acceptance HOLD.\nOwner explicitly approved STAGE-only evaluation after exact functional/security checks; visual and performance gaps remain open, not waived for PROD."
+      "verificationRemaining": "\nPrior b0e67bde exact signed-in integrated CI green; art 18232866188. New exact ee9bfc19a05e959a3a90b2082ce8706c97b1fcd7: owner-approved 4s foreground-only change check, scoped hashed authorized snapshot, one in flight, hidden/offline stop, error delay, unchanged no refresh. Real distinct browser context <=5s test authored. Compact mobile analytics, default collapsed and duplicate season tile removed; 30 paired timezone/day helper samples p50 2.481→0.272ms, p95 8.610→0.767ms (CPU helper only, not hosted). Actions 52732069197 pending. Full quality/hosted performance HOLD.\n30 Dec: prior exact integrated 611e37ff all applicable workflows green including authenticated material, teams and knowledge. Follow-up ada60f16 adds CR049 approval-path exact custody and expanded browser/approval suite; final exact CI 52736863842 pending. No deployment; visual and independent performance acceptance HOLD.\nOwner explicitly approved STAGE-only evaluation after exact functional/security checks; visual and performance gaps remain open, not waived for PROD.\nExact test-only follow-up 28241553: reviewer selector correction; required functional/security CI pending 52738393301. STAGE not deployed."
     },
     {
       "id": "CR035",
@@ -649,21 +652,23 @@
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "manualReleaseCandidate": {
         "pr": 1220,
-        "commit": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
+        "commit": "28241553537fe79ad1e28341c4121569ed831fd2",
         "base": "65d987c59506a1e16f6f69b462bb94072acef313",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "workflow": 52736863842,
-        "verification": "11/11 local migrated stock batch, 38/38 local request/workflow/template checks, previous exact integrated 611e37ff CI all applicable green incl real authenticated material, teams and knowledge. Exact follow-up CI pending.",
+        "workflow": 52738393301,
+        "verification": "Predecessor ada60f16: 76 material tests incl Chromium, integrated full build/typecheck, all applicable standalone guards, signed-in teams/tasks and knowledge green; new signed-in approval test timed out selecting exact-label reviewer. Test-only correction asserts actual eligible reviewer option before approval. Exact 28241553 CI pending.",
         "evidence": "SCE-CR049-CUSTODY-20261230.md",
         "stageEvaluationException": {
           "owner": "Michael",
           "date": "2026-12-30",
           "exactCommit": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
           "condition": "All exact functional/security QA must pass; STAGE only; no PROD or operational FCA alias change",
-          "open": "Independent performance 9.5/10 not verified; CR048 full Team Cockpit material design remains separate; do not mark accepted."
-        }
+          "open": "Independent performance 9.5/10 not verified; CR048 full Team Cockpit material design remains separate; do not mark accepted.",
+          "testOnlyFollowupCommit": "28241553537fe79ad1e28341c4121569ed831fd2"
+        },
+        "previousTestHead": "ada60f16ac9dac3024add5cedca8ef46e1d77bef"
       },
-      "verificationRemaining": "Final exact integrated run, actual two-account approval, visual and independent measured performance acceptance, live STAGE smoke; no deployment.\nOwner explicitly approved STAGE-only evaluation after exact functional/security checks; visual and performance gaps remain open, not waived for PROD."
+      "verificationRemaining": "Final exact integrated run, actual two-account approval, visual and independent measured performance acceptance, live STAGE smoke; no deployment.\nOwner explicitly approved STAGE-only evaluation after exact functional/security checks; visual and performance gaps remain open, not waived for PROD.\nExact test-only follow-up 28241553: reviewer selector correction; required functional/security CI pending 52738393301. STAGE not deployed."
     },
     {
       "id": "CR050",
@@ -674,7 +679,7 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY-MATERIAL-BATCH-20261229.md",
-      "verificationRemaining": "Atomic multi-item issue to an explicit authorized team or person, bounded selection and correct quantities locally tested. Simultaneous named responsible person and exact TeamSeason allocation depend on CR049, complete team cockpit on CR048; actual signed-in mobile/desktop and conflict/performance acceptance remaining. 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim.\nNew exact dbce02ae4f7b1caccac9d29b34375e2926d596d1 adds collapse/reopen article selection, preserves booked rows, focuses summary, compact controls and condition totals. Real signed-in test expanded; exact CI pending. CR049 exact season allocation/named team custodian remains missing; no fabricated assignment. Accessibility and performance acceptance HOLD.\n30 Dec: prior exact integrated 611e37ff all applicable workflows green including authenticated material, teams and knowledge. Follow-up ada60f16 adds CR049 approval-path exact custody and expanded browser/approval suite; final exact CI 52736863842 pending. No deployment; visual and independent performance acceptance HOLD.\nOwner explicitly approved STAGE-only evaluation after exact functional/security checks; visual and performance gaps remain open, not waived for PROD.",
+      "verificationRemaining": "Atomic multi-item issue to an explicit authorized team or person, bounded selection and correct quantities locally tested. Simultaneous named responsible person and exact TeamSeason allocation depend on CR049, complete team cockpit on CR048; actual signed-in mobile/desktop and conflict/performance acceptance remaining. 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim.\nNew exact dbce02ae4f7b1caccac9d29b34375e2926d596d1 adds collapse/reopen article selection, preserves booked rows, focuses summary, compact controls and condition totals. Real signed-in test expanded; exact CI pending. CR049 exact season allocation/named team custodian remains missing; no fabricated assignment. Accessibility and performance acceptance HOLD.\n30 Dec: prior exact integrated 611e37ff all applicable workflows green including authenticated material, teams and knowledge. Follow-up ada60f16 adds CR049 approval-path exact custody and expanded browser/approval suite; final exact CI 52736863842 pending. No deployment; visual and independent performance acceptance HOLD.\nOwner explicitly approved STAGE-only evaluation after exact functional/security checks; visual and performance gaps remain open, not waived for PROD.\nExact test-only follow-up 28241553: reviewer selector correction; required functional/security CI pending 52738393301. STAGE not deployed.",
       "manualReleaseCandidate": {
         "pr": 1218,
         "commit": "dbce02ae4f7b1caccac9d29b34375e2926d596d1",
@@ -685,17 +690,20 @@
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52727921208/artifacts/18232575292",
         "integratedCandidate": {
           "pr": 1220,
-          "commit": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
+          "commit": "28241553537fe79ad1e28341c4121569ed831fd2",
           "base": "65d987c59506a1e16f6f69b462bb94072acef313",
           "status": "DRAFT_HOLD_NOT_DEPLOYED",
-          "workflow": 52736863842,
+          "workflow": 52738393301,
           "stageEvaluationException": {
             "owner": "Michael",
             "date": "2026-12-30",
             "exactCommit": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
             "condition": "All exact functional/security QA must pass; STAGE only; no PROD or operational FCA alias change",
-            "open": "Independent performance 9.5/10 not verified; CR048 full Team Cockpit material design remains separate; do not mark accepted."
-          }
+            "open": "Independent performance 9.5/10 not verified; CR048 full Team Cockpit material design remains separate; do not mark accepted.",
+            "testOnlyFollowupCommit": "28241553537fe79ad1e28341c4121569ed831fd2"
+          },
+          "previousTestHead": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
+          "verification": "Predecessor ada60f16: 76 material tests incl Chromium, integrated full build/typecheck, all applicable standalone guards, signed-in teams/tasks and knowledge green; new signed-in approval test timed out selecting exact-label reviewer. Test-only correction asserts actual eligible reviewer option before approval. Exact 28241553 CI pending."
         }
       },
       "trialImplementation": "Atomic multi-item issue and mixed intact, damaged or missing partial returns on current STAGE Material, one revision per article and shared batch ID. Catalogue and current team inventory deep links, direct return mode and condition/quantity summary; no migrations, new grant, role or season inference. Inline selected-team inventory booking; locked context; Swiss date input and updated inventory return. Compact booking UI and focus-managed article selection."
@@ -708,7 +716,7 @@
       "target": "[Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Atomic grouped partial return, intact/damaged/missing split, explicit due lot before FIFO, correct remaining quantities and single revision locally tested. Exact season handover/rollover, real concurrent permission change, authenticated desktop/mobile and performance remain.\nNew exact dbce02ae4f7b1caccac9d29b34375e2926d596d1 adds collapse/reopen article selection, preserves booked rows, focuses summary, compact controls and condition totals. Real signed-in test expanded; exact CI pending. CR049 exact season allocation/named team custodian remains missing; no fabricated assignment. Accessibility and performance acceptance HOLD.\n30 Dec: prior exact integrated 611e37ff all applicable workflows green including authenticated material, teams and knowledge. Follow-up ada60f16 adds CR049 approval-path exact custody and expanded browser/approval suite; final exact CI 52736863842 pending. No deployment; visual and independent performance acceptance HOLD.\nOwner explicitly approved STAGE-only evaluation after exact functional/security checks; visual and performance gaps remain open, not waived for PROD.",
+      "verificationRemaining": "Atomic grouped partial return, intact/damaged/missing split, explicit due lot before FIFO, correct remaining quantities and single revision locally tested. Exact season handover/rollover, real concurrent permission change, authenticated desktop/mobile and performance remain.\nNew exact dbce02ae4f7b1caccac9d29b34375e2926d596d1 adds collapse/reopen article selection, preserves booked rows, focuses summary, compact controls and condition totals. Real signed-in test expanded; exact CI pending. CR049 exact season allocation/named team custodian remains missing; no fabricated assignment. Accessibility and performance acceptance HOLD.\n30 Dec: prior exact integrated 611e37ff all applicable workflows green including authenticated material, teams and knowledge. Follow-up ada60f16 adds CR049 approval-path exact custody and expanded browser/approval suite; final exact CI 52736863842 pending. No deployment; visual and independent performance acceptance HOLD.\nOwner explicitly approved STAGE-only evaluation after exact functional/security checks; visual and performance gaps remain open, not waived for PROD.\nExact test-only follow-up 28241553: reviewer selector correction; required functional/security CI pending 52738393301. STAGE not deployed.",
       "verificationBatch": "SCE-VERIFY-MATERIAL-BATCH-20261229.md",
       "manualReleaseCandidate": {
         "pr": 1218,
@@ -720,17 +728,20 @@
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52727921208/artifacts/18232575292",
         "integratedCandidate": {
           "pr": 1220,
-          "commit": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
+          "commit": "28241553537fe79ad1e28341c4121569ed831fd2",
           "base": "65d987c59506a1e16f6f69b462bb94072acef313",
           "status": "DRAFT_HOLD_NOT_DEPLOYED",
-          "workflow": 52736863842,
+          "workflow": 52738393301,
           "stageEvaluationException": {
             "owner": "Michael",
             "date": "2026-12-30",
             "exactCommit": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
             "condition": "All exact functional/security QA must pass; STAGE only; no PROD or operational FCA alias change",
-            "open": "Independent performance 9.5/10 not verified; CR048 full Team Cockpit material design remains separate; do not mark accepted."
-          }
+            "open": "Independent performance 9.5/10 not verified; CR048 full Team Cockpit material design remains separate; do not mark accepted.",
+            "testOnlyFollowupCommit": "28241553537fe79ad1e28341c4121569ed831fd2"
+          },
+          "previousTestHead": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
+          "verification": "Predecessor ada60f16: 76 material tests incl Chromium, integrated full build/typecheck, all applicable standalone guards, signed-in teams/tasks and knowledge green; new signed-in approval test timed out selecting exact-label reviewer. Test-only correction asserts actual eligible reviewer option before approval. Exact 28241553 CI pending."
         }
       },
       "trialImplementation": "Atomic multi-item issue and mixed intact, damaged or missing partial returns on current STAGE Material, one revision per article and shared batch ID. Catalogue and current team inventory deep links, direct return mode and condition/quantity summary; no migrations, new grant, role or season inference. Inline selected-team inventory booking; locked context; Swiss date input and updated inventory return. Compact booking UI and focus-managed article selection."
@@ -923,7 +934,7 @@
       "target": "[Knowledge workspace – Dateien & Ordner](CR068/knowledge-files-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Implemented bounded favorites/recent row retrieval filtered by live tenant/user/readable ids before limiting, authorized parent metadata, stale-response/tenant binding, lazy recents, deduplication, retry and current-folder file search/filter/sort; actual migrated DB and mounted tests green. Cross-folder unified search, signed-in active revocation, independent performance and visual acceptance remain. Candidate adds explicit cross-folder Ordner name discovery with existing canonical ACL, active ancestor lifecycle and bounded results, minimal deep links; new migrated DB and parser regression authored, CI and signed-in acceptance pending.\nNew exact ff363fcfa338edb7e603014971d5b7929ede84af unified authorized tenant-wide search with filename/folder filters, type/sort, bounded response and no unauthorized parent label. Duplicate mobile view controls removed; root document fallback. ec61de3c strict integrated build/typecheck green; two targeted tests failed because fixture attempted to broaden canonical private-parent ACL and wrong mobile accessible label. Fixed to assert closed-parent denial, directly granted root document and actual accessible name. Exact Actions 52732319612 pending. Full acceptance HOLD.\n30 Dec: prior exact integrated 611e37ff all applicable workflows green including authenticated material, teams and knowledge. Follow-up ada60f16 adds CR049 approval-path exact custody and expanded browser/approval suite; final exact CI 52736863842 pending. No deployment; visual and independent performance acceptance HOLD.\nOwner explicitly approved STAGE-only evaluation after exact functional/security checks; visual and performance gaps remain open, not waived for PROD.",
+      "verificationRemaining": "Implemented bounded favorites/recent row retrieval filtered by live tenant/user/readable ids before limiting, authorized parent metadata, stale-response/tenant binding, lazy recents, deduplication, retry and current-folder file search/filter/sort; actual migrated DB and mounted tests green. Cross-folder unified search, signed-in active revocation, independent performance and visual acceptance remain. Candidate adds explicit cross-folder Ordner name discovery with existing canonical ACL, active ancestor lifecycle and bounded results, minimal deep links; new migrated DB and parser regression authored, CI and signed-in acceptance pending.\nNew exact ff363fcfa338edb7e603014971d5b7929ede84af unified authorized tenant-wide search with filename/folder filters, type/sort, bounded response and no unauthorized parent label. Duplicate mobile view controls removed; root document fallback. ec61de3c strict integrated build/typecheck green; two targeted tests failed because fixture attempted to broaden canonical private-parent ACL and wrong mobile accessible label. Fixed to assert closed-parent denial, directly granted root document and actual accessible name. Exact Actions 52732319612 pending. Full acceptance HOLD.\n30 Dec: prior exact integrated 611e37ff all applicable workflows green including authenticated material, teams and knowledge. Follow-up ada60f16 adds CR049 approval-path exact custody and expanded browser/approval suite; final exact CI 52736863842 pending. No deployment; visual and independent performance acceptance HOLD.\nOwner explicitly approved STAGE-only evaluation after exact functional/security checks; visual and performance gaps remain open, not waived for PROD.\nExact test-only follow-up 28241553: reviewer selector correction; required functional/security CI pending 52738393301. STAGE not deployed.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md",
       "latestVerificationBatch": "SCE-VERIFY-FOLDER-SEARCH-20261230.md",
       "manualReleaseCandidate": {
@@ -936,17 +947,20 @@
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52727548744/artifacts/18231760892",
         "integratedCandidate": {
           "pr": 1220,
-          "commit": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
+          "commit": "28241553537fe79ad1e28341c4121569ed831fd2",
           "base": "65d987c59506a1e16f6f69b462bb94072acef313",
           "status": "DRAFT_HOLD_NOT_DEPLOYED",
-          "workflow": 52736863842,
+          "workflow": 52738393301,
           "stageEvaluationException": {
             "owner": "Michael",
             "date": "2026-12-30",
             "exactCommit": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
             "condition": "All exact functional/security QA must pass; STAGE only; no PROD or operational FCA alias change",
-            "open": "Independent performance 9.5/10 not verified; CR048 full Team Cockpit material design remains separate; do not mark accepted."
-          }
+            "open": "Independent performance 9.5/10 not verified; CR048 full Team Cockpit material design remains separate; do not mark accepted.",
+            "testOnlyFollowupCommit": "28241553537fe79ad1e28341c4121569ed831fd2"
+          },
+          "previousTestHead": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
+          "verification": "Predecessor ada60f16: 76 material tests incl Chromium, integrated full build/typecheck, all applicable standalone guards, signed-in teams/tasks and knowledge green; new signed-in approval test timed out selecting exact-label reviewer. Test-only correction asserts actual eligible reviewer option before approval. Exact 28241553 CI pending."
         }
       },
       "trialImplementation": "Current-folder document search/type/sort, new authorized folder-tree search preserving visible ancestors and natural sibling sorting, bounded favorite/recent displays before limits, actor/tenant scope alignment. Cross-folder file search completeness remains open. Signed-in accessibility locator and actual mobile drawer QA corrected. Unified cross-folder search and read-only direct root document view, canonical ACL maintained."
@@ -1110,7 +1124,7 @@
       "checkpoint": "SCE-CR083-MY-TASKS.md",
       "implementationProgress": "Shared native confirmed task completion integrates the canonical task transition and dashboard invalidation; active-tab, cross-device, visual and performance acceptance HOLD.",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Actual Chromium responsive CR083 passed on 897e25c0 (GH Actions run 52601238048, 5 suites/8 cases, 0 skips); exact latest head rerun required. Independent signed-in active-session remote assignment p95, roles, target visual and end-to-end performance remain. Shared notification invalidation no longer indefinitely postpones refresh under a continuous burst; no new polling or cross-device freshness claim. Exact 49dcb822 consolidated CI green: 181 targeted navigation/search/notification cases, 14 actual Chromium cases, no skips; signed-in delivery/latency remains HOLD. Exact predecessor 968ca0e0 CI 52691233548: 705 selected cases passed (14 actual Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team, 88 finance), zero skipped in these seven groups, all three compile jobs and seven applicable safety workflows green. Two separate branch-specific workflows skipped. New candidate rechecks final native task read permission and rooted org scope, with three authored race tests plus mandatory exact-head native route and shared migrated dashboard suites. CI pending; no signed-in/device or performance acceptance.\nPrior b0e67bde exact signed-in integrated CI green; art 18232866188. New exact ee9bfc19a05e959a3a90b2082ce8706c97b1fcd7: owner-approved 4s foreground-only change check, scoped hashed authorized snapshot, one in flight, hidden/offline stop, error delay, unchanged no refresh. Real distinct browser context <=5s test authored. Compact mobile analytics, default collapsed and duplicate season tile removed; 30 paired timezone/day helper samples p50 2.481→0.272ms, p95 8.610→0.767ms (CPU helper only, not hosted). Actions 52732069197 pending. Full quality/hosted performance HOLD.\n30 Dec: prior exact integrated 611e37ff all applicable workflows green including authenticated material, teams and knowledge. Follow-up ada60f16 adds CR049 approval-path exact custody and expanded browser/approval suite; final exact CI 52736863842 pending. No deployment; visual and independent performance acceptance HOLD.\nOwner explicitly approved STAGE-only evaluation after exact functional/security checks; visual and performance gaps remain open, not waived for PROD.",
+      "verificationRemaining": "Actual Chromium responsive CR083 passed on 897e25c0 (GH Actions run 52601238048, 5 suites/8 cases, 0 skips); exact latest head rerun required. Independent signed-in active-session remote assignment p95, roles, target visual and end-to-end performance remain. Shared notification invalidation no longer indefinitely postpones refresh under a continuous burst; no new polling or cross-device freshness claim. Exact 49dcb822 consolidated CI green: 181 targeted navigation/search/notification cases, 14 actual Chromium cases, no skips; signed-in delivery/latency remains HOLD. Exact predecessor 968ca0e0 CI 52691233548: 705 selected cases passed (14 actual Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team, 88 finance), zero skipped in these seven groups, all three compile jobs and seven applicable safety workflows green. Two separate branch-specific workflows skipped. New candidate rechecks final native task read permission and rooted org scope, with three authored race tests plus mandatory exact-head native route and shared migrated dashboard suites. CI pending; no signed-in/device or performance acceptance.\nPrior b0e67bde exact signed-in integrated CI green; art 18232866188. New exact ee9bfc19a05e959a3a90b2082ce8706c97b1fcd7: owner-approved 4s foreground-only change check, scoped hashed authorized snapshot, one in flight, hidden/offline stop, error delay, unchanged no refresh. Real distinct browser context <=5s test authored. Compact mobile analytics, default collapsed and duplicate season tile removed; 30 paired timezone/day helper samples p50 2.481→0.272ms, p95 8.610→0.767ms (CPU helper only, not hosted). Actions 52732069197 pending. Full quality/hosted performance HOLD.\n30 Dec: prior exact integrated 611e37ff all applicable workflows green including authenticated material, teams and knowledge. Follow-up ada60f16 adds CR049 approval-path exact custody and expanded browser/approval suite; final exact CI 52736863842 pending. No deployment; visual and independent performance acceptance HOLD.\nOwner explicitly approved STAGE-only evaluation after exact functional/security checks; visual and performance gaps remain open, not waived for PROD.\nExact test-only follow-up 28241553: reviewer selector correction; required functional/security CI pending 52738393301. STAGE not deployed.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md",
       "manualReleaseCandidate": {
         "pr": 1217,
@@ -1121,17 +1135,20 @@
         "evidence": "docs/roadmap/SCE-BATCH2-TEAMS-PRODUCTIVITY-20261230.md",
         "integratedCandidate": {
           "pr": 1220,
-          "commit": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
+          "commit": "28241553537fe79ad1e28341c4121569ed831fd2",
           "base": "65d987c59506a1e16f6f69b462bb94072acef313",
           "status": "DRAFT_HOLD_NOT_DEPLOYED",
-          "workflow": 52736863842,
+          "workflow": 52738393301,
           "stageEvaluationException": {
             "owner": "Michael",
             "date": "2026-12-30",
             "exactCommit": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
             "condition": "All exact functional/security QA must pass; STAGE only; no PROD or operational FCA alias change",
-            "open": "Independent performance 9.5/10 not verified; CR048 full Team Cockpit material design remains separate; do not mark accepted."
-          }
+            "open": "Independent performance 9.5/10 not verified; CR048 full Team Cockpit material design remains separate; do not mark accepted.",
+            "testOnlyFollowupCommit": "28241553537fe79ad1e28341c4121569ed831fd2"
+          },
+          "previousTestHead": "ada60f16ac9dac3024add5cedca8ef46e1d77bef",
+          "verification": "Predecessor ada60f16: 76 material tests incl Chromium, integrated full build/typecheck, all applicable standalone guards, signed-in teams/tasks and knowledge green; new signed-in approval test timed out selecting exact-label reviewer. Test-only correction asserts actual eligible reviewer option before approval. Exact 28241553 CI pending."
         },
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52732069197/artifacts/18233382108"
       },
