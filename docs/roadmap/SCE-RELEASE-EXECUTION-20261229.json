@@ -764,7 +764,7 @@
       "verificationRemaining": "Actual signed-in catalogue add/rename/archive/restore, keyboard and responsive layout.",
       "manualReleaseCandidate": {
         "pr": 1224,
-        "head": "a3b252c3dd13d7df4aee3ce304c75520656eed9f",
+        "head": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
         "status": "IMPLEMENTED_CANDIDATE_CI_RUNNING",
         "stageLive": false,
         "productionUntouched": true
@@ -782,7 +782,7 @@
       "verificationRemaining": "Actual signed-in explicit selection vs inherited/team override, including changed defaults.",
       "manualReleaseCandidate": {
         "pr": 1224,
-        "head": "a3b252c3dd13d7df4aee3ce304c75520656eed9f",
+        "head": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
         "status": "IMPLEMENTED_CANDIDATE_CI_RUNNING",
         "stageLive": false,
         "productionUntouched": true
@@ -822,7 +822,7 @@
       "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
       "manualReleaseCandidate": {
         "pr": 1224,
-        "head": "a3b252c3dd13d7df4aee3ce304c75520656eed9f",
+        "head": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
         "status": "IMPLEMENTED_CANDIDATE_CI_RUNNING",
         "stageLive": false,
         "productionUntouched": true
@@ -851,7 +851,7 @@
       "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
       "manualReleaseCandidate": {
         "pr": 1224,
-        "head": "a3b252c3dd13d7df4aee3ce304c75520656eed9f",
+        "head": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
         "status": "IMPLEMENTED_CANDIDATE_CI_RUNNING",
         "stageLive": false,
         "productionUntouched": true
@@ -880,7 +880,7 @@
       "verificationRemaining": "Actual category paint contrast and theme behaviour on directory and person profile.",
       "manualReleaseCandidate": {
         "pr": 1224,
-        "head": "a3b252c3dd13d7df4aee3ce304c75520656eed9f",
+        "head": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
         "status": "IMPLEMENTED_CANDIDATE_CI_RUNNING",
         "stageLive": false,
         "productionUntouched": true
@@ -2617,7 +2617,7 @@
         "CR044"
       ],
       "pr": 1224,
-      "head": "a3b252c3dd13d7df4aee3ce304c75520656eed9f",
+      "head": "3fcdf97d031eab81da1dd2463640a1edbb97f3d5",
       "status": "IMPLEMENTED_CANDIDATE_CI_RUNNING",
       "next": "Resolve exact-head focused, authenticated PostgreSQL/Chromium, build, typecheck and governance failures; merge STAGE only after approved functional/security gate. No next batch until verified live.",
       "priorLiveBatch": {
@@ -2630,7 +2630,7 @@
         "deploymentId": "dpl_FCYNom1imBGDHFyaJUPse3gpzhu8",
         "liveSmoke": "30 Dec 2026 17:45 CET: Vercel READY and stage.sportclubevo.com independently resolved to exact merge 1dbafc6005b57e6172a2839373f4848373d006e6; /api/health 200 OK; /api/health/diag 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser /dashboard/teams correctly redirected to sign-in; live authenticated smoke unavailable without app session; exact isolated signed-in desktop/mobile QA passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
       },
-      "priorCandidateEvidence": "Prior exact a8cf0a2d: 130/133 focused tests passed; 3 failures all traced to combined active/archived catalogue heading. Typecheck, lifecycle, migration, performance safeguards passed. a3b252c separates counts; complete exact-head checks in progress."
+      "priorCandidateEvidence": "a3b252c: 133/133 focused tests, exact production build, TypeScript, lifecycle, migration, performance safeguards passed. Actual signed-in PostgreSQL workflow reached concurrent insert on desktop after catalogue setup/add/rename/archive and effective renewal/default selection; PostgreSQL serialized correctly (201 and 500, no duplicate), but direct DriverAdapterError was not mapped to 409. 3fcdf97 maps structured transaction conflict to safe 409 for assignment, catalogue and exact team default; added negative classifier and service tests, exact date edit and response-safety assertions. Exact final-head QA running; mobile/role denial still pending."
     }
   }
 }
