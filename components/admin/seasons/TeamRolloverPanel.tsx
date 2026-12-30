@@ -13,11 +13,18 @@ type CandidateTeam = {
   slug: string;
   hasOrgUnitHistory: boolean;
   sourceSeasonName?: string | null;
+  hasImmediateActiveSource?: boolean;
   sourceRevision?: string;
   sourceUnits?: {name:string;isPrimary:boolean}[];
   needsPrimaryReview?: boolean;
   sportOffer?: { tournamentOnly: boolean; standingsEnabled: boolean } | null;
 };
+
+// A stable Team can still exist after an inactive or missing seasonal placement.
+// Only a confirmed active source is eligible for automatic/bulk preselection.
+function hasActiveSource(team: CandidateTeam) {
+  return team.hasImmediateActiveSource ?? Boolean(team.sourceSeasonName);
+}
 
 function sportOfferHint(offer: CandidateTeam["sportOffer"]) {
   if (!offer) return null;
@@ -117,13 +124,16 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
   const displayed = matches.slice(start, start + pageSize);
   const selectedMatches = matches.filter(team => selectedIds.has(team.id)).length;
   const hiddenCount = selectedIds.size - selectedMatches;
+  const bulkMatches = matches.filter(hasActiveSource);
+  const selectedBulkMatches = bulkMatches.filter(team => selectedIds.has(team.id)).length;
+  const manualMatches = matches.length - bulkMatches.length;
   const selectedWithSportOffer = candidates.filter(team => selectedIds.has(team.id) && sportOfferHint(team.sportOffer)).length;
   const applySportOffer = carrySportOffer && selectedWithSportOffer > 0;
 
   function changeMatches(add: boolean) {
     setSelectedIds(previous => {
       const next = new Set(previous);
-      for (const team of matches) {
+      for (const team of bulkMatches) {
         if (add) next.add(team.id);
         else next.delete(team.id);
       }
@@ -161,11 +171,10 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
       const items: CandidateTeam[] = data.candidates;
       const loaded = [...new Map(items.map(team => [team.id, team] as const)).values()];
       setCandidates(loaded);
-      // SEASON-01-C3: Season membership and OrgUnit assignment are not
-      // coupled — every active, not-yet-registered Team is preselected.
-      // Missing OrgUnit history is never a reason to omit a Team; it is
-      // only surfaced below as a neutral, non-blocking hint.
-      setSelectedIds(new Set(loaded.map((t) => t.id)));
+      // Stable active teams with no eligible seasonal source remain available,
+      // but require an explicit per-team choice. Missing OrgUnit history
+      // alone does not exclude a team with an active seasonal source.
+      setSelectedIds(new Set(loaded.filter(hasActiveSource).map(t => t.id)));
     } catch (error) {
       if (controller.signal.aborted) return;
       setLoadError(error instanceof Error ? error.message : "Ein Fehler ist aufgetreten.");
@@ -281,7 +290,8 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
       {!loading && !result && candidates.length > 0 ? (
         <>
           <p className="mt-2 text-xs text-[var(--muted)]">
-            Alle verfügbaren Teams sind vorausgewählt. Passende Organisationseinheiten aus der letzten
+            Teams mit aktiver Zuordnung in der unmittelbar vorherigen Saison sind vorausgewählt. Andere Teams
+            können einzeln ausgewählt werden. Passende Organisationseinheiten aus der letzten aktiven
             früheren Team-Saison werden übernommen.
           </p>
           {candidates.length >= 5 && (
@@ -298,8 +308,8 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
               </select>
             </div>
           )}
-          <SelectionActions total={matches.length} selected={selectedMatches} disabled={submitting}
-            scope={lastPage > 0 ? "alle Treffer auf allen Seiten" : term || view !== "all" ? "gefilterte Teams" : "verfügbare Teams"}
+          <SelectionActions total={bulkMatches.length} selected={selectedBulkMatches} disabled={submitting}
+            scope={manualMatches ? "Treffer mit aktiver Ausgangssaison" : lastPage > 0 ? "alle Treffer auf allen Seiten" : term || view !== "all" ? "gefilterte Teams" : "verfügbare Teams"}
             add={() => changeMatches(true)} remove={() => changeMatches(false)} />
           {!matches.length && <p role="status" className="py-2 text-sm">Keine passenden Teams.</p>}
           {(query || view !== "all") && (
@@ -333,6 +343,7 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
                   <span className="min-w-0 flex-[1_1_150px] [overflow-wrap:anywhere]">{team.name}</span>
                   <span className="min-w-0 text-xs [overflow-wrap:anywhere] text-[var(--muted)]">
                     {team.sourceSeasonName && <span className="block">{team.sourceSeasonName}</span>}
+                    {!hasActiveSource(team) && <span className="block font-medium text-[var(--foreground)]">Keine aktive Zuordnung in der unmittelbar vorherigen Saison · nur einzeln auswählen</span>}
                     {!team.hasOrgUnitHistory && <span className="block">Keine Organisationseinheit wird übernommen</span>}
                     {team.sourceUnits?.map((unit,index)=><span key={index} className="block">
                       {unit.name}{unit.isPrimary ? " · Hauptzuordnung" : " · Zusatzzuordnung"}

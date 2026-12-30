@@ -20,7 +20,7 @@ const url=assertSafeVerificationDatabase();
 assert.equal(process.env.DATABASE_URL,url);assert.equal(process.env.DIRECT_URL,url);
 const pool=new Pool({connectionString:url});
 const db=new PrismaClient({adapter:new PrismaPg(pool)});
-const current="team-qa-current", future="team-qa-future", unit="team-qa-unit", foreign="team-qa-foreign";
+const previous="team-qa-previous", current="team-qa-current", future="team-qa-future", unit="team-qa-unit", foreign="team-qa-foreign";
 const team="team-qa-live", inactive="team-qa-inactive", unassigned="team-qa-unassigned", secondary="team-qa-secondary";
 const currentTeam=team+"-current", futureTeam=team+"-future";
 const planning="/dashboard/org-units?view=kaderplanung&from="+current+"&to="+future;
@@ -41,6 +41,7 @@ async function main(){
   // Verification database only: select a single canonical active period.
   await db.season.updateMany({where:{isActive:true},data:{isActive:false}});
   await db.season.createMany({data:[
+    {id:previous,key:"qa-2025-26",name:"Synthetic Previous Season",startDate:new Date("2025-07-01"),endDate:new Date("2026-06-30")},
     {id:current,key:"qa-2026-27",name:"Synthetic Current Season",startDate:new Date("2026-07-01"),endDate:new Date("2027-06-30"),isActive:true},
     {id:future,key:"qa-2027-28",name:"Synthetic Future Season",startDate:new Date("2027-07-01"),endDate:new Date("2028-06-30")},
   ]});
@@ -52,6 +53,7 @@ async function main(){
   for(const [id,name,status] of [[team,"Synthetic Red","ACTIVE"],[inactive,"Synthetic Inactive","INACTIVE"],[secondary,"Synthetic Secondary","ACTIVE"],[foreign,"Synthetic Private Foreign","ACTIVE"]] as const){
     await db.teamSeason.create({data:{id:id+"-current",teamId:id,seasonId:current,displayName:name,status,websiteVisible:false,infoboardVisible:true}});
   }
+  await db.teamSeason.create({data:{id:inactive+"-previous",teamId:inactive,seasonId:previous,displayName:"Synthetic Inactive",status:"ACTIVE",websiteVisible:false,infoboardVisible:false}});
   await db.teamSeason.create({data:{id:futureTeam,teamId:team,seasonId:future,displayName:"Synthetic Red Future",websiteVisible:false,infoboardVisible:false}});
   await db.teamSeasonOrgUnit.create({data:{tenantId,teamSeasonId:secondary+"-current",orgUnitId:unit,isPrimary:true}});
   for(const width of [1440,390]){
@@ -130,10 +132,16 @@ async function main(){
         await page.getByRole("searchbox",{name:"Saison suchen",exact:true}).fill("Synthetic Future Season");
         await page.getByRole("button",{name:"Teams übernehmen",exact:true}).click();
         await page.getByText("Synthetic Sporting Unit · Hauptzuordnung").waitFor();
+        assert.equal(await page.getByRole("checkbox",{name:/Synthetic Inactive/}).isChecked(),false);
+        assert.equal(await page.getByRole("checkbox",{name:/Synthetic Unassigned/}).isChecked(),false);
+        assert.equal(await page.getByRole("checkbox",{name:/Synthetic Secondary/}).isChecked(),true);
         await shot(page,"rollover-review");
         const candidates=await(await page.request.get(rollover)).json();
         const picked=candidates.candidates.find((c:{id:string})=>c.id===secondary);
-        assert(picked?.sourceRevision);
+        assert(picked?.sourceRevision && picked.hasImmediateActiveSource);
+        const old=candidates.candidates.find((c:{id:string})=>c.id===inactive);
+        assert.equal(old?.sourceSeasonName,"Synthetic Previous Season");
+        assert.equal(old?.hasImmediateActiveSource,false);
         assert(!candidates.candidates.some((c:{id:string})=>c.id===foreign));
         await db.orgUnit.update({where:{id:unit},data:{name:"Synthetic Changed Unit"}});
         const stale=await page.request.post(rollover,{data:{teamIds:[secondary],sourceRevisions:{[secondary]:picked.sourceRevision}}});

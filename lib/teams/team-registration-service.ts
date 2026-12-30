@@ -723,7 +723,7 @@ function rolloverSourceSeason(tenantId: string, targetStart: Date) {
       id: true,
       tournamentOnly: true,
       standingsEnabled: true,
-      season: { select: { name: true } },
+      season: { select: { id: true, name: true } },
       orgUnits: {
         where: { tenantId, orgUnit: { status: "ACTIVE", tenantId } },
         orderBy: [{ displayOrder: "asc" }, { id: "asc" }],
@@ -758,6 +758,7 @@ export type BulkRolloverCandidateTeam = {
    */
   hasOrgUnitHistory: boolean;
   sourceSeasonName: string | null;
+  hasImmediateActiveSource: boolean;
   sourceRevision: string;
   sourceUnits: {name:string;isPrimary:boolean}[];
   needsPrimaryReview: boolean;
@@ -790,6 +791,12 @@ export async function getBulkRolloverCandidateTeams(
   });
   if (!season) throw new Error("SEASON_NOT_FOUND");
 
+  const previousSeason = await prisma.season.findFirst({
+    where: { startDate: { lt: season.startDate } },
+    orderBy: [{ startDate: "desc" }, { id: "asc" }],
+    select: { id: true },
+  });
+  
   const teams = await prisma.team.findMany({
     where: { tenantId, isActive: true, teamSeasons: { none: { seasonId } } },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }, { id: "asc" }],
@@ -802,6 +809,7 @@ export async function getBulkRolloverCandidateTeams(
     slug,
     hasOrgUnitHistory: Boolean(source?.orgUnits.length),
     sourceSeasonName: source?.season.name ?? null,
+    hasImmediateActiveSource: Boolean(previousSeason && source?.season.id === previousSeason.id),
     sourceRevision: rolloverRevision(tenantId,seasonId,id,name,season.startDate,source),
     sourceUnits: source?.orgUnits.map(unit=>({name:unit.orgUnit?.name ?? "",isPrimary:unit.isPrimary})) ?? [],
     needsPrimaryReview: Boolean(source?.orgUnits.length && rolloverPrimaryUnitId(source.orgUnits) === null),
