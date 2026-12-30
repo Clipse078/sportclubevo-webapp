@@ -656,7 +656,8 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationRemaining": "Bounded authorized current stock and selected-team CSV projections, real migration, escape/privacy/deny/revocation/mounted regression; actual synthetic Chromium CSV download, retry and responsive test passed on 897e25c0 (Actions 52601238048). Latest exact head required; seasonal reports, real authenticated browser/download, measured performance and native role remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md",
+      "trialImplementation": "Added visible Berichte workspace on canonical stock: status/search, current-day aggregate totals, inventory-date and count actions, 25-row pagination, complete filtered CSV with fresh tenant/account/material authority and non-content export preparation audit. Preserved earlier CSV and team CSV code. 12 targeted final local tests pass (including disposable DB and export authority); existing team view tests pass. Exact-head Chromium and signed-in STAGE acceptance pending. Seasonal reporting remains separate."
     },
     {
       "id": "CR056",

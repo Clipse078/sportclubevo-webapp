@@ -13,6 +13,10 @@ import { StockHistory, StockList, StockMovement, Stocktake } from "@/lib/club-op
 import { shiftDay, stockFilter, returnWindow, byBorrower, type Inventory } from "@/lib/club-operations/inventory";
 import { PersonPicker } from "@/lib/club-operations/PersonPicker";
 import { InventoryViewNav, TeamInventoryOverview } from "@/lib/club-operations/TeamInventoryOverview";
+import { InventoryReport } from "@/lib/club-operations/InventoryReport";
+import { parseReportFilter } from "@/lib/club-operations/inventory-report";
+import { readInventoryReport } from "@/lib/club-operations/inventory-report-reader";
+import { downloadInventoryReport } from "@/lib/club-operations/inventory-report-actions";
 import { readTeamInventory } from "@/lib/club-operations/team-inventory-reader";
 import { readStockCatalog } from "@/lib/club-operations/stock-catalog-reader";
 import { parseCatalogFilter } from "@/lib/club-operations/stock-catalog";
@@ -37,6 +41,19 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const pick=(name:string)=>typeof params[name]==="string"?String(params[name]):"";
   const id=pick("item"),creating=pick("new")==="1"&&!id,notice=pick("notice");
   const teamView=pick("sicht")==="teams";
+  if(pick("sicht")==="bericht"&&!id&&!creating&&pick("batch")!=="1"){
+    const filter=parseReportFilter(params.status,params.q);
+    const report=await readInventoryReport(ctx,filter);
+    const page=pick("seite");
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
+      header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
+      <div id="inventory" className="min-w-0 space-y-4 text-sm">
+        <InventoryViewNav teams={false} report showTeams={ctx.teams}/>
+        <InventoryReport report={report} filter={filter} page={/^\d{1,5}$/.test(page)?Number(page):1}
+          load={downloadInventoryReport.bind(null,t,user,filter.status,filter.query)}/>
+      </div>
+    </SceWorkspaceChrome>;
+  }
   if(pick("sicht")==="katalog"&&!id&&!creating&&pick("batch")!=="1"){
     const filter=parseCatalogFilter(params);
     const view=await readStockCatalog(ctx,filter);
