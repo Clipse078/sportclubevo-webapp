@@ -689,8 +689,9 @@
       "target": "[Trainer self-service – Catalogue and one-cart request](CR057/trainer-order-v1.webp); [Finance – Seasonal team budgets and economic commitments](CR058/finance-budget-v1.webp); [Material – Stock-first fulfilment and supplier order queue](CR060/material-order-queue-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Existing generic commitment lifecycle tests pass. Atomic stock reservations, seasonal team funding, price/tax variance and receipt reconciliation remain. 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
+      "verificationRemaining": "Existing generic commitment lifecycle tests pass. Atomic stock reservations, seasonal team funding, price/tax variance and receipt reconciliation remain. 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim. 30 Dec 06:03 CET: exact 42e6797c CI 52676716797 passed 617 selected regressions (14 Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team), zero skips in these groups, all three compile jobs and seven applicable safety workflows green; two branch-specific workflows skipped. New candidate requires commitment view on supplier bill evidence reads/writes, moves link and policy changes plus strict audit into serializable transactions, rejects malformed policy input and maps conflict errors. Six new focused regression cases authored; four finance suites added to mandatory draft QA. New-head CI and authenticated acceptance pending; material-specific thresholds and actual receipt reconciliation remain HOLD.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md",
+      "latestVerificationBatch": "SCE-VERIFY-FINANCE-PROCUREMENT-20261230.md"
     },
     {
       "id": "CR060",
@@ -709,8 +710,9 @@
       "target": "[Finance – Seasonal team budgets and economic commitments](CR058/finance-budget-v1.webp); [Material – Stock-first fulfilment and supplier order queue](CR060/material-order-queue-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Existing generic commitment approval rule/presentation checks pass. Material-specific tenant thresholds, eligible reviewer and exceptions integration remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
+      "verificationRemaining": "Existing generic commitment approval rule/presentation checks pass. Material-specific tenant thresholds, eligible reviewer and exceptions integration remain. 30 Dec 06:03 CET: exact 42e6797c CI 52676716797 passed 617 selected regressions (14 Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team), zero skips in these groups, all three compile jobs and seven applicable safety workflows green; two branch-specific workflows skipped. New candidate requires commitment view on supplier bill evidence reads/writes, moves link and policy changes plus strict audit into serializable transactions, rejects malformed policy input and maps conflict errors. Six new focused regression cases authored; four finance suites added to mandatory draft QA. New-head CI and authenticated acceptance pending; material-specific thresholds and actual receipt reconciliation remain HOLD.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md",
+      "latestVerificationBatch": "SCE-VERIFY-FINANCE-PROCUREMENT-20261230.md"
     },
     {
       "id": "CR062",
@@ -736,8 +738,9 @@
       "target": "[Finance – Supplier invoice and receipt matching](CR064/supplier-invoice-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Existing supplier-bill evidence linkage tests pass. Explicit receipt/line match, seasonal allocation and booked actual reconciliation remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
+      "verificationRemaining": "Existing supplier-bill evidence linkage tests pass. Explicit receipt/line match, seasonal allocation and booked actual reconciliation remain. 30 Dec 06:03 CET: exact 42e6797c CI 52676716797 passed 617 selected regressions (14 Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team), zero skips in these groups, all three compile jobs and seven applicable safety workflows green; two branch-specific workflows skipped. New candidate requires commitment view on supplier bill evidence reads/writes, moves link and policy changes plus strict audit into serializable transactions, rejects malformed policy input and maps conflict errors. Six new focused regression cases authored; four finance suites added to mandatory draft QA. New-head CI and authenticated acceptance pending; material-specific thresholds and actual receipt reconciliation remain HOLD.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md",
+      "latestVerificationBatch": "SCE-VERIFY-FINANCE-PROCUREMENT-20261230.md"
     },
     {
       "id": "CR065",
