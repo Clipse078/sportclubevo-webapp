@@ -35,6 +35,12 @@ export async function deliverCleanPrivateReference(
       versionId: version.versionId,
       requireCleanScan: true,
     });
+    // A storage request can outlive the session that authorised it. Do not
+    // disclose the response stream after that exact membership was revoked.
+    if (!await isOwnAccountMembershipActive(prisma, scope)) {
+      await download.stream.cancel().catch(() => undefined);
+      return privateReferenceUnavailable();
+    }
     return new Response(download.stream, {
       headers: {
         ...PRIVATE_REFERENCE_HEADERS,

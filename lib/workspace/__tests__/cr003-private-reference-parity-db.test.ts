@@ -21,7 +21,7 @@ import {
   linkTaskDocumentAction, unlinkTaskDocumentReferenceAction, unlinkTaskDocumentAction,
 } from "@/app/(admin)/dashboard/aufgaben/actions";
 import { linkTaskDocument, unlinkTaskDocumentReference } from "@/lib/tasks/task-document-reference-service";
-import { linkClubStrategyDocument, unlinkClubStrategyDocument } from "@/lib/club-development/club-strategy-service";
+import { loadClubStrategyAuthoring, linkClubStrategyDocument, unlinkClubStrategyDocument } from "@/lib/club-development/club-strategy-service";
 import { createTargetDocumentScope, linkTargetDocumentVersion, unlinkTargetDocumentReference } from "@/lib/targets/target-document-references";
 import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
 import { listAuthorizedWorkspaceDocumentVersions, resolveWorkspaceDocumentVersionForLink } from "../reference/workspace-version-link-validation";
@@ -187,6 +187,32 @@ describe("CR003 private strategy and task references with migrated local databas
     expect(f.download).not.toHaveBeenCalled();
     expect(await db.taskDocumentReference.count({ where: { taskId } })).toBe(1);
     expect(await db.clubStrategyDocumentReference.count({ where: { clubStrategyId: strategyId } })).toBe(1);
+  });
+
+  it("does not disclose private strategy references to an explicitly invalid session", async () => {
+    const exactMembership = { tenantId, userId, membershipId };
+    const staleMembership = { tenantId, userId, membershipId: foreignMemberId };
+    const authoring = await loadClubStrategyAuthoring(ctx, userId, strategyId, exactMembership);
+    expect(authoring?.documentReferences).toMatchObject([{ referenceId: strategyRef, presentation: { accessible: true } }]);
+    for (const scope of [null, staleMembership]) {
+      const result = await loadClubStrategyAuthoring(ctx, userId, strategyId, scope);
+      expect(result?.id).toBe(strategyId);
+      expect(result?.documentReferences).toEqual([]);
+    }
+  });
+
+  it("does not emit bytes when exact membership is revoked during storage delivery", async () => {
+    f.download.mockImplementationOnce(async () => {
+      await db.tenantMembership.update({ where: { id: membershipId }, data: { isActive: false } });
+      return { ok: true, stream: new Blob(["private"]).stream(), sizeBytes: 7, filename: "fixture.txt", contentType: "text/plain", contentDisposition: "attachment", etag: null };
+    });
+    try {
+      const response = await task();
+      expect(response.status).toBe(404);
+      expect(await response.text()).not.toContain("private");
+    } finally {
+      await db.tenantMembership.update({ where: { id: membershipId }, data: { isActive: true } });
+    }
   });
 
   it("uses the real task action boundaries and goal handlers with the exact own-club membership", async () => {
