@@ -63,7 +63,9 @@ type LinkedPerson = {
   imageUrl: string | null;
 };
 
+type AccountArea = "Profil" | "Sicherheit" | "Mitteilungen";
 type AccountPageClientProps = {
+  initialArea?: AccountArea;
   user: AccountUser;
   linkedPerson: LinkedPerson | null;
   tenantName: string | null;
@@ -331,6 +333,7 @@ export default function AccountPageClient({
   tenantName,
   notificationPreferences,
   communicationPreferences,
+  initialArea = "Profil",
 }: AccountPageClientProps) {
   const router = useRouter();
 
@@ -395,12 +398,12 @@ export default function AccountPageClient({
 
   const [emailOpen, setEmailOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
-  const [area, setArea] = useState("Profil");
+  const [area, setArea] = useState<AccountArea>(initialArea);
   const areas = [
     { label: "Profil", Icon: User },
     { label: "Sicherheit", Icon: KeyRound },
     { label: "Mitteilungen", Icon: NotificationsSceIcon },
-  ];
+  ] as const;
 
   return (
     <div data-sce-account className="[&_h2]:normal-case! [&_h2]:not-italic! [&_button]:min-h-11 mx-auto grid min-w-0 w-full grid-cols-1 max-w-4xl [overflow-wrap:anywhere] items-start gap-5 lg:grid-cols-[12rem_minmax(0,1fr)]">

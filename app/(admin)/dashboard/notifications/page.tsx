@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/Button";
 import { PageShell } from "@/components/ui/page";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import NotificationCenterClient from "@/components/admin/notifications/NotificationCenterClient";
@@ -42,6 +44,7 @@ export default async function NotificationsPage({ searchParams }: Props) {
           title: "Benachrichtigungen",
           description:
             "Persönliche Aktualisierungen – unabhängig von offenen Aufgaben.",
+          secondaryActions: <Link href="/dashboard/account?bereich=mitteilungen#notification-preferences" prefetch={false} aria-label="Benachrichtigungseinstellungen" className={buttonVariants({ variant: "secondary", size: "default", className: "min-h-11" })}>Einstellungen</Link>,
         }}
       >
         <NotificationCenterClient

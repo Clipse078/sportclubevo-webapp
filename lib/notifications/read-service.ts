@@ -8,7 +8,7 @@ import { activeInboxWhere, notificationFilterWhere, parseNotificationPage, type 
 import { readableAssignmentWhere } from "./assignment-access";
 import { readableTaskNoticeWhere } from "./task-notice-access";
 import { readableRequirementChangeWhere, REQUIREMENT_CHANGE_COPY } from "./requirement-change-access";
-import { requirementPersonalExecutionHref } from "./deduplication";
+import { requirementPersonalExecutionHref, requirementPersonalInboxHref } from "./deduplication";
 import { NOTIFICATION_CENTER_PAGE_SIZE, NOTIFICATION_HEADER_LATEST_LIMIT } from "./constants";
 
 export class NotificationAccessError extends Error {
@@ -55,17 +55,18 @@ function mapRow(row: {
 }): NotificationListItem {
   const goal = row.type === "TARGET_ASSIGNED" && row.assignmentTargetId;
   const strategy = row.type === "STRATEGY_ASSIGNED" && row.assignmentStrategyId;
-  const change = row.type === "REQUIREMENT_CHANGED" ? row.requirementNoticeRecipient : null;
+  const isChange = row.type === "REQUIREMENT_CHANGED";
+  const change = isChange ? row.requirementNoticeRecipient : null;
   return {
     id: row.id,
     type: row.type,
     category: row.category,
-    title: change ? REQUIREMENT_CHANGE_COPY.title : row.title,
-    body: change ? REQUIREMENT_CHANGE_COPY.body : row.body,
-    href: change ? requirementPersonalExecutionHref(change.id) : goal ? "/vereinsleitung/targets/" + encodeURIComponent(goal)
+    title: isChange ? REQUIREMENT_CHANGE_COPY.title : row.title,
+    body: isChange ? REQUIREMENT_CHANGE_COPY.body : row.body,
+    href: isChange ? (change ? requirementPersonalExecutionHref(change.id) : requirementPersonalInboxHref()) : goal ? "/vereinsleitung/targets/" + encodeURIComponent(goal)
       : strategy ? "/vereinsleitung/club-entwicklung?strategyId=" + encodeURIComponent(strategy) : row.href,
     entityType: row.entityType,
-    entityId: change ? change.requirementId : goal || strategy || row.entityId,
+    entityId: isChange ? change?.requirementId ?? null : goal || strategy || row.entityId,
     readAt: row.readAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     unread: row.readAt === null,
@@ -73,6 +74,13 @@ function mapRow(row: {
     updatedAt: row.updatedAt?.toISOString(),
   };
 }
+
+const notificationListSelect = {
+  id: true, type: true, category: true, title: true, body: true, href: true,
+  entityType: true, entityId: true, assignmentTargetId: true, assignmentStrategyId: true,
+  taskNoticeTaskId: true, readAt: true, snoozedUntil: true, createdAt: true, updatedAt: true,
+  requirementNoticeRecipient: { select: { id: true, requirementId: true } },
+} satisfies Prisma.NotificationSelect;
 
 /** In-app inbox visibility follows successful IN_APP channel delivery rows. */
 export function inAppVisibleNotificationWhere(): Prisma.NotificationWhereInput {
@@ -111,18 +119,17 @@ export async function getNotificationHeaderSummary(
   const scope = await readableNotificationScope(tenantId, userId,
     view === "badge" ? { ...baseWhere, readAt: null } : baseWhere);
   const readableWhere = { ...baseWhere, AND: scope };
-  const unreadCount = await prisma.notification.count({
-    where: { ...readableWhere, readAt: null },
-  });
+  const count = prisma.notification.count({ where: { ...readableWhere, readAt: null } });
+  if (view === "badge") return { unreadCount: await count, latest: [] };
 
-  if (view === "badge") return { unreadCount, latest: [] };
-
-  const rows = await prisma.notification.findMany({
+  // Both reads share the same already authorised predicate; neither depends
+  // on the other's result. Keep badge-only callers on the single count.
+  const [unreadCount, rows] = await Promise.all([count, prisma.notification.findMany({
     where: readableWhere,
-    include: { requirementNoticeRecipient: { select: { id: true, requirementId: true } } },
+    select: notificationListSelect,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: NOTIFICATION_HEADER_LATEST_LIMIT,
-  });
+  })]);
 
   return {
     unreadCount,
@@ -148,7 +155,7 @@ export async function listNotificationsForUser(input: {
   const [rows, counts] = await Promise.all([
     prisma.notification.findMany({
       where,
-      include: { requirementNoticeRecipient: { select: { id: true, requirementId: true } } },
+      select: notificationListSelect,
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * NOTIFICATION_CENTER_PAGE_SIZE,
       take: NOTIFICATION_CENTER_PAGE_SIZE,

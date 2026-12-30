@@ -1,10 +1,9 @@
 import { AlertTriangle, Flag, Target } from "lucide-react";
-import type { SceIconRegistryName } from "@/components/design-system/icons/registry";
 
 export function notificationListIcon(input: {
   category: string;
   type: string;
-}): { sceIcon: SceIconRegistryName; className: string; utilityIcon?: typeof AlertTriangle } {
+}): { sceIcon: "notifications" | "requirements"; className: string; utilityIcon?: typeof AlertTriangle } {
   if (input.type === "TARGET_ASSIGNED") {
     return { sceIcon: "notifications", className: "text-[var(--sce-info)]", utilityIcon: Target };
   }

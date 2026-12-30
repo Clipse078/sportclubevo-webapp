@@ -149,6 +149,15 @@ async function main(){
     assert.equal(await count(page),2);
     await page.goto(base+path);
     await page.getByRole("status").filter({hasText:"2 ungelesen"}).waitFor();
+    // Direct settings entry from the inbox, using the same own-account permissions.
+    await page.getByRole("link",{name:"Benachrichtigungseinstellungen",exact:true}).click();
+    await page.waitForURL(url=>url.pathname==="/dashboard/account"&&url.searchParams.get("bereich")==="mitteilungen");
+    await page.locator("#notification-preferences").waitFor({state:"visible"});
+    await page.getByRole("switch",{name:"In-App für Anforderung geändert",exact:true}).waitFor();
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Settings horizontal overflow");
+    await page.screenshot({path:".tmp/notification-inbox-auth/settings-390.png",fullPage:true});
+    await page.goto(base+path);
+    await page.getByRole("status").filter({hasText:"2 ungelesen"}).waitFor();
     const second=await browser.newPage({viewport:{width:390,height:900},locale:"de-CH"});
     await second.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
     await login(second,other);

@@ -74,7 +74,9 @@ async function open(browser:Browser,device:Device):Promise<{context:BrowserConte
   assert(signedInState,"Authenticate once before creating isolated benchmark contexts");
   const context=await browser.newContext({storageState:signedInState,viewport:{width:device.width,height:device.height},locale:"de-CH",timezoneId:"Europe/Zurich",hasTouch:device.mobile,isMobile:device.mobile,deviceScaleFactor:device.mobile?2:1});
   const page=await context.newPage();page.setDefaultTimeout(30000);
-  await page.route("**/*",route=>[base,coldBase].includes(new URL(route.request().url()).origin)?route.continue():route.abort());
+  // Do not register Playwright routing here: it disables HTTP caching even
+  // on repeat visits. The browser-wide dead loopback proxy permits only the
+  // isolated fixture origins (see launch below). Each new context is cold.
   await page.addInitScript(()=>{
     const metrics:WebVitals={lcp:0,cls:0,eventDurations:[]};
     (window as PerfWindow).__cr080Metrics=metrics;
@@ -137,11 +139,19 @@ async function navigationMetrics(page:Page,samples:Samples,prefix:string){
   const result=await page.evaluate(()=>{
     const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
     const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
-    return {metrics:(window as PerfWindow).__cr080Metrics,ttfb:nav.responseStart-nav.requestStart,transfer:nav.transferSize+resources.reduce((sum,e)=>sum+e.transferSize,0),requests:1+resources.length};
+    return {metrics:(window as PerfWindow).__cr080Metrics,ttfb:nav.responseStart-nav.requestStart,transfer:nav.transferSize+resources.reduce((sum,e)=>sum+e.transferSize,0),requests:1+resources.length,
+      networkRequests:Number(nav.transferSize>0)+resources.filter(e=>e.transferSize>0).length,
+      resourceCacheHits:resources.filter(e=>e.transferSize===0&&e.decodedBodySize>0).length,
+      scriptBytes:resources.filter(e=>e.initiatorType==="script"||e.name.includes(".js?")||e.name.endsWith(".js")).reduce((sum,e)=>sum+e.transferSize,0),
+      cssBytes:resources.filter(e=>e.name.includes(".css?")||e.name.endsWith(".css")).reduce((sum,e)=>sum+e.transferSize,0),
+      fontBytes:resources.filter(e=>/\.(woff2?|ttf)(\?|$)/.test(e.name)).reduce((sum,e)=>sum+e.transferSize,0),
+    };
   });
   if(result.metrics?.lcp)add(samples,prefix+"-lcp",result.metrics.lcp);
   if(result.metrics)add(samples,prefix+"-cls",result.metrics.cls);
   add(samples,prefix+"-ttfb",result.ttfb);add(samples,prefix+"-transfer-bytes",result.transfer);add(samples,prefix+"-requests",result.requests);
+  add(samples,prefix+"-network-requests",result.networkRequests);add(samples,prefix+"-resource-cache-hits",result.resourceCacheHits);
+  add(samples,prefix+"-script-bytes",result.scriptBytes);add(samples,prefix+"-css-bytes",result.cssBytes);add(samples,prefix+"-font-bytes",result.fontBytes);
 }
 /** A fresh Node server process with no prior HTTP request. A TCP readiness
  * probe does not warm the auth or inbox route. Existing signed-in cookie is
@@ -285,13 +295,15 @@ async function runDevice(browser:Browser,device:Device){
 }
 async function main(){
   await seed();
-  const browser=await chromium.launch({headless:true});
+  // Force all non-loopback network traffic to a closed local proxy; no
+  // external provider requests. A real browser cache can remain enabled.
+  const browser=await chromium.launch({headless:true,proxy:{server:"http://127.0.0.1:1",bypass:"127.0.0.1,localhost"},args:["--disable-background-networking","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"]});
   try{
     await authenticate(browser);
     const results=[];
     mkdirSync(".tmp/notification-inbox-perf",{recursive:true});
     for(const device of devices)results.push(await runDevice(browser,device));
-    const evidence={mode,dataset:"1001 inbox notices, 501 unread, page size 20",environment:"isolated CI Postgres and Chromium; fresh browser contexts initialized with one authenticated session, 5 fresh loopback Node server processes/device, 30 warm reopens; Playwright routing disables browser cache; no field INP or hosted cold function measurements",mobile:"60ms network latency, 1.6Mbps down, .75Mbps up, 4x CPU throttle",results};
+    const evidence={mode,dataset:"1001 inbox notices, 501 unread, page size 20",environment:"isolated CI Postgres and Chromium; fresh browser contexts initialized with one authenticated session, 5 fresh loopback Node server processes/device, 30 warm reopens; normal Chromium HTTP cache, fresh contexts for cold visits; non-loopback traffic blocked by closed local proxy; no field INP or hosted cold function measurements",mobile:"60ms network latency, 1.6Mbps down, .75Mbps up, 4x CPU throttle",results};
     mkdirSync(".tmp/notification-inbox-perf",{recursive:true});
     writeFileSync(".tmp/notification-inbox-perf/"+mode+".json",JSON.stringify(evidence,null,2));
     for(const result of results)console.log(JSON.stringify({mode,device:result.device,summary:result.summary}));

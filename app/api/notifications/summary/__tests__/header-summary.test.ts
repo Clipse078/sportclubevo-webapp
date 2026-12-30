@@ -24,7 +24,7 @@ it("limits initial badge to one authorised unread count and no message rows", as
     tenantId: "club-a", recipientUserId: "person-a", readAt: null,
     deliveries: { some: { channel: "IN_APP", status: "SENT" } },
     OR: [{ snoozedUntil: null }, { snoozedUntil: { lte: expect.any(Date) } }],
-    AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { AND: [{ type: { notIn: ["TASK_ASSIGNED", "SUBTASK_ASSIGNED", "TASK_DUE_SOON", "TASK_OVERDUE", "TASK_DEADLINE_CHANGED", "TASK_REMINDER", "TASK_MENTION", "TASK_COMMENT"] } }, { OR: [{ entityType: null }, { entityType: { not: "TASK" } }] }] }],
+    AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { AND: [{ type: { notIn: ["TASK_ASSIGNED", "SUBTASK_ASSIGNED", "TASK_DUE_SOON", "TASK_OVERDUE", "TASK_DEADLINE_CHANGED", "TASK_REMINDER", "TASK_MENTION", "TASK_COMMENT"] } }, { OR: [{ entityType: null }, { entityType: { not: "TASK" } }] }] }, { type: { not: "REQUIREMENT_CHANGED" } }],
   } });
   expect(db.findMany).not.toHaveBeenCalled();
 });
@@ -35,7 +35,11 @@ it("retains the latest messages on normal open", async () => {
     where: { tenantId: "club-a", recipientUserId: "person-a",
       deliveries: { some: { channel: "IN_APP", status: "SENT" } },
       OR: [{ snoozedUntil: null }, { snoozedUntil: { lte: expect.any(Date) } }],
-      AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { AND: [{ type: { notIn: ["TASK_ASSIGNED", "SUBTASK_ASSIGNED", "TASK_DUE_SOON", "TASK_OVERDUE", "TASK_DEADLINE_CHANGED", "TASK_REMINDER", "TASK_MENTION", "TASK_COMMENT"] } }, { OR: [{ entityType: null }, { entityType: { not: "TASK" } }] }] }] },
+      AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { AND: [{ type: { notIn: ["TASK_ASSIGNED", "SUBTASK_ASSIGNED", "TASK_DUE_SOON", "TASK_OVERDUE", "TASK_DEADLINE_CHANGED", "TASK_REMINDER", "TASK_MENTION", "TASK_COMMENT"] } }, { OR: [{ entityType: null }, { entityType: { not: "TASK" } }] }] }, { type: { not: "REQUIREMENT_CHANGED" } }] },
+    select: { id: true, type: true, category: true, title: true, body: true, href: true,
+      entityType: true, entityId: true, assignmentTargetId: true, assignmentStrategyId: true,
+      taskNoticeTaskId: true, readAt: true, snoozedUntil: true, createdAt: true, updatedAt: true,
+      requirementNoticeRecipient: { select: { id: true, requirementId: true } } },
     take: 10, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
 });
@@ -45,4 +49,17 @@ it("rejects unauthenticated badge requests before any inbox read", async () => {
   expect((await GET(new Request("http://localhost/api/notifications/summary?view=badge"))).status).toBe(401);
   expect(db.count).not.toHaveBeenCalled();
   expect(db.findMany).not.toHaveBeenCalled();
+});
+
+
+it("loads authorised bell rows concurrently with the unread count and selects only display fields", async () => {
+  let resolveCount!: (count: number) => void;
+  db.count.mockReturnValueOnce(new Promise<number>(resolve => { resolveCount = resolve; }));
+  const result = GET(new Request("http://localhost/api/notifications/summary"));
+  await vi.waitFor(() => expect(db.findMany).toHaveBeenCalledOnce());
+  resolveCount(4);
+  expect(await (await result).json()).toEqual({ unreadCount: 4, latest: [] });
+  const query = db.findMany.mock.calls[0][0];
+  expect(query.select).not.toHaveProperty("deduplicationKey");
+  expect(query.select).not.toHaveProperty("recipientUserId");
 });

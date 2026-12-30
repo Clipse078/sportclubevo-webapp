@@ -9,7 +9,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import type { NotificationListItem } from "@/lib/notifications/read-service";
-import { SceIcon } from "@/components/design-system/icons/SceIcon";
+import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
+import { requestAccessRefresh } from "@/components/admin/layout/AccessRefresh";
 import { notificationListIcon } from "@/lib/notifications/notification-presentation";
 import { Button } from "@/components/ui/Button";
 
@@ -43,7 +44,9 @@ export default function NotificationCenterClient({
   unreadCount,
 }: Props) {
   const router = useRouter();
-  useEffect(() => watchInboxInvalidation(() => router.refresh()), [router]);
+  useEffect(() => watchInboxInvalidation(() => {
+    if (!requestAccessRefresh()) router.refresh();
+  }), [router]);
 
   const [pending, setPending] = useState(false);
   const updating = useRef(false);
@@ -192,7 +195,7 @@ export default function NotificationCenterClient({
                   {UtilityIcon ? (
                     <UtilityIcon className="h-4 w-4" aria-hidden="true" />
                   ) : (
-                    <SceIcon artwork="tulip" name={sceIcon} size={16} />
+                    <CopperGlyph name={sceIcon} size={16} />
                   )}
                 </span>
                 <div className="min-w-0 [overflow-wrap:anywhere]">

@@ -502,6 +502,8 @@ jobs:
             lib/notifications/__tests__/delivery-processor.test.ts \
             components/admin/notifications/__tests__/NotificationReadState.test.tsx \
             components/admin/notifications/__tests__/NotificationRefresh.test.ts \
+            'app/(admin)/dashboard/account/__tests__/NotificationSettingsEntry.test.tsx' \
+            components/admin/layout/__tests__/AccessRefresh.test.tsx \
             app/api/notifications/summary/__tests__/header-summary.test.ts \
             'app/api/notifications/[notificationId]/snooze/__tests__/route.test.ts' \
             'app/api/notifications/[notificationId]/read/__tests__/route.test.ts'
