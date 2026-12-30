@@ -672,6 +672,7 @@ jobs:
             components/admin/club-development/__tests__/RowAssignment.test.tsx \
             components/admin/club-development/__tests__/DevelopmentBacklogScope.test.tsx \
             components/admin/club-development/__tests__/GoalDescriptionScope.test.tsx \
+            components/admin/aufgaben/__tests__/TaskDescriptionEditor.test.tsx \
             app/api/people/search/__tests__/security-go-live-01h-b.test.ts \
             lib/club-development/__tests__/strategy-owner-edit.test.ts \
             lib/club-development/__tests__/goal-description.test.ts \
@@ -736,6 +737,9 @@ jobs:
           SCE_CLUB_QA_PERF_MODE=candidate node_modules/.bin/tsx scripts/stage/club-workspace-performance.ts || perf_result=$?
           node_modules/.bin/tsx scripts/stage/club-workspace-authenticated.ts || auth_result=$?
           echo "Performance lab exit: $perf_result; signed-in QA exit: $auth_result"
+          if [ "$auth_result" -ne 0 ]; then
+            grep -E "^(TypeError|ReferenceError|RangeError|Error:|[[:space:]]+at )" /tmp/sce-auth-server.log | tail -80 || true
+          fi
           test "$perf_result" -eq 0
           test "$auth_result" -eq 0
           SH

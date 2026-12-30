@@ -61,10 +61,25 @@ async function main() {
   mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ headless: true });
   const samples: { width: number; route: string; ms: number; lcp: number | null }[] = [];
+  const failures: string[] = [];
   try {
     for (const width of [1440, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, locale: "de-CH", timezoneId: "Europe/Zurich" });
       page.setDefaultTimeout(30000);
+      page.on("pageerror", error => console.error("BROWSER ERROR", width, error.stack ?? error.message));
+      page.on("console", message => {
+        if (message.type() === "error") console.error("BROWSER CONSOLE", width, message.text());
+      });
+      page.on("response", response => {
+        const url = new URL(response.url());
+        if (url.origin === base && url.pathname.startsWith("/_next/") && response.status() >= 400)
+          console.error("BROWSER ASSET", width, response.status(), url.pathname);
+      });
+      const captureFailure = async (scope: string, error: unknown) => {
+        failures.push(scope + " " + width);
+        console.error("SIGNED-IN FLOW FAILURE", scope, width, error);
+        await page.screenshot({ path: out + "/failure-" + scope + "-" + width + ".png", fullPage: true }).catch(() => {});
+      };
       await page.route("**/*", route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
       await page.addInitScript(() => {
         (window as Window & { qaLcp?: number }).qaLcp = 0;
@@ -77,9 +92,10 @@ async function main() {
       const visit = async (path: string, marker: string) => {
         const start = performance.now();
         await page.goto(base + path);
-        await page.getByText(marker, { exact: true }).first().waitFor();
+        await page.getByText(marker, { exact: true }).filter({ visible: true }).first().waitFor();
         samples.push({ width, route: path, ms: performance.now() - start, lcp: await page.evaluate(() => (window as Window & { qaLcp?: number }).qaLcp || null) });
       };
+      try {
       await visit(tree, "Synthetic strategy QA");
       await screenshot(page, "tree-" + width);
       const assignment = page.getByRole("button", { name: /Synthetic strategy QA · Verantwortlich: .* ändern/ });
@@ -216,10 +232,13 @@ async function main() {
       await page.goto(base + tree);
       if (await expandStrategy.isVisible()) await expandStrategy.click();
       await goalRow.getByText("0/1 Aufgaben", { exact: true }).waitFor();
+      console.log("SIGNED-IN HIERARCHY PASS", width);
+      } catch (error) { await captureFailure("hierarchy", error); }
+      try {
       await page.goto(base + "/vereinsleitung/targets/" + goal);
       const editorButton = page.getByRole("button", { name: "Beschreibung bearbeiten" });
       await editorButton.click();
-      const editor = page.locator("[contenteditable=true]").first();
+      const editor = page.getByTestId("task-description-editor").locator(".ProseMirror[contenteditable=true]");
       await editor.waitFor();
       await screenshot(page, "goal-description-" + width);
       if (width === 1440) {
@@ -236,6 +255,9 @@ async function main() {
       } else {
         await page.getByRole("button", { name: "Abbrechen", exact: true }).click();
       }
+      console.log("SIGNED-IN DESCRIPTION PASS", width);
+      } catch (error) { await captureFailure("description", error); }
+      try {
       const meetingPath = "/vereinsleitung/meetings/" + meeting;
       await visit(meetingPath, "Synthetic meeting QA");
       await screenshot(page, "meeting-" + width);
@@ -289,7 +311,8 @@ async function main() {
         await visit(tree, "Synthetic strategy QA");
         await visit(meetingPath, "Synthetic meeting QA");
       }
-      console.log("Signed-in functional flow PASS", width);
+      console.log("SIGNED-IN MEETING PASS", width);
+      } catch (error) { await captureFailure("meeting", error); }
       await page.close();
     }
     const restrictedPage = await browser.newPage();
@@ -302,6 +325,7 @@ async function main() {
     assert.equal((await anonymous.request.patch(base + "/api/meetings/" + meeting + "/participants/" + attendee, { data: { status: "ABSENT" } })).status(), 401);
     await anonymous.close();
     console.log("Restricted role, foreign tenant and anonymous checks PASS");
+    assert.deepEqual(failures, [], "Every signed-in functional flow must pass");
   } finally {
     writeFileSync(out + "/timings.json", JSON.stringify({ samples, environment: "local CI disposable PostgreSQL, Chromium; provisional lab observations" }, null, 2));
     for (const [i, context] of browser.contexts().entries()) {

@@ -67,7 +67,7 @@ async function main() {
         for (const [route, marker] of [["/vereinsleitung/club-entwicklung", "Synthetic performance strategy"], ["/vereinsleitung/meetings/" + meeting, "Synthetic performance meeting"]]) {
           const start = performance.now();
           await page.goto(base + route);
-          await page.getByText(marker, { exact: true }).first().waitFor();
+          await page.getByText(marker, { exact: true }).filter({ visible: true }).first().waitFor();
           const usefulMs = performance.now() - start;
           await page.waitForLoadState("load");
           await page.waitForTimeout(500);

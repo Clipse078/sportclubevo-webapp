@@ -20,6 +20,8 @@ type Props = {
   onSerializedChange?: (serialized: string) => void;
   placeholder?: string;
   enableMentions?: boolean;
+  /** Lazy client-only surfaces can defer TipTap initialization until commit. */
+  deferEditorMount?: boolean;
   mentionScope?: "tenant" | "task";
   mentionTaskId?: string | null;
 };
@@ -35,6 +37,7 @@ export default function TaskDescriptionFormField({
   onSerializedChange,
   placeholder = "Aufgabe beschreiben …",
   enableMentions = false,
+  deferEditorMount = false,
   mentionScope = "tenant",
   mentionTaskId = null,
 }: Props) {
@@ -64,6 +67,7 @@ export default function TaskDescriptionFormField({
         inputId={inputId}
         placeholder={placeholder}
         enableMentions={enableMentions}
+        deferEditorMount={deferEditorMount}
         mentionScope={mentionScope}
         mentionTaskId={mentionTaskId}
         minHeightClassName={compact ? "min-h-[7rem]" : "min-h-[12.5rem]"}
