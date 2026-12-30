@@ -1,6 +1,6 @@
 "use client";
 
-import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
+import {createContext,useContext,useEffect,useId,useRef,useState,type ReactNode} from "react";
 import {useRouter} from "next/navigation";
 import {Pencil} from "lucide-react";
 import s from "./DevelopmentTree.module.css";
@@ -61,8 +61,10 @@ export function DevelopmentRowTitle({title,href,parent,edit,level}:{title:string
  const [local,setLocal]=useState(false),[draft,setDraft]=useState(title),[pending,setPending]=useState(false),[error,setError]=useState("");
  const [confirmed,setConfirmed]=useState<{source:string;value:string}|null>(null);
  const trigger=useRef<HTMLButtonElement>(null),baseline=useRef<string|null>(title),alive=useRef(true),lock=useRef(false);
+ const uid=useId();
+ if(confirmed&&confirmed.source!==title)setConfirmed(null);
  const value=confirmed?.source===title?confirmed.value:title;
- const key=edit?edit.kind+":"+edit.id:"";
+ const key=edit?edit.kind+":"+edit.id+":"+uid:"";
  const active=!!edit&&(scope?scope.active===key:local);
  const kind=["Strategie","Ziel","Aufgabe"][level];
  const max=edit?.kind==="Task"?500:180;

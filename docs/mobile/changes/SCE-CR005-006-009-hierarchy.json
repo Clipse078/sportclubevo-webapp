@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "branding"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Explicit hierarchy labels, compact responsive rows and existing-title editing; no native API contract change.",
+  "access": "Existing tenant-scoped own-account title mutation gates; no new grants.",
+  "verification": "Exact isolated signed-in desktop/mobile, conflict and denied role/tenant verification pending.",
+  "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
+}
