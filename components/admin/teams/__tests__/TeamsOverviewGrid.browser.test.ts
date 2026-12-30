@@ -32,7 +32,12 @@ browserTest("teams directory scopes removable filters and reflows with dense dat
           competition: index === 0 ? { name:"Junioren Challenge " + "Wettbewerb".repeat(10), shortName:null } : null,
           providerMapping: null,
         }));
-        createRoot(document.getElementById("root")).render(
+        const root=createRoot(document.getElementById("root"));
+        const analytics={ok:true,teams:teams.filter(team=>team.isActive).map((team,index)=>({teamId:team.id,unitId:index%2===0?"juniors":null,roster:index,staff:2,trainerAccess:1,website:team.websiteVisible,infoboard:team.infoboardVisible})),
+          groups:[{id:"juniors",name:"Nachwuchs",teams:23,roster:506,staff:46}],unassigned:{teams:23,roster:529,staff:46},
+          totals:{teams:46,roster:1035,staff:92,trainerAccess:46,website:23,infoboard:16}};
+        window.showAnalytics=()=>root.render(<><IconPaint/><TeamsOverviewGrid key="analytics" teams={teams} analytics={analytics} selectedSeasonName="Saison 2026/27"/></>);
+        root.render(
           <><IconPaint/><TeamsOverviewGrid teams={teams} selectedSeasonKey="fixture" selectedSeasonName="Saison 2026/27"
             seasons={[{key:"fixture",name:"Saison 2026/27",isActive:true}]}/></>
         );
@@ -115,6 +120,20 @@ browserTest("teams directory scopes removable filters and reflows with dense dat
     await page.setViewportSize({ width: 1440, height: 900 });
     mkdirSync("test-results/sce-list-selection", { recursive: true });
     await page.screenshot({ path: "test-results/sce-list-selection/teams-directory-1440.png" });
+    await page.evaluate(()=> (window as unknown as {showAnalytics:()=>void}).showAnalytics());
+    const analysis=page.getByRole("complementary",{name:"Saisonanalyse"});
+    await analysis.waitFor();
+    const group=analysis.getByRole("button",{name:/Nachwuchs/});
+    for(const width of [320,390,768,1440,3440]){
+      await page.setViewportSize({width,height:900});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+      expect((await group.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await group.press("Enter");
+    await page.waitForFunction(()=>document.querySelectorAll('[data-testid^="team-directory-row-"]').length===23);
+    expect(await group.getAttribute("aria-pressed")).toBe("true");
+    await analysis.getByRole("button",{name:"Alle",exact:true}).click();
+    await page.waitForFunction(()=>document.querySelectorAll('[data-testid^="team-directory-row-"]').length===48);
     expect(failures).toEqual([]);
   } finally {
     await browser.close();

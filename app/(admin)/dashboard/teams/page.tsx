@@ -11,6 +11,7 @@ import { TeamSeasonPicker } from "@/components/admin/teams/TeamsOverviewGrid";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { notFound } from "next/navigation";
+import { readTeamDirectoryAnalytics } from "@/lib/teams/team-directory-analytics-reader";
 import { getAvailableTeamSeasons, getTeamsListData } from "@/lib/teams/queries";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { PageShell } from "@/components/ui/page";
@@ -49,13 +50,24 @@ export default async function TeamsPage({ searchParams }: TeamsPageProps) {
   const selectedSeason =
     availableSeasons.find((season) => season.key === selectedSeasonKey) ?? null;
 
-  const [teams, logoUrl, access, canImport] = await Promise.all([
+  const [teams, logoUrl, access, canImport, analytics] = await Promise.all([
     getTeamsListData(tenant.id, selectedSeasonKey),
     getTenantClubCrestUrlCached(tenant.id),
     resolveRequestAnyPermission([PERMISSIONS.TEAMS_MANAGE], tenant.id),
     importAccess(),
+    selectedSeason ? readTeamDirectoryAnalytics(tenant.id, selectedSeason.id) : null,
   ]);
   const canManage = access.kind === "granted";
+  // The directory and analytics are read concurrently. A team-season change
+  // between the two snapshots must not display conflicting seasonal counts.
+  const activeTeams = new Map(teams.filter(team => team.isActive && team.activeSeason?.seasonKey === selectedSeasonKey &&
+    team.activeSeason.status === "ACTIVE").map(team => [team.id, team]));
+  const safeAnalytics = analytics?.ok && (analytics.teams.length !== activeTeams.size ||
+    analytics.teams.some(team => {
+      const row = activeTeams.get(team.teamId);
+      return !row || row.websiteVisible !== team.website || row.infoboardVisible !== team.infoboard;
+    }))
+    ? { ok: false as const, reason: "integrity" as const } : analytics;
 
   return (
     <PageShell fullWidth>
@@ -97,6 +109,7 @@ export default async function TeamsPage({ searchParams }: TeamsPageProps) {
           teams={teams}
           club={buildClubIdentity({ id: tenant.id, displayName: tenant.name, logoUrl })}
           selectedSeasonName={selectedSeason?.name}
+          analytics={safeAnalytics}
         />
       </ListPagePattern>
     </PageShell>
