@@ -128,13 +128,24 @@
     {
       "id": "CR003",
       "scope": "Private documents on all three hierarchy levels",
-      "registerStatus": "P0 · Partial",
+      "registerStatus": "STAGE · Merged (deployment verification pending)",
       "package": "A",
       "target": "[Vereinsentwicklung – Inline Ziel / Aufgabe detail](CR006/development-details-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Actual migrated private-reference parity and selected goal, strategy, task and document ACL/session/UI regressions; signed-in three-level linking/download, malicious/unknown scan handling, direct upload release gate, role matrix, visual and performance remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
+      "verificationRemaining": "Actual migrated private-reference parity and selected goal, strategy, task and document ACL/session/UI regressions; signed-in three-level linking/download, malicious/unknown scan handling, direct upload release gate, role matrix, visual and performance remain.\n31 Dec 2026 00:53 CET: PR #1236 exact head 5858138729f216f77897fbd312e804d2b7623b91 passed integrated typecheck/build; 77/77 focused incl. 8 migrated PGlite cases, 3/3 additional isolated real PostgreSQL cases, signed-in private reference download/revocation/unlink/preservation at desktop 1440 and mobile 390, route/migration/design/performance gates. Artifact 18288795855. Merged to STAGE adc2bd1a69d8a23dea74f30128b32e6d0430b8ee; Vercel deployment triggered, independent stable alias/runtime identity pending due Vercel team authorization 403 (reauthorization requested). Do not count live until verified. Existing positively clean versions only: no upload enablement, no new services, no PROD/FCA modifications. Independent full 9.5/10, visual parity, hosted signed-in/performance, exhaustive role/device matrix and upload release gate remain open.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md",
+      "latestVerificationBatch": "SCE-CR003-PRIVATE-REFERENCES-STAGE-20261231.md",
+      "stageRelease": {
+        "pr": 1236,
+        "mergeCommit": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
+        "verifiedCandidate": "5858138729f216f77897fbd312e804d2b7623b91",
+        "state": "MERGED_STAGE_DEPLOYMENT_VERIFICATION_PENDING",
+        "acceptance": "HOLD_QUALITY_AND_RUNTIME_VERIFICATION",
+        "evidence": "Exact integrated checks and signed-in disposable PostgreSQL/Chromium green in run 52864417286; live runtime not yet independently verified.",
+        "liveUrl": "https://stage.sportclubevo.com",
+        "deploymentDashboard": "https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/tnkCSYwjs5wVZTDMfK1sifYFyF2X"
+      }
     },
     {
       "id": "CR004",
