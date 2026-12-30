@@ -115,3 +115,13 @@ it("rejects malformed sport settings and denies sport changes in an impersonated
   expect(mocks.rollover).not.toHaveBeenCalled();
   expect(mocks.audit).not.toHaveBeenCalled();
 });
+
+it("accepts only one exact reviewed source revision per selected team", async()=>{
+  const revision="a".repeat(64);
+  for(const sourceRevisions of [{},{"team-a":"bad"},{"team-a":revision,"other":revision}]) {
+    expect((await POST(post({teamIds:["team-a"],sourceRevisions}),context)).status).toBe(400);
+  }
+  expect(mocks.rollover).not.toHaveBeenCalled();
+  expect((await POST(post({teamIds:["team-a"],sourceRevisions:{"team-a":revision}}),context)).status).toBe(200);
+  expect(mocks.rollover).toHaveBeenCalledWith({tenantId:"tenant-active",seasonId:"season-target",teamIds:["team-a"],sourceRevisions:{"team-a":revision}});
+});

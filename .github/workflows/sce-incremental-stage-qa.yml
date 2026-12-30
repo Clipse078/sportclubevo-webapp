@@ -825,3 +825,107 @@ jobs:
           path: |
             .tmp/club-workspace-perf/baseline.json
           if-no-files-found: warn
+  teams-seasons-focused:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Focused directory, cockpit, publication, rollover and draft QA
+        run: |
+          set -euo pipefail
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 \
+            components/admin/teams/__tests__/TeamsOverviewGrid.test.tsx \
+            components/admin/teams/__tests__/TeamCockpitVisibilityBar.test.tsx \
+            components/admin/teams/__tests__/TeamCockpitNav.test.tsx \
+            components/admin/seasons/__tests__/TeamRolloverPanel.selection.test.tsx \
+            lib/teams/__tests__/team-registration-service.test.ts \
+            lib/teams/__tests__/team-list-query.test.ts \
+            lib/teams/__tests__/team-season-publication.test.ts \
+            'app/api/seasons/[seasonId]/team-rollover/__tests__/route.test.ts' \
+            lib/org/roster-draft.test.mts lib/org/roster-planning.test.mts lib/org/__tests__/RosterPlan.test.tsx \
+            'app/api/public/[tenant]/website/weekplan/__tests__/season-scope.test.ts' \
+            'app/api/public/[tenant]/website/weekplan/__tests__/security-disclosure.test.ts'
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --config vitest.planned-primary.config.ts scripts/stage/roster-planned-primary.offline.test.mjs
+  teams-seasons-authenticated:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fca
+          POSTGRES_PASSWORD: fca_dev
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fca -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: node_modules/.bin/playwright install --with-deps chromium
+      - run: bash scripts/stage/feature-build-ci.sh build
+      - name: Disposable PostgreSQL rollover and authenticated team workflows
+        run: |
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 bash -euo pipefail <<'SH'
+          export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
+          export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
+          export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION
+          export SCE_OPERATION_AUTHORIZATION=sce-ds2-07g-verification:local
+          export SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD="$(openssl rand -hex 24)"
+          export AUTH_SECRET="$(openssl rand -hex 32)" NEXTAUTH_URL=http://127.0.0.1:3000 AUTH_TRUST_HOST=true
+          export NEXTAUTH_SECRET="$AUTH_SECRET" APP_BASE_URL=http://127.0.0.1:3000
+          export SCE_CLUBCORNER_LIVE_ENABLED=false SCE_CONSENT_LIVE_ENABLED=false SCE_CONSENT_LIVE_DELIVERY_ENABLED=false SCE_CONSENT_INVITATION_SEND_ENABLED=false SCE_CONSENT_REMINDER_SEND_ENABLED=false
+          npm run ds2-07g:provision-verification-db
+          export TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION"
+          output="$(mktemp /tmp/sce-rollover-results.XXXXXX.json)"
+          node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/teams/__tests__/season-01-c1-team-rollover.test.ts lib/teams/__tests__/season-01-c2-bulk-team-rollover.test.ts
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const cases=data.testResults.flatMap(result=>result.assertionResults);
+          if(data.testResults.length!==2||cases.length<7||cases.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+          unset TEST_DATABASE_URL
+          npm run ds2-07g:seed-verification-fixtures
+          node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-auth-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then break; fi
+            kill -0 "$server" || exit 1
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
+          node_modules/.bin/tsx scripts/stage/teams-seasons-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          SH
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-in-teams-seasons
+          path: |
+            .tmp/teams-seasons-auth/*.png
+            .tmp/teams-seasons-auth/timings.json
+          if-no-files-found: warn

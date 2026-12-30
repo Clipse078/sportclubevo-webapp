@@ -99,7 +99,8 @@ export const TEAM_DIRECTORY_META_CHIP_WARNING =
 const STATUS_OPTIONS = [
   { value: "", label: "Alle Teams" },
   { value: "active", label: "Aktive Teams" },
-  { value: "inactive", label: "Archivierte Teams" },
+  { value: "inactive", label: "Inaktive Teams" },
+  { value: "archived", label: "Archivierte Teams" },
   { value: "unassigned", label: "Ohne Saisonzuordnung" },
   { value: "empty", label: "Ohne Kader" },
 ];
@@ -206,18 +207,22 @@ function TeamPublicationMeta({
   websiteVisible,
   infoboardVisible,
   providerMapping,
+  active,
 }: {
+  active: boolean;
   websiteVisible: boolean;
   infoboardVisible: boolean;
   providerMapping: TeamItem["providerMapping"];
 }) {
   return (
     <div
-      className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 lg:flex-nowrap"
+      className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 @min-[900px]/teamlist:flex-nowrap"
       data-testid="team-publication-meta"
     >
       <ProviderMappingBadge providerMapping={providerMapping} />
       <span className="hidden h-3 w-px bg-[var(--border)] sm:inline" aria-hidden />
+      {active ? <>
+      <MetaChip label="Intern" active testId="team-publication-internal" />
       <MetaChip
         showState
         testId="team-publication-web"
@@ -233,33 +238,32 @@ function TeamPublicationMeta({
         title={infoboardVisible ? "Infoboard sichtbar" : "Infoboard ausgeblendet"}
         active={infoboardVisible}
         icon={<ProductDomainSceIcon name="infoboard" size={12} />}
-      />
+      /></> : <MetaChip testId="team-publication-none" label="Keine Veröffentlichung"/>}
     </div>
   );
 }
 
-function TeamRowStatus({ isActive }: { isActive: boolean }) {
-  if (!isActive) {
-    return (
-      <span
-        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide ${TEAM_DIRECTORY_META_CHIP_INACTIVE}`}
-        data-testid="team-row-status"
-      >
-        Archiviert
-      </span>
-    );
-  }
+type DirectoryTeamStatus = "active" | "inactive" | "archived" | "unassigned";
 
+/** Distinguish the stable team lifecycle from its selected seasonal placement. */
+function directoryTeamStatus(team: TeamItem): DirectoryTeamStatus {
+  if (!team.isActive || team.activeSeason?.status === "ARCHIVED") return "archived";
+  if (!team.activeSeason) return "unassigned";
+  return team.activeSeason.status === "ACTIVE" ? "active" : "inactive";
+}
+
+const directoryStatusLabels: Record<DirectoryTeamStatus, string> = {
+  active: "Aktiv", inactive: "Inaktiv", archived: "Archiviert", unassigned: "Nicht zugeordnet",
+};
+
+function TeamRowStatus({ status }: { status: DirectoryTeamStatus }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide ${TEAM_DIRECTORY_META_CHIP_ACTIVE}`}
+      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide ${status === "active" ? TEAM_DIRECTORY_META_CHIP_ACTIVE : status === "unassigned" ? TEAM_DIRECTORY_META_CHIP_WARNING : TEAM_DIRECTORY_META_CHIP_INACTIVE}`}
       data-testid="team-row-status"
     >
-      <span
-        className="h-1.5 w-1.5 rounded-full bg-[var(--sce-color-status-success)]"
-        aria-hidden
-      />
-      Aktiv
+      {status === "active" && <span className="h-1.5 w-1.5 rounded-full bg-[var(--sce-color-status-success)]" aria-hidden />}
+      {directoryStatusLabels[status]}
     </span>
   );
 }
@@ -311,13 +315,12 @@ export default function TeamsOverviewGrid({
       const metric = metrics.get(team.id);
       if (unitFilter && (!metric || (metric.unitId ? unitKey(metric.unitId) : UNASSIGNED_UNIT) !== unitFilter)) continue;
       if (categoryFilter && team.category !== categoryFilter) continue;
-      if (status === "active" && !team.isActive) continue;
-      if (status === "inactive" && team.isActive) continue;
-      if (status === "unassigned" && team.activeSeason) continue;
+      const placement = directoryTeamStatus(team);
+      if (["active", "inactive", "archived", "unassigned"].includes(status) && placement !== status) continue;
       if (status === "empty" && (metric?.roster ?? team.squadCount) !== 0) continue;
-      if (visibility === "web" && !team.websiteVisible) continue;
-      if (visibility === "board" && !team.infoboardVisible) continue;
-      if (visibility === "internal" && (team.websiteVisible || team.infoboardVisible)) continue;
+      if (visibility === "web" && (placement !== "active" || !team.websiteVisible)) continue;
+      if (visibility === "board" && (placement !== "active" || !team.infoboardVisible)) continue;
+      if (visibility === "internal" && (placement !== "active" || team.websiteVisible || team.infoboardVisible)) continue;
       if (!terms.every(term => searchable.includes(term))) continue;
       const existing = map.get(team.category) ?? [];
       existing.push(team);
@@ -328,10 +331,11 @@ export default function TeamsOverviewGrid({
       category,
       config: getCategoryConfig(category),
       teams: items,
-      activeCount: items.filter((t) => t.isActive).length,
+      activeCount: items.filter((t) => directoryTeamStatus(t) === "active").length,
     }));
   }, [teamSearchIndex, query, categoryFilter, status, visibility, unitFilter, metrics]);
 
+  const selectedIsHistorical = seasons.some(season => season.key === selectedSeasonKey && !season.isActive);
   const squadSizes = grouped.flatMap(group => group.teams.flatMap(team =>
     team.squadCount == null ? [] : [team.squadCount]
   ));
@@ -411,6 +415,7 @@ export default function TeamsOverviewGrid({
           </div>
         )}
       </div>
+      {selectedIsHistorical && <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--text-2)]">Die Liste zeigt die ausgewählte Saison. Das Team-Cockpit öffnet die aktuelle Saison.</p>}
       <div className={analytics ? "grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]" : "min-w-0"}>
       <div className="@container/teamlist min-w-0 space-y-5">
       {!grouped.length && <div className="sce-gradient-paper rounded-2xl border border-[var(--border)] p-6 text-center">
@@ -447,7 +452,7 @@ export default function TeamsOverviewGrid({
                   href={`/dashboard/teams/${team.id}`}
                   prefetch={false}
                   data-testid={`team-directory-row-${team.id}`}
-                  className={`group grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2 transition hover:bg-[var(--surface-2)]/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--sce-primary)] sm:px-4 @min-[900px]/teamlist:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)_auto_auto] @min-[900px]/teamlist:gap-4 ${
+                  className={`group grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2 transition hover:bg-[var(--surface-2)]/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--sce-primary)] sm:px-4 @min-[620px]/teamlist:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] @min-[900px]/teamlist:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)_auto_auto] @min-[900px]/teamlist:gap-4 ${
                     !isLast ? "border-b border-[var(--border)]" : ""
                   }`}
                 >
@@ -480,11 +485,11 @@ export default function TeamsOverviewGrid({
                     </div>
                   </div>
 
-                  <div className="col-start-2 row-start-1 justify-self-end @min-[900px]/teamlist:col-start-3" data-testid="team-row-state">
-                    <TeamRowStatus isActive={team.isActive} />
+                  <div className="col-start-2 row-start-1 justify-self-end @min-[620px]/teamlist:col-start-3" data-testid="team-row-state">
+                    <TeamRowStatus status={directoryTeamStatus(team)} />
                   </div>
 
-                  <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-2)] @min-[900px]/teamlist:col-span-1 @min-[900px]/teamlist:col-start-2 @min-[900px]/teamlist:row-start-1 @min-[900px]/teamlist:flex-nowrap" data-testid="team-row-context">
+                  <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-2)] @min-[620px]/teamlist:col-span-1 @min-[620px]/teamlist:col-start-2 @min-[620px]/teamlist:row-start-1 @min-[900px]/teamlist:flex-nowrap" data-testid="team-row-context">
                     {!team.activeSeason && selectedSeasonName && (
                       <span className="font-medium text-[var(--sce-primary)]">Ohne Saisonzuordnung</span>
                     )}
@@ -496,8 +501,9 @@ export default function TeamsOverviewGrid({
                     {metrics.has(team.id) && <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">Staff {metrics.get(team.id)?.staff}</span>}
                   </div>
 
-                  <div className="col-span-2 flex min-w-0 items-center justify-between gap-2 @min-[900px]/teamlist:col-span-1 @min-[900px]/teamlist:col-start-4 @min-[900px]/teamlist:row-start-1 @min-[900px]/teamlist:justify-end" data-testid="team-row-channels">
+                  <div className="col-span-2 flex min-w-0 items-center justify-between gap-2 @min-[620px]/teamlist:col-span-3 @min-[900px]/teamlist:col-span-1 @min-[900px]/teamlist:col-start-4 @min-[900px]/teamlist:row-start-1 @min-[900px]/teamlist:justify-end" data-testid="team-row-channels">
                     <TeamPublicationMeta
+                      active={directoryTeamStatus(team) === "active"}
                       websiteVisible={team.websiteVisible}
                       infoboardVisible={team.infoboardVisible}
                       providerMapping={team.providerMapping}

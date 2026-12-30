@@ -14,7 +14,7 @@ afterEach(() => {
 const teams = Array.from({ length: 6 }, (_, i) => ({
   id: String(i), name: (i < 2 ? "Junioren " : "Aktive ") + i,
   slug: "group-" + i, hasOrgUnitHistory: i !== 5,
-  sourceSeasonName: i === 0 ? "Saison 2026/27" : null, needsPrimaryReview: i === 0,
+  sourceSeasonName: i === 0 ? "Saison 2026/27" : "Saison 2025/26", needsPrimaryReview: i === 0,
   sportOffer: i === 0 ? { tournamentOnly: true, standingsEnabled: false } : null,
 }));
 const response = { ok: true, json: async () => ({ candidates: teams }) };
@@ -136,7 +136,7 @@ it("discards an earlier season response even if the transport ignores cancellati
 
 it("limits mounted checkboxes and applies the stated scope across all matching pages", async () => {
   const candidates = Array.from({ length: 1000 }, (_, i) => ({
-    id: String(i), name: (i < 28 ? "West " : "Ost ") + i, slug: String(i), hasOrgUnitHistory: true,
+    id: String(i), name: (i < 28 ? "West " : "Ost ") + i, slug: String(i), hasOrgUnitHistory: true, sourceSeasonName: "Saison 2026/27",
   }));
   const request = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ candidates }) });
   vi.stubGlobal("fetch", request);
@@ -157,4 +157,47 @@ it("limits mounted checkboxes and applies the stated scope across all matching p
   expect(screen.getByText("1–25 von 972")).toBeTruthy();
   expect(button("972 Teams übernehmen")).toBeEnabled();
   expect(request).toHaveBeenCalledTimes(1);
+});
+
+it("shows actual source placements and sends reviewed revisions, including rejection reasons",async()=>{
+  const reviewed=teams.map(team=>({...team,sourceRevision:"a".repeat(64),sourceUnits:team.id==="0"?[{name:"Junioren",isPrimary:true}]:[]}));
+  const request=vi.fn().mockResolvedValueOnce({ok:true,json:async()=>({candidates:reviewed})})
+    .mockResolvedValueOnce({ok:true,json:async()=>({createdCount:5,alreadyPresentCount:0,rejectedCount:1,outcomes:[{
+      teamId:"0",teamName:"Junioren 0",status:"REJECTED_ERROR",message:"Ausgangsteam geändert. Bitte Auswahl neu laden."
+    }]})});
+  vi.stubGlobal("fetch",request);
+  render(panel());fireEvent.click(button("Teams übernehmen"));
+  expect(await screen.findByText("Junioren · Hauptzuordnung")).toBeVisible();
+  fireEvent.click(button("6 Teams übernehmen"));
+  expect(await screen.findByText("Ausgangsteam geändert. Bitte Auswahl neu laden.")).toBeVisible();
+  expect(JSON.parse(request.mock.calls[1]![1].body).sourceRevisions).toEqual(Object.fromEntries(reviewed.map(team=>[team.id,team.sourceRevision])));
+});
+
+it("keeps inactive or missing seasonal sources out of default and bulk selection; allows deliberate individual opt-in", async () => {
+  const active = { ...teams[0], name: "Aktive Quelle", hasImmediateActiveSource: true, sourceRevision: "a".repeat(64) };
+  const inactive = { ...teams[1], name: "Inaktive Saison", sourceSeasonName: "Ältere aktive Saison", hasImmediateActiveSource: false, hasOrgUnitHistory: false, sourceRevision: "b".repeat(64) };
+  const unassigned = { ...teams[2], name: "Ohne Saison", sourceSeasonName: null, hasImmediateActiveSource: false, hasOrgUnitHistory: false, sourceRevision: "c".repeat(64) };
+  const request = vi.fn().mockResolvedValueOnce({ok:true,json:async()=>({candidates:[active,inactive,unassigned]})})
+    .mockResolvedValueOnce({ok:true,json:async()=>({createdCount:2,alreadyPresentCount:0,rejectedCount:0,outcomes:[]})});
+  vi.stubGlobal("fetch", request);
+  render(panel());
+  fireEvent.click(button("Teams übernehmen"));
+  const activeBox = await screen.findByRole("checkbox", {name:/Aktive Quelle/});
+  const inactiveBox = screen.getByRole("checkbox", {name:/Inaktive Saison/});
+  const unassignedBox = screen.getByRole("checkbox", {name:/Ohne Saison/});
+  expect(activeBox).toBeChecked();
+  expect(inactiveBox).not.toBeChecked();
+  expect(unassignedBox).not.toBeChecked();
+  fireEvent.click(button("1 abwählen"));
+  fireEvent.click(button("1 auswählen"));
+  expect(activeBox).toBeChecked();
+  expect(inactiveBox).not.toBeChecked();
+  expect(unassignedBox).not.toBeChecked();
+  fireEvent.click(unassignedBox);
+  expect(unassignedBox).toBeChecked();
+  fireEvent.click(button("2 Teams übernehmen"));
+  await screen.findByText(/2 übernommen/);
+  expect(JSON.parse(request.mock.calls[1]![1].body)).toEqual({
+    teamIds:[active.id,unassigned.id],sourceRevisions:{[active.id]:active.sourceRevision,[unassigned.id]:unassigned.sourceRevision}
+  });
 });

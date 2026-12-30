@@ -22,6 +22,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 function makeEventRow(overrides: Record<string, unknown> = {}) {
   return {
     id: "evt-1",
+    tenantId: "tenant-fca",
+    teamSeasonId: "team-season-active",
+    allDay: false,
     title: "Training F1",
     description: null,
     location: null,
@@ -61,6 +64,7 @@ function makeEventRow(overrides: Record<string, unknown> = {}) {
       category: "AKTIVE",
       genderGroup: "MALE",
       ageGroup: null,
+      teamSeasons: [{ id: "team-season-active", seasonId: "season-active", trainingWebsiteVisible: true }],
     },
     ...overrides,
   };
@@ -138,7 +142,19 @@ describe("GET /api/public/[tenant]/website/weekplan?scope=season", () => {
   it("passes active season key to DB query when scope=season", async () => {
     await GET(makeRequest("scope=season"), makeParams());
     const call = mocks.eventFindMany.mock.calls[0][0];
-    expect(call.where.season).toEqual({ key: "2026-27" });
+    expect(call.where.AND).toContainEqual({
+      OR: [
+        { season: { key: "2026-27" } },
+        {
+          type: "TOURNAMENT", seasonId: null,
+          teamSeason: {
+            status: "ACTIVE", websiteVisible: true,
+            team: { tenantId: "tenant-fca", isActive: true },
+            season: { key: "2026-27" },
+          },
+        },
+      ],
+    });
   });
 
   // 3. Historical-season records excluded — only active season key is passed
@@ -146,7 +162,19 @@ describe("GET /api/public/[tenant]/website/weekplan?scope=season", () => {
     // Even if seasonKey param is present, scope=season overrides it
     await GET(makeRequest("scope=season&seasonKey=2024-25"), makeParams());
     const call = mocks.eventFindMany.mock.calls[0][0];
-    expect(call.where.season).toEqual({ key: "2026-27" });
+    expect(call.where.AND).toContainEqual({
+      OR: [
+        { season: { key: "2026-27" } },
+        {
+          type: "TOURNAMENT", seasonId: null,
+          teamSeason: {
+            status: "ACTIVE", websiteVisible: true,
+            team: { tenantId: "tenant-fca", isActive: true },
+            season: { key: "2026-27" },
+          },
+        },
+      ],
+    });
     // The older season key must not appear
     expect(JSON.stringify(call.where)).not.toContain("2024-25");
   });
@@ -167,6 +195,26 @@ describe("GET /api/public/[tenant]/website/weekplan?scope=season", () => {
     expect(body.data.days).toHaveLength(1);
     expect(body.data.days[0].events).toHaveLength(1);
     expect(body.data.days[0].events[0].season.key).toBe("2026-27");
+  });
+
+  it("excludes an event when only a different seasonal team is public", async () => {
+    const row = makeEventRow();
+    mocks.eventFindMany.mockResolvedValue([
+      { ...row, team: { ...row.team, teamSeasons: [{ id: "other-team-season", seasonId: "other-season", trainingWebsiteVisible: true }] } },
+    ]);
+    const res = await GET(makeRequest("scope=season"), makeParams());
+    expect(res.status).toBe(200);
+    expect((await res.json()).data.days).toEqual([]);
+  });
+
+  it("excludes training when the exact public team season has its training channel off", async () => {
+    const row = makeEventRow();
+    mocks.eventFindMany.mockResolvedValue([
+      { ...row, team: { ...row.team, teamSeasons: [{ id: "team-season-active", seasonId: "season-active", trainingWebsiteVisible: false }] } },
+    ]);
+    const res = await GET(makeRequest("scope=season"), makeParams());
+    expect(res.status).toBe(200);
+    expect((await res.json()).data.days).toEqual([]);
   });
 
   // 6. publication is always null for scope=season
@@ -220,7 +268,7 @@ describe("GET /api/public/[tenant]/website/weekplan?scope=season", () => {
   it("teamSlug filter is applied within scope=season", async () => {
     await GET(makeRequest("scope=season&teamSlug=f1"), makeParams());
     const call = mocks.eventFindMany.mock.calls[0][0];
-    expect(call.where.team).toEqual({ slug: "f1" });
+    expect(call.where.team).toEqual({ slug: "f1", tenantId: "tenant-fca" });
   });
 
   // 13. Returns 404 for unknown tenant
