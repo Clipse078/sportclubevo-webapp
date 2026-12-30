@@ -153,11 +153,13 @@ export function inferTestPersona(module) {
 // inventoryContext delegates to operator(), so scanning page-level literals
 // alone misses the mandatory active tenant grant on both routes.
 const operationPersonas = new Map([
+  ["app/(admin)/dashboard/teams/[teamId]/material/page.tsx", "Synthetic Tenant Admin with tenant-wide teams.view and Vereinsleitung material authority"],
   ["app/(admin)/dashboard/formulare-freigaben/page.tsx", "Synthetic Tenant Admin"],
   ["app/(admin)/vereinsleitung/material/page.tsx", "Synthetic Tenant Admin with Vereinsleitung access and targets.manage or meetings.manage"],
 ]);
 
 export function inferPermissions(module, sourceFile) {
+  if (sourceFile === "app/(admin)/dashboard/teams/[teamId]/material/page.tsx") return ["teams.view", "users.manage_memberships"];
   if (operationPersonas.has(sourceFile)) return ["users.manage_memberships"];
   const extracted = extractRequiredPermissions(sourceFile);
   if (extracted?.length) return extracted;

@@ -59,3 +59,12 @@ it("offers scoped batch issue or return only for the selected eligible team",()=
   expect(html).not.toContain("Sammelausgabe");
   expect(html).toContain("batch=1&amp;team=team-0&amp;modus=ruecknahme");
 });
+
+it("keeps selected-team cockpit filters and paging inside its dedicated route",()=>{
+  const html=renderToStaticMarkup(createElement(TeamInventoryOverview,{result,selected:"team-0",today:"2026-12-30",cockpitPath:"/dashboard/teams/team-0/material"}));
+  expect(html).toContain('action="/dashboard/teams/team-0/material"');
+  expect(html).toContain("Materialverwaltung öffnen");
+  expect(html).not.toContain("← Alle Teams");
+  expect(html).not.toContain("Testteam 1");
+  expect(html).toContain("Sammelausgabe");
+});

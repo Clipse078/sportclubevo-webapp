@@ -31,9 +31,15 @@ function Urgency({ late, soon, undated }: Pick<TeamInventoryGroup, "late" | "soo
   </div>;
 }
 
-export function TeamInventoryOverview({ result, selected = "", query = "", page = 1, bookingOpen = false,canHandover=false,season="",today="",load }: {
-  result: TeamInventoryResult; selected?: string; query?: string; page?: number; bookingOpen?: boolean;canHandover?:boolean; season?:string;today?:string;load?:ComponentProps<typeof InventoryReportDownload>["load"];
+export function TeamInventoryOverview({ result, selected = "", query = "", page = 1, bookingOpen = false,canHandover=false,season="",today="",load,cockpitPath }: {
+  result: TeamInventoryResult; selected?: string; query?: string; page?: number; bookingOpen?: boolean;canHandover?:boolean; season?:string;today?:string;cockpitPath?:string;load?:ComponentProps<typeof InventoryReportDownload>["load"];
 }) {
+  const viewHref=(params:Record<string,string>)=>{
+    if(!cockpitPath)return href(params);
+    const {team:ignoredTeam,...rest}=params;void ignoredTeam;
+    const search=new URLSearchParams(rest).toString();
+    return cockpitPath+(search?"?"+search:"");
+  };
   if (!result.ok) return <section className="rounded-2xl border border-[var(--border)] p-4" role="alert">
     <h2 className="font-semibold">Teamübersicht nicht verfügbar</h2>
     <p className="mt-1 text-sm text-[var(--text-2)]">{result.reason === "limit"
@@ -44,9 +50,9 @@ export function TeamInventoryOverview({ result, selected = "", query = "", page 
   const fullGroup = selected ? result.groups.find(t => t.id === selected) : undefined;
   const group = fullGroup ? selectTeamInventorySeason(fullGroup,season,today) : undefined;
   if (selected && !fullGroup) return <section className="rounded-2xl border border-[var(--border)] p-4" role="alert">
-    <h2 className="font-semibold">Team nicht verfügbar</h2><a className={button + " mt-3"} href={href({})}>Alle Teams</a>
+    <h2 className="font-semibold">Team nicht verfügbar</h2><a className={button + " mt-3"} href={viewHref({})}>{cockpitPath?"Neu laden":"Alle Teams"}</a>
   </section>;
-  if (fullGroup && !group) return <section role="alert" className="space-y-3"><p>Saison nicht verfügbar. Bitte Auswahl prüfen.</p><a href={href({team:fullGroup.id})} className={button}>Alle Saisons</a></section>;
+  if (fullGroup && !group) return <section role="alert" className="space-y-3"><p>Saison nicht verfügbar. Bitte Auswahl prüfen.</p><a href={viewHref({team:fullGroup.id})} className={button}>Alle Saisons</a></section>;
   const seasons=fullGroup?teamInventorySeasons(fullGroup):[];
   const filteredTeams = group ? [] : result.groups.filter(t => t.name.toLocaleLowerCase("de-CH").includes(query.toLocaleLowerCase("de-CH")));
   const matches = group ? group.items : filteredTeams;
@@ -56,15 +62,15 @@ export function TeamInventoryOverview({ result, selected = "", query = "", page 
   const position = (current - 1) * pageSize;
   return <section aria-label="Team-Material" className="min-w-0 space-y-3 [overflow-wrap:anywhere]">
     {group ? <div className="flex flex-wrap items-center justify-between gap-2">
-      <div><a href={href({})} className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--sce-primary)]">← Alle Teams</a>
-        <h2 className="text-lg font-semibold">{group.name}</h2>
+      <div>{!cockpitPath&&<a href={href({})} className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--sce-primary)]">← Alle Teams</a>}
+        <h2 className="text-lg font-semibold">{cockpitPath?"Material":group.name}</h2>
         <p className="text-sm text-[var(--text-2)]">{n(group.items.length)} Artikel · {n(group.quantity)} Stück ausgegeben{!group.isActive && " · Inaktives Team"}</p>
         <Urgency {...group}/></div>
       <div className="flex flex-wrap gap-2">
         {!bookingOpen&&!season&&group.isActive&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id})} className={button}>Sammelausgabe</a>}
         {!bookingOpen&&!season&&group.items.some(item=>!item.sample&&item.quantity>0)&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id,modus:"ruecknahme"})} className={button}>Rücknahme / Abgleich</a>}
         {!bookingOpen&&!season&&canHandover&&group.isActive&&group.items.some(item=>!item.sample&&item.quantity>0)&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id,modus:"uebergabe"})} className={button}>Übergabe / Saisonwechsel</a>}
-        <a href={path} className={button}>Zum Artikelbestand</a>
+        <a href={cockpitPath?href({team:group.id}):path} className={button}>{cockpitPath?"Materialverwaltung öffnen":"Zum Artikelbestand"}</a>
       </div>
     </div> : <div className="flex flex-wrap items-center justify-between gap-2">
       <div><h2 className="text-base font-semibold">{n(result.groups.length)} Teams · {n(result.groups.filter(t => t.quantity > 0).length)} mit Material</h2>
@@ -77,8 +83,8 @@ export function TeamInventoryOverview({ result, selected = "", query = "", page 
       </form>
     </div>}
     {group&&fullGroup&&!bookingOpen&&today&&<div className="flex flex-wrap items-end gap-2">
-      <form action={path} method="get" className="flex flex-wrap items-end gap-2">
-        <input type="hidden" name="sicht" value="teams"/><input type="hidden" name="team" value={group.id}/>
+      <form action={cockpitPath??path} method="get" className="flex flex-wrap items-end gap-2">
+        {!cockpitPath&&<><input type="hidden" name="sicht" value="teams"/><input type="hidden" name="team" value={group.id}/></>}
         <label className="grid gap-1 text-xs font-medium">Saison
           <select name="saison" defaultValue={season} className="min-h-11 min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm">
             <option value="">Alle Saisons</option>{seasons.map(([id,label])=><option key={id} value={id}>{label}</option>)}
@@ -115,9 +121,9 @@ export function TeamInventoryOverview({ result, selected = "", query = "", page 
       </a>)}
     </div>
     {pages > 1 && <nav aria-label="Team-Material Seiten" className="flex flex-wrap items-center justify-between gap-2">
-      {current > 1 ? <a className={button} href={href({ ...paging, seite: String(current - 1) })}>Zurück</a> : <span/>}
+      {current > 1 ? <a className={button} href={viewHref({ ...paging, seite: String(current - 1) })}>Zurück</a> : <span/>}
       <span className="text-sm tabular-nums">{n(position + 1)}–{n(Math.min(position + pageSize, matches.length))} von {n(matches.length)}</span>
-      {current < pages ? <a className={button} href={href({ ...paging, seite: String(current + 1) })}>Weiter</a> : <span/>}
+      {current < pages ? <a className={button} href={viewHref({ ...paging, seite: String(current + 1) })}>Weiter</a> : <span/>}
     </nav>}
   </section>;
 }

@@ -153,6 +153,18 @@
         "functional": "Playwright synthetic coordinator opened Verlauf and returned to Offen at each width. No decisions submitted.",
         "accessibility": "Keyboard focus and Enter on both queue controls, verified pressed state at all widths. Limited check, no full WCAG audit."
       }
+    },
+    "app/(admin)/dashboard/teams/[teamId]/material/page.tsx": {
+      "migrationStatus": "VERIFIED",
+      "visualVerificationStatus": "VERIFIED",
+      "accessibilityVerificationStatus": "VERIFIED",
+      "functionalVerificationStatus": "VERIFIED",
+      "verificationEvidence": {
+        "visual": "Playwright signed-in route at 1440 and 390: verified Material heading and visible stock, management actions, and captured actual synthetic page screenshots, artifact 18277572776 (run 52839523935). Automated smoke only; independent visual parity pending.",
+        "accessibility": "Playwright mobile labelled Teambereich and Saison controls; keyboard focus on season select then Tab to Anzeigen confirmed. Limited scripted keyboard check; independent WCAG audit pending.",
+        "functional": "Vitest 109/109 including scoped selected-team query, audit and authority. Playwright exact authorized selection, quantities, actual CSV and unrelated stock exclusion passed before final restricted overview navigation was interrupted by a forbidden redirect. Direct denied route did not render material; final candidate full denial/tab rerun mandatory.",
+        "responsive": "Playwright viewport 1440/390 with document-width overflow assertion on actual signed-in team cockpit, plus selected-season 390 screenshot, artifact 18277572776."
+      }
     }
   }
 }

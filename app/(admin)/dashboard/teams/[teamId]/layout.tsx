@@ -1,3 +1,4 @@
+import { canViewTeamMaterial } from "@/lib/club-operations/team-material-access";
 import type { ReactNode } from "react";
 import TeamCockpitNav from "@/components/admin/teams/TeamCockpitNav";
 import TeamCockpitVisibilityBar from "@/components/admin/teams/TeamCockpitVisibilityBar";
@@ -25,7 +26,8 @@ export default async function TeamCockpitLayout({
   params,
 }: LayoutProps) {
   const { teamId } = await params;
-  const { team, canManage, canDelete, canViewAttendance } = await requireTeamCockpitAccess(teamId);
+  const { team, canManage, canDelete, canViewAttendance,tenantId,viewerId } = await requireTeamCockpitAccess(teamId);
+  const showMaterial=await canViewTeamMaterial(tenantId,viewerId);
 
   const displayTitle = buildTeamCockpitDisplayTitle(team);
   const seasonStatus = !team.isActive ? "Archiviert" : !team.currentTeamSeasonId ? "Nicht zugeordnet" :
@@ -69,6 +71,7 @@ export default async function TeamCockpitLayout({
             canManage={canManage}
             canDelete={canDelete}
             showAttendance={canViewAttendance}
+            showMaterial={showMaterial}
             showMatches={showMatches}
             showStandings={team.currentSeasonSfvMapping != null && team.currentSeasonPublication?.standingsEnabled !== false}
           />

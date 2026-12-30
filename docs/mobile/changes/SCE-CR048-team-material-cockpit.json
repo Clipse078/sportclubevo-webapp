@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "schedule",
+    "membership",
+    "module-review",
+    "branding"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Dedicated existing material management web view in the team cockpit; no native API/client contract change. Trainer and member mobile stock access remains distinct.",
+  "access": "Existing own-account material gate and inherited tenant-wide teams.view; direct route independently binds active tenant, account and team; no new grants or role changes.",
+  "verification": "Exact authenticated desktop/mobile, positive and denied tenant/role cases and route governance pending.",
+  "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
+}
