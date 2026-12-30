@@ -374,7 +374,7 @@ function AppShellNavigationInner({
           }
           utilities={
             <SceGlobalUtilities
-              trailingSlot={<NavigationSearch key={pathname} domains={model.domains}
+              trailingSlot={<NavigationSearch key={pathname} domains={model.domains} permissionKeys={permissionKeys}
                 domainLabel={domainLabel} resolveHref={resolveHref} navigate={href => router.push(href)}
                 beforeOpen={() => { closeDomainPanel(); setOverflowOpen(false); setGlobalNavDrawerOpen(false); }} />}
               platformWorkspace={isPlatformWorkspace}

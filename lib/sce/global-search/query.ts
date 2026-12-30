@@ -1,8 +1,9 @@
 /** Search intent only. Never use as a substitute for source-specific access checks. */
 export const scopes = {
   person: "people", personen: "people", team: "teams", teams: "teams",
+  organisation: "orgUnits", organisationseinheit: "orgUnits", organisationseinheiten: "orgUnits",
   ziel: "goals", ziele: "goals", strategie: "strategies", strategien: "strategies",
-  aufgabe: "tasks", aufgaben: "tasks", dokument: "documents", dokumente: "documents",
+  aufgabe: "tasks", aufgaben: "tasks", dokument: "documents", dokumente: "documents", ordner: "folders",
   termin: "events", termine: "events", sponsor: "sponsors", sponsoren: "sponsors",
   rechnung: "invoices", rechnungen: "invoices",
 } as const;
