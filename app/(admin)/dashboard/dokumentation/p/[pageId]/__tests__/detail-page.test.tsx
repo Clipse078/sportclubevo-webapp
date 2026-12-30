@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   resolveTenantDocumentationHubRouteAccess: vi.fn(),
   resolveTenantDocumentationActor: vi.fn(),
   actorCanDiscoverPage: vi.fn(),
-  resolvePageEffectiveAccess: vi.fn(),
+  loadPageAccessContext: vi.fn(),
   resolvePublishAudienceView: vi.fn(),
   enrichTipTapMentionLabels: vi.fn(),
   findFirstPage: vi.fn(),
@@ -41,7 +41,7 @@ vi.mock("@/lib/tenant-documentation/page-visibility-service", () => ({
 }));
 
 vi.mock("@/lib/tenant-documentation/page-access-service", () => ({
-  resolvePageEffectiveAccess: mocks.resolvePageEffectiveAccess,
+  loadPageAccessContext: mocks.loadPageAccessContext,
 }));
 
 vi.mock("@/lib/tenant-documentation/publish-audience", () => ({
@@ -70,8 +70,11 @@ vi.mock("@/components/admin/tenant-documentation/TenantDocumentationWorkspaceCli
   TenantDocumentationWorkspaceClient: (props: {
     pageTitle: string;
     publishedHtml: string | null;
+    breadcrumb: string[];
+    spaceTitle: string;
   }) => (
     <div data-testid="tenant-documentation-workspace">
+      <div data-testid="workspace-context">{props.spaceTitle} | {props.breadcrumb.join(" › ")}</div>
       <h1 data-testid="workspace-page-title">{props.pageTitle}</h1>
       <div data-testid="workspace-published-html">{props.publishedHtml ?? ""}</div>
     </div>
@@ -111,7 +114,7 @@ beforeEach(() => {
     isCanonicalTenantClubAdmin: true,
   });
   mocks.actorCanDiscoverPage.mockResolvedValue(true);
-  mocks.resolvePageEffectiveAccess.mockResolvedValue("MANAGE");
+  mocks.loadPageAccessContext.mockResolvedValue({spaceGrants:[],pageGrants:[],spaceHasExplicitGrants:false});
   mocks.resolvePublishAudienceView.mockResolvedValue({
     explicit: null,
     inherited: { mode: "club" },
@@ -150,6 +153,13 @@ describe("TenantDocumentationDetailPage", () => {
     });
     render(second);
     expect(screen.getAllByTestId("workspace-page-title")).toHaveLength(2);
+  });
+
+  it("omits a parent title when the parent itself cannot be discovered", async () => {
+    mocks.findFirstPage.mockResolvedValue({...defaultPageRow,parentId:"restricted",parent:{title:"Secret parent"}});
+    mocks.actorCanDiscoverPage.mockImplementation(async (_actor, id) => id !== "restricted");
+    render(await TenantDocumentationPage({params:Promise.resolve({pageId:"page-first"})}));
+    expect(screen.getByTestId("workspace-context")).not.toHaveTextContent("Secret parent");
   });
 
   it("calls notFound when the page is not discoverable", async () => {

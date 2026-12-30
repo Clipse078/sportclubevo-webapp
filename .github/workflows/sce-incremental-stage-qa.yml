@@ -496,6 +496,7 @@ jobs:
             components/admin/workspace/__tests__/WorkspaceNoFolderSelectedPanel.test.tsx \
             components/admin/knowledge/__tests__/KnowledgeWorkspaceNav.test.tsx \
             'app/(admin)/dashboard/dokumentation/__tests__/hub-page.test.tsx' \
+            'app/(admin)/dashboard/dokumentation/p/[pageId]/__tests__/detail-page.test.tsx' \
             lib/tenant-documentation/__tests__/page-tree-batch.test.ts
   knowledge-workspace-authenticated:
     if: >-
