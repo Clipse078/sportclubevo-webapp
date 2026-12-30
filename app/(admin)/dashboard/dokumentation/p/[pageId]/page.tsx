@@ -77,9 +77,13 @@ export default async function TenantDocumentationPage({ params, searchParams }: 
   const context = await loadPageAccessContext(pageId, tenantId);
   if (!context) notFound();
   const pageAccess = resolveEffectivePageAccess(actor, context);
-  const canViewSpace = accessLevelPermits(resolveEffectivePageAccess(actor, {
+  const spaceAccess = resolveEffectivePageAccess(actor, {
     spaceGrants: context.spaceGrants, pageGrants: [], spaceHasExplicitGrants: context.spaceHasExplicitGrants,
-  }), TenantDocumentationAccessLevel.VIEW);
+  });
+  const canViewSpace = accessLevelPermits(spaceAccess,TenantDocumentationAccessLevel.VIEW);
+  const canEdit = permissionKeys.includes(PERMISSIONS.TENANT_DOCUMENTATION_EDIT) && accessLevelPermits(pageAccess,TenantDocumentationAccessLevel.EDIT);
+  const canPublish = permissionKeys.includes(PERMISSIONS.TENANT_DOCUMENTATION_PUBLISH) && accessLevelPermits(pageAccess,TenantDocumentationAccessLevel.PUBLISH);
+  const canCreatePages = permissionKeys.includes(PERMISSIONS.TENANT_DOCUMENTATION_EDIT) && accessLevelPermits(spaceAccess,TenantDocumentationAccessLevel.EDIT);
   const spaceTitle = canViewSpace ? page.space.title : "Dokumentation";
   const canViewParent = page.parentId && await actorCanDiscoverPage(actor, page.parentId);
   const visibility = await resolvePublishAudienceView(pageId, tenantId);
@@ -141,7 +145,7 @@ export default async function TenantDocumentationPage({ params, searchParams }: 
         breadcrumb={breadcrumb}
         lifecycleState={lifecycleState}
         canManage={canManage}
-        canCreatePages={accessLevelPermits(pageAccess, TenantDocumentationAccessLevel.EDIT)}
+        canCreatePages={canCreatePages}
         visibilitySummary={{
           inheritedLabel: publishAudienceToLabel(visibility.inherited),
           effectiveLabel: publishAudienceToLabel(visibility.effective),
@@ -152,9 +156,9 @@ export default async function TenantDocumentationPage({ params, searchParams }: 
         }
         publishedMeta={publishedMeta}
         publishedContent={publishedContent}
-        initialEdit={(await searchParams)?.edit === "1" && page.publishedVersionId === null && lifecycleState === "ACTIVE" && accessLevelPermits(pageAccess, TenantDocumentationAccessLevel.EDIT)}
-        canEdit={accessLevelPermits(pageAccess, TenantDocumentationAccessLevel.EDIT)}
-        canPublish={accessLevelPermits(pageAccess, TenantDocumentationAccessLevel.PUBLISH)}
+        initialEdit={(await searchParams)?.edit === "1" && page.publishedVersionId === null && lifecycleState === "ACTIVE" && canEdit}
+        canEdit={canEdit}
+        canPublish={canPublish}
         displayName={displayName}
         />
       </TenantDocumentationWhiteSurface>

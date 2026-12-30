@@ -95,6 +95,7 @@ export function useTenantDocCollaboration(input: {
               updateBase64: update,
               stateVectorBase64: stateVector,
               contentJson: dirtyRef.current ? input.getContentJson?.() : undefined,
+              snapshotProtocol: "yjs-v1",
               markDisconnected: markDisconnected === true,
             }),
           },

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 import { TenantDocumentationAuthorizationError } from "@/lib/tenant-documentation/authorization";
 import { synchronizePageCollaboration } from "@/lib/tenant-documentation/collaboration-sync-service";
@@ -7,7 +8,7 @@ import { requireTenantDocumentationApiActor } from "@/lib/tenant-documentation/t
 type RouteContext = { params: Promise<{ pageId: string }> };
 
 export async function POST(request: NextRequest, context: RouteContext) {
-  const access = await requireTenantDocumentationApiActor();
+  const access = await requireTenantDocumentationApiActor(PERMISSIONS.TENANT_DOCUMENTATION_EDIT);
   if (!access.ok) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
@@ -20,6 +21,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
+  if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({error:"Invalid JSON"},{status:400});
   const record = body as Record<string, unknown>;
   const clientId = typeof record.clientId === "string" ? record.clientId : null;
   const displayName = typeof record.displayName === "string" ? record.displayName : null;
@@ -43,6 +45,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
             ? record.stateVectorBase64
             : undefined,
         contentJson: record.contentJson,
+        snapshotProtocol: record.snapshotProtocol === "yjs-v1" ? "yjs-v1" : undefined,
         cursorJson: record.cursorJson,
         markDisconnected: record.markDisconnected === true,
       },

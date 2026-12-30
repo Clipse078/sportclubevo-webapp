@@ -114,8 +114,30 @@ async function main(){
     assert.equal((await viewer.request.get(base+context+"?type=team&id=authoring-team",{maxRedirects:0})).status(),404);
     const createApi=base+"/api/tenant-documentation/spaces/"+created.spaceId+"/pages";
     assert.equal((await viewer.request.post(createApi,{data:{title:"Not allowed"}})).status(),403);
+    assert.equal((await viewer.request.post(base+"/api/tenant-documentation/pages/"+created.id+"/collaboration",{data:{clientId:"unauthorized",displayName:"Reader"}})).status(),403);
+    assert.equal((await viewer.request.post(base+"/api/tenant-documentation/pages/"+created.id+"/publish")).status(),403);
+    // Delay one acknowledged save while a newer edit occurs. The new text
+    // must not be lost when that earlier response returns.
+    let acknowledge!:()=>void;
+    let received=false;
+    const held=new Promise<void>(resolve=>{acknowledge=resolve;});
+    const syncPattern="**/api/tenant-documentation/pages/"+created.id+"/collaboration";
+    await page.route(syncPattern,async route=>{
+      if(!received && route.request().postDataJSON()?.updateBase64){
+        const response=await route.fetch();
+        received=true;
+        await held;
+        await route.fulfill({response});
+      }else await route.continue();
+    });
     await editor.click();await page.keyboard.press("Control+End");await page.keyboard.press("Enter");
     await page.keyboard.insertText("Actual saved authoring text");
+    try{
+      await waitFor(async()=>received,"No autosave request reached the server");
+      await page.keyboard.insertText(" and concurrent unsent text");
+    }finally{acknowledge();}
+    await waitFor(async()=>JSON.stringify((await db.tenantDocumentationPageDraft.findUniqueOrThrow({where:{pageId:created.id}})).contentJson).includes("concurrent unsent text"),"Newer text was lost after an earlier save response");
+    await page.unroute(syncPattern);
     await page.getByRole("button",{name:"Kontext verknüpfen",exact:true}).click();
     await page.getByLabel("Kontextart").selectOption("team");
     await page.getByRole("button",{name:"Synthetic Team",exact:true}).waitFor();
@@ -127,7 +149,7 @@ async function main(){
     await page.getByTestId("tenant-doc-save-status").getByText("Alle Änderungen gespeichert").waitFor();
     await page.reload();
     await editor.locator("a").filter({hasText:"Team öffnen"}).waitFor();
-    assert((await editor.innerText()).includes("Actual saved authoring text"));
+    assert((await editor.innerText()).includes("Actual saved authoring text and concurrent unsent text"));
     await page.getByRole("button",{name:"Veröffentlichen",exact:true}).click();
     await page.waitForURL(url=>url.pathname===path&&!url.search);
     await page.getByRole("link",{name:"Team öffnen",exact:true}).waitFor();
@@ -142,6 +164,8 @@ async function main(){
     await viewer.goto(base+path);
     await viewer.getByRole("link",{name:"Team öffnen",exact:true}).waitFor();
     assert.equal(await viewer.getByRole("button",{name:"Kontext verknüpfen",exact:true}).count(),0);
+    assert.equal(await viewer.getByRole("button",{name:"Bearbeiten",exact:true}).count(),0);
+    assert.equal(await viewer.getByRole("button",{name:"Seite erstellen",exact:true}).count(),0);
     await page.goto(base+path);
     await page.getByRole("button",{name:"Unterseite erstellen für Synthetic Handbook",exact:true}).click();
     await page.getByLabel("Titel der Unterseite",{exact:true}).fill("Synthetic Child");

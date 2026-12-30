@@ -34,6 +34,8 @@ export async function publishPageDraft(
   );
 
   const publishResult = await prisma.$transaction(async (tx) => {
+    const locked=await tx.$queryRaw<{id:string}[]>`SELECT id FROM "TenantDocumentationPage" WHERE id=${pageId} AND "tenantId"=${actor.identity.tenantId} AND "archivedAt" IS NULL AND "trashedAt" IS NULL FOR UPDATE`;
+    if (!locked.length) throw new TenantDocumentationPublishError("Page not found","NOT_FOUND");
     const page = await tx.tenantDocumentationPage.findFirst({
       where: { id: pageId, tenantId: actor.identity.tenantId },
       include: { draft: true, publishedVersion: true },
