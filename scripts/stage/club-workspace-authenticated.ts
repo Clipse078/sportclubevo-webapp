@@ -283,7 +283,9 @@ async function main() {
       assert.equal(persistedAttendee.status, nextAttendance);
       assert.equal((await page.request.patch(base + "/api/meetings/club-qa-foreign-meeting/participants/club-qa-foreign-attendee", { data: { status: "PRESENT" } })).status(), 404);
       await page.reload();
-      await page.getByTestId("meeting-sitzungsmodus-start").first().click();
+      // The production workspace exposes the guided summary-header action,
+      // not the standalone panel fixture's start-button test id.
+      await page.getByTestId("meeting-workspace-header").getByRole("button", { name: "Sitzungsmodus starten", exact: true }).click();
       await page.getByTestId("meeting-sitzungsmodus-focus").waitFor();
       const timerStart = page.getByTestId("meeting-sitzungsmodus-primary-start");
       await timerStart.waitFor();
@@ -304,6 +306,14 @@ async function main() {
       await page.getByTestId("meeting-sitzungsmodus-resume").waitFor();
       assert.equal(await page.getByTestId("meeting-sitzungsmodus-countdown").innerText(), pausedCountdown);
       await screenshot(page, "focus-" + width);
+      const topicHeading = page.getByTestId("meeting-sitzungsmodus-topic-heading");
+      await topicHeading.getByRole("heading", { name: "Synthetic first topic", exact: true }).waitFor();
+      // Actual guided navigation: use the existing safe leave-open action
+      // without modifying persisted agenda discussion status.
+      await page.getByTestId("meeting-sitzungsmodus-continue-without-outcome").click();
+      await topicHeading.getByRole("heading", { name: "Synthetic second topic", exact: true }).waitFor();
+      await page.getByTestId("meeting-sitzungsmodus-primary-start").waitFor();
+      await screenshot(page, "focus-next-topic-" + width);
       await page.getByTestId("meeting-sitzungsmodus-exit-focus").click();
       await page.getByTestId("meeting-sitzungsmodus-focus").waitFor({ state: "hidden" });
       // Repeated warm visits, separately labelled; no independent score inferred.
