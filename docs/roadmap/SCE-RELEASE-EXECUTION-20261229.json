@@ -147,24 +147,74 @@
     {
       "id": "CR005",
       "scope": "Label and colour-code hierarchy levels",
-      "registerStatus": "P1 · Partial",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "B",
       "target": "[Vereinsentwicklung – Strategie, Ziele und Aufgaben](CR002/development-tree-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Exact hierarchy labels/colour contrast and responsive target parity remain to verify in authenticated browser.",
-      "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md"
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
+      "verificationRemaining": "Exact hierarchy labels/colour contrast and responsive target parity remain to verify in authenticated browser.\n30 Dec 2026 23:14 CET: exact workflow 52849559149 SUCCESS; 24/24 focused tests, integrated full production build/typecheck, migration safety, performance, route and design-system governance passed. Disposable migrated PostgreSQL and signed-in Chromium proved all three titles persisted at 1440 and 390, real link navigation retained, cancel and concurrent stale write rejection, assigned read-only role sees all three rows without title edit controls, strategy/goal API role denial and foreign tenant denial. Measured desktop titles 20.3px high, white-space nowrap, 1200px rows; 390 viewport 343px rows, normal wrapping, 44px edit targets and no horizontal overflow. Three distinct computed colors. Screenshots artifact 18281308723.\n30 Dec 2026 23:19 CET: Vercel READY dpl_5P7kCgQ3z5kFfr7PGPvDfQfX8WLx; stable stage.sportclubevo.com resolves to exact STAGE merge 0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885; /api/health HTTP 200 OK, /api/health/diag HTTP 200 exact STAGE SHA/ref identity PASS, isolated DB fingerprint f2b339b5eb5271d1 and invitation DRY_RUN; anonymous strategy API HTTP 401. No hosted signed-in session used, exact isolated authenticated integration passed. GitHub PROD and FCA operational alias remained 37713ee237691d704203c840f2fc1fa5850a32bf, FCA dpl_GzN91VcCt4JfRaoKHPQbJFzZY6of.\nIndependent 9.5/10, full manual screenshot comparison, color contrast across all themes, and broader tablet/native acceptance remain open. Inline routine edits use existing detail description/key-field editors; scope guard covers hierarchy interactions and browser unload, not every external SPA navigation. STAGE evaluation only; no PROD change or new permissions.",
+      "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md",
+      "latestVerificationBatch": "SCE-CR005-006-009-HIERARCHY-STAGE-20261230.md",
+      "manualReleaseCandidate": {
+        "pr": 1229,
+        "head": "eb4c3856933926b03fc28e0e7f05c1a3f80a3929",
+        "base": "bdd6bdf4706ba6e4f84e902f940f5143e93ebecd",
+        "status": "STAGE_LIVE_EVALUATION",
+        "workflow": 52849559149,
+        "evidence": "docs/roadmap/SCE-CR005-006-009-HIERARCHY-STAGE-20261230.md",
+        "verification": "30 Dec 2026 23:14 CET: exact workflow 52849559149 SUCCESS; 24/24 focused tests, integrated full production build/typecheck, migration safety, performance, route and design-system governance passed. Disposable migrated PostgreSQL and signed-in Chromium proved all three titles persisted at 1440 and 390, real link navigation retained, cancel and concurrent stale write rejection, assigned read-only role sees all three rows without title edit controls, strategy/goal API role denial and foreign tenant denial. Measured desktop titles 20.3px high, white-space nowrap, 1200px rows; 390 viewport 343px rows, normal wrapping, 44px edit targets and no horizontal overflow. Three distinct computed colors. Screenshots artifact 18281308723.",
+        "merge": "0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885",
+        "mergeCommit": "0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885",
+        "deploymentId": "dpl_5P7kCgQ3z5kFfr7PGPvDfQfX8WLx",
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52849559149/artifacts/18281308723",
+        "stageLive": true,
+        "productionUntouched": true,
+        "stageUrl": "https://stage.sportclubevo.com",
+        "liveSmoke": "30 Dec 2026 23:19 CET: Vercel READY dpl_5P7kCgQ3z5kFfr7PGPvDfQfX8WLx; stable stage.sportclubevo.com resolves to exact STAGE merge 0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885; /api/health HTTP 200 OK, /api/health/diag HTTP 200 exact STAGE SHA/ref identity PASS, isolated DB fingerprint f2b339b5eb5271d1 and invitation DRY_RUN; anonymous strategy API HTTP 401. No hosted signed-in session used, exact isolated authenticated integration passed. GitHub PROD and FCA operational alias remained 37713ee237691d704203c840f2fc1fa5850a32bf, FCA dpl_GzN91VcCt4JfRaoKHPQbJFzZY6of.",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "eb4c3856933926b03fc28e0e7f05c1a3f80a3929",
+          "condition": "Autonomous STAGE-only delivery after exact functional/security gates; record residual quality gaps.",
+          "open": "Independent 9.5/10, full manual screenshot comparison, color contrast across all themes, and broader tablet/native acceptance remain open. Inline routine edits use existing detail description/key-field editors; scope guard covers hierarchy interactions and browser unload, not every external SPA navigation. STAGE evaluation only; no PROD change or new permissions."
+        }
+      }
     },
     {
       "id": "CR006",
       "scope": "Inline editable titles, description and key fields; no separate edit journey for routine changes",
-      "registerStatus": "P2 · Partial",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "B",
       "target": "[Vereinsentwicklung – Inline Ziel / Aufgabe detail](CR006/development-details-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Routine title/key-field inline edit journey and permission/dirty-draft regressions remain to prove across all hierarchy levels.",
-      "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md"
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
+      "verificationRemaining": "Routine title/key-field inline edit journey and permission/dirty-draft regressions remain to prove across all hierarchy levels.\n30 Dec 2026 23:14 CET: exact workflow 52849559149 SUCCESS; 24/24 focused tests, integrated full production build/typecheck, migration safety, performance, route and design-system governance passed. Disposable migrated PostgreSQL and signed-in Chromium proved all three titles persisted at 1440 and 390, real link navigation retained, cancel and concurrent stale write rejection, assigned read-only role sees all three rows without title edit controls, strategy/goal API role denial and foreign tenant denial. Measured desktop titles 20.3px high, white-space nowrap, 1200px rows; 390 viewport 343px rows, normal wrapping, 44px edit targets and no horizontal overflow. Three distinct computed colors. Screenshots artifact 18281308723.\n30 Dec 2026 23:19 CET: Vercel READY dpl_5P7kCgQ3z5kFfr7PGPvDfQfX8WLx; stable stage.sportclubevo.com resolves to exact STAGE merge 0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885; /api/health HTTP 200 OK, /api/health/diag HTTP 200 exact STAGE SHA/ref identity PASS, isolated DB fingerprint f2b339b5eb5271d1 and invitation DRY_RUN; anonymous strategy API HTTP 401. No hosted signed-in session used, exact isolated authenticated integration passed. GitHub PROD and FCA operational alias remained 37713ee237691d704203c840f2fc1fa5850a32bf, FCA dpl_GzN91VcCt4JfRaoKHPQbJFzZY6of.\nIndependent 9.5/10, full manual screenshot comparison, color contrast across all themes, and broader tablet/native acceptance remain open. Inline routine edits use existing detail description/key-field editors; scope guard covers hierarchy interactions and browser unload, not every external SPA navigation. STAGE evaluation only; no PROD change or new permissions.",
+      "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md",
+      "latestVerificationBatch": "SCE-CR005-006-009-HIERARCHY-STAGE-20261230.md",
+      "manualReleaseCandidate": {
+        "pr": 1229,
+        "head": "eb4c3856933926b03fc28e0e7f05c1a3f80a3929",
+        "base": "bdd6bdf4706ba6e4f84e902f940f5143e93ebecd",
+        "status": "STAGE_LIVE_EVALUATION",
+        "workflow": 52849559149,
+        "evidence": "docs/roadmap/SCE-CR005-006-009-HIERARCHY-STAGE-20261230.md",
+        "verification": "30 Dec 2026 23:14 CET: exact workflow 52849559149 SUCCESS; 24/24 focused tests, integrated full production build/typecheck, migration safety, performance, route and design-system governance passed. Disposable migrated PostgreSQL and signed-in Chromium proved all three titles persisted at 1440 and 390, real link navigation retained, cancel and concurrent stale write rejection, assigned read-only role sees all three rows without title edit controls, strategy/goal API role denial and foreign tenant denial. Measured desktop titles 20.3px high, white-space nowrap, 1200px rows; 390 viewport 343px rows, normal wrapping, 44px edit targets and no horizontal overflow. Three distinct computed colors. Screenshots artifact 18281308723.",
+        "merge": "0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885",
+        "mergeCommit": "0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885",
+        "deploymentId": "dpl_5P7kCgQ3z5kFfr7PGPvDfQfX8WLx",
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52849559149/artifacts/18281308723",
+        "stageLive": true,
+        "productionUntouched": true,
+        "stageUrl": "https://stage.sportclubevo.com",
+        "liveSmoke": "30 Dec 2026 23:19 CET: Vercel READY dpl_5P7kCgQ3z5kFfr7PGPvDfQfX8WLx; stable stage.sportclubevo.com resolves to exact STAGE merge 0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885; /api/health HTTP 200 OK, /api/health/diag HTTP 200 exact STAGE SHA/ref identity PASS, isolated DB fingerprint f2b339b5eb5271d1 and invitation DRY_RUN; anonymous strategy API HTTP 401. No hosted signed-in session used, exact isolated authenticated integration passed. GitHub PROD and FCA operational alias remained 37713ee237691d704203c840f2fc1fa5850a32bf, FCA dpl_GzN91VcCt4JfRaoKHPQbJFzZY6of.",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "eb4c3856933926b03fc28e0e7f05c1a3f80a3929",
+          "condition": "Autonomous STAGE-only delivery after exact functional/security gates; record residual quality gaps.",
+          "open": "Independent 9.5/10, full manual screenshot comparison, color contrast across all themes, and broader tablet/native acceptance remain open. Inline routine edits use existing detail description/key-field editors; scope guard covers hierarchy interactions and browser unload, not every external SPA navigation. STAGE evaluation only; no PROD change or new permissions."
+        }
+      }
     },
     {
       "id": "CR007",
@@ -235,13 +285,38 @@
     {
       "id": "CR009",
       "scope": "Compact single-line desktop rows, intentional mobile wrapping",
-      "registerStatus": "P1 · Partial",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "B",
       "target": "[Vereinsentwicklung – Strategie, Ziele und Aufgaben](CR002/development-tree-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Real desktop and mobile widths, overflow, touch targets and wrapping remain unmeasured.",
-      "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md"
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
+      "verificationRemaining": "Real desktop and mobile widths, overflow, touch targets and wrapping remain unmeasured.\n30 Dec 2026 23:14 CET: exact workflow 52849559149 SUCCESS; 24/24 focused tests, integrated full production build/typecheck, migration safety, performance, route and design-system governance passed. Disposable migrated PostgreSQL and signed-in Chromium proved all three titles persisted at 1440 and 390, real link navigation retained, cancel and concurrent stale write rejection, assigned read-only role sees all three rows without title edit controls, strategy/goal API role denial and foreign tenant denial. Measured desktop titles 20.3px high, white-space nowrap, 1200px rows; 390 viewport 343px rows, normal wrapping, 44px edit targets and no horizontal overflow. Three distinct computed colors. Screenshots artifact 18281308723.\n30 Dec 2026 23:19 CET: Vercel READY dpl_5P7kCgQ3z5kFfr7PGPvDfQfX8WLx; stable stage.sportclubevo.com resolves to exact STAGE merge 0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885; /api/health HTTP 200 OK, /api/health/diag HTTP 200 exact STAGE SHA/ref identity PASS, isolated DB fingerprint f2b339b5eb5271d1 and invitation DRY_RUN; anonymous strategy API HTTP 401. No hosted signed-in session used, exact isolated authenticated integration passed. GitHub PROD and FCA operational alias remained 37713ee237691d704203c840f2fc1fa5850a32bf, FCA dpl_GzN91VcCt4JfRaoKHPQbJFzZY6of.\nIndependent 9.5/10, full manual screenshot comparison, color contrast across all themes, and broader tablet/native acceptance remain open. Inline routine edits use existing detail description/key-field editors; scope guard covers hierarchy interactions and browser unload, not every external SPA navigation. STAGE evaluation only; no PROD change or new permissions.",
+      "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md",
+      "latestVerificationBatch": "SCE-CR005-006-009-HIERARCHY-STAGE-20261230.md",
+      "manualReleaseCandidate": {
+        "pr": 1229,
+        "head": "eb4c3856933926b03fc28e0e7f05c1a3f80a3929",
+        "base": "bdd6bdf4706ba6e4f84e902f940f5143e93ebecd",
+        "status": "STAGE_LIVE_EVALUATION",
+        "workflow": 52849559149,
+        "evidence": "docs/roadmap/SCE-CR005-006-009-HIERARCHY-STAGE-20261230.md",
+        "verification": "30 Dec 2026 23:14 CET: exact workflow 52849559149 SUCCESS; 24/24 focused tests, integrated full production build/typecheck, migration safety, performance, route and design-system governance passed. Disposable migrated PostgreSQL and signed-in Chromium proved all three titles persisted at 1440 and 390, real link navigation retained, cancel and concurrent stale write rejection, assigned read-only role sees all three rows without title edit controls, strategy/goal API role denial and foreign tenant denial. Measured desktop titles 20.3px high, white-space nowrap, 1200px rows; 390 viewport 343px rows, normal wrapping, 44px edit targets and no horizontal overflow. Three distinct computed colors. Screenshots artifact 18281308723.",
+        "merge": "0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885",
+        "mergeCommit": "0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885",
+        "deploymentId": "dpl_5P7kCgQ3z5kFfr7PGPvDfQfX8WLx",
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52849559149/artifacts/18281308723",
+        "stageLive": true,
+        "productionUntouched": true,
+        "stageUrl": "https://stage.sportclubevo.com",
+        "liveSmoke": "30 Dec 2026 23:19 CET: Vercel READY dpl_5P7kCgQ3z5kFfr7PGPvDfQfX8WLx; stable stage.sportclubevo.com resolves to exact STAGE merge 0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885; /api/health HTTP 200 OK, /api/health/diag HTTP 200 exact STAGE SHA/ref identity PASS, isolated DB fingerprint f2b339b5eb5271d1 and invitation DRY_RUN; anonymous strategy API HTTP 401. No hosted signed-in session used, exact isolated authenticated integration passed. GitHub PROD and FCA operational alias remained 37713ee237691d704203c840f2fc1fa5850a32bf, FCA dpl_GzN91VcCt4JfRaoKHPQbJFzZY6of.",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "eb4c3856933926b03fc28e0e7f05c1a3f80a3929",
+          "condition": "Autonomous STAGE-only delivery after exact functional/security gates; record residual quality gaps.",
+          "open": "Independent 9.5/10, full manual screenshot comparison, color contrast across all themes, and broader tablet/native acceptance remain open. Inline routine edits use existing detail description/key-field editors; scope guard covers hierarchy interactions and browser unload, not every external SPA navigation. STAGE evaluation only; no PROD change or new permissions."
+        }
+      }
     },
     {
       "id": "CR010",
