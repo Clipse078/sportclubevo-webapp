@@ -33,6 +33,30 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}
+  documentation-authoring-focused:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/stage-release-documentation-authoring-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Documentation template, editor and resource authority
+        run: |
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 \
+            lib/tenant-documentation/__tests__/page-templates.test.ts \
+            lib/tenant-documentation/__tests__/page-create-boundary.test.ts \
+            lib/tenant-documentation/__tests__/page-tree-batch.test.ts \
+            lib/tenant-documentation/__tests__/yjs-document.test.ts \
+            'app/(admin)/dashboard/dokumentation/__tests__/initial-page-action.test.ts' \
+            components/admin/tenant-documentation/__tests__/TenantDocumentationWorkspaceClient.test.tsx
   material-catalog:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&

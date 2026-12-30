@@ -13,7 +13,7 @@ describe("Documentation page templates", () => {
     for(const template of DOCUMENTATION_PAGE_TEMPLATES.filter(t=>t.id!=="blank")){
       const sections=documentationTemplateSections(template.id);
       const snapshot=yjsStateToRichTextSnapshot(yjsStateFromTemplateSections(sections));
-      expect(snapshot.content.map(block=>block.content?.[0]?.text)).toEqual(sections);
+      expect(snapshot.content.map(block => block.type === "paragraph" && block.content?.[0]?.type === "text" ? block.content[0].text : null)).toEqual(sections);
     }
   });
 });

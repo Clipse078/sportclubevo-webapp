@@ -21,7 +21,7 @@ import {
 } from "@/lib/tenant-documentation/publish-audience";
 import { TENANT_DOCUMENTATION_ACTIVE_PAGE_WHERE } from "@/lib/tenant-documentation/page-lifecycle";
 import { documentationTemplateSections, type DocumentationPageTemplateId } from "@/lib/tenant-documentation/page-templates";
-import { emptyYjsState, yjsStateFromTemplateSections, yjsStateToRichTextSnapshot } from "@/lib/tenant-documentation/yjs-document";
+import { yjsStateFromTemplateSections, yjsStateToRichTextSnapshot } from "@/lib/tenant-documentation/yjs-document";
 
 export type TenantDocumentationTreeNode = {
   id: string;
@@ -298,7 +298,7 @@ export async function canInitializeExistingEmptySpace(actor: TenantDocumentation
 }
 
 /** Explicit first-page creation only. Never seed sample content, publish or create grants. */
-export async function initializeDocumentation(actor: TenantDocumentationActorContext, rawTitle: string) {
+export async function initializeDocumentation(actor: TenantDocumentationActorContext, rawTitle: string, templateId: DocumentationPageTemplateId = "blank") {
   if (!canInitializeDocumentation(actor)) throw new Error("Forbidden");
   const title = rawTitle.trim();
   if (!title || title.length > 120) throw new Error("Invalid title");
@@ -329,7 +329,7 @@ export async function initializeDocumentation(actor: TenantDocumentationActorCon
     const page = await tx.tenantDocumentationPage.create({ data: {
       tenantId, spaceId: space.id, title, slug: slugifyDocumentationTitle(title), sortOrder: 0,
     } });
-    const initialState = emptyYjsState();
+    const initialState = yjsStateFromTemplateSections(documentationTemplateSections(templateId));
     await tx.tenantDocumentationPageDraft.create({ data: {
       pageId: page.id, tenantId, contentJson: yjsStateToRichTextSnapshot(initialState),
       yjsState: Buffer.from(initialState), revision: BigInt(0), saveStatus: TenantDocumentationDraftSaveStatus.SAVED,

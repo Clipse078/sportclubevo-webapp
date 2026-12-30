@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { parseDocumentationPageTemplate } from "@/lib/tenant-documentation/page-templates";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireTenantDocumentationApiActor } from "@/lib/tenant-documentation/tenant-documentation-api-actor";
 import { initializeDocumentation } from "@/lib/tenant-documentation/page-tree-service";
@@ -12,9 +13,11 @@ export async function createInitialDocumentationPageAction(_state: string | null
     || access.actorUserId !== access.session.user.id) return "Keine Berechtigung zur Einrichtung.";
   const title = data.get("title");
   if (typeof title !== "string" || !title.trim() || title.trim().length > 120) return "Bitte einen Seitentitel mit höchstens 120 Zeichen eingeben.";
+  const templateId = parseDocumentationPageTemplate(data.get("templateId") ?? undefined);
+  if (templateId === null) return "Ungültige Seitenvorlage.";
   let pageId: string;
   try {
-    const page = await initializeDocumentation(access.actor, title);
+    const page = templateId === "blank" ? await initializeDocumentation(access.actor, title) : await initializeDocumentation(access.actor, title, templateId);
     pageId = page.id;
   } catch {
     return "Die Dokumentation konnte nicht eingerichtet werden. Bitte die Seite neu laden oder die Club-Administration kontaktieren.";

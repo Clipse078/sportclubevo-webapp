@@ -223,7 +223,7 @@ function DocumentationPage(props: Props) {
       const res = await fetch("/api/tenant-documentation/spaces/" + encodeURIComponent(props.spaceId) + "/pages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: draft.title.trim(), parentId: draft.parentId, templateId: draft.templateId }),
+        body: JSON.stringify({ title: draft.title.trim(), parentId: draft.parentId, ...(draft.templateId === "blank" ? {} : {templateId: draft.templateId}) }),
       });
       const payload = await res.json();
       if (!res.ok || !payload.page?.id) throw new Error();
