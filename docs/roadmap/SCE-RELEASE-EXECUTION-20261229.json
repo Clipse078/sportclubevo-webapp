@@ -573,7 +573,10 @@
       "registerStatus": "P2 · Queued",
       "package": "F",
       "target": "[Material – Image-led catalogue and article details](CR047/material-catalog-v1.webp); [Trainer self-service – Catalogue and one-cart request](CR057/trainer-order-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
+      "verificationRemaining": "Material Katalog view implemented in existing workspace: search/category/status, bounded pagination and selected article, actual available/issued/repair/minimum counts, selected article's current team distribution with strict live team scope, management/issue/returns links. Nine targeted local catalogue/DB/nav cases passed (recovered checkout); scoped production ESLint and TypeScript passed. Real Chromium responsive fixture authored, not locally executed. CR045 genuine private photo and replacement, CR049 seasonal allocation and CR052 optional tracking types remain separate; no synthetic photo or fake target quantities. Exact STAGE-base isolated candidate also passed 9/9 targeted cases and route governance (0 blockers/debt). Independent STAGE PR candidate gated on exact CI, real browser and security/cost/quality; final acceptance HOLD.",
+      "latestVerificationBatch": "SCE-TRIAL-CR047-20261230.md"
     },
     {
       "id": "CR048",

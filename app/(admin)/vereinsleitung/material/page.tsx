@@ -14,6 +14,9 @@ import { shiftDay, stockFilter, returnWindow, byBorrower, type Inventory } from 
 import { PersonPicker } from "@/lib/club-operations/PersonPicker";
 import { InventoryViewNav, TeamInventoryOverview } from "@/lib/club-operations/TeamInventoryOverview";
 import { readTeamInventory } from "@/lib/club-operations/team-inventory-reader";
+import { readStockCatalog } from "@/lib/club-operations/stock-catalog-reader";
+import { parseCatalogFilter } from "@/lib/club-operations/stock-catalog";
+import { StockCatalog } from "@/lib/club-operations/StockCatalog";
 import { exportStockReport, exportTeamStockReport } from "@/lib/club-operations/stock-report-actions";
 import { StockBatch } from "@/lib/club-operations/StockBatch";
 import { findBatchHolders,readStockBatch,saveStockBatch } from "@/lib/club-operations/inventory-batch-actions";
@@ -34,6 +37,17 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const pick=(name:string)=>typeof params[name]==="string"?String(params[name]):"";
   const id=pick("item"),creating=pick("new")==="1"&&!id,notice=pick("notice");
   const teamView=pick("sicht")==="teams";
+  if(pick("sicht")==="katalog"&&!id&&!creating&&pick("batch")!=="1"){
+    const filter=parseCatalogFilter(params);
+    const view=await readStockCatalog(ctx,filter);
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
+      header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
+      <div id="inventory" className="min-w-0 space-y-3 text-sm">
+        <InventoryViewNav teams={false} catalog showTeams={ctx.teams}/>
+        <StockCatalog view={view} filter={filter} canIssue={ctx.people||ctx.teams}/>
+      </div>
+    </SceWorkspaceChrome>;
+  }
   if(pick("batch")==="1"){
     if(!ctx.people&&!ctx.teams)notFound();
     const teams=ctx.teams?await prisma.team.findMany({where:{tenantId:t},select:{id:true,name:true,isActive:true},orderBy:{name:"asc"}}):[];
@@ -138,7 +152,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     }}
   >
     <div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="min-w-0 scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
-    {!b&&!creating&&ctx.teams&&<InventoryViewNav teams={false}/>}
+    {!b&&!creating&&<InventoryViewNav teams={false} showTeams={ctx.teams}/>}
     {!b&&!creating&&(ctx.people||ctx.teams)&&<a className={button} href={path+"?batch=1"}>Sammelbuchung</a>}
     {!b&&!creating&&<StockReportDownload exportAction={exportStockReport.bind(null,t,user)}/>}
     {Object.hasOwn(notices,notice)&&<div role={notice==="batch"?"status":"alert"} data-sce-status-tone={notice==="batch"?"success":"waiting"} className="rounded-xl p-3">{notices[notice as keyof typeof notices]}</div>}

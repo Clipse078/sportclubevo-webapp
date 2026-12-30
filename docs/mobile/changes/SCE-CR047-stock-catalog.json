@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "module-review",
+    "membership",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "New catalog view on existing admin Material route; no native API, schema or new grants.",
+  "access": "Current material rights and exact same-tenant team distribution, live scope checks before and after read. No individual borrower or private notes.",
+  "verification": "Nine targeted local tests and changed-file TypeScript/ESLint passed on recovered checkout. Exact STAGE-base, Chromium and signed-in role/device acceptance pending.",
+  "backlog": "docs/roadmap/SCE-TRIAL-CR047-20261230.md"
+}
