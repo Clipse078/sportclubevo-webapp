@@ -900,13 +900,38 @@
     {
       "id": "CR038",
       "scope": "Person list/detail colour-coded roles, memberships and effective dates",
-      "registerStatus": "P2 · Partial",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "D",
       "target": "[Person profile – Effective memberships, roles and tariff preview](CR038/person-membership-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Person membership mounted and directory tests plus category policy tests pass; full combined role/membership badges and effective date UX/performance remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
+      "verificationRemaining": "Person membership mounted and directory tests plus category policy tests pass; full combined role/membership badges and effective date UX/performance remain.\n30 Dec 2026 23:49 CET: exact head e2f193667de98ea1fe742f613b215a341a6fd68b, incremental workflow 52854991979 SUCCESS with 117/117 focused tests, integrated full build/typecheck and signed-in actual isolated PostgreSQL/Chromium 1440/390. Effective membership date display, grouped scheduled and historical periods, current/foreign role separation, directory cards, team squad/trainer/staff card, authorized tenant and team/season context, existing links, and restricted no-profile action passed. Performance, migration, ClubCorner import, route governance and broad design-system all success. 12 screenshot artifacts, no manual independent screenshot review.\n30 Dec 2026 23:54 CET: Vercel READY dpl_FgCWXoJfcitSvM8qA2eDD7aCXEjD; stable stage.sportclubevo.com serves exact merge 7362343c433a51a4f33ccd0f05219c7554060e3c; /api/health HTTP 200 OK and /api/health/diag HTTP 200 exact STAGE SHA/ref, identity PASS, isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Anonymous person search HTTP 401. No hosted signed-in session used; isolated exact authenticated QA passed. GitHub PROD and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf; FCA dpl_GzN91VcCt4JfRaoKHPQbJFzZY6of.\nSTAGE evaluation, not full acceptance: CR082 further placements in calendar, communication, documents, sponsors, notifications and global search remain open; permitted message-composer action, full print/theme/ultrawide and independent visual/9.5 acceptance remain. Roster profile action deliberately limited to existing person-manage capability (authorized link remains as before); no new personal data fetch or grants. CR038 role season context is canonical, no invented effective dates for seasonless roles; full target design, independent 9.5 and wider device/accessibility review remain open. No PROD or new service.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "latestVerificationBatch": "SCE-CR038-082-PERSON-CONTEXT-STAGE-20261230.md",
+      "manualReleaseCandidate": {
+        "pr": 1230,
+        "head": "e2f193667de98ea1fe742f613b215a341a6fd68b",
+        "base": "0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885",
+        "status": "STAGE_LIVE_EVALUATION",
+        "workflow": 52854991979,
+        "evidence": "docs/roadmap/SCE-CR038-082-PERSON-CONTEXT-STAGE-20261230.md",
+        "verification": "30 Dec 2026 23:49 CET: exact head e2f193667de98ea1fe742f613b215a341a6fd68b, incremental workflow 52854991979 SUCCESS with 117/117 focused tests, integrated full build/typecheck and signed-in actual isolated PostgreSQL/Chromium 1440/390. Effective membership date display, grouped scheduled and historical periods, current/foreign role separation, directory cards, team squad/trainer/staff card, authorized tenant and team/season context, existing links, and restricted no-profile action passed. Performance, migration, ClubCorner import, route governance and broad design-system all success. 12 screenshot artifacts, no manual independent screenshot review.",
+        "merge": "7362343c433a51a4f33ccd0f05219c7554060e3c",
+        "mergeCommit": "7362343c433a51a4f33ccd0f05219c7554060e3c",
+        "deploymentId": "dpl_FgCWXoJfcitSvM8qA2eDD7aCXEjD",
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52854991979/artifacts/18283372907",
+        "stageLive": true,
+        "productionUntouched": true,
+        "stageUrl": "https://stage.sportclubevo.com",
+        "liveSmoke": "30 Dec 2026 23:54 CET: Vercel READY dpl_FgCWXoJfcitSvM8qA2eDD7aCXEjD; stable stage.sportclubevo.com serves exact merge 7362343c433a51a4f33ccd0f05219c7554060e3c; /api/health HTTP 200 OK and /api/health/diag HTTP 200 exact STAGE SHA/ref, identity PASS, isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Anonymous person search HTTP 401. No hosted signed-in session used; isolated exact authenticated QA passed. GitHub PROD and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf; FCA dpl_GzN91VcCt4JfRaoKHPQbJFzZY6of.",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "e2f193667de98ea1fe742f613b215a341a6fd68b",
+          "condition": "Autonomous STAGE-only evaluation after exact functional/security checks; record open quality and scope.",
+          "open": "STAGE evaluation, not full acceptance: CR082 further placements in calendar, communication, documents, sponsors, notifications and global search remain open; permitted message-composer action, full print/theme/ultrawide and independent visual/9.5 acceptance remain. Roster profile action deliberately limited to existing person-manage capability (authorized link remains as before); no new personal data fetch or grants. CR038 role season context is canonical, no invented effective dates for seasonless roles; full target design, independent 9.5 and wider device/accessibility review remain open. No PROD or new service."
+        }
+      }
     },
     {
       "id": "CR039",
@@ -1847,13 +1872,38 @@
     {
       "id": "CR082",
       "scope": "[Person card and target design](../design/CR082-person-preview.md)",
-      "registerStatus": "P1 · Queued",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "D",
       "target": "[Existing person preview](../CR082-person-preview.png)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Eight mounted PersonPreview tests and roster-context tests green; full context and privacy parity on all placements, actual touch/hover/focus viewport and role/performance remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
+      "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
+      "verificationRemaining": "Eight mounted PersonPreview tests and roster-context tests green; full context and privacy parity on all placements, actual touch/hover/focus viewport and role/performance remain.\n30 Dec 2026 23:49 CET: exact head e2f193667de98ea1fe742f613b215a341a6fd68b, incremental workflow 52854991979 SUCCESS with 117/117 focused tests, integrated full build/typecheck and signed-in actual isolated PostgreSQL/Chromium 1440/390. Effective membership date display, grouped scheduled and historical periods, current/foreign role separation, directory cards, team squad/trainer/staff card, authorized tenant and team/season context, existing links, and restricted no-profile action passed. Performance, migration, ClubCorner import, route governance and broad design-system all success. 12 screenshot artifacts, no manual independent screenshot review.\n30 Dec 2026 23:54 CET: Vercel READY dpl_FgCWXoJfcitSvM8qA2eDD7aCXEjD; stable stage.sportclubevo.com serves exact merge 7362343c433a51a4f33ccd0f05219c7554060e3c; /api/health HTTP 200 OK and /api/health/diag HTTP 200 exact STAGE SHA/ref, identity PASS, isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Anonymous person search HTTP 401. No hosted signed-in session used; isolated exact authenticated QA passed. GitHub PROD and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf; FCA dpl_GzN91VcCt4JfRaoKHPQbJFzZY6of.\nSTAGE evaluation, not full acceptance: CR082 further placements in calendar, communication, documents, sponsors, notifications and global search remain open; permitted message-composer action, full print/theme/ultrawide and independent visual/9.5 acceptance remain. Roster profile action deliberately limited to existing person-manage capability (authorized link remains as before); no new personal data fetch or grants. CR038 role season context is canonical, no invented effective dates for seasonless roles; full target design, independent 9.5 and wider device/accessibility review remain open. No PROD or new service.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md",
+      "latestVerificationBatch": "SCE-CR038-082-PERSON-CONTEXT-STAGE-20261230.md",
+      "manualReleaseCandidate": {
+        "pr": 1230,
+        "head": "e2f193667de98ea1fe742f613b215a341a6fd68b",
+        "base": "0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885",
+        "status": "STAGE_LIVE_EVALUATION",
+        "workflow": 52854991979,
+        "evidence": "docs/roadmap/SCE-CR038-082-PERSON-CONTEXT-STAGE-20261230.md",
+        "verification": "30 Dec 2026 23:49 CET: exact head e2f193667de98ea1fe742f613b215a341a6fd68b, incremental workflow 52854991979 SUCCESS with 117/117 focused tests, integrated full build/typecheck and signed-in actual isolated PostgreSQL/Chromium 1440/390. Effective membership date display, grouped scheduled and historical periods, current/foreign role separation, directory cards, team squad/trainer/staff card, authorized tenant and team/season context, existing links, and restricted no-profile action passed. Performance, migration, ClubCorner import, route governance and broad design-system all success. 12 screenshot artifacts, no manual independent screenshot review.",
+        "merge": "7362343c433a51a4f33ccd0f05219c7554060e3c",
+        "mergeCommit": "7362343c433a51a4f33ccd0f05219c7554060e3c",
+        "deploymentId": "dpl_FgCWXoJfcitSvM8qA2eDD7aCXEjD",
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52854991979/artifacts/18283372907",
+        "stageLive": true,
+        "productionUntouched": true,
+        "stageUrl": "https://stage.sportclubevo.com",
+        "liveSmoke": "30 Dec 2026 23:54 CET: Vercel READY dpl_FgCWXoJfcitSvM8qA2eDD7aCXEjD; stable stage.sportclubevo.com serves exact merge 7362343c433a51a4f33ccd0f05219c7554060e3c; /api/health HTTP 200 OK and /api/health/diag HTTP 200 exact STAGE SHA/ref, identity PASS, isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Anonymous person search HTTP 401. No hosted signed-in session used; isolated exact authenticated QA passed. GitHub PROD and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf; FCA dpl_GzN91VcCt4JfRaoKHPQbJFzZY6of.",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "e2f193667de98ea1fe742f613b215a341a6fd68b",
+          "condition": "Autonomous STAGE-only evaluation after exact functional/security checks; record open quality and scope.",
+          "open": "STAGE evaluation, not full acceptance: CR082 further placements in calendar, communication, documents, sponsors, notifications and global search remain open; permitted message-composer action, full print/theme/ultrawide and independent visual/9.5 acceptance remain. Roster profile action deliberately limited to existing person-manage capability (authorized link remains as before); no new personal data fetch or grants. CR038 role season context is canonical, no invented effective dates for seasonless roles; full target design, independent 9.5 and wider device/accessibility review remain open. No PROD or new service."
+        }
+      }
     },
     {
       "id": "CR083",
