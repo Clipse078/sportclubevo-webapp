@@ -929,3 +929,93 @@ jobs:
             .tmp/teams-seasons-auth/*.png
             .tmp/teams-seasons-auth/timings.json
           if-no-files-found: warn
+  memberships-focused:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Membership catalogue, assignments, setup, defaults and accessibility
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" node_modules/.bin/vitest run --maxWorkers=1 \
+            lib/people/__tests__/membership-category-*.test.ts \
+            lib/people/__tests__/team-placement-membership-default.test.ts \
+            components/admin/persons/__tests__/MembershipCategory*.test.* \
+            components/admin/persons/__tests__/person-ux-04-membership.test.tsx \
+            app/api/membership-categories/__tests__/route.test.ts
+  memberships-authenticated:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fca
+          POSTGRES_PASSWORD: fca_dev
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fca -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: node_modules/.bin/playwright install --with-deps chromium
+      - run: bash scripts/stage/feature-build-ci.sh build
+      - name: Disposable PostgreSQL authenticated membership workflows
+        run: |
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 bash -euo pipefail <<'SH'
+          export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
+          export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
+          export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION
+          export SCE_OPERATION_AUTHORIZATION=sce-ds2-07g-verification:local
+          export SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD="$(openssl rand -hex 24)"
+          export AUTH_SECRET="$(openssl rand -hex 32)" NEXTAUTH_URL=http://127.0.0.1:3000 AUTH_TRUST_HOST=true
+          export NEXTAUTH_SECRET="$AUTH_SECRET" APP_BASE_URL=http://127.0.0.1:3000
+          export SCE_CLUBCORNER_LIVE_ENABLED=false SCE_CONSENT_LIVE_ENABLED=false SCE_CONSENT_LIVE_DELIVERY_ENABLED=false SCE_CONSENT_INVITATION_SEND_ENABLED=false SCE_CONSENT_REMINDER_SEND_ENABLED=false
+          npm run ds2-07g:provision-verification-db
+          npm run ds2-07g:seed-verification-fixtures
+          node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-auth-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then break; fi
+            kill -0 "$server" || exit 1
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
+          node_modules/.bin/tsx scripts/stage/memberships-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          SH
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-in-memberships
+          path: |
+            .tmp/memberships-auth/*.png
+          if-no-files-found: warn
+
