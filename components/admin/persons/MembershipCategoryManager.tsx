@@ -79,8 +79,8 @@ export default function MembershipCategoryManager({ initialCategories, canManage
   return <section className="space-y-4" aria-labelledby="category-title">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 id="category-title" className="text-base font-semibold">{activeCount} aktive Mitgliedschaftstypen · {categories.length - activeCount} archiviert</h2>
-        <p className="text-xs text-[var(--text-2)]">Eigene Bezeichnungen und Farben; unabhängig von Zugriffsrechten und Beiträgen.</p>
+        <h2 id="category-title" className="text-base font-semibold">{activeCount} aktive Mitgliedschaftstypen</h2>
+        <p className="text-xs text-[var(--text-2)]">Eigene Bezeichnungen und Farben; unabhängig von Zugriffsrechten und Beiträgen. {categories.length - activeCount} archiviert.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" role="switch" aria-checked={showArchived}
