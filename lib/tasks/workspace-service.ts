@@ -1,3 +1,4 @@
+import { isOwnAccountMembershipActive, type OwnAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
 import { hasLockedTaskAncestor } from "@/lib/club-development/archive-scope";
 import { journal } from "@/lib/club-development/journal";
 import { canManageTask } from "./visibility";
@@ -127,8 +128,10 @@ export async function loadTaskWorkspace(
   taskId: string,
   locale: string,
   timeZone: string,
-  options?: { canDeletePermanently?: boolean },
+  options?: { canDeletePermanently?: boolean; privateReferenceMembership?: OwnAccountMembershipScope | null },
 ): Promise<TaskWorkspaceBundle> {
+  const membership = options?.privateReferenceMembership;
+  const mayDiscloseReferences = async () => membership === undefined || Boolean(membership && membership.userId === ctx.userId && membership.tenantId === ctx.tenantId && await isOwnAccountMembershipActive(prisma, membership));
   const visibleTask = await requireVisibleTask(ctx, taskId);
   let task = mapTask(visibleTask, ctx);
 
@@ -182,7 +185,7 @@ export async function loadTaskWorkspace(
       seriesOccurrenceKey: visibleTask.seriesOccurrenceKey,
     }),
     getTaskFollowStateForVisibleTask(ctx, visibleTask),
-    listTaskDocumentReferencesForVisibleTask(ctx, visibleTask),
+    mayDiscloseReferences().then(allowed => allowed ? listTaskDocumentReferencesForVisibleTask(ctx, visibleTask) : []),
     loadTaskAccessGrantSnapshot(ctx.tenantId, task.id),
     loadTaskWorkspaceAssociations(
       ctx,
@@ -241,6 +244,8 @@ export async function loadTaskWorkspace(
 
   const locked = ancestorLocked || (task.contextType === "TARGET" && task.status === "DONE");
   const capabilities = resolveTaskWorkspaceCapabilities(ctx,task,options);
+  const mayShowReferences = await mayDiscloseReferences();
+  if (!mayShowReferences) capabilities.canLinkDocuments = false;
   if (locked) {
     for (const key of Object.keys(capabilities) as (keyof TaskWorkspaceCapabilities)[]) capabilities[key]=false;
     capabilities.readOnly=true;
@@ -279,7 +284,7 @@ export async function loadTaskWorkspace(
       : null,
     capabilities,
     follow,
-    documentReferences,
+    documentReferences: mayShowReferences ? documentReferences : [],
     accessGrants,
     associations,
   };

@@ -1,7 +1,7 @@
 "use client";
 
 import SceClubDevelopmentContextualCreateCollapsibleShell from "@/components/sce/club-development/SceClubDevelopmentContextualCreateCollapsibleShell";
-import { Download, Paperclip } from "lucide-react";
+import { Download, Paperclip, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 type DocumentItem = { id: string; title: string; version: number };
@@ -133,7 +133,7 @@ export default function GoalDocumentsSection(props: GoalDocumentProps) {
 }
 
 function GoalDocumentPanel({ targetId, canManage }: GoalDocumentProps) {
-  const [outcome, setOutcome] = useState<"idle" | "linked" | "locked">("idle");
+  const [outcome, setOutcome] = useState<"idle" | "linked" | "unlinked" | "locked">("idle");
   const mounted = useRef(false);
   const endpoint = "/api/targets/" + encodeURIComponent(targetId) + "/documents";
   const panelId = useId();
@@ -142,6 +142,9 @@ function GoalDocumentPanel({ targetId, canManage }: GoalDocumentProps) {
   const [list, setList] = useState<DocumentResults | null>(null);
   const [offset, setOffset] = useState(0);
   const [status, setStatus] = useState<"idle" | "loading" | "failed">("loading");
+  const [unlinking, setUnlinking] = useState<string | null>(null);
+  const pendingUnlink = useRef(false);
+  const [unlinkError, setUnlinkError] = useState("");
 
   const load = useCallback((nextOffset = 0) => {
     requestRef.current?.abort();
@@ -167,6 +170,24 @@ function GoalDocumentPanel({ targetId, canManage }: GoalDocumentProps) {
     setStatus("loading");
     if (!nextOffset) setList(null);
     load(nextOffset);
+  }
+
+  async function unlink(referenceId: string) {
+    if (!canManage || outcome === "locked" || pendingUnlink.current) return;
+    pendingUnlink.current = true;
+    setUnlinking(referenceId);setUnlinkError("");setOutcome("idle");
+    try {
+      const response = await fetch(endpoint + "?" + new URLSearchParams({ reference: referenceId }), { method: "DELETE" });
+      if (!mounted.current) return;
+      if (response.status === 409) { setExpanded(false);setOutcome("locked");return; }
+      if (!response.ok) throw new Error("Unavailable");
+      setOutcome("unlinked");reload();
+    } catch {
+      if (mounted.current) setUnlinkError("Verknüpfung konnte nicht entfernt werden. Bitte erneut versuchen.");
+    } finally {
+      pendingUnlink.current = false;
+      if (mounted.current) setUnlinking(null);
+    }
   }
 
   useEffect(() => {
@@ -201,6 +222,8 @@ function GoalDocumentPanel({ targetId, canManage }: GoalDocumentProps) {
         }} />}
     </SceClubDevelopmentContextualCreateCollapsibleShell>
       {outcome === "linked" && <p role="status" className="text-sm">Dokument verknüpft.</p>}
+      {outcome === "unlinked" && <p role="status" className="text-sm">Verknüpfung entfernt.</p>}
+      {unlinkError && <p role="alert" className="text-sm">{unlinkError}</p>
       {outcome === "locked" && <p role="alert" className="text-sm">Ziel oder Strategie ist abgeschlossen. Dokumente sind schreibgeschützt.</p>}
       {status === "loading" && <p role="status" className="text-sm">Dokumente werden geladen …</p>}
       {status === "failed" && <div className="grid gap-2">
@@ -211,14 +234,15 @@ function GoalDocumentPanel({ targetId, canManage }: GoalDocumentProps) {
         ? <p className="text-sm text-[var(--text-2)]">Keine freigegebenen Dokumente verknüpft.</p>
         : <ul className="divide-y divide-[var(--border)]">
           {list.items.map(item => (
-            <li key={item.id}>
-              <a className="flex min-h-11 min-w-0 items-center gap-2 py-2 text-sm font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline focus-visible:outline-2"
+            <li key={item.id} className="flex min-w-0 items-center gap-2">
+              <a className="flex min-h-11 min-w-0 flex-1 items-center gap-2 py-2 text-sm font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline focus-visible:outline-2"
                 href={endpoint + "?" + new URLSearchParams({ reference: item.id })}
                 aria-label={item.title + " · Version " + item.version + " herunterladen"}>
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item.title}</span>
                 <span className="shrink-0 text-xs text-[var(--text-2)]">Version {item.version}</span>
                 <Download size={16} aria-hidden="true" className="shrink-0" />
               </a>
+              {canManage && outcome !== "locked" && <button type="button" className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-2" aria-label={"Verknüpfung entfernen: " + item.title} title="Nur Verknüpfung entfernen" disabled={unlinking !== null} onClick={() => void unlink(item.id)}><X size={16} aria-hidden="true" /></button>}
             </li>
           ))}
         </ul>)}
