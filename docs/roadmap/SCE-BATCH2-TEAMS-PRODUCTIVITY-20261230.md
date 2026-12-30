@@ -19,3 +19,7 @@ HOLD pending exact combined CI, signed-in role desktop/mobile, target comparison
 ## Measured optimization checkpoint
 
 First candidate `03c1ed1d4632c32233a4171a300045fd36e02119`: 68/68 targeted cases, 13 suites, no skips including two Chromium fixtures, route and performance governance green (Actions run 52715749218). First candidate query was too slow: 1,000-task disposable paired baseline 293.25 ms p50 / 502.38 ms p95 vs candidate 447.07 / 658.99 ms. Replaced with one tenant/assignee-scoped window aggregate and bounded preview query, rather than two; exact count and preview retain statement consistency. Revised 12-pair baseline p50/p95 301.34/479.13 ms vs optimized 280.90/530.46 ms. Median improved, but tail not accepted and no hosted performance claim. First-head browser and governance evidence does not transfer automatically: rerun final exact head. No Vercel candidate deployment observed; STAGE and PROD aliases unchanged.
+
+## Signed-in acceptance blocker work
+
+Added a real local Next/isolated PostgreSQL Playwright gate: active and historical exact-season organisation totals, publication drilldown, team-only account denied analytics, actual dashboard 1→3 synthetic assignments with browser BroadcastChannel refresh and 1440/390 screenshot captures. The mutation is direct fixture DB assignment; no assertion of cross-device push or actual assignment UI. Existing performance and quality holds remain. No operational credentials or data.
