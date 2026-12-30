@@ -20,7 +20,8 @@ import {
   wouldMoveBroadenPublishAudience,
 } from "@/lib/tenant-documentation/publish-audience";
 import { TENANT_DOCUMENTATION_ACTIVE_PAGE_WHERE } from "@/lib/tenant-documentation/page-lifecycle";
-import { emptyYjsState, yjsStateToRichTextSnapshot } from "@/lib/tenant-documentation/yjs-document";
+import { documentationTemplateSections, type DocumentationPageTemplateId } from "@/lib/tenant-documentation/page-templates";
+import { yjsStateFromTemplateSections, yjsStateToRichTextSnapshot } from "@/lib/tenant-documentation/yjs-document";
 
 export type TenantDocumentationTreeNode = {
   id: string;
@@ -134,6 +135,15 @@ export async function readAccessiblePageTree(
   return { tree: roots, canViewSpace };
 }
 
+export async function canCreateDocumentationPageInSpace(actor: TenantDocumentationActorContext, spaceId: string): Promise<boolean> {
+  const spaceGrants = await prisma.tenantDocumentationAccessGrant.findMany({
+    where: { tenantId: actor.identity.tenantId, resourceType: TenantDocumentationResourceType.SPACE, spaceId },
+  });
+  return accessLevelPermits(resolveEffectivePageAccess(actor, {
+    spaceGrants, pageGrants: [], spaceHasExplicitGrants: spaceGrants.length > 0,
+  }), TenantDocumentationAccessLevel.EDIT);
+}
+
 export async function createDocumentationPage(input: {
   actor: TenantDocumentationActorContext;
   actorUserId: string;
@@ -141,11 +151,13 @@ export async function createDocumentationPage(input: {
   parentId: string | null;
   title: string;
   slug: string;
+  templateId?: DocumentationPageTemplateId;
 }) {
   const space = await prisma.tenantDocumentationSpace.findFirst({
     where: { id: input.spaceId, tenantId: input.actor.identity.tenantId },
   });
   if (!space) throw new Error("Space not found");
+  if (!await canCreateDocumentationPageInSpace(input.actor,input.spaceId)) throw new Error("Forbidden");
 
   const siblingConflict = await prisma.tenantDocumentationPage.findFirst({
     where: {
@@ -159,11 +171,13 @@ export async function createDocumentationPage(input: {
   }
 
   if (input.parentId) {
+    const activeParent = await prisma.tenantDocumentationPage.findFirst({where:{id:input.parentId,tenantId:input.actor.identity.tenantId,spaceId:input.spaceId,...TENANT_DOCUMENTATION_ACTIVE_PAGE_WHERE},select:{id:true}});
+    if (!activeParent) throw new Error("Parent not found");
     const parentCtx = await loadPageAccessContext(
       input.parentId,
       input.actor.identity.tenantId,
     );
-    if (!parentCtx) throw new Error("Parent not found");
+    if (!parentCtx || parentCtx.page.spaceId !== input.spaceId) throw new Error("Parent not found");
     const effective = await resolvePageEffectiveAccess(input.actor, input.parentId);
     if (!accessLevelPermits(effective, TenantDocumentationAccessLevel.EDIT)) {
       throw new Error("Forbidden");
@@ -187,7 +201,7 @@ export async function createDocumentationPage(input: {
       },
     });
 
-    const initialState = emptyYjsState();
+    const initialState = yjsStateFromTemplateSections(documentationTemplateSections(input.templateId ?? "blank"));
     const contentJson = yjsStateToRichTextSnapshot(initialState);
     await tx.tenantDocumentationPageDraft.create({
       data: {
@@ -289,7 +303,7 @@ export async function canInitializeExistingEmptySpace(actor: TenantDocumentation
 }
 
 /** Explicit first-page creation only. Never seed sample content, publish or create grants. */
-export async function initializeDocumentation(actor: TenantDocumentationActorContext, rawTitle: string) {
+export async function initializeDocumentation(actor: TenantDocumentationActorContext, rawTitle: string, templateId: DocumentationPageTemplateId = "blank") {
   if (!canInitializeDocumentation(actor)) throw new Error("Forbidden");
   const title = rawTitle.trim();
   if (!title || title.length > 120) throw new Error("Invalid title");
@@ -320,7 +334,7 @@ export async function initializeDocumentation(actor: TenantDocumentationActorCon
     const page = await tx.tenantDocumentationPage.create({ data: {
       tenantId, spaceId: space.id, title, slug: slugifyDocumentationTitle(title), sortOrder: 0,
     } });
-    const initialState = emptyYjsState();
+    const initialState = yjsStateFromTemplateSections(documentationTemplateSections(templateId));
     await tx.tenantDocumentationPageDraft.create({ data: {
       pageId: page.id, tenantId, contentJson: yjsStateToRichTextSnapshot(initialState),
       yjsState: Buffer.from(initialState), revision: BigInt(0), saveStatus: TenantDocumentationDraftSaveStatus.SAVED,

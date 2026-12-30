@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 
+import { parseDocumentationPageTemplate } from "@/lib/tenant-documentation/page-templates";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
   createDocumentationPage,
+  canCreateDocumentationPageInSpace,
   slugifyDocumentationTitle,
 } from "@/lib/tenant-documentation/page-tree-service";
 import { requireTenantDocumentationApiActor } from "@/lib/tenant-documentation/tenant-documentation-api-actor";
@@ -30,22 +32,28 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  let body: { title?: string; parentId?: string | null };
+  if (!await canCreateDocumentationPageInSpace(access.actor,spaceId)) return NextResponse.json({error:"Forbidden"},{status:403});
+
+  let body: { title?: unknown; parentId?: unknown; templateId?: unknown };
   try {
-    body = (await request.json()) as typeof body;
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid body");
+    body = parsed as typeof body;
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const title = body.title?.trim();
-  if (!title) {
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  if (!title || title.length > 120) {
     return NextResponse.json({ error: "Title required" }, { status: 400 });
   }
 
-  const parentId = body.parentId ?? null;
+  const templateId = parseDocumentationPageTemplate(body.templateId);
+  if (templateId === null || (body.parentId != null && typeof body.parentId !== "string")) return NextResponse.json({error:"Invalid template or parent"},{status:400});
+  const parentId = typeof body.parentId === "string" ? body.parentId : null;
   if (parentId) {
     const parent = await prisma.tenantDocumentationPage.findFirst({
-      where: { id: parentId, tenantId: access.tenantId, spaceId },
+      where: { id: parentId, tenantId: access.tenantId, spaceId, archivedAt: null, trashedAt: null },
       select: { id: true },
     });
     if (!parent) {
@@ -78,12 +86,13 @@ export async function POST(request: Request, context: RouteContext) {
       parentId,
       title,
       slug,
+      templateId,
     });
     return NextResponse.json({
       page: { id: page.id, title: page.title, href: `/dashboard/dokumentation/p/${page.id}` },
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Create failed";
-    return NextResponse.json({ error: message }, { status: 400 });
+    return NextResponse.json({ error: message }, { status: message === "Forbidden" ? 403 : 400 });
   }
 }

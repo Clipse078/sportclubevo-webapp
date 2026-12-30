@@ -3481,6 +3481,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/tenant-documentation/context-links/route.ts",
+    "urlPattern": "/api/tenant-documentation/context-links",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/tenant-documentation/mentions/candidates/route.ts",
     "urlPattern": "/api/tenant-documentation/mentions/candidates",
     "audience": "API"
