@@ -223,7 +223,7 @@ function GoalDocumentPanel({ targetId, canManage }: GoalDocumentProps) {
     </SceClubDevelopmentContextualCreateCollapsibleShell>
       {outcome === "linked" && <p role="status" className="text-sm">Dokument verknüpft.</p>}
       {outcome === "unlinked" && <p role="status" className="text-sm">Verknüpfung entfernt.</p>}
-      {unlinkError && <p role="alert" className="text-sm">{unlinkError}</p>
+      {unlinkError && <p role="alert" className="text-sm">{unlinkError}</p>}
       {outcome === "locked" && <p role="alert" className="text-sm">Ziel oder Strategie ist abgeschlossen. Dokumente sind schreibgeschützt.</p>}
       {status === "loading" && <p role="status" className="text-sm">Dokumente werden geladen …</p>}
       {status === "failed" && <div className="grid gap-2">
