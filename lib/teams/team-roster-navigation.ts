@@ -15,3 +15,8 @@ export function teamTrainerOnboardingHref(teamId: string): string {
 export function organisationTeamRosterHref(seasonId: string, teamSeasonId: string) {
   return "/dashboard/org-units?" + new URLSearchParams({ view: "kader", season: seasonId, team: teamSeasonId });
 }
+
+/** A focus filter, never an authorization scope or a separate draft. */
+export function teamRosterPlanningHref(seasonId: string, teamId: string) {
+  return "/dashboard/org-units?" + new URLSearchParams({ view: "kaderplanung", from: seasonId, focusTeam: teamId });
+}
