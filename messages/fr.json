@@ -925,6 +925,15 @@
     }
   },
   "AppShell": {
+    "adaptive": {
+      "areas": "Espaces du club",
+      "expand": "Développer la navigation",
+      "collapse": "Réduire la navigation",
+      "overview": "Aperçu",
+      "personal": "Mes tâches",
+      "tasks": "Tâches",
+      "submenu": "Sous-menu"
+    },
     "primaryNavAria": "Navigation principale",
     "contextNavAria": "Navigation contextuelle",
     "moduleNavAria": "Navigation du module",
