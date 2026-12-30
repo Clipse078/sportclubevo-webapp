@@ -868,7 +868,7 @@
         "commit": "8ab4d2034ad3e1487e58a92ec6d2b34907d83827",
         "base": "65d987c59506a1e16f6f69b462bb94072acef313",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "verification": "54/54 focused local tests plus 5/5 document URL continuity, migrated fixture ACL and mounted file/folder search. 1,000 file and 1,000 folder compute-only samples worst <16 ms; full integrated build/signed-in/target/real performance pending. Local scoped TypeScript exceeded default Node 2 GB heap; exact strict CI now running. No acceptance asserted.",
+        "verification": "54/54 focused local tests plus 5/5 document URL continuity, migrated fixture ACL and mounted file/folder search. 1,000 file and 1,000 folder compute-only samples worst <16 ms; full integrated build/signed-in/target/real performance pending. Local scoped TypeScript exceeded default Node 2 GB heap; exact strict CI now running. No acceptance asserted. Exact CI 52720573175: 55/55 selected real Chromium+DB checks, 0 skipped; integrated and signed-in pending.",
         "evidence": "docs/roadmap/SCE-BATCH4-KNOWLEDGE-DISCOVERY-20261230.md"
       },
       "trialImplementation": "Current-folder document search/type/sort, new authorized folder-tree search preserving visible ancestors and natural sibling sorting, bounded favorite/recent displays before limits, actor/tenant scope alignment. Cross-folder file search completeness remains open."
