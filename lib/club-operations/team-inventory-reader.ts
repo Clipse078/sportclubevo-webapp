@@ -46,7 +46,7 @@ export async function readTeamInventory(ctx: Awaited<ReturnType<typeof inventory
 
 /** Scoped cockpit reader: filter latest rows BEFORE projection, never load
  * the entire club's inventory or resolve unrelated custody names for this view. */
-export async function readCockpitTeamInventory(ctx:Awaited<ReturnType<typeof inventoryContext>>,teamId:string):Promise<TeamInventoryResult>{
+export async function readCockpitTeamInventory(ctx:Awaited<ReturnType<typeof inventoryContext>>,teamId:string,auditSeason?:string):Promise<TeamInventoryResult>{
   if(!ctx.teams||!/^[\w-]{1,110}$/.test(teamId))notFound();
   const holder="team:"+teamId;
   const result=await prisma.$transaction(async tx=>{
@@ -67,6 +67,9 @@ export async function readCockpitTeamInventory(ctx:Awaited<ReturnType<typeof inv
     if(!resolved.ok)return resolved;
     const group=resolved.groups[0]??{...team,quantity:0,late:0,soon:0,undated:0,items:[]};
     if(!scoped.length)group.items=group.items.map(item=>({...item,legacyQuantity:item.quantity}));
+    if(auditSeason!==undefined&&exportTeamSeasonCsv(group,auditSeason,ctx.today)){
+      await writeAuditRecord(tx,{tenantId:ctx.t,actorUserId:ctx.user,moduleKey:"material",entityType:"StockReport",entityId:"team",action:"EXPORT_PREPARED",metadataJson:{day:ctx.today,seasonFiltered:Boolean(auditSeason)}});
+    }
     return {ok:true as const,groups:[group],unresolvedQuantity:0};
   },{isolationLevel:"RepeatableRead"});
   const current=await inventoryContext();

@@ -4,11 +4,12 @@ import { readFileSync } from "node:fs";
 import type { Prisma } from "@prisma/client";
 import { readTeamInventory, readCockpitTeamInventory } from "./team-inventory-reader";
 
-const mocks=vi.hoisted(()=>({tx:vi.fn(), authority:vi.fn(), context:vi.fn()}));
+const mocks=vi.hoisted(()=>({tx:vi.fn(), authority:vi.fn(), context:vi.fn(),audit:vi.fn()}));
 vi.mock("server-only",()=>({}));
 vi.mock("next/navigation",()=>({notFound:()=>{throw Error("denied")}}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{$transaction:mocks.tx}}));
 vi.mock("./access",()=>({inventoryContext:mocks.context}));
+vi.mock("@/lib/audit/audit-record",()=>({writeAuditRecord:mocks.audit}));
 vi.mock("./mutation-authority",()=>({currentOperationAuthority:mocks.authority}));
 
 const ctx={t:"inv-alpha",user:"synthetic-admin",teams:true,people:false,today:"2026-12-28",zone:"UTC"};
@@ -46,6 +47,7 @@ beforeEach(()=>{
   mocks.tx.mockReset().mockImplementation((fn:(tx:Prisma.TransactionClient)=>Promise<unknown>,opts)=>fixture.db.$transaction(fn,opts));
   mocks.authority.mockReset().mockResolvedValue(true);
   mocks.context.mockReset().mockResolvedValue(ctx);
+  mocks.audit.mockReset().mockResolvedValue(undefined);
 });
 it("reads latest same-tenant stock revisions only and never outputs person IDs, foreign names, historical notes, or extra totals",async()=>{
   const result=await readTeamInventory(ctx);
@@ -87,4 +89,14 @@ it("denies missing and revoked authority on the selected-team route",async()=>{
   expect(mocks.tx).not.toHaveBeenCalled();
   mocks.authority.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
   await expect(readCockpitTeamInventory(ctx,"alpha-team")).rejects.toThrow("denied");
+});
+
+it("audits only a valid, nonempty scoped team report and rejects unauthorized export",async()=>{
+  await readCockpitTeamInventory(ctx,"alpha-team","");
+  expect(mocks.audit).toHaveBeenCalledExactlyOnceWith(expect.anything(),expect.objectContaining({tenantId:ctx.t,actorUserId:ctx.user,action:"EXPORT_PREPARED",metadataJson:{day:ctx.today,seasonFiltered:false}}));
+  mocks.audit.mockClear();
+  await readCockpitTeamInventory(ctx,"alpha-team","unknown-season");
+  expect(mocks.audit).not.toHaveBeenCalled();
+  await expect(readCockpitTeamInventory(ctx,"beta-team","")).rejects.toThrow("denied");
+  expect(mocks.audit).not.toHaveBeenCalled();
 });

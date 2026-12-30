@@ -235,11 +235,26 @@ async function main(){
       await fit(page,width);await page.screenshot({path:".tmp/material-custody-auth/cockpit-"+width+".png",fullPage:true});
     }
     assert.equal(await page.getByLabel("Teambereich").inputValue(),"material");
-    await page.getByRole("combobox",{name:"Saison",exact:true}).selectOption("custody-ts2");
+    const seasonPicker=page.getByRole("combobox",{name:"Saison",exact:true});
+    await seasonPicker.focus();
+    assert(await seasonPicker.evaluate(el=>document.activeElement===el));
+    await page.keyboard.press("Tab");
+    assert(await page.getByRole("button",{name:"Anzeigen",exact:true}).evaluate(el=>document.activeElement===el));
+    await seasonPicker.selectOption("custody-ts2");
     await page.getByRole("button",{name:"Anzeigen",exact:true}).click();
     await page.waitForURL(/\/material\?saison=custody-ts2/);
-    assert(await page.getByRole("button",{name:"CSV exportieren"}).isVisible());
+    await page.getByRole("region",{name:"Team-Material"}).waitFor();
+    await page.getByText("2 Artikel · 3 Stück ausgegeben",{exact:true}).waitFor();
+    const cockpitExport=page.getByRole("button",{name:"CSV exportieren"});
+    await cockpitExport.waitFor({state:"visible"});
+    assert(await cockpitExport.isEnabled());
     assert.equal(await page.getByText("Other private stock",{exact:true}).count(),0);
+    await fit(page,390);
+    await page.screenshot({path:".tmp/material-custody-auth/cockpit-season-390.png",fullPage:true});
+    const [cockpitDownload]=await Promise.all([page.waitForEvent("download"),cockpitExport.click()]);
+    const cockpitCsv=readFileSync((await cockpitDownload.path())!,"utf8");
+    assert(cockpitCsv.includes("Synthetic Ball")&&cockpitCsv.includes("Synthetic Shirt")&&cockpitCsv.includes("Synthetic 2027/28"));
+    assert(!/Other private stock|Synthetic 2026\/27|Custodian Beta|custody-person|custody-ts2/.test(cockpitCsv));
     await page.goto(base+"/dashboard/teams/unknown-team-fixture/material");
     assert.equal(await page.getByRole("region",{name:"Team-Material"}).count(),0);
     // A separate signed-in account without material authority must not

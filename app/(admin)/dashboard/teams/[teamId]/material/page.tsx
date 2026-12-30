@@ -3,7 +3,7 @@ import { requireTeamCockpitAccess } from "@/lib/teams/team-cockpit-layout";
 import { inventoryContext } from "@/lib/club-operations/access";
 import { readCockpitTeamInventory } from "@/lib/club-operations/team-inventory-reader";
 import { TeamInventoryOverview } from "@/lib/club-operations/TeamInventoryOverview";
-import { downloadTeamInventoryReport } from "@/lib/club-operations/inventory-report-actions";
+import { downloadCockpitTeamInventoryReport } from "@/lib/club-operations/inventory-report-actions";
 
 type Props={params:Promise<{teamId:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>};
 export default async function TeamMaterialPage({params,searchParams}:Props){
@@ -18,5 +18,5 @@ export default async function TeamMaterialPage({params,searchParams}:Props){
   const result=await readCockpitTeamInventory(ctx,teamId);
   return <TeamInventoryOverview result={result} selected={teamId} page={page} today={ctx.today} season={season}
     cockpitPath={"/dashboard/teams/"+encodeURIComponent(teamId)+"/material"} canHandover={ctx.people}
-    load={downloadTeamInventoryReport.bind(null,ctx.t,ctx.user,teamId,season)}/>;
+    load={downloadCockpitTeamInventoryReport.bind(null,ctx.t,ctx.user,teamId,season)}/>;
 }
