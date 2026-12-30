@@ -74,6 +74,8 @@ import { EmptyState } from "@/components/ui/page";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
+import {MembershipPeriodPill} from "./PersonMembershipPeriodPill";
+import {PersonRolePills} from "./PersonRolePills";
 import { membershipPeriodOnDay } from "@/lib/people/membership-validation";
 
 type PersonOverviewTabProps = {
@@ -521,12 +523,6 @@ export default function PersonWorkspaceOverviewTab({
     membership,
     period: membershipPeriodOnDay(membership, membershipDay),
   }));
-  const overviewMembership = membershipPeriods.find(({ membership, period }) =>
-    period === "current" && membership.status === "ACTIVE") ??
-    membershipPeriods.find(({ period }) => period === "current") ??
-    [...membershipPeriods].reverse().find(({ period }) => period === "upcoming") ??
-    membershipPeriods[0];
-  const latestMembership = overviewMembership?.membership;
   const membershipLabels: Record<string,string> = { ACTIVE_MEMBER: "Aktivmitglied", PASSIVE_MEMBER: "Passivmitglied", HONORARY_MEMBER: "Ehrenmitglied", OTHER: "Sonstige" };
   const membershipStatuses: Record<string,string> = { ACTIVE: "Aktiv", INACTIVE: "Inaktiv", ENDED: "Beendet" };
 
@@ -603,18 +599,21 @@ export default function PersonWorkspaceOverviewTab({
 
       {canViewContact && familyContacts}
 
-      {latestMembership ? <section aria-label="Mitgliedschaft">
-        <SectionHeader label="Mitgliedschaft" />
-        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--border)] sm:grid-cols-2 xl:grid-cols-3 [&>div]:bg-[var(--surface)]">
-          <InfoRow label="Mitgliedschaft" value={latestMembership.category?.name ?? membershipLabels[latestMembership.membershipType]} />
-          <InfoRow label="Status" value={
-            overviewMembership.period === "upcoming" ? "Geplant" :
-            overviewMembership.period === "expired" ? "Abgelaufen" :
-            membershipStatuses[latestMembership.status]
-          } />
-          <InfoRow label="Mitgliedsnummer" value={latestMembership.memberNumber} />
-          <InfoRow label="Eintritt" value={latestMembership.startsAt ? formatDate(latestMembership.startsAt, "UTC") : null} />
-          {latestMembership.endsAt ? <InfoRow label="Austritt" value={formatDate(latestMembership.endsAt, "UTC")} /> : null}
+      {membershipPeriods.length ? <section aria-label="Mitgliedschaft">
+        <SectionHeader label="Mitgliedschaften" />
+        <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+          {(["current","upcoming","expired","ended"] as const).map(period=>{
+            const rows=membershipPeriods.filter(row=>row.period===period);
+            if(!rows.length)return null;
+            return <div key={period} className="space-y-2 p-4">
+              <h3 className="text-sm font-semibold">{period==="current"?"Gültiger Zeitraum":period==="upcoming"?"Geplant":period==="ended"?"Beendet":"Abgelaufen"}</h3>
+              {rows.map(({membership})=> <div key={membership.id} className="flex flex-wrap items-center gap-2">
+                <MembershipPeriodPill period={{label:membership.category?.name??membershipLabels[membership.membershipType],colorHex:membership.category?.colorHex,startsOn:new Date(membership.startsAt).toISOString().slice(0,10),endsOn:membership.endsAt?new Date(membership.endsAt).toISOString().slice(0,10):null}} />
+                <span className="text-xs text-[var(--text-2)]">{period==="upcoming"?"Geplant":period==="expired"?"Abgelaufen":period==="ended"?"Beendet":membershipStatuses[membership.status]}</span>
+                {membership.memberNumber&&<span className="text-xs text-[var(--text-2)]">Mitgliedsnummer {membership.memberNumber}</span>}
+              </div>)}
+            </div>;
+          })}
         </div>
       </section> : null}
 
@@ -626,6 +625,7 @@ export default function PersonWorkspaceOverviewTab({
        * PERSON-UX-09: removal affordance for authorized managers. */}
       <div>
         <SectionHeader label="Aktuelle Funktionen" />
+        <PersonRolePills roles={activeAssignments.flatMap(row=>row.functionKey?[row.functionKey]:[])}/>
 
         {!hasSomething ? (
           <EmptyState

@@ -54,7 +54,7 @@ export async function getPersonDirectoryRows(tenantId: string) {
     ...currentTeamSeasonWhere(),
     status: "ACTIVE",
   } as const;
-  const teamSeason = { select: { team: PERSON_ASSIGNMENT_SELECT.team } } as const;
+  const teamSeason = { select: { team: PERSON_ASSIGNMENT_SELECT.team, season:{select:{name:true}} } } as const;
   const rows = await prisma.person.findMany({
     where: { tenantId },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
@@ -70,9 +70,9 @@ export async function getPersonDirectoryRows(tenantId: string) {
         select: { id: true, role: true, teamSeason },
       },
       personAssignments: {
-        where: { ...personAssignmentTenantWhere(tenantId), status: PersonAssignmentStatus.ACTIVE },
+        where: { ...personAssignmentTenantWhere(tenantId), status: PersonAssignmentStatus.ACTIVE, OR:[{seasonId:null},{season:{isActive:true}}] },
         select: {
-          id: true, functionKey: true, status: true,
+          id: true, functionKey: true, status: true, season:{select:{name:true}},
           orgUnit: { select: { id: true, name: true } },
           team: { select: { id: true, name: true, shortName: true } },
         },
@@ -82,21 +82,21 @@ export async function getPersonDirectoryRows(tenantId: string) {
   return rows.map(person => {
     // Team-only rows have no organisational unit. Keep these projections out of write APIs.
     type Assignment = (typeof person.personAssignments)[number];
-    const assignments: (Omit<Assignment, "orgUnit"> & { orgUnit: Assignment["orgUnit"] | null })[] =
+    const assignments: (Omit<Assignment, "orgUnit"|"season"> & { orgUnit: Assignment["orgUnit"] | null; season?: Assignment["season"] })[] =
       [...person.personAssignments];
     const addTeamRole = (
       id: string,
       functionKey: string,
-      team: NonNullable<Assignment["team"]>,
+      team: NonNullable<Assignment["team"]>, season: NonNullable<Assignment["season"]>,
     ) => {
       if (assignments.some(a => a.team?.id === team.id && a.functionKey === functionKey)) return;
-      assignments.push({ id, functionKey, team, orgUnit: null, status: PersonAssignmentStatus.ACTIVE });
+      assignments.push({ id, functionKey, team, orgUnit: null, season, status: PersonAssignmentStatus.ACTIVE });
     };
     for (const squad of person.playerSquadMembers) {
-      addTeamRole("squad:" + squad.id, PERSON_FUNCTIONS.PLAYER, squad.teamSeason.team);
+      addTeamRole("squad:" + squad.id, PERSON_FUNCTIONS.PLAYER, squad.teamSeason.team,squad.teamSeason.season);
     }
     for (const staff of person.staffAssignments) {
-      addTeamRole("staff:" + staff.id, directoryStaffKeys[staff.role], staff.teamSeason.team);
+      addTeamRole("staff:" + staff.id, directoryStaffKeys[staff.role], staff.teamSeason.team,staff.teamSeason.season);
     }
     return {
       id: person.id,

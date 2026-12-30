@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, ShieldCheck } from "lucide-react";
 import { PeoplePicker, type PersonPickerResult } from "@/components/shared/PeoplePicker";
-import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { PersonPreview } from "@/components/shared/PersonPreview";
 import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import { Button } from "@/components/ui/Button";
 import { roleKeys, staffRoles, type StaffCommand, type StaffRole, type StaffRow } from "@/lib/teams/staff";
@@ -145,14 +145,13 @@ export default function TeamStaffPanel({ teamId, seasonId, season, rows, canMana
           <li key={row.id} className="p-4 sm:px-6">
             {canManage && current?.id === row.id ? editor() : (
               <div className="flex items-center gap-3">
-                <PersonAvatar name={row.name} imageUrl={row.imageUrl} size={40} />
-                <div className="grid min-w-0 flex-1 gap-1 md:grid-cols-2 md:items-center">
+                <PersonPreview layout="block" identityKey={row.personId} name={row.name} imageUrl={row.imageUrl} size={40} contextLabel={staffRoles[row.role]} assignments={[season]} primaryAction={<div className="grid min-w-0 flex-1 gap-1 md:grid-cols-2 md:items-center">
                   <div className="[overflow-wrap:anywhere]">
                     <p className="font-semibold">{row.name}</p>
                     <p className="text-[var(--sce-color-accent-primary)]">{staffRoles[row.role]}</p>
                   </div>
                   {canManage && <p className="text-xs leading-5 text-[var(--muted)]">{keys.filter(key => row[key]).map(key => rights[key]).join(" · ") || "Keine zusätzlichen Rechte"}</p>}
-                </div>
+                </div>}/>
                 {canManage && <Button variant="ghost" disabled={!!editing || busy} className="min-h-11 min-w-11" aria-label={row.name + " · " + staffRoles[row.role] + " bearbeiten"} onClick={() => open(row)}>
                   <Pencil size={16} /><span className="hidden sm:inline">Bearbeiten</span>
                 </Button>}

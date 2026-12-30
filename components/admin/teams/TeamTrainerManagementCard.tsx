@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Plus, UserMinus } from "lucide-react";
 import { useRosterFilter } from "./roster/useRosterFilter";
+import {PersonPreview} from "@/components/shared/PersonPreview";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { PeoplePicker, type PersonPickerResult } from "@/components/shared/PeoplePicker";
@@ -564,8 +565,7 @@ function SeasonTrainers({
               className="flex min-w-0 flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:[&>div:last-child]:shrink-0 [&>div:last-child]:max-sm:pl-1"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <AdminAvatar name={getPersonName(member.person)} imageSrc={member.person.imageUrl} size="sm" />
-                <div className="min-w-0">
+                {member.status==="ACTIVE"?<PersonPreview layout="block" identityKey={member.person.id} name={getPersonName(member.person)} imageUrl={member.person.imageUrl} size={32} contextLabel={member.roleLabel??"Trainer & Staff"} assignments={[teamSeason.displayName+" · "+teamSeason.season.name]} profileHref={canManagePeople?`/dashboard/persons/${member.person.id}`:undefined} primaryAction={<div className="min-w-0">
                   <Link
                     href={`/dashboard/persons/${member.person.id}`}
                     className="block text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere] hover:underline"
@@ -575,7 +575,17 @@ function SeasonTrainers({
                   <p className="mt-1 text-xs text-[var(--muted)] [overflow-wrap:anywhere]">
                     {member.roleLabel ?? "Keine Rolle hinterlegt"}
                   </p>
-                </div>
+                </div>}/>:<><AdminAvatar name={getPersonName(member.person)} imageSrc={member.person.imageUrl} size="sm" /><div className="min-w-0">
+                  <Link
+                    href={`/dashboard/persons/${member.person.id}`}
+                    className="block text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere] hover:underline"
+                  >
+                    {getPersonName(member.person)}
+                  </Link>
+                  <p className="mt-1 text-xs text-[var(--muted)] [overflow-wrap:anywhere]">
+                    {member.roleLabel ?? "Keine Rolle hinterlegt"}
+                  </p>
+                </div></>}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 max-sm:[&>button]:ml-auto">

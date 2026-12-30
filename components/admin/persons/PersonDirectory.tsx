@@ -1,4 +1,5 @@
 "use client";
+import {MembershipPeriodPill} from "./PersonMembershipPeriodPill";
 import { MembershipCategoryPill } from "./MembershipCategoryManager";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
@@ -409,9 +410,12 @@ export default function PersonDirectory({
                     {functions.length ? (
                       <PersonRolePills roles={functions} />
                     ) : null}
-                    {badges(person).map(label => Object.hasOwn(person.club?.membershipColors ?? {}, label) ? <MembershipCategoryPill key={label} name={label} colorHex={person.club!.membershipColors![label]} /> : (
+                    {badges(person).filter(label=>!person.club?.membershipPeriods?.some(m=>m.label===label)).map(label => Object.hasOwn(person.club?.membershipColors ?? {}, label) ? <MembershipCategoryPill key={label} name={label} colorHex={person.club!.membershipColors![label]} /> : (
                       <span key={label} className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs font-medium text-[var(--foreground)]">{label}</span>
                     ))}
+                    {Boolean(person.club?.membershipPeriods?.length) && <div role="group" aria-label="Aktuelle Mitgliedschaften" className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {person.club!.membershipPeriods!.map((period,i)=><MembershipPeriodPill key={period.label+":"+period.startsOn+":"+i} period={period}/>)}
+                    </div>}
                     {person.linkedChildren?.length ? (
                       <p className="mt-1 text-xs font-medium text-[var(--sce-accent)]">Elternkontakt für {person.linkedChildren.join(", ")}</p>
                     ) : null}
@@ -439,7 +443,7 @@ export default function PersonDirectory({
                   </div>
                 </IntentLink>
             );
-            const previewAssignments = [...teamTags.map(a => a.team!.name), ...orgNames].slice(0,2);
+            const previewAssignments = [...new Set(activeAssignments.map(a=>[a.functionKey?getPersonFunctionLabel(a.functionKey):null,a.team?.name??a.orgUnit?.name,a.season?.name].filter(Boolean).join(" · ")).filter(Boolean))].slice(0,2);
             const previewFunctions = [...new Set(functions.map(key => getPersonFunctionLabel(key)))].slice(0,2).join(" · ");
             return (
               <div
@@ -449,7 +453,7 @@ export default function PersonDirectory({
                 }`}
               >
                 {/* Clickable row area (navigates to detail) */}
-                {person.isActive ? <PersonPreview layout="block" name={person.name} imageUrl={person.imageUrl}
+                {person.isActive ? <PersonPreview layout="block" identityKey={person.id} name={person.name} imageUrl={person.imageUrl}
                   size={36} contextLabel={previewFunctions || undefined} assignments={previewAssignments}
                   profileHref={`/dashboard/persons/${person.id}`} primaryAction={primaryLink} /> : primaryLink}
 

@@ -7,6 +7,7 @@ export type ClubLabels = {
   functions: string[];
   memberships: string[];
   membershipColors?: Record<string, string>;
+  membershipPeriods?: {label:string;colorHex:string|null;startsOn:string;endsOn:string|null}[];
   account: boolean;
 };
 
@@ -24,7 +25,7 @@ export async function clubLabels(tenantId: string, day: string, id?: string) {
       userId:true, footballJson:true,
       personMemberships: {
         where: { tenantId, ...activeMembershipOnDay(day) },
-        select:{membershipType:true,notes:true,id:true,category:{select:{name:true,colorHex:true}}},
+        select:{membershipType:true,notes:true,id:true,startsAt:true,endsAt:true,category:{select:{name:true,colorHex:true}}},
       },
     },
   });
@@ -43,7 +44,7 @@ export async function clubLabels(tenantId: string, day: string, id?: string) {
       });
     result.set(p.id, {player:p.isPlayer, account:!!p.userId, functions,
       external:Array.isArray(teams) ? teams.filter((t):t is string=>typeof t==="string" && !!t.trim()) : [],
-      memberships:[...new Set(memberships)], membershipColors:Object.fromEntries(current.flatMap(m=>m.category ? [[m.category.name,m.category.colorHex]] : []))});
+      memberships:[...new Set(memberships)], membershipPeriods:current.map((m,i)=>({label:memberships[i],colorHex:m.category?.colorHex??null,startsOn:m.startsAt.toISOString().slice(0,10),endsOn:m.endsAt?.toISOString().slice(0,10)??null})), membershipColors:Object.fromEntries(current.flatMap(m=>m.category ? [[m.category.name,m.category.colorHex]] : []))});
   }
   return result;
 }
