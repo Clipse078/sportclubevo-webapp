@@ -3,6 +3,7 @@ import { GET } from "../route";
 
 const db = vi.hoisted(() => ({ count: vi.fn(), findMany: vi.fn(), findFirst: vi.fn() }));
 const context = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/tasks/server-context", () => ({ buildTaskServiceContextForActor: vi.fn() }));
 vi.mock("@/lib/permissions/require-strategic-api-context", () => ({ resolveLiveTenantActor: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { notification: db } }));
 vi.mock("@/lib/notifications/server-context", () => ({ getNotificationRecipientContext: context }));
@@ -23,7 +24,7 @@ it("limits initial badge to one authorised unread count and no message rows", as
     tenantId: "club-a", recipientUserId: "person-a", readAt: null,
     deliveries: { some: { channel: "IN_APP", status: "SENT" } },
     OR: [{ snoozedUntil: null }, { snoozedUntil: { lte: expect.any(Date) } }],
-    AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }],
+    AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { AND: [{ type: { notIn: ["TASK_ASSIGNED", "SUBTASK_ASSIGNED", "TASK_DUE_SOON", "TASK_OVERDUE", "TASK_DEADLINE_CHANGED", "TASK_REMINDER", "TASK_MENTION", "TASK_COMMENT"] } }, { OR: [{ entityType: null }, { entityType: { not: "TASK" } }] }] }],
   } });
   expect(db.findMany).not.toHaveBeenCalled();
 });
@@ -34,7 +35,7 @@ it("retains the latest messages on normal open", async () => {
     where: { tenantId: "club-a", recipientUserId: "person-a",
       deliveries: { some: { channel: "IN_APP", status: "SENT" } },
       OR: [{ snoozedUntil: null }, { snoozedUntil: { lte: expect.any(Date) } }],
-      AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }] },
+      AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { AND: [{ type: { notIn: ["TASK_ASSIGNED", "SUBTASK_ASSIGNED", "TASK_DUE_SOON", "TASK_OVERDUE", "TASK_DEADLINE_CHANGED", "TASK_REMINDER", "TASK_MENTION", "TASK_COMMENT"] } }, { OR: [{ entityType: null }, { entityType: { not: "TASK" } }] }] }] },
     take: 10, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
 });

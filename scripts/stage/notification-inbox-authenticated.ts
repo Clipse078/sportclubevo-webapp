@@ -35,6 +35,8 @@ async function main(){
   const role=await db.role.create({data:{key:"cr080-fixture-role",name:"Synthetic notification reader",scope:"TENANT",tenantId}});
   const permission=await db.permission.findUniqueOrThrow({where:{key:"workspace.view"}});
   await db.rolePermission.create({data:{roleId:role.id,permissionId:permission.id}});
+  const taskView=await db.permission.findUniqueOrThrow({where:{key:"tasks.view"}});
+  await db.rolePermission.create({data:{roleId:role.id,permissionId:taskView.id}});
   for(const id of [reader,other]){
     await db.user.create({data:{id,email:account(id),firstName:"Synthetic",lastName:"Notification reader",passwordHash:await hashPassword(password!),tenantId}});
     await db.tenantMembership.create({data:{tenantId,userId:id,isActive:true}});
@@ -47,7 +49,10 @@ async function main(){
     ["cr080-deadline","TASK_DUE_SOON","Synthetic deadline",reader],
     ["cr080-private","TASK_ASSIGNED","Synthetic other account",other],
   ] as const){
-    await db.notification.create({data:{id,tenantId,recipientUserId,type,category:"TASK",title,body:"Synthetic QA record",href:"/dashboard",deduplicationKey:id}});
+    const taskId=id+"-task";
+    await db.task.create({data:{id:taskId,tenantId,title,visibilityScope:"ASSIGNEES_ONLY"}});
+    await db.taskAssignee.create({data:{taskId,tenantId,userId:recipientUserId}});
+    await db.notification.create({data:{id,tenantId,recipientUserId,type,category:"TASK",title,entityType:"TASK",entityId:taskId,taskNoticeTaskId:taskId,body:"Synthetic QA record",href:"/dashboard",deduplicationKey:id}});
     await db.notificationDelivery.create({data:{tenantId,notificationId:id,channel:"IN_APP",status:"SENT"}});
   }
   mkdirSync(".tmp/notification-inbox-auth",{recursive:true});
@@ -110,9 +115,16 @@ async function main(){
     assert.equal(await second.getByRole("link",{name:"Synthetic assignment",exact:true}).count(),0);
     assert.equal((await second.request.patch(base+"/api/notifications/cr080-assigned/snooze",{data:{duration:"hour"}})).status(),404);
     assert.equal(await count(second),1);
+    await db.taskAssignee.deleteMany({where:{tenantId,taskId:"cr080-assigned-task",userId:reader}});
+    await page.reload();
+    await page.getByRole("link",{name:"Synthetic mention",exact:true}).waitFor();
+    assert.equal(await page.getByRole("link",{name:"Synthetic assignment",exact:true}).count(),0);
+    assert.equal(await count(page),1);
+    assert.equal((await page.request.patch(base+"/api/notifications/cr080-assigned/read",{data:{read:true}})).status(),404);
+    assert.equal((await page.request.patch(base+"/api/notifications/cr080-assigned/snooze",{data:{duration:"hour"}})).status(),404);
     const sorted=samples.sort((a,b)=>a-b);
     console.log(JSON.stringify({label:"candidate only; local signed-in lab; not a release score",n:sorted.length,p75Ms:sorted[Math.ceil(sorted.length*.75)-1],maxMs:sorted.at(-1)}));
-    console.log("Authenticated desktop/mobile filters, snooze 3→2→3, read-on-open and foreign recipient denial passed.");
+    console.log("Authenticated desktop/mobile filters, snooze 3→2→3, read-on-open, foreign recipient and live task unassignment denial passed.");
     // Synthetic-only screenshot transport for independent review if the local executor is disconnected.
     for(const name of readdirSync(".tmp/notification-inbox-auth").filter(name=>name.endsWith(".png"))){
       const encoded=readFileSync(".tmp/notification-inbox-auth/"+name).toString("base64");

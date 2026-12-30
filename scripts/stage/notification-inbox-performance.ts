@@ -33,18 +33,24 @@ async function seed(){
   const role=await db.role.create({data:{key:"cr080-performance-role",name:"Synthetic notification benchmark reader",scope:"TENANT",tenantId}});
   const permission=await db.permission.findUniqueOrThrow({where:{key:"workspace.view"}});
   await db.rolePermission.create({data:{roleId:role.id,permissionId:permission.id}});
+  const taskView=await db.permission.findUniqueOrThrow({where:{key:"tasks.view"}});
+  await db.rolePermission.create({data:{roleId:role.id,permissionId:taskView.id}});
   await db.user.create({data:{id,email,firstName:"Synthetic",lastName:"Benchmark",passwordHash:await hashPassword(password!),tenantId}});
   await db.tenantMembership.create({data:{tenantId,userId:id,isActive:true}});
   await db.userRole.create({data:{tenantId,userId:id,roleId:role.id}});
   await db.person.create({data:{id:id+"-person",tenantId,userId:id,firstName:"Synthetic",lastName:"Benchmark"}});
+  const taskId="cr080-performance-task";
+  await db.task.create({data:{id:taskId,tenantId,title:"Synthetic benchmark task",visibilityScope:"ASSIGNEES_ONLY"}});
+  await db.taskAssignee.create({data:{taskId,tenantId,userId:id}});
+  const taskRelation={entityType:"TASK",entityId:taskId,...(mode==="candidate"?{taskNoticeTaskId:taskId}:{})};
   const rows=Array.from({length:1000},(_,i)=>({
-    id:"cr080-perf-"+String(i).padStart(4,"0"),tenantId,recipientUserId:id,
+    id:"cr080-perf-"+String(i).padStart(4,"0"),tenantId,recipientUserId:id,...taskRelation,
     type:i%3===0?"TASK_MENTION" as const:i%3===1?"TASK_ASSIGNED" as const:"TASK_DUE_SOON" as const,
     category:"TASK" as const,title:"Synthetic notification "+i,body:"Synthetic benchmark notification",href:"/dashboard",
     deduplicationKey:"cr080-perf-"+i,createdAt:new Date(Date.UTC(2026,11,1,0,0,i)),
     readAt:i%2===0?new Date(Date.UTC(2026,11,2)):null,
   }));
-  await db.notification.createMany({data:[...rows,{id:itemId,tenantId,recipientUserId:id,type:"TASK_ASSIGNED",category:"TASK",title,body:"Synthetic benchmark focus",href:"/dashboard",deduplicationKey:itemId,createdAt:new Date(Date.UTC(2026,11,3)),readAt:null}]});
+  await db.notification.createMany({data:[...rows,{id:itemId,tenantId,recipientUserId:id,...taskRelation,type:"TASK_ASSIGNED",category:"TASK",title,body:"Synthetic benchmark focus",href:"/dashboard",deduplicationKey:itemId,createdAt:new Date(Date.UTC(2026,11,3)),readAt:null}]});
   await db.notificationDelivery.createMany({data:[...rows.map(row=>row.id),itemId].map(notificationId=>({tenantId,notificationId,channel:"IN_APP" as const,status:"SENT" as const}))});
 }
 async function open(browser:Browser,device:Device):Promise<{context:BrowserContext,page:Page}>{

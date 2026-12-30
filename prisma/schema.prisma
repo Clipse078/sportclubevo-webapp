@@ -5382,6 +5382,7 @@ model Task {
   assignees  TaskAssignee[]
   comments   TaskComment[]
   followers  TaskFollower[]
+  notices    Notification[] @relation("TaskNoticeTask")
   documentReferences TaskDocumentReference[]
   accessGrants TaskAccessGrant[]
   sprintMemberships DevelopmentSprintTaskMembership[]
@@ -5878,6 +5879,8 @@ model Notification {
   // Assignment-only relations allow current visibility to be checked before inbox pagination.
   assignmentTargetId String?
   assignmentStrategyId String?
+  // Canonical task relation for rechecking visibility of task notices before disclosure.
+  taskNoticeTaskId String?
   deduplicationKey String
   readAt          DateTime?
   snoozedUntil    DateTime?
@@ -5888,10 +5891,12 @@ model Notification {
   recipient User                   @relation("NotificationRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   deliveries NotificationDelivery[]
   assignmentTarget Target? @relation("TargetAssignmentNotices", fields: [assignmentTargetId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  taskNoticeTask Task? @relation("TaskNoticeTask", fields: [taskNoticeTaskId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   assignmentStrategy ClubStrategy? @relation("StrategyAssignmentNotices", fields: [assignmentStrategyId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
   @@index([assignmentTargetId])
   @@index([assignmentStrategyId])
+  @@index([taskNoticeTaskId])
   @@index([tenantId, recipientUserId, type, readAt])
   @@unique([tenantId, deduplicationKey])
   @@index([tenantId, recipientUserId, readAt])

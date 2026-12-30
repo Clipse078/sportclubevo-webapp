@@ -496,6 +496,7 @@ jobs:
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 \
             lib/notifications/__tests__/inbox-filter.test.ts \
             lib/notifications/__tests__/cr080-inbox-db.test.ts \
+            lib/notifications/__tests__/cr080-task-notice-access-db.test.ts \
             components/admin/notifications/__tests__/NotificationReadState.test.tsx \
             app/api/notifications/summary/__tests__/header-summary.test.ts \
             'app/api/notifications/[notificationId]/snooze/__tests__/route.test.ts' \

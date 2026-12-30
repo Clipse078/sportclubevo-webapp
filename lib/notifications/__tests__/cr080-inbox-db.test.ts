@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { accessMigratedDatabase } from "../../../scripts/stage/access-memory.mjs";
 
 const holder = vi.hoisted(() => ({ db: null as PrismaClient | null }));
+vi.mock("@/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ get prisma() {
   if (!holder.db) throw new Error("Disposable DB not ready");
   return holder.db;
@@ -24,6 +26,12 @@ beforeAll(async () => {
   await db.tenant.createMany({ data: [tenantId, otherTenant].map(id => ({ id, key: id, name: "Synthetic" })) });
   await db.user.createMany({ data: [userId, otherUser].map(id => ({ id, email: id+"@fixture.invalid", firstName: "Synthetic", lastName: "User", passwordHash: "not-a-login" })) });
   await db.tenantMembership.create({ data: { tenantId, userId } });
+  const permission = await db.permission.upsert({ where: { key: PERMISSIONS.TASKS_VIEW }, update: {}, create: { key: PERMISSIONS.TASKS_VIEW, name: "Task view", module: "TASKS", scope: "TENANT" } });
+  const role = await db.role.create({ data: { key: "cr080-inbox-role", name: "Task reader", scope: "TENANT", tenantId } });
+  await db.rolePermission.create({ data: { roleId: role.id, permissionId: permission.id } });
+  await db.userRole.create({ data: { userId, tenantId, roleId: role.id } });
+  await db.task.create({ data: { id: "cr080-inbox-task", tenantId, title: "Synthetic task", visibilityScope: "ASSIGNEES_ONLY" } });
+  await db.taskAssignee.create({ data: { tenantId, userId, taskId: "cr080-inbox-task" } });
   const rows = [
     { id: "assigned", type: "TASK_ASSIGNED", tenantId, recipientUserId: userId },
     { id: "mention", type: "TASK_MENTION", tenantId, recipientUserId: userId },
@@ -34,7 +42,7 @@ beforeAll(async () => {
     { id: "not-delivered", type: "TASK_MENTION", tenantId, recipientUserId: userId },
   ] as const;
   for (const row of rows) {
-    await db.notification.create({ data: { ...row, category: "TASK", title: row.id, body: "Synthetic", href: "/dashboard", deduplicationKey: row.id } });
+    await db.notification.create({ data: { ...row, ...(row.type.startsWith("TASK_") ? { entityType: "TASK", entityId: "cr080-inbox-task", taskNoticeTaskId: "cr080-inbox-task" } : {}), category: "TASK", title: row.id, body: "Synthetic", href: "/dashboard", deduplicationKey: row.id } });
     await db.notificationDelivery.create({ data: { tenantId: row.tenantId, notificationId: row.id, channel: "IN_APP", status: row.id === "not-delivered" ? "SKIPPED" : "SENT" } });
   }
 }, 120_000);

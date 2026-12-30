@@ -135,6 +135,7 @@ export async function createNotificationIdempotent(
         href: input.href,
         entityType: input.entityType ?? null,
         entityId: input.entityId ?? null,
+        ...(input.entityType === "TASK" && input.entityId ? { taskNoticeTaskId: input.entityId } : {}),
         ...(input.assignmentTargetId ? { assignmentTargetId: input.assignmentTargetId } : {}),
         ...(input.assignmentStrategyId ? { assignmentStrategyId: input.assignmentStrategyId } : {}),
         deduplicationKey: input.deduplicationKey,
