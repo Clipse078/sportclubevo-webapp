@@ -43,6 +43,22 @@ export function membershipCategoryPaint(value: string): { backgroundColor: strin
   return { backgroundColor, color: blackRatio >= whiteRatio ? "#000000" : "#FFFFFF" };
 }
 
+/** Text contrast of the exact displayed pill, including fallback paint. */
+export function membershipCategoryContrast(value: string): number {
+  const paint = membershipCategoryPaint(value);
+  const luminance = relativeLuminance(paint.backgroundColor);
+  return paint.color === "#000000" ? (luminance + 0.05) / 0.05 : 1.05 / (luminance + 0.05);
+}
+
+export const MEMBERSHIP_COLOR_PRESETS = [
+  { name: "Blau", value: "#275D73" },
+  { name: "Grün", value: "#26694B" },
+  { name: "Violett", value: "#6D6478" },
+  { name: "Kupfer", value: "#925024" },
+  { name: "Gold", value: "#D1B178" },
+  { name: "Grau", value: "#657287" },
+] as const;
+
 export type MembershipCategoryDraft = { name: string; colorHex: string; legacyType: LegacyMembershipClass };
 export const MAX_MEMBERSHIP_STARTER_TYPES = 8;
 

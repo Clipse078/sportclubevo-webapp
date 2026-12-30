@@ -103,3 +103,11 @@ it("offers the active team override before a unit default and never falls back f
   mocks.category.mockResolvedValueOnce(null);
   expect(await suggestMembershipCategory("tenant-a", "person-a")).toBeNull();
 });
+
+it("accepts only a valid effective date in the uniquely active season", async () => {
+  mocks.seasons.mockResolvedValue([{id:"season-a",startDate:new Date("2026-07-01"),endDate:new Date("2027-06-30")}]);
+  expect(await suggestMembershipCategory("tenant-a","person-a","2027-07-01")).toBeNull();
+  expect(mocks.readPrimaries).not.toHaveBeenCalled();
+  expect(await suggestMembershipCategory("tenant-a","person-a","2027-02-30")).toBeNull();
+  expect(await suggestMembershipCategory("tenant-a","person-a","2027-06-30")).toMatchObject({categoryId:"category-a"});
+});

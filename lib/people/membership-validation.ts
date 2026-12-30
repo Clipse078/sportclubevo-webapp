@@ -73,3 +73,28 @@ export function membershipPeriodOnDay(
   if (membership.endsAt && membershipDateKey(membership.endsAt) < day) return "expired";
   return "current";
 }
+
+
+/** Strict calendar day for effective-dated membership input (no rollover of invalid dates). */
+export function parseMembershipDay(value: unknown): string | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const day = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0,10) === value ? value : null;
+}
+
+/** Same inclusive day boundaries as the server's canonical category-period guard. */
+export function membershipCategoryPeriodConflict(
+  records: readonly { id:string; category?: {id:string} | null; startsAt:Date|string; endsAt?:Date|string|null }[],
+  categoryId: string, startsAt: string, endsAt: string, excludedId?: string,
+) {
+  if (!categoryId || !parseMembershipDay(startsAt) || (endsAt && !parseMembershipDay(endsAt))) return false;
+  return records.some(record => record.id !== excludedId && record.category?.id === categoryId &&
+    (!endsAt || membershipDateKey(record.startsAt) <= endsAt) &&
+    (!record.endsAt || membershipDateKey(record.endsAt) >= startsAt));
+}
+
+export function nextMembershipDay(value:Date|string):string {
+  const day=new Date(membershipDateKey(value)+"T00:00:00.000Z");
+  day.setUTCDate(day.getUTCDate()+1);
+  return day.toISOString().slice(0,10);
+}

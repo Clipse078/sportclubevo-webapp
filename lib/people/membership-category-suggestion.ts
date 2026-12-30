@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { readPrimaryTeamMembershipPlacement } from "./team-placement-membership-default";
+import { membershipDateKey, parseMembershipDay } from "./membership-validation";
 import { readRosterPrimaries, supportsRosterPrimary } from "@/lib/teams/roster-primary";
 
 export type MembershipCategorySuggestion = {
@@ -18,14 +19,18 @@ export type MembershipCategorySuggestion = {
 export async function suggestMembershipCategory(
   tenantId: string,
   personId: string,
+  effectiveDay?: string,
 ): Promise<MembershipCategorySuggestion | null> {
+  if (effectiveDay !== undefined && !parseMembershipDay(effectiveDay)) return null;
   return prisma.$transaction(async (tx) => {
     const seasons = await tx.season.findMany({
       where: { isActive: true },
-      select: { id: true },
+      select: { id: true, startDate:true, endDate:true },
       take: 2,
     });
-    if (seasons.length !== 1 || !(await supportsRosterPrimary(tx))) return null;
+    if (seasons.length !== 1) return null;
+    if (effectiveDay && (effectiveDay < membershipDateKey(seasons[0].startDate) || effectiveDay > membershipDateKey(seasons[0].endDate))) return null;
+    if (!(await supportsRosterPrimary(tx))) return null;
 
     const seasonId = seasons[0].id;
     const primaries = await readRosterPrimaries(tx, { tenantId, seasonId }, [personId]);

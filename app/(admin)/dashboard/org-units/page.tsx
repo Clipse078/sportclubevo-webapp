@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
-import { listMembershipCategories, MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "@/lib/people/membership-category-service";
+import { listMembershipCategories, listMembershipCategoryUsage, MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "@/lib/people/membership-category-service";
 import MembershipCategoryManager from "@/components/admin/persons/MembershipCategoryManager";
 import Link from "next/link";
 import { OrganisationRosterPlanning, OrganisationTeamRoster } from "@/lib/org/OrganisationRosterView";
@@ -52,10 +52,11 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
       ? await readFreshRecordPermissions(prisma, { tenantId: tenant.id, tenantKey: tenant.key, userId })
       : null;
     const canManageCategories = !!rights && MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS.every(permission => rights.tenant.includes(permission));
-    const categories = await listMembershipCategories(tenant.id);
+    const [categories, usage] = await Promise.all([listMembershipCategories(tenant.id),
+      canManageCategories ? listMembershipCategoryUsage(tenant.id) : Promise.resolve(undefined)]);
     return <PageShell fullWidth><ListPagePattern title="Mitgliedschaftstypen"
       breadcrumbs={[{label:"Dashboard",href:"/dashboard"},{label:"Vereinsorganisation",href:"/dashboard/org-units"},{label:"Mitgliedschaftstypen"}]}>
-      <MembershipCategoryManager key={JSON.stringify([tenant.id, userId, canManageCategories])} canManage={canManageCategories} initialCategories={categories.map(row => ({
+      <MembershipCategoryManager key={JSON.stringify([tenant.id, userId, canManageCategories])} canManage={canManageCategories} initialUsage={usage} initialCategories={categories.map(row => ({
         ...row, archivedAt: row.archivedAt?.toISOString() ?? null, updatedAt: row.updatedAt.toISOString()
       }))}/>
     </ListPagePattern></PageShell>;

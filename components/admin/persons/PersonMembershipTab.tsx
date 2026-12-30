@@ -22,12 +22,12 @@ import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useEffect, useState } from "react";
 import { MembershipCategoryPill, type CategoryRow } from "./MembershipCategoryManager";
 import { useRouter } from "next/navigation";
-import { Plus, Pencil, CheckCircle2, XCircle, CircleDot, Clock3 } from "lucide-react";
+import { Plus, Pencil, CheckCircle2, XCircle, CircleDot, Clock3, RotateCcw } from "lucide-react";
 import { PaymentSceIcon } from "@/components/icons/domain-sce-icon-components";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/page";
-import { membershipPeriodOnDay, type MembershipPeriod } from "@/lib/people/membership-validation";
+import { membershipPeriodOnDay, membershipCategoryPeriodConflict, nextMembershipDay, parseMembershipDay, type MembershipPeriod } from "@/lib/people/membership-validation";
 import type { PersonMembershipRecord } from "@/lib/people/queries";
 import type { MembershipCategorySuggestion } from "@/lib/people/membership-category-suggestion";
 import { PersonMembershipStatus, PersonMembershipType } from "@prisma/client";
@@ -101,14 +101,17 @@ function MembershipRow({
   canManage,
   onEdit,
   onEnd,
+  onRenew,
   period }: {
   membership: PersonMembershipRecord;
   canManage: boolean;
   onEdit: (m: PersonMembershipRecord) => void;
   onEnd: (m: PersonMembershipRecord) => void;
+  onRenew: (m: PersonMembershipRecord) => void;
   period: MembershipPeriod;
 }) {
   const isCurrent = period === "current";
+  const renewable = Boolean(membership.endsAt && membership.category && !membership.category.archivedAt);
   return (
     <div
       className={`group grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 rounded-xl border bg-[var(--surface)] px-3 py-3 sm:flex sm:px-4 ${
@@ -145,11 +148,14 @@ function MembershipRow({
         </div>
       </div>
 
-      {canManage && membership.status !== PersonMembershipStatus.ENDED ? (
+      {canManage && (membership.status !== PersonMembershipStatus.ENDED || renewable) ? (
         <div className="col-start-2 flex shrink-0 items-center justify-self-end gap-1">
+          {renewable && <button type="button" title="Mitgliedschaft erneuern" aria-label={"Mitgliedschaft "+membership.category?.name+" erneuern"} onClick={() => onRenew(membership)} className="flex size-11 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-3)]"><RotateCcw className="size-4" aria-hidden/></button>}
+          {membership.status !== PersonMembershipStatus.ENDED && <>
           <button
             type="button"
             title="Bearbeiten"
+            aria-label="Mitgliedschaft bearbeiten"
             onClick={() => onEdit(membership)}
             className="flex h-11 w-11 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--foreground)]"
           >
@@ -162,7 +168,7 @@ function MembershipRow({
             className="flex h-11 w-11 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--sce-danger)]"
           >
             <XCircle className="h-3.5 w-3.5" />
-          </button>
+          </button></>}
         </div>
       ) : null}
     </div>
@@ -188,6 +194,8 @@ function MembershipFormDialog({
   suggestForPersonId,
   editing = false,
   existingCategory,
+  existingRecords,
+  excludedId,
   onSubmit,
   submitting,
   submitError }: {
@@ -198,6 +206,8 @@ function MembershipFormDialog({
   suggestForPersonId?: string;
   editing?: boolean;
   existingCategory?: PersonMembershipRecord["category"];
+  existingRecords: PersonMembershipRecord[];
+  excludedId?: string;
   onSubmit: (values: MembershipFormValues) => void;
   submitting: boolean;
   submitError: string | null;
@@ -208,17 +218,23 @@ function MembershipFormDialog({
   const [suggestion, setSuggestion] = useState<MembershipCategorySuggestion | null>(null);
   const [categoryError, setCategoryError] = useState(false);
   const [suggestionUnavailable, setSuggestionUnavailable] = useState(false);
+  const [requestedDay, setRequestedDay] = useState(initialValues.startsAt);
+  const [confirmedDay, setConfirmedDay] = useState<string | null>(null);
+  const [requestRevision, setRequestRevision] = useState(0);
+  const [loadingCategory, setLoadingCategory] = useState(false);
   useEffect(() => {
     if (existingCategory) return;
     const controller = new AbortController();
+    setLoadingCategory(true);setCategoryError(false);setSuggestion(null);setConfirmedDay(null);setSuggestionUnavailable(false);
     const catalogUrl = "/api/membership-categories";
-    const url = suggestForPersonId ? `${catalogUrl}?suggestFor=${encodeURIComponent(suggestForPersonId)}` : catalogUrl;
+    const url = suggestForPersonId ? `${catalogUrl}?suggestFor=${encodeURIComponent(suggestForPersonId)}&onDate=${encodeURIComponent(requestedDay)}` : catalogUrl;
     fetch(url, { signal: controller.signal }).then(async response => {
       if (!response.ok) throw new Error("Katalog nicht verfügbar");
       return response.json();
     }).then(data => {
       if (controller.signal.aborted) return;
       setSuggestionUnavailable(data.suggestionUnavailable === true);
+      setConfirmedDay(requestedDay);
       if (Array.isArray(data.categories)) setCategories(data.categories.filter((row: CategoryRow) => !row.archivedAt));
       if (suggestForPersonId && typeof data.suggestion?.categoryId === "string" &&
           typeof data.suggestion.orgUnitName === "string" &&
@@ -227,14 +243,26 @@ function MembershipFormDialog({
       }
     }).catch(() => {
       if (!controller.signal.aborted) setCategoryError(true);
-    });
+    }).finally(() => {if(!controller.signal.aborted) setLoadingCategory(false);});
     return () => controller.abort();
-  }, [existingCategory, suggestForPersonId]);
+  }, [existingCategory, suggestForPersonId, requestedDay, requestRevision]);
 
   const options = categories.filter(row => !editing || row.legacyType === initialValues.membershipType);
-  const suggestedCategory = suggestion && values.startsAt === initialValues.startsAt
+  const suggestedCategory = suggestion && values.startsAt === confirmedDay
     ? options.find(row => row.id === suggestion.categoryId)
     : undefined;
+
+  const invalidDates = !parseMembershipDay(values.startsAt) || Boolean(values.endsAt &&
+    (!parseMembershipDay(values.endsAt) || values.endsAt < values.startsAt));
+  const expandsPeriod = values.startsAt < initialValues.startsAt ||
+    Boolean(initialValues.endsAt && (!values.endsAt || values.endsAt > initialValues.endsAt));
+  const overlap = !invalidDates && (!editing || !existingCategory || expandsPeriod) &&
+    membershipCategoryPeriodConflict(existingRecords,values.categoryId,values.startsAt,values.endsAt,excludedId);
+  const unavailableCategory = Boolean(values.categoryId && !existingCategory && !options.some(row => row.id === values.categoryId));
+  function refreshSuggestion() {
+    if (!parseMembershipDay(values.startsAt) || loadingCategory) return;
+    setRequestedDay(values.startsAt);setRequestRevision(current=>current+1);
+  }
 
   function selectCategory(category: CategoryRow) {
     setValues(current => ({ ...current, categoryId: category.id, membershipType: category.legacyType }));
@@ -260,7 +288,7 @@ function MembershipFormDialog({
             variant="primary"
             size="sm"
             onClick={() => onSubmit(values)}
-            disabled={submitting}
+            disabled={submitting || invalidDates || overlap || unavailableCategory}
           >
             {submitting ? "Speichern…" : "Speichern"}
           </Button>
@@ -306,11 +334,13 @@ function MembershipFormDialog({
               </Button>
             </div>
           )}
+          {suggestForPersonId && <div className="mt-2 flex flex-wrap items-center gap-2"><Button type="button" variant="secondary" size="sm" className="min-h-11" onClick={refreshSuggestion} disabled={loadingCategory || !parseMembershipDay(values.startsAt)}>{loadingCategory ? "Vorschlag wird geprüft…" : "Vorschlag aktualisieren"}</Button>{values.startsAt !== confirmedDay && !loadingCategory && <span className="text-xs text-[var(--muted)]">Vorschlag für das gewählte Eintrittsdatum neu prüfen.</span>}</div>}
           {suggestionUnavailable && (
             <p role="status" className="mt-1 text-xs text-[var(--muted)]">
               Der Vorschlag ist momentan nicht verfügbar. Sie können den Typ direkt wählen.
             </p>
           )}
+          {unavailableCategory && !loadingCategory && <p role="alert" className="text-xs text-[var(--sce-danger)]">Der gewählte Typ ist nicht mehr verfügbar. Bitte einen aktiven Typ wählen.</p>}
           {categoryError && <p role="status" className="text-xs text-[var(--muted)]">Individuelle Typen konnten nicht geladen werden.</p>}
         </div>
 
@@ -329,22 +359,22 @@ function MembershipFormDialog({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[var(--text-2)]">
+            <label htmlFor="membership-start-date" className="mb-1 block text-xs font-semibold text-[var(--text-2)]">
               Eintrittsdatum <span className="text-[var(--sce-danger)]">*</span>
             </label>
             <input
-              type="date"
+              type="date" id="membership-start-date"
               value={values.startsAt}
               onChange={set("startsAt")}
               className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--sce-primary)]"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[var(--text-2)]">
+            <label htmlFor="membership-end-date" className="mb-1 block text-xs font-semibold text-[var(--text-2)]">
               Austrittsdatum <span className="font-normal text-[var(--muted)]">(optional)</span>
             </label>
             <input
-              type="date"
+              type="date" id="membership-end-date" min={values.startsAt || undefined}
               value={values.endsAt}
               onChange={set("endsAt")}
               className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--sce-primary)]"
@@ -352,6 +382,8 @@ function MembershipFormDialog({
           </div>
         </div>
 
+        {invalidDates && <p role="alert" className="text-xs text-[var(--sce-danger)]">Eintritt und Austritt prüfen. Der Austritt darf nicht vor dem Eintritt liegen.</p>}
+        {overlap && <p role="alert" className="text-xs text-[var(--sce-danger)]">Dieser Typ überschneidet sich mit einer bestehenden Mitgliedschaft. Andere Typen können parallel bestehen.</p>}
         <div>
           <label className="mb-1 block text-xs font-semibold text-[var(--text-2)]">
             Notizen <span className="font-normal text-[var(--muted)]">(optional)</span>
@@ -469,6 +501,7 @@ export default function PersonMembershipTab({
 
   // ── Dialog state ─────────────────────────────────────────────────────────
   const [createOpen, setCreateOpen] = useState(false);
+  const [renewalDraft, setRenewalDraft] = useState<MembershipFormValues | null>(null);
   const [editTarget, setEditTarget] = useState<PersonMembershipRecord | null>(null);
   const [endTarget, setEndTarget] = useState<PersonMembershipRecord | null>(null);
 
@@ -597,6 +630,15 @@ export default function PersonMembershipTab({
     }
   }
 
+  function openCreate() {setSubmitError(null);setRenewalDraft(null);setCreateOpen(true);}
+  function openRenew(m:PersonMembershipRecord) {
+    if (!m.endsAt || !m.category || m.category.archivedAt) return;
+    setSubmitError(null);
+    setRenewalDraft({...EMPTY_FORM,membershipType:m.membershipType,categoryId:m.category.id,
+      startsAt:nextMembershipDay(m.endsAt),endsAt:"",memberNumber:"",notes:""});
+    setCreateOpen(true);
+  }
+
   function openEdit(m: PersonMembershipRecord) {
     setSubmitError(null);
     setEditTarget(m);
@@ -629,7 +671,7 @@ export default function PersonMembershipTab({
             variant="primary"
             size="sm"
             className="min-h-11"
-            onClick={() => { setSubmitError(null); setCreateOpen(true); }}
+            onClick={openCreate}
           >
             <Plus className="h-3.5 w-3.5" />
             Mitgliedschaft erfassen
@@ -652,7 +694,7 @@ export default function PersonMembershipTab({
               <Button
                 variant="primary"
                 size="sm"
-                onClick={() => { setSubmitError(null); setCreateOpen(true); }}
+                onClick={openCreate}
               >
                 <Plus className="h-3.5 w-3.5" />
                 Mitgliedschaft erfassen
@@ -676,6 +718,7 @@ export default function PersonMembershipTab({
                     canManage={canManage}
                     onEdit={openEdit}
                     onEnd={openEnd}
+                    onRenew={openRenew}
                   />
                 ))}
               </div>
@@ -689,7 +732,8 @@ export default function PersonMembershipTab({
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Mitgliedschaft erfassen"
-        initialValues={{...EMPTY_FORM, startsAt: new Date().toISOString().split("T")[0]}}
+        initialValues={renewalDraft ?? {...EMPTY_FORM, startsAt: membershipDay}}
+        existingRecords={memberships}
         suggestForPersonId={personId}
         onSubmit={handleCreate}
         submitting={submitting}
@@ -704,6 +748,8 @@ export default function PersonMembershipTab({
         onClose={() => setEditTarget(null)}
         title="Mitgliedschaft bearbeiten"
         initialValues={editFormValues}
+        existingRecords={memberships}
+        excludedId={editTarget.id}
         onSubmit={handleUpdate}
         submitting={submitting}
         submitError={submitError}
