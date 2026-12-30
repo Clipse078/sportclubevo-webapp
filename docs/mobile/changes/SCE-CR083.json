@@ -1,0 +1,15 @@
+{
+  "areas": [
+    "native",
+    "api",
+    "module-review",
+    "schedule",
+    "membership"
+  ],
+  "impact": "follow-up",
+  "compatibility": "additive",
+  "reason": "CR083 first live, task-only server snapshot for the web dashboard; shared canonical assignee/status predicate and bounded read. Native work/resume parity is tracked, with no native contract or endpoint activation in this slice. Web same-browser task-change invalidation and focus revalidation use existing server reads; native cross-device/foreground event parity remains a follow-up. Checkpoint 3 adds exact overdue/due-today aggregate and tenant-local deadline windows to the live web task read; the web summary is not an API contract change. Actual tenant-local assigned-today marker and timestamp ordering in the web snapshot; no mobile contract change.",
+  "access": "Exact own-account active tenant and membership ID, current tasks.view, tenant-qualified assignee, authorized parent references, deny revoked/substituted/impersonated sessions; no grants or data changes.",
+  "verification": "Focused unit/UI and disposable migrated database cases applied to web. Existing 105 native client checks passed. Native server integration and real iOS/Android, active-tab refresh and responsive signed-in acceptance still required. 15/15 web event/focus/mutation cases; no client polling, no native changes. Final focused 17/17 includes migrated DB >250-task counts and DST boundary cases; broad dashboard suite 106 passed + one locally skipped browser case prior to final SQL optimization, rerun focused after it. Native parity and signed-in acceptance remain open. Existing native client suite rerun 105/105.",
+  "backlog": "docs/roadmap/SCE-CR083-MY-TASKS.md"
+}

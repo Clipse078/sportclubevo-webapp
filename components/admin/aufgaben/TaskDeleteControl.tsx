@@ -1,5 +1,7 @@
 "use client";
 
+import { notifyPersonalTaskChange } from "@/lib/tasks/notify-personal-task-change";
+
 import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -66,6 +68,7 @@ export function TaskDeleteControl({
           setError(typeof data.error === "string" ? data.error : "Löschen fehlgeschlagen.");
           return;
         }
+        if (!res.redirected && data.ok === true) notifyPersonalTaskChange();
         const target = typeof data.redirectTo === "string" ? data.redirectTo : backHref;
         router.push(target);
         router.refresh();

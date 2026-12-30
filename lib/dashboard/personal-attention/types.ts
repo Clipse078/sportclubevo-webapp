@@ -50,6 +50,14 @@ export type DashboardPersonalTaskPreviewItem = {
   metaLine: string | null;
   href: string | null;
   sourceLabel: string;
+  /** Live CR083 projection; optional for older persisted payloads. */
+  /** Actual assignment date in the tenant calendar, not an unread marker. */
+  assignedToday?: boolean;
+  workflowStatus?: "OPEN" | "IN_PROGRESS";
+  deadline?: {
+    kind: "NONE" | "OVERDUE" | "TODAY" | "TOMORROW" | "SOON" | "FUTURE";
+    dateLabel: string | null;
+  };
 };
 
 export type DashboardPersonalTasksSnapshot = {

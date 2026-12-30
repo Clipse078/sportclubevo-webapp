@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "membership",
+    "module-review"
+  ],
+  "impact": "web-only",
+  "compatibility": "additive",
+  "reason": "Read-only web team directory analytics on existing management view, no mobile API or shared write changes.",
+  "access": "Existing tenant roster read prerequisite, live membership, exact season and tenant; deny on actor change.",
+  "verification": "Exact candidate analytics reader and responsive fixture CI; signed-in desktop/mobile pending.",
+  "backlog": "docs/roadmap/SCE-BATCH2-TEAMS-PRODUCTIVITY-20261230.md"
+}

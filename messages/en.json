@@ -232,7 +232,19 @@
       "emptyTitle": "All done",
       "emptyDescription": "You have no open tasks in your personal list.",
       "rowAria": "{title}",
-      "rowAriaWithMeta": "{title}. {meta}"
+      "rowAriaWithMeta": "{title}. {meta}",
+      "openCount": "{count, plural, one {# open} other {# open}}",
+      "showingCount": "View {shown} of {count} tasks",
+      "statusOpen": "Open",
+      "statusInProgress": "In progress",
+      "noDeadline": "No deadline",
+      "overdue": "Overdue",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "overdueCount": "{count, plural, one {# overdue task} other {# overdue tasks}}",
+      "dueTodayCount": "{count, plural, one {# task due today} other {# tasks due today}}",
+      "assignedToday": "Assigned today",
+      "refreshFailed": "Tasks could not be refreshed."
     }
   },
   "TrainingCenter": {

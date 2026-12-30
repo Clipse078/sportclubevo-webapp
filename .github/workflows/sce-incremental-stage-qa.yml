@@ -141,3 +141,73 @@ jobs:
           if(results.length!==6||cases.length!==21||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Inventory report: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
           JS
+  teams-productivity:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/stage-release-teams-productivity-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Team analytics and task snapshot including responsive Chromium
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          output="$RUNNER_TEMP/team-task-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" SCE_CR083_SCREENSHOTS=1 \
+            node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/teams/__tests__/team-directory-analytics-reader.test.ts \
+            lib/teams/__tests__/team-directory-analytics.test.ts \
+            components/admin/teams/__tests__/TeamsOverviewGrid.browser.test.ts \
+            components/admin/teams/__tests__/TeamsOverviewGrid.test.tsx \
+            lib/tasks/__tests__/my-open-tasks-personal-actions.test.ts \
+            lib/tasks/__tests__/live-task-deadline-window.test.ts \
+            lib/dashboard/__tests__/live-personal-task-snapshot.test.ts \
+            lib/dashboard/__tests__/cr083-live-task-snapshot-db.test.ts \
+            lib/dashboard/__tests__/personal-dashboard-section-status.test.ts \
+            components/admin/dashboard/__tests__/PersonalTaskRefresh.test.tsx \
+            components/admin/layout/__tests__/AccessRefresh.test.tsx \
+            components/ui/dashboard/__tests__/CR083TasksPreview.browser.test.tsx \
+            components/ui/dashboard/__tests__/PersonalDashboardReadiness.test.tsx
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results=data.testResults??[];
+          const cases=results.flatMap(result=>result.assertionResults??[]);
+          if(results.length!==13||cases.length<40||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          console.log("Team analytics and personal tasks: "+cases.length+" passed, no skipped cases, actual Chromium fixtures included.");
+          JS
+      - name: Upload synthetic screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: teams-productivity-fixtures
+          path: |
+            .tmp/cr083-visual/*.png
+            test-results/sce-list-selection/*.png
+          if-no-files-found: warn
+  teams-productivity-governance:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/stage-release-teams-productivity-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: env -i PATH="$PATH" HOME="$HOME" CI=true npm run test:route-governance
+      - run: env -i PATH="$PATH" HOME="$HOME" CI=true npm run test:performance

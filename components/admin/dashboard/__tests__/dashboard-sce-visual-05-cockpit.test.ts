@@ -77,7 +77,8 @@ describe("SCE-VISUAL-05 — personal dashboard cockpit", () => {
 
   it("uses separate outcomes for attention and tasks", () => {
     expect(section("Attention")).toContain("items={attention.items}");
-    expect(section("Tasks")).toContain("previewItems={outcome.data.tasks.preview}");
+    expect(section("Tasks")).toContain("previewItems={outcome.data.preview}");
+    expect(section("Tasks")).toContain("totalCount={outcome.data.count}");
   });
 
   it("resolves shortcuts with personal permissions", () => {
