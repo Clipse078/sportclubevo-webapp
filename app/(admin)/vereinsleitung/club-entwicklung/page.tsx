@@ -98,12 +98,12 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
         userId && !session.user.isImpersonating ? resolver.hasTenantDeletionAuthority({userId,tenantId,permission}).catch(()=>false) : false
       ));
       const orders=await prisma.$queryRaw<{scope:string;ids:string[]}[]>`SELECT scope,ids FROM "DevelopmentOrder" WHERE "tenantId"=${tenantId}`;
-      const states=new Map((await prisma.clubStrategy.findMany({where:{tenantId,id:{in:strategies.map(x=>x.id)}},select:{id:true,lifecycle:true,priority:true}})).map(x=>[x.id,x] as const));
+      const states=new Map((await prisma.clubStrategy.findMany({where:{tenantId,id:{in:strategies.map(x=>x.id)}},select:{id:true,lifecycle:true,priority:true,title:true}})).map(x=>[x.id,x] as const));
       const order=new Map(orders.map(x=>[x.scope,x.ids]));
       const {branches,independent}=goalBranches(strategies,targets);
       const groups=arrange(branches,order.get("root")).filter(b=>!strategyId||strategyId===b.id).map(b=>{
         const s=strategies.find(row=>row.id===b.id)!;
-        return {id:b.id,priority:states.get(b.id)?.priority,state:states.get(b.id)?.lifecycle??null,title:b.title,publicReference:s.publicReference,owner:s.responsibleLabel,image:s.responsibleImage,resolvedOwner:s.resolvedOwner,
+        return {id:b.id,storedTitle:states.get(b.id)?.title??null,priority:states.get(b.id)?.priority,state:states.get(b.id)?.lifecycle??null,title:b.title,publicReference:s.publicReference,owner:s.responsibleLabel,image:s.responsibleImage,resolvedOwner:s.resolvedOwner,
           goalProgress:{completed:s.goalAchievementCompletedCount,total:s.goalAchievementTotalCount},progress:s.goalAchievementCompletedCount+"/"+s.goalAchievementTotalCount+" Ziele",taskProgress:s.deliveryProgressCount,
           goals:arrange(b.goals,order.get("strategy:"+b.id))};
       });
