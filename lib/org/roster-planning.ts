@@ -9,7 +9,15 @@ export type PlanningRow = PlanningPerson & {
   upcomingPrimary?: string | null;
 };
 export type PlanningSeason = { id: string; name: string; start: number; end: number; active: boolean };
-export type RosterProposal = { personId: string; teamSeasonId: string; secondaryTeamSeasonId?: string };
+export const PLANNED_ROSTER_STATUSES = ["ACTIVE", "INJURED", "ABSENT"] as const;
+export type PlannedRosterStatus = typeof PLANNED_ROSTER_STATUSES[number];
+export const PLANNED_ROSTER_STATUS_LABELS: Record<PlannedRosterStatus, string> = {
+  ACTIVE: "Aktiv", INJURED: "Verletzt", ABSENT: "Abwesend",
+};
+export function isPlannedRosterStatus(value: unknown): value is PlannedRosterStatus {
+  return typeof value === "string" && (PLANNED_ROSTER_STATUSES as readonly string[]).includes(value);
+}
+export type RosterProposal = { personId: string; teamSeasonId: string; secondaryTeamSeasonId?: string; status?: PlannedRosterStatus };
 export type RosterDraft = { revision: number; proposals: RosterProposal[]; hiddenCount?: number };
 export const ROSTER_PUBLISH_BATCH = 25;
 export type PublishRosterDraftResult = { ok: true; revision: number; published: RosterProposal[] } | { ok: false; message: string };

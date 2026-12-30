@@ -214,3 +214,28 @@ test("aborts the whole transaction when the additional placement already exists"
   expect(f.revalidate).not.toHaveBeenCalled();
   expect(f.audit).toHaveBeenCalledTimes(1);
 });
+
+test("persists a reviewed player status for private planning, refusing inactive or forged states",async()=>{
+  const injured={...proposal,status:"INJURED" as const};
+  expect(await saveRosterDraft(scope,0,[injured])).toEqual({ok:true,revision:1});
+  expect(f.create).toHaveBeenCalledWith({data:{...scope,ownerId:"planner",proposals:[injured]}});
+  f.create.mockClear();
+  expect(await saveRosterDraft(scope,0,[{...proposal,status:"ARCHIVED" as never}])).toMatchObject({ok:false});
+  expect(f.create).not.toHaveBeenCalled();
+  expect(await saveRosterDraft(scope,0,[{...proposal,status:"ACTIVE"}])).toEqual({ok:true,revision:1});
+  expect(f.create).toHaveBeenCalledWith({data:{...scope,ownerId:"planner",proposals:[proposal]}});
+});
+
+test("requires the saved status at publication, applies it privately to both placements and audits it",async()=>{
+  setupPublish();
+  const bothInjured={...both,status:"INJURED" as const};
+  f.readPlan.mockResolvedValue({...publishPlan,upcomingTeams:[...publishPlan.upcomingTeams,extra]});
+  f.lookup.mockResolvedValue({revision:4,proposals:[bothInjured]});
+  expect(await publishRosterDraft(scope,4,[{...both,status:"ABSENT"}],true)).toMatchObject({ok:false});
+  expect(f.add).not.toHaveBeenCalled();
+  expect(await publishRosterDraft(scope,4,[bothInjured],true)).toEqual({ok:true,revision:5,published:[bothInjured]});
+  expect(f.add).toHaveBeenCalledTimes(2);
+  for(const [input] of f.add.mock.calls) expect(input).toMatchObject({status:"INJURED",isWebsiteVisible:false});
+  expect(f.assign).toHaveBeenCalledWith(transaction,expect.objectContaining({status:"INJURED",teamSeasonId:"new"}));
+  for(const [input] of f.audit.mock.calls) expect(input.data.metadataJson.playerStatus).toBe("INJURED");
+});

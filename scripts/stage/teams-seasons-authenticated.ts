@@ -154,6 +154,9 @@ async function main(){
       const extra=await db.teamSeason.findUniqueOrThrow({where:{teamId_seasonId:{teamId:secondary,seasonId:future}}});
       const extraSelect=page.getByRole("combobox",{name:"Zusatzteam für Synthetic Roster"+width});
       await extraSelect.selectOption(extra.id);
+      const status=width===1440?"INJURED":"ABSENT";
+      const statusSelect=page.getByRole("combobox",{name:"Spielerstatus für Synthetic Roster"+width,exact:true});
+      await statusSelect.selectOption(status);
       await page.getByRole("button",{name:"Entwurf speichern"}).click();
       const openReview=page.getByRole("button",{name:"Kader übernehmen"});
       await openReview.waitFor();
@@ -162,13 +165,14 @@ async function main(){
       await page.reload();
       assert.equal(await choose.inputValue(),futureTeam);
       assert.equal(await extraSelect.inputValue(),extra.id);
+      assert.equal(await statusSelect.inputValue(),status);
       await openReview.click();
       await page.getByRole("region",{name:"Kaderübernahme bestätigen"}).waitFor();
       await shot(page,"roster-review-"+width);
       await page.getByRole("button",{name:"Jetzt intern übernehmen"}).click();
       await choose.waitFor({state:"detached"});
-      assert.equal(await db.playerSquadMember.count({where:{personId:person,teamSeasonId:futureTeam,isWebsiteVisible:false,status:"ACTIVE"}}),1);
-      assert.equal(await db.playerSquadMember.count({where:{personId:person,teamSeasonId:extra.id,isWebsiteVisible:false,status:"ACTIVE"}}),1);
+      assert.equal(await db.playerSquadMember.count({where:{personId:person,teamSeasonId:futureTeam,isWebsiteVisible:false,status}}),1);
+      assert.equal(await db.playerSquadMember.count({where:{personId:person,teamSeasonId:extra.id,isWebsiteVisible:false,status}}),1);
       assert.equal(await db.playerSquadMember.count({where:{personId:person,teamSeasonId:secondary+"-current",status:"INJURED"}}),1);
       const marks=await db.$queryRaw<{rosterPrimarySeasonId:string}[]>`SELECT "rosterPrimarySeasonId" FROM "PlayerSquadMember" WHERE "personId"=${person} AND "rosterPrimarySeasonId" IS NOT NULL ORDER BY "rosterPrimarySeasonId"`;
       assert.deepEqual(marks.map(x=>x.rosterPrimarySeasonId),[current,future]);

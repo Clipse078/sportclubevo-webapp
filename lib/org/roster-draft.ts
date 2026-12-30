@@ -5,7 +5,7 @@ import { addPlayerToTeamSeason } from "@/lib/teams/roster-membership-service";
 import { assignPlannedRosterPrimary, supportsRosterPrimary } from "@/lib/teams/roster-primary";
 import { prisma } from "@/lib/db/prisma";
 import { liveRosterActor, rosterActor } from "./roster-access";
-import { proposalConflict, ROSTER_PUBLISH_BATCH, type PublishRosterDraftResult, type RosterDraft, type RosterProposal, type SaveRosterDraftResult } from "./roster-planning";
+import { isPlannedRosterStatus, proposalConflict, ROSTER_PUBLISH_BATCH, type PublishRosterDraftResult, type RosterDraft, type RosterProposal, type SaveRosterDraftResult } from "./roster-planning";
 import { readRosterPlan } from "./roster-source";
 
 type DraftScope = { tenantId: string; fromSeasonId: string; toSeasonId: string };
@@ -27,9 +27,11 @@ function readProposals(data: unknown): RosterProposal[] | null {
     if (!entry || !isId(entry.personId) || !isId(entry.teamSeasonId) || seen.has(entry.personId)) return null;
     if (entry.secondaryTeamSeasonId !== undefined &&
       (!isId(entry.secondaryTeamSeasonId) || entry.secondaryTeamSeasonId === entry.teamSeasonId)) return null;
+    if (entry.status !== undefined && !isPlannedRosterStatus(entry.status)) return null;
     seen.add(entry.personId);
     proposals.push({ personId: entry.personId, teamSeasonId: entry.teamSeasonId,
-      ...(entry.secondaryTeamSeasonId ? { secondaryTeamSeasonId: entry.secondaryTeamSeasonId } : {}) });
+      ...(entry.secondaryTeamSeasonId ? { secondaryTeamSeasonId: entry.secondaryTeamSeasonId } : {}),
+      ...(entry.status && entry.status !== "ACTIVE" ? { status: entry.status } : {}) });
   }
   return proposals;
 }
@@ -133,7 +135,7 @@ export async function publishRosterDraft(
       if (requested.some(p => {
         const savedProposal = savedByPerson.get(p.personId);
         return !savedProposal || savedProposal.teamSeasonId !== p.teamSeasonId ||
-          savedProposal.secondaryTeamSeasonId !== p.secondaryTeamSeasonId;
+          savedProposal.secondaryTeamSeasonId !== p.secondaryTeamSeasonId || savedProposal.status !== p.status;
       })) return null;
       const plan = await readRosterPlan(tx, scope.tenantId, scope.fromSeasonId, scope.toSeasonId, requested.map(p => p.personId));
       if (plan.tooLarge || plan.current?.id !== scope.fromSeasonId || !plan.current.active ||
@@ -162,18 +164,20 @@ export async function publishRosterDraft(
         const result = await addPlayerToTeamSeason({
           tenantId: scope.tenantId, teamId: team.teamId!, teamSeasonId: team.id,
           personId: proposal.personId, isWebsiteVisible: false,
+          ...(proposal.status ? { status: proposal.status } : {}),
         }, tx);
         if (!result.ok || result.outcome !== "CREATED") throw new Error("Roster changed");
         await assignPlannedRosterPrimary(tx, {
           tenantId: scope.tenantId, fromSeasonId: scope.fromSeasonId, seasonId: scope.toSeasonId,
           teamSeasonId: team.id, personId: proposal.personId,
+          ...(proposal.status ? { status: proposal.status } : {}),
         });
         await tx.auditLog.create({ data: {
           tenantId: scope.tenantId, actorUserId: ownerId, moduleKey: "teams",
           action: "CREATE",
           entityType: "PlayerSquadMember", entityId: result.squadMember.id,
           metadataJson: { source: "roster-plan-publish", fromSeasonId: scope.fromSeasonId,
-            seasonId: scope.toSeasonId, teamSeasonId: team.id, personId: proposal.personId, placement: "primary" },
+            seasonId: scope.toSeasonId, teamSeasonId: team.id, personId: proposal.personId, placement: "primary", playerStatus: proposal.status ?? "ACTIVE" },
         } });
         changedTeams.add(team.teamId!);
         if (proposal.secondaryTeamSeasonId) {
@@ -181,13 +185,14 @@ export async function publishRosterDraft(
           const membership = await addPlayerToTeamSeason({
             tenantId: scope.tenantId, teamId: additional.teamId!, teamSeasonId: additional.id,
             personId: proposal.personId, isWebsiteVisible: false,
+            ...(proposal.status ? { status: proposal.status } : {}),
           }, tx);
           if (!membership.ok || membership.outcome !== "CREATED") throw new Error("Additional roster changed");
           await tx.auditLog.create({ data: {
             tenantId: scope.tenantId, actorUserId: ownerId, moduleKey: "teams",
             action: "CREATE", entityType: "PlayerSquadMember", entityId: membership.squadMember.id,
             metadataJson: { source: "roster-plan-publish", fromSeasonId: scope.fromSeasonId,
-              seasonId: scope.toSeasonId, teamSeasonId: additional.id, personId: proposal.personId, placement: "secondary" },
+              seasonId: scope.toSeasonId, teamSeasonId: additional.id, personId: proposal.personId, placement: "secondary", playerStatus: proposal.status ?? "ACTIVE" },
           } });
           changedTeams.add(additional.teamId!);
         }

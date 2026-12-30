@@ -68,8 +68,10 @@ export async function assignRosterPrimary(db: Prisma.TransactionClient, scope: S
 /** Future-season planning may designate a new primary only. Never clear or
  * replace another affiliation or use the current-season transfer operation. */
 export async function assignPlannedRosterPrimary(db: Db, scope: SeasonScope & {
-  fromSeasonId: string; teamSeasonId: string; personId: string;
+  fromSeasonId: string; teamSeasonId: string; personId: string; status?: "ACTIVE" | "INJURED" | "ABSENT";
 }) {
+  const status = scope.status ?? "ACTIVE";
+  if (!["ACTIVE", "INJURED", "ABSENT"].includes(status)) throw new Error("Invalid planned status");
   const updated = await db.$executeRaw`
     UPDATE "PlayerSquadMember" member
     SET "rosterPrimarySeasonId" = ${scope.seasonId}, "updatedAt" = clock_timestamp()
@@ -83,7 +85,7 @@ export async function assignPlannedRosterPrimary(db: Db, scope: SeasonScope & {
       AND tenant.id = team."tenantId" AND tenant."status" = 'ACTIVE'
       AND member."personId" = ${scope.personId} AND member."teamSeasonId" = ${scope.teamSeasonId}
       AND member."rosterPrimarySeasonId" IS NULL
-      AND member."status" = 'ACTIVE'
+      AND member."status"::text = ${status}
       AND NOT member."isWebsiteVisible"
       AND NOT EXISTS (
         SELECT 1 FROM "PlayerSquadMember" other

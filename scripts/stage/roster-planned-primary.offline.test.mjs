@@ -55,3 +55,12 @@ test.each([
   expect(await mark("new")).toMatchObject({rosterPrimarySeasonId:null});
   expect(await mark("old-primary")).toMatchObject({rosterPrimarySeasonId:"current"});
 });
+
+test.each(["INJURED","ABSENT"])("designates only a private new row with exactly the reviewed playing status %s",async(status)=>{
+  await db.query('UPDATE "PlayerSquadMember" SET status=$1 WHERE id=$2',[status,"new"]);
+  await expect(assignPlannedRosterPrimary(client,scope)).rejects.toThrow("Future roster changed");
+  await assignPlannedRosterPrimary(client,{...scope,status});
+  expect(await mark("new")).toEqual({rosterPrimarySeasonId:"future",status,isWebsiteVisible:false});
+  expect(await mark("old-primary")).toMatchObject({rosterPrimarySeasonId:"current",status:"ACTIVE"});
+  expect(await mark("old-secondary")).toMatchObject({rosterPrimarySeasonId:null,status:"INJURED"});
+});
