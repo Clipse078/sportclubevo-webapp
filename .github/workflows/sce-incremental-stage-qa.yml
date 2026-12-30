@@ -1,0 +1,70 @@
+name: SCE incremental STAGE QA
+on:
+  pull_request:
+    branches: [STAGE]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: sce-incremental-stage-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  integrated:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'codex/stage-release-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [typecheck, build]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact candidate
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}
+  material-catalog:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/stage-release-material-catalog-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Actual Chromium and isolated material catalog authority
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          output="$RUNNER_TEMP/catalog-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" \
+            node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/club-operations/StockCatalog.browser.test.mts \
+            lib/club-operations/stock-catalog.test.mts \
+            lib/club-operations/stock-catalog-reader.test.mts \
+            lib/club-operations/team-inventory-view.test.mts
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results=data.testResults??[];
+          const cases=results.flatMap(result=>result.assertionResults??[]);
+          if(results.length!==4||cases.length!==10||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          console.log("Material catalogue: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
+          JS
