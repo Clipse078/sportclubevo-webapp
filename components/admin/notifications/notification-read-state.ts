@@ -4,6 +4,7 @@ export async function updateNotificationReadState(change?: { id: string; read: b
   const response = change
     ? await fetch(`/api/notifications/${encodeURIComponent(change.id)}/read`, {
         method: "PATCH",
+        keepalive: true,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ read: change.read }),
       })

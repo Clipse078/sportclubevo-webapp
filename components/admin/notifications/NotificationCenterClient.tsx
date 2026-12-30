@@ -17,6 +17,7 @@ type Props = {
   page: number;
   pageCount: number;
   totalCount: number;
+  unreadCount?: number;
 };
 
 function formatTimestamp(iso: string): string {
@@ -35,6 +36,7 @@ export default function NotificationCenterClient({
   page,
   pageCount,
   totalCount,
+  unreadCount,
 }: Props) {
   const router = useRouter();
 
@@ -91,6 +93,9 @@ export default function NotificationCenterClient({
       {items.length > 0 && <a href="#notification-list" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded-md focus:bg-[var(--surface)] focus:px-3 focus:py-2 focus:text-sm focus:shadow-md">
         Zur Benachrichtigungsliste
       </a>}
+      {unreadCount !== undefined && <p role="status" className="text-sm font-semibold tabular-nums text-[var(--text-2)]">
+        {unreadCount} ungelesen{filter === "ALL" || filter === "UNREAD" ? "" : " in dieser Ansicht"}
+      </p>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Benachrichtigungen filtern" className="inline-flex max-w-full flex-wrap rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-1">
           {NOTIFICATION_FILTERS.map(tab => (
@@ -110,7 +115,7 @@ export default function NotificationCenterClient({
             </Link>
           ))}
         </nav>
-        <Button type="button" variant="secondary" size="sm" className="min-h-11 max-w-full whitespace-normal [overflow-wrap:anywhere] text-center" disabled={pending || ((filter === "ALL" || filter === "UNREAD") && totalCount === 0)} onClick={() => update()}>
+        <Button type="button" variant="secondary" size="sm" className="min-h-11 max-w-full whitespace-normal [overflow-wrap:anywhere] text-center" disabled={pending} onClick={() => update()}>
           Alle als gelesen markieren
         </Button>
       </div>
@@ -145,7 +150,14 @@ export default function NotificationCenterClient({
                 </span>
                 <div className="min-w-0 [overflow-wrap:anywhere]">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <Link href={item.href} className="rounded-md text-base font-semibold leading-snug text-[var(--foreground)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]">
+                    <Link href={item.href} onClick={event => {
+                      // Preserve normal anchor navigation (including modifier clicks).
+                      // An ordinary open marks the notice read, never the underlying record.
+                      if (item.unread && event.button === 0 && !event.defaultPrevented &&
+                        !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                        void updateNotificationReadState({ id: item.id, read: true }).catch(() => setError(true));
+                      }
+                    }} className="rounded-md text-base font-semibold leading-snug text-[var(--foreground)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]">
                       {item.title}
                     </Link>
                     {item.unread ? (

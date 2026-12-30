@@ -24,9 +24,14 @@ export function parseNotificationFilter(view: unknown): NotificationFilter {
   return NOTIFICATION_FILTERS.find(filter => filter.query === view)?.value ?? "ALL";
 }
 
-export function notificationFilterHref(filter: NotificationFilter, page = 1): string {
+export function parseNotificationPage(value: unknown): number {
+  const page = typeof value === "number" ? value : typeof value === "string" && /^\d+$/.test(value) ? Number(value) : 1;
+  return Number.isSafeInteger(page) && page > 0 && page <= 100_000_000 ? page : 1;
+}
+
+export function notificationFilterHref(filter: NotificationFilter, page?: number): string {
   const query = NOTIFICATION_FILTERS.find(entry => entry.value === filter)?.query ?? "all";
-  return `/dashboard/notifications?view=${query}${page > 1 ? `&page=${page}` : ""}`;
+  return `/dashboard/notifications?view=${query}${page !== undefined ? `&page=${page}` : ""}`;
 }
 
 /** Combine with recipient, delivery and current-entity visibility predicates

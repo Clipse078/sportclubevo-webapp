@@ -3,7 +3,7 @@ import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrom
 import NotificationCenterClient from "@/components/admin/notifications/NotificationCenterClient";
 import { listNotificationsForUser } from "@/lib/notifications/read-service";
 import { getNotificationRecipientContext } from "@/lib/notifications/server-context";
-import { notificationFilterHref, parseNotificationFilter } from "@/lib/notifications/inbox-filter";
+import { notificationFilterHref, parseNotificationFilter, parseNotificationPage } from "@/lib/notifications/inbox-filter";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -18,9 +18,9 @@ export default async function NotificationsPage({ searchParams }: Props) {
 
   const params = searchParams ? await searchParams : {};
   const filter = parseNotificationFilter(params.view);
-  const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
+  const page = parseNotificationPage(params.page);
 
-  const { items, totalCount, pageCount } = await listNotificationsForUser({
+  const { items, totalCount, unreadCount, pageCount } = await listNotificationsForUser({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
     filter,
@@ -41,7 +41,7 @@ export default async function NotificationsPage({ searchParams }: Props) {
           eyebrow: "Kommunikation",
           title: "Benachrichtigungen",
           description:
-            "Öffne eine Nachricht oder markiere sie als gelesen.",
+            "Persönliche Aktualisierungen – unabhängig von offenen Aufgaben.",
         }}
       >
         <NotificationCenterClient
@@ -50,6 +50,7 @@ export default async function NotificationsPage({ searchParams }: Props) {
           page={page}
           pageCount={pageCount}
           totalCount={totalCount}
+          unreadCount={unreadCount}
         />
       </SceWorkspaceChrome>
     </PageShell>

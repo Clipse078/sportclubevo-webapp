@@ -309,7 +309,7 @@ it("clears a notification search and preserves both channel settings without sav
 });
 
 it("keeps unread inbox context on both pagination links", () => {
-  render(<NotificationCenterClient filter="UNREAD" page={2} pageCount={3} totalCount={43} items={[{
+  render(<NotificationCenterClient filter="UNREAD" page={2} pageCount={3} totalCount={43} unreadCount={43} items={[{
     id:"one", type:"TASK_ASSIGNED", category:"TASK", title:"Spielplan", body:"Bitte prüfen",
     href:"/dashboard/aufgaben", unread:true, createdAt:"2026-12-12T08:00:00Z",
     readAt:null, entityId:null, entityType:null,

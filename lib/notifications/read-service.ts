@@ -4,7 +4,7 @@ import {
   NotificationDeliveryStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { activeInboxWhere, notificationFilterWhere, type NotificationFilter } from "./inbox-filter";
+import { activeInboxWhere, notificationFilterWhere, parseNotificationPage, type NotificationFilter } from "./inbox-filter";
 import { readableAssignmentWhere } from "./assignment-access";
 import { NOTIFICATION_CENTER_PAGE_SIZE, NOTIFICATION_HEADER_LATEST_LIMIT } from "./constants";
 
@@ -114,8 +114,8 @@ export async function listNotificationsForUser(input: {
   userId: string;
   filter: NotificationFilter;
   page: number;
-}): Promise<{ items: NotificationListItem[]; totalCount: number; pageCount: number }> {
-  const page = Math.max(1, input.page);
+}): Promise<{ items: NotificationListItem[]; totalCount: number; unreadCount: number; pageCount: number }> {
+  const page = parseNotificationPage(input.page);
   const baseWhere: Prisma.NotificationWhereInput = {
     tenantId: input.tenantId,
     recipientUserId: input.userId,
@@ -124,21 +124,24 @@ export async function listNotificationsForUser(input: {
   };
 
   const where = { ...baseWhere, AND: [await readableAssignmentWhere(input.tenantId, input.userId, baseWhere)] };
-  const [rows, totalCount] = await Promise.all([
+  const [rows, counts] = await Promise.all([
     prisma.notification.findMany({
       where,
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * NOTIFICATION_CENTER_PAGE_SIZE,
       take: NOTIFICATION_CENTER_PAGE_SIZE,
     }),
-    prisma.notification.count({ where }),
+    prisma.notification.count({ where, select: { _all: true, readAt: true } }),
   ]);
 
+  const totalCount = counts._all;
+  const unreadCount = totalCount - counts.readAt;
   const pageCount = Math.max(1, Math.ceil(totalCount / NOTIFICATION_CENTER_PAGE_SIZE));
 
   return {
     items: rows.map(mapRow),
     totalCount,
+    unreadCount,
     pageCount,
   };
 }

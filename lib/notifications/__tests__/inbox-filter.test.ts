@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { notificationFilterHref, notificationFilterWhere, parseNotificationFilter } from "../inbox-filter";
+import { notificationFilterHref, notificationFilterWhere, parseNotificationFilter, parseNotificationPage } from "../inbox-filter";
 import { listNotificationsForUser, setNotificationSnooze, getNotificationHeaderSummary, NotificationAccessError } from "../read-service";
 
 const mocks = vi.hoisted(() => ({
@@ -30,6 +30,10 @@ describe("notification inbox filters", () => {
     expect(parseNotificationFilter("private")).toBe("ALL");
     expect(notificationFilterHref("MENTIONS", 3)).toBe("/dashboard/notifications?view=mentions&page=3");
     expect(notificationFilterHref("ASSIGNED")).toBe("/dashboard/notifications?view=assigned");
+    expect(notificationFilterHref("UNREAD", 1)).toBe("/dashboard/notifications?view=unread&page=1");
+    expect(parseNotificationPage("2")).toBe(2);
+    expect(parseNotificationPage("999999999999999999999")).toBe(1);
+    expect(parseNotificationPage("-1")).toBe(1);
   });
 
   it("classifies distinct assignment and mention events without classifying deadlines or replies as mentions", () => {
@@ -48,6 +52,7 @@ describe("notification inbox filters", () => {
   });
 
   it.each(["ASSIGNED", "MENTIONS"] as const)("applies %s to both count and page, ANDed with live visibility and recipient delivery", async filter => {
+    mocks.count.mockResolvedValueOnce({ _all: 41, readAt: 11 });
     const result = await listNotificationsForUser({ tenantId: "club-a", userId: "user-a", filter, page: 2 });
     const where = {
       tenantId: "club-a", recipientUserId: "user-a",
@@ -57,8 +62,8 @@ describe("notification inbox filters", () => {
     };
     expect(mocks.readable).toHaveBeenCalledWith("club-a", "user-a", expect.objectContaining(notificationFilterWhere(filter, now)));
     expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({ where, skip: 20, take: 20 }));
-    expect(mocks.count).toHaveBeenCalledWith({ where });
-    expect(result).toEqual({ items: [], totalCount: 41, pageCount: 3 });
+    expect(mocks.count).toHaveBeenCalledWith({ where, select: { _all: true, readAt: true } });
+    expect(result).toEqual({ items: [], totalCount: 41, unreadCount: 30, pageCount: 3 });
   });
   it("excludes future snoozes from the badge and uses the exact recipient, delivery and live scope on writes", async () => {
     mocks.updateMany.mockResolvedValue({ count: 1 });

@@ -1,5 +1,5 @@
 // Real signed-in CR080 verification using the existing isolated PostgreSQL fixture.
-import {mkdirSync} from "node:fs";
+import {mkdirSync,readdirSync,readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {PrismaClient} from "@prisma/client";
 import {PrismaPg} from "@prisma/adapter-pg";
@@ -60,6 +60,7 @@ async function main(){
     await page.goto(base+path);
     await page.getByRole("link",{name:"Synthetic assignment",exact:true}).waitFor();
     assert.equal(await count(page),3);
+    await page.getByRole("status").filter({hasText:"3 ungelesen"}).waitFor();
     const filter=page.getByRole("navigation",{name:"Benachrichtigungen filtern"});
     const samples:number[]=[];
     for(const width of [1440,390]){
@@ -92,6 +93,15 @@ async function main(){
     await page.getByRole("button",{name:"Jetzt anzeigen · Synthetic assignment"}).click();
     await page.getByText("Keine zurückgestellten Benachrichtigungen.").waitFor();
     assert.equal(await count(page),3);
+    await filter.getByRole("link",{name:"Alle",exact:true}).click();
+    await page.getByRole("link",{name:"Synthetic deadline",exact:true}).waitFor();
+    const readResponse=page.waitForResponse(response=>response.url().endsWith("/api/notifications/cr080-deadline/read") && response.request().method()==="PATCH");
+    await page.getByRole("link",{name:"Synthetic deadline",exact:true}).click();
+    assert((await readResponse).ok());
+    await page.waitForURL(base+"/dashboard");
+    assert.equal(await count(page),2);
+    await page.goto(base+path);
+    await page.getByRole("status").filter({hasText:"2 ungelesen"}).waitFor();
     const second=await browser.newPage({viewport:{width:390,height:900},locale:"de-CH"});
     await second.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
     await login(second,other);
@@ -102,7 +112,12 @@ async function main(){
     assert.equal(await count(second),1);
     const sorted=samples.sort((a,b)=>a-b);
     console.log(JSON.stringify({label:"candidate only; local signed-in lab; not a release score",n:sorted.length,p75Ms:sorted[Math.ceil(sorted.length*.75)-1],maxMs:sorted.at(-1)}));
-    console.log("Authenticated desktop/mobile filters, snooze 3→2→3 and foreign recipient denial passed.");
+    console.log("Authenticated desktop/mobile filters, snooze 3→2→3, read-on-open and foreign recipient denial passed.");
+    // Synthetic-only screenshot transport for independent review if the local executor is disconnected.
+    for(const name of readdirSync(".tmp/notification-inbox-auth").filter(name=>name.endsWith(".png"))){
+      const encoded=readFileSync(".tmp/notification-inbox-auth/"+name).toString("base64");
+      for(let offset=0;offset<encoded.length;offset+=8000) console.log("CR080_SCREENSHOT:"+name+":"+offset+":"+encoded.slice(offset,offset+8000));
+    }
   }finally{await browser.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{await db.$disconnect();await pool.end()});

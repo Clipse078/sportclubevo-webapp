@@ -32,7 +32,7 @@ it("shows errors and updates the bell only after the read state persists", async
   vi.stubGlobal("fetch", request);
   render(<>
     <NotificationBell />
-    <NotificationCenterClient filter="UNREAD" items={[item]} page={1} pageCount={1} totalCount={1} />
+    <NotificationCenterClient filter="UNREAD" items={[item]} page={1} pageCount={1} totalCount={1} unreadCount={1} />
   </>);
   await screen.findByRole("button", { name: /1 ungelesen/ });
   fireEvent.click(screen.getByRole("button", { name: /Als gelesen · Spielplan/ }));
@@ -60,7 +60,7 @@ it("keeps the destination reachable when marking an alert read fails", async () 
 
 it("returns to the previous unread page after clearing its last item", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })));
-  render(<NotificationCenterClient filter="UNREAD" items={[item]} page={3} pageCount={3} totalCount={41} />);
+  render(<NotificationCenterClient filter="UNREAD" items={[item]} page={3} pageCount={3} totalCount={41} unreadCount={30} />);
   fireEvent.click(screen.getByRole("button", { name: /Als gelesen · Spielplan/ }));
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/dashboard/notifications?view=unread&page=2"));
 });
@@ -83,23 +83,24 @@ it("lets the user opt into focused tab refresh without writing a delivery prefer
 });
 
 it("offers the assignment and mention views and preserves the latter across pages", () => {
-  render(<NotificationCenterClient filter="MENTIONS" items={[]} page={2} pageCount={3} totalCount={41} />);
+  render(<NotificationCenterClient filter="MENTIONS" items={[]} page={2} pageCount={3} totalCount={41} unreadCount={30} />);
   expect(screen.getByRole("link", { name: "Mir zugewiesen" })).toHaveAttribute("href", "/dashboard/notifications?view=assigned");
   expect(screen.getByRole("link", { name: "Erwähnungen" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("link", { name: "Weiter" })).toHaveAttribute("href", "/dashboard/notifications?view=mentions&page=3");
-  expect(screen.getByRole("link", { name: "Zurück" })).toHaveAttribute("href", "/dashboard/notifications?view=mentions");
+  expect(screen.getByRole("link", { name: "Zurück" })).toHaveAttribute("href", "/dashboard/notifications?view=mentions&page=1");
   expect(screen.getByText("Keine Erwähnungen vorhanden.")).toBeVisible();
+  expect(screen.getByRole("status")).toHaveTextContent("30 ungelesen in dieser Ansicht");
 });
 
 it("persists snooze and offers restoration in the later view", async () => {
   const request = vi.fn(async () => new Response(null, { status: 204 }));
   vi.stubGlobal("fetch", request);
-  const { rerender } = render(<NotificationCenterClient filter="ALL" items={[item]} page={1} pageCount={1} totalCount={1} />);
+  const { rerender } = render(<NotificationCenterClient filter="ALL" items={[item]} page={1} pageCount={1} totalCount={1} unreadCount={1} />);
   fireEvent.click(screen.getByText("Später", { selector: "summary" }));
   fireEvent.click(screen.getByRole("button", { name: "1 Stunde · Spielplan" }));
   await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce());
   expect(request).toHaveBeenCalledWith("/api/notifications/one/snooze", expect.objectContaining({ method: "PATCH", body: '{"duration":"hour"}' }));
-  rerender(<NotificationCenterClient filter="LATER" items={[{...item, snoozedUntil: "2026-12-30T12:00:00Z"}]} page={1} pageCount={1} totalCount={1} />);
+  rerender(<NotificationCenterClient filter="LATER" items={[{...item, snoozedUntil: "2026-12-30T12:00:00Z"}]} page={1} pageCount={1} totalCount={1} unreadCount={1} />);
   fireEvent.click(screen.getByRole("button", { name: "Jetzt anzeigen · Spielplan" }));
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
   expect(request).toHaveBeenLastCalledWith("/api/notifications/one/snooze", expect.objectContaining({ body: '{"duration":"clear"}' }));

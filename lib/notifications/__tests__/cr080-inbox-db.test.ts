@@ -43,7 +43,7 @@ afterAll(async () => { if (fixture) await fixture.close(); });
 
 it("replays migrations and checks filtered counts, snooze, expiry, restoration and read state under actual database constraints", async () => {
   expect(fixture.applied).toBeGreaterThan(300);
-  expect((await view("ALL")).totalCount).toBe(3);
+  expect(await view("ALL")).toMatchObject({ totalCount: 3, unreadCount: 3 });
   expect((await view("ASSIGNED")).items.map(row => row.id)).toEqual(["assigned"]);
   expect((await view("MENTIONS")).items.map(row => row.id)).toEqual(["mention"]);
   expect((await getNotificationHeaderSummary(tenantId, userId, "badge")).unreadCount).toBe(3);
@@ -61,6 +61,6 @@ it("replays migrations and checks filtered counts, snooze, expiry, restoration a
   await markNotificationRead(tenantId, userId, "mention", true);
   await fixture.db.notification.update({ where: { id: "mention" }, data: { snoozedUntil: new Date(Date.now()-1000) } });
   expect((await view("LATER")).totalCount).toBe(0);
-  expect((await view("MENTIONS")).items[0]).toMatchObject({ id: "mention", unread: false });
+  expect(await view("MENTIONS")).toMatchObject({ totalCount: 1, unreadCount: 0, items: [{ id: "mention", unread: false }] });
   expect((await getNotificationHeaderSummary(tenantId, userId, "badge")).unreadCount).toBe(2);
 }, 30_000);
