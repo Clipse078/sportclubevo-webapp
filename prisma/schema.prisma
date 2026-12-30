@@ -5854,6 +5854,8 @@ model RequirementRecipient {
   respondedByUser     User?       @relation("RequirementRespondedByUser", fields: [respondedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   responseActorPerson Person?     @relation("RequirementResponseActorPerson", fields: [responseActorPersonId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
+  changeNotices Notification[] @relation("RequirementChangeNotices")
+
   @@unique([requirementId, subjectPersonId])
   @@index([tenantId])
   @@index([tenantId, requirementId])
@@ -5881,6 +5883,8 @@ model Notification {
   assignmentStrategyId String?
   // Canonical task relation for rechecking visibility of task notices before disclosure.
   taskNoticeTaskId String?
+  // Canonical requirement recipient for live responder access on change notices.
+  requirementNoticeRecipientId String?
   deduplicationKey String
   readAt          DateTime?
   snoozedUntil    DateTime?
@@ -5892,11 +5896,13 @@ model Notification {
   deliveries NotificationDelivery[]
   assignmentTarget Target? @relation("TargetAssignmentNotices", fields: [assignmentTargetId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   taskNoticeTask Task? @relation("TaskNoticeTask", fields: [taskNoticeTaskId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  requirementNoticeRecipient RequirementRecipient? @relation("RequirementChangeNotices", fields: [requirementNoticeRecipientId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   assignmentStrategy ClubStrategy? @relation("StrategyAssignmentNotices", fields: [assignmentStrategyId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
   @@index([assignmentTargetId])
   @@index([assignmentStrategyId])
   @@index([taskNoticeTaskId])
+  @@index([requirementNoticeRecipientId])
   @@index([tenantId, recipientUserId, type, readAt])
   @@unique([tenantId, deduplicationKey])
   @@index([tenantId, recipientUserId, readAt])

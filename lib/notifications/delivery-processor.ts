@@ -16,6 +16,7 @@ import {
   SPONSOR_CONTRACT_EXPIRY,
 } from "@/lib/sponsoring/sponsor-reminder-email-eligibility";
 import { buildNotificationAbsoluteHref } from "./internal-href";
+import { requirementChangeEmailDestination, REQUIREMENT_CHANGE_COPY } from "./requirement-change-access";
 import { isTaskDeliveryNotice, taskEmailDeliveryBlockReason, taskEmailPreview } from "./task-email-delivery";
 import {
   getNotificationEmailProvider,
@@ -103,19 +104,23 @@ export async function processPendingEmailNotificationDeliveries(
           ? "TASK_ACCESS_REVOKED"
           : await taskEmailDeliveryBlockReason(delivery.notification, new Date(), recipientEmail)
         : null;
-      if (!recipientEmail || obsolete || taskBlock) {
+      const isRequirementChange = delivery.notification.type === "REQUIREMENT_CHANGED";
+      const requirementHref = isRequirementChange && recipientEmail && delivery.tenantId === delivery.notification.tenantId
+        ? await requirementChangeEmailDestination(delivery.notification.tenantId, delivery.notification.recipientUserId, delivery.notification.id, recipientEmail) : null;
+      const requirementBlock = isRequirementChange && !requirementHref;
+      if (!recipientEmail || obsolete || taskBlock || requirementBlock) {
         await prisma.notificationDelivery.update({
           where: { id: delivery.id },
           data: {
             status: NotificationDeliveryStatus.SKIPPED,
-            failureCode: obsolete ? "SPONSOR_REMINDER_OBSOLETE" : taskBlock ?? "MISSING_RECIPIENT_EMAIL",
+            failureCode: obsolete ? "SPONSOR_REMINDER_OBSOLETE" : taskBlock ?? (requirementBlock ? "REQUIREMENT_CHANGE_OBSOLETE" : "MISSING_RECIPIENT_EMAIL"),
           },
         });
         summary.skipped += 1;
         continue;
       }
 
-      const sendResult = await sendDeliveryEmail(provider, delivery, recipientEmail);
+      const sendResult = await sendDeliveryEmail(provider, delivery, recipientEmail, requirementHref);
       await prisma.notificationDelivery.update({
         where: { id: delivery.id },
         data: {
@@ -200,13 +205,14 @@ async function sendDeliveryEmail(
   provider: ReturnType<typeof getNotificationEmailProvider>,
   delivery: DeliveryRow,
   recipientEmail: string,
+  requirementHref: string | null,
 ): Promise<{ providerMessageId: string }> {
   const notification = delivery.notification;
-  const absoluteHref = buildNotificationAbsoluteHref(notification.href);
+  const absoluteHref = buildNotificationAbsoluteHref(requirementHref ?? notification.href);
 
   const tenant = notification.tenant;
 
-  const taskPreview = isTaskDeliveryNotice(notification) ? taskEmailPreview(notification.type) : null;
+  const taskPreview = requirementHref ? REQUIREMENT_CHANGE_COPY : isTaskDeliveryNotice(notification) ? taskEmailPreview(notification.type) : null;
   const deadlineFromBody = taskPreview ? null : notification.body.match(/(?:Fällig|Neue Frist): (.+)$/m)?.[1] ?? null;
 
   return provider.send({
@@ -218,7 +224,7 @@ async function sendDeliveryEmail(
     notificationTitle: taskPreview?.title ?? notification.title,
     body: taskPreview?.body ?? notification.body.replace(/\n/g, " "),
     deadlineLabel: deadlineFromBody,
-    ctaLabel: "Aufgabe öffnen",
+    ctaLabel: requirementHref ? "Anforderung öffnen" : "Aufgabe öffnen",
     ctaUrl: absoluteHref,
     idempotencyKey: `notification-email:${delivery.id}`,
   });

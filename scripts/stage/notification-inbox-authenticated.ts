@@ -58,7 +58,8 @@ async function main(){
   mkdirSync(".tmp/notification-inbox-auth",{recursive:true});
   const browser=await chromium.launch({headless:true});
   try{
-    const page=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH",timezoneId:"Europe/Zurich"});
+    const readerContext=await browser.newContext({viewport:{width:1440,height:900},locale:"de-CH",timezoneId:"Europe/Zurich"});
+    const page=await readerContext.newPage();
     page.setDefaultTimeout(30000);
     await page.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
     await login(page,reader);

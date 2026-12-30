@@ -3,10 +3,10 @@ import { notificationFilterHref, notificationFilterWhere, parseNotificationFilte
 import { listNotificationsForUser, setNotificationSnooze, getNotificationHeaderSummary, NotificationAccessError } from "../read-service";
 
 const mocks = vi.hoisted(() => ({
-  findMany: vi.fn(), count: vi.fn(), readable: vi.fn(), updateMany: vi.fn(),
+  findFirst: vi.fn(), findMany: vi.fn(), count: vi.fn(), readable: vi.fn(), updateMany: vi.fn(),
 }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { notification: {
-  findMany: mocks.findMany, count: mocks.count, updateMany: mocks.updateMany,
+  findFirst: mocks.findFirst, findMany: mocks.findMany, count: mocks.count, updateMany: mocks.updateMany,
 } } }));
 vi.mock("../task-notice-access", () => ({ readableTaskNoticeWhere: async () => ({ entityType: null }) }));
 vi.mock("../assignment-access", () => ({ readableAssignmentWhere: mocks.readable }));
@@ -17,6 +17,7 @@ describe("notification inbox filters", () => {
     vi.useFakeTimers();
     vi.setSystemTime(now);
     vi.clearAllMocks();
+    mocks.findFirst.mockResolvedValue(null);
     mocks.findMany.mockResolvedValue([]);
     mocks.count.mockResolvedValue(41);
     mocks.readable.mockResolvedValue({ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } });
@@ -59,7 +60,7 @@ describe("notification inbox filters", () => {
       tenantId: "club-a", recipientUserId: "user-a",
       deliveries: { some: { channel: "IN_APP", status: "SENT" } },
       ...notificationFilterWhere(filter, now),
-      AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { entityType: null }],
+      AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { entityType: null }, { type: { not: "REQUIREMENT_CHANGED" } }],
     };
     expect(mocks.readable).toHaveBeenCalledWith("club-a", "user-a", expect.objectContaining(notificationFilterWhere(filter, now)));
     expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({ where, skip: 20, take: 20 }));
@@ -72,7 +73,7 @@ describe("notification inbox filters", () => {
     expect(mocks.count.mock.calls[0][0].where.OR).toEqual([{ snoozedUntil: null }, { snoozedUntil: { lte: now } }]);
     await setNotificationSnooze("club-a", "user-a", "notice", "hour");
     expect(mocks.updateMany).toHaveBeenCalledWith({
-      where: { id: "notice", tenantId: "club-a", recipientUserId: "user-a", deliveries: { some: { channel: "IN_APP", status: "SENT" } }, AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { entityType: null }] },
+      where: { id: "notice", tenantId: "club-a", recipientUserId: "user-a", deliveries: { some: { channel: "IN_APP", status: "SENT" } }, AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { entityType: null }, { type: { not: "REQUIREMENT_CHANGED" } }] },
       data: { snoozedUntil: new Date("2026-12-30T12:00:00Z") },
     });
     await setNotificationSnooze("club-a", "user-a", "notice", "clear");

@@ -7,6 +7,8 @@ import { prisma } from "@/lib/db/prisma";
 import { activeInboxWhere, notificationFilterWhere, parseNotificationPage, type NotificationFilter } from "./inbox-filter";
 import { readableAssignmentWhere } from "./assignment-access";
 import { readableTaskNoticeWhere } from "./task-notice-access";
+import { readableRequirementChangeWhere, REQUIREMENT_CHANGE_COPY } from "./requirement-change-access";
+import { requirementPersonalExecutionHref } from "./deduplication";
 import { NOTIFICATION_CENTER_PAGE_SIZE, NOTIFICATION_HEADER_LATEST_LIMIT } from "./constants";
 
 export class NotificationAccessError extends Error {
@@ -43,6 +45,7 @@ function mapRow(row: {
   href: string;
   entityType: string | null;
   entityId: string | null;
+  requirementNoticeRecipient?: { id: string; requirementId: string } | null;
   assignmentTargetId: string | null;
   assignmentStrategyId: string | null;
   readAt: Date | null;
@@ -52,16 +55,17 @@ function mapRow(row: {
 }): NotificationListItem {
   const goal = row.type === "TARGET_ASSIGNED" && row.assignmentTargetId;
   const strategy = row.type === "STRATEGY_ASSIGNED" && row.assignmentStrategyId;
+  const change = row.type === "REQUIREMENT_CHANGED" ? row.requirementNoticeRecipient : null;
   return {
     id: row.id,
     type: row.type,
     category: row.category,
-    title: row.title,
-    body: row.body,
-    href: goal ? "/vereinsleitung/targets/" + encodeURIComponent(goal)
+    title: change ? REQUIREMENT_CHANGE_COPY.title : row.title,
+    body: change ? REQUIREMENT_CHANGE_COPY.body : row.body,
+    href: change ? requirementPersonalExecutionHref(change.id) : goal ? "/vereinsleitung/targets/" + encodeURIComponent(goal)
       : strategy ? "/vereinsleitung/club-entwicklung?strategyId=" + encodeURIComponent(strategy) : row.href,
     entityType: row.entityType,
-    entityId: goal || strategy || row.entityId,
+    entityId: change ? change.requirementId : goal || strategy || row.entityId,
     readAt: row.readAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     unread: row.readAt === null,
@@ -88,6 +92,7 @@ async function readableNotificationScope(
   return Promise.all([
     readableAssignmentWhere(tenantId, userId, baseWhere),
     readableTaskNoticeWhere(tenantId, userId, baseWhere),
+    readableRequirementChangeWhere(tenantId, userId, baseWhere),
   ]);
 }
 
@@ -114,6 +119,7 @@ export async function getNotificationHeaderSummary(
 
   const rows = await prisma.notification.findMany({
     where: readableWhere,
+    include: { requirementNoticeRecipient: { select: { id: true, requirementId: true } } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: NOTIFICATION_HEADER_LATEST_LIMIT,
   });
@@ -142,6 +148,7 @@ export async function listNotificationsForUser(input: {
   const [rows, counts] = await Promise.all([
     prisma.notification.findMany({
       where,
+      include: { requirementNoticeRecipient: { select: { id: true, requirementId: true } } },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * NOTIFICATION_CENTER_PAGE_SIZE,
       take: NOTIFICATION_CENTER_PAGE_SIZE,
