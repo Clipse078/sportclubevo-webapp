@@ -133,7 +133,7 @@
       "target": "[Vereinsentwicklung – Inline Ziel / Aufgabe detail](CR006/development-details-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "EXACT_INTEGRATED_AUTHENTICATED_QA_PASS",
-      "verificationRemaining": "Actual migrated private-reference parity and selected goal, strategy, task and document ACL/session/UI regressions; signed-in three-level linking/download, malicious/unknown scan handling, direct upload release gate, role matrix, visual and performance remain.\n31 Dec 2026 00:53 CET: PR #1236 exact head 5858138729f216f77897fbd312e804d2b7623b91 passed integrated typecheck/build; 77/77 focused incl. 8 migrated PGlite cases, 3/3 additional isolated real PostgreSQL cases, signed-in private reference download/revocation/unlink/preservation at desktop 1440 and mobile 390, route/migration/design/performance gates. Artifact 18288795855. Merged to STAGE adc2bd1a69d8a23dea74f30128b32e6d0430b8ee; Vercel deployment triggered, independent stable alias/runtime identity pending due Vercel team authorization 403 (reauthorization requested). Do not count live until verified. Existing positively clean versions only: no upload enablement, no new services, no PROD/FCA modifications. Independent full 9.5/10, visual parity, hosted signed-in/performance, exhaustive role/device matrix and upload release gate remain open.",
+      "verificationRemaining": "Actual migrated private-reference parity and selected goal, strategy, task and document ACL/session/UI regressions; signed-in three-level linking/download, malicious/unknown scan handling, direct upload release gate, role matrix, visual and performance remain.\n31 Dec 2026 00:53 CET: PR #1236 exact head 5858138729f216f77897fbd312e804d2b7623b91 passed integrated typecheck/build; 77/77 focused incl. 8 migrated PGlite cases, 3/3 additional isolated real PostgreSQL cases, signed-in private reference download/revocation/unlink/preservation at desktop 1440 and mobile 390, route/migration/design/performance gates. Artifact 18288795855. Merged to STAGE adc2bd1a69d8a23dea74f30128b32e6d0430b8ee; Vercel deployment triggered, independent stable alias/runtime identity pending due Vercel team authorization 403 (reauthorization requested). Do not count live until verified. Existing positively clean versions only: no upload enablement, no new services, no PROD/FCA modifications. Independent full 9.5/10, visual parity, hosted signed-in/performance, exhaustive role/device matrix and upload release gate remain open.\n31 Dec 00:59 CET: TD-work Vercel connector successfully read exact deployment BUILDING; stable alias still READY on previous 2d61d65. Not counted live.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md",
       "latestVerificationBatch": "SCE-CR003-PRIVATE-REFERENCES-STAGE-20261231.md",
       "stageRelease": {
@@ -144,7 +144,8 @@
         "acceptance": "HOLD_QUALITY_AND_RUNTIME_VERIFICATION",
         "evidence": "Exact integrated checks and signed-in disposable PostgreSQL/Chromium green in run 52864417286; live runtime not yet independently verified.",
         "liveUrl": "https://stage.sportclubevo.com",
-        "deploymentDashboard": "https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/tnkCSYwjs5wVZTDMfK1sifYFyF2X"
+        "deploymentDashboard": "https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/tnkCSYwjs5wVZTDMfK1sifYFyF2X",
+        "deploymentId": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       }
     },
     {
@@ -952,7 +953,7 @@
       "target": "[Person profile – Effective memberships, roles and tariff preview](CR038/person-membership-v1.webp); [Family contributions – Preview and legacy review](CR041/family-reconciliation-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Real local tariff-link migration and settings, saved effective tariff and aggregate preview tests pass; tenant-scoped preview and duplicate-request protection added. Actual amount/contribution detail and target workflow, authenticated performance remain. 31 Dec 00:48 CET: candidate #1235 002018fb93deb978be17f1243ef316c53d4d80b0 reconciled with exact STAGE 2d61d65; preceding signed-in QA failed missing Stichtag after native disclosure toggle. New pre-hydration regression reproduces predecessor failure; recovery and five mounted preview cases, changed-file zero-warning ESLint and mobile impact pass. Exact hosted CI 52864936854 in progress; actual browser and independent 9.5 remain HOLD.",
+      "verificationRemaining": "Real local tariff-link migration and settings, saved effective tariff and aggregate preview tests pass; tenant-scoped preview and duplicate-request protection added. Actual amount/contribution detail and target workflow, authenticated performance remain. 31 Dec 00:48 CET: candidate #1235 002018fb93deb978be17f1243ef316c53d4d80b0 reconciled with exact STAGE 2d61d65; preceding signed-in QA failed missing Stichtag after native disclosure toggle. New pre-hydration regression reproduces predecessor failure; recovery and five mounted preview cases, changed-file zero-warning ESLint and mobile impact pass. Exact hosted CI 52864936854 in progress; actual browser and independent 9.5 remain HOLD.\n31 Dec 00:59 CET: old 002018fb exact build/typecheck/focused passed, signed-in native disclosure failed before date input. Candidate now 78179d26 against adc2bd1a, CI 52866419321; retains recovery and exact focus/keyboard/open test with diagnostic screenshot. No weakening or release.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
@@ -998,7 +999,7 @@
       "target": "[Family contributions – Preview and legacy review](CR041/family-reconciliation-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Local family relation count, duplicate links, scope, contact revocation and mounted explicit family intent pass; true payer choice, fee/discount/amount preview, duplicate obligations and target visual remain. No actual invoices. 31 Dec 00:48 CET: candidate #1235 002018fb93deb978be17f1243ef316c53d4d80b0 reconciled with exact STAGE 2d61d65; preceding signed-in QA failed missing Stichtag after native disclosure toggle. New pre-hydration regression reproduces predecessor failure; recovery and five mounted preview cases, changed-file zero-warning ESLint and mobile impact pass. Exact hosted CI 52864936854 in progress; actual browser and independent 9.5 remain HOLD.",
+      "verificationRemaining": "Local family relation count, duplicate links, scope, contact revocation and mounted explicit family intent pass; true payer choice, fee/discount/amount preview, duplicate obligations and target visual remain. No actual invoices. 31 Dec 00:48 CET: candidate #1235 002018fb93deb978be17f1243ef316c53d4d80b0 reconciled with exact STAGE 2d61d65; preceding signed-in QA failed missing Stichtag after native disclosure toggle. New pre-hydration regression reproduces predecessor failure; recovery and five mounted preview cases, changed-file zero-warning ESLint and mobile impact pass. Exact hosted CI 52864936854 in progress; actual browser and independent 9.5 remain HOLD.\n31 Dec 00:59 CET: old 002018fb exact build/typecheck/focused passed, signed-in native disclosure failed before date input. Candidate now 78179d26 against adc2bd1a, CI 52866419321; retains recovery and exact focus/keyboard/open test with diagnostic screenshot. No weakening or release.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
@@ -1044,7 +1045,7 @@
       "target": "[Family contributions – Preview and legacy review](CR041/family-reconciliation-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Legacy aggregate review, category policy/assignment and mounted review tests pass; per-person explicit reconciliation, conflict resolution and audit-safe import/fees, target QA remain. 31 Dec 00:49 CET: #1234 949f0b5350912172a89538d7fafa6fa002b92e75 reconciled with exact STAGE 2d61d65. Predecessor 32e0fc68 passed 145 focused tests and signed-in six widths; four mounted review tests and scoped zero-warning lint/mobile impact passed against reconciled source. New exact CI 52865148331 queued; visual, hosted signed-in and independent 9.5 HOLD.",
+      "verificationRemaining": "Legacy aggregate review, category policy/assignment and mounted review tests pass; per-person explicit reconciliation, conflict resolution and audit-safe import/fees, target QA remain. 31 Dec 00:49 CET: #1234 949f0b5350912172a89538d7fafa6fa002b92e75 reconciled with exact STAGE 2d61d65. Predecessor 32e0fc68 passed 145 focused tests and signed-in six widths; four mounted review tests and scoped zero-warning lint/mobile impact passed against reconciled source. New exact CI 52865148331 queued; visual, hosted signed-in and independent 9.5 HOLD.\n31 Dec 00:59 CET: exact 949f0b53 CI 52865148331 all four applicable jobs passed; after CR003 merged, candidate reconciled to adc2bd1a at e1fdd3e7, CI 52866460526 queued; local four mounted tests passed. Independent visual/quality and actual deployment remain HOLD.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
@@ -2963,10 +2964,16 @@
         "mobile-expanded"
       ],
       "targetApproval": "Michael approved v2 design targets 2026-12-29",
-      "implementationStatus": "IMPLEMENTED_CANDIDATE",
-      "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Exact candidate 9ecb12c1: build, typecheck, native-client and seven applicable safeguards passed; Chromium discovered all 11 suites, 13 cases passed and CR084 failed at line 93 (tablet focus restoration). A local isolated Chromium reproduction confirms that CSS hiding the focused phone control resets activeElement to BODY before the media-query event. Candidate corrects that fallback without stealing visible header focus. New exact-head Chromium, authenticated role journeys, accessibility, performance and 9.5 acceptance remain HOLD. Exact 49dcb822 CI run 52633634495 subsequently passed all 14 actual Chromium cases across 11 suites including focus fix, 181 targeted regression cases, 85 material and 74 workspace cases, all without skips. Build/typecheck/native-client and seven applicable safeguards passed. No signed-in or 9.5 acceptance. Exact predecessor 968ca0e0 CI 52691233548: 705 selected cases passed (14 actual Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team, 88 finance), zero skipped in these seven groups, all three compile jobs and seven applicable safety workflows green. Two separate branch-specific workflows skipped. Signed-in acceptance remains HOLD.",
-      "verificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md"
+      "implementationStatus": "ISOLATED_DRAFT_PR_1237",
+      "implementationVerification": "LOCAL_PARTIAL_EXACT_CI_IN_PROGRESS",
+      "verificationRemaining": "Exact candidate 9ecb12c1: build, typecheck, native-client and seven applicable safeguards passed; Chromium discovered all 11 suites, 13 cases passed and CR084 failed at line 93 (tablet focus restoration). A local isolated Chromium reproduction confirms that CSS hiding the focused phone control resets activeElement to BODY before the media-query event. Candidate corrects that fallback without stealing visible header focus. New exact-head Chromium, authenticated role journeys, accessibility, performance and 9.5 acceptance remain HOLD. Exact 49dcb822 CI run 52633634495 subsequently passed all 14 actual Chromium cases across 11 suites including focus fix, 181 targeted regression cases, 85 material and 74 workspace cases, all without skips. Build/typecheck/native-client and seven applicable safeguards passed. No signed-in or 9.5 acceptance. Exact predecessor 968ca0e0 CI 52691233548: 705 selected cases passed (14 actual Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team, 88 finance), zero skipped in these seven groups, all three compile jobs and seven applicable safety workflows green. Two separate branch-specific workflows skipped. Signed-in acceptance remains HOLD.\n31 Dec 00:59 CET: isolated candidate PR #1237 on adc2bd1a, local 30/31 pass; one pre-existing old club-development link expectation mismatch retained in exact CI; 5 earlier auth cases blocked by missing local Prisma. Scoped lint/mobile impact/whitespace pass. Full lint/build/typecheck, actual Chromium, synthetic signed-in admin/restricted reader, visual/real-user/accessibility/performance and independent 9.5 gates pending.",
+      "verificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md",
+      "candidate": {
+        "pr": 1237,
+        "head": "d000bfdd926c7b50a359eba0dd1aa16809df1da3",
+        "base": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
+        "workflow": 52866170902
+      }
     }
   ],
   "acceleratedStageQueue": {
@@ -3127,12 +3134,12 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T00:49:00+01:00",
+      "asOf": "2026-12-31T00:59:00+01:00",
       "verifiedStage": "2d61d65db37ba263f303ddefb27e89dca74106ac",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
       "originalNotYetStageEvaluation": 42,
-      "additionalCR084": "HOLD; candidate isolated from consolidated ledger, no deployment",
+      "additionalCR084": "Draft #1237; isolated approved v2 implementation, exact QA HOLD",
       "candidates": [
         {
           "crs": [
@@ -3140,28 +3147,41 @@
             "CR041"
           ],
           "pr": 1235,
-          "head": "002018fb93deb978be17f1243ef316c53d4d80b0",
-          "ci": 52864936854,
-          "status": "EXACT_CANDIDATE_CI_IN_PROGRESS",
-          "note": "Pred QA failed date locator; predecessor failure reproduced in mounted hydration test, recovery passes and no test weakened."
+          "head": "78179d2618258824d6920706ad6498aed9e46dfe",
+          "ci": 52866419321,
+          "status": "LATEST_EXACT_CI_IN_PROGRESS",
+          "note": "Previous 002018fb CI 52864936854: integrated build/typecheck + focused passed, authenticated keyboard Enter failed native disclosure open state. Actual pre-hydration recovery retained; exact visible/unique/keyboard focused summary and native open wait, no fallback; 5 mounted local passed, scoped lint/mobile impact. Reconciled latest Git STAGE."
         },
         {
           "crs": [
             "CR043"
           ],
           "pr": 1234,
-          "head": "949f0b5350912172a89538d7fafa6fa002b92e75",
-          "ci": 52865148331,
-          "status": "EXACT_CANDIDATE_CI_QUEUED",
-          "note": "Prior exact candidate functional/security checks passed; new base re-integrated, local review tests green."
+          "head": "e1fdd3e7bc68bf88133d12d02e091b7729347282",
+          "ci": 52866460526,
+          "status": "LATEST_EXACT_CI_QUEUED",
+          "note": "Previous exact 949f0b53 CI 52865148331 all four applicable jobs passed incl. signed-in, integrated build/typecheck and focused. Re-reconciled with adc2bd1a; 4 mounted local tests and mobile impact pass. No stale release."
+        },
+        {
+          "crs": [
+            "CR084"
+          ],
+          "pr": 1237,
+          "head": "d000bfdd926c7b50a359eba0dd1aa16809df1da3",
+          "ci": 52866170902,
+          "status": "NEW_ISOLATED_DRAFT_CI_IN_PROGRESS",
+          "note": "Approved v2 persistent sidebar/tablet rail/mobile More + target assets, current CR081 search preserved, exact adc2bd1a base. 30/31 local tests pass incl 11 route projection, 4 mounted and 12 search; one existing old club-development link expectation mismatch, retained; earlier auth layout blocked by local Prisma. Scoped lint and mobile pass. Full lint/actual Chromium/signed-in CI, visual/performance/independent 9.5 HOLD."
         }
       ],
       "parallelCandidate": {
         "cr": "CR003",
         "pr": 1236,
-        "status": "OTHER_ACTIVE_WORKSTREAM_NOT_MODIFIED"
+        "status": "MERGED_STAGE_BUILDING_NOT_VERIFIED_LIVE",
+        "merge": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
+        "deployment": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       },
-      "notes": "Local full checkout and npm install recovered using configured TLS proxy cert. Local browser launcher binary missing, official Playwright download 403, Prisma engine DNS unavailable; do not mark browser/build checks passed. Existing free CI only, Vercel finance branch preview CANCELED. No STAGE/PROD ref or FCA alias write. Quality acceptance remains HOLD."
+      "notes": "Vercel TD connector succeeded: stable STAGE alias remains READY 2d61d65 / dpl_AqEwrfSgcJzguUMtkP75gVD9aWkr; CR003 exact new deployment BUILDING. Original evaluation live count stays 40, not 41, until stable alias and health verified. Local full checkout and npm recovered; Prisma engine DNS and browser download blocked, no false local full QA. GitHub standard CI only, no new services or costs, PROD Git ref unchanged; no PROD/FCA/hosted database writes. All independent quality gates remain HOLD.",
+      "currentGitStage": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee"
     }
   }
 }
