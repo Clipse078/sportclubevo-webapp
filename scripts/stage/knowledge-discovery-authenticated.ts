@@ -51,7 +51,7 @@ async function main(){
     ["knowledge-fixture-child-pdf","Protokoll Archiv","knowledge-fixture-child","Übersicht Archiv.pdf","application/pdf"],
     ["knowledge-fixture-hidden","Synthetic Hidden File",hiddenId,"Hidden.pdf","application/pdf"],
     ["knowledge-fixture-direct","Direct access document",null,"Direct.pdf","application/pdf"],
-  ]){
+  ] as const){
     await db.workspaceDocument.create({data:{id,tenantId,name,folderId:folder}});
     const version=await db.workspaceDocumentVersion.create({data:{tenantId,documentId:id,versionNumber:1,filename,mimeType,sizeBytes:100,storageKey:"synthetic-fixture/"+id}});
     await db.workspaceDocument.update({where:{id},data:{currentVersionId:version.id}});
