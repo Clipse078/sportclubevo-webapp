@@ -437,7 +437,9 @@
       "registerStatus": "P3 · Queued",
       "package": "C",
       "target": "[Teams – Directory and organisation analytics](CR014/teams-directory-v1.webp); [Team-Cockpit – Unified sporting programme](CR016/team-programme-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "trialImplementation": "Added seasonal organisation analytics to existing Teams directory: active tenant/team-season and people scope, rooted primary placements only, no secondary double-counting, separate roster/staff/trainer counts, interactive organisation and public-channel filters. Five targeted aggregation/isolated data tests and 17 mounted directory tests pass; scoped TypeScript and lint passed. No migrations or new grants. Actual Chromium, exact-head and signed-in STAGE acceptance pending.",
+      "implementationVerification": "LOCAL_AUTOMATION_PASS"
     },
     {
       "id": "CR035",
