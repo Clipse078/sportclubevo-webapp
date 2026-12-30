@@ -74,6 +74,9 @@ async function main(){
     const row=link.locator("xpath=ancestor::*[@data-level][1]");
     assert.equal(await row.locator("[data-hierarchy-kind]").getAttribute("data-hierarchy-kind"),kinds[i]);
     assert.equal((await row.locator("[data-hierarchy-kind]").innerText()).trim(),labels[i]);
+    const geometry=await link.evaluate(el=>{const cs=getComputedStyle(el),r=el.getBoundingClientRect();return {whiteSpace:cs.whiteSpace,overflow:cs.overflowWrap,width:r.width,height:r.height,rowWidth:el.closest("[data-level]")?.getBoundingClientRect().width,levelColour:getComputedStyle(el.closest("[data-level]")!.querySelector("[data-hierarchy-kind]")!).color}});
+    console.log("Hierarchy layout",width,kinds[i],JSON.stringify(geometry));
+    if(width===1440)assert.equal(geometry.whiteSpace,"nowrap","Desktop title should remain on one line");
     const pencil=page.getByRole("button",{name:names[i]+" · Titel bearbeiten",exact:true});
     if(width===390){const box=await pencil.boundingBox();assert(box&&box.width>=43&&box.height>=43,"Mobile target too small for "+kinds[i]);}
     await pencil.click();
@@ -101,6 +104,8 @@ async function main(){
    names[1]=concurrent;
    await screenshot(page,"conflict-"+width);await page.close();
   }
+  // A task reader without a team-wide task grant sees only explicitly assigned tasks.
+  await db.taskAssignee.create({data:{tenantId,taskId:task,userId:restricted,assignedByUserId:userId}});
   const reader=await browser.newPage({viewport:{width:390,height:900}});
   await reader.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());await login(reader,restrictedEmail);await reader.goto(base+tree);
   await reader.getByRole("link",{name:names[0],exact:true}).waitFor();
@@ -110,6 +115,7 @@ async function main(){
    await reader.getByRole("link",{name:names[i+1],exact:true}).waitFor();
   }
   assert.equal(await reader.getByRole("button",{name:/· Titel bearbeiten$/}).count(),0);
+  console.log("Assigned task reader has all three visible rows and no title controls");
   const strategyWrite={clubStrategyId:strategy,before:names[0],title:"Forbidden"};
   const goalWrite={field:"title",before:names[1],value:"Forbidden"};
   assert.equal((await reader.request.patch(base+"/api/club-development/club-strategy",{data:strategyWrite})).status(),403);
