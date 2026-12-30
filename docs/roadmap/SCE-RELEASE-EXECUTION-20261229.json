@@ -262,7 +262,16 @@
       "package": "C",
       "target": "[Kader & Staff – Roster planning and role separation](CR017/team-roster-plan-v1.webp)",
       "acceptance": "HOLD",
-      "trialImplementation": "Unified Kader & Staff primary navigation; both legacy routes and role boundaries retained. Authorized team-specific deep link into existing private season draft, initial source-team filter, filter switch clears bulk selection without deleting global draft proposals. Exact STAGE-base scoped TypeScript and ESLint pass, 18 targeted tests pass. Actual Chromium responsive evidence pending CI; no change to publication or access grants."
+      "trialImplementation": "Unified Kader & Staff primary navigation; both legacy routes and role boundaries retained. Authorized team-specific deep link into existing private season draft, initial source-team filter, filter switch clears bulk selection without deleting global draft proposals. Exact STAGE-base scoped TypeScript and ESLint pass, 18 targeted tests pass. Actual Chromium responsive evidence pending CI; no change to publication or access grants.",
+      "stageRelease": {
+        "pr": 1216,
+        "mergeCommit": "65d987c59506a1e16f6f69b462bb94072acef313",
+        "verifiedCandidate": "346f32f87024dad4ccc110c1d3711ce85ae613bd",
+        "state": "MERGED_STAGE_DEPLOYMENT_BUILDING",
+        "deployment": "dpl_7pqbg9ne88TDUVT4Mv96GavgmYt5",
+        "acceptance": "HOLD_SIGNED_IN_AND_REMAINING_SCOPE",
+        "evidence": "All applicable exact-head integrated, focused actual Chromium, disposable DB, design system, performance and route governance checks passed. No PROD promotion. Owner approved necessary STAGE build charges on 30 Dec 2026."
+      }
     },
     {
       "id": "CR018",
@@ -579,7 +588,16 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
       "verificationRemaining": "Material Katalog view implemented in existing workspace: search/category/status, bounded pagination and selected article, actual available/issued/repair/minimum counts, selected article's current team distribution with strict live team scope, management/issue/returns links. Nine targeted local catalogue/DB/nav cases passed (recovered checkout); scoped production ESLint and TypeScript passed. Real Chromium responsive fixture authored, not locally executed. CR045 genuine private photo and replacement, CR049 seasonal allocation and CR052 optional tracking types remain separate; no synthetic photo or fake target quantities. Exact STAGE-base isolated candidate also passed 9/9 targeted cases and route governance (0 blockers/debt). Independent STAGE PR candidate gated on exact CI, real browser and security/cost/quality; final acceptance HOLD.",
-      "latestVerificationBatch": "SCE-TRIAL-CR047-20261230.md"
+      "latestVerificationBatch": "SCE-TRIAL-CR047-20261230.md",
+      "stageRelease": {
+        "pr": 1216,
+        "mergeCommit": "65d987c59506a1e16f6f69b462bb94072acef313",
+        "verifiedCandidate": "346f32f87024dad4ccc110c1d3711ce85ae613bd",
+        "state": "MERGED_STAGE_DEPLOYMENT_BUILDING",
+        "deployment": "dpl_7pqbg9ne88TDUVT4Mv96GavgmYt5",
+        "acceptance": "HOLD_SIGNED_IN_AND_REMAINING_SCOPE",
+        "evidence": "All applicable exact-head integrated, focused actual Chromium, disposable DB, design system, performance and route governance checks passed. No PROD promotion. Owner approved necessary STAGE build charges on 30 Dec 2026."
+      }
     },
     {
       "id": "CR048",
@@ -659,7 +677,16 @@
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationRemaining": "Bounded authorized current stock and selected-team CSV projections, real migration, escape/privacy/deny/revocation/mounted regression; actual synthetic Chromium CSV download, retry and responsive test passed on 897e25c0 (Actions 52601238048). Latest exact head required; seasonal reports, real authenticated browser/download, measured performance and native role remain.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md",
-      "trialImplementation": "Added visible Berichte workspace on canonical stock: status/search, current-day aggregate totals, inventory-date and count actions, 25-row pagination, complete filtered CSV with fresh tenant/account/material authority and non-content export preparation audit. Preserved earlier CSV and team CSV code. 12 targeted final local tests pass (including disposable DB and export authority); existing team view tests pass. Exact-head Chromium and signed-in STAGE acceptance pending. Seasonal reporting remains separate."
+      "trialImplementation": "Added visible Berichte workspace on canonical stock: status/search, current-day aggregate totals, inventory-date and count actions, 25-row pagination, complete filtered CSV with fresh tenant/account/material authority and non-content export preparation audit. Preserved earlier CSV and team CSV code. 12 targeted final local tests pass (including disposable DB and export authority); existing team view tests pass. Exact-head Chromium and signed-in STAGE acceptance pending. Seasonal reporting remains separate.",
+      "stageRelease": {
+        "pr": 1216,
+        "mergeCommit": "65d987c59506a1e16f6f69b462bb94072acef313",
+        "verifiedCandidate": "346f32f87024dad4ccc110c1d3711ce85ae613bd",
+        "state": "MERGED_STAGE_DEPLOYMENT_BUILDING",
+        "deployment": "dpl_7pqbg9ne88TDUVT4Mv96GavgmYt5",
+        "acceptance": "HOLD_SIGNED_IN_AND_REMAINING_SCOPE",
+        "evidence": "All applicable exact-head integrated, focused actual Chromium, disposable DB, design system, performance and route governance checks passed. No PROD promotion. Owner approved necessary STAGE build charges on 30 Dec 2026."
+      }
     },
     {
       "id": "CR056",
