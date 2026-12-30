@@ -101,15 +101,15 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual persisted mixed parked branch restoration under restricted roles, target-aligned create/reorder signed-in journeys.\n30 Dec 15:31 CET: candidate #1222 at b36d07957324cfa3cd3bf0e80dafc90f14df4907; exact CI 52770603403 pending. Signed-in desktop hierarchy passed in prior head, but rich editor runtime error not yet verified resolved; no merge, STAGE or PROD change.",
+      "verificationRemaining": "Actual persisted mixed parked branch restoration under restricted roles, target-aligned create/reorder signed-in journeys.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
       "manualReleaseCandidate": {
         "pr": 1222,
-        "commit": "b36d07957324cfa3cd3bf0e80dafc90f14df4907",
+        "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "workflow": 52770603403,
+        "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact c364b975: 82/82 focused cases across 12 suites, integrated build/typecheck and governance green; signed-in desktop assignment, priority, active/parked status, count and audited reopening passed. Rich editor runtime error and incomplete mobile performance lab prevent release. Current head defers goal-only client editor mount, captures exact browser errors, separates signed-in flows and corrects hidden mobile selectors; 14/14 local editor cases. Exact production browser QA and acceptance remain required."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
       },
       "trialImplementation": "Hierarchy scope-safe loads, canonical row identities, backlog state remount and late-write protection."
     },
@@ -163,15 +163,15 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual authorized task detail and denial after permission loss; signed-in failure recovery and load timing.\n30 Dec 15:31 CET: candidate #1222 at b36d07957324cfa3cd3bf0e80dafc90f14df4907; exact CI 52770603403 pending. Signed-in desktop hierarchy passed in prior head, but rich editor runtime error not yet verified resolved; no merge, STAGE or PROD change.",
+      "verificationRemaining": "Actual authorized task detail and denial after permission loss; signed-in failure recovery and load timing.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
       "manualReleaseCandidate": {
         "pr": 1222,
-        "commit": "b36d07957324cfa3cd3bf0e80dafc90f14df4907",
+        "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "workflow": 52770603403,
+        "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact c364b975: 82/82 focused cases across 12 suites, integrated build/typecheck and governance green; signed-in desktop assignment, priority, active/parked status, count and audited reopening passed. Rich editor runtime error and incomplete mobile performance lab prevent release. Current head defers goal-only client editor mount, captures exact browser errors, separates signed-in flows and corrects hidden mobile selectors; 14/14 local editor cases. Exact production browser QA and acceptance remain required."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
       },
       "trialImplementation": "Exact task links, permission-aware task loading and stale response suppression."
     },
@@ -184,15 +184,15 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual completion, reopening and backlog mutation across three levels; signed-in refresh and performance.\n30 Dec 15:31 CET: candidate #1222 at b36d07957324cfa3cd3bf0e80dafc90f14df4907; exact CI 52770603403 pending. Signed-in desktop hierarchy passed in prior head, but rich editor runtime error not yet verified resolved; no merge, STAGE or PROD change.",
+      "verificationRemaining": "Actual completion, reopening and backlog mutation across three levels; signed-in refresh and performance.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
       "manualReleaseCandidate": {
         "pr": 1222,
-        "commit": "b36d07957324cfa3cd3bf0e80dafc90f14df4907",
+        "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "workflow": 52770603403,
+        "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact c364b975: 82/82 focused cases across 12 suites, integrated build/typecheck and governance green; signed-in desktop assignment, priority, active/parked status, count and audited reopening passed. Rich editor runtime error and incomplete mobile performance lab prevent release. Current head defers goal-only client editor mount, captures exact browser errors, separates signed-in flows and corrects hidden mobile selectors; 14/14 local editor cases. Exact production browser QA and acceptance remain required."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
       },
       "trialImplementation": "Server-backed progress counts, archive-aware completed task controls and audited reopen route."
     },
@@ -215,16 +215,16 @@
       "target": "[Vereinsentwicklung – Strategie, Ziele und Aufgaben](CR002/development-tree-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Signed-in active and parked status, priority and permission journeys plus real desktop/mobile layout, performance and full integrated gates remain.\n30 Dec 15:31 CET: candidate #1222 at b36d07957324cfa3cd3bf0e80dafc90f14df4907; exact CI 52770603403 pending. Signed-in desktop hierarchy passed in prior head, but rich editor runtime error not yet verified resolved; no merge, STAGE or PROD change.",
+      "verificationRemaining": "Signed-in active and parked status, priority and permission journeys plus real desktop/mobile layout, performance and full integrated gates remain.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
       "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md",
       "manualReleaseCandidate": {
         "pr": 1222,
-        "commit": "b36d07957324cfa3cd3bf0e80dafc90f14df4907",
+        "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "workflow": 52770603403,
+        "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact c364b975: 82/82 focused cases across 12 suites, integrated build/typecheck and governance green; signed-in desktop assignment, priority, active/parked status, count and audited reopening passed. Rich editor runtime error and incomplete mobile performance lab prevent release. Current head defers goal-only client editor mount, captures exact browser errors, separates signed-in flows and corrects hidden mobile selectors; 14/14 local editor cases. Exact production browser QA and acceptance remain required."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
       },
       "trialImplementation": "Canonical status acknowledgements, active/parked task status controls, existing semantic priority vectors; real priority flow pending."
     },
@@ -237,15 +237,15 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual button colour, contrast and theme across authorized read/write states.\n30 Dec 15:31 CET: candidate #1222 at b36d07957324cfa3cd3bf0e80dafc90f14df4907; exact CI 52770603403 pending. Signed-in desktop hierarchy passed in prior head, but rich editor runtime error not yet verified resolved; no merge, STAGE or PROD change.",
+      "verificationRemaining": "Actual button colour, contrast and theme across authorized read/write states.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
       "manualReleaseCandidate": {
         "pr": 1222,
-        "commit": "b36d07957324cfa3cd3bf0e80dafc90f14df4907",
+        "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "workflow": 52770603403,
+        "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact c364b975: 82/82 focused cases across 12 suites, integrated build/typecheck and governance green; signed-in desktop assignment, priority, active/parked status, count and audited reopening passed. Rich editor runtime error and incomplete mobile performance lab prevent release. Current head defers goal-only client editor mount, captures exact browser errors, separates signed-in flows and corrects hidden mobile selectors; 14/14 local editor cases. Exact production browser QA and acceptance remain required."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
       },
       "trialImplementation": "Copper Flow carry-forward UI, scoped reads/writes, duplicate suppression and canonical outcome counts."
     },
@@ -258,15 +258,15 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual status colour/contrast/keyboard with role-specific attendance writes.\n30 Dec 15:31 CET: candidate #1222 at b36d07957324cfa3cd3bf0e80dafc90f14df4907; exact CI 52770603403 pending. Signed-in desktop hierarchy passed in prior head, but rich editor runtime error not yet verified resolved; no merge, STAGE or PROD change.",
+      "verificationRemaining": "Actual status colour/contrast/keyboard with role-specific attendance writes.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
       "manualReleaseCandidate": {
         "pr": 1222,
-        "commit": "b36d07957324cfa3cd3bf0e80dafc90f14df4907",
+        "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "workflow": 52770603403,
+        "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact c364b975: 82/82 focused cases across 12 suites, integrated build/typecheck and governance green; signed-in desktop assignment, priority, active/parked status, count and audited reopening passed. Rich editor runtime error and incomplete mobile performance lab prevent release. Current head defers goal-only client editor mount, captures exact browser errors, separates signed-in flows and corrects hidden mobile selectors; 14/14 local editor cases. Exact production browser QA and acceptance remain required."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
       },
       "trialImplementation": "Attendance compare-and-set and participant acknowledgement, role preserved."
     },
@@ -279,15 +279,15 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Cold chunk and real timer recovery/keyboard/focus, actual responsive focus layout.\n30 Dec 15:31 CET: candidate #1222 at b36d07957324cfa3cd3bf0e80dafc90f14df4907; exact CI 52770603403 pending. Signed-in desktop hierarchy passed in prior head, but rich editor runtime error not yet verified resolved; no merge, STAGE or PROD change.",
+      "verificationRemaining": "Cold chunk and real timer recovery/keyboard/focus, actual responsive focus layout.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
       "manualReleaseCandidate": {
         "pr": 1222,
-        "commit": "b36d07957324cfa3cd3bf0e80dafc90f14df4907",
+        "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "workflow": 52770603403,
+        "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact c364b975: 82/82 focused cases across 12 suites, integrated build/typecheck and governance green; signed-in desktop assignment, priority, active/parked status, count and audited reopening passed. Rich editor runtime error and incomplete mobile performance lab prevent release. Current head defers goal-only client editor mount, captures exact browser errors, separates signed-in flows and corrects hidden mobile selectors; 14/14 local editor cases. Exact production browser QA and acceptance remain required."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
       },
       "trialImplementation": "Scoped meeting timer/focus state, explicit-topic focus navigation."
     },
@@ -1150,16 +1150,16 @@
       "target": "[Verantwortlich – Desktop und Smartphone](CR078/assignment-dialog-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Nine mounted assignment tests plus tree/sprint regressions; signed-in exact assignments/permission revocation, strategy concurrent edit behavior, target-aligned desktop/mobile viewport and performance remain.\n30 Dec 15:31 CET: candidate #1222 at b36d07957324cfa3cd3bf0e80dafc90f14df4907; exact CI 52770603403 pending. Signed-in desktop hierarchy passed in prior head, but rich editor runtime error not yet verified resolved; no merge, STAGE or PROD change.",
+      "verificationRemaining": "Nine mounted assignment tests plus tree/sprint regressions; signed-in exact assignments/permission revocation, strategy concurrent edit behavior, target-aligned desktop/mobile viewport and performance remain.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md",
       "manualReleaseCandidate": {
         "pr": 1222,
-        "commit": "b36d07957324cfa3cd3bf0e80dafc90f14df4907",
+        "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "workflow": 52770603403,
+        "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact c364b975: 82/82 focused cases across 12 suites, integrated build/typecheck and governance green; signed-in desktop assignment, priority, active/parked status, count and audited reopening passed. Rich editor runtime error and incomplete mobile performance lab prevent release. Current head defers goal-only client editor mount, captures exact browser errors, separates signed-in flows and corrects hidden mobile selectors; 14/14 local editor cases. Exact production browser QA and acceptance remain required."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
       },
       "trialImplementation": "Narrow versioned strategy owner contract, active private full-name search, existing tenant/role filters, goal/task dialog verification pending."
     },
@@ -1171,16 +1171,16 @@
       "target": "[Vereinsentwicklung – Inline Ziel / Aufgabe detail](CR006/development-details-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Authenticated goal/strategy editor visual parity, persisted list and checkbox formatting, mobile keyboard and full integrated gates remain.\n30 Dec 15:31 CET: candidate #1222 at b36d07957324cfa3cd3bf0e80dafc90f14df4907; exact CI 52770603403 pending. Signed-in desktop hierarchy passed in prior head, but rich editor runtime error not yet verified resolved; no merge, STAGE or PROD change.",
+      "verificationRemaining": "Authenticated goal/strategy editor visual parity, persisted list and checkbox formatting, mobile keyboard and full integrated gates remain.\n30 Dec 15:43 CET: candidate #1222 at cae95e289aef7b33baf0c667e4d871b5996dce05; exact CI 52772858134 pending. Prior exact production signed-in desktop/mobile hierarchy and editor passed, attendance and role/tenant security passed, performance lab completed. Meeting focus entry test used the standalone selector instead of actual summary header action. Fifth candidate corrects test/records evidence only. No merge, STAGE deployment or PROD change.",
       "verificationBatch": "SCE-VERIFY-PARTIAL-CLUB-20261229.md",
       "manualReleaseCandidate": {
         "pr": 1222,
-        "commit": "b36d07957324cfa3cd3bf0e80dafc90f14df4907",
+        "commit": "cae95e289aef7b33baf0c667e4d871b5996dce05",
         "base": "295faa927c93cf62e6fd34af11fb91c1bcdb3461",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "workflow": 52770603403,
+        "workflow": 52772858134,
         "evidence": "docs/roadmap/SCE-CLUB-MEETINGS-STAGE-20261230.md",
-        "verification": "Prior exact c364b975: 82/82 focused cases across 12 suites, integrated build/typecheck and governance green; signed-in desktop assignment, priority, active/parked status, count and audited reopening passed. Rich editor runtime error and incomplete mobile performance lab prevent release. Current head defers goal-only client editor mount, captures exact browser errors, separates signed-in flows and corrects hidden mobile selectors; 14/14 local editor cases. Exact production browser QA and acceptance remain required."
+        "verification": "Prior exact b36d079: 85/85 focused tests, full production build/typecheck, all governance gates green; actual signed-in desktop/mobile hierarchy and editor, attendance, restricted and foreign tenant access checks passed. Exact paired lab completed 36 visits and 21 interactions per variant; 97.8% smaller owner read, unchanged scroll frames, some hierarchy expansion regression; independent 9.5/10 and final visual acceptance not established. Meeting focus test used the wrong locator; corrected actual summary action and expanded next-topic check in fifth candidate. No app source change from b36d079."
       },
       "trialImplementation": "Existing rich description editor on current STAGE; exact fixture for persisted checked checklist and desktop/mobile parity pending."
     },
@@ -2362,8 +2362,8 @@
     "currentBatch": {
       "name": "Club development and meetings",
       "pr": 1222,
-      "head": "b36d07957324cfa3cd3bf0e80dafc90f14df4907",
-      "workflow": 52770603403,
+      "head": "cae95e289aef7b33baf0c667e4d871b5996dce05",
+      "workflow": 52772858134,
       "status": "DRAFT_HOLD_NOT_DEPLOYED",
       "next": "Merge only after exact functional/security and required performance/visual acceptance or explicit STAGE-only decision; verify stable domain exact merge, then proceed."
     }
