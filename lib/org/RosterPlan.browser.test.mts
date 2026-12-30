@@ -148,14 +148,14 @@ browserTest("separates comparison, private draft persistence and effective addit
 
     await page.evaluate("window.focused()");
     const teamFilter = page.getByRole("combobox", { name: "Ausgangsteam filtern" });
-    await teamFilter.waitFor();
+    await teamFilter.locator('option[value="other"]').waitFor({ state: "attached" });
     expect(await teamFilter.inputValue()).toBe("other");
     await page.getByText("Testperson 3", { exact: true }).waitFor();
     expect(await page.getByText("Testperson 2", { exact: true }).count()).toBe(0);
     await page.getByRole("switch", { name: "Testperson 3 auswählen" }).check();
     await teamFilter.selectOption("old");
-    expect(await page.getByRole("button", { name: "Auswahl vorschlagen" }).count()).toBe(0);
     await page.getByText("Testperson 2", { exact: true }).waitFor();
+    expect(await page.getByRole("button", { name: "Auswahl vorschlagen" }).count()).toBe(0);
     expect(await page.getByText("Testperson 3", { exact: true }).count()).toBe(0);
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 880 });
