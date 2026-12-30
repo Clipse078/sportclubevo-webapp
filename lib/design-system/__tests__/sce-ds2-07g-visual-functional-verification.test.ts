@@ -22,9 +22,9 @@ const ROOT = process.cwd();
 describe("SCE-DS2-07G visual and functional verification", () => {
   it("covers every DS2-07G canonical route in the verification matrix", () => {
     expect(SCE_DS2_07B_SUMMARY.outstandingByPackage["DS2-07G"]).toBe(226);
-    expect(SCE_DS2_07G_VERIFICATION_MATRIX).toHaveLength(233);
-    expect(SCE_DS2_07G_VERIFICATION_SUMMARY.totalCanonicalRoutes).toBe(233);
-    expect(new Set(SCE_DS2_07G_VERIFICATION_MATRIX.map((row) => row.sourceFile)).size).toBe(233);
+    expect(SCE_DS2_07G_VERIFICATION_MATRIX).toHaveLength(234);
+    expect(SCE_DS2_07G_VERIFICATION_SUMMARY.totalCanonicalRoutes).toBe(234);
+    expect(new Set(SCE_DS2_07G_VERIFICATION_MATRIX.map((row) => row.sourceFile)).size).toBe(234);
   });
 
   it.each(["/dashboard/formulare-freigaben", "/vereinsleitung/material"])(
@@ -49,6 +49,15 @@ describe("SCE-DS2-07G visual and functional verification", () => {
       }
     },
   );
+
+  it("records both selected-team cockpit permissions and keeps independent visual review pending", () => {
+    const row = SCE_DS2_07G_VERIFICATION_MATRIX.find(entry => entry.urlPattern === "/dashboard/teams/[teamId]/material");
+    expect(row).toMatchObject({
+      requiredPermissions: ["teams.view", "users.manage_memberships"],
+      testPersona: expect.stringContaining("Vereinsleitung material authority"),
+      authenticatedVisual: "PENDING",
+    });
+  });
 
   it("records the canonical platform-only user creation guard rather than a tenant admin hint", () => {
     const row = SCE_DS2_07G_VERIFICATION_MATRIX.find(entry => entry.urlPattern === "/dashboard/users/new");
@@ -134,7 +143,7 @@ describe("SCE-DS2-07G visual and functional verification", () => {
   });
 
   it("runs static canonical audit without blocking defects", () => {
-    expect(SCE_DS2_07G_STATIC_AUDIT.entriesScanned).toBe(233);
+    expect(SCE_DS2_07G_STATIC_AUDIT.entriesScanned).toBe(234);
     expect(SCE_DS2_07G_STATIC_AUDIT.defects).toEqual([]);
   });
 
