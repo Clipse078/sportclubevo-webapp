@@ -987,8 +987,16 @@
       "target": "[Material – Image-led catalogue and article details](CR047/material-catalog-v1.webp); [Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Article and inverse team stock from current canonical ledger locally verified, including migration/schema-backed read and no leaked holders. Exact seasonal allocation, authenticated responsive role/workflow and measured performance HOLD.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
+      "verificationRemaining": "Article and inverse team stock from current canonical ledger locally verified, including migration/schema-backed read and no leaked holders. Exact seasonal allocation, authenticated responsive role/workflow and measured performance HOLD.\n30 Dec 2026 21:38 CET: actual team exact season selector and unassigned bucket on canonical current ledger; current scoped CSV aggregate export with fresh permissions and audit, no personal custodian export; exact PR #1227 f3a3449601b185ba2245e7bc8fb732c143b24d8a CI started. CR048 dedicated cockpit next, no release claimed. PROD untouched.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md",
+      "manualReleaseCandidate": {
+        "pr": 1227,
+        "head": "f3a3449601b185ba2245e7bc8fb732c143b24d8a",
+        "base": "00cdb739a0e45c504295111fee6d64f451f96ea9",
+        "status": "DRAFT_EXACT_QA_PENDING",
+        "workflow": 52835410924,
+        "evidence": "docs/roadmap/SCE-TRIAL-CR046-055-20261230.md"
+      }
     },
     {
       "id": "CR047",
@@ -1172,7 +1180,7 @@
       "target": "[Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp); [Optional mobile inventory – QR scan and stock count](CR054/inventory-mobile-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Bounded authorized current stock and selected-team CSV projections, real migration, escape/privacy/deny/revocation/mounted regression; actual synthetic Chromium CSV download, retry and responsive test passed on 897e25c0 (Actions 52601238048). Latest exact head required; seasonal reports, real authenticated browser/download, measured performance and native role remain.",
+      "verificationRemaining": "Bounded authorized current stock and selected-team CSV projections, real migration, escape/privacy/deny/revocation/mounted regression; actual synthetic Chromium CSV download, retry and responsive test passed on 897e25c0 (Actions 52601238048). Latest exact head required; seasonal reports, real authenticated browser/download, measured performance and native role remain.\n30 Dec 2026 21:38 CET: actual team exact season selector and unassigned bucket on canonical current ledger; current scoped CSV aggregate export with fresh permissions and audit, no personal custodian export; exact PR #1227 f3a3449601b185ba2245e7bc8fb732c143b24d8a CI started. CR048 dedicated cockpit next, no release claimed. PROD untouched.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md",
       "trialImplementation": "Added visible Berichte workspace on canonical stock: status/search, current-day aggregate totals, inventory-date and count actions, 25-row pagination, complete filtered CSV with fresh tenant/account/material authority and non-content export preparation audit. Preserved earlier CSV and team CSV code. 12 targeted final local tests pass (including disposable DB and export authority); existing team view tests pass. Exact-head Chromium and signed-in STAGE acceptance pending. Seasonal reporting remains separate.",
       "stageRelease": {
@@ -1185,6 +1193,14 @@
         "evidence": "All applicable exact-head integrated, focused actual Chromium, disposable DB, design system, performance and route governance checks passed. No PROD promotion. Owner approved necessary STAGE build charges on 30 Dec 2026.",
         "liveUrl": "https://stage.sportclubevo.com",
         "readyAt": "2026-12-30T08:43:10.263Z"
+      },
+      "manualReleaseCandidate": {
+        "pr": 1227,
+        "head": "f3a3449601b185ba2245e7bc8fb732c143b24d8a",
+        "base": "00cdb739a0e45c504295111fee6d64f451f96ea9",
+        "status": "DRAFT_EXACT_QA_PENDING",
+        "workflow": 52835410924,
+        "evidence": "docs/roadmap/SCE-TRIAL-CR046-055-20261230.md"
       }
     },
     {
@@ -2876,6 +2892,19 @@
       "stageEvaluationApproval": "Michael requested completion of CR071/072 and PR #1226 STAGE deployment ASAP after prior STAGE-only evaluation approvals for exact functional/security checks; remaining quality evidence gaps explicitly retained.",
       "verifiedOriginalLiveCount": 32,
       "next": "STOP: no next batch started per Michael's instruction; wait for next direction."
+    },
+    "currentMaterialBatch": {
+      "name": "Exact seasonal Material inventory and reporting",
+      "crs": [
+        "CR046",
+        "CR055"
+      ],
+      "pr": 1227,
+      "head": "f3a3449601b185ba2245e7bc8fb732c143b24d8a",
+      "status": "DRAFT_EXACT_QA_PENDING",
+      "workflow": 52835410924,
+      "priorLiveCount": 32,
+      "next": "Resolve exact CI and browser functional/security blockers; merge to STAGE only; verify alias and runtime; then dedicated team cockpit CR048 and next cohorts."
     }
   }
 }
