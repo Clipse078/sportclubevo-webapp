@@ -808,7 +808,7 @@ function SeasonSquad({
                     {releaseSelected ? <Check className="h-4 w-4" aria-hidden /> : null}
                   </button>
                 ) : null}
-                {member.status==="ACTIVE"?<PersonPreview layout="block" identityKey={member.person.id} name={getPersonName(member.person)} imageUrl={member.person.imageUrl} size={32} contextLabel={"Spieler/in"} assignments={[teamSeason.displayName+" · "+teamSeason.season.name]} profileHref={canManagePeople?`/dashboard/persons/${member.person.id}`:undefined} primaryAction={<div className="min-w-0">
+                {member.status==="ACTIVE"?<PersonPreview layout="block" key={member.person.id} name={getPersonName(member.person)} imageUrl={member.person.imageUrl} size={32} contextLabel={"Spieler/in"} assignments={[teamSeason.displayName+" · "+teamSeason.season.name]} profileHref={canManagePeople?`/dashboard/persons/${member.person.id}`:undefined} primaryAction={<div className="min-w-0">
                   <Link
                     href={`/dashboard/persons/${member.person.id}`}
                     className="block text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere] hover:underline"

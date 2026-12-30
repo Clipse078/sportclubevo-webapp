@@ -70,7 +70,7 @@ export async function getPersonDirectoryRows(tenantId: string) {
         select: { id: true, role: true, teamSeason },
       },
       personAssignments: {
-        where: { ...personAssignmentTenantWhere(tenantId), status: PersonAssignmentStatus.ACTIVE, OR:[{seasonId:null},{season:{isActive:true}}] },
+        where: { ...personAssignmentTenantWhere(tenantId), status: PersonAssignmentStatus.ACTIVE, AND:[{OR:[{seasonId:null},{season:{isActive:true}}]}] },
         select: {
           id: true, functionKey: true, status: true, season:{select:{name:true}},
           orgUnit: { select: { id: true, name: true } },

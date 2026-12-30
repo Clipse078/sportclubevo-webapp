@@ -5,8 +5,6 @@ import { PersonAvatar } from "./PersonAvatar";
 
 export type PersonPreviewDetails = {
   name: string;
-  /** Stable identity from an already-authorized source; never used to fetch new data. */
-  identityKey?: string;
   club?: string;
   imageUrl?: string | null;
   role?: string;
@@ -37,7 +35,7 @@ const OPEN_EVENT = "sce-person-preview-open";
 /** Repeat authorized fields only. The source must have resolved a stable active person.
  * Never infer a person from free text or fetch sensitive fields on hover. */
 export function PersonPreview(props: Props) {
-  return <Preview key={JSON.stringify([props.identityKey, props.name, props.club, props.imageUrl, props.role, props.attendance, props.contextLabel, props.assignments, props.profileHref])} {...props} />;
+  return <Preview key={JSON.stringify([props.name, props.club, props.imageUrl, props.role, props.attendance, props.contextLabel, props.assignments, props.profileHref])} {...props} />;
 }
 
 function Preview({ layout = "inline", primaryAction, size = 28, ...details }: Props) {

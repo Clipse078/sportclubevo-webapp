@@ -25,7 +25,7 @@ export async function clubLabels(tenantId: string, day: string, id?: string) {
       userId:true, footballJson:true,
       personMemberships: {
         where: { tenantId, ...activeMembershipOnDay(day) },
-        select:{membershipType:true,notes:true,id:true,startsAt:true,endsAt:true,category:{select:{name:true,colorHex:true}}},
+        select:{membershipType:true,notes:true,id:true,startsAt:true,endsAt:true,category:{select:{tenantId:true,name:true,colorHex:true}}},
       },
     },
   });
@@ -38,13 +38,13 @@ export async function clubLabels(tenantId: string, day: string, id?: string) {
     if (p.isFunctionary && !functions.length) functions.push("Funktionär/in");
     const current = p.personMemberships;
     const memberships = current.map(m=>{
-        if (m.category) return m.category.name;
+        if (m.category?.tenantId===tenantId) return m.category.name;
         const label = m.id.startsWith("csv-membership-") && m.notes?.match(/^CSV-Kategorie: ([^\r\n]{1,80})$/u);
         return label ? label[1] : categories[m.membershipType];
       });
     result.set(p.id, {player:p.isPlayer, account:!!p.userId, functions,
       external:Array.isArray(teams) ? teams.filter((t):t is string=>typeof t==="string" && !!t.trim()) : [],
-      memberships:[...new Set(memberships)], membershipPeriods:current.map((m,i)=>({label:memberships[i],colorHex:m.category?.colorHex??null,startsOn:m.startsAt.toISOString().slice(0,10),endsOn:m.endsAt?.toISOString().slice(0,10)??null})), membershipColors:Object.fromEntries(current.flatMap(m=>m.category ? [[m.category.name,m.category.colorHex]] : []))});
+      memberships:[...new Set(memberships)], membershipPeriods:current.map((m,i)=>({label:memberships[i],colorHex:m.category?.tenantId===tenantId?m.category.colorHex:null,startsOn:m.startsAt.toISOString().slice(0,10),endsOn:m.endsAt?.toISOString().slice(0,10)??null})), membershipColors:Object.fromEntries(current.flatMap(m=>m.category?.tenantId===tenantId ? [[m.category.name,m.category.colorHex]] : []))});
   }
   return result;
 }

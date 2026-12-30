@@ -453,7 +453,7 @@ export default function PersonDirectory({
                 }`}
               >
                 {/* Clickable row area (navigates to detail) */}
-                {person.isActive ? <PersonPreview layout="block" identityKey={person.id} name={person.name} imageUrl={person.imageUrl}
+                {person.isActive ? <PersonPreview layout="block" key={person.id} name={person.name} imageUrl={person.imageUrl}
                   size={36} contextLabel={previewFunctions || undefined} assignments={previewAssignments}
                   profileHref={`/dashboard/persons/${person.id}`} primaryAction={primaryLink} /> : primaryLink}
 

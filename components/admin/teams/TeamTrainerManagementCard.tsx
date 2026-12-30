@@ -565,7 +565,7 @@ function SeasonTrainers({
               className="flex min-w-0 flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:[&>div:last-child]:shrink-0 [&>div:last-child]:max-sm:pl-1"
             >
               <div className="flex min-w-0 items-center gap-3">
-                {member.status==="ACTIVE"?<PersonPreview layout="block" identityKey={member.person.id} name={getPersonName(member.person)} imageUrl={member.person.imageUrl} size={32} contextLabel={member.roleLabel??"Trainer & Staff"} assignments={[teamSeason.displayName+" · "+teamSeason.season.name]} profileHref={canManagePeople?`/dashboard/persons/${member.person.id}`:undefined} primaryAction={<div className="min-w-0">
+                {member.status==="ACTIVE"?<PersonPreview layout="block" key={member.person.id} name={getPersonName(member.person)} imageUrl={member.person.imageUrl} size={32} contextLabel={member.roleLabel??"Trainer & Staff"} assignments={[teamSeason.displayName+" · "+teamSeason.season.name]} profileHref={canManagePeople?`/dashboard/persons/${member.person.id}`:undefined} primaryAction={<div className="min-w-0">
                   <Link
                     href={`/dashboard/persons/${member.person.id}`}
                     className="block text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere] hover:underline"

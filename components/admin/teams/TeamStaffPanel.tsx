@@ -145,7 +145,7 @@ export default function TeamStaffPanel({ teamId, seasonId, season, rows, canMana
           <li key={row.id} className="p-4 sm:px-6">
             {canManage && current?.id === row.id ? editor() : (
               <div className="flex items-center gap-3">
-                <PersonPreview layout="block" identityKey={row.personId} name={row.name} imageUrl={row.imageUrl} size={40} contextLabel={staffRoles[row.role]} assignments={[season]} primaryAction={<div className="grid min-w-0 flex-1 gap-1 md:grid-cols-2 md:items-center">
+                <PersonPreview layout="block" key={row.personId} name={row.name} imageUrl={row.imageUrl} size={40} contextLabel={staffRoles[row.role]} assignments={[season]} primaryAction={<div className="grid min-w-0 flex-1 gap-1 md:grid-cols-2 md:items-center">
                   <div className="[overflow-wrap:anywhere]">
                     <p className="font-semibold">{row.name}</p>
                     <p className="text-[var(--sce-color-accent-primary)]">{staffRoles[row.role]}</p>
