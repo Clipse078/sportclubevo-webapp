@@ -1,0 +1,11 @@
+{
+  "areas": [
+    "module-review"
+  ],
+  "impact": "follow-up",
+  "compatibility": "unchanged",
+  "reason": "Responsive web inbox filters use canonical persisted notification type, existing recipient delivery and strategic visibility predicates. Native notification inbox adoption remains CR080/CR077 follow-up.",
+  "access": "No new permission, route, role, native contract, external delivery, provider, or background requests. Existing tenant and active-user boundaries remain unchanged.",
+  "verification": "Local scoped filter and UI tests; authenticated desktop/mobile browser and native delivery acceptance remain pending.",
+  "backlog": "docs/roadmap/SCE-CR080-NOTIFICATIONS.md"
+}

@@ -4,6 +4,7 @@ import {
   NotificationDeliveryStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { notificationFilterWhere, type NotificationFilter } from "./inbox-filter";
 import { readableAssignmentWhere } from "./assignment-access";
 import { NOTIFICATION_CENTER_PAGE_SIZE, NOTIFICATION_HEADER_LATEST_LIMIT } from "./constants";
 
@@ -107,7 +108,7 @@ export async function getNotificationHeaderSummary(
 export async function listNotificationsForUser(input: {
   tenantId: string;
   userId: string;
-  filter: "ALL" | "UNREAD";
+  filter: NotificationFilter;
   page: number;
 }): Promise<{ items: NotificationListItem[]; totalCount: number; pageCount: number }> {
   const page = Math.max(1, input.page);
@@ -115,7 +116,7 @@ export async function listNotificationsForUser(input: {
     tenantId: input.tenantId,
     recipientUserId: input.userId,
     ...inAppVisibleNotificationWhere(),
-    ...(input.filter === "UNREAD" ? { readAt: null } : {}),
+    ...notificationFilterWhere(input.filter),
   };
 
   const where = { ...baseWhere, AND: [await readableAssignmentWhere(input.tenantId, input.userId, baseWhere)] };

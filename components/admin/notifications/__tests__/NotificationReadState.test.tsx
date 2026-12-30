@@ -81,3 +81,12 @@ it("lets the user opt into focused tab refresh without writing a delivery prefer
     expect(args[1]?.method ?? "GET").toBe("GET");
   }
 });
+
+it("offers the assignment and mention views and preserves the latter across pages", () => {
+  render(<NotificationCenterClient filter="MENTIONS" items={[]} page={2} pageCount={3} totalCount={41} />);
+  expect(screen.getByRole("link", { name: "Mir zugewiesen" })).toHaveAttribute("href", "/dashboard/notifications?view=assigned");
+  expect(screen.getByRole("link", { name: "Erwähnungen" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("link", { name: "Weiter" })).toHaveAttribute("href", "/dashboard/notifications?view=mentions&page=3");
+  expect(screen.getByRole("link", { name: "Zurück" })).toHaveAttribute("href", "/dashboard/notifications?view=mentions");
+  expect(screen.getByText("Keine Erwähnungen vorhanden.")).toBeVisible();
+});

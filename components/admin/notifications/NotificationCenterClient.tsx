@@ -1,6 +1,7 @@
 "use client";
 
 import { updateNotificationReadState } from "./notification-read-state";
+import { NOTIFICATION_FILTERS, notificationFilterHref, type NotificationFilter } from "@/lib/notifications/inbox-filter";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,7 +13,7 @@ import { Button } from "@/components/ui/Button";
 
 type Props = {
   items: NotificationListItem[];
-  filter: "ALL" | "UNREAD";
+  filter: NotificationFilter;
   page: number;
   pageCount: number;
   totalCount: number;
@@ -51,7 +52,7 @@ export default function NotificationCenterClient({
       await updateNotificationReadState(change);
       if (filter === "UNREAD" && page > 1 && (!change || items.length === 1)) {
         const destination = change ? page - 1 : 1;
-        router.replace(`/dashboard/notifications?view=unread&page=${destination}`);
+        router.replace(notificationFilterHref("UNREAD", destination));
       }
       router.refresh();
     } catch {
@@ -63,10 +64,12 @@ export default function NotificationCenterClient({
     }
   }
 
-  const emptyMessage =
-    filter === "UNREAD"
-      ? "Alles erledigt – keine ungelesenen Benachrichtigungen."
-      : "Keine Benachrichtigungen vorhanden";
+  const emptyMessage: Record<NotificationFilter, string> = {
+    ALL: "Keine Benachrichtigungen vorhanden",
+    UNREAD: "Alles erledigt – keine ungelesenen Benachrichtigungen.",
+    ASSIGNED: "Keine Zuweisungsbenachrichtigungen vorhanden.",
+    MENTIONS: "Keine Erwähnungen vorhanden.",
+  };
 
   return (
     <div className="space-y-4">
@@ -75,30 +78,24 @@ export default function NotificationCenterClient({
       </a>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Benachrichtigungen filtern" className="inline-flex max-w-full flex-wrap rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-1">
-          <Link
-            href="/dashboard/notifications?view=all" aria-current={filter === "ALL" ? "page" : undefined}
-            className={cn(
-              "inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]",
-              filter === "ALL"
-                ? "bg-[var(--surface)] font-semibold shadow-sm text-[var(--sce-primary)]"
-                : "text-[var(--muted)] hover:text-[var(--foreground)]",
-            )}
-          >
-            Alle
-          </Link>
-          <Link
-            href="/dashboard/notifications?view=unread" aria-current={filter === "UNREAD" ? "page" : undefined}
-            className={cn(
-              "inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]",
-              filter === "UNREAD"
-                ? "bg-[var(--surface)] font-semibold shadow-sm text-[var(--sce-primary)]"
-                : "text-[var(--muted)] hover:text-[var(--foreground)]",
-            )}
-          >
-            Ungelesen
-          </Link>
+          {NOTIFICATION_FILTERS.map(tab => (
+            <Link
+              key={tab.value}
+              href={notificationFilterHref(tab.value)}
+              prefetch={false}
+              aria-current={filter === tab.value ? "page" : undefined}
+              className={cn(
+                "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]",
+                filter === tab.value
+                  ? "bg-[var(--surface)] font-semibold shadow-sm text-[var(--sce-primary)]"
+                  : "text-[var(--muted)] hover:text-[var(--foreground)]",
+              )}
+            >
+              {tab.label}
+            </Link>
+          ))}
         </nav>
-        <Button type="button" variant="secondary" size="sm" className="min-h-11 max-w-full whitespace-normal [overflow-wrap:anywhere] text-center" disabled={pending || totalCount === 0} onClick={() => update()}>
+        <Button type="button" variant="secondary" size="sm" className="min-h-11 max-w-full whitespace-normal [overflow-wrap:anywhere] text-center" disabled={pending || ((filter === "ALL" || filter === "UNREAD") && totalCount === 0)} onClick={() => update()}>
           Alle als gelesen markieren
         </Button>
       </div>
@@ -106,7 +103,7 @@ export default function NotificationCenterClient({
       {error && <p role="alert" className="text-sm text-[var(--destructive)]">Lesestatus konnte nicht gespeichert werden. Bitte erneut versuchen.</p>}
       {items.length === 0 ? (
         <p className="rounded-2xl bg-[var(--surface)] border border-dashed border-[var(--border)] px-4 py-10 text-center text-sm text-[var(--muted)]">
-          {emptyMessage}
+          {emptyMessage[filter]}
         </p>
       ) : (
         <ul id="notification-list" aria-busy={pending} tabIndex={-1} className="scroll-mt-24 divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
@@ -172,7 +169,8 @@ export default function NotificationCenterClient({
           <div className="flex max-w-full flex-wrap gap-2 [overflow-wrap:anywhere]">
             {page > 1 ? (
               <Link
-                href={`/dashboard/notifications?view=${filter === "UNREAD" ? "unread" : "all"}&page=${page - 1}`}
+                href={notificationFilterHref(filter, page - 1)}
+                prefetch={false}
                 className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-3 font-semibold text-[var(--sce-primary)] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
               >
                 Zurück
@@ -180,7 +178,8 @@ export default function NotificationCenterClient({
             ) : null}
             {page < pageCount ? (
               <Link
-                href={`/dashboard/notifications?view=${filter === "UNREAD" ? "unread" : "all"}&page=${page + 1}`}
+                href={notificationFilterHref(filter, page + 1)}
+                prefetch={false}
                 className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-3 font-semibold text-[var(--sce-primary)] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]"
               >
                 Weiter
