@@ -456,7 +456,7 @@
         "commit": "78d38b4dc5c6ff62219d92760dc6c87799928a71",
         "base": "65d987c59506a1e16f6f69b462bb94072acef313",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "verification": "68/68 previous integrated targeted fixtures including CR034 real Chromium; final exact CI rerun required; signed-in role/visual and performance HOLD.",
+        "verification": "68/68 previous integrated targeted fixtures including CR034 real Chromium; final exact CI rerun required; signed-in role/visual and performance HOLD. Exact optimized head 78d38b4 completed all applicable GitHub workflows green; signed-in and performance HOLD unchanged.",
         "evidence": "docs/roadmap/SCE-BATCH2-TEAMS-PRODUCTIVITY-20261230.md"
       }
     },
@@ -639,7 +639,16 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY-MATERIAL-BATCH-20261229.md",
-      "verificationRemaining": "Atomic multi-item issue to an explicit authorized team or person, bounded selection and correct quantities locally tested. Simultaneous named responsible person and exact TeamSeason allocation depend on CR049, complete team cockpit on CR048; actual signed-in mobile/desktop and conflict/performance acceptance remaining. 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim."
+      "verificationRemaining": "Atomic multi-item issue to an explicit authorized team or person, bounded selection and correct quantities locally tested. Simultaneous named responsible person and exact TeamSeason allocation depend on CR049, complete team cockpit on CR048; actual signed-in mobile/desktop and conflict/performance acceptance remaining. 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim.",
+      "manualReleaseCandidate": {
+        "pr": 1218,
+        "commit": "38a87d11aa2201f203e75067fa91d6fa2d42b23d",
+        "base": "65d987c59506a1e16f6f69b462bb94072acef313",
+        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "verification": "19/19 focused local incl. migrated database; 20/20 first-head GitHub targeted (actual Chromium, no skips), 48/48 route governance, scoped TypeScript and mobile impact green. Latest revision adds real signed-in isolated PostgreSQL/Next browser gate; exact combined CI and signed-in acceptance pending.",
+        "evidence": "docs/roadmap/SCE-BATCH3-MATERIAL-CUSTODY-20261230.md"
+      },
+      "trialImplementation": "Atomic multi-item issue and mixed intact, damaged or missing partial returns on current STAGE Material, one revision per article and shared batch ID. Catalogue and current team inventory deep links, direct return mode and condition/quantity summary; no migrations, new grant, role or season inference."
     },
     {
       "id": "CR051",
@@ -650,7 +659,16 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationRemaining": "Atomic grouped partial return, intact/damaged/missing split, explicit due lot before FIFO, correct remaining quantities and single revision locally tested. Exact season handover/rollover, real concurrent permission change, authenticated desktop/mobile and performance remain.",
-      "verificationBatch": "SCE-VERIFY-MATERIAL-BATCH-20261229.md"
+      "verificationBatch": "SCE-VERIFY-MATERIAL-BATCH-20261229.md",
+      "manualReleaseCandidate": {
+        "pr": 1218,
+        "commit": "38a87d11aa2201f203e75067fa91d6fa2d42b23d",
+        "base": "65d987c59506a1e16f6f69b462bb94072acef313",
+        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "verification": "19/19 focused local incl. migrated database; 20/20 first-head GitHub targeted (actual Chromium, no skips), 48/48 route governance, scoped TypeScript and mobile impact green. Latest revision adds real signed-in isolated PostgreSQL/Next browser gate; exact combined CI and signed-in acceptance pending.",
+        "evidence": "docs/roadmap/SCE-BATCH3-MATERIAL-CUSTODY-20261230.md"
+      },
+      "trialImplementation": "Atomic multi-item issue and mixed intact, damaged or missing partial returns on current STAGE Material, one revision per article and shared batch ID. Catalogue and current team inventory deep links, direct return mode and condition/quantity summary; no migrations, new grant, role or season inference."
     },
     {
       "id": "CR052",
@@ -1010,7 +1028,7 @@
         "commit": "78d38b4dc5c6ff62219d92760dc6c87799928a71",
         "base": "65d987c59506a1e16f6f69b462bb94072acef313",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "verification": "68/68 first-head targeted Chromium and DB cases (13 suites, 0 skips); rejected regression and optimized to one SQL query. Revised local 15/15 checks including 1000-task benchmark; paired median 301.34→280.90 ms, p95 479.13→530.46 ms. Final exact CI rerun required; signed-in/cross-device/hosted performance HOLD.",
+        "verification": "68/68 first-head targeted Chromium and DB cases (13 suites, 0 skips); rejected regression and optimized to one SQL query. Revised local 15/15 checks including 1000-task benchmark; paired median 301.34→280.90 ms, p95 479.13→530.46 ms. Final exact CI rerun required; signed-in/cross-device/hosted performance HOLD. Exact optimized head 78d38b4 completed all applicable GitHub workflows green; signed-in and performance HOLD unchanged.",
         "evidence": "docs/roadmap/SCE-BATCH2-TEAMS-PRODUCTIVITY-20261230.md"
       }
     }
