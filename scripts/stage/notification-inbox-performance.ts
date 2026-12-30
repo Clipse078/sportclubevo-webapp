@@ -1,6 +1,9 @@
 // Comparable isolated authenticated performance lab for the exact STAGE baseline and CR080 candidate.
 import assert from "node:assert/strict";
 import {mkdirSync,writeFileSync} from "node:fs";
+import {spawn, type ChildProcess} from "node:child_process";
+import {createConnection} from "node:net";
+import {resolve} from "node:path";
 import {PrismaClient} from "@prisma/client";
 import {PrismaPg} from "@prisma/adapter-pg";
 import {Pool} from "pg";
@@ -18,6 +21,7 @@ assert.equal(process.env.DATABASE_URL,url);assert.equal(process.env.DIRECT_URL,u
 const pool=new Pool({connectionString:url}), db=new PrismaClient({adapter:new PrismaPg(pool)});
 const base="http://127.0.0.1:3000",path="/dashboard/notifications",id="cr080-performance-reader",email=id+"@example.test";
 const itemId="cr080-performance-focus",title="Synthetic measured assignment";
+const coldPort=3001,coldBase="http://127.0.0.1:"+coldPort;
 type Device={name:string,width:number,height:number,mobile:boolean};
 const devices:Device[]=[{name:"desktop",width:1440,height:900,mobile:false},{name:"constrained-phone",width:390,height:844,mobile:true}];
 type WebVitals={lcp:number,cls:number,eventDurations:number[]};
@@ -56,7 +60,7 @@ async function seed(){
 async function open(browser:Browser,device:Device):Promise<{context:BrowserContext,page:Page}>{
   const context=await browser.newContext({viewport:{width:device.width,height:device.height},locale:"de-CH",timezoneId:"Europe/Zurich",hasTouch:device.mobile,isMobile:device.mobile,deviceScaleFactor:device.mobile?2:1});
   const page=await context.newPage();page.setDefaultTimeout(30000);
-  await page.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+  await page.route("**/*",route=>[base,coldBase].includes(new URL(route.request().url()).origin)?route.continue():route.abort());
   await page.addInitScript(()=>{
     const metrics:WebVitals={lcp:0,cls:0,eventDurations:[]};
     (window as PerfWindow).__cr080Metrics=metrics;
@@ -100,22 +104,76 @@ async function filter(page:Page,device:Device,name:string,query:string,samples:S
   await ready(page);
   add(samples,metric,performance.now()-start);
 }
+async function portReady(port:number):Promise<boolean>{
+  return new Promise(resolveReady=>{
+    const socket=createConnection({host:"127.0.0.1",port});
+    const done=(ready:boolean)=>{socket.destroy();resolveReady(ready);};
+    socket.setTimeout(250,()=>done(false));
+    socket.once("error",()=>done(false));
+    socket.once("connect",()=>done(true));
+  });
+}
+async function stopColdServer(child:ChildProcess){
+  if(child.exitCode!==null||child.signalCode!==null)return;
+  await new Promise<void>(done=>{
+    const timer=setTimeout(()=>{child.kill("SIGKILL");done();},3000);
+    child.once("exit",()=>{clearTimeout(timer);done();});
+    child.kill("SIGTERM");
+  });
+}
+async function navigationMetrics(page:Page,samples:Samples,prefix:string){
+  await page.waitForTimeout(600);
+  const result=await page.evaluate(()=>{
+    const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+    const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+    return {metrics:(window as PerfWindow).__cr080Metrics,ttfb:nav.responseStart-nav.requestStart,transfer:nav.transferSize+resources.reduce((sum,e)=>sum+e.transferSize,0),requests:1+resources.length};
+  });
+  if(result.metrics?.lcp)add(samples,prefix+"-lcp",result.metrics.lcp);
+  if(result.metrics)add(samples,prefix+"-cls",result.metrics.cls);
+  add(samples,prefix+"-ttfb",result.ttfb);add(samples,prefix+"-transfer-bytes",result.transfer);add(samples,prefix+"-requests",result.requests);
+}
+/** A fresh Node server process with no prior HTTP request. A TCP readiness
+ * probe does not warm the auth or inbox route. Existing signed-in cookie is
+ * obtained from the warm server on the same loopback host. Not a Vercel cold
+ * function or cold PostgreSQL measurement. */
+async function coldServerProbe(browser:Browser,device:Device,samples:Samples){
+  const {context,page}=await open(browser,device);
+  let child:ChildProcess|undefined;
+  try{
+    assert(!await portReady(coldPort),"Cold probe port already in use");
+    const started=performance.now();
+    child=spawn(process.execPath,[resolve("node_modules/next/dist/bin/next"),"start","--hostname","127.0.0.1","--port",String(coldPort)],{stdio:"ignore",env:{...process.env,NEXTAUTH_URL:coldBase,APP_BASE_URL:coldBase}});
+    let spawnError:Error|undefined;
+    child.once("error",error=>{spawnError=error;});
+    const limit=Date.now()+30000;
+    while(!await portReady(coldPort)){
+      if(spawnError)throw spawnError;
+      assert(child.exitCode===null&&Date.now()<limit,"Cold server did not become ready");
+      await new Promise(done=>setTimeout(done,100));
+    }
+    add(samples,"cold-server-process-ready",performance.now()-started);
+    const navigation=performance.now();
+    await page.goto(coldBase+path);await ready(page);
+    assert.equal(new URL(page.url()).pathname,path,"Cold server session redirected");
+    await page.getByRole("link",{name:title,exact:true}).waitFor();
+    add(samples,"cold-server-usable",performance.now()-navigation);
+    add(samples,"cold-server-start-to-usable",performance.now()-started);
+    await navigationMetrics(page,samples,"cold-server");
+  }finally{
+    await context.close();
+    if(child)await stopColdServer(child);
+  }
+}
 async function runDevice(browser:Browser,device:Device){
   const samples:Samples={};
   for(let i=0;i<5;i++){
+    await coldServerProbe(browser,device,samples);
     const {context,page}=await open(browser,device);
     try{
       const start=performance.now();
       await page.goto(base+path);await ready(page);
       add(samples,"cold-browser-usable",performance.now()-start);
-      await page.waitForTimeout(300);
-      const metrics=await page.evaluate(()=>{
-        const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
-        return {metrics:(window as PerfWindow).__cr080Metrics,ttfb:nav.responseStart-nav.requestStart,transfer:nav.transferSize+performance.getEntriesByType("resource").reduce((sum,e)=>sum+(e as PerformanceResourceTiming).transferSize,0)};
-      });
-      if(metrics.metrics?.lcp)add(samples,"cold-lcp",metrics.metrics.lcp);
-      if(metrics.metrics)add(samples,"cold-cls",metrics.metrics.cls);
-      add(samples,"cold-browser-ttfb",metrics.ttfb);add(samples,"cold-transfer-bytes",metrics.transfer);
+      await navigationMetrics(page,samples,"cold-browser");
     }finally{await context.close();}
   }
   const {context,page}=await open(browser,device);
@@ -123,6 +181,9 @@ async function runDevice(browser:Browser,device:Device){
     await page.goto(base+path);await ready(page);
     let baselineWriteFailures=0;
     for(let i=0;i<30;i++){
+      const reopen=performance.now();await page.reload();await ready(page);
+      add(samples,"warm-reopen-usable",performance.now()-reopen);
+      await navigationMetrics(page,samples,"warm-reopen");
       await filter(page,device,"Ungelesen","unread",samples);
       await filter(page,device,"Alle","all",samples);
       const start=performance.now();
@@ -193,15 +254,17 @@ async function runDevice(browser:Browser,device:Device){
         await filter(page,device,"Alle","all",samples,"filter-all-from-mentions");
       }
     }
-    const frames=await page.evaluate(async()=>{
-      const samples:number[]=[];const end=performance.now()+5000;let prev=performance.now();
-      await new Promise<void>(done=>{function step(now:number){
+    // Explicit browser-side source prevents TSX/esbuild's __name helper
+    // from leaking into Playwright's separate JavaScript execution realm.
+    const frames=await page.evaluate<number[]>(`(async () => {
+      const samples=[];const end=performance.now()+5000;let prev=performance.now();
+      await new Promise(done=>{function step(now){
         samples.push(now-prev);prev=now;
         const max=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
         window.scrollTo(0,(Math.sin(now/450)+1)/2*max);
         if(now<end)requestAnimationFrame(step);else done();
       }requestAnimationFrame(step);});window.scrollTo(0,0);return samples;
-    });
+    })()`);
     samples["scripted-scroll-frame-ms"]=frames;
     const events=await page.evaluate(()=>(window as PerfWindow).__cr080Metrics?.eventDurations??[]);
     if(events.length)samples["event-timing-proxy-ms"]=events;
@@ -216,7 +279,7 @@ async function main(){
     const results=[];
     mkdirSync(".tmp/notification-inbox-perf",{recursive:true});
     for(const device of devices)results.push(await runDevice(browser,device));
-    const evidence={mode,dataset:"1001 inbox notices, 501 unread, page size 20",environment:"isolated CI Postgres and Chromium; fresh authenticated browser contexts, warm server; no field INP or cold-server restart samples",mobile:"60ms network latency, 1.6Mbps down, .75Mbps up, 4x CPU throttle",results};
+    const evidence={mode,dataset:"1001 inbox notices, 501 unread, page size 20",environment:"isolated CI Postgres and Chromium; fresh authenticated browser contexts, 5 fresh loopback Node server processes/device, 30 warm reopens; Playwright routing disables browser cache; no field INP or hosted cold function measurements",mobile:"60ms network latency, 1.6Mbps down, .75Mbps up, 4x CPU throttle",results};
     mkdirSync(".tmp/notification-inbox-perf",{recursive:true});
     writeFileSync(".tmp/notification-inbox-perf/"+mode+".json",JSON.stringify(evidence,null,2));
     for(const result of results)console.log(JSON.stringify({mode,device:result.device,summary:result.summary}));

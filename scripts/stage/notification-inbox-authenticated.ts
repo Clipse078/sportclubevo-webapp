@@ -81,6 +81,12 @@ async function main(){
     await page.getByRole("button",{name:"Aufgabe nicht mehr folgen · Synthetic assignment",exact:true}).click();
     await page.getByRole("button",{name:"Aufgabe folgen · Synthetic assignment",exact:true}).waitFor();
     assert.equal(await db.taskFollower.count({where:{tenantId,userId:reader,taskId:"cr080-assigned-task"}}),0);
+    for(const width of [320,3440]){
+      await page.setViewportSize({width,height:900});
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Horizontal overflow at "+width);
+      assert(await page.getByRole("button",{name:"Aufgabe folgen · Synthetic assignment",exact:true}).isVisible());
+    }
+    await page.setViewportSize({width:1440,height:900});
     const filter=page.getByRole("navigation",{name:"Benachrichtigungen filtern"});
     const samples:number[]=[];
     for(const width of [1440,390]){

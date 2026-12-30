@@ -15,6 +15,7 @@ import {
   SPONSOR_CONTRACT_EXPIRY,
 } from "@/lib/sponsoring/sponsor-reminder-email-eligibility";
 import { buildNotificationAbsoluteHref } from "./internal-href";
+import { isTaskDeliveryNotice, taskEmailDeliveryBlockReason, taskEmailPreview } from "./task-email-delivery";
 import {
   getNotificationEmailProvider,
   NotificationEmailProviderError,
@@ -87,12 +88,17 @@ export async function processPendingEmailNotificationDeliveries(
       const recipientEmail = delivery.notification.recipient.email?.trim();
       const obsolete = delivery.notification.type === SPONSOR_CONTRACT_EXPIRY
         && !await isSponsorReminderEmailCurrent(delivery.notification);
-      if (!recipientEmail || obsolete) {
+      const taskBlock = recipientEmail && !obsolete
+        ? isTaskDeliveryNotice(delivery.notification) && delivery.tenantId !== delivery.notification.tenantId
+          ? "TASK_ACCESS_REVOKED"
+          : await taskEmailDeliveryBlockReason(delivery.notification, new Date(), recipientEmail)
+        : null;
+      if (!recipientEmail || obsolete || taskBlock) {
         await prisma.notificationDelivery.update({
           where: { id: delivery.id },
           data: {
             status: NotificationDeliveryStatus.SKIPPED,
-            failureCode: obsolete ? "SPONSOR_REMINDER_OBSOLETE" : "MISSING_RECIPIENT_EMAIL",
+            failureCode: obsolete ? "SPONSOR_REMINDER_OBSOLETE" : taskBlock ?? "MISSING_RECIPIENT_EMAIL",
           },
         });
         summary.skipped += 1;
@@ -190,17 +196,17 @@ async function sendDeliveryEmail(
 
   const tenant = notification.tenant;
 
-  const deadlineFromBody =
-    notification.body.match(/(?:Fällig|Neue Frist): (.+)$/m)?.[1] ?? null;
+  const taskPreview = isTaskDeliveryNotice(notification) ? taskEmailPreview(notification.type) : null;
+  const deadlineFromBody = taskPreview ? null : notification.body.match(/(?:Fällig|Neue Frist): (.+)$/m)?.[1] ?? null;
 
   return provider.send({
     tenantId: notification.tenantId,
     to: recipientEmail,
-    subject: notification.title,
+    subject: taskPreview?.title ?? notification.title,
     tenantName: tenant.name,
     platformName: "SportClubEvo",
-    notificationTitle: notification.title,
-    body: notification.body.replace(/\n/g, " "),
+    notificationTitle: taskPreview?.title ?? notification.title,
+    body: taskPreview?.body ?? notification.body.replace(/\n/g, " "),
     deadlineLabel: deadlineFromBody,
     ctaLabel: "Aufgabe öffnen",
     ctaUrl: absoluteHref,
