@@ -99,7 +99,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-4 text-sm">
-        <InventoryViewNav teams/>{notice==="batch"&&<p role="status" className="rounded-xl p-3" data-sce-status-tone="success">{notices.batch}</p>}<TeamInventoryOverview result={result} selected={team} query={query} canHandover={ctx.people}
+        <InventoryViewNav teams/>{notice==="batch"&&<p role="status" className="rounded-xl p-3" data-sce-status-tone="success">{notices.batch}</p>}<TeamInventoryOverview result={result} selected={team} query={query} status={pick("status")} canHandover={ctx.people}
           page={/^\d{1,5}$/.test(page)?Number(page):1} season={season} today={ctx.today}
           load={team?downloadTeamInventoryReport.bind(null,t,user,team,season):undefined}/>
       </div>

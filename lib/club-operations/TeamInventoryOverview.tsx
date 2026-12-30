@@ -31,8 +31,8 @@ function Urgency({ late, soon, undated }: Pick<TeamInventoryGroup, "late" | "soo
   </div>;
 }
 
-export function TeamInventoryOverview({ result, selected = "", query = "", page = 1, bookingOpen = false,canHandover=false,season="",today="",load,cockpitPath }: {
-  result: TeamInventoryResult; selected?: string; query?: string; page?: number; bookingOpen?: boolean;canHandover?:boolean; season?:string;today?:string;cockpitPath?:string;load?:ComponentProps<typeof InventoryReportDownload>["load"];
+export function TeamInventoryOverview({ result, selected = "", query = "", status = "", page = 1, bookingOpen = false,canHandover=false,season="",today="",load,cockpitPath }: {
+  result: TeamInventoryResult; selected?: string; query?: string; status?: string; page?: number; bookingOpen?: boolean;canHandover?:boolean; season?:string;today?:string;cockpitPath?:string;load?:ComponentProps<typeof InventoryReportDownload>["load"];
 }) {
   const viewHref=(params:Record<string,string>)=>{
     if(!cockpitPath)return href(params);
@@ -54,15 +54,30 @@ export function TeamInventoryOverview({ result, selected = "", query = "", page 
   </section>;
   if (fullGroup && !group) return <section role="alert" className="space-y-3"><p>Saison nicht verfügbar. Bitte Auswahl prüfen.</p><a href={viewHref({team:fullGroup.id})} className={button}>Alle Saisons</a></section>;
   const seasons=fullGroup?teamInventorySeasons(fullGroup):[];
-  const filteredTeams = group ? [] : result.groups.filter(t => t.name.toLocaleLowerCase("de-CH").includes(query.toLocaleLowerCase("de-CH")));
+  const statusOptions = [
+    ["out", "Mit Material"], ["empty", "Ohne Material"], ["late", "Überfällig"],
+    ["soon", "Bald fällig"], ["undated", "Ohne Frist"],
+  ] as const;
+  const filter = statusOptions.find(([key]) => key === status)?.[0];
+  const search = query.toLocaleLowerCase("de-CH");
+  const listParams: Record<string, string> = {};
+  if (query) listParams.q = query;
+  if (filter) listParams.status = filter;
+  const filteredTeams = group ? [] : result.groups.filter(team => {
+    if (!team.name.toLocaleLowerCase("de-CH").includes(search)) return false;
+    if (!filter) return true;
+    if (filter === "empty") return team.quantity === 0;
+    if (filter === "out") return team.quantity > 0;
+    return team[filter] > 0;
+  });
   const matches = group ? group.items : filteredTeams;
   const pages = Math.max(1, Math.ceil(matches.length / pageSize));
   const current = Math.min(Math.max(1, page), pages);
-  const paging = { ...(query && !group ? { q: query } : {}), ...(group ? { team: group.id, ...(season?{saison:season}:{}) } : {}) };
+  const paging = { ...listParams, ...(group ? { team: group.id, ...(season?{saison:season}:{}) } : {}) };
   const position = (current - 1) * pageSize;
   return <section aria-label="Team-Material" className="min-w-0 space-y-3 [overflow-wrap:anywhere]">
     {group ? <div className="flex flex-wrap items-center justify-between gap-2">
-      <div>{!cockpitPath&&<a href={href({})} className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--sce-primary)]">← Alle Teams</a>}
+      <div>{!cockpitPath&&<a href={href(listParams)} className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--sce-primary)]">← {query || filter ? "Zur Trefferliste" : "Alle Teams"}</a>}
         <h2 className="text-lg font-semibold">{cockpitPath?"Material":group.name}</h2>
         <p className="text-sm text-[var(--text-2)]">{n(group.items.length)} Artikel · {n(group.quantity)} Stück ausgegeben{!group.isActive && " · Inaktives Team"}</p>
         <Urgency {...group}/></div>
@@ -75,17 +90,21 @@ export function TeamInventoryOverview({ result, selected = "", query = "", page 
     </div> : <div className="flex flex-wrap items-center justify-between gap-2">
       <div><h2 className="text-base font-semibold">{n(result.groups.length)} Teams · {n(result.groups.filter(t => t.quantity > 0).length)} mit Material</h2>
         <p className="text-sm text-[var(--text-2)]">Offene Team-Ausgaben, saisonübergreifend</p></div>
-      <form action={path} method="get" className="flex w-full min-w-0 flex-wrap gap-2 sm:w-auto">
+      <form aria-label="Teams filtern" action={path} method="get" className="flex w-full min-w-0 max-w-full flex-wrap gap-2 sm:w-auto">
         <input type="hidden" name="sicht" value="teams"/>
         <input aria-label="Team suchen" type="search" name="q" defaultValue={query} maxLength={100} placeholder="Team suchen" className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3"/>
+        <select aria-label="Materialstatus" name="status" defaultValue={filter ?? ""} className="min-h-11 min-w-0 max-w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm focus-visible:outline-2">
+          <option value="">Alle Status</option>
+          {statusOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
         <button className={button}>Suchen</button>
-        {query && <a className={button} href={href({})}>Zurücksetzen</a>}
+        {(query || filter) && <a className={button} href={href({})}>Zurücksetzen</a>}
       </form>
     </div>}
-    {group&&fullGroup&&!bookingOpen&&today&&<div className="flex flex-wrap items-end gap-2">
+    {group&&fullGroup&&!bookingOpen&&today&&<div className="flex min-w-0 max-w-full flex-wrap items-end gap-2">
       <form action={cockpitPath??path} method="get" className="flex flex-wrap items-end gap-2">
-        {!cockpitPath&&<><input type="hidden" name="sicht" value="teams"/><input type="hidden" name="team" value={group.id}/></>}
-        <label className="grid gap-1 text-xs font-medium">Saison
+        {!cockpitPath&&<><input type="hidden" name="sicht" value="teams"/><input type="hidden" name="team" value={group.id}/>{Object.entries(listParams).map(([key,value]) => <input key={key} type="hidden" name={key} value={value}/>)}</>}
+        <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium">Saison
           <select name="saison" defaultValue={season} className="min-h-11 min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm">
             <option value="">Alle Saisons</option>{seasons.map(([id,label])=><option key={id} value={id}>{label}</option>)}
             <option value={UNASSIGNED_SEASON}>Ohne gültige Saisonzuordnung</option>
@@ -101,7 +120,7 @@ export function TeamInventoryOverview({ result, selected = "", query = "", page 
       <div className="flex items-center justify-between bg-[var(--surface-2)] px-4 py-3">
         <h3 className="font-semibold">{group ? "Ausgegebenes Material" : "Teams"} · {n(matches.length)}</h3>
       </div>
-      {!matches.length && <p className="p-4 text-sm text-[var(--text-2)]">{group ? "Dieses Team hat aktuell kein Material ausgeliehen." : "Keine Teams in dieser Ansicht."}</p>}
+      {!matches.length && <p role="status" className="p-4 text-sm text-[var(--text-2)]">{group ? "Dieses Team hat aktuell kein Material ausgeliehen." : "Keine Teams in dieser Ansicht."}</p>}
       {group ? group.items.slice(position, position + pageSize).map(item => <a key={item.id}
         href={path + "?" + new URLSearchParams({ item: item.id, sicht: "teams", team: group.id }) + "#ausleihen"}
         className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-[var(--border)] px-4 py-3 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
@@ -114,7 +133,7 @@ export function TeamInventoryOverview({ result, selected = "", query = "", page 
         </div>
         <div className="col-start-2 row-span-2 row-start-1 flex items-center gap-2 tabular-nums md:col-start-3 md:row-span-1"><strong>{n(item.quantity)} Stk.</strong><ChevronRight size={17} aria-hidden/></div>
       </a>) : filteredTeams.slice(position, position + pageSize).map(team => <a key={team.id}
-        href={href({ team: team.id })} className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-[var(--border)] px-4 py-3 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
+        href={href({ ...listParams, team: team.id })} className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-[var(--border)] px-4 py-3 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
         <div className="min-w-0"><strong>{team.name}</strong>{!team.isActive && <p className="text-xs text-[var(--text-2)]">Inaktiv</p>}</div>
         <div className="col-start-1 row-start-2 min-w-0 md:col-start-2 md:row-start-1"><Urgency {...team}/>{!team.quantity && <span className="text-xs text-[var(--text-2)]">Kein Material ausgegeben</span>}</div>
         <div className="col-start-2 row-span-2 row-start-1 flex items-center gap-2 md:col-start-3 md:row-span-1"><span className="text-right text-xs tabular-nums"><strong className="block text-sm">{n(team.quantity)} Stk.</strong>{n(team.items.length)} Artikel</span><ChevronRight size={17} aria-hidden/></div>
