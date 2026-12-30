@@ -145,8 +145,6 @@ async function main(){
     await docs.goto(base+docsPath);
     await docs.getByRole("link",{name:"Synthetic Visible Handbook",exact:true}).waitFor();
     assert.equal(await docs.getByRole("navigation",{name:"Wissen & Unterlagen",exact:true}).count(),0);
-    await docs.goto(base+path);
-    assert(!new URL(docs.url()).pathname.endsWith("/workspace"));
     const setup=await open(manager);
     await setup.goto(base+docsPath);
     const setupButton=setup.getByRole("button",{name:"Erste Seite erstellen",exact:true});
@@ -175,6 +173,14 @@ async function main(){
     await setup.goto(base+path);
     await setup.getByRole("link",{name:"Synthetic First Folder",exact:true}).first().waitFor();
     await screenshots(setup,"created-root-folder");
+    // Next may stream the authorization redirect after the initial navigation response.
+    // The same live permission guard must deny the API, and the browser must settle outside Files.
+    const forbiddenApi=await docs.request.get(base+"/api/workspace/favorites");
+    assert.equal(forbiddenApi.status(),403,"Documentation-only account must not read workspace API");
+    await docs.goto(base+path+"?document=knowledge-fixture-direct");
+    await docs.waitForURL(url => !url.pathname.endsWith("/workspace"), {timeout:30000});
+    assert.equal(await docs.getByTestId("workspace-direct-document").count(),0);
+    assert.equal(await docs.getByText("Direct access document",{exact:true}).count(),0);
     console.log("Signed-in knowledge workspace: root file access, directory filtering, mixed module permissions, explicit descendant access, restricted metadata, explicit tenant setup and actual root-folder creation, desktop and mobile verified.");
   }finally{await browser.close();}
 }
