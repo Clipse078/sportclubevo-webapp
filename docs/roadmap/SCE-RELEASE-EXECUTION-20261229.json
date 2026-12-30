@@ -1097,13 +1097,29 @@
     {
       "id": "CR080",
       "scope": "[Unified notification centre](SCE-CR080-NOTIFICATIONS.md) for web and mobile",
-      "registerStatus": "P1 · Queued",
+      "registerStatus": "STAGE · Approved release candidate (exact browser QA pending)",
       "package": "B",
       "target": "[Benachrichtigungen – Desktop bell and mobile inbox](CR080/notifications-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Selected in-app recipient, assignment, badge/read-state and refresh regressions green; complete notification preferences, deduplication, actual web/mobile delivery, role and latency acceptance remain. Notification refresh now bounds coalescing latency under continuous invalidation, catches rejected refreshes and preserves optional polling/cleanup; two focused regression cases added to existing mandatory draft CI. Exact 49dcb822 consolidated CI green: 181 targeted navigation/search/notification cases, 14 actual Chromium cases, no skips; signed-in delivery/latency remains HOLD.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
+      "implementationVerification": "EXACT_INTEGRATED_QA_IN_PROGRESS",
+      "verificationRemaining": "Selected in-app recipient, assignment, badge/read-state and refresh regressions green; complete notification preferences, deduplication, actual web/mobile delivery, role and latency acceptance remain. Notification refresh now bounds coalescing latency under continuous invalidation, catches rejected refreshes and preserves optional polling/cleanup; two focused regression cases added to existing mandatory draft CI. Exact 49dcb822 consolidated CI green: 181 targeted navigation/search/notification cases, 14 actual Chromium cases, no skips; signed-in delivery/latency remains HOLD.\n30 Dec: Michael explicitly approved STAGE evaluation following exact functional/security QA, with performance/native/digest/quiet-hours limitations open. PR #1221 exact head 58a3f06 is still awaiting authenticated browser completion. No STAGE or PROD mutation; migration preflight only.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md",
+      "latestVerificationBatch": "SCE-CR080-NOTIFICATIONS.md",
+      "manualReleaseCandidate": {
+        "pr": 1221,
+        "commit": "58a3f06a20ea6c9b502ff79e9bb816b7e622f60e",
+        "base": "7a80c3dced2c2305df4cb23db5886fd5e249c20e",
+        "status": "STAGE_EVALUATION_APPROVED_FINAL_QA_PENDING",
+        "workflow": 52757484322,
+        "stageEvaluationException": {
+          "approved": "2026-12-30",
+          "user": "pass, merge everything pending to STAGE",
+          "scope": "CR080 PR #1221 STAGE evaluation after exact functional/security checks, no critical functional regression; performance target and native/digest/quiet hours remain open; PROD untouched",
+          "head": "58a3f06a20ea6c9b502ff79e9bb816b7e622f60e"
+        },
+        "evidence": "docs/roadmap/SCE-CR080-NOTIFICATIONS.md",
+        "verification": "Exact focused migrated DB, unit/UI, build, typecheck, migration safety, route lifecycle, design governance, Clubcorner and performance safeguards passed. Authenticated browser job still running. Prior b0f787c exact authenticated flow passed; cache-disabled constrained-phone cold LCP 4.756s, scored quality not accepted. Cache-enabled exact baseline: warm reopen 100ms desktop, 488ms constrained phone, cold-server LCP 2328/4728ms; candidate comparison pending. STAGE db preflight: separate verified project/branch/database, 374 canonical active migration records match expected existing checksums, no unfinished records, three additive CR080 migrations absent; prepared guarded 19-statement transaction locally verified (377 rows, same-tenant task backfill, foreign task excluded, replay rejected). Not applied. No merge/deploy/PROD mutation."
+      }
     },
     {
       "id": "CR081",
@@ -2181,5 +2197,72 @@
       "verificationRemaining": "Exact candidate 9ecb12c1: build, typecheck, native-client and seven applicable safeguards passed; Chromium discovered all 11 suites, 13 cases passed and CR084 failed at line 93 (tablet focus restoration). A local isolated Chromium reproduction confirms that CSS hiding the focused phone control resets activeElement to BODY before the media-query event. Candidate corrects that fallback without stealing visible header focus. New exact-head Chromium, authenticated role journeys, accessibility, performance and 9.5 acceptance remain HOLD. Exact 49dcb822 CI run 52633634495 subsequently passed all 14 actual Chromium cases across 11 suites including focus fix, 181 targeted regression cases, 85 material and 74 workspace cases, all without skips. Build/typecheck/native-client and seven applicable safeguards passed. No signed-in or 9.5 acceptance. Exact predecessor 968ca0e0 CI 52691233548: 705 selected cases passed (14 actual Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team, 88 finance), zero skipped in these seven groups, all three compile jobs and seven applicable safety workflows green. Two separate branch-specific workflows skipped. Signed-in acceptance remains HOLD.",
       "verificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md"
     }
-  ]
+  ],
+  "acceleratedStageQueue": {
+    "asOf": "2026-12-30",
+    "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
+    "batches": [
+      {
+        "name": "Club development and meetings",
+        "crs": [
+          "CR002",
+          "CR007",
+          "CR008",
+          "CR010",
+          "CR011",
+          "CR012",
+          "CR013",
+          "CR078",
+          "CR079"
+        ]
+      },
+      {
+        "name": "Teams and seasons",
+        "crs": [
+          "CR014",
+          "CR015",
+          "CR021",
+          "CR030",
+          "CR035"
+        ]
+      },
+      {
+        "name": "People and memberships",
+        "crs": [
+          "CR036",
+          "CR037",
+          "CR040",
+          "CR042",
+          "CR044"
+        ]
+      },
+      {
+        "name": "Knowledge",
+        "crs": [
+          "CR067",
+          "CR068",
+          "CR070"
+        ]
+      },
+      {
+        "name": "Material",
+        "crs": [
+          "CR046",
+          "CR055"
+        ]
+      },
+      {
+        "name": "Private reference security",
+        "crs": [
+          "CR003"
+        ]
+      },
+      {
+        "name": "Native privacy",
+        "crs": [
+          "CR076"
+        ]
+      }
+    ]
+  }
 }
