@@ -4,6 +4,7 @@ import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permi
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireApiActiveTenantId } from "@/lib/tenants/active-tenant";
+import { parseMembershipDay } from "@/lib/people/membership-validation";
 import { isLegacyMembershipClass, parseCategoryInput } from "@/lib/people/membership-category-policy";
 import { initializeMembershipCategories, listMembershipCategories, mutateMembershipCategory } from "@/lib/people/membership-category-service";
 
@@ -47,14 +48,18 @@ export async function GET(request: NextRequest) {
   if (personId === null) {
     return NextResponse.json({ categories: await listMembershipCategories(tenant.tenantId) });
   }
-  if (!personId || personId.length > 128 || personId.trim() !== personId) return invalid();
-  if (access.session.user.isImpersonating) {
+  const effectiveDay = params.get("onDate");
+  if (!personId || personId.length > 128 || personId.trim() !== personId ||
+      params.size !== (effectiveDay === null ? 1 : 2) ||
+      (effectiveDay !== null && !parseMembershipDay(effectiveDay))) return invalid();
+  const user = access.session.user;
+  if (!user.id || user.isImpersonating || (user.effectiveUserId && user.effectiveUserId !== user.id) || (user.actorUserId && user.actorUserId !== user.id)) {
     return NextResponse.json({ error: "Vorschläge erfordern eine eigene Sitzung." }, { status: 403 });
   }
 
   const [categories, preview] = await Promise.all([
     listMembershipCategories(tenant.tenantId),
-    suggestMembershipCategory(tenant.tenantId, personId)
+    (effectiveDay === null ? suggestMembershipCategory(tenant.tenantId, personId) : suggestMembershipCategory(tenant.tenantId, personId, effectiveDay))
       .then(suggestion => ({ suggestion, suggestionUnavailable: false }))
       .catch(() => ({ suggestion: null, suggestionUnavailable: true })),
   ]);
