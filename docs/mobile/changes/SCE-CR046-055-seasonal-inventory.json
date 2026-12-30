@@ -1,0 +1,8 @@
+{
+  "id": "CR046-055",
+  "areas": [
+    "club-operations"
+  ],
+  "impact": "web-only",
+  "reason": "Existing web administrative material permission boundary. No native contract change or new trainer grants. Native stock ledger follow-up CR048/075/077."
+}

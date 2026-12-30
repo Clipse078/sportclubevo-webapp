@@ -25,7 +25,7 @@ export async function custodyDirectory(db:Db,tenant:string,lots:InventoryLot[],p
   return (lot:InventoryLot):CustodyChoice|null=>{
     const c=lot.custody;if(!c)return null;
     const season=seasonMap.get(c.teamSeasonId);
-    return {id:c.id,due:lot.due,quantity:lot.quantity,season:season?.teamId===lot.holder.slice(5)?season.season.name:"Saison nicht verfügbar",custodian:people?names.get(c.personId)??"Person nicht verfügbar":"Verantwortung geschützt"};
+    return {id:c.id,due:lot.due,quantity:lot.quantity,season:season?.teamId===lot.holder.slice(5)?season.season.name:"Saison nicht verfügbar",...(season?.teamId===lot.holder.slice(5)?{teamSeasonId:season.id}:{}),custodian:people?names.get(c.personId)??"Person nicht verfügbar":"Verantwortung geschützt"};
   };
 }
 
