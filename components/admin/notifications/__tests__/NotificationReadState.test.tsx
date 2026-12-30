@@ -105,3 +105,19 @@ it("persists snooze and offers restoration in the later view", async () => {
   await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
   expect(request).toHaveBeenLastCalledWith("/api/notifications/one/snooze", expect.objectContaining({ body: '{"duration":"clear"}' }));
 });
+
+it("shows the server-confirmed read state immediately and does not apply it over a newer authoritative row", async () => {
+  const original = {...item, updatedAt: "2026-12-12T08:00:00Z"};
+  const version = "2026-12-30T12:00:00.000Z";
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ ok: true, readAt: version, updatedAt: version })));
+  const { rerender } = render(<NotificationCenterClient filter="ALL" items={[original]} page={1} pageCount={1} totalCount={1} unreadCount={1} />);
+  fireEvent.click(screen.getByRole("button", {name:"Als gelesen · Spielplan"}));
+  await screen.findByRole("button", {name:"Als ungelesen · Spielplan"});
+  expect(screen.getByRole("status")).toHaveTextContent("0 ungelesen");
+  expect(router.refresh).toHaveBeenCalledOnce();
+  rerender(<NotificationCenterClient filter="ALL" items={[{...original}]} page={1} pageCount={1} totalCount={1} unreadCount={1} />);
+  expect(screen.getByRole("button", {name:"Als ungelesen · Spielplan"})).toBeVisible();
+  rerender(<NotificationCenterClient filter="ALL" items={[{...original, updatedAt:"2026-12-30T12:01:00.000Z"}]} page={1} pageCount={1} totalCount={1} unreadCount={1} />);
+  expect(screen.getByRole("button", {name:"Als gelesen · Spielplan"})).toBeVisible();
+  expect(screen.getByRole("status")).toHaveTextContent("1 ungelesen");
+});

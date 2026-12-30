@@ -11,6 +11,8 @@ import { SceIcon } from "@/components/design-system/icons/SceIcon";
 import { notificationListIcon } from "@/lib/notifications/notification-presentation";
 import { Button } from "@/components/ui/Button";
 
+type ReadConfirmation = { readAt: string | null; updatedAt: string };
+
 type Props = {
   items: NotificationListItem[];
   filter: NotificationFilter;
@@ -44,6 +46,19 @@ export default function NotificationCenterClient({
   const updating = useRef(false);
   const [error, setError] = useState(false);
   const [snoozeError, setSnoozeError] = useState(false);
+  const viewKey = `${filter}:${page}`;
+  const [confirmed, setConfirmed] = useState<{ viewKey: string; rows: Record<string, ReadConfirmation> } | null>(null);
+  const confirmations = confirmed?.viewKey === viewKey ? confirmed.rows : {};
+  const projectedItems = items.map(item => {
+    const change = confirmations[item.id];
+    // A newer authoritative row always wins. A delayed RSC refresh must not
+    // revert a write that the server has already confirmed.
+    if (!change || (item.updatedAt && item.updatedAt >= change.updatedAt)) return item;
+    return { ...item, readAt: change.readAt, updatedAt: change.updatedAt, unread: change.readAt === null };
+  });
+  const visibleItems = filter === "UNREAD" ? projectedItems.filter(item => item.unread) : projectedItems;
+  const readDelta = projectedItems.reduce((total, item, index) => total + Number(item.unread) - Number(items[index].unread), 0);
+  const visibleUnreadCount = unreadCount === undefined ? undefined : Math.max(0, unreadCount + readDelta);
 
   async function update(change?: { id: string; read: boolean }) {
     if (updating.current) return;
@@ -52,7 +67,17 @@ export default function NotificationCenterClient({
     setError(false);
     let failed = false;
     try {
-      await updateNotificationReadState(change);
+      const confirmation = await updateNotificationReadState(change);
+      if (change && confirmation) {
+        setConfirmed(previous => {
+          const rows = Object.fromEntries(items.flatMap(item => {
+            const old = previous?.viewKey === viewKey ? previous.rows[item.id] : undefined;
+            return old ? [[item.id, old] as const] : [];
+          }));
+          rows[change.id] = confirmation;
+          return { viewKey, rows };
+        });
+      }
       if (filter === "UNREAD" && page > 1 && (!change || items.length === 1)) {
         const destination = change ? page - 1 : 1;
         router.replace(notificationFilterHref("UNREAD", destination));
@@ -90,11 +115,11 @@ export default function NotificationCenterClient({
 
   return (
     <div className="space-y-4">
-      {items.length > 0 && <a href="#notification-list" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded-md focus:bg-[var(--surface)] focus:px-3 focus:py-2 focus:text-sm focus:shadow-md">
+      {visibleItems.length > 0 && <a href="#notification-list" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded-md focus:bg-[var(--surface)] focus:px-3 focus:py-2 focus:text-sm focus:shadow-md">
         Zur Benachrichtigungsliste
       </a>}
-      {unreadCount !== undefined && <p role="status" className="text-sm font-semibold tabular-nums text-[var(--text-2)]">
-        {unreadCount} ungelesen{filter === "ALL" || filter === "UNREAD" ? "" : " in dieser Ansicht"}
+      {visibleUnreadCount !== undefined && <p role="status" className="text-sm font-semibold tabular-nums text-[var(--text-2)]">
+        {visibleUnreadCount} ungelesen{filter === "ALL" || filter === "UNREAD" ? "" : " in dieser Ansicht"}
       </p>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Benachrichtigungen filtern" className="inline-flex max-w-full flex-wrap rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-1">
@@ -122,13 +147,13 @@ export default function NotificationCenterClient({
 
       {error && <p role="alert" className="text-sm text-[var(--destructive)]">Lesestatus konnte nicht gespeichert werden. Bitte erneut versuchen.</p>}
       {snoozeError && <p role="alert" className="text-sm text-[var(--destructive)]">Zurückstellung konnte nicht gespeichert werden. Bitte erneut versuchen.</p>}
-      {items.length === 0 ? (
+      {visibleItems.length === 0 ? (
         <p className="rounded-2xl bg-[var(--surface)] border border-dashed border-[var(--border)] px-4 py-10 text-center text-sm text-[var(--muted)]">
           {emptyMessage[filter]}
         </p>
       ) : (
         <ul id="notification-list" aria-busy={pending} tabIndex={-1} className="scroll-mt-24 divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
-          {items.map((item) => {
+          {visibleItems.map((item) => {
             const { sceIcon, className, utilityIcon: UtilityIcon } = notificationListIcon({
               category: item.category,
               type: item.type,

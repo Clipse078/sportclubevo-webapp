@@ -28,6 +28,7 @@ export type NotificationListItem = {
   createdAt: string;
   unread: boolean;
   snoozedUntil?: string | null;
+  updatedAt?: string;
 };
 
 function mapRow(row: {
@@ -44,6 +45,7 @@ function mapRow(row: {
   readAt: Date | null;
   snoozedUntil?: Date | null;
   createdAt: Date;
+  updatedAt?: Date;
 }): NotificationListItem {
   const goal = row.type === "TARGET_ASSIGNED" && row.assignmentTargetId;
   const strategy = row.type === "STRATEGY_ASSIGNED" && row.assignmentStrategyId;
@@ -61,6 +63,7 @@ function mapRow(row: {
     createdAt: row.createdAt.toISOString(),
     unread: row.readAt === null,
     snoozedUntil: row.snoozedUntil?.toISOString() ?? null,
+    updatedAt: row.updatedAt?.toISOString(),
   };
 }
 
@@ -151,17 +154,20 @@ export async function markNotificationRead(
   userId: string,
   notificationId: string,
   read: boolean,
-): Promise<void> {
+): Promise<{ readAt: Date | null; updatedAt: Date }> {
+  const updatedAt = new Date();
+  const readAt = read ? updatedAt : null;
   const baseWhere: Prisma.NotificationWhereInput = {
     id: notificationId, tenantId, recipientUserId: userId, ...inAppVisibleNotificationWhere(),
   };
   const result = await prisma.notification.updateMany({
     where: { ...baseWhere, AND: [await readableAssignmentWhere(tenantId, userId, baseWhere)] },
-    data: { readAt: read ? new Date() : null },
+    data: { readAt, updatedAt },
   });
   if (result.count !== 1) {
     throw new NotificationAccessError();
   }
+  return { readAt, updatedAt };
 }
 
 export async function markAllNotificationsRead(

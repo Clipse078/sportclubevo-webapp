@@ -498,7 +498,8 @@ jobs:
             lib/notifications/__tests__/cr080-inbox-db.test.ts \
             components/admin/notifications/__tests__/NotificationReadState.test.tsx \
             app/api/notifications/summary/__tests__/header-summary.test.ts \
-            'app/api/notifications/[notificationId]/snooze/__tests__/route.test.ts'
+            'app/api/notifications/[notificationId]/snooze/__tests__/route.test.ts' \
+            'app/api/notifications/[notificationId]/read/__tests__/route.test.ts'
 
   notification-inbox-authenticated:
     if: >-
@@ -563,6 +564,7 @@ jobs:
           path: |
             .tmp/notification-inbox-auth/*.png
             .tmp/notification-inbox-perf/candidate.json
+            .tmp/notification-inbox-perf/*-failure.png
           if-no-files-found: warn
 
 
@@ -635,6 +637,8 @@ jobs:
         if: always()
         with:
           name: notification-inbox-performance-baseline
-          path: .tmp/notification-inbox-perf/baseline.json
+          path: |
+            .tmp/notification-inbox-perf/baseline.json
+            .tmp/notification-inbox-perf/*-failure.png
           if-no-files-found: warn
 

@@ -115,6 +115,7 @@ async function runDevice(browser:Browser,device:Device){
   const {context,page}=await open(browser,device);
   try{
     await page.goto(base+path);await ready(page);
+    let baselineWriteFailures=0;
     for(let i=0;i<30;i++){
       await filter(page,device,"Ungelesen","unread",samples);
       await filter(page,device,"Alle","all",samples);
@@ -122,17 +123,48 @@ async function runDevice(browser:Browser,device:Device){
       const response=await page.request.get(base+"/api/notifications/summary?view=badge");assert(response.ok());
       const summary=await response.json();assert.equal(summary.unreadCount,501);
       add(samples,"badge-api-roundtrip",performance.now()-start);
-      const read=page.getByRole("button",{name:"Als gelesen · "+title,exact:true});
-      let time=performance.now();await press(read,device);
-      const unread=page.getByRole("button",{name:"Als ungelesen · "+title,exact:true});
-      await unread.waitFor();add(samples,"read-save",performance.now()-time);
-      time=performance.now();await press(unread,device);await read.waitFor();
-      add(samples,"unread-save",performance.now()-time);
+      async function changeRead(read:boolean){
+        const from=page.getByRole("button",{name:(read?"Als gelesen · ":"Als ungelesen · ")+title,exact:true});
+        const to=page.getByRole("button",{name:(read?"Als ungelesen · ":"Als gelesen · ")+title,exact:true});
+        const key=read?"read-save":"unread-save";
+        const start=performance.now();
+        const uiPromise=to.waitFor({timeout:3000}).then(()=>({ok:true as const,elapsed:performance.now()-start})).catch(error=>({ok:false as const,error,elapsed:performance.now()-start}));
+        const responsePromise=page.waitForResponse(response=>response.url().endsWith("/api/notifications/"+itemId+"/read")&&response.request().method()==="PATCH",{timeout:10000}).then(response=>({ok:true as const,response})).catch(error=>({ok:false as const,error}));
+        await press(from,device);
+        const observed=await responsePromise;
+        if(!observed.ok)throw new Error(key+" click did not issue read request: "+String(observed.error));
+        const response=observed.response;
+        assert(response.ok(),key+" read response status "+response.status()+" "+await response.text());
+        add(samples,key+"-api-confirm",performance.now()-start);
+        const persisted=await db.notification.findUniqueOrThrow({where:{id:itemId},select:{readAt:true}});
+        assert.equal(persisted.readAt!==null,read,key+" persisted state");
+        const ui=await uiPromise;
+        if(ui.ok){
+          add(samples,key,ui.elapsed);
+        }else{
+          console.log(JSON.stringify({mode,device:device.name,key,error:"Persisted state not reflected in visible control within 3s"}));
+          await page.screenshot({path:".tmp/notification-inbox-perf/"+mode+"-"+device.name+"-"+key+"-failure.png",fullPage:true});
+          if(mode==="candidate")throw ui.error;
+          baselineWriteFailures+=1;
+          add(samples,key+"-feedback-timeout",ui.elapsed);
+          await page.reload();await ready(page);await to.waitFor();
+        }
+      }
+      if(mode==="candidate"||baselineWriteFailures<3){
+        try{await changeRead(true);await changeRead(false);}
+        catch(error){
+          if(mode==="candidate")throw error;
+          baselineWriteFailures=3;
+          console.log(JSON.stringify({mode,device:device.name,writeBenchmarkError:String(error),note:"baseline write path incomplete; remaining navigation samples continue"}));
+          await db.notification.update({where:{id:itemId},data:{readAt:null}});
+          await page.reload();await ready(page);
+        }
+      }
       if(mode==="candidate"){
         await filter(page,device,"Mir zugewiesen","assigned",samples);
         const row=page.locator("#notification-list li").filter({has:page.getByRole("link",{name:title,exact:true})});
         await press(row.locator("summary"),device);
-        time=performance.now();await press(row.getByRole("button",{name:"1 Stunde · "+title}),device);
+        let time=performance.now();await press(row.getByRole("button",{name:"1 Stunde · "+title}),device);
         await row.waitFor({state:"hidden"});add(samples,"snooze-save",performance.now()-time);
         const later=page.getByRole("navigation",{name:"Benachrichtigungen filtern"}).getByRole("link",{name:"Später",exact:true});
         time=performance.now();await press(later,device);
@@ -166,6 +198,7 @@ async function main(){
   const browser=await chromium.launch({headless:true});
   try{
     const results=[];
+    mkdirSync(".tmp/notification-inbox-perf",{recursive:true});
     for(const device of devices)results.push(await runDevice(browser,device));
     const evidence={mode,dataset:"1001 inbox notices, 501 unread, page size 20",environment:"isolated CI Postgres and Chromium; fresh authenticated browser contexts, warm server; no field INP or cold-server restart samples",mobile:"60ms network latency, 1.6Mbps down, .75Mbps up, 4x CPU throttle",results};
     mkdirSync(".tmp/notification-inbox-perf",{recursive:true});

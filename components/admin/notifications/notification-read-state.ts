@@ -10,7 +10,11 @@ export async function updateNotificationReadState(change?: { id: string; read: b
       })
     : await fetch("/api/notifications/mark-all-read", { method: "POST" });
   if (!response.ok || response.redirected) throw new Error("Notification update failed");
+  const result = change ? await response.json().catch(() => null) : null;
   notifyInboxChanged();
+  return result && typeof result.updatedAt === "string" &&
+    (result.readAt === null || typeof result.readAt === "string")
+    ? { readAt: result.readAt as string | null, updatedAt: result.updatedAt as string } : null;
 }
 
 export async function updateNotificationSnooze(id: string, duration: "hour" | "day" | "clear") {
