@@ -159,7 +159,10 @@ async function main(){
     await page.getByText("+ Antrag erstellen",{exact:true}).click();
     await page.getByLabel("Betreff",{exact:true}).fill("Synthetic season material request");
     await page.getByLabel("Antrag",{exact:true}).fill("Synthetic custody approval flow");
-    await page.getByLabel("Freigabe durch",{exact:true}).selectOption(reviewerId);
+    const reviewerSelect=page.locator('select[name="reviewer"]:visible');
+    await reviewerSelect.waitFor();
+    assert(await reviewerSelect.locator('option').evaluateAll(opts=>opts.some(o=>(o as HTMLOptionElement).value==="custody-reviewer")),"Independent eligible reviewer must be available");
+    await reviewerSelect.selectOption(reviewerId);
     await page.getByText("Material für ein Team anfordern",{exact:true}).click();
     await page.locator('[name="article"]').selectOption("custody-fixture-shirt");
     await page.locator('[name="team"]').selectOption(team);
@@ -188,7 +191,7 @@ async function main(){
       await reviewer.screenshot({path:".tmp/material-custody-auth/approval-review-"+width+".png",fullPage:true});
     }
     await reviewer.getByRole("button",{name:"Entscheidung bestätigen"}).click();
-    await reviewer.getByText("Genehmigt",{exact:true}).waitFor();
+    await reviewer.locator("[data-sce-status-tone]").filter({hasText:/^Genehmigt$/}).waitFor();
     const afterApproval=await stock();
     assert.equal(afterApproval[1].revision,3);
     assert.equal(afterApproval[1].body.stock.loans[holder],3);
