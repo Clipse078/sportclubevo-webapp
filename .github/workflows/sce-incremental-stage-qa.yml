@@ -847,8 +847,7 @@ jobs:
             components/admin/club-development/__tests__/CR003PrivateReferenceLinks.test.tsx \
             components/admin/targets/__tests__/GoalDocumentsSection.test.tsx \
             lib/tasks/__tests__/aufgaben-06d-a1-acceptance.test.ts \
-            lib/workspace/__tests__/cr003-private-reference-parity-db.test.ts \
-            lib/workspace/__tests__/reference-version-picker.integration.test.ts
+            lib/workspace/__tests__/cr003-private-reference-parity-db.test.ts
   private-reference-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -894,6 +893,7 @@ jobs:
           npm run ds2-07g:provision-verification-db
           npm run ds2-07g:seed-verification-fixtures
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=127.0.0.1' -addext 'subjectAltName=IP:127.0.0.1' -keyout /tmp/cr003-storage.key -out /tmp/cr003-storage.crt >/dev/null 2>&1
+          TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" node_modules/.bin/vitest run --maxWorkers=1 lib/workspace/__tests__/reference-version-picker.integration.test.ts
           export NODE_EXTRA_CA_CERTS=/tmp/cr003-storage.crt
           export WORKSPACE_S3_ENDPOINT=https://127.0.0.1:9443 WORKSPACE_S3_REGION=local-fixture WORKSPACE_S3_BUCKET=cr003-fixture
           export WORKSPACE_S3_ACCESS_KEY_ID=fixture-only WORKSPACE_S3_SECRET_ACCESS_KEY=fixture-only WORKSPACE_S3_FORCE_PATH_STYLE=true
