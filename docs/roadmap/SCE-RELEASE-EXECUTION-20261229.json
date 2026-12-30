@@ -1045,8 +1045,15 @@
       "target": "[Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Dedicated Material cockpit tab and mobile section picker now implemented, gated on existing Material and tenant-wide team rights. Direct route independently binds own account, tenant and selected team and denies revoked authority; current canonical issued stock, urgent quantities, due dates, paginated list, item and management deep links, honest season-spanning labels. 19 targeted route/presentation/navigation cases, scoped TypeScript and ESLint passed on recovered checkout; 9 prior scoped DB reader cases unchanged. New page governance intentionally reports missing verified responsive/accessibility/visual/authenticated functional evidence; must clear before STAGE. Exact season assignments and custody handover, target allocation, trainer access policy, full authenticated device and performance QA remain HOLD.",
-      "latestVerificationBatch": "SCE-TRIAL-CR048-20261230.md"
+      "verificationRemaining": "Dedicated Material cockpit tab and mobile section picker now implemented, gated on existing Material and tenant-wide team rights. Direct route independently binds own account, tenant and selected team and denies revoked authority; current canonical issued stock, urgent quantities, due dates, paginated list, item and management deep links, honest season-spanning labels. 19 targeted route/presentation/navigation cases, scoped TypeScript and ESLint passed on recovered checkout; 9 prior scoped DB reader cases unchanged. New page governance intentionally reports missing verified responsive/accessibility/visual/authenticated functional evidence; must clear before STAGE. Exact season assignments and custody handover, target allocation, trainer access policy, full authenticated device and performance QA remain HOLD.\n30 Dec 2026 21:54 CET: actual dedicated Material tab, desktop/mobile section picker, scoped selected-team current inventory read before projection, season filter, aggregate CSV and existing management links. Own-account/tenant/team/material rights before and after; no new grants. Two commits, 16 files changed (223 additions, 17 deletions), PR #1228 draft a1360c2b65ce8819e4b3a216baa31e8f3bdca738. Exact integrated, auth/browser and new-route registry evidence pending. 34/83 live remain confirmed; PROD unchanged.",
+      "latestVerificationBatch": "SCE-TRIAL-CR048-20261230.md",
+      "manualReleaseCandidate": {
+        "pr": 1228,
+        "head": "a1360c2b65ce8819e4b3a216baa31e8f3bdca738",
+        "base": "abffff42b1aedd4f1feb1cd77b59da00f79ec2bf",
+        "status": "DRAFT_EXACT_QA_PENDING",
+        "evidence": "docs/roadmap/SCE-TRIAL-CR048-20261230.md"
+      }
     },
     {
       "id": "CR049",
@@ -2947,6 +2954,17 @@
       "stageEvaluationApproval": "Michael approved autonomous STAGE-only actual development and release of remaining CRs after applicable functional/security gates; prior STAGE evaluation exception pattern preserved with exact residual gaps.",
       "evidence": "docs/roadmap/SCE-MATERIAL-SEASON-REPORT-STAGE-20261230.md",
       "verifiedOriginalLiveCount": 34
+    },
+    "currentMaterialCockpitBatch": {
+      "name": "Material in team cockpit",
+      "crs": [
+        "CR048"
+      ],
+      "pr": 1228,
+      "head": "a1360c2b65ce8819e4b3a216baa31e8f3bdca738",
+      "status": "DRAFT_EXACT_QA_PENDING",
+      "verifiedOriginalLiveCount": 34,
+      "next": "Complete exact signed-in QA and route governance, resolve blockers, merge and verify STAGE only."
     }
   }
 }
