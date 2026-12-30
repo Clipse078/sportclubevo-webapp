@@ -259,27 +259,33 @@ async function main(){
     assert.equal(await page.getByRole("region",{name:"Team-Material"}).count(),0);
     // A separate signed-in account without material authority must not
     // discover the stock editor by direct URL.
-    const denied=await browser.newPage({viewport:{width:390,height:900}});
-    await denied.context().route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+    const restrictedContext=await browser.newContext({viewport:{width:390,height:900},locale:"de-CH"});
+    await restrictedContext.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+    const denied=await restrictedContext.newPage();
     await login(denied,restricted);
     await denied.goto(base+path+"?batch=1&team="+team);
     await denied.waitForLoadState("networkidle");
     assert.equal(await denied.getByRole("heading",{name:"Sammelbuchung"}).count(),0);
     assert.equal(await denied.getByText("Synthetic Ball",{exact:true}).count(),0);
-    const denialReport=await denied.context().newPage();
+    console.log("Restricted direct issue: no stock editor or stock content.");
+    const denialReport=await restrictedContext.newPage();
     await denialReport.goto(base+path+"?sicht=teams&team="+team+"&saison=custody-ts2");
     await denialReport.waitForLoadState("networkidle");
     assert.equal(await denialReport.getByRole("button",{name:"CSV exportieren"}).count(),0);
     assert.equal(await denialReport.getByText("Synthetic Ball",{exact:true}).count(),0);
-    const denialCockpit=await denied.context().newPage();
+    console.log("Restricted direct report: no CSV or stock content.");
+    const denialCockpit=await restrictedContext.newPage();
     await denialCockpit.goto(base+"/dashboard/teams/"+team+"/material");
     await denialCockpit.waitForURL(url=>url.pathname==="/dashboard");
     assert.equal(await denialCockpit.getByRole("region",{name:"Team-Material"}).count(),0);
     assert.equal(await denialCockpit.getByText("Synthetic Ball",{exact:true}).count(),0);
-    const restrictedOverview=await denied.context().newPage();
+    console.log("Restricted direct cockpit: forbidden redirect and no stock content.");
+    const restrictedOverview=await restrictedContext.newPage();
     await restrictedOverview.goto(base+"/dashboard/teams/"+team);
     await restrictedOverview.getByLabel("Teambereich").waitFor({state:"visible"});
     assert.equal(await restrictedOverview.locator('select option[value="material"]').count(),0);
+    await restrictedOverview.screenshot({path:".tmp/material-custody-auth/cockpit-restricted-390.png",fullPage:true});
+    await restrictedContext.close();
     console.log("CR048 dedicated cockpit exact team-scoped stock, season selection, role/unknown-team denial and desktop/mobile verified.");
     console.log("Current team-season filtering, actual CSV download, unknown season denial, role denial and 1440/390 verified.");
     console.log("Signed-in real application: season-specific issue, mixed return, rollover, persisted revisions, two-account scoped approval, two viewports and denied role verified.");
