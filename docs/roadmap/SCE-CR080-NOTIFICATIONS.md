@@ -91,3 +91,7 @@ New code returns the persisted read timestamp and row update version from the ex
 ### Task visibility hardening
 
 Historical task notices can contain task titles or excerpts; the stored recipient alone is insufficient when task access is revoked. Add a nullable indexed task relation, backfill only matching same-tenant task IDs, and retain orphan history without exposing it. In-app list/count, badge, read, read-all and snooze now enforce current canonical task visibility and the destination permission before querying/paginating or writing. New task notices persist the relation; non-task notices retain existing policy. This does not change outgoing channel semantics or claim other notification entity families are fully audited. Local disposable schema test passed real permission/assignment/grant revocation, malformed, deleted and cross-tenant relations. Exact migration replay, signed-in device validation, and performance gate remain pending; no hosted DB or PROD mutation.
+
+### Explicit read/unread action correction
+
+The exact candidate diagnostic [run 52747496861](https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52747496861) observed an OK PATCH but the expected read state was not persisted. Code inspection confirmed the button was sending the inverse of its label (read: !item.unread). Correct it to send read: item.unread. Mounted tests require actual payloads and server-derived state in both directions; real browser fixture now verifies persisted read and unread explicitly before the other workflows. Prior candidate remained undeployed.

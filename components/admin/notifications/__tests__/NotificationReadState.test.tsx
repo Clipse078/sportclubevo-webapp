@@ -109,15 +109,33 @@ it("persists snooze and offers restoration in the later view", async () => {
 it("shows the server-confirmed read state immediately and does not apply it over a newer authoritative row", async () => {
   const original = {...item, updatedAt: "2026-12-12T08:00:00Z"};
   const version = "2026-12-30T12:00:00.000Z";
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ ok: true, readAt: version, updatedAt: version })));
+  const request = vi.fn(async (_url: string, options: RequestInit) => {
+    const read = JSON.parse(String(options.body)).read;
+    return Response.json({ ok: true, readAt: read ? version : null, updatedAt: version });
+  });
+  vi.stubGlobal("fetch", request);
   const { rerender } = render(<NotificationCenterClient filter="ALL" items={[original]} page={1} pageCount={1} totalCount={1} unreadCount={1} />);
   fireEvent.click(screen.getByRole("button", {name:"Als gelesen · Spielplan"}));
   await screen.findByRole("button", {name:"Als ungelesen · Spielplan"});
+  expect(request).toHaveBeenCalledWith("/api/notifications/one/read", expect.objectContaining({body: JSON.stringify({read:true})}));
   expect(screen.getByRole("status")).toHaveTextContent("0 ungelesen");
   expect(router.refresh).toHaveBeenCalledOnce();
   rerender(<NotificationCenterClient filter="ALL" items={[{...original}]} page={1} pageCount={1} totalCount={1} unreadCount={1} />);
   expect(screen.getByRole("button", {name:"Als ungelesen · Spielplan"})).toBeVisible();
   rerender(<NotificationCenterClient filter="ALL" items={[{...original, updatedAt:"2026-12-30T12:01:00.000Z"}]} page={1} pageCount={1} totalCount={1} unreadCount={1} />);
   expect(screen.getByRole("button", {name:"Als gelesen · Spielplan"})).toBeVisible();
+  expect(screen.getByRole("status")).toHaveTextContent("1 ungelesen");
+});
+
+
+it("sends read=false when marking a read item unread, and updates the visible count", async () => {
+  const version = "2026-12-30T12:00:00.000Z";
+  const readItem = {...item, unread:false, readAt:item.createdAt, updatedAt:item.createdAt};
+  const request = vi.fn(async (_url:string, options:RequestInit) => Response.json({ok:true, readAt:JSON.parse(String(options.body)).read ? version : null, updatedAt:version}));
+  vi.stubGlobal("fetch", request);
+  render(<NotificationCenterClient filter="ALL" items={[readItem]} page={1} pageCount={1} totalCount={1} unreadCount={0} />);
+  fireEvent.click(screen.getByRole("button", {name:"Als ungelesen · Spielplan"}));
+  await screen.findByRole("button", {name:"Als gelesen · Spielplan"});
+  expect(request).toHaveBeenCalledWith("/api/notifications/one/read", expect.objectContaining({body: JSON.stringify({read:false})}));
   expect(screen.getByRole("status")).toHaveTextContent("1 ungelesen");
 });

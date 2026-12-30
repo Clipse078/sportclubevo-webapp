@@ -204,7 +204,7 @@ export default function NotificationCenterClient({
                   className="min-h-11 max-w-full whitespace-normal [overflow-wrap:anywhere]"
                   disabled={pending}
                   aria-label={(item.unread ? "Als gelesen" : "Als ungelesen") + " · " + item.title}
-                  onClick={() => update({ id: item.id, read: !item.unread })}
+                  onClick={() => update({ id: item.id, read: item.unread })}
                 >
                   {item.unread ? "Als gelesen" : "Als ungelesen"}
                 </Button>
