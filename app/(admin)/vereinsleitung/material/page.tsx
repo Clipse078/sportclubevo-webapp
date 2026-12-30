@@ -21,6 +21,8 @@ import { readTeamInventory } from "@/lib/club-operations/team-inventory-reader";
 import { readStockCatalog } from "@/lib/club-operations/stock-catalog-reader";
 import { parseCatalogFilter } from "@/lib/club-operations/stock-catalog";
 import { StockCatalog } from "@/lib/club-operations/StockCatalog";
+import { StockBatch } from "@/lib/club-operations/StockBatch";
+import { findBatchHolders, readStockBatch, saveStockBatch } from "@/lib/club-operations/inventory-batch-actions";
 
 export const dynamic = "force-dynamic";
 type Row={id:string;revision:number;body:Inventory};
@@ -37,6 +39,24 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const pick=(name:string)=>typeof params[name]==="string"?String(params[name]):"";
   const id=pick("item"),creating=pick("new")==="1"&&!id,notice=pick("notice");
   const teamView=pick("sicht")==="teams";
+  if(pick("batch")==="1"&&!id&&!creating){
+    if(!ctx.people&&!ctx.teams)notFound();
+    // Resolve live rights before loading any recipient labels.
+    if(!await currentOperationAuthority(prisma,t,user,{material:true,people:ctx.people,teams:ctx.teams}))notFound();
+    const teams=ctx.teams?await prisma.team.findMany({where:{tenantId:t},select:{id:true,name:true,isActive:true},orderBy:{name:"asc"}}):[];
+    const names=reviewerLabels(teams,"Team");
+    if(!await currentOperationAuthority(prisma,t,user,{material:true,people:ctx.people,teams:ctx.teams}))notFound();
+    const initialTeam=teams.some(team=>team.id===pick("team"))?pick("team"):undefined;
+    const back=initialTeam?path+"?"+new URLSearchParams({sicht:"teams",team:initialTeam}):path+"?sicht=katalog";
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
+      header={{title:"Material & Inventar",primaryAction:<a className={button} href={back}>Zur Übersicht</a>}}>
+      <div id="inventory" className="min-w-0 space-y-4 text-sm">
+        {Object.hasOwn(notices,notice)&&<div role="alert" className="rounded-xl p-3" data-sce-status-tone="waiting">{notices[notice as keyof typeof notices]}</div>}
+        <StockBatch key={JSON.stringify([t,user,initialTeam,pick("modus")])} teams={teams.map((team,i)=>({...team,name:names[i].name}))} people={ctx.people} today={today} initialTeam={initialTeam} initialMode={pick("modus")==="ruecknahme"?"return":"issue"}
+          load={readStockBatch.bind(null,t,user)} lookup={findBatchHolders.bind(null,t,user)} save={saveStockBatch.bind(null,t,user)}/>
+      </div>
+    </SceWorkspaceChrome>;
+  }
   if(pick("sicht")==="katalog"&&!id&&!creating&&pick("batch")!=="1"){
     const filter=parseCatalogFilter(params);
     const view=await readStockCatalog(ctx,filter);
@@ -44,6 +64,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-3 text-sm">
         <InventoryViewNav teams={false} catalog showTeams={ctx.teams}/>
+        {(ctx.people||ctx.teams)&&<a className={button} href={path+"?batch=1"}>Sammelbuchung</a>}
         <StockCatalog view={view} filter={filter} canIssue={ctx.people||ctx.teams}/>
       </div>
     </SceWorkspaceChrome>;
@@ -148,7 +169,8 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   >
     <div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="min-w-0 scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
     {!b&&!creating&&<InventoryViewNav teams={false} showTeams={ctx.teams}/>}
-    {Object.hasOwn(notices,notice)&&<div role="alert" data-sce-status-tone="waiting" className="rounded-xl p-3">{notices[notice as keyof typeof notices]}</div>}
+    {!b&&!creating&&(ctx.people||ctx.teams)&&<a className={button} href={path+"?batch=1"}>Sammelbuchung</a>}
+    {Object.hasOwn(notices,notice)&&<div role={notice==="batch"?"status":"alert"} data-sce-status-tone={notice==="batch"?"success":"waiting"} className="rounded-xl p-3">{notices[notice as keyof typeof notices]}</div>}
     {creating?<section className={panel}><h2 className="text-lg font-semibold">Artikel erfassen</h2>{editor}</section>:b?
     <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
       <div className="min-w-0 space-y-4">

@@ -4,7 +4,7 @@ export type Inventory = {
   title: string; category: string; location: string; variant?: string; note: string;
   responsible?: string; minimum: number; archived: boolean; stock: Stock;
   lots?: { holder: string; quantity: number; due: string }[];
-  detail: string; lastCount?: string; movementNote?: string; sample?: boolean;
+  detail: string; batchId?: string; lastCount?: string; movementNote?: string; sample?: boolean;
 };
 export const moves = {
   receive: "Zugang", issue: "Ausgabe", return: "Rückgabe", damage: "In Reparatur",
@@ -38,6 +38,7 @@ export function book(item: Inventory, action: keyof typeof moves, quantity: numb
   if(returnDue&&(!["return","missing","broken"].includes(action)||
     (returnDue!=="undated"&&!/^\d{4}-\d{2}-\d{2}$/.test(returnDue))))throw Error("Rückgabeposten prüfen");
   const next = structuredClone(item);
+  delete next.batchId;
   const lots = loans(next);
   if (action === "issue" || action === "extend") {
     const d = new Date(due+"T00:00:00Z");
@@ -123,6 +124,7 @@ export function stocktake(item:Inventory, counted:number, today:string, reason:s
   if(delta && !reason.trim()) throw Error("Begründung erforderlich");
   const next=delta ? book(item,delta>0?"receive":"loss",Math.abs(delta),"","",today,"",reason) :
     {...item,detail:"",movementNote:reason.trim()};
+  delete next.batchId;
   return {...next,lastCount:today};
 }
 

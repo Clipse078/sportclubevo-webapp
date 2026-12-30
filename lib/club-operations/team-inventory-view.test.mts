@@ -45,3 +45,14 @@ describe("team inventory server presentation",()=>{
     expect(renderToStaticMarkup(createElement(TeamInventoryOverview,{result:{ok:false,reason:"limit"}}))).toContain("keine unvollständigen Zahlen");
   });
 });
+
+it("offers scoped batch issue or return only for the selected eligible team",()=>{
+  expect(render("team-0")).toContain("Sammelausgabe");
+  expect(render("team-0")).not.toContain("modus=ruecknahme"); // sample stock cannot be booked
+  expect(render("foreign")).not.toContain("batch=1");
+  const groups=result.ok?result.groups:[];
+  const live={...groups[0],isActive:false,items:groups[0].items.map(item=>({...item,sample:false}))};
+  const html=renderToStaticMarkup(createElement(TeamInventoryOverview,{result:{ok:true,groups:[live],unresolvedQuantity:0},selected:live.id}));
+  expect(html).not.toContain("Sammelausgabe");
+  expect(html).toContain("batch=1&amp;team=team-0&amp;modus=ruecknahme");
+});
