@@ -1,3 +1,4 @@
+import { personalTaskRevision } from "@/lib/dashboard/personal-task-revision";
 import { PersonalTaskRefresh } from "../PersonalTaskRefresh";
 import { getTranslations } from "next-intl/server";
 import { buildPersonalInboxFilterHref } from "@/lib/personal-actions/aufgaben-scope";
@@ -47,7 +48,7 @@ export default async function ClubDashboardTasksSectionAsync(
       linkLabel={tTasks("viewAll")}
       testId="personal-dashboard-tasks-section"
     >
-      <PersonalTaskRefresh />
+      <PersonalTaskRefresh revision={personalTaskRevision(outcome.data)} />
       <div data-sce-section-readiness={outcome.isEmpty ? "empty" : "ready"}>
         <PersonalTasksPreview previewItems={outcome.data.preview} totalCount={outcome.data.count} urgency={outcome.data.urgency} embedded />
       </div>

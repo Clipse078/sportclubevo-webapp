@@ -355,7 +355,7 @@ export default function TeamsOverviewGrid({
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[75rem] space-y-5" data-testid="teams-overview-grid">
-      {analytics?.ok && <TeamDirectoryAnalyticsSummary analytics={analytics} season={selectedSeasonName}/>}
+      {analytics?.ok && <TeamDirectoryAnalyticsSummary analytics={analytics}/>}
       <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4">
         <div className="flex flex-wrap items-center gap-3">
           {club && <div className="flex min-w-0 items-center gap-2 font-semibold">

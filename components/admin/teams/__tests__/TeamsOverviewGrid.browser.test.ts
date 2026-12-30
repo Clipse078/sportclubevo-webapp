@@ -126,6 +126,7 @@ browserTest("teams directory scopes removable filters and reflows with dense dat
     const group=analysis.getByRole("button",{name:/Nachwuchs/});
     for(const width of [320,390,768,1440,3440]){
       await page.setViewportSize({width,height:900});
+      if(width===320){const toggle=analysis.getByRole("button",{name:"Saisonanalyse",exact:true});await toggle.click();expect(await toggle.getAttribute("aria-expanded")).toBe("true");}
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
       expect((await group.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }

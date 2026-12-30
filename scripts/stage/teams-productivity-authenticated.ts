@@ -103,12 +103,13 @@ async function main(){
     await analytics.getByRole("button",{name:/Website sichtbar/}).click();
     for(const width of [1440,390]){
       await fit(page,width);await page.evaluate(()=>window.scrollTo(0,0));
+      if(width===390){const toggle=analytics.getByRole("button",{name:"Saisonanalyse",exact:true});await toggle.waitFor();assert.equal(await toggle.getAttribute("aria-expanded"),"false");await page.screenshot({path:".tmp/teams-productivity-auth/teams-390-compact.png",fullPage:true});await toggle.click();}
       await page.screenshot({path:".tmp/teams-productivity-auth/teams-"+width+".png",fullPage:true});
     }
     await page.getByLabel("Saison",{exact:true}).selectOption(season2);
     await page.waitForURL(url=>url.searchParams.get("season")===season2);
     await page.getByRole("complementary",{name:"Saisonanalyse",exact:true}).waitFor();
-    await summary.getByText("Synthetic previous season",{exact:true}).waitFor();
+    await page.waitForFunction(()=>/Aktive Teams\s*1/.test(document.querySelector('dl[aria-label="Saisonkennzahlen"]')?.textContent??""));
     assert.match(await summary.innerText(),/Aktive Teams\s+1/);
     const deniedContext=await browser.newContext({viewport:{width:390,height:900},locale:"de-CH"});
     await deniedContext.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
@@ -137,7 +138,25 @@ async function main(){
     for(const width of [1440,390]){
       await fit(page,width);await tasks.screenshot({path:".tmp/teams-productivity-auth/tasks-"+width+".png"});
     }
-    console.log("Signed-in real application: current and historical season analytics, publication and org drilldown, restricted team-only role, synthetic 1-to-3 task assignments with same-browser invalidation; desktop/mobile evidence. Remote push not tested.");
+    // A separate Chromium context cannot receive the first context's
+    // BroadcastChannel message. No focus or navigation after the commit.
+    const remoteContext=await browser.newContext({viewport:{width:390,height:900},locale:"de-CH"});
+    await remoteContext.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+    const remote=await remoteContext.newPage();remote.setDefaultTimeout(30000);
+    await login(remote,email);await remote.goto(base+"/dashboard");
+    const remoteTasks=remote.getByTestId("personal-dashboard-tasks-section");
+    await remoteTasks.getByText("Synthetic assigned task 3",{exact:true}).waitFor();
+    await db.task.create({data:{id:"productivity-cross-device-task",tenantId,title:"Synthetic remote assignment"}});
+    await db.taskAssignee.create({data:{tenantId,userId,taskId:"productivity-cross-device-task"}});
+    const committed=performance.now();
+    await remoteTasks.getByText("Synthetic remote assignment",{exact:true}).waitFor({timeout:6500});
+    const elapsed=performance.now()-committed;
+    console.log("Cross-device task commit-to-render ms: "+Math.round(elapsed));
+    assert(elapsed<=5000,"Cross-device commit-to-render exceeds 5 seconds");
+    assert.match(await remoteTasks.innerText(),new RegExp("\\b"+(baselineCount+3)+" offen\\b"));
+    await remoteTasks.screenshot({path:".tmp/teams-productivity-auth/tasks-cross-device-390.png"});
+    await remoteContext.close();
+    console.log("Signed-in real application: current and historical season analytics, publication and org drilldown, restricted team-only role, synthetic 1-to-3 task assignments with same-browser invalidation; desktop/mobile evidence. Foreground remote-device revision check tested; no push mechanism or real assignment form asserted.");
   }finally{await browser.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{await db.$disconnect();await pool.end()});

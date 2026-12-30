@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const mocks = vi.hoisted(() => ({
-  membership: vi.fn(), permissions: vi.fn(), snapshot: vi.fn(), session: vi.fn(), active: vi.fn(),
+  membership: vi.fn(), permissions: vi.fn(), snapshot: vi.fn(), session: vi.fn(), active: vi.fn(), tenant:vi.fn(),
 }));
-vi.mock("@/lib/db/prisma", () => ({ prisma: {} }));
+vi.mock("@/lib/db/prisma", () => ({ prisma: {tenant:{findFirst:mocks.tenant}} }));
 vi.mock("@/lib/auth/get-request-auth-session", () => ({ getRequestAuthSession: mocks.session }));
 vi.mock("@/lib/auth/active-tenant-membership", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/auth/active-tenant-membership")>()),
@@ -15,6 +15,8 @@ vi.mock("@/lib/permissions/request-effective-permissions", () => ({ getRequestEf
 vi.mock("@/lib/tasks/task-service", () => ({ getMyOpenTaskSnapshot: mocks.snapshot }));
 
 import { loadLivePersonalTaskSnapshot } from "../live-personal-task-snapshot";
+import { personalTaskRevision } from "../personal-task-revision";
+import { readPersonalTaskRevision } from "../read-personal-task-revision";
 
 const input = { tenantId: "tenant-a", userId: "user-a", now: new Date("2026-12-29T12:00:00Z"), fmtCfg: { locale: "de-CH", timezone: "Europe/Zurich" } };
 const window = { todayStart: new Date("2026-12-28T23:00:00Z"), tomorrowStart: new Date("2026-12-29T23:00:00Z") };
@@ -25,6 +27,7 @@ beforeEach(() => {
   mocks.membership.mockResolvedValue({ id: "membership" });
   mocks.session.mockResolvedValue({ user: { id: "user-a", activeTenantId: "tenant-a", activeMembershipId: "membership" } });
   mocks.active.mockResolvedValue(true);
+  mocks.tenant.mockResolvedValue({locale:"de-CH",timezone:"Europe/Zurich"});
   mocks.permissions.mockResolvedValue({ tenant: [PERMISSIONS.TASKS_VIEW], platform: [] });
 });
 
@@ -92,4 +95,24 @@ describe("CR083 live task snapshot", () => {
     expect(await loadLivePersonalTaskSnapshot(input)).toEqual({ authorized: false, count: null, preview: [], urgency: null });
   });
 
+});
+
+it("personal revision is stable for identical projection, changes for assignment and title, never exposes content",async()=>{
+  mocks.snapshot.mockResolvedValue({count:1,overdueCount:0,dueTodayCount:0,tasks:[task("private",null)]});
+  const one=await readPersonalTaskRevision();
+  const same=await readPersonalTaskRevision();
+  expect(one).toEqual(same);
+  expect(one).toMatchObject({status:"ok",revision:expect.stringMatching(/^[0-9a-f]{64}$/)});
+  expect(JSON.stringify(one)).not.toContain("private");
+  mocks.snapshot.mockResolvedValue({count:1,overdueCount:0,dueTodayCount:0,tasks:[{...task("private",null),title:"renamed"}]});
+  expect(await readPersonalTaskRevision()).not.toEqual(one);
+  mocks.active.mockResolvedValue(false);
+  expect(await readPersonalTaskRevision()).toEqual({status:"unavailable"});
+  expect(personalTaskRevision({authorized:false,count:null,preview:[],urgency:null})).toBeNull();
+});
+it("revision action rejects impersonation and never reads a client-selected account",async()=>{
+  mocks.session.mockResolvedValue({user:{id:"user-a",activeTenantId:"tenant-a",activeMembershipId:"membership",isImpersonating:true}});
+  expect(await readPersonalTaskRevision()).toEqual({status:"unavailable"});
+  expect(mocks.snapshot).not.toHaveBeenCalled();
+  expect(mocks.tenant).not.toHaveBeenCalled();
 });
