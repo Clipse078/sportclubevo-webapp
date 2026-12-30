@@ -645,8 +645,9 @@
         "commit": "38a87d11aa2201f203e75067fa91d6fa2d42b23d",
         "base": "65d987c59506a1e16f6f69b462bb94072acef313",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "verification": "19/19 focused local incl. migrated database; 20/20 first-head GitHub targeted (actual Chromium, no skips), 48/48 route governance, scoped TypeScript and mobile impact green. Latest revision adds real signed-in isolated PostgreSQL/Next browser gate; exact combined CI and signed-in acceptance pending.",
-        "evidence": "docs/roadmap/SCE-BATCH3-MATERIAL-CUSTODY-20261230.md"
+        "verification": "Exact 38a87d11, Actions 52719179566: integrated strict build/typecheck, 20/20 focused actual Chromium+DB, 48/48 route governance and separate real signed-in PostgreSQL/Next browser: issue, mixed return, persisted revisions, 1440/390 and denied role all green. All five applicable exact workflows passed. Artifact 18227707123 inspected: functional workflow works but full-width separate form differs materially from approved inline Team inventory target; sticky chrome appears mid full-page captures (captured at scrolled position), and date picker displays US order. 12 sample local isolated PGlite 1,000 articles/3,000 revisions stock search p50 54.34 ms, p95 77.95 ms; not full page/real-device performance. Target alignment, locale, remaining accessibility/themes, quality scoring and post-deploy STAGE verification HOLD.",
+        "evidence": "docs/roadmap/SCE-BATCH3-MATERIAL-CUSTODY-20261230.md",
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52719179566/artifacts/18227707123"
       },
       "trialImplementation": "Atomic multi-item issue and mixed intact, damaged or missing partial returns on current STAGE Material, one revision per article and shared batch ID. Catalogue and current team inventory deep links, direct return mode and condition/quantity summary; no migrations, new grant, role or season inference."
     },
@@ -665,8 +666,9 @@
         "commit": "38a87d11aa2201f203e75067fa91d6fa2d42b23d",
         "base": "65d987c59506a1e16f6f69b462bb94072acef313",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "verification": "19/19 focused local incl. migrated database; 20/20 first-head GitHub targeted (actual Chromium, no skips), 48/48 route governance, scoped TypeScript and mobile impact green. Latest revision adds real signed-in isolated PostgreSQL/Next browser gate; exact combined CI and signed-in acceptance pending.",
-        "evidence": "docs/roadmap/SCE-BATCH3-MATERIAL-CUSTODY-20261230.md"
+        "verification": "Exact 38a87d11, Actions 52719179566: integrated strict build/typecheck, 20/20 focused actual Chromium+DB, 48/48 route governance and separate real signed-in PostgreSQL/Next browser: issue, mixed return, persisted revisions, 1440/390 and denied role all green. All five applicable exact workflows passed. Artifact 18227707123 inspected: functional workflow works but full-width separate form differs materially from approved inline Team inventory target; sticky chrome appears mid full-page captures (captured at scrolled position), and date picker displays US order. 12 sample local isolated PGlite 1,000 articles/3,000 revisions stock search p50 54.34 ms, p95 77.95 ms; not full page/real-device performance. Target alignment, locale, remaining accessibility/themes, quality scoring and post-deploy STAGE verification HOLD.",
+        "evidence": "docs/roadmap/SCE-BATCH3-MATERIAL-CUSTODY-20261230.md",
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52719179566/artifacts/18227707123"
       },
       "trialImplementation": "Atomic multi-item issue and mixed intact, damaged or missing partial returns on current STAGE Material, one revision per article and shared batch ID. Catalogue and current team inventory deep links, direct return mode and condition/quantity summary; no migrations, new grant, role or season inference."
     },
@@ -860,7 +862,16 @@
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
       "verificationRemaining": "Implemented bounded favorites/recent row retrieval filtered by live tenant/user/readable ids before limiting, authorized parent metadata, stale-response/tenant binding, lazy recents, deduplication, retry and current-folder file search/filter/sort; actual migrated DB and mounted tests green. Cross-folder unified search, signed-in active revocation, independent performance and visual acceptance remain. Candidate adds explicit cross-folder Ordner name discovery with existing canonical ACL, active ancestor lifecycle and bounded results, minimal deep links; new migrated DB and parser regression authored, CI and signed-in acceptance pending.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md",
-      "latestVerificationBatch": "SCE-VERIFY-FOLDER-SEARCH-20261230.md"
+      "latestVerificationBatch": "SCE-VERIFY-FOLDER-SEARCH-20261230.md",
+      "manualReleaseCandidate": {
+        "pr": 1219,
+        "commit": "8ab4d2034ad3e1487e58a92ec6d2b34907d83827",
+        "base": "65d987c59506a1e16f6f69b462bb94072acef313",
+        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "verification": "54/54 focused local tests plus 5/5 document URL continuity, migrated fixture ACL and mounted file/folder search. 1,000 file and 1,000 folder compute-only samples worst <16 ms; full integrated build/signed-in/target/real performance pending. Local scoped TypeScript exceeded default Node 2 GB heap; exact strict CI now running. No acceptance asserted.",
+        "evidence": "docs/roadmap/SCE-BATCH4-KNOWLEDGE-DISCOVERY-20261230.md"
+      },
+      "trialImplementation": "Current-folder document search/type/sort, new authorized folder-tree search preserving visible ancestors and natural sibling sorting, bounded favorite/recent displays before limits, actor/tenant scope alignment. Cross-folder file search completeness remains open."
     },
     {
       "id": "CR070",
