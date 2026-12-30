@@ -1,8 +1,11 @@
 {
-  "id": "CR046-055",
   "areas": [
-    "club-operations"
+    "module-review"
   ],
   "impact": "web-only",
-  "reason": "Existing web administrative material permission boundary. No native contract change or new trainer grants. Native stock ledger follow-up CR048/075/077."
+  "compatibility": "additive",
+  "reason": "Web material manager current stock filter and export. No native endpoint or client contract changes.",
+  "access": "Existing own-account material and tenant-wide team authorization. No new grants; people authority rechecked. Native stock access not extended.",
+  "verification": "Exact candidate automated and signed-in isolated desktop/mobile QA pending.",
+  "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
 }
