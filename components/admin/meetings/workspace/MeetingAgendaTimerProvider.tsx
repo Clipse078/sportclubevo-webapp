@@ -119,7 +119,14 @@ type Props = {
   children: ReactNode;
 };
 
-export function MeetingAgendaTimerProvider({ scope, canManage, agendaItems, displayOrder, children }: Props) {
+export function MeetingAgendaTimerProvider(props: Props) {
+  // A previous meeting's timer, pending reset and focus preference must never
+  // be saved under a new meeting or user while a client route is changing.
+  const { tenantId, userId, meetingId } = props.scope;
+  return <ScopedMeetingAgendaTimerProvider key={JSON.stringify([tenantId, userId, meetingId])} {...props} />;
+}
+
+function ScopedMeetingAgendaTimerProvider({ scope, canManage, agendaItems, displayOrder, children }: Props) {
   const validIds = useMemo(() => new Set(agendaItems.map((a) => a.id)), [agendaItems]);
   const [state, setState] = useState<MeetingAgendaTimerState>(() =>
     loadMeetingAgendaTimerState(scope, validIds),
@@ -157,13 +164,6 @@ export function MeetingAgendaTimerProvider({ scope, canManage, agendaItems, disp
     for (const item of agendaItems) map[item.id] = item.durationMin;
     return map;
   }, [agendaItems]);
-
-  useEffect(() => {
-    const next = loadMeetingAgendaTimerState(scope, validIds);
-    setState(next);
-    const restoredFocus = loadMeetingSitzungsmodusFocusPresentation(scope);
-    setFocusPresentationActive(restoredFocus && next.modeActive);
-  }, [scope.meetingId, scope.tenantId, scope.userId]);
 
   useEffect(() => {
     if (state.modeActive) {

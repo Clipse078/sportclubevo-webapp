@@ -68,7 +68,13 @@ function formatDue(iso: string | null) {
   return new Intl.DateTimeFormat("de-CH", { day: "2-digit", month: "2-digit" }).format(new Date(iso));
 }
 
-export default function DevelopmentSprintBoard({ sprintId, canManage, currentUserId, canCreateTasks, completed = false }: Props) {
+export default function DevelopmentSprintBoard(props: Props) {
+  // Do not retain another phase's cards, errors or creation draft across a
+  // scope change. This also isolates callbacks from an abandoned phase.
+  return <SprintBoardSession key={JSON.stringify([props.sprintId, props.currentUserId])} {...props} />;
+}
+
+function SprintBoardSession({ sprintId, canManage, currentUserId, canCreateTasks, completed = false }: Props) {
   const [board, setBoard] = useState<BoardState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -99,11 +105,12 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
     card.scrollIntoView?.({ block: "nearest" });
   }, [board, pending]);
   const pendingRead = useRef<AbortController | null>(null);
+  const active = useRef(false);
   const loadBoard = useCallback((conflict?: string, focusTaskId?: string) => {
+    if (!active.current) return;
     pendingRead.current?.abort();
     const controller = new AbortController();
     pendingRead.current = controller;
-    setError(conflict ?? null);
     startTransition(async () => {
       const result = await clubDevelopmentFetchJson<{ columns?: BoardState; error?: string }>(
         `/api/club-development/sprints/${sprintId}/board?view=cards`,
@@ -129,6 +136,7 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
       };
       createdTask.current = focusTaskId ?? null;
       setBoard(loaded);
+      setError(conflict ?? null);
       // Preserve the reading order across status changes and conflicting writes.
       setRowOrder((previous) => {
         const remaining = new Set(allBoardCards(loaded).map((card) => card.taskId));
@@ -139,8 +147,12 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
   }, [sprintId]);
 
   useEffect(() => {
+    active.current = true;
     loadBoard();
-    return () => pendingRead.current?.abort();
+    return () => {
+      active.current = false;
+      pendingRead.current?.abort();
+    };
   }, [loadBoard]);
 
   useEffect(() => {
@@ -207,15 +219,17 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
     const moved = optimisticMove(board, taskId, status);
     setBoard(moved);
     startTransition(async () => {
-      const result = await clubDevelopmentFetchJson<{ task: { status: TaskStatus } }>(
+      const result = await clubDevelopmentFetchJson<{ task: { id: string; status: TaskStatus } }>(
         `/api/club-development/sprints/${encodeURIComponent(sprintId)}/board/tasks/${encodeURIComponent(taskId)}/status`,
         {
           method: "PATCH",
+          redirect: "error",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ status, currentStatus: card.status }),
         },
       );
-      if (!result.ok || result.data?.task?.status !== status) {
+      if (!active.current) return;
+      if (!result.ok || result.data?.task?.id !== taskId || result.data?.task?.status !== status) {
         setError(result.ok ? "Status konnte nicht bestätigt werden." : result.message);
         setBoard((current) => current === moved ? board : current);
         if (!result.ok && result.status === 409) loadBoard(result.message);
@@ -235,10 +249,6 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
     if (card.status !== targetStatus) moveCard(taskId, targetStatus);
   };
 
-  if (error && !board) {
-    return <BoardErrorState message={error} onRetry={() => loadBoard()} />;
-  }
-
   if (!board && pending) {
     return (
       <BoardLoadingState>
@@ -246,6 +256,10 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
         <p className="text-sm text-[var(--muted)]">Aufgabenboard wird geladen …</p>
       </BoardLoadingState>
     );
+  }
+
+  if (error && !board) {
+    return <BoardErrorState message={error} onRetry={() => loadBoard()} />;
   }
 
   if (!board || !filteredByColumn) return null;
@@ -328,7 +342,7 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
               canManage={canManage}
               sprintId={sprintId}
               onBoardRefresh={() => loadBoard()}
-              onStatusError={(message, status) => status === 409 ? loadBoard(message) : setError(message)}
+              onStatusError={(message, status) => { setError(message); if (status === 409) loadBoard(message); }}
               onDragStart={setDraggingId}
               onDragEnd={() => setDraggingId(null)}
             />
@@ -347,7 +361,7 @@ export default function DevelopmentSprintBoard({ sprintId, canManage, currentUse
           onDragEnd={() => setDraggingId(null)}
           onDropToColumn={onDropToColumn}
           onRefresh={() => loadBoard()}
-          onStatusError={(message,status)=>status===409?loadBoard(message):setError(message)}
+          onStatusError={(message,status)=>{setError(message);if(status===409)loadBoard(message);}}
         />
       )}
     </div>

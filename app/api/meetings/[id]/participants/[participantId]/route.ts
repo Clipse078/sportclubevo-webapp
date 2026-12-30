@@ -25,15 +25,28 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
   if (!existing) return NextResponse.json({ error: "Teilnehmer nicht gefunden." }, { status: 404 });
   const body = await req.json().catch(() => ({}));
   const validStatuses = Object.values(MeetingParticipantStatus);
+  if ((body?.status !== undefined && !validStatuses.includes(body.status)) ||
+      (body?.beforeStatus !== undefined && (!validStatuses.includes(body.beforeStatus) || !validStatuses.includes(body.status)))) {
+    return NextResponse.json({ error: "Ungültiger Anwesenheitsstatus." }, { status: 400 });
+  }
   try {
     const updated = await prisma.meetingParticipant.update({
-      where: { id: participantId },
-      data: { name: body?.name?.trim() || undefined, role: body?.role?.trim() || null, status: validStatuses.includes(body?.status) ? body.status : undefined, userId: body?.userId !== undefined ? (body.userId?.trim() || null) : undefined },
+      where: { id: participantId, meetingId: id, ...(body?.beforeStatus !== undefined ? { status: body.beforeStatus } : {}) },
+      data: { name: body?.name?.trim() || undefined,
+        role: body?.role === undefined ? undefined : body.role?.trim() || null,
+        status: body?.status,
+        userId: body?.userId !== undefined ? (body.userId?.trim() || null) : undefined },
       select: { id: true, name: true, status: true },
     });
     void logAuditEvent({ actorUserId: actor.userId, module: "meetings", entityId: id, action: "PARTICIPANT_UPDATE", after: { participantId: updated.id, status: updated.status } });
     return NextResponse.json({ participant: updated });
-  } catch (e) { console.error(e); return NextResponse.json({ error: "Teilnehmer konnte nicht aktualisiert werden." }, { status: 500 }); }
+  } catch (e) {
+    if (e && typeof e === "object" && "code" in e && e.code === "P2025") {
+      return NextResponse.json({ error: "Die Anwesenheit wurde inzwischen geändert. Bitte Sitzung neu laden." }, { status: 409 });
+    }
+    console.error(e);
+    return NextResponse.json({ error: "Teilnehmer konnte nicht aktualisiert werden." }, { status: 500 });
+  }
 }
 
 export async function DELETE(_req: NextRequest, { params }: RouteContext) {

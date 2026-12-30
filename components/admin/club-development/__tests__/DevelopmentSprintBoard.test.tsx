@@ -51,7 +51,7 @@ for (const confirmed of [true, false]) {
     const moved = { ...card, status: "IN_PROGRESS", column: "IN_PROGRESS" };
     const request = vi.fn()
       .mockResolvedValueOnce(Response.json({ columns: { OPEN: [card] } }))
-      .mockResolvedValueOnce(Response.json(confirmed ? { task: moved } : {}))
+      .mockResolvedValueOnce(Response.json(confirmed ? { task: { ...moved, id: moved.taskId } } : {}))
       .mockResolvedValueOnce(Response.json({ columns: { IN_PROGRESS: [moved] } }));
     vi.stubGlobal("fetch", request);
     const view = render(<DevelopmentSprintBoard canCreateTasks sprintId="qa" currentUserId="qa" canManage />);
@@ -93,7 +93,7 @@ it("keeps task order and the creation draft across phone moves, filters and resi
   const done = { ...card, status: "DONE", column: "DONE" };
   const request = vi.fn()
     .mockResolvedValueOnce(Response.json({ columns: { OPEN: [card, other] } }))
-    .mockResolvedValueOnce(Response.json({ task: done }))
+    .mockResolvedValueOnce(Response.json({ task: { ...done, id: done.taskId } }))
     .mockResolvedValueOnce(Response.json({ columns: { OPEN: [other], DONE: [done] } }));
   vi.stubGlobal("fetch", request);
   const view = render(<DevelopmentSprintBoard canCreateTasks sprintId="qa" currentUserId="qa" canManage />);
@@ -159,4 +159,31 @@ it("focuses the exact created task after the refreshed board arrives, even with 
   fireEvent.click(await view.findByText("Speichern"));
   await waitFor(() => expect(document.activeElement?.closest("article")?.id).toBe("phase-task-saved"));
   expect(request).toHaveBeenCalledTimes(2);
+});
+
+
+it("clears another phase immediately and ignores its delayed response", async () => {
+  let resolveFirst!: (response:Response)=>void;
+  let resolveNext!: (response:Response)=>void;
+  const request=vi.fn()
+    .mockResolvedValueOnce(Response.json({columns:{OPEN:[card]}}))
+    .mockReturnValueOnce(new Promise<Response>(resolve=>{resolveFirst=resolve;}))
+    .mockReturnValueOnce(new Promise<Response>(resolve=>{resolveNext=resolve;}));
+  vi.stubGlobal("fetch",request);
+  const view=render(<DevelopmentSprintBoard sprintId="first" canCreateTasks currentUserId="fixture" canManage/>);
+  await view.findByText("Planung");
+  const visibility=vi.spyOn(document,"visibilityState","get").mockReturnValue("visible");
+  try{
+    fireEvent(document,new Event("visibilitychange"));
+    await waitFor(()=>expect(request).toHaveBeenCalledTimes(2));
+    const oldSignal=request.mock.calls[1][1].signal as AbortSignal;
+    view.rerender(<DevelopmentSprintBoard sprintId="second" canCreateTasks currentUserId="fixture" canManage/>);
+    expect(view.queryByText("Planung")).toBeNull();
+    expect(oldSignal.aborted).toBe(true);
+    await act(async()=>resolveFirst(Response.json({columns:{OPEN:[{...card,title:"Abandoned response"}]}})));
+    expect(view.queryByText("Abandoned response")).toBeNull();
+    await act(async()=>resolveNext(Response.json({columns:{OPEN:[{...card,taskId:"second-task",title:"Other phase"}]}})));
+    expect(await view.findByText("Other phase")).toBeTruthy();
+    expect(request).toHaveBeenCalledTimes(3);
+  }finally{visibility.mockRestore();}
 });

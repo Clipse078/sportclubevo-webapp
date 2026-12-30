@@ -49,7 +49,7 @@ export default function VereinsentwicklungTaskStatusControl({
     setDisplayStatus(status);
   }, [status]);
 
-  if (!canEdit) {
+  if (!canEdit || status === "CANCELLED") {
     return (
       <VereinsentwicklungWorkspaceTaskStatusPill
         status={displayStatus}
@@ -88,10 +88,11 @@ export default function VereinsentwicklungTaskStatusControl({
           try {
             const res = await fetch(url, {
               method: "PATCH",
+              redirect: "error",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ status: nextStatus, currentStatus: previousStatus }),
             });
-            const data = (await res.json().catch(() => ({}))) as { error?: string };
+            const data = (await res.json().catch(() => ({}))) as { error?: string; task?: { id?: string; status?: TaskStatus } };
             if (!res.ok) {
               setDisplayStatus(previousStatus);
               onError?.(
@@ -100,7 +101,15 @@ export default function VereinsentwicklungTaskStatusControl({
               );
               return;
             }
-            if (!res.redirected) notifyPersonalTaskChange();
+            // A login redirect, malformed 200 or different record is not a
+            // confirmed write. Preserve the last server-confirmed selection
+            // and avoid emitting dashboard updates for unacknowledged changes.
+            if (res.redirected || data?.task?.id !== taskId || data?.task?.status !== nextStatus) {
+              setDisplayStatus(previousStatus);
+              onError?.("Statusänderung nicht bestätigt. Bitte neu laden.");
+              return;
+            }
+            notifyPersonalTaskChange();
             committedStatus.current = nextStatus;
             onUpdated?.(nextStatus);
           } catch {
