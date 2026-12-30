@@ -453,10 +453,10 @@
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "manualReleaseCandidate": {
         "pr": 1217,
-        "commit": "03c1ed1d4632c32233a4171a300045fd36e02119",
+        "commit": "78d38b4dc5c6ff62219d92760dc6c87799928a71",
         "base": "65d987c59506a1e16f6f69b462bb94072acef313",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "verification": "Integrated season analytics candidate; exact integrated CI running; signed-in visual/role/performance HOLD.",
+        "verification": "68/68 previous integrated targeted fixtures including CR034 real Chromium; final exact CI rerun required; signed-in role/visual and performance HOLD.",
         "evidence": "docs/roadmap/SCE-BATCH2-TEAMS-PRODUCTIVITY-20261230.md"
       }
     },
@@ -1007,10 +1007,10 @@
       "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md",
       "manualReleaseCandidate": {
         "pr": 1217,
-        "commit": "03c1ed1d4632c32233a4171a300045fd36e02119",
+        "commit": "78d38b4dc5c6ff62219d92760dc6c87799928a71",
         "base": "65d987c59506a1e16f6f69b462bb94072acef313",
         "status": "DRAFT_HOLD_NOT_DEPLOYED",
-        "verification": "New assignment timestamp ordering: 14/14 focused local tests, including migrated isolated DB. Exact combined CI running; signed-in and cross-device/performance HOLD.",
+        "verification": "68/68 first-head targeted Chromium and DB cases (13 suites, 0 skips); rejected regression and optimized to one SQL query. Revised local 15/15 checks including 1000-task benchmark; paired median 301.34→280.90 ms, p95 479.13→530.46 ms. Final exact CI rerun required; signed-in/cross-device/hosted performance HOLD.",
         "evidence": "docs/roadmap/SCE-BATCH2-TEAMS-PRODUCTIVITY-20261230.md"
       }
     }
