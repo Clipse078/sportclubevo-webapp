@@ -36,3 +36,9 @@ Transaction completed: **377 successful migration records, 0 unfinished**. Indep
 Some common metrics are slower; independent 9.5/10 not achieved or established. Previous cache-disabled baseline cold constrained LCP 6084ms versus other runner 5376ms, showing runtime variation; candidate 6076ms on current comparison. Do not assert no performance regression or claim score pass. Warm LCP remains below 1s; no known critical functional/security failure on exact CI. Explicit owner STAGE-only evaluation, not quality acceptance. Native inbox/push, grouping/digests, quiet hours and remaining notification family audit stay open. No new service/provider or PROD deployment.
 
 A further follow-up code object `d26a6a140b67c047d1cd5a7f01320fe2218e42d0` was prepared for immediate save feedback, confirmed account settings and linear bulk preferences lookup (23 scoped tests plus strict TypeScript); **not in the merged release**. It must be rebased/verified separately, after live STAGE checks.
+
+## Live verification — 30 December, approximately 14:40 CET
+
+Vercel READY; stable stage.sportclubevo.com alias, /api/health HTTP 200 ok, /api/health/diag exact merge 295faa927c93cf62e6fd34af11fb91c1bcdb3461 ref STAGE, identity PASS; separate expected database host, invitation DRY_RUN, /api/notifications/summary?view=badge HTTP 401 unauthenticated; dashboard/notifications login guard. Actual authenticated live smoke unavailable without signed-in session; exact isolated signed-in QA passed. PROD branch and operational FCA alias remain on 37713ee237691d704203c840f2fc1fa5850a32bf.
+
+**STAGE live evaluation: verified.** No full acceptance claim or PROD promotion.
