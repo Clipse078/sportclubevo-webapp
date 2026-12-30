@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLegacyMembershipClass, membershipCategoryPaint, parseCategoryInput } from "../membership-category-policy";
+import { isLegacyMembershipClass, membershipCategoryPaint, membershipCategoryContrast, MEMBERSHIP_COLOR_PRESETS, parseCategoryInput } from "../membership-category-policy";
 
 describe("tenant membership category colours and names", () => {
   it("normalises equivalent names without altering the chosen display name's spelling", () => {
@@ -30,4 +30,11 @@ describe("tenant membership category colours and names", () => {
     }
     expect(membershipCategoryPaint("url(x)").backgroundColor).toBe("#925024");
   });
+});
+
+it("provides readable text contrast for presets and arbitrary colours", () => {
+  for (const value of [...MEMBERSHIP_COLOR_PRESETS.map(p=>p.value),"#000000","#FFFFFF","#777777","#808080"]) {
+    expect(membershipCategoryContrast(value)).toBeGreaterThanOrEqual(4.5);
+  }
+  expect(membershipCategoryContrast("invalid")).toEqual(membershipCategoryContrast("#925024"));
 });

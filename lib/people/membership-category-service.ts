@@ -19,6 +19,17 @@ export async function listMembershipCategories(tenantId: string) {
   });
 }
 
+/** Catalogue usage is only returned to authorized taxonomy managers by the
+ * server-rendered catalogue. Count membership records, never people or tariffs. */
+export async function listMembershipCategoryUsage(tenantId: string): Promise<Record<string, number>> {
+  const rows = await prisma.personMembership.groupBy({
+    by: ["categoryId"],
+    where: { tenantId, categoryId: { not: null } },
+    _count: { _all: true },
+  });
+  return Object.fromEntries(rows.flatMap(row => row.categoryId ? [[row.categoryId, row._count._all] as const] : []));
+}
+
 type Actor = { id?: string; activeTenantId?: string | null; effectiveUserId?: string | null; actorUserId?: string | null; isImpersonating?: boolean };
 
 function ownTenantActor(tenantId: string, actor: Actor): string | null {

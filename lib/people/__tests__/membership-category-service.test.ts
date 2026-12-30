@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { mutateMembershipCategory, listMembershipCategories } from "../membership-category-service";
+import { mutateMembershipCategory, listMembershipCategories, listMembershipCategoryUsage } from "../membership-category-service";
 import { parseCategoryInput } from "../membership-category-policy";
 
 const mocks = vi.hoisted(() => ({
-  transaction: vi.fn(), tenant: vi.fn(), list: vi.fn(), find: vi.fn(), create: vi.fn(), update: vi.fn(),
+  transaction: vi.fn(), tenant: vi.fn(), list: vi.fn(), usage: vi.fn(), find: vi.fn(), create: vi.fn(), update: vi.fn(),
   rights: vi.fn(), audit: vi.fn(),
 }));
-vi.mock("@/lib/db/prisma", () => ({ prisma: { $transaction: mocks.transaction, membershipCategory: { findMany: mocks.list } } }));
+vi.mock("@/lib/db/prisma", () => ({ prisma: { $transaction: mocks.transaction, membershipCategory: { findMany: mocks.list }, personMembership: { groupBy: mocks.usage } } }));
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({ readFreshRecordPermissions: mocks.rights }));
 vi.mock("@/lib/audit/audit-record", () => ({ writeAuditRecord: mocks.audit }));
 
@@ -36,6 +36,13 @@ describe("membership catalogue transaction guards", () => {
     mocks.list.mockResolvedValue([row]);
     expect(await listMembershipCategories("tenant-a")).toEqual([row]);
     expect(mocks.list).toHaveBeenCalledWith(expect.objectContaining({ where: { tenantId: "tenant-a" } }));
+  });
+  it("returns membership record counts only for the requested tenant, excluding legacy records without a category", async () => {
+    mocks.usage.mockResolvedValue([{categoryId:"cat-a",_count:{_all:3}},{categoryId:null,_count:{_all:7}}]);
+    expect(await listMembershipCategoryUsage("tenant-a")).toEqual({"cat-a":3});
+    expect(mocks.usage).toHaveBeenCalledExactlyOnceWith({
+      by:["categoryId"],where:{tenantId:"tenant-a",categoryId:{not:null}},_count:{_all:true},
+    });
   });
   it("creates taxonomy only and audits it in the serializable transaction", async () => {
     expect(await mutateMembershipCategory("tenant-a", actor, create)).toEqual({ ok: true, category: row });
