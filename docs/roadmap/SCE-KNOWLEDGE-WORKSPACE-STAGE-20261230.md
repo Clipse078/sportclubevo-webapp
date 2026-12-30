@@ -1,24 +1,29 @@
-# CR067/068/070 — Knowledge workspace release checkpoint (not live)
+# CR067/068/070 — STAGE evaluation release
 
-30 Dec 2026 18:47 CET. [PR #1225](https://github.com/Clipse078/sportclubevo-webapp/pull/1225), STAGE base `04ce1400670b29662ec01f5e874a6e9dcb780e7e`, exact candidate `08c85f9f2a77398588392e45273290dcf4339f8b`. STAGE remains on the previous release. PROD untouched.
+30 Dec 2026, 19:09 CET. PR #1225 exact candidate `7e95ba8dc47f28ed75544e18c5fa8ecd6c847d5b`; STAGE squash merge `38c672f8e0f260a169dc1f921565cf6193c7af98`; Vercel deployment `dpl_HqFvck2dU3HoBjCenpQnoG6cKxu1`.
 
-## Development delivered
+## Delivered
 
-- CR067: fresh effective permissions used for Knowledge module links and controls. Restricted documentation ancestor metadata is removed for details and historical published views; a directly discoverable child appears without the hidden parent's ID/title.
-- CR068: compact searchable root folder/file directory, canonical authorized active root document query, type/size/date and direct-link access; no change to upload scanner policy.
-- CR070: read-only, searchable directory of accessible pages with bounded parallel reads; no auto-redirect or implicit initialization; explicit own-account manager setup remains permission-gated.
+- CR067: fresh effective module permission keys for shared Knowledge navigation and actions, canonical file/document ACL retained, restricted ancestor metadata suppressed on current/published-version views; directly accessible child promoted without restricted parent identity.
+- CR068: compact searchable root directory with authorized active files and folders, type/size/date and direct links; explicit folder creation and empty state validated, upload scanner policy unchanged.
+- CR070: searchable read-only list of accessible pages across bounded spaces; no automatic redirect or implicit initialization; an own-account capable manager may explicitly create the first draft on an empty tenant.
 
-## Exact validation
+## Exact QA
 
-[Previous run 52804093442](https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52804093442) for `218db48`: 20 focused tests passed with no skips; exact integrated typecheck/build, route lifecycle, performance, migration safety and design-system governance passed. Authenticated root-file browse/search/direct-link passed; browser timed out on published handbook visibility. Published audience rules support CLUB/ORG_UNIT (not PERSON); corrected the test to use real active org-unit memberships and retain restricted parent/space fixtures. Added signed-in manager setup and actual folder creation on a separate disposable empty tenant. [Current exact CI #52806079956](https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52806079956) pending. No lowered authorization or scanner checks.
+20/20 focused tests; integrated typecheck/build, migration safety, design-system, performance safeguards and route lifecycle governance all green; real disposable migrated PostgreSQL + signed-in Chromium desktop/mobile PASS including mixed-role navigation, authorized root files, filters/direct document, explicit accessible child with concealed parent/space names in current/published version, API 403 and settled direct route denial for documentation-only user, actual manager initial draft setup and new root-folder creation. Screenshot artifact 18264228233 reviewed.
 
-## Release hold
+[Exact CI](https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52807638159) and [signed-in screenshots](https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52807638159/artifacts/18264228233). Earlier checks caught invalid test fixtures (PERSON grants are not canonical published audience; now real active ORG_UNIT membership) and a streaming redirect race (now waits for browser denial and checks API 403/direct-file absence). No authorization gates were weakened. All exact applicable checks green.
 
-Wait for exact functional/security CI, then confirm STAGE merge/deployment and runtime identity. User indicated proceed toward 30 CRs live on STAGE; document full design/independent 9.5/10 limits and no PROD changes. CR071, CR073, CR074 are separate and not closed. No hosted authenticated session has been verified yet. Original ledger still 27/83 live.
+## Live verification
 
+30 Dec 2026, 19:09 CET: Vercel READY at https://stage.sportclubevo.com, exact merge 38c672f8e0f260a169dc1f921565cf6193c7af98; /api/health HTTP200 OK; /api/health/diag HTTP200 exact STAGE commit, runtime identity PASS, isolated DB fingerprint f2b339b5eb5271d1, invitations DRY_RUN. Protected Files and Documentation routes resolve to app login, no unauthorized fixture content; hosted signed-in session unavailable. Exact isolated signed-in desktop/mobile functional/security gate passed. GitHub PROD and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.
 
-## 18:57 CET browser checkpoint
+## STAGE evaluation exception and remaining gaps
 
-30 Dec 18:57 CET: real root files at 1440/390, read-only Documentation at 1440/390, search, allowed child and version detail, restricted parent/space labels, files-only docs denial and docs-only module tab isolation all passed on 08c85f9. Immediate docs-only workspace URL check failed (possible streamed redirect); exact follow-up 7e95ba8 waits for denial redirect and requires workspace favorites API HTTP403 plus absence of direct document. Manager setup/create runs before this final negative test. Workflow 52807638159 pending. No authorization or product code changed in follow-up.
+Michael said “Proceed for 30”; interpreted and communicated as approval toward 30/83 live on STAGE with existing limits clearly open. All exact functional/security gates passed before merging. Independent 9.5/10 is unverified; no formal acceptance or PROD promotion.
 
-[Actual 08c85f9 browser screenshots](https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52806079956/artifacts/18264431883) reviewed: root directory contains only approved folder/file rows and hides other rows; documentation contains one directly allowed handbook, no restricted parent/space names. Desktop/mobile render without horizontal overflow. Remaining visual differences include shared Knowledge chrome, repeated global/local search controls, and full editor/inspector target; independent 9.5/10 and hosted authenticated test remain open.
+- CR067: Shared module chrome and full visual/IA target remain open; hosted authenticated smoke and independent 9.5/10 not verified.
+- CR068: Global/local search controls remain visually redundant; full three-pane target, actual upload scanner workflow and full file operations belong to separate CR073; independent 9.5/10 not verified.
+- CR070: Read-only directory and explicit setup passed; full editor/inspector/template/authoring target belongs to separate CR071; independent 9.5/10 not verified.
+
+Original ledger: **30/83 live** (29 STAGE-only evaluation, 1 accepted/live); 53 remain. Other CRs retain existing status.
