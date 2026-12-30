@@ -13,6 +13,7 @@ type Props = {
   teamId: string;
   seasonId: string;
   season: string;
+  teamName?:string;
   rows: StaffRow[];
   canManage: boolean;
 };
@@ -21,7 +22,7 @@ const selectStyle = "min-h-11 rounded-xl border border-[var(--border)] bg-white 
 const rights = { readDocuments: "Teamdokumente lesen", recordAttendance: "Anwesenheit erfassen" } as const;
 const keys = Object.keys(rights) as (keyof typeof rights)[];
 
-export default function TeamStaffPanel({ teamId, seasonId, season, rows, canManage }: Props) {
+export default function TeamStaffPanel({ teamId, seasonId, season, teamName, rows, canManage }: Props) {
   const router = useRouter();
   const [pending, refresh] = useTransition();
   const [saving, setSaving] = useState(false);
@@ -145,7 +146,7 @@ export default function TeamStaffPanel({ teamId, seasonId, season, rows, canMana
           <li key={row.id} className="p-4 sm:px-6">
             {canManage && current?.id === row.id ? editor() : (
               <div className="flex items-center gap-3">
-                <PersonPreview layout="block" key={row.personId} name={row.name} imageUrl={row.imageUrl} size={40} contextLabel={staffRoles[row.role]} assignments={[season]} primaryAction={<div className="grid min-w-0 flex-1 gap-1 md:grid-cols-2 md:items-center">
+                <PersonPreview layout="block" key={row.personId} name={row.name} imageUrl={row.imageUrl} size={40} contextLabel={staffRoles[row.role]} assignments={[[teamName,season].filter(Boolean).join(" · ")]} primaryAction={<div className="grid min-w-0 flex-1 gap-1 md:grid-cols-2 md:items-center">
                   <div className="[overflow-wrap:anywhere]">
                     <p className="font-semibold">{row.name}</p>
                     <p className="text-[var(--sce-color-accent-primary)]">{staffRoles[row.role]}</p>

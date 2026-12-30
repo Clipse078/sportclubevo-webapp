@@ -605,7 +605,7 @@ export default function PersonWorkspaceOverviewTab({
           {(["current","upcoming","expired","ended"] as const).map(period=>{
             const rows=membershipPeriods.filter(row=>row.period===period);
             if(!rows.length)return null;
-            return <div key={period} className="space-y-2 p-4">
+            return <div key={period} role="group" aria-label={period==="current"?"Gültiger Zeitraum":period==="upcoming"?"Geplant":period==="ended"?"Beendet":"Abgelaufen"} className="space-y-2 p-4">
               <h3 className="text-sm font-semibold">{period==="current"?"Gültiger Zeitraum":period==="upcoming"?"Geplant":period==="ended"?"Beendet":"Abgelaufen"}</h3>
               {rows.map(({membership})=> <div key={membership.id} className="flex flex-wrap items-center gap-2">
                 <MembershipPeriodPill period={{label:membership.category?.name??membershipLabels[membership.membershipType],colorHex:membership.category?.colorHex,startsOn:new Date(membership.startsAt).toISOString().slice(0,10),endsOn:membership.endsAt?new Date(membership.endsAt).toISOString().slice(0,10):null}} />

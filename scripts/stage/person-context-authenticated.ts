@@ -78,7 +78,7 @@ async function main(){
    const trigger=page.getByRole("button",{name:"Personenkarte für "+name,exact:true});
    if(width===1440){await trigger.hover();}else{const box=await trigger.boundingBox();assert(box&&box.height>=43&&box.width>=43);await trigger.click()}
    const card=page.getByRole("dialog",{name,exact:true});await card.waitFor();
-   const visible=await card.innerText();assert(visible.includes("Synthetic Context Team"));assert(!visible.includes("private-context@example.test"));assert(!visible.includes("0791112233"));assert(!visible.includes("Private Foreign Team"));await shot(page,"directory-card-"+width);
+   const visible=await card.innerText();assert(visible.includes("Synthetic Context Team"));const club=await db.tenant.findUniqueOrThrow({where:{id:tenantId},select:{name:true}});assert(visible.includes(club.name));assert(!visible.includes("private-context@example.test"));assert(!visible.includes("0791112233"));assert(!visible.includes("Private Foreign Team"));await shot(page,"directory-card-"+width);
    await page.keyboard.press("Escape");await card.waitFor({state:"hidden"});
    await page.goto(base+"/dashboard/persons/"+person);
    const memberships=page.getByRole("region",{name:"Mitgliedschaft",exact:true});await memberships.waitFor();
@@ -89,7 +89,7 @@ async function main(){
    const playerCard=page.getByRole("dialog",{name,exact:true});await playerCard.waitFor();assert((await playerCard.innerText()).includes("Synthetic Context Team"));assert(!(await playerCard.innerText()).includes("private-context@example.test"));await shot(page,"squad-card-"+width);
    await page.goto(base+"/dashboard/teams/"+team+"/trainerteam");
    const staffTrigger=page.getByRole("button",{name:"Personenkarte für "+staffName,exact:true});await staffTrigger.first().click();
-   const staffCard=page.getByRole("dialog",{name:staffName,exact:true});await staffCard.waitFor();assert((await staffCard.innerText()).includes("Context Active Season"));await shot(page,"staff-card-"+width);
+   const staffCard=page.getByRole("dialog",{name:staffName,exact:true});await staffCard.waitFor();assert((await staffCard.innerText()).includes("Context Active Season"));assert((await staffCard.innerText()).includes("Synthetic Context Team"));await shot(page,"staff-card-"+width);
    await staffCard.getByRole("button",{name:"Personenkarte schliessen"}).click();
    if(await staffTrigger.count()>1){await staffTrigger.last().click();await staffCard.waitFor();await shot(page,"trainer-card-"+width)}
    await page.close();

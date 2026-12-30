@@ -20,6 +20,7 @@ type PersonsPageClientProps = {
   orgUnits: OrgUnitOption[];
   teams: TeamOption[];
   activeSeason: SeasonOption | null;
+  clubName?: string;
   canDelete?: boolean;
   canCreate?: boolean;
   canAssign?: boolean;
@@ -32,6 +33,7 @@ export default function PersonsPageClient({
   orgUnits,
   teams,
   activeSeason,
+  clubName,
   canDelete = false,
   canCreate = false,
   canAssign = false,
@@ -69,6 +71,7 @@ export default function PersonsPageClient({
         persons={persons}
         orgUnits={orgUnits}
         teams={teams}
+        clubName={clubName}
         canDelete={canDelete}
         onAddPerson={canCreate ? () => setSheetOpen(true) : undefined}
       />

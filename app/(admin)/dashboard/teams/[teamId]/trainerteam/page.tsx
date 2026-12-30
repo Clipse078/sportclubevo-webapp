@@ -36,7 +36,7 @@ export default async function TeamTrainerteamPage({ params }: Props) {
   return (
     <div className="grid min-w-0 gap-4">
       {nav}
-      <TeamStaffPanel teamId={teamId} seasonId={season.id} season={season.season.name}
+      <TeamStaffPanel teamId={teamId} seasonId={season.id} season={season.season.name} teamName={team.name}
         rows={canManage ? rows : rows.map(row => ({ ...row, readDocuments: false, recordAttendance: false }))}
         canManage={canManage} />
       <details className="min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2 shadow-sm sm:px-5" open={trainers > 0}>

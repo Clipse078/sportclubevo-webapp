@@ -35,6 +35,7 @@ type PersonDirectoryProps = {
   persons: PersonDirectoryRow[];
   orgUnits: OrgUnitOption[];
   teams: TeamOption[];
+  clubName?: string;
   canDelete?: boolean;
   onAddPerson?: () => void;
 };
@@ -116,6 +117,7 @@ export default function PersonDirectory({
   persons,
   orgUnits,
   teams,
+  clubName,
   canDelete = false,
   onAddPerson,
 }: PersonDirectoryProps) {
@@ -453,7 +455,7 @@ export default function PersonDirectory({
                 }`}
               >
                 {/* Clickable row area (navigates to detail) */}
-                {person.isActive ? <PersonPreview layout="block" key={person.id} name={person.name} imageUrl={person.imageUrl}
+                {person.isActive ? <PersonPreview layout="block" key={person.id} name={person.name} club={clubName} imageUrl={person.imageUrl}
                   size={36} contextLabel={previewFunctions || undefined} assignments={previewAssignments}
                   profileHref={`/dashboard/persons/${person.id}`} primaryAction={primaryLink} /> : primaryLink}
 
