@@ -2,9 +2,11 @@
  * WORKSPACE-07 — tenant-safe WorkspaceDocumentVersion link validation.
  */
 
+import { cleanDevelopmentReferenceVersionWhere, type PrivateReferenceScanPolicy } from "./clean-reference-version";
 import { prisma } from "@/lib/db/prisma";
 import {
   assertWorkspaceDocumentLinkable,
+  WORKSPACE_DOCUMENT_LINKABLE_ERROR,
   type WorkspaceDocumentAccessContext,
 } from "@/lib/workspace/document-access";
 
@@ -28,13 +30,21 @@ export async function resolveWorkspaceDocumentVersionForLink(
     documentId: string;
     workspaceDocumentVersionId?: string | null;
   },
+  policy: PrivateReferenceScanPolicy = {},
 ): Promise<ResolvedWorkspaceDocumentVersionLink> {
   const documentId = input.documentId.trim();
   if (!documentId) {
     throw new WorkspaceVersionLinkValidationError("documentId is required");
   }
 
-  await assertWorkspaceDocumentLinkable(ctx, documentId);
+  try {
+    await assertWorkspaceDocumentLinkable(ctx, documentId);
+  } catch (error) {
+    if (policy.requireCleanScan && error instanceof Error && error.message === WORKSPACE_DOCUMENT_LINKABLE_ERROR) {
+      throw new WorkspaceVersionLinkValidationError(WORKSPACE_DOCUMENT_LINKABLE_ERROR);
+    }
+    throw error;
+  }
 
   const document = await prisma.workspaceDocument.findFirst({
     where: { id: documentId, tenantId: ctx.tenantId },
@@ -58,6 +68,7 @@ export async function resolveWorkspaceDocumentVersionForLink(
 
   const version = await prisma.workspaceDocumentVersion.findFirst({
     where: {
+      ...(policy.requireCleanScan ? cleanDevelopmentReferenceVersionWhere(ctx.tenantId) : {}),
       id: versionId,
       tenantId: ctx.tenantId,
       documentId: document.id,
@@ -89,6 +100,7 @@ export async function resolveWorkspaceDocumentVersionForLink(
 export async function listAuthorizedWorkspaceDocumentVersions(
   ctx: WorkspaceDocumentAccessContext,
   documentId: string,
+  policy: PrivateReferenceScanPolicy = {},
 ): Promise<
   | {
       ok: true;
@@ -108,7 +120,10 @@ export async function listAuthorizedWorkspaceDocumentVersions(
     select: {
       currentVersionId: true,
       versions: {
-        where: { tenantId: ctx.tenantId, documentId: documentId.trim() },
+        where: {
+          ...(policy.requireCleanScan ? cleanDevelopmentReferenceVersionWhere(ctx.tenantId) : {}),
+          tenantId: ctx.tenantId, documentId: documentId.trim(),
+        },
         orderBy: { versionNumber: "desc" },
         select: {
           id: true,

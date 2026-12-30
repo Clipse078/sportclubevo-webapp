@@ -27,6 +27,7 @@ it("loads only the linked list for readers and uses the goal-specific download",
     cache: "no-store", signal: expect.any(AbortSignal),
   });
   expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button",{name:/Verknüpfung entfernen/})).toBeNull();
 });
 
 it("searches after intent and writes exactly the chosen version once", async () => {
@@ -142,4 +143,27 @@ it("drops an outstanding search after role revocation and only reloads the autho
   expect(screen.queryByRole("link")).toBeNull();
   expect(document.querySelector('input[type="file"]')).toBeNull();
   expect(fetch).toHaveBeenCalledTimes(3);
+});
+
+it("removes only the selected link with a single guarded DELETE and refreshes", async () => {
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json(existing))
+    .mockResolvedValueOnce(Response.json({ ok: true }))
+    .mockResolvedValueOnce(Response.json({ items: [], more: false }));
+  vi.stubGlobal("fetch", fetch);
+  render(<GoalDocumentsSection targetId="goal-a" canManage />);
+  const remove = await screen.findByRole("button", { name: "Verknüpfung entfernen: Local fixture" });
+  expect(remove).toHaveClass("size-11");
+  fireEvent.click(remove);fireEvent.click(remove);
+  expect(await screen.findByText("Verknüpfung entfernt.")).toBeVisible();
+  expect(await screen.findByText("Keine freigegebenen Dokumente verknüpft.")).toBeVisible();
+  expect(fetch.mock.calls.filter(([,init])=>init?.method==="DELETE")).toEqual([[endpoint+"?reference=ref1",{method:"DELETE"}]]);
+});
+it("keeps links on closure and removes the edit controls", async () => {
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json(existing)).mockResolvedValueOnce(new Response(null,{status:409}));
+  vi.stubGlobal("fetch", fetch);
+  render(<GoalDocumentsSection targetId="goal-a" canManage />);
+  fireEvent.click(await screen.findByRole("button",{name:"Verknüpfung entfernen: Local fixture"}));
+  expect(await screen.findByRole("alert")).toHaveTextContent("schreibgeschützt");
+  expect(screen.queryByRole("button",{name:"Verknüpfung entfernen: Local fixture"})).toBeNull();
+  expect(screen.getByRole("link")).toHaveAttribute("href",endpoint+"?reference=ref1");
 });

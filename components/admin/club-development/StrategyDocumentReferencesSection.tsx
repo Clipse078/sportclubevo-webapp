@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { FileText, Paperclip, Plus, X } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import type { ClubStrategyDocumentReferenceDto } from "@/lib/club-development/club-strategy-service";
@@ -182,25 +181,26 @@ export default function StrategyDocumentReferencesSection({
                 {presentation.accessible === false ? (
                   <span className="flex items-center gap-1.5 text-xs text-[var(--text-2)]">
                     <FileText className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden />
-                    Dokument (kein Zugriff)
+                    Dokument nicht verfügbar
                   </span>
                 ) : presentation.accessible === "legacy_unresolved" ? (
                   <span className="text-xs text-[var(--foreground)]">{presentation.documentTitle}</span>
-                ) : (
-                  <Link
-                    href={presentation.canonicalWorkspaceUrl}
-                    className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-medium text-[var(--sce-primary)] hover:underline"
+                ) : clubStrategyId ? (
+                  <a
+                    href={`/api/club-development/club-strategy/document-references?mode=download&clubStrategyId=${encodeURIComponent(clubStrategyId)}&referenceId=${encodeURIComponent(ref.referenceId)}`}
+                    aria-label={`Datei herunterladen: ${presentation.documentTitle}, Version ${presentation.versionNumber}`}
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 text-xs font-medium text-[var(--sce-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                    <span className="truncate">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
                       {presentation.documentTitle} · v{presentation.versionNumber}
                     </span>
-                  </Link>
-                )}
+                  </a>
+                ) : <span className="text-xs [overflow-wrap:anywhere]">{presentation.documentTitle} · v{presentation.versionNumber}</span>}
                 {manageLinks ? (
                   <button
                     type="button"
-                    className="ml-auto rounded p-0.5 text-[var(--muted)] hover:text-rose-700"
+                    className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded text-[var(--muted)] hover:text-rose-700 focus-visible:outline-2"
                     aria-label="Verknüpfung entfernen"
                     disabled={pending}
                     onClick={() => unlinkReference(ref.referenceId)}

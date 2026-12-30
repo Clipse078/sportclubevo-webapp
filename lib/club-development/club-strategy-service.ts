@@ -11,6 +11,7 @@ import {
   TaskDocumentReferenceVersionBinding,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { isOwnAccountMembershipActive, type OwnAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
 import { notifyStrategyOwner } from "@/lib/notifications/strategy-producer";
 import { prepareAssignmentRecipient } from "@/lib/notifications/assignment-access";
 import { parseEntityRefs } from "@/lib/linking/helpers";
@@ -614,6 +615,7 @@ export async function loadClubStrategyAuthoring(
   actor: ActorContext,
   actorUserId: string,
   strategyId?: string | null,
+  privateReferenceMembership?: OwnAccountMembershipScope | null,
 ): Promise<ClubStrategyAuthoringDto | null> {
   if (!canViewClubStrategy(actor) || !actor.tenantId) return null;
 
@@ -707,16 +709,22 @@ export async function loadClubStrategyAuthoring(
       target: { id: ft.target.id, title: ft.target.title, status: ft.target.status },
     }));
 
+  const mayDiscloseReferences = async () => privateReferenceMembership === undefined || Boolean(
+    privateReferenceMembership && privateReferenceMembership.userId === actorUserId &&
+    privateReferenceMembership.tenantId === actor.tenantId &&
+    await isOwnAccountMembershipActive(prisma, privateReferenceMembership)
+  );
+  const referenceRows = await mayDiscloseReferences() ? row.documentReferences : [];
   const workspaceCtx = workspaceAccessFromActor(actor, actorUserId);
-  const refRows: TaskReferenceRow[] = row.documentReferences.map((r) => ({
+  const refRows: TaskReferenceRow[] = referenceRows.map((r) => ({
     referenceId: r.id,
     documentId: r.documentId,
     workspaceDocumentVersionId: r.workspaceDocumentVersionId,
     versionBinding: r.versionBinding,
   }));
-  const presentations = await resolveTaskDocumentReferencePresentations(workspaceCtx, refRows);
+  const presentations = await resolveTaskDocumentReferencePresentations(workspaceCtx, refRows, { requireCleanScan: true });
 
-  const documentReferences: ClubStrategyDocumentReferenceDto[] = row.documentReferences.map((r) => ({
+  const documentReferences: ClubStrategyDocumentReferenceDto[] = referenceRows.map((r) => ({
     referenceId: r.id,
     kind: r.kind,
     linkedAt: r.createdAt.toISOString(),
@@ -759,7 +767,7 @@ export async function loadClubStrategyAuthoring(
     meetingRefs: meetingRefsFromRaw(row.linkedMeetingRefs),
     decisionRefs: decisionRefsFromRaw(row.linkedDecisionRefs),
     focusTargets,
-    documentReferences,
+    documentReferences: await mayDiscloseReferences() ? documentReferences : [],
   };
 }
 
@@ -1036,6 +1044,7 @@ export async function linkClubStrategyDocument(
     documentId: string;
     workspaceDocumentVersionId?: string | null;
   },
+  membership?: OwnAccountMembershipScope,
 ): Promise<void> {
   if (!canManageClubStrategy(actor) || !actor.tenantId) throw new Error("FORBIDDEN");
   const tenantId = actor.tenantId;
@@ -1047,13 +1056,15 @@ export async function linkClubStrategyDocument(
     resolved = await resolveWorkspaceDocumentVersionForLink(workspaceCtx, {
       documentId: input.documentId,
       workspaceDocumentVersionId: input.workspaceDocumentVersionId,
-    });
+    }, { requireCleanScan: true });
   } catch (error) {
     if (error instanceof WorkspaceVersionLinkValidationError) throw new Error("DOCUMENT_FORBIDDEN");
     throw error;
   }
 
   await prisma.$transaction(async tx => {
+    if (membership && (membership.userId !== actorUserId || membership.tenantId !== tenantId ||
+      !await isOwnAccountMembershipActive(tx, membership))) throw new Error("FORBIDDEN");
     await bindDevelopmentActor(tx, actorUserId);
     const added = await tx.clubStrategyDocumentReference.createMany({
       data: [{
@@ -1082,10 +1093,13 @@ export async function unlinkClubStrategyDocument(
   actorUserId: string,
   referenceId: string,
   clubStrategyId: string,
+  membership?: OwnAccountMembershipScope,
 ): Promise<void> {
   if (!canManageClubStrategy(actor) || !actor.tenantId) throw new Error("FORBIDDEN");
   const tenantId = actor.tenantId;
   await prisma.$transaction(async tx => {
+    if (membership && (membership.userId !== actorUserId || membership.tenantId !== tenantId ||
+      !await isOwnAccountMembershipActive(tx, membership))) throw new Error("FORBIDDEN");
     await bindDevelopmentActor(tx, actorUserId);
     const removed = await tx.clubStrategyDocumentReference.deleteMany({
       where: { id: referenceId, tenantId, clubStrategyId },
@@ -1105,7 +1119,7 @@ export async function searchClubStrategyDocumentCandidates(
   query: string,
 ) {
   const workspaceCtx = workspaceAccessFromActor(actor, actorUserId);
-  return searchWorkspaceDocumentsForTaskLink(workspaceCtx, query);
+  return searchWorkspaceDocumentsForTaskLink(workspaceCtx, query, undefined, { requireCleanScan: true });
 }
 
 export async function listClubStrategyDocumentVersions(
@@ -1114,5 +1128,34 @@ export async function listClubStrategyDocumentVersions(
   documentId: string,
 ) {
   const workspaceCtx = workspaceAccessFromActor(actor, actorUserId);
-  return listAuthorizedWorkspaceDocumentVersions(workspaceCtx, documentId);
+  return listAuthorizedWorkspaceDocumentVersions(workspaceCtx, documentId, { requireCleanScan: true });
+}
+/** Read a linked exact version with the same strategy/Workspace scope as the
+ * authoring view. A guessed ID is not a shortcut to ordinary Workspace access.
+ */
+export async function findStrategyDocumentReferenceForDownload(
+  actor: ActorContext,
+  actorUserId: string,
+  clubStrategyId: string,
+  referenceId: string,
+): Promise<{ documentId: string; versionId: string } | null> {
+  if (!canViewClubStrategy(actor) || actor.userId !== actorUserId || !actor.tenantId) return null;
+  const row = await prisma.clubStrategyDocumentReference.findFirst({
+    where: {
+      tenantId: actor.tenantId,
+      clubStrategyId,
+      id: referenceId,
+      clubStrategy: { is: { tenantId: actor.tenantId } },
+    },
+    select: { id: true, documentId: true, workspaceDocumentVersionId: true, versionBinding: true },
+  });
+  if (!row) return null;
+  const map = await resolveTaskDocumentReferencePresentations(workspaceAccessFromActor(actor, actorUserId), [{
+    referenceId: row.id, documentId: row.documentId,
+    workspaceDocumentVersionId: row.workspaceDocumentVersionId, versionBinding: row.versionBinding,
+  }], { requireCleanScan: true });
+  const presentation = map.get(referenceId);
+  return presentation?.accessible === true
+    ? { documentId: presentation.documentId, versionId: presentation.versionId }
+    : null;
 }

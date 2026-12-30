@@ -1,4 +1,7 @@
-import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
+import { isOwnAccountMembershipActive } from "@/lib/auth/active-tenant-membership";
+import { resolvePrivateReferenceMembership } from "@/lib/workspace/reference/private-reference-session";
+import { deliverCleanPrivateReference, privateReferenceUnavailable, validPrivateReferenceId } from "@/lib/workspace/reference/private-reference-download";
 import { hasWorkspaceTenantViewCapability } from "@/lib/workspace/access/workspace-authorization";
 import { NextRequest, NextResponse } from "next/server";
 import { ClubStrategyDocumentKind } from "@prisma/client";
@@ -7,6 +10,7 @@ import {
   unlinkClubStrategyDocument,
   searchClubStrategyDocumentCandidates,
   listClubStrategyDocumentVersions,
+  findStrategyDocumentReferenceForDownload,
 } from "@/lib/club-development/club-strategy-service";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireStrategicApiContext } from "@/lib/permissions/require-strategic-api-context";
@@ -31,29 +35,45 @@ async function authorize(write: boolean) {
   const { actor, tenantId, actorUserId } = access.context;
   const denied = () => ({ ok: false as const, response: privateJson({ error: "Forbidden" }, { status: 403 }) });
   if (actor.tenantId !== tenantId || actor.userId !== actorUserId ||
-      !hasWorkspaceTenantViewCapability(actor.permissionKeys)) return denied();
-  if (write) {
-    const user = (await auth())?.user;
-    if (!user || user.id !== actorUserId || user.activeTenantId !== tenantId || user.isImpersonating ||
-        (user.effectiveUserId && user.effectiveUserId !== actorUserId) ||
-        (user.actorUserId && user.actorUserId !== actorUserId)) return denied();
-  }
-  return access;
+      !hasWorkspaceTenantViewCapability(actor.permissionKeys) ||
+      (write && !actor.permissionKeys.includes(PERMISSIONS.TARGETS_MANAGE))) return denied();
+  const membership = await resolvePrivateReferenceMembership({ userId: actorUserId, tenantId });
+  if (!membership) return denied();
+  return { ...access, membership };
 }
 
 export async function GET(request: NextRequest) {
-  const access = await authorize(false);
-  if (!access.ok) return access.response;
-
   const mode = request.nextUrl.searchParams.get("mode");
+  let access: Awaited<ReturnType<typeof authorize>>;
+  try { access = await authorize(mode === "search" || mode === "versions"); } catch { return privateReferenceUnavailable(503); }
+  if (!access.ok) return access.response;
+  if (mode === "download") {
+    const clubStrategyId = request.nextUrl.searchParams.get("clubStrategyId");
+    const referenceId = request.nextUrl.searchParams.get("referenceId");
+    if (request.nextUrl.searchParams.size !== 3 || !validPrivateReferenceId(clubStrategyId) ||
+      !validPrivateReferenceId(referenceId)) return privateReferenceUnavailable(400);
+    try {
+      const version = await findStrategyDocumentReferenceForDownload(
+        access.context.actor, access.membership.userId, clubStrategyId, referenceId,
+      );
+      return await deliverCleanPrivateReference(access.membership, version);
+    } catch {
+      return privateReferenceUnavailable(503);
+    }
+  }
   if (mode === "search") {
     const q = request.nextUrl.searchParams.get("q") ?? "";
-    const options = await searchClubStrategyDocumentCandidates(
-      access.context.actor,
-      access.context.actorUserId,
-      q,
-    );
-    return privateJson({ options });
+    try {
+      const options = await searchClubStrategyDocumentCandidates(
+        access.context.actor,
+        access.context.actorUserId,
+        q,
+      );
+      return await isOwnAccountMembershipActive(prisma, access.membership)
+        ? privateJson({ options }) : privateReferenceUnavailable(403);
+    } catch {
+      return privateReferenceUnavailable(503);
+    }
   }
 
   if (mode === "versions") {
@@ -67,7 +87,8 @@ export async function GET(request: NextRequest) {
         access.context.actorUserId,
         documentId,
       );
-      return privateJson(versions);
+      return await isOwnAccountMembershipActive(prisma, access.membership)
+        ? privateJson(versions) : privateReferenceUnavailable(403);
     } catch {
       return privateJson({ error: "Forbidden" }, { status: 403 });
     }
@@ -77,7 +98,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const access = await authorize(true);
+  let access: Awaited<ReturnType<typeof authorize>>;
+  try { access = await authorize(true); } catch { return privateReferenceUnavailable(503); }
   if (!access.ok) return access.response;
 
   const body = await request.json().catch(() => ({}));
@@ -90,11 +112,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    if (!await isOwnAccountMembershipActive(prisma, access.membership)) return privateReferenceUnavailable(403);
     await linkClubStrategyDocument(access.context.actor, access.context.actorUserId, {
       clubStrategyId, kind,
       documentId,
       workspaceDocumentVersionId,
-    });
+    }, access.membership);
     return privateJson({ ok: true });
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") {
@@ -111,7 +134,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const access = await authorize(true);
+  let access: Awaited<ReturnType<typeof authorize>>;
+  try { access = await authorize(true); } catch { return privateReferenceUnavailable(503); }
   if (!access.ok) return access.response;
 
   const referenceId = request.nextUrl.searchParams.get("referenceId")?.trim() ?? "";
@@ -121,7 +145,8 @@ export async function DELETE(request: NextRequest) {
   }
 
   try {
-    await unlinkClubStrategyDocument(access.context.actor, access.context.actorUserId, referenceId, clubStrategyId);
+    if (!await isOwnAccountMembershipActive(prisma, access.membership)) return privateReferenceUnavailable(403);
+    await unlinkClubStrategyDocument(access.context.actor, access.context.actorUserId, referenceId, clubStrategyId, access.membership);
     return privateJson({ ok: true });
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") {

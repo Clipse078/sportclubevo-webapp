@@ -6,6 +6,7 @@ import { closedStrategyLink } from "@/lib/club-development/archive-scope";
 import { bindDevelopmentActor } from "@/lib/club-development/history-actor";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { prisma } from "@/lib/db/prisma";
+import { isOwnAccountMembershipActive, type OwnAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
 import type { StrategicApiContext } from "@/lib/permissions/require-strategic-api-context";
 import { resolveWorkspaceActorFromSessionUser } from "@/lib/workspace/access/actor-context";
 import { buildWorkspaceReadWhere } from "@/lib/workspace/access/query-predicate";
@@ -107,7 +108,7 @@ export async function canLinkTargetDocuments(
   return target !== null;
 }
 
-export async function linkTargetDocumentVersion(scope: Scope, targetId: string, versionId: string) {
+export async function linkTargetDocumentVersion(scope: Scope, targetId: string, versionId: string, membership?: OwnAccountMembershipScope) {
   return prisma.$transaction(async tx => {
     if (!await canLinkTargetDocuments(scope.tenantId, targetId, tx)) return false;
     const version = await tx.workspaceDocumentVersion.findFirst({
@@ -115,6 +116,8 @@ export async function linkTargetDocumentVersion(scope: Scope, targetId: string, 
       select: { id: true },
     });
     if (!version) return false;
+    if (membership && (membership.userId !== scope.actorUserId || membership.tenantId !== scope.tenantId ||
+      !await isOwnAccountMembershipActive(tx, membership))) return false;
 
     await bindDevelopmentActor(tx, scope.actorUserId);
     const { count } = await tx.targetDocumentReference.createMany({
@@ -132,6 +135,28 @@ export async function linkTargetDocumentVersion(scope: Scope, targetId: string, 
         workspaceDocumentVersionId: version.id,
       });
     }
+    return true;
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+}
+
+/** Remove only the link; the underlying Workspace version and file remain intact.
+ * Closed records, stale memberships and guessed/cross-goal references fail closed. */
+export async function unlinkTargetDocumentReference(scope: Scope, targetId: string, referenceId: string, membership: OwnAccountMembershipScope) {
+  return prisma.$transaction(async tx => {
+    if (membership.userId !== scope.actorUserId || membership.tenantId !== scope.tenantId ||
+        !await isOwnAccountMembershipActive(tx, membership) ||
+        !await canLinkTargetDocuments(scope.tenantId, targetId, tx)) return false;
+    const where = { id: referenceId, targetId, tenantId: scope.tenantId, workspaceDocumentVersion: scope.eligibleVersion };
+    const reference = await tx.targetDocumentReference.findFirst({ where, select: { workspaceDocumentVersionId: true } });
+    if (!reference) return false;
+    await bindDevelopmentActor(tx, scope.actorUserId);
+    const { count } = await tx.targetDocumentReference.deleteMany({ where });
+    if (count !== 1) return false;
+    await writeAuditRecord(tx, {
+      tenantId: scope.tenantId, actorUserId: scope.actorUserId,
+      moduleKey: "targets", entityType: "Target", entityId: targetId,
+      action: "TARGET_DOCUMENT_UNLINKED", workspaceDocumentVersionId: reference.workspaceDocumentVersionId,
+    });
     return true;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
