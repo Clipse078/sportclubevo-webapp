@@ -672,6 +672,7 @@ jobs:
             components/admin/club-development/__tests__/RowAssignment.test.tsx \
             components/admin/club-development/__tests__/DevelopmentBacklogScope.test.tsx \
             components/admin/club-development/__tests__/GoalDescriptionScope.test.tsx \
+            app/api/people/search/__tests__/security-go-live-01h-b.test.ts \
             lib/club-development/__tests__/strategy-owner-edit.test.ts \
             lib/club-development/__tests__/goal-description.test.ts \
             'app/api/meetings/[id]/participants/[participantId]/__tests__/attendance-edit.test.ts' \

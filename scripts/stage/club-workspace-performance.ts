@@ -103,15 +103,15 @@ async function main() {
         const frames: number[] = [];
         let last = performance.now(), start = last;
         const maxScroll = document.documentElement.scrollHeight - innerHeight;
-        await new Promise<void>(resolve => {
-          function tick(now: number) {
-            frames.push(now - last); last = now;
-            const t = Math.min(1, (now - start) / 5000);
-            scrollTo(0, maxScroll * (1 - Math.abs(2 * t - 1)));
-            if (t < 1) requestAnimationFrame(tick); else resolve();
-          }
-          requestAnimationFrame(tick);
-        });
+        // Avoid named callbacks inside browser-evaluated code: tsx may insert
+        // a Node-side __name helper that is not present in Chromium.
+        for (;;) {
+          const now = await new Promise<number>(resolve => requestAnimationFrame(resolve));
+          frames.push(now - last); last = now;
+          const t = Math.min(1, (now - start) / 5000);
+          scrollTo(0, maxScroll * (1 - Math.abs(2 * t - 1)));
+          if (t >= 1) break;
+        }
         frames.sort((a, b) => a - b);
         return { frames: frames.length, p95FrameMs: frames[Math.floor((frames.length - 1) * 0.95)], worstFrameMs: frames.at(-1), maxScroll };
       });

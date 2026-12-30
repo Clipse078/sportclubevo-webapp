@@ -22,6 +22,21 @@ export async function GET(request: NextRequest) {
       return NextResponse.json([]);
     }
 
+    // Limit the number of expensive name predicates, while keeping exact
+    // phone, email, and display-name matching for existing clients.
+    if (query.length > 160) {
+      return NextResponse.json({ error: "Suchbegriff ist zu lang." }, { status: 400 });
+    }
+    const nameParts = query.split(/\s+/u);
+    const splitName: Prisma.PersonWhereInput[] =
+      nameParts.length > 1 && nameParts.length <= 8
+        ? [{ AND: nameParts.map(part => ({ OR: [
+          { firstName: { contains: part, mode: "insensitive" } },
+          { lastName: { contains: part, mode: "insensitive" } },
+          { displayName: { contains: part, mode: "insensitive" } },
+        ] })) }]
+        : [];
+
     if (!["any", "player", "trainer"].includes(mode)) {
       return NextResponse.json({ error: "Ungültiger Suchmodus." }, { status: 400 });
     }
@@ -86,6 +101,7 @@ export async function GET(request: NextRequest) {
           { displayName: { contains: query, mode: "insensitive" } },
           { email: { contains: query, mode: "insensitive" } },
           { phone: { contains: query, mode: "insensitive" } },
+          ...splitName,
         ],
       },
       orderBy: [
