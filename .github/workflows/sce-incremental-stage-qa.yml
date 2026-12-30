@@ -852,7 +852,7 @@ jobs:
             lib/teams/__tests__/team-list-query.test.ts \
             lib/teams/__tests__/team-season-publication.test.ts \
             'app/api/seasons/[seasonId]/team-rollover/__tests__/route.test.ts' \
-            lib/org/roster-draft.test.mts lib/org/__tests__/RosterPlan.test.tsx \
+            lib/org/roster-draft.test.mts lib/org/roster-planning.test.mts lib/org/__tests__/RosterPlan.test.tsx \
             'app/api/public/[tenant]/website/weekplan/__tests__/season-scope.test.ts' \
             'app/api/public/[tenant]/website/weekplan/__tests__/security-disclosure.test.ts'
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --config vitest.planned-primary.config.ts scripts/stage/roster-planned-primary.offline.test.mjs
@@ -900,7 +900,7 @@ jobs:
           export SCE_CLUBCORNER_LIVE_ENABLED=false SCE_CONSENT_LIVE_ENABLED=false SCE_CONSENT_LIVE_DELIVERY_ENABLED=false SCE_CONSENT_INVITATION_SEND_ENABLED=false SCE_CONSENT_REMINDER_SEND_ENABLED=false
           npm run ds2-07g:provision-verification-db
           export TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION"
-          output="$RUNNER_TEMP/rollover-results.json"
+          output="$(mktemp /tmp/sce-rollover-results.XXXXXX.json)"
           node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
             lib/teams/__tests__/season-01-c1-team-rollover.test.ts lib/teams/__tests__/season-01-c2-bulk-team-rollover.test.ts
           node - "$output" <<'JS'

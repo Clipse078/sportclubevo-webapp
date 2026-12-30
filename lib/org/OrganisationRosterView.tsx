@@ -32,7 +32,8 @@ export async function OrganisationRosterPlanning({ tenantId, from, to, focusTeam
   if (await rosterActor(tenantId) !== actor) notFound();
   const draftRows = draft && !plan.tooLarge ? new Set(plan.rows.filter(row => row.current.length).map(row => row.id)) : null;
   const draftTargets = draft && !plan.tooLarge ? new Set(plan.upcomingTeams.map(team => team.id)) : null;
-  const proposals = draft?.proposals.filter(entry => draftRows?.has(entry.personId) && draftTargets?.has(entry.teamSeasonId));
+  const proposals = draft?.proposals.filter(entry => draftRows?.has(entry.personId) && draftTargets?.has(entry.teamSeasonId) &&
+    (!entry.secondaryTeamSeasonId || draftTargets?.has(entry.secondaryTeamSeasonId)));
   return <PageShell fullWidth><ListPagePattern title="Kaderplanung" eyebrow="Vereinsorganisation"
     breadcrumbs={[{ label: "Vereinsorganisation", href: path }, { label: "Kaderplanung" }]}>
     <div className="mx-auto max-w-[1300px] space-y-4">

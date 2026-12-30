@@ -127,7 +127,7 @@ async function main(){
       // The exact review revision rejects a changed source without registering it.
       if(width===1440){
         await page.goto(base+"/dashboard/seasons");
-        await page.getByRole("searchbox",{name:"Saison suchen"}).fill("Synthetic Future Season");
+        await page.getByLabel("Saison suchen").fill("Synthetic Future Season");
         await page.getByRole("button",{name:"Teams übernehmen",exact:true}).click();
         await page.getByText("Synthetic Sporting Unit · Hauptzuordnung").waitFor();
         await shot(page,"rollover-review");
@@ -151,6 +151,9 @@ async function main(){
       await page.goto(base+planning);
       const choose=page.getByRole("combobox",{name:"Zielteam für Synthetic Roster"+width});
       await choose.waitFor();await choose.selectOption(futureTeam);
+      const extra=await db.teamSeason.findUniqueOrThrow({where:{teamId_seasonId:{teamId:secondary,seasonId:future}}});
+      const extraSelect=page.getByRole("combobox",{name:"Zusatzteam für Synthetic Roster"+width});
+      await extraSelect.selectOption(extra.id);
       await page.getByRole("button",{name:"Entwurf speichern"}).click();
       const openReview=page.getByRole("button",{name:"Kader übernehmen"});
       await openReview.waitFor();
@@ -158,16 +161,18 @@ async function main(){
       assert.equal(await db.playerSquadMember.count({where:{personId:person,teamSeasonId:futureTeam}}),0);
       await page.reload();
       assert.equal(await choose.inputValue(),futureTeam);
+      assert.equal(await extraSelect.inputValue(),extra.id);
       await openReview.click();
       await page.getByRole("region",{name:"Kaderübernahme bestätigen"}).waitFor();
       await shot(page,"roster-review-"+width);
       await page.getByRole("button",{name:"Jetzt intern übernehmen"}).click();
       await choose.waitFor({state:"detached"});
       assert.equal(await db.playerSquadMember.count({where:{personId:person,teamSeasonId:futureTeam,isWebsiteVisible:false,status:"ACTIVE"}}),1);
+      assert.equal(await db.playerSquadMember.count({where:{personId:person,teamSeasonId:extra.id,isWebsiteVisible:false,status:"ACTIVE"}}),1);
       assert.equal(await db.playerSquadMember.count({where:{personId:person,teamSeasonId:secondary+"-current",status:"INJURED"}}),1);
       const marks=await db.$queryRaw<{rosterPrimarySeasonId:string}[]>`SELECT "rosterPrimarySeasonId" FROM "PlayerSquadMember" WHERE "personId"=${person} AND "rosterPrimarySeasonId" IS NOT NULL ORDER BY "rosterPrimarySeasonId"`;
       assert.deepEqual(marks.map(x=>x.rosterPrimarySeasonId),[current,future]);
-      assert.equal(await db.auditLog.count({where:{tenantId,actorUserId:userId,entityType:"PlayerSquadMember",metadataJson:{path:["personId"],equals:person}}}),1);
+      assert.equal(await db.auditLog.count({where:{tenantId,actorUserId:userId,entityType:"PlayerSquadMember",metadataJson:{path:["personId"],equals:person}}}),2);
       await shot(page,"roster-published-"+width);
       await page.close();
     }

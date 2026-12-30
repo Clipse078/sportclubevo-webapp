@@ -51,3 +51,12 @@ test("a proposal cannot introduce a person without an outgoing-season membership
   expect(projectRoster([{ ...row("a"), current: [] }], [team], new Map([["a", "blue"]])).get("blue"))
     .toEqual({ current: 0, proposed: 0 });
 });
+
+test("counts an explicit eligible second team but never a duplicated or ineligible one",()=>{
+  const rows=[row("a"),row("b",[],["D7"]),row("c")];
+  const primary=new Map(rows.map(person=>[person.id,"blue"]));
+  const additional=new Map([["a","green"],["b","green"],["c","blue"]]);
+  expect(projectRoster(rows,[team,green],primary,additional)).toEqual(new Map([
+    ["blue",{current:0,proposed:3}],["green",{current:0,proposed:1}],
+  ]));
+});

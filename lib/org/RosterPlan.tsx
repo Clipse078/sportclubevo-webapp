@@ -25,11 +25,11 @@ type Props = {
 };
 
 export function RosterPlan({ rows: sourceRows, currentTeams, upcomingTeams, currentName, upcomingName, initialTeamId, draft, saveDraftAction, publishDraftAction }: Props) {
-  const [published, setPublished] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const [published, setPublished] = useState<ReadonlyMap<string, RosterProposal>>(() => new Map());
   useEffect(() => { setPublished(new Map()); }, [sourceRows]);
   const rows = useMemo(() => sourceRows.map(row => {
     const target = published.get(row.id);
-    return target && !row.upcoming.length ? {...row, upcoming:[target], upcomingPrimary:target} : row;
+    return target && !row.upcoming.length ? {...row, upcoming:[target.teamSeasonId, ...(target.secondaryTeamSeasonId ? [target.secondaryTeamSeasonId] : [])], upcomingPrimary:target.teamSeasonId} : row;
   }), [sourceRows, published]);
   const busy = useRef(false);
   const [reviewing, setReviewing] = useState(false);
@@ -41,16 +41,18 @@ export function RosterPlan({ rows: sourceRows, currentTeams, upcomingTeams, curr
   const [saved, setSaved] = useState(() => ({
     revision: draft?.revision ?? 0,
     proposals: new Map(draft?.proposals.map(entry => [entry.personId, entry.teamSeasonId])),
+    additional: new Map(draft?.proposals.flatMap(entry => entry.secondaryTeamSeasonId ? [[entry.personId, entry.secondaryTeamSeasonId] as const] : [])),
     hiddenCount: draft?.hiddenCount ?? 0,
   }));
   const [proposals, propose] = useState<ReadonlyMap<string, string>>(() => new Map(saved.proposals));
+  const [additional, proposeAdditional] = useState<ReadonlyMap<string, string>>(() => new Map(saved.additional));
   const [saving, runSave] = useTransition();
   const [saveError, setSaveError] = useState("");
   const [targetId, chooseTarget] = useState("");
   const [message, announce] = useState("");
   const current = useMemo(() => new Map(currentTeams.map(team => [team.id, team.name])), [currentTeams]);
   const targets = useMemo(() => new Map(upcomingTeams.map(team => [team.id, team])), [upcomingTeams]);
-  const totals = useMemo(() => projectRoster(rows, upcomingTeams, proposals), [rows, upcomingTeams, proposals]);
+  const totals = useMemo(() => projectRoster(rows, upcomingTeams, proposals, additional), [rows, upcomingTeams, proposals, additional]);
   const previousSizes = useMemo(() => {
     const stableIds = new Map(currentTeams.map(team => [team.id, team.teamId]));
     const sizes = new Map<string, { name: string; count: number }>(
@@ -78,10 +80,13 @@ export function RosterPlan({ rows: sourceRows, currentTeams, upcomingTeams, curr
       const row = people.get(id);
       const target = targets.get(teamId);
       const conflict = row?.current.length && target ? proposalConflict(row, target) : "Zuordnung prüfen";
-      if (conflict) conflicts.set(id, conflict);
+      const extraId = additional.get(id);
+      const extra = extraId ? targets.get(extraId) : undefined;
+      const extraConflict = extraId && (!row || !extra || extraId === teamId ? "Zusatzteam prüfen" : proposalConflict(row, extra));
+      if (conflict || extraConflict) conflicts.set(id, conflict || extraConflict || "Zusatzteam prüfen");
     }
     return conflicts;
-  }, [rows, targets, proposals]);
+  }, [rows, targets, proposals, additional]);
   const assignmentConflicts = useMemo(() => new Set(rows.filter(row =>
     placementStatus(row.current, row.currentPrimary).needsReview ||
     placementStatus(row.upcoming, row.upcomingPrimary).needsReview).map(row => row.id)), [rows]);
@@ -101,10 +106,13 @@ export function RosterPlan({ rows: sourceRows, currentTeams, upcomingTeams, curr
   const allVisible = visibleOptions.length > 0 && visibleOptions.every(row => selected.has(row.id));
   const canSave = Boolean(saveDraftAction);
   const dirty = saved.hiddenCount > 0 || proposals.size !== saved.proposals.size ||
-    Array.from(proposals).some(([id, team]) => saved.proposals.get(id) !== team);
+    Array.from(proposals).some(([id, team]) => saved.proposals.get(id) !== team) ||
+    additional.size !== saved.additional.size || Array.from(additional).some(([id, team]) => saved.additional.get(id) !== team);
   const conflicts = proposalConflicts.size;
-  const reviewItems = useMemo(() => Array.from(proposals, ([personId, teamSeasonId]) => ({personId,teamSeasonId}))
-    .slice(0, ROSTER_PUBLISH_BATCH), [proposals]);
+  const entries = useMemo(() => Array.from(proposals, ([personId, teamSeasonId]) => ({
+    personId, teamSeasonId, ...(additional.has(personId) ? { secondaryTeamSeasonId: additional.get(personId)! } : {}),
+  })), [proposals, additional]);
+  const reviewItems = entries.slice(0, ROSTER_PUBLISH_BATCH);
   const canPublish = Boolean(publishDraftAction && !dirty && !conflicts && saved.revision && reviewItems.length);
   const names = useMemo(() => new Map(rows.map(row => [row.id, row.name])), [rows]);
 
@@ -118,11 +126,13 @@ export function RosterPlan({ rows: sourceRows, currentTeams, upcomingTeams, curr
         if (!result.ok) { setSaveError(result.message); return; }
         const next = new Map(proposals);
         const ids = new Set(result.published.map(entry => entry.personId));
-        for (const id of ids) next.delete(id);
-        setSaved({ revision:result.revision, proposals:next, hiddenCount:0 });
+        const nextAdditional = new Map(additional);
+        for (const id of ids) { next.delete(id); nextAdditional.delete(id); }
+        setSaved({ revision:result.revision, proposals:next, additional:nextAdditional, hiddenCount:0 });
         propose(next);
+        proposeAdditional(nextAdditional);
         select(previous => new Set([...previous].filter(id => !ids.has(id))));
-        setPublished(previous => new Map([...previous, ...result.published.map(entry => [entry.personId,entry.teamSeasonId] as const)]));
+        setPublished(previous => new Map([...previous, ...result.published.map(entry => [entry.personId,entry] as const)]));
         setReviewing(false);
         announce(result.published.length + " Zuweisungen intern übernommen.");
       } catch {
@@ -136,12 +146,12 @@ export function RosterPlan({ rows: sourceRows, currentTeams, upcomingTeams, curr
     busy.current = true;
     setSaveError("");
     const snapshot = new Map(proposals);
-    const entries = Array.from(snapshot, ([personId, teamSeasonId]) => ({ personId, teamSeasonId }));
+    const extraSnapshot = new Map(additional);
     runSave(async () => {
       try {
         const result = await saveDraftAction(saved.revision, entries);
         if (!result.ok) { setSaveError(result.message); return; }
-        setSaved({ revision: result.revision, proposals: snapshot, hiddenCount: 0 });
+        setSaved({ revision: result.revision, proposals: snapshot, additional: extraSnapshot, hiddenCount: 0 });
       } catch {
         setSaveError("Der Entwurf konnte gerade nicht gespeichert werden.");
       } finally { busy.current = false; }
@@ -167,6 +177,11 @@ export function RosterPlan({ rows: sourceRows, currentTeams, upcomingTeams, curr
       for (const row of batch) next.set(row.id, choice.id);
       return next;
     });
+    proposeAdditional(previous => {
+      const next = new Map(previous);
+      for (const row of batch) if (next.get(row.id) === choice.id) next.delete(row.id);
+      return next;
+    });
     select(new Set());
     announce(batch.length === 1 ? "Ein Vorschlag in der Vorschau." : batch.length + " Vorschläge in der Vorschau.");
   }
@@ -174,6 +189,12 @@ export function RosterPlan({ rows: sourceRows, currentTeams, upcomingTeams, curr
   function changeProposal(row: PlanningRow, teamId: string) {
     if (busy.current || reviewing) return;
     const team = targets.get(teamId);
+    if (team && proposalConflict(row, team)) return;
+    proposeAdditional(previous => {
+      const next = new Map(previous);
+      if (!team || next.get(row.id) === team.id) next.delete(row.id);
+      return next;
+    });
     propose(previous => {
       const next = new Map(previous);
       if (!team) next.delete(row.id);
@@ -181,6 +202,18 @@ export function RosterPlan({ rows: sourceRows, currentTeams, upcomingTeams, curr
       return next;
     });
     announce("");
+  }
+
+  function changeAdditional(row: PlanningRow, teamId: string) {
+    if (busy.current || reviewing || !proposals.has(row.id)) return;
+    const team = targets.get(teamId);
+    if (team && (team.id === proposals.get(row.id) || proposalConflict(row, team))) return;
+    proposeAdditional(previous => {
+      const next = new Map(previous);
+      if (team) next.set(row.id, team.id);
+      else next.delete(row.id);
+      return next;
+    });
   }
 
   return <section className="space-y-4 text-sm [overflow-wrap:anywhere]" aria-label="Saisonvergleich">
@@ -197,10 +230,10 @@ export function RosterPlan({ rows: sourceRows, currentTeams, upcomingTeams, curr
         onClick={() => { setReviewing(true); setSaveError(""); }}>Kader übernehmen</button>}
       {reviewing && <div className="basis-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-3 space-y-2" role="region" aria-label="Kaderübernahme bestätigen">
         <strong>{reviewItems.length} {reviewItems.length === 1 ? "Person" : "Personen"} in die Saison {upcomingName} übernehmen</strong>
-        <p className="text-xs">Diese Vorschläge werden als interne Hauptteam-Zuweisungen gespeichert. Bestehende Zuweisungen und Website-Sichtbarkeit bleiben unverändert.</p>
+        <p className="text-xs">Diese Vorschläge werden als interne Haupt- und gewählte Zusatzteam-Zuweisungen gespeichert. Bestehende Zuweisungen und Website-Sichtbarkeit bleiben unverändert.</p>
         {proposals.size > reviewItems.length && <p className="text-xs">{proposals.size - reviewItems.length} weitere Vorschläge bleiben im Entwurf.</p>}
         <ul className="max-h-60 overflow-y-auto divide-y divide-[var(--border)]">{reviewItems.map(entry => <li key={entry.personId} className="py-2">
-          {names.get(entry.personId)} <span className="text-[var(--text-2)]">→ {targets.get(entry.teamSeasonId)?.name}</span>
+          {names.get(entry.personId)} <span className="text-[var(--text-2)]">→ Hauptteam: {targets.get(entry.teamSeasonId)?.name}{entry.secondaryTeamSeasonId && <> · Zusatzteam: {targets.get(entry.secondaryTeamSeasonId)?.name}</>}</span>
         </li>)}</ul>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="fca-button-primary min-h-11" disabled={saving || !canPublish} onClick={publish}>Jetzt intern übernehmen</button>
@@ -305,7 +338,7 @@ export function RosterPlan({ rows: sourceRows, currentTeams, upcomingTeams, curr
           <div className="min-w-0 space-y-1">
             <p className="text-xs text-[color:var(--text-2)] md:sr-only">{upcomingName ?? "Folgesaison"}</p>
             {upcomingName && row.current.length > 0 && !row.upcoming.length ?
-              <select aria-label={"Zielteam für " + row.name} className={field} value={proposed} disabled={saving || reviewing}
+              <><select aria-label={"Zielteam für " + row.name} className={field} value={proposed} disabled={saving || reviewing}
                 onChange={event => changeProposal(row, event.target.value)}>
                 <option value="">Noch offen</option>
                 {upcomingTeams.map(team => {
@@ -314,7 +347,11 @@ export function RosterPlan({ rows: sourceRows, currentTeams, upcomingTeams, curr
                     {team.name}{conflict ? " · " + conflict : ""}
                   </option>;
                 })}
-              </select> : upcomingName ? <Placement ids={row.upcoming} primary={row.upcomingPrimary}
+              </select>{proposed && <select aria-label={"Zusatzteam für " + row.name} className={field} value={additional.get(row.id) ?? ""}
+                disabled={saving || reviewing} onChange={event => changeAdditional(row, event.target.value)}>
+                <option value="">Kein Zusatzteam</option>
+                {upcomingTeams.filter(team => team.id !== proposed).map(team => <option key={team.id} value={team.id} disabled={Boolean(proposalConflict(row, team))}>{team.name}</option>)}
+              </select>}</> : upcomingName ? <Placement ids={row.upcoming} primary={row.upcomingPrimary}
                 name={id => targets.get(id)?.name} future /> : <p>Keine Folgesaison</p>}
             {proposed && (conflict ? <div className="text-amber-950">
               <p>{plannedTeam?.name} · {conflict}</p>
@@ -332,11 +369,11 @@ export function RosterPlan({ rows: sourceRows, currentTeams, upcomingTeams, curr
     </div>
     <div className="flex flex-wrap gap-2">
       {proposals.size > 0 && <button type="button" className={secondary}
-        disabled={saving || reviewing} onClick={() => { propose(new Map()); announce(""); }}>
+        disabled={saving || reviewing} onClick={() => { propose(new Map()); proposeAdditional(new Map()); announce(""); }}>
         {canSave ? "Vorschläge leeren" : "Vorschläge verwerfen"} · {proposals.size}
       </button>}
       {canSave && dirty && <button type="button" className={secondary}
-        disabled={saving || reviewing} onClick={() => { propose(new Map(saved.proposals)); setSaveError(""); }}>Änderungen zurücksetzen</button>}
+        disabled={saving || reviewing} onClick={() => { propose(new Map(saved.proposals)); proposeAdditional(new Map(saved.additional)); setSaveError(""); }}>Änderungen zurücksetzen</button>}
     </div>
   </section>;
 }

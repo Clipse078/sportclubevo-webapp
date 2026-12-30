@@ -171,3 +171,46 @@ test("never replaces an archived or otherwise existing target membership during 
   expect(f.assign).not.toHaveBeenCalled();
   expect(f.audit).not.toHaveBeenCalled();
 });
+
+const extra = {id:"extra",teamId:"stable-extra",ageGroup:"D"};
+const both = {...proposal,secondaryTeamSeasonId:"extra"};
+
+test("stores a private two-team draft and validates distinct, eligible tenant targets", async () => {
+  f.readPlan.mockResolvedValue({...plan,upcomingTeams:[team,extra]});
+  expect(await saveRosterDraft(scope,0,[both])).toEqual({ok:true,revision:1});
+  expect(f.create).toHaveBeenCalledWith({data:{...scope,ownerId:"planner",proposals:[both]}});
+  f.create.mockClear();
+  for(const invalid of [{...proposal,secondaryTeamSeasonId:"new"},{...proposal,secondaryTeamSeasonId:"foreign"}]){
+    expect(await saveRosterDraft(scope,0,[invalid])).toMatchObject({ok:false});
+  }
+  f.readPlan.mockResolvedValue({...plan,upcomingTeams:[team,extra],rows:[{...person,blockedGroups:["D"]}]});
+  expect(await saveRosterDraft(scope,0,[both])).toMatchObject({ok:false});
+  expect(f.create).not.toHaveBeenCalled();
+});
+
+test("publishes the additional team only after the exact confirmed primary and audits both", async () => {
+  setupPublish();
+  f.readPlan.mockResolvedValue({...publishPlan,upcomingTeams:[...publishPlan.upcomingTeams,extra]});
+  f.lookup.mockResolvedValue({revision:4,proposals:[both]});
+  f.add.mockResolvedValueOnce({ok:true,outcome:"CREATED",squadMember:{id:"primary"}})
+    .mockResolvedValueOnce({ok:true,outcome:"CREATED",squadMember:{id:"additional"}});
+  expect(await publishRosterDraft(scope,4,[proposal],true)).toMatchObject({ok:false});
+  expect(f.add).not.toHaveBeenCalled();
+  expect(await publishRosterDraft(scope,4,[both],true)).toEqual({ok:true,revision:5,published:[both]});
+  expect(f.add).toHaveBeenNthCalledWith(2,{tenantId:"club",teamId:"stable-extra",teamSeasonId:"extra",personId:"player",isWebsiteVisible:false},transaction);
+  expect(f.assign).toHaveBeenCalledTimes(1);
+  expect(f.assign.mock.invocationCallOrder[0]).toBeLessThan(f.add.mock.invocationCallOrder[1]);
+  expect(f.audit).toHaveBeenCalledTimes(2);
+  expect(f.audit).toHaveBeenLastCalledWith(expect.objectContaining({data:expect.objectContaining({entityId:"additional",metadataJson:expect.objectContaining({placement:"secondary"})})}));
+});
+
+test("aborts the whole transaction when the additional placement already exists",async()=>{
+  setupPublish();
+  f.readPlan.mockResolvedValue({...publishPlan,upcomingTeams:[...publishPlan.upcomingTeams,extra]});
+  f.lookup.mockResolvedValue({revision:4,proposals:[both]});
+  f.add.mockResolvedValueOnce({ok:true,outcome:"CREATED",squadMember:{id:"primary"}})
+    .mockResolvedValueOnce({ok:true,outcome:"REACTIVATED",squadMember:{id:"existing"}});
+  expect(await publishRosterDraft(scope,4,[both],true)).toMatchObject({ok:false});
+  expect(f.revalidate).not.toHaveBeenCalled();
+  expect(f.audit).toHaveBeenCalledTimes(1);
+});

@@ -216,7 +216,7 @@ function TeamPublicationMeta({
 }) {
   return (
     <div
-      className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 lg:flex-nowrap"
+      className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 @min-[900px]/teamlist:flex-nowrap"
       data-testid="team-publication-meta"
     >
       <ProviderMappingBadge providerMapping={providerMapping} />
@@ -452,7 +452,7 @@ export default function TeamsOverviewGrid({
                   href={`/dashboard/teams/${team.id}`}
                   prefetch={false}
                   data-testid={`team-directory-row-${team.id}`}
-                  className={`group grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2 transition hover:bg-[var(--surface-2)]/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--sce-primary)] sm:px-4 @min-[900px]/teamlist:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)_auto_auto] @min-[900px]/teamlist:gap-4 ${
+                  className={`group grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2 transition hover:bg-[var(--surface-2)]/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--sce-primary)] sm:px-4 @min-[620px]/teamlist:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] @min-[900px]/teamlist:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)_auto_auto] @min-[900px]/teamlist:gap-4 ${
                     !isLast ? "border-b border-[var(--border)]" : ""
                   }`}
                 >
@@ -485,11 +485,11 @@ export default function TeamsOverviewGrid({
                     </div>
                   </div>
 
-                  <div className="col-start-2 row-start-1 justify-self-end @min-[900px]/teamlist:col-start-3" data-testid="team-row-state">
+                  <div className="col-start-2 row-start-1 justify-self-end @min-[620px]/teamlist:col-start-3" data-testid="team-row-state">
                     <TeamRowStatus status={directoryTeamStatus(team)} />
                   </div>
 
-                  <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-2)] @min-[900px]/teamlist:col-span-1 @min-[900px]/teamlist:col-start-2 @min-[900px]/teamlist:row-start-1 @min-[900px]/teamlist:flex-nowrap" data-testid="team-row-context">
+                  <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-2)] @min-[620px]/teamlist:col-span-1 @min-[620px]/teamlist:col-start-2 @min-[620px]/teamlist:row-start-1 @min-[900px]/teamlist:flex-nowrap" data-testid="team-row-context">
                     {!team.activeSeason && selectedSeasonName && (
                       <span className="font-medium text-[var(--sce-primary)]">Ohne Saisonzuordnung</span>
                     )}
@@ -501,7 +501,7 @@ export default function TeamsOverviewGrid({
                     {metrics.has(team.id) && <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">Staff {metrics.get(team.id)?.staff}</span>}
                   </div>
 
-                  <div className="col-span-2 flex min-w-0 items-center justify-between gap-2 @min-[900px]/teamlist:col-span-1 @min-[900px]/teamlist:col-start-4 @min-[900px]/teamlist:row-start-1 @min-[900px]/teamlist:justify-end" data-testid="team-row-channels">
+                  <div className="col-span-2 flex min-w-0 items-center justify-between gap-2 @min-[620px]/teamlist:col-span-3 @min-[900px]/teamlist:col-span-1 @min-[900px]/teamlist:col-start-4 @min-[900px]/teamlist:row-start-1 @min-[900px]/teamlist:justify-end" data-testid="team-row-channels">
                     <TeamPublicationMeta
                       active={directoryTeamStatus(team) === "active"}
                       websiteVisible={team.websiteVisible}
