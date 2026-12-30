@@ -19,7 +19,8 @@ const db=new PrismaClient({adapter:new PrismaPg(pool)});
 async function login(page:Page,loginEmail=email){
   const csrf=await page.request.get(base+"/api/auth/csrf");assert(csrf.ok());
   assert((await page.request.post(base+"/api/auth/callback/credentials",{form:{csrfToken:(await csrf.json()).csrfToken,email:loginEmail,password:password!,json:"true"}})).ok());
-  assert.equal((await(await page.request.get(base+"/api/auth/session")).json()).user.email,loginEmail);
+  const session=(await(await page.request.get(base+"/api/auth/session")).json()).user;
+  assert.equal(session.email,loginEmail);assert.equal(session.activeTenantId,tenantId,"Signed-in tenant must be the isolated fixture");
 }
 async function shot(page:Page,name:string){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Overflow "+name);
@@ -40,9 +41,9 @@ async function main(){
  const folder="search-auth-folder",doc="search-auth-document",hidden="search-auth-hidden",pending="search-auth-pending";
  await db.workspaceFolder.create({data:{id:folder,tenantId,name:"Search Auth Folder",accessInheritanceMode:"EXPLICIT"}});
  await db.workspaceAccessGrant.create({data:{tenantId,folderId:folder,resourceType:"FOLDER",subjectType:"PERSON",personId:person,accessLevel:"VIEW"}});
- for(const [id,name,subject,scan] of [[doc,"Search Auth Report","ORGANISATION","CLEAN"],[hidden,"Search Auth Hidden","PERSON","CLEAN"],[pending,"Search Auth Pending","ORGANISATION","PENDING"]] as const){
-   await db.workspaceDocument.create({data:{id,tenantId,name,accessInheritanceMode:"EXPLICIT",...(id===doc?{folderId:folder}:{})}});
-   await db.workspaceAccessGrant.create({data:{tenantId,documentId:id,resourceType:"DOCUMENT",subjectType:subject,accessLevel:"VIEW",...(subject==="PERSON"?{personId:hiddenPerson}:{})}});
+ for(const [id,name,subject,scan] of [[doc,"Search Auth Report","PERSON","CLEAN"],[hidden,"Search Auth Hidden","PERSON","CLEAN"],[pending,"Search Auth Pending","ORGANISATION","PENDING"],["search-auth-broadening","Search Auth Broadening","ORGANISATION","CLEAN"]] as const){
+   await db.workspaceDocument.create({data:{id,tenantId,name,accessInheritanceMode:"EXPLICIT",...(id===doc||id==="search-auth-broadening"?{folderId:folder}:{})}});
+   await db.workspaceAccessGrant.create({data:{tenantId,documentId:id,resourceType:"DOCUMENT",subjectType:subject,accessLevel:"VIEW",...(subject==="PERSON"?{personId:id===doc?person:hiddenPerson}:{})}});
    await db.workspaceDocumentVersion.create({data:{id:id+"-v",tenantId,documentId:id,versionNumber:1,filename:"private-name.txt",mimeType:"text/plain",sizeBytes:1,storageKey:"local-fixture-only"}});
    await db.workspaceDocumentVersionScan.create({data:{tenantId,workspaceDocumentVersionId:id+"-v",state:scan}});
    await db.workspaceDocument.update({where:{id},data:{currentVersionId:id+"-v"}});
@@ -67,7 +68,7 @@ async function main(){
    const btn=page.getByRole("button",{name:"Verein durchsuchen",exact:true});await btn.click();
    const input=page.getByRole("combobox",{name:"Verein durchsuchen"});await input.fill("Dokument Search Auth");
    const option=page.getByRole("option",{name:/Search Auth Report/});await option.waitFor();
-   assert.equal(await page.getByRole("option",{name:/Search Auth (Hidden|Pending)/}).count(),0);
+   assert.equal(await page.getByRole("option",{name:/Search Auth (Hidden|Pending|Broadening)/}).count(),0);
    await shot(page,"document-"+width);
    if(width===1440) await input.press("Enter"); else await option.click();
    await page.waitForURL(u=>u.pathname==="/dashboard/workspace"&&u.searchParams.get("document")===doc);
