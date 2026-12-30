@@ -982,25 +982,38 @@
     {
       "id": "CR046",
       "scope": "Bidirectional inventory by article and team",
-      "registerStatus": "STAGE · Merged (deployment in progress)",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "F",
       "target": "[Material – Image-led catalogue and article details](CR047/material-catalog-v1.webp); [Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTHENTICATED_FUNCTIONAL_SECURITY_PASS",
-      "verificationRemaining": "Article and inverse team stock from current canonical ledger locally verified, including migration/schema-backed read and no leaked holders. Exact seasonal allocation, authenticated responsive role/workflow and measured performance HOLD.\n30 Dec 2026 21:38 CET: actual team exact season selector and unassigned bucket on canonical current ledger; current scoped CSV aggregate export with fresh permissions and audit, no personal custodian export; exact PR #1227 f3a3449601b185ba2245e7bc8fb732c143b24d8a CI started. CR048 dedicated cockpit next, no release claimed. PROD untouched.\n30 Dec 2026 21:45 CET: exact head f3a3449601b185ba2245e7bc8fb732c143b24d8a workflow 52835410924 SUCCESS: 94/94 focused Material tests in 13 files, no skips, 48 route-governance tests, exact integrated typecheck/build, actual signed-in Chromium + disposable migrated PostgreSQL verified season-specific issue, mixed return, rollover, persisted revisions, two-account approval, selected-season filter, real CSV download excluding custodian and allocation IDs, unknown season and restricted role denial, 1440/390 layout. Screenshot artifact 18276520953 generated, not independently visually reviewed. Performance safeguards, migration, route lifecycle and design-system governance PASS. PR #1227 merged STAGE-only abffff42b1aedd4f1feb1cd77b59da00f79ec2bf; Vercel dpl_FRLVghMnwEjBSu8PhebqVKD52tuC BUILDING. Await live alias/health; original live count remains 32/83. Independent 9.5/10 and full design parity open. No PROD changes.",
+      "verificationRemaining": "Article and inverse team stock from current canonical ledger locally verified, including migration/schema-backed read and no leaked holders. Exact seasonal allocation, authenticated responsive role/workflow and measured performance HOLD.\n30 Dec 2026 21:38 CET: actual team exact season selector and unassigned bucket on canonical current ledger; current scoped CSV aggregate export with fresh permissions and audit, no personal custodian export; exact PR #1227 f3a3449601b185ba2245e7bc8fb732c143b24d8a CI started. CR048 dedicated cockpit next, no release claimed. PROD untouched.\n30 Dec 2026 21:45 CET: exact head f3a3449601b185ba2245e7bc8fb732c143b24d8a workflow 52835410924 SUCCESS: 94/94 focused Material tests in 13 files, no skips, 48 route-governance tests, exact integrated typecheck/build, actual signed-in Chromium + disposable migrated PostgreSQL verified season-specific issue, mixed return, rollover, persisted revisions, two-account approval, selected-season filter, real CSV download excluding custodian and allocation IDs, unknown season and restricted role denial, 1440/390 layout. Screenshot artifact 18276520953 generated, not independently visually reviewed. Performance safeguards, migration, route lifecycle and design-system governance PASS. PR #1227 merged STAGE-only abffff42b1aedd4f1feb1cd77b59da00f79ec2bf; Vercel dpl_FRLVghMnwEjBSu8PhebqVKD52tuC BUILDING. Await live alias/health; original live count remains 32/83. Independent 9.5/10 and full design parity open. No PROD changes.\n30 Dec 2026, 21:50 CET: Vercel READY, stage.sportclubevo.com independently resolved to exact STAGE merge abffff42b1aedd4f1feb1cd77b59da00f79ec2bf. /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE branch/SHA, runtime identity PASS, isolated DB fingerprint f2b339b5eb5271d1, invite DRY_RUN. Protected Material route resolves to application login. No hosted authenticated session used; exact signed-in isolated browser QA passed. GitHub PROD and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.\nIndependent 9.5/10 and actual full visual parity/manual screenshot review remain open; current outstanding stock by verified season, not historical stock snapshots. CR048 dedicated team cockpit and independent trainer/device acceptance remain separate. STAGE evaluation only, no final quality/PROD acceptance.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md",
       "manualReleaseCandidate": {
         "pr": 1227,
         "head": "f3a3449601b185ba2245e7bc8fb732c143b24d8a",
         "base": "00cdb739a0e45c504295111fee6d64f451f96ea9",
-        "status": "STAGE_MERGED_DEPLOYMENT_PENDING",
+        "status": "STAGE_LIVE_EVALUATION",
         "workflow": 52835410924,
-        "evidence": "docs/roadmap/SCE-TRIAL-CR046-055-20261230.md",
+        "evidence": "docs/roadmap/SCE-MATERIAL-SEASON-REPORT-STAGE-20261230.md",
         "verification": "30 Dec 2026 21:45 CET: exact head f3a3449601b185ba2245e7bc8fb732c143b24d8a workflow 52835410924 SUCCESS: 94/94 focused Material tests in 13 files, no skips, 48 route-governance tests, exact integrated typecheck/build, actual signed-in Chromium + disposable migrated PostgreSQL verified season-specific issue, mixed return, rollover, persisted revisions, two-account approval, selected-season filter, real CSV download excluding custodian and allocation IDs, unknown season and restricted role denial, 1440/390 layout. Screenshot artifact 18276520953 generated, not independently visually reviewed. Performance safeguards, migration, route lifecycle and design-system governance PASS. PR #1227 merged STAGE-only abffff42b1aedd4f1feb1cd77b59da00f79ec2bf; Vercel dpl_FRLVghMnwEjBSu8PhebqVKD52tuC BUILDING. Await live alias/health; original live count remains 32/83. Independent 9.5/10 and full design parity open. No PROD changes.",
         "merge": "abffff42b1aedd4f1feb1cd77b59da00f79ec2bf",
         "deploymentId": "dpl_FRLVghMnwEjBSu8PhebqVKD52tuC",
-        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52835410924/artifacts/18276520953"
-      }
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52835410924/artifacts/18276520953",
+        "stageLive": true,
+        "productionUntouched": true,
+        "mergeCommit": "abffff42b1aedd4f1feb1cd77b59da00f79ec2bf",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "liveSmoke": "30 Dec 2026, 21:50 CET: Vercel READY, stage.sportclubevo.com independently resolved to exact STAGE merge abffff42b1aedd4f1feb1cd77b59da00f79ec2bf. /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE branch/SHA, runtime identity PASS, isolated DB fingerprint f2b339b5eb5271d1, invite DRY_RUN. Protected Material route resolves to application login. No hosted authenticated session used; exact signed-in isolated browser QA passed. GitHub PROD and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "f3a3449601b185ba2245e7bc8fb732c143b24d8a",
+          "condition": "Michael approved autonomous STAGE-only actual development and release of remaining CRs after applicable functional/security gates; prior STAGE evaluation exception pattern preserved with exact residual gaps.",
+          "open": "Independent 9.5/10 and actual full visual parity/manual screenshot review remain open; current outstanding stock by verified season, not historical stock snapshots. CR048 dedicated team cockpit and independent trainer/device acceptance remain separate. STAGE evaluation only, no final quality/PROD acceptance."
+        }
+      },
+      "latestVerificationBatch": "SCE-MATERIAL-SEASON-REPORT-STAGE-20261230.md"
     },
     {
       "id": "CR047",
@@ -1179,12 +1192,12 @@
     {
       "id": "CR055",
       "scope": "Stock reports, inventory and authorized export",
-      "registerStatus": "STAGE · Merged (deployment in progress)",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "F",
       "target": "[Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp); [Optional mobile inventory – QR scan and stock count](CR054/inventory-mobile-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTHENTICATED_FUNCTIONAL_SECURITY_PASS",
-      "verificationRemaining": "Bounded authorized current stock and selected-team CSV projections, real migration, escape/privacy/deny/revocation/mounted regression; actual synthetic Chromium CSV download, retry and responsive test passed on 897e25c0 (Actions 52601238048). Latest exact head required; seasonal reports, real authenticated browser/download, measured performance and native role remain.\n30 Dec 2026 21:38 CET: actual team exact season selector and unassigned bucket on canonical current ledger; current scoped CSV aggregate export with fresh permissions and audit, no personal custodian export; exact PR #1227 f3a3449601b185ba2245e7bc8fb732c143b24d8a CI started. CR048 dedicated cockpit next, no release claimed. PROD untouched.\n30 Dec 2026 21:45 CET: exact head f3a3449601b185ba2245e7bc8fb732c143b24d8a workflow 52835410924 SUCCESS: 94/94 focused Material tests in 13 files, no skips, 48 route-governance tests, exact integrated typecheck/build, actual signed-in Chromium + disposable migrated PostgreSQL verified season-specific issue, mixed return, rollover, persisted revisions, two-account approval, selected-season filter, real CSV download excluding custodian and allocation IDs, unknown season and restricted role denial, 1440/390 layout. Screenshot artifact 18276520953 generated, not independently visually reviewed. Performance safeguards, migration, route lifecycle and design-system governance PASS. PR #1227 merged STAGE-only abffff42b1aedd4f1feb1cd77b59da00f79ec2bf; Vercel dpl_FRLVghMnwEjBSu8PhebqVKD52tuC BUILDING. Await live alias/health; original live count remains 32/83. Independent 9.5/10 and full design parity open. No PROD changes.",
+      "verificationRemaining": "Bounded authorized current stock and selected-team CSV projections, real migration, escape/privacy/deny/revocation/mounted regression; actual synthetic Chromium CSV download, retry and responsive test passed on 897e25c0 (Actions 52601238048). Latest exact head required; seasonal reports, real authenticated browser/download, measured performance and native role remain.\n30 Dec 2026 21:38 CET: actual team exact season selector and unassigned bucket on canonical current ledger; current scoped CSV aggregate export with fresh permissions and audit, no personal custodian export; exact PR #1227 f3a3449601b185ba2245e7bc8fb732c143b24d8a CI started. CR048 dedicated cockpit next, no release claimed. PROD untouched.\n30 Dec 2026 21:45 CET: exact head f3a3449601b185ba2245e7bc8fb732c143b24d8a workflow 52835410924 SUCCESS: 94/94 focused Material tests in 13 files, no skips, 48 route-governance tests, exact integrated typecheck/build, actual signed-in Chromium + disposable migrated PostgreSQL verified season-specific issue, mixed return, rollover, persisted revisions, two-account approval, selected-season filter, real CSV download excluding custodian and allocation IDs, unknown season and restricted role denial, 1440/390 layout. Screenshot artifact 18276520953 generated, not independently visually reviewed. Performance safeguards, migration, route lifecycle and design-system governance PASS. PR #1227 merged STAGE-only abffff42b1aedd4f1feb1cd77b59da00f79ec2bf; Vercel dpl_FRLVghMnwEjBSu8PhebqVKD52tuC BUILDING. Await live alias/health; original live count remains 32/83. Independent 9.5/10 and full design parity open. No PROD changes.\n30 Dec 2026, 21:50 CET: Vercel READY, stage.sportclubevo.com independently resolved to exact STAGE merge abffff42b1aedd4f1feb1cd77b59da00f79ec2bf. /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE branch/SHA, runtime identity PASS, isolated DB fingerprint f2b339b5eb5271d1, invite DRY_RUN. Protected Material route resolves to application login. No hosted authenticated session used; exact signed-in isolated browser QA passed. GitHub PROD and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.\nIndependent 9.5/10 and actual full visual parity/manual screenshot review remain open; current outstanding stock by verified season, not historical stock snapshots. CR048 dedicated team cockpit and independent trainer/device acceptance remain separate. STAGE evaluation only, no final quality/PROD acceptance.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md",
       "trialImplementation": "Added visible Berichte workspace on canonical stock: status/search, current-day aggregate totals, inventory-date and count actions, 25-row pagination, complete filtered CSV with fresh tenant/account/material authority and non-content export preparation audit. Preserved earlier CSV and team CSV code. 12 targeted final local tests pass (including disposable DB and export authority); existing team view tests pass. Exact-head Chromium and signed-in STAGE acceptance pending. Seasonal reporting remains separate.",
       "stageRelease": {
@@ -1202,14 +1215,27 @@
         "pr": 1227,
         "head": "f3a3449601b185ba2245e7bc8fb732c143b24d8a",
         "base": "00cdb739a0e45c504295111fee6d64f451f96ea9",
-        "status": "STAGE_MERGED_DEPLOYMENT_PENDING",
+        "status": "STAGE_LIVE_EVALUATION",
         "workflow": 52835410924,
-        "evidence": "docs/roadmap/SCE-TRIAL-CR046-055-20261230.md",
+        "evidence": "docs/roadmap/SCE-MATERIAL-SEASON-REPORT-STAGE-20261230.md",
         "verification": "30 Dec 2026 21:45 CET: exact head f3a3449601b185ba2245e7bc8fb732c143b24d8a workflow 52835410924 SUCCESS: 94/94 focused Material tests in 13 files, no skips, 48 route-governance tests, exact integrated typecheck/build, actual signed-in Chromium + disposable migrated PostgreSQL verified season-specific issue, mixed return, rollover, persisted revisions, two-account approval, selected-season filter, real CSV download excluding custodian and allocation IDs, unknown season and restricted role denial, 1440/390 layout. Screenshot artifact 18276520953 generated, not independently visually reviewed. Performance safeguards, migration, route lifecycle and design-system governance PASS. PR #1227 merged STAGE-only abffff42b1aedd4f1feb1cd77b59da00f79ec2bf; Vercel dpl_FRLVghMnwEjBSu8PhebqVKD52tuC BUILDING. Await live alias/health; original live count remains 32/83. Independent 9.5/10 and full design parity open. No PROD changes.",
         "merge": "abffff42b1aedd4f1feb1cd77b59da00f79ec2bf",
         "deploymentId": "dpl_FRLVghMnwEjBSu8PhebqVKD52tuC",
-        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52835410924/artifacts/18276520953"
-      }
+        "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52835410924/artifacts/18276520953",
+        "stageLive": true,
+        "productionUntouched": true,
+        "mergeCommit": "abffff42b1aedd4f1feb1cd77b59da00f79ec2bf",
+        "stageUrl": "https://stage.sportclubevo.com",
+        "liveSmoke": "30 Dec 2026, 21:50 CET: Vercel READY, stage.sportclubevo.com independently resolved to exact STAGE merge abffff42b1aedd4f1feb1cd77b59da00f79ec2bf. /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE branch/SHA, runtime identity PASS, isolated DB fingerprint f2b339b5eb5271d1, invite DRY_RUN. Protected Material route resolves to application login. No hosted authenticated session used; exact signed-in isolated browser QA passed. GitHub PROD and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.",
+        "stageEvaluationException": {
+          "owner": "Michael",
+          "date": "2026-12-30",
+          "exactHead": "f3a3449601b185ba2245e7bc8fb732c143b24d8a",
+          "condition": "Michael approved autonomous STAGE-only actual development and release of remaining CRs after applicable functional/security gates; prior STAGE evaluation exception pattern preserved with exact residual gaps.",
+          "open": "Independent 9.5/10 and actual full visual parity/manual screenshot review remain open; current outstanding stock by verified season, not historical stock snapshots. CR048 dedicated team cockpit and independent trainer/device acceptance remain separate. STAGE evaluation only, no final quality/PROD acceptance."
+        }
+      },
+      "latestVerificationBatch": "SCE-MATERIAL-SEASON-REPORT-STAGE-20261230.md"
     },
     {
       "id": "CR056",
@@ -2909,14 +2935,18 @@
       ],
       "pr": 1227,
       "head": "f3a3449601b185ba2245e7bc8fb732c143b24d8a",
-      "status": "STAGE_MERGED_DEPLOYMENT_PENDING",
+      "status": "STAGE_LIVE_EVALUATION",
       "workflow": 52835410924,
       "priorLiveCount": 32,
-      "next": "Resolve exact CI and browser functional/security blockers; merge to STAGE only; verify alias and runtime; then dedicated team cockpit CR048 and next cohorts.",
+      "next": "Proceed to CR048 dedicated team cockpit on verified STAGE base. Preserve current Material and tenant-wide team authority. No PROD.",
       "merge": "abffff42b1aedd4f1feb1cd77b59da00f79ec2bf",
       "deploymentId": "dpl_FRLVghMnwEjBSu8PhebqVKD52tuC",
       "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52835410924/artifacts/18276520953",
-      "technicalEvidence": "30 Dec 2026 21:45 CET: exact head f3a3449601b185ba2245e7bc8fb732c143b24d8a workflow 52835410924 SUCCESS: 94/94 focused Material tests in 13 files, no skips, 48 route-governance tests, exact integrated typecheck/build, actual signed-in Chromium + disposable migrated PostgreSQL verified season-specific issue, mixed return, rollover, persisted revisions, two-account approval, selected-season filter, real CSV download excluding custodian and allocation IDs, unknown season and restricted role denial, 1440/390 layout. Screenshot artifact 18276520953 generated, not independently visually reviewed. Performance safeguards, migration, route lifecycle and design-system governance PASS. PR #1227 merged STAGE-only abffff42b1aedd4f1feb1cd77b59da00f79ec2bf; Vercel dpl_FRLVghMnwEjBSu8PhebqVKD52tuC BUILDING. Await live alias/health; original live count remains 32/83. Independent 9.5/10 and full design parity open. No PROD changes."
+      "technicalEvidence": "30 Dec 2026 21:45 CET: exact head f3a3449601b185ba2245e7bc8fb732c143b24d8a workflow 52835410924 SUCCESS: 94/94 focused Material tests in 13 files, no skips, 48 route-governance tests, exact integrated typecheck/build, actual signed-in Chromium + disposable migrated PostgreSQL verified season-specific issue, mixed return, rollover, persisted revisions, two-account approval, selected-season filter, real CSV download excluding custodian and allocation IDs, unknown season and restricted role denial, 1440/390 layout. Screenshot artifact 18276520953 generated, not independently visually reviewed. Performance safeguards, migration, route lifecycle and design-system governance PASS. PR #1227 merged STAGE-only abffff42b1aedd4f1feb1cd77b59da00f79ec2bf; Vercel dpl_FRLVghMnwEjBSu8PhebqVKD52tuC BUILDING. Await live alias/health; original live count remains 32/83. Independent 9.5/10 and full design parity open. No PROD changes.",
+      "liveSmoke": "30 Dec 2026, 21:50 CET: Vercel READY, stage.sportclubevo.com independently resolved to exact STAGE merge abffff42b1aedd4f1feb1cd77b59da00f79ec2bf. /api/health HTTP 200 OK; /api/health/diag HTTP 200 exact STAGE branch/SHA, runtime identity PASS, isolated DB fingerprint f2b339b5eb5271d1, invite DRY_RUN. Protected Material route resolves to application login. No hosted authenticated session used; exact signed-in isolated browser QA passed. GitHub PROD and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf.",
+      "stageEvaluationApproval": "Michael approved autonomous STAGE-only actual development and release of remaining CRs after applicable functional/security gates; prior STAGE evaluation exception pattern preserved with exact residual gaps.",
+      "evidence": "docs/roadmap/SCE-MATERIAL-SEASON-REPORT-STAGE-20261230.md",
+      "verifiedOriginalLiveCount": 34
     }
   }
 }
