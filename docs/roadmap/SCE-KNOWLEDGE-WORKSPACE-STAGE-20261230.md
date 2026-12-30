@@ -15,3 +15,10 @@
 ## Release hold
 
 Wait for exact functional/security CI, then confirm STAGE merge/deployment and runtime identity. User indicated proceed toward 30 CRs live on STAGE; document full design/independent 9.5/10 limits and no PROD changes. CR071, CR073, CR074 are separate and not closed. No hosted authenticated session has been verified yet. Original ledger still 27/83 live.
+
+
+## 18:57 CET browser checkpoint
+
+30 Dec 18:57 CET: real root files at 1440/390, read-only Documentation at 1440/390, search, allowed child and version detail, restricted parent/space labels, files-only docs denial and docs-only module tab isolation all passed on 08c85f9. Immediate docs-only workspace URL check failed (possible streamed redirect); exact follow-up 7e95ba8 waits for denial redirect and requires workspace favorites API HTTP403 plus absence of direct document. Manager setup/create runs before this final negative test. Workflow 52807638159 pending. No authorization or product code changed in follow-up.
+
+[Actual 08c85f9 browser screenshots](https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52806079956/artifacts/18264431883) reviewed: root directory contains only approved folder/file rows and hides other rows; documentation contains one directly allowed handbook, no restricted parent/space names. Desktop/mobile render without horizontal overflow. Remaining visual differences include shared Knowledge chrome, repeated global/local search controls, and full editor/inspector target; independent 9.5/10 and hosted authenticated test remain open.
