@@ -1304,7 +1304,18 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual permission-filtered mixed-role navigation, no unauthorized links or files."
+      "verificationRemaining": "Actual permission-filtered mixed-role navigation, no unauthorized links or files.\n30 Dec 2026 18:47 CET: Prior exact 218db48: 20/20 focused tests, integrated TypeScript/build and all applicable governance checks passed; disposable Chromium confirmed root-file flow but timed out on the document landing fixture because published audience is CLUB/ORG_UNIT, not PERSON. Corrected to actual active organisation memberships and added explicit first-page setup and root-folder creation. Exact 08c85f9 functional/security CI pending; no STAGE claim. Independent 9.5/10 and visual target acceptance remain open; user indicated proceed toward 30 CRs live on STAGE, PROD excluded.",
+      "manualReleaseCandidate": {
+        "pr": 1225,
+        "commit": "08c85f9f2a77398588392e45273290dcf4339f8b",
+        "base": "04ce1400670b29662ec01f5e874a6e9dcb780e7e",
+        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "workflow": 52806079956,
+        "evidence": "docs/roadmap/SCE-KNOWLEDGE-WORKSPACE-STAGE-20261230.md",
+        "verification": "Prior exact 218db48: 20/20 focused tests, integrated TypeScript/build and all applicable governance checks passed; disposable Chromium confirmed root-file flow but timed out on the document landing fixture because published audience is CLUB/ORG_UNIT, not PERSON. Corrected to actual active organisation memberships and added explicit first-page setup and root-folder creation. Exact 08c85f9 functional/security CI pending; no STAGE claim."
+      },
+      "latestVerificationBatch": "SCE-KNOWLEDGE-WORKSPACE-STAGE-20261230.md",
+      "trialImplementation": "Fresh effective module permissions for shared Knowledge tab/action visibility; canonical file/document ACLs preserved; restricted document parent/space metadata suppressed in current and historical published views."
     },
     {
       "id": "CR068",
@@ -1314,8 +1325,19 @@
       "target": "[Knowledge workspace – Dateien & Ordner](CR068/knowledge-files-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
-      "verificationRemaining": "Existing visible authorized create/upload commands, root and child folder affordance, compact rows and empty state verified with component regression; new current-folder file controls. Actual signed-in responsive layout, independent visual and performance acceptance remain.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md"
+      "verificationRemaining": "Existing visible authorized create/upload commands, root and child folder affordance, compact rows and empty state verified with component regression; new current-folder file controls. Actual signed-in responsive layout, independent visual and performance acceptance remain.\n30 Dec 2026 18:47 CET: Prior exact 218db48: 20/20 focused tests, integrated TypeScript/build and all applicable governance checks passed; disposable Chromium confirmed root-file flow but timed out on the document landing fixture because published audience is CLUB/ORG_UNIT, not PERSON. Corrected to actual active organisation memberships and added explicit first-page setup and root-folder creation. Exact 08c85f9 functional/security CI pending; no STAGE claim. Independent 9.5/10 and visual target acceptance remain open; user indicated proceed toward 30 CRs live on STAGE, PROD excluded.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md",
+      "manualReleaseCandidate": {
+        "pr": 1225,
+        "commit": "08c85f9f2a77398588392e45273290dcf4339f8b",
+        "base": "04ce1400670b29662ec01f5e874a6e9dcb780e7e",
+        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "workflow": 52806079956,
+        "evidence": "docs/roadmap/SCE-KNOWLEDGE-WORKSPACE-STAGE-20261230.md",
+        "verification": "Prior exact 218db48: 20/20 focused tests, integrated TypeScript/build and all applicable governance checks passed; disposable Chromium confirmed root-file flow but timed out on the document landing fixture because published audience is CLUB/ORG_UNIT, not PERSON. Corrected to actual active organisation memberships and added explicit first-page setup and root-folder creation. Exact 08c85f9 functional/security CI pending; no STAGE claim."
+      },
+      "latestVerificationBatch": "SCE-KNOWLEDGE-WORKSPACE-STAGE-20261230.md",
+      "trialImplementation": "Compact root directory lists only readable active root files and accessible folder rows, supports search, file type/size/date and direct links, preserves create/empty state and scanner-protected upload policy."
     },
     {
       "id": "CR069",
@@ -1368,7 +1390,18 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_AUTOMATION_PASS",
       "verificationBatch": "SCE-VERIFY13-20261229.json",
-      "verificationRemaining": "Actual signed-in read-only setup/landing, restricted links and effective read scope."
+      "verificationRemaining": "Actual signed-in read-only setup/landing, restricted links and effective read scope.\n30 Dec 2026 18:47 CET: Prior exact 218db48: 20/20 focused tests, integrated TypeScript/build and all applicable governance checks passed; disposable Chromium confirmed root-file flow but timed out on the document landing fixture because published audience is CLUB/ORG_UNIT, not PERSON. Corrected to actual active organisation memberships and added explicit first-page setup and root-folder creation. Exact 08c85f9 functional/security CI pending; no STAGE claim. Independent 9.5/10 and visual target acceptance remain open; user indicated proceed toward 30 CRs live on STAGE, PROD excluded.",
+      "manualReleaseCandidate": {
+        "pr": 1225,
+        "commit": "08c85f9f2a77398588392e45273290dcf4339f8b",
+        "base": "04ce1400670b29662ec01f5e874a6e9dcb780e7e",
+        "status": "DRAFT_HOLD_NOT_DEPLOYED",
+        "workflow": 52806079956,
+        "evidence": "docs/roadmap/SCE-KNOWLEDGE-WORKSPACE-STAGE-20261230.md",
+        "verification": "Prior exact 218db48: 20/20 focused tests, integrated TypeScript/build and all applicable governance checks passed; disposable Chromium confirmed root-file flow but timed out on the document landing fixture because published audience is CLUB/ORG_UNIT, not PERSON. Corrected to actual active organisation memberships and added explicit first-page setup and root-folder creation. Exact 08c85f9 functional/security CI pending; no STAGE claim."
+      },
+      "latestVerificationBatch": "SCE-KNOWLEDGE-WORKSPACE-STAGE-20261230.md",
+      "trialImplementation": "Read-only searchable page listing across bounded accessible spaces, no auto-redirect or implicit initialization, explicit own-account manager setup, directly accessible child promoted without disclosing restricted parent ID/title."
     },
     {
       "id": "CR071",
