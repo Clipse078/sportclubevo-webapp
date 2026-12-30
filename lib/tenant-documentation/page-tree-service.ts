@@ -119,9 +119,11 @@ export async function readAccessiblePageTree(
   const roots: TenantDocumentationTreeNode[] = [];
   for (const node of nodes.values()) {
     if (!node.canView) continue;
-    if (node.parentId && nodes.has(node.parentId)) {
+    if (node.parentId && nodes.get(node.parentId)?.canView) {
       nodes.get(node.parentId)!.children.push(node);
     } else {
+      // An explicitly accessible page may have a restricted ancestor. Never serialize the hidden parent ID.
+      node.parentId = null;
       roots.push(node);
     }
   }
@@ -327,3 +329,4 @@ export async function initializeDocumentation(actor: TenantDocumentationActorCon
     return page;
   }, { isolationLevel: "Serializable" });
 }
+

@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const mocks = vi.hoisted(() => ({
@@ -37,6 +37,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const node = (id: string, title: string, children: unknown[] = []) => ({id,title,children,canView:true});
+
 describe("documentation landing", () => {
   it("renders denial without loading any space", async () => {
     mocks.access.mockResolvedValue({ kind: "forbidden" });
@@ -51,16 +53,23 @@ describe("documentation landing", () => {
     expect(mocks.defaultSpace).not.toHaveBeenCalled();
   });
   it("uses the canonical authorized tree for the default space", async () => {
-    grant(); mocks.tree.mockResolvedValueOnce([{ id: "visible" }]);
-    await expect(TenantDocumentationHubPage()).rejects.toThrow("REDIRECT:/dashboard/dokumentation/p/visible");
+    grant(); mocks.tree.mockResolvedValueOnce([node("visible", "Handbuch", [node("child", "Reglement")])]);
+    render(await TenantDocumentationHubPage());
+    expect(screen.getByRole("link", {name:"Handbuch"})).toHaveAttribute("href", "/dashboard/dokumentation/p/visible");
+    expect(screen.getByRole("link", {name:/Reglement/})).toHaveAttribute("href", "/dashboard/dokumentation/p/child");
+    fireEvent.change(screen.getByRole("searchbox"), {target:{value:"Reglement"}});
+    expect(screen.queryByRole("link", {name:"Handbuch"})).toBeNull();
+    expect(screen.queryByRole("button", {name:"Erste Seite erstellen"})).toBeNull();
     expect(mocks.defaultSpace).toHaveBeenCalledWith("synthetic-tenant");
     expect(mocks.resolveActor).toHaveBeenCalledWith({ tenantId: "synthetic-tenant", userId: "synthetic-user", permissionKeys: reader });
-    expect(mocks.spaces).not.toHaveBeenCalled();
+    expect(mocks.spaces).toHaveBeenCalled();
   });
   it("falls back to another accessible space without exposing hidden pages", async () => {
     grant(); mocks.spaces.mockResolvedValue([{ id: "restricted-space" }, { id: "open-space" }]);
-    mocks.tree.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "visible-other" }]);
-    await expect(TenantDocumentationHubPage()).rejects.toThrow("REDIRECT:/dashboard/dokumentation/p/visible-other");
+    mocks.tree.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([node("visible-other", "Allowed handbook")]);
+    render(await TenantDocumentationHubPage());
+    expect(screen.getByRole("link",{name:"Allowed handbook"})).toHaveAttribute("href","/dashboard/dokumentation/p/visible-other");
+    expect(screen.queryByText("restricted-space")).toBeNull();
     expect(mocks.spaces).toHaveBeenCalledWith(expect.objectContaining({ where: { tenantId: "synthetic-tenant", id: { not: "default" } } }));
   });
   it("shows a neutral empty state to a reader and performs no setup", async () => {
@@ -85,3 +94,4 @@ describe("documentation landing", () => {
     expect(screen.queryByRole("button", { name: "Erste Seite erstellen" })).toBeNull();
   });
 });
+

@@ -29,7 +29,6 @@ import { WorkspaceActiveBrowseLayout } from "@/components/admin/workspace/Worksp
 import { WorkspaceNoFolderSelectedPanel } from "@/components/admin/workspace/WorkspaceNoFolderSelectedPanel";
 import { WorkspaceEmptyInspectorPanel } from "@/components/admin/workspace/WorkspaceEmptyInspectorPanel";
 import { WorkspaceLifecycleManagementPanel } from "@/components/admin/workspace/WorkspaceLifecycleManagementPanel";
-import { hasPermission } from "@/lib/permissions/has-permission";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
@@ -100,8 +99,6 @@ export default async function WorkspacePage({
     rawLifecycleView === "archived" || rawLifecycleView === "trash"
       ? rawLifecycleView
       : "active";
-  const canManage = hasPermission(session, PERMISSIONS.WORKSPACE_MANAGE);
-  const canDelete = hasPermission(session, PERMISSIONS.WORKSPACE_DELETE);
 
   const sessionUserId = session.user?.id;
   const userId = session.user?.effectiveUserId ?? sessionUserId;
@@ -111,10 +108,14 @@ export default async function WorkspacePage({
     userId,
     tenantId,
   );
+  const permissionKeys = [...platform, ...tenantPerms];
+  const canManage = permissionKeys.includes(PERMISSIONS.WORKSPACE_MANAGE);
+  const canDelete = permissionKeys.includes(PERMISSIONS.WORKSPACE_DELETE);
+  if (!canManage && !permissionKeys.includes(PERMISSIONS.WORKSPACE_VIEW)) notFound();
   const workspaceActor = await resolveWorkspaceActor({
     tenantId,
     userId,
-    permissionKeys: [...platform, ...tenantPerms],
+    permissionKeys,
   });
   const readWhere = await buildWorkspaceReadWhere(workspaceActor);
   const search = parseWorkspaceSearch(params);
@@ -123,7 +124,7 @@ export default async function WorkspacePage({
     let failed = false;
     try { result = await searchWorkspace(search, tenantId, readWhere); }
     catch { failed = true; }
-    return <PageShell fullWidth><SceWorkspaceChrome breadcrumbs={[{label:"Dashboard",href:"/dashboard"},{label:t("page.title")}]} contextTabs={await KnowledgeWorkspaceNav({active:"files",permissionKeys:session.user.permissionKeys??[]})} header={{title:t("page.title")}}>
+    return <PageShell fullWidth><SceWorkspaceChrome breadcrumbs={[{label:"Dashboard",href:"/dashboard"},{label:t("page.title")}]} contextTabs={await KnowledgeWorkspaceNav({active:"files",permissionKeys})} header={{title:t("page.title")}}>
       <WorkspaceSearchPanel input={search} result={result} failed={failed}/>
     </SceWorkspaceChrome></PageShell>;
   }
@@ -135,7 +136,7 @@ export default async function WorkspacePage({
   const documentAccessCtx = {
     tenantId,
     userId,
-    permissionKeys: [...platform, ...tenantPerms],
+    permissionKeys,
   };
 
   if (documentParam) {
@@ -176,6 +177,14 @@ export default async function WorkspacePage({
       lifecycleView === "trash" ? getTrashedWorkspaceFolders(tenantId, readWhere.folderIds) : [],
       lifecycleView === "trash" ? getTrashedWorkspaceDocuments(tenantId, readWhere.documentIds) : [],
     ]);
+
+  if (folderParam && !documentParam && !selectedFolder) notFound();
+  const rootDocuments = !selectedFolder && !initialSelectedDocumentId && lifecycleView === "active" && hubView === "browse"
+    ? (await listWorkspaceDocuments({tenantId, folderId: null, authorizedDocumentIds: readWhere.documentIds})).map(doc => ({
+        id: doc.id, name: doc.name, updatedAt: doc.updatedAt.toISOString(),
+        mimeType: doc.currentVersion?.mimeType ?? "", sizeBytes: doc.currentVersion?.sizeBytes ?? null,
+      }))
+    : [];
 
   const documentsRaw = selectedFolder
     ? await listWorkspaceDocuments({
@@ -300,7 +309,7 @@ export default async function WorkspacePage({
           { label: "Dashboard", href: "/dashboard" },
           { label: t("page.title") },
         ]}
-        contextTabs={await KnowledgeWorkspaceNav({ active: "files", permissionKeys: session.user.permissionKeys ?? [] })}
+        contextTabs={await KnowledgeWorkspaceNav({ active: "files", permissionKeys })}
         header={{
           title: t("page.title"),
         }}
@@ -407,6 +416,7 @@ export default async function WorkspacePage({
             main={
               <WorkspaceNoFolderSelectedPanel
                 folders={folders}
+                documents={rootDocuments}
                 canManage={canManage}
               />
             }
@@ -465,3 +475,4 @@ export default async function WorkspacePage({
     </PageShell>
   );
 }
+
