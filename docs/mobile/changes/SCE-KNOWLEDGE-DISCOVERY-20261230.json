@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "membership"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Authorized whole-workspace search and read-only direct-document context on the existing page; no new route or API, native workspace is not exposed.",
+  "access": "Canonical live view grants, active rooted tenant scope, authorized before match and limit; no parent metadata to direct-only grant.",
+  "verification": "Migrated DB and real authenticated Chromium added, exact CI pending, native contract unchanged.",
+  "backlog": "docs/roadmap/SCE-BATCH4-KNOWLEDGE-DISCOVERY-20261230.md"
+}

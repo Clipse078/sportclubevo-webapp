@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { FolderClosed, FolderOpen } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { FolderClosed, FolderOpen, Search } from "lucide-react";
 
 import { moveWorkspaceFolderAction } from "@/app/(admin)/dashboard/workspace/actions";
 import { CreateSubfolderForm } from "@/components/admin/workspace/CreateSubfolderForm";
+import { discoverWorkspaceFolders } from "@/lib/workspace/ui/workspace-list-discovery";
 import type { WorkspaceFolderDto } from "@/lib/workspace/dto";
 import {
   readInternalDragPayload,
@@ -150,6 +152,12 @@ export function WorkspaceFolderTreePanel({
   canManage,
 }: WorkspaceFolderTreePanelProps) {
   const router = useRouter();
+  const t = useTranslations("Workspace.folders");
+  const locale = useLocale();
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"original" | "name">("original");
+  const discovered = useMemo(() => discoverWorkspaceFolders(folders, { query, sort, locale }), [folders, query, sort, locale]);
+  const isFiltered = query.trim() !== "";
   const [isPending, startTransition] = useTransition();
   const [dragFolderId, setDragFolderId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
@@ -225,8 +233,26 @@ export function WorkspaceFolderTreePanel({
       {isPending ? (
         <p className="mb-2 text-xs text-[var(--muted)]">Ordner wird verschoben …</p>
       ) : null}
+      <div className="mb-2 flex flex-wrap items-center gap-2 px-1">
+        <label className="relative flex min-w-0 flex-1 basis-32 items-center">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-2 h-4 w-4 text-[var(--muted)]" />
+          <input type="search" value={query} onChange={event => setQuery(event.target.value)}
+            aria-label={t("searchFolders")} placeholder={t("searchFolders")}
+            className="min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] pl-8 pr-2 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]" />
+        </label>
+        <select value={sort} aria-label={t("sortFolders")} onChange={event => setSort(event.target.value === "name" ? "name" : "original")}
+          className="min-h-11 max-w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-sm">
+          <option value="original">{t("sortDefault")}</option>
+          <option value="name">{t("sortName")}</option>
+        </select>
+      </div>
+      {isFiltered ? <div className="mb-2 flex flex-wrap items-center justify-between gap-1 px-1">
+        <p role="status" className="text-xs text-[var(--text-2)]">{t("matchingFolders", { count: discovered.matches })}</p>
+        <button type="button" onClick={() => setQuery("")} className="min-h-11 rounded-md px-2 text-xs text-[var(--sce-primary)] focus-visible:outline-2">{t("clearSearch")}</button>
+      </div> : null}
+      {discovered.folders.length === 0 && isFiltered ? <p className="px-2 py-3 text-sm text-[var(--text-2)]">{t("noMatchingFolders")}</p> : null}
       <FolderTree
-        folders={folders}
+        folders={discovered.folders}
         selectedFolderId={selectedFolderId}
         canManage={canManage}
         dragFolderId={dragFolderId}

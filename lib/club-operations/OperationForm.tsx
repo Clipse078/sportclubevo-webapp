@@ -7,14 +7,18 @@ export type OperationAction = (data:FormData) => Promise<OperationFailure | void
 
 // Preserve the browser's controls on a rejected save. Never persist a draft in
 // web storage, a query string or a server action response.
-export function OperationForm({action,children,className}:{
+export function OperationForm({action,children,className,onPendingChange}:{
   action:OperationAction;
   children:ReactNode;
   className?:string;
+  onPendingChange?:(pending:boolean)=>void;
 }) {
   const alert = useRef<HTMLDivElement>(null);
   const [result, submit, pending] = useActionState(
-    async (_:OperationFailure|null, data:FormData) => (await action(data)) || null, null,
+    async (_:OperationFailure|null, data:FormData) => {
+      try{return (await action(data)) || null}
+      finally{onPendingChange?.(false)}
+    }, null,
   );
   useEffect(()=>{
     if (result && !pending) alert.current?.focus();
@@ -30,6 +34,7 @@ export function OperationForm({action,children,className}:{
       const button=(event.nativeEvent as SubmitEvent).submitter;
       const data=new FormData(event.currentTarget,button);
       data.set("_inline","yes");
+      onPendingChange?.(true);
       startTransition(()=>submit(data));
     }}>
     <fieldset className="contents" disabled={pending||!!result?.stale}>

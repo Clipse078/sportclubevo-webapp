@@ -7,11 +7,8 @@ import { prisma } from "@/lib/db/prisma";
 import type { WorkspaceActorContext } from "@/lib/workspace/access/workspace-authorization";
 import {
   canWorkspaceView,
-  computeAuthorizedReadableResourceIds,
 } from "@/lib/workspace/access/workspace-authorization";
-import { deriveWorkspaceDocumentLifecycle } from "@/lib/workspace/lifecycle/lifecycle-domain";
-import { deriveWorkspaceFolderLifecycle } from "@/lib/workspace/lifecycle/lifecycle-domain";
-import { loadCollaborationResourceDisplay } from "@/lib/workspace/collaboration/enrich-collaboration-list-item";
+import { collaborationReadScope, collaborationResourceSelect, collaborationDisplays } from "@/lib/workspace/collaboration/enrich-collaboration-list-item";
 
 const MAX_RECENT_ROWS = 50;
 const MAX_RECENT_RETURN = 20;
@@ -34,6 +31,7 @@ export async function recordWorkspaceRecentAccess(input: {
   resourceId: string;
   versionId?: string | null;
 }): Promise<void> {
+  if (input.actor.identity.tenantId !== input.tenantId || input.actor.identity.userId !== input.userId) return;
   const resourceId = input.resourceId.trim();
   if (!resourceId) return;
 
@@ -65,13 +63,15 @@ export async function recordWorkspaceRecentAccess(input: {
       return;
     }
 
+    const versionId = input.versionId?.trim() || null;
+    if (versionId && !await prisma.workspaceDocumentVersion.findFirst({ where: { id: versionId, documentId: resourceId, tenantId: input.tenantId }, select: { id: true } })) return;
     await prisma.workspaceRecentAccess.create({
       data: {
         tenantId: input.tenantId,
         userId: input.userId,
         resourceType: WorkspaceCollaborationResourceType.DOCUMENT,
         documentId: resourceId,
-        versionId: input.versionId?.trim() || null,
+        versionId,
       },
     });
   }
@@ -95,72 +95,34 @@ export async function listWorkspaceRecent(input: {
   userId: string;
   actor: WorkspaceActorContext;
 }): Promise<WorkspaceRecentListItem[]> {
-  const readable = computeAuthorizedReadableResourceIds(input.actor);
-
+  const scope = collaborationReadScope(input);
+  if (!scope) return [];
   const rows = await prisma.workspaceRecentAccess.findMany({
-    where: { tenantId: input.tenantId, userId: input.userId },
-    orderBy: { accessedAt: "desc" },
-    take: MAX_RECENT_RETURN * 2,
+    where: scope.where,
+    orderBy: [{ accessedAt: "desc" }, { id: "asc" }],
+    take: MAX_RECENT_ROWS,
+    select: { ...collaborationResourceSelect, accessedAt: true, versionId: true },
   });
-
+  const versionIds = [...new Set(rows.filter(row => row.resourceType === "DOCUMENT" && row.versionId).map(row => row.versionId!))];
+  const versions = versionIds.length ? await prisma.workspaceDocumentVersion.findMany({
+    where: { tenantId: input.tenantId, id: { in: versionIds }, documentId: { in: [...scope.documentIds] } },
+    select: { id: true, documentId: true },
+  }) : [];
+  const versionDocuments = new Map(versions.map(version => [version.id, version.documentId]));
   const seen = new Set<string>();
   const items: WorkspaceRecentListItem[] = [];
-
-  for (const row of rows) {
-    if (row.folderId) {
-      const key = `F:${row.folderId}`;
-      if (seen.has(key)) continue;
-      if (!readable.folderIds.includes(row.folderId)) continue;
-      const folder = await prisma.workspaceFolder.findFirst({
-        where: { id: row.folderId, tenantId: input.tenantId },
-        select: { archivedAt: true, trashedAt: true },
-      });
-      if (!folder) continue;
-      const display = await loadCollaborationResourceDisplay({
-        tenantId: input.tenantId,
-        resourceType: "FOLDER",
-        resourceId: row.folderId,
-      });
-      if (!display) continue;
-      seen.add(key);
-      items.push({
-        resourceType: "FOLDER",
-        resourceId: row.folderId,
-        versionId: null,
-        lifecycle: deriveWorkspaceFolderLifecycle(folder),
-        accessedAt: row.accessedAt.toISOString(),
-        name: display.name,
-        parentFolderName: display.parentFolderName,
-      });
-    } else if (row.documentId) {
-      const key = `D:${row.documentId}:${row.versionId ?? ""}`;
-      if (seen.has(key)) continue;
-      if (!readable.documentIds.includes(row.documentId)) continue;
-      const document = await prisma.workspaceDocument.findFirst({
-        where: { id: row.documentId, tenantId: input.tenantId },
-        select: { status: true, archivedAt: true, trashedAt: true },
-      });
-      if (!document) continue;
-      const display = await loadCollaborationResourceDisplay({
-        tenantId: input.tenantId,
-        resourceType: "DOCUMENT",
-        resourceId: row.documentId,
-      });
-      if (!display) continue;
-      seen.add(key);
-      items.push({
-        resourceType: "DOCUMENT",
-        resourceId: row.documentId,
-        versionId: row.versionId,
-        lifecycle: deriveWorkspaceDocumentLifecycle(document),
-        accessedAt: row.accessedAt.toISOString(),
-        name: display.name,
-        parentFolderName: display.parentFolderName,
-      });
-    }
-
+  for (const { row, display } of await collaborationDisplays(rows, scope)) {
+    // The discovery links open the document, not an individual version. Keep
+    // only the newest visit per actual document/folder rather than duplicates.
+    const key = display.resourceType + ":" + display.resourceId;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    items.push({
+      ...display,
+      versionId: display.resourceType === "DOCUMENT" && row.versionId && versionDocuments.get(row.versionId) === display.resourceId ? row.versionId : null,
+      accessedAt: row.accessedAt.toISOString(),
+    });
     if (items.length >= MAX_RECENT_RETURN) break;
   }
-
   return items;
 }

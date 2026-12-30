@@ -1,5 +1,25 @@
 {
   "Workspace": {
+    "globalDiscovery": {
+      "title": "Rechercher fichiers et dossiers",
+      "placeholder": "Rechercher fichiers et dossiers…",
+      "type": "Type (espace complet)",
+      "sort": "Tri (espace complet)",
+      "all": "Tous les types",
+      "folder": "Dossier",
+      "pdf": "PDF",
+      "image": "Images",
+      "other": "Autres fichiers",
+      "name": "Nom",
+      "modified": "Dernière modification",
+      "submit": "Rechercher",
+      "clear": "Effacer la recherche",
+      "document": "Fichier",
+      "empty": "Aucun fichier ou dossier correspondant.",
+      "count": "{count} résultats",
+      "limited": "Plus de {count} résultats. Affinez votre recherche.",
+      "error": "Recherche impossible. Réessayez."
+    },
     "knowledge": {
       "label": "Connaissances et documents",
       "files": "Fichiers et dossiers",
@@ -301,7 +321,10 @@
     "operational": {
       "controlsHeading": "Contrôles & visibilité",
       "zeitstandardLink": "Gérer les standards horaires",
-      "homeAway": { "home": "Domicile", "away": "Extérieur" },
+      "homeAway": {
+        "home": "Domicile",
+        "away": "Extérieur"
+      },
       "publication": {
         "heading": "Publication",
         "intro": "Contrôlez où cette entrée est publiée.",
@@ -488,7 +511,17 @@
       "incomplete": "La comparaison nécessite un budget et une prévision.",
       "largest": "Écart maximal"
     },
-    "breadcrumbs": { "dashboard": "Tableau de bord", "finance": "Finances", "settings": "Configuration", "structure": "Structure financière", "budget": "Budget", "actuals": "Réel", "forecast": "Prévision", "reporting": "Rapports", "publishing": "Publications" },
+    "breadcrumbs": {
+      "dashboard": "Tableau de bord",
+      "finance": "Finances",
+      "settings": "Configuration",
+      "structure": "Structure financière",
+      "budget": "Budget",
+      "actuals": "Réel",
+      "forecast": "Prévision",
+      "reporting": "Rapports",
+      "publishing": "Publications"
+    },
     "publishing": {
       "foundation": {
         "eyebrow": "Publication & partage",
@@ -512,9 +545,25 @@
       }
     },
     "capabilityNavAria": "Navigation des fonctions finances",
-    "workspace": { "eyebrow": "Finances", "title": "Finances", "description": "Planification et structure financière de votre organisation." },
+    "workspace": {
+      "eyebrow": "Finances",
+      "title": "Finances",
+      "description": "Planification et structure financière de votre organisation."
+    },
     "contextTabsAria": "Sections finances",
-    "nav": { "overview": "Aperçu", "income_statement": "Compte de résultat", "budget": "Budget", "actuals": "Réel", "forecast": "Prévision", "cost_centers": "Centres de coûts", "projects": "Projets", "funds": "Fonds", "structure_settings": "Configuration", "structure": "Structure", "reports": "Rapports" },
+    "nav": {
+      "overview": "Aperçu",
+      "income_statement": "Compte de résultat",
+      "budget": "Budget",
+      "actuals": "Réel",
+      "forecast": "Prévision",
+      "cost_centers": "Centres de coûts",
+      "projects": "Projets",
+      "funds": "Fonds",
+      "structure_settings": "Configuration",
+      "structure": "Structure",
+      "reports": "Rapports"
+    },
     "structure": {
       "pageTitle": "Structure financière",
       "pageDescription": "Gérer les groupes de reporting et les comptes — sans montants ni écritures.",
@@ -553,15 +602,44 @@
       "archivedBadge": "Archivé",
       "confirmDeleteGroup": "Supprimer ce groupe ? Retirez d'abord les sous-groupes et comptes.",
       "confirmDeleteAccount": "Supprimer ce compte ?",
-      "actions": { "rename": "Renommer", "move": "Déplacer", "archive": "Archiver", "reactivate": "Réactiver", "delete": "Supprimer", "moveUp": "Monter", "save": "Enregistrer", "create": "Créer", "addSubgroup": "Ajouter un sous-groupe", "addAccount": "Ajouter un compte", "cancel": "Annuler" },
-      "semantics": { "income": { "label": "Recette", "description": "Entrées d'argent." }, "expense": { "label": "Charge", "description": "Sorties d'argent." } },
+      "actions": {
+        "rename": "Renommer",
+        "move": "Déplacer",
+        "archive": "Archiver",
+        "reactivate": "Réactiver",
+        "delete": "Supprimer",
+        "moveUp": "Monter",
+        "save": "Enregistrer",
+        "create": "Créer",
+        "addSubgroup": "Ajouter un sous-groupe",
+        "addAccount": "Ajouter un compte",
+        "cancel": "Annuler"
+      },
+      "semantics": {
+        "income": {
+          "label": "Recette",
+          "description": "Entrées d'argent."
+        },
+        "expense": {
+          "label": "Charge",
+          "description": "Sorties d'argent."
+        }
+      },
       "templates": {
         "generic_income_expense_v1": {
           "name": "Recettes et charges génériques",
           "description": "Structure de démarrage simple.",
           "previewSummary": "Deux groupes avec deux comptes exemples chacun.",
-          "groups": { "income": "Recettes", "expense": "Charges" },
-          "accounts": { "membership_income": "Cotisations", "other_income": "Autres recettes", "personnel_expense": "Personnel", "operations_expense": "Exploitation" }
+          "groups": {
+            "income": "Recettes",
+            "expense": "Charges"
+          },
+          "accounts": {
+            "membership_income": "Cotisations",
+            "other_income": "Autres recettes",
+            "personnel_expense": "Personnel",
+            "operations_expense": "Exploitation"
+          }
         }
       }
     },

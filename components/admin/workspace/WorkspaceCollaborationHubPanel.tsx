@@ -13,6 +13,7 @@ type Props = {
   items: CollaborationListItem[];
   loading: boolean;
   error: string | null;
+  onRetry: () => void;
 };
 
 function hrefFor(item: CollaborationListItem): string {
@@ -32,8 +33,9 @@ function lifecycleLabel(
   return lifecycle;
 }
 
-export function WorkspaceCollaborationHubPanel({ mode, items, loading, error }: Props) {
+export function WorkspaceCollaborationHubPanel({ mode, items, loading, error, onRetry }: Props) {
   const t = useTranslations("Workspace.discovery");
+  const retry = useTranslations("Workspace.versionHistory");
 
   if (loading) {
     return (
@@ -55,6 +57,7 @@ export function WorkspaceCollaborationHubPanel({ mode, items, loading, error }: 
         data-testid={`workspace-hub-${mode}-error`}
       >
         <p className="text-sm text-[var(--sce-danger)]">{t("loadError")}</p>
+        <button type="button" onClick={onRetry} className="mt-3 min-h-11 rounded-xl border border-[var(--border)] px-4 text-sm font-medium hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]">{retry("retryButton")}</button>
       </section>
     );
   }

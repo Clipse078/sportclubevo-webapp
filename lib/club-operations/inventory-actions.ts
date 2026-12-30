@@ -47,6 +47,7 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
   if(b.archived && action!=="restore") return fail("invalid");
   b.detail="";
   delete b.movementNote;
+  delete b.batchId;
   async function allowed(key:string) {
     const where={tenantId:t,id:key.slice(7),isActive:true};
     if(key.startsWith("person:") && ctx.people) return Boolean(await prisma.person.findFirst({where,select:{id:true}}));
