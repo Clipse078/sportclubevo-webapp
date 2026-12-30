@@ -74,6 +74,13 @@ async function main(){
     await page.getByRole("button",{name:"Als gelesen · Synthetic assignment",exact:true}).waitFor();
     assert.equal((await db.notification.findUniqueOrThrow({where:{id:"cr080-assigned"}})).readAt,null);
     assert.equal(await count(page),3);
+    await page.getByRole("button",{name:"Aufgabe folgen · Synthetic assignment",exact:true}).click();
+    await page.getByRole("button",{name:"Aufgabe nicht mehr folgen · Synthetic assignment",exact:true}).waitFor();
+    assert.equal(await db.taskFollower.count({where:{tenantId,userId:reader,taskId:"cr080-assigned-task"}}),1);
+    assert.equal(await count(page),3);
+    await page.getByRole("button",{name:"Aufgabe nicht mehr folgen · Synthetic assignment",exact:true}).click();
+    await page.getByRole("button",{name:"Aufgabe folgen · Synthetic assignment",exact:true}).waitFor();
+    assert.equal(await db.taskFollower.count({where:{tenantId,userId:reader,taskId:"cr080-assigned-task"}}),0);
     const filter=page.getByRole("navigation",{name:"Benachrichtigungen filtern"});
     const samples:number[]=[];
     for(const width of [1440,390]){

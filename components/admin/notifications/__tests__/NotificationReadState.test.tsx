@@ -5,6 +5,8 @@ import NotificationCenterClient from "../NotificationCenterClient";
 import NotificationBell from "../NotificationBell";
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }));
+const follow = vi.hoisted(() => vi.fn());
+vi.mock("@/app/(admin)/dashboard/notifications/actions", () => ({ setNotificationTaskFollowingAction: follow }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/components/ui/Popover", () => ({
   PopoverContent: ({ open, children }: { open: boolean; children: React.ReactNode }) => open ? children : null,
@@ -138,4 +140,29 @@ it("sends read=false when marking a read item unread, and updates the visible co
   await screen.findByRole("button", {name:"Als gelesen · Spielplan"});
   expect(request).toHaveBeenCalledWith("/api/notifications/one/read", expect.objectContaining({body: JSON.stringify({read:false})}));
   expect(screen.getByRole("status")).toHaveTextContent("1 ungelesen");
+});
+
+
+it("follows and unfollows the existing task separately from read state", async () => {
+  const task = {...item, entityType:"TASK", entityId:"t1", taskFollowing:false};
+  const second = {...task,id:"two",title:"Zweite Meldung"};
+  follow.mockResolvedValueOnce({ok:true,taskId:"t1",isFollowing:true}).mockResolvedValueOnce({ok:true,taskId:"t1",isFollowing:false});
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch",fetcher);
+  render(<NotificationCenterClient filter="ALL" items={[task,second,{...item,id:"three",title:"Andere Meldung"}]} page={1} pageCount={1} totalCount={3} unreadCount={3}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Aufgabe folgen · Spielplan"}));
+  await screen.findByRole("button",{name:"Aufgabe nicht mehr folgen · Zweite Meldung"});
+  expect(follow).toHaveBeenCalledWith("one",true);
+  expect(screen.getByRole("status")).toHaveTextContent("3 ungelesen");
+  fireEvent.click(screen.getByRole("button",{name:"Aufgabe nicht mehr folgen · Zweite Meldung"}));
+  await screen.findByRole("button",{name:"Aufgabe folgen · Zweite Meldung"});
+  expect(follow).toHaveBeenLastCalledWith("two",false);
+  expect(fetcher).not.toHaveBeenCalled();
+});
+it("keeps the subscription unchanged when denied", async () => {
+  follow.mockResolvedValueOnce({ok:false});
+  render(<NotificationCenterClient filter="ALL" items={[{...item,entityType:"TASK",entityId:"t1",taskFollowing:false}]} page={1} pageCount={1} totalCount={1} unreadCount={1}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Aufgabe folgen · Spielplan"}));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Aufgabenabo konnte nicht gespeichert werden");
+  expect(screen.getByRole("button",{name:"Aufgabe folgen · Spielplan"})).toHaveAttribute("aria-pressed","false");
 });

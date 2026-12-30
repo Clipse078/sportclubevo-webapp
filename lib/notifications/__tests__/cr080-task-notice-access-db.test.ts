@@ -9,6 +9,7 @@ vi.mock("@/lib/db/prisma", () => ({ get prisma() {
 } }));
 vi.mock("@/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/permissions/require-strategic-api-context", () => ({ resolveLiveTenantActor: vi.fn(async () => null) }));
+import { setNotificationTaskFollowing } from "../task-notice-follow";
 import { getNotificationHeaderSummary, listNotificationsForUser, markNotificationRead, markAllNotificationsRead, setNotificationSnooze } from "../read-service";
 let fixture: Awaited<ReturnType<typeof accessMigratedDatabase>>;
 const tenantId = "scope-alpha", foreignTenant = "scope-beta", userId = "scope-reader", otherUser = "scope-other";
@@ -51,7 +52,14 @@ afterAll(async () => { if (fixture) await fixture.close(); });
 it("applies live task visibility before inbox pagination, counts and mutations", async () => {
   expect((await view()).items.map(n => n.id).sort()).toEqual(["unrelated", "visible"]);
   expect((await getNotificationHeaderSummary(tenantId, userId)).unreadCount).toBe(2);
+  expect((await view()).items.find(row => row.id === "visible")?.taskFollowing).toBe(false);
+  expect((await view()).items.find(row => row.id === "unrelated")?.taskFollowing).toBeUndefined();
+  expect(await setNotificationTaskFollowing(tenantId, userId, "visible", true)).toEqual({taskId:"scope-assigned",isFollowing:true});
+  expect((await view()).items.find(row => row.id === "visible")?.taskFollowing).toBe(true);
+  expect((await fixture.db.notification.findUniqueOrThrow({where:{id:"visible"}})).readAt).toBeNull();
+  expect(await setNotificationTaskFollowing(tenantId,userId,"visible",false)).toEqual({taskId:"scope-assigned",isFollowing:false});
   for (const id of ["private", "mismatched", "foreign", "deleted", "legacy"]) {
+    await expect(setNotificationTaskFollowing(tenantId,userId,id,true)).rejects.toThrow();
     await expect(markNotificationRead(tenantId, userId, id, true)).rejects.toThrow("Notification not found");
     await expect(setNotificationSnooze(tenantId, userId, id, "hour")).rejects.toThrow("Notification not found");
   }
@@ -59,6 +67,7 @@ it("applies live task visibility before inbox pagination, counts and mutations",
   expect((await view("LATER")).items.map(n => n.id)).toEqual(["visible"]);
   await fixture.db.taskAssignee.deleteMany({ where: { taskId: "scope-assigned", tenantId, userId } });
   expect((await view("LATER")).totalCount).toBe(0);
+  await expect(setNotificationTaskFollowing(tenantId,userId,"visible",true)).rejects.toThrow();
   expect(await markAllNotificationsRead(tenantId, userId)).toBe(1);
   expect((await fixture.db.notification.findUniqueOrThrow({ where: { id: "visible" } })).readAt).toBeNull();
   await expect(setNotificationSnooze(tenantId, userId, "visible", "clear")).rejects.toThrow("Notification not found");

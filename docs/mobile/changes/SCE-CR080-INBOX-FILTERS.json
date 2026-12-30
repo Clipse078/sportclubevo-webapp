@@ -5,8 +5,8 @@
   ],
   "impact": "follow-up",
   "compatibility": "additive",
-  "reason": "Responsive web inbox filters and persisted snooze use existing recipient/delivery/strategic access rules; additive optional data field and inbox-specific web route; native inbox adoption remains CR080/CR077 follow-up.",
-  "access": "No new role, entitlement, external delivery, provider, paid service or polling. Snooze requires active recipient, successful in-app delivery and existing current entity scope, and leaves read and record status intact.",
-  "verification": "17 focused local unit, mounted React and route checks passed. Full DB migration replay, signed-in browser and native acceptance pending.",
+  "reason": "Responsive web inbox filters and persisted snooze use existing recipient/delivery/strategic access rules; additive optional data field and inbox-specific web route; native inbox adoption remains CR080/CR077 follow-up. Web task-follow control reuses TaskFollower, with optional inbox-only follow state and no native protocol break.",
+  "access": "No new role, entitlement, external delivery, provider, paid service or polling. Snooze requires active recipient, successful in-app delivery and existing current entity scope, and leaves read and record status intact. Task subscription is not an ACL; live canonical task visibility and active membership are rechecked before any write.",
+  "verification": "Local mounted follow/unfollow and disposable schema permission/subscription checks passed; exact full migration and mobile browser verification pending. Native follow explicitly remains follow-up.",
   "backlog": "docs/roadmap/SCE-CR080-NOTIFICATIONS.md"
 }

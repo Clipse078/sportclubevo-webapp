@@ -42,7 +42,7 @@ async function seed(){
   const taskId="cr080-performance-task";
   await db.task.create({data:{id:taskId,tenantId,title:"Synthetic benchmark task",visibilityScope:"ASSIGNEES_ONLY"}});
   await db.taskAssignee.create({data:{taskId,tenantId,userId:id}});
-  const taskRelation={entityType:"TASK",entityId:taskId,...(mode==="candidate"?{taskNoticeTaskId:taskId}:{})};
+  const taskRelation={entityType:"TASK" as const,entityId:taskId,...(mode==="candidate"?{taskNoticeTaskId:taskId}:{})};
   const rows=Array.from({length:1000},(_,i)=>({
     id:"cr080-perf-"+String(i).padStart(4,"0"),tenantId,recipientUserId:id,...taskRelation,
     type:i%3===0?"TASK_MENTION" as const:i%3===1?"TASK_ASSIGNED" as const:"TASK_DUE_SOON" as const,
@@ -169,6 +169,16 @@ async function runDevice(browser:Browser,device:Device){
       if(mode==="candidate"){
         await filter(page,device,"Mir zugewiesen","assigned",samples);
         const row=page.locator("#notification-list li").filter({has:page.getByRole("link",{name:title,exact:true})});
+        let followTime=performance.now();
+        await press(row.getByRole("button",{name:"Aufgabe folgen · "+title,exact:true}),device);
+        await row.getByRole("button",{name:"Aufgabe nicht mehr folgen · "+title,exact:true}).waitFor();
+        add(samples,"follow-save",performance.now()-followTime);
+        assert.equal(await db.taskFollower.count({where:{tenantId,userId:id,taskId:"cr080-performance-task"}}),1);
+        followTime=performance.now();
+        await press(row.getByRole("button",{name:"Aufgabe nicht mehr folgen · "+title,exact:true}),device);
+        await row.getByRole("button",{name:"Aufgabe folgen · "+title,exact:true}).waitFor();
+        add(samples,"unfollow-save",performance.now()-followTime);
+        assert.equal(await db.taskFollower.count({where:{tenantId,userId:id,taskId:"cr080-performance-task"}}),0);
         await press(row.locator("summary"),device);
         let time=performance.now();await press(row.getByRole("button",{name:"1 Stunde · "+title}),device);
         await row.waitFor({state:"hidden"});add(samples,"snooze-save",performance.now()-time);

@@ -3,6 +3,7 @@
 import { updateNotificationReadState, updateNotificationSnooze } from "./notification-read-state";
 import { NOTIFICATION_FILTERS, notificationFilterHref, type NotificationFilter } from "@/lib/notifications/inbox-filter";
 import { useRef, useState } from "react";
+import { setNotificationTaskFollowingAction } from "@/app/(admin)/dashboard/notifications/actions";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
@@ -46,6 +47,8 @@ export default function NotificationCenterClient({
   const updating = useRef(false);
   const [error, setError] = useState(false);
   const [snoozeError, setSnoozeError] = useState(false);
+  const [followError, setFollowError] = useState(false);
+  const [followUpdate, setFollowUpdate] = useState<{ items: NotificationListItem[]; rows: Record<string, boolean> } | null>(null);
   const viewKey = `${filter}:${page}`;
   const [confirmed, setConfirmed] = useState<{ viewKey: string; rows: Record<string, ReadConfirmation> } | null>(null);
   const confirmations = confirmed?.viewKey === viewKey ? confirmed.rows : {};
@@ -105,6 +108,19 @@ export default function NotificationCenterClient({
     finally { updating.current = false; setPending(false); }
   }
 
+  async function toggleFollow(item: NotificationListItem, following: boolean) {
+    if (updating.current) return;
+    updating.current = true;
+    setPending(true);
+    setFollowError(false);
+    try {
+      const result = await setNotificationTaskFollowingAction(item.id, following);
+      if (!result.ok) throw new Error("Follow not saved");
+      setFollowUpdate(previous => ({ items, rows: { ...(previous?.items === items ? previous.rows : {}), [result.taskId]: result.isFollowing } }));
+    } catch { setFollowError(true); }
+    finally { updating.current = false; setPending(false); }
+  }
+
   const emptyMessage: Record<NotificationFilter, string> = {
     ALL: "Keine Benachrichtigungen vorhanden",
     UNREAD: "Alles erledigt – keine ungelesenen Benachrichtigungen.",
@@ -147,6 +163,7 @@ export default function NotificationCenterClient({
 
       {error && <p role="alert" className="text-sm text-[var(--destructive)]">Lesestatus konnte nicht gespeichert werden. Bitte erneut versuchen.</p>}
       {snoozeError && <p role="alert" className="text-sm text-[var(--destructive)]">Zurückstellung konnte nicht gespeichert werden. Bitte erneut versuchen.</p>}
+      {followError && <p role="alert" className="text-sm text-[var(--destructive)]">Aufgabenabo konnte nicht gespeichert werden. Bitte erneut versuchen.</p>}
       {visibleItems.length === 0 ? (
         <p className="rounded-2xl bg-[var(--surface)] border border-dashed border-[var(--border)] px-4 py-10 text-center text-sm text-[var(--muted)]">
           {emptyMessage[filter]}
@@ -158,6 +175,8 @@ export default function NotificationCenterClient({
               category: item.category,
               type: item.type,
             });
+            const following = item.taskFollowing !== undefined && item.entityId && followUpdate?.items === items
+              ? followUpdate.rows[item.entityId] ?? item.taskFollowing : item.taskFollowing;
             return (
             <li key={item.id} className={cn("flex flex-col gap-2 px-4 py-4 first:rounded-t-2xl last:rounded-b-2xl lg:flex-row lg:items-start lg:justify-between", item.unread && "sce-gradient-paper")}>
               <div className="flex min-w-0 gap-3">
@@ -208,6 +227,12 @@ export default function NotificationCenterClient({
                 >
                   {item.unread ? "Als gelesen" : "Als ungelesen"}
                 </Button>
+                {following !== undefined && <Button type="button" variant="ghost" size="sm"
+                  className="min-h-11 max-w-full whitespace-normal [overflow-wrap:anywhere]" disabled={pending}
+                  aria-pressed={following} aria-label={(following ? "Aufgabe nicht mehr folgen" : "Aufgabe folgen") + " · " + item.title}
+                  onClick={() => toggleFollow(item, !following)}>
+                  {following ? "Nicht mehr folgen" : "Aufgabe folgen"}
+                </Button>}
                 {filter === "LATER" ? (
                   <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={pending} aria-label={"Jetzt anzeigen · " + item.title} onClick={() => snooze(item.id, "clear")}>Jetzt anzeigen</Button>
                 ) : (

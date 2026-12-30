@@ -30,6 +30,8 @@ export type NotificationListItem = {
   unread: boolean;
   snoozedUntil?: string | null;
   updatedAt?: string;
+  /** Only present for task notices in the full inbox, never the bell. */
+  taskFollowing?: boolean;
 };
 
 function mapRow(row: {
@@ -147,12 +149,18 @@ export async function listNotificationsForUser(input: {
     prisma.notification.count({ where, select: { _all: true, readAt: true } }),
   ]);
 
+  // One bounded lookup for the visible page only; no extra badge query or N+1.
+  const taskIds = [...new Set(rows.flatMap(row => row.entityType === "TASK" && row.taskNoticeTaskId ? [row.taskNoticeTaskId] : []))];
+  const following = taskIds.length === 0 ? new Set<string>() : new Set((await prisma.taskFollower.findMany({
+    where: { tenantId: input.tenantId, userId: input.userId, taskId: { in: taskIds } },
+    select: { taskId: true },
+  })).map(row => row.taskId));
   const totalCount = counts._all;
   const unreadCount = totalCount - counts.readAt;
   const pageCount = Math.max(1, Math.ceil(totalCount / NOTIFICATION_CENTER_PAGE_SIZE));
 
   return {
-    items: rows.map(mapRow),
+    items: rows.map(row => ({ ...mapRow(row), ...(row.entityType === "TASK" && row.taskNoticeTaskId ? { taskFollowing: following.has(row.taskNoticeTaskId) } : {}) })),
     totalCount,
     unreadCount,
     pageCount,
