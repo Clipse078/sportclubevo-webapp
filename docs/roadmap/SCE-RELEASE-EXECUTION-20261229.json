@@ -3225,7 +3225,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T23:30:43.623Z",
+      "asOf": "2026-12-31T23:46:05.702Z",
       "verifiedStage": "1b0b6861f510b443960143e87bacd00d8021202b",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -3365,7 +3365,7 @@
         "deployment": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       },
       "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.\n14:39 CET: #1252 concurrent CR001/052 evaluation exact STAGE 9667f946, 68/82 original deployed, 14 original + CR084 not deployed. PROD verified unchanged at 37713ee. #1240 candidate previously exact CI green, now 24 incoming paths incl 11 overlaps must reconcile before republishing. New actual signed-in financial QA and matched lab authored; not yet published or executed.\n14:45 CET: #1240 draft reconciled/published at 89a313126256c980167f8cbfbf4a21b776cf4d39 directly on latest STAGE 9667f946069b9399777b5b32fa290eb687b687eb (215 paths, zero behind). New source/test and comparative QA gates must pass exact CI. 68/82 deployed evaluation (14 original + CR084 remain); no change to PROD, no final acceptance claim.\n14:49 CET: #1240 exact successor CI 52975566834 running; 167/167 custody + 49 route regressions already green. CR062 next successor d6b092a62b550037e2d1549d80388d244a3abab5 prepared, not published or tested; nearest release stays first.\n14:55 CET: #1253 concurrently delivered CR062 evaluation to STAGE ab220220fdd97c2969f60260d0347e198afd8e64; alias verified READY/health/ACCEPTANCE identity, PROD unchanged. 69/82 original deployed evaluation, 13 original plus CR084 not deployed. Existing #1240 exact build/typecheck/funding/custody/kits and ancillary green; signed-in extended job still running. New concurrent CR062 takes precedence over unpublished local duplicate; reconcile three overlaps, do not duplicate feature.\n21:45 CET: exact STAGE health/diag 200, deployment READY, identity PASS, DB fingerprint unchanged. 82/82 original evaluation scopes, 40 historical independent runtime verifications, CR084 outstanding. Latest exact current branch and compare evidence in checkpoint; no final acceptance.\n22:00 CET: exact STAGE READY and both health endpoints 200, ACCEPTANCE identity PASS, fingerprint unchanged. New CR084 repeat task improvement but warm feedback and paired auth hold; new finance redirect fix CI, immutable reconciled CSS fallback. No new delivery or acceptance.\n22:15 CET: exact STAGE 41b49d9d READY, health and diagnostic 200, ACCEPTANCE identity PASS and unchanged isolated fingerprint; PROD 37713ee unchanged. 82/82 original evaluation scopes, 40 historical independently runtime verified; CR084 not deployed; no new release or final claim. #1237 10/13 applicable CI green, 3 actual authenticated jobs running; #1268 7/8 green, stock-first and exact candidate signed-in finance lab passed execution, paired baseline/strict comparison pending. Exact overlapping tree reconciliation and local document search diagnostics recorded.\n22:30 CET: same exact STAGE 41b49d9d READY, health/diag both 200, isolated ACCEPTANCE identity PASS fingerprint f2b339b5eb5271d1. PROD 37713ee unchanged. No new delivery since #1272, 82/82 original evaluation scopes, 40 historical independently runtime verified, CR084 undeployed; no final acceptance. Both prior paired labs completed and failed hard budgets; published exact reconciled successors on existing PRs only, no new paid runner/service/waiver. #1268 9f092d18 run 53040897225; #1237 eccb9349 run 53041236338. Evidence below.\n23:15 CET: externally merged #1268 at 1b0b6861 (exact finance tree), new deployment BUILDING, stable alias still prior 41b49d9d READY/health+diag 200/ACCEPTANCE PASS. PROD unchanged. No new runtime-delivered CR confirmed. #1237 completed 12/13, hard mobile LCP 1.312/1.320s; actual nav and native auth fixture passed. #1268 seven applicable success, comparative baseline cancelled after external merge. Combined exact tree validated 76 tests, local lint and route tests; full TSC unverified due memory. Re-anchor on new Git STAGE before publishing further candidates; no waiver or PROD change.\n23:19 CET: exact concurrent #1268 stable STAGE READY and both health endpoints HTTP 200, ACCEPTANCE identity PASS, unchanged isolated database fingerprint. 82 original evaluation scopes plus partial CR084 evaluation available, 40 historical independently runtime-verified originals; final acceptance not established. 23:22 CET: #1237 exact integrated successor 9f4f44c963cdf7085d2f30a6c1039e965b750f84 published on existing draft based on current STAGE; existing 17 applicable CI jobs running. No new evaluation exception or PROD change.",
-      "currentGitStage": "1b0b6861f510b443960143e87bacd00d8021202b",
+      "currentGitStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "currentStageAlias": {
         "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
         "state": "READY",
@@ -5862,23 +5862,23 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2026-12-31T23:30:43.623Z",
-        "localTime": "2027-01-01T00:30:00+01:00",
-        "stageSha": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "asOf": "2026-12-31T23:46:05.702Z",
+        "localTime": "2027-01-01T00:45:00+01:00",
+        "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "hostedStageSha": "1b0b6861f510b443960143e87bacd00d8021202b",
         "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
-        "prodExternalChange": "#1207 external PROD promotion observed at 23:45; unchanged since observation, not performed by this run, no action against PROD/FCA.",
+        "prodExternalChange": "External #1207 observed at 23:45, unchanged since; this run no PROD/FCA writes.",
         "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
-        "healthAt": "2026-12-31T23:26:27.367Z",
-        "health": 200,
+        "healthAt": "2026-12-31T23:45:30.427Z",
         "diag": 200,
         "identity": "PASS",
         "newStageDeliveries": 0,
         "deployedOriginalStageEvaluation": 82,
         "verifiedOriginalStageEvaluation": 40,
         "originalNotYetDeployed": 0,
-        "additionalCR084": "Partial STAGE evaluation; final HOLD",
+        "additionalCR084": "Partial STAGE evaluation; final HOLD; concurrent #1274 Git merge not yet live.",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "Exact cc494967 run 53054257280: 15/17 green, 0 failed, 2 active at checkpoint; all six separate workflows green including design, lint, route, performance safeguard, migration safety, Clubcorner import. Previous 32261 matched base finally completed, 12/17 green and 5 failed; candidate prior mobile hard LCP still 1224/1224ms, 7 relative signals. Corrected exact team-season authenticated roster and rights, finance suite-count, nav focused, knowledge, receipt-bill all green. Finance focused 16/128 and adjacent 7/60 all passing, no skipped; actual artifacts 18366991869, 18367225974, 18367201227, 18366014450. Verified actual mobile staff and transfer switches, workspace preferences contrast issue remains local follow-up. Functional navigation 480 warm observations p75 13.23–72.29ms, repeat task 866.55/848.66ms. Candidate-only paired navigation artifact 18367171841 shows uncached 390/320 LCP1240/1216ms and useful1240.04/1243.23, warm596/588; hard budget 1000; matched base still in progress. Local compact search and themed portal repair passed 3 mounted tests, path lint, scoped production TS and mobile review; no ref move. Current STAGE unchanged, evaluated 82/82 originals plus partial CR084, 40 historically independently runtime verified originals; independent final 9.5 and signed-in hosted QA unverified. External PROD promotion previously observed; this run no PROD or FCA writes."
+        "work": "Exact run 53054257280 completed 15/17 green, 2 performance comparison failures; six governance workflows green. Navigation mobile repeat LCP 1224→1220ms (390), 1220→1208ms (320), both >1000ms; finance funding 1268→1272ms LCP, useful 1293.79→1323.40ms; material useful 1019.55→1015.24ms. No mandatory waivers. Local repairs validated 6 mount +19 money cases, scoped lint/types/mobile; next exact merge must reconcile newly observed concurrent STAGE #1274. Live prior exact health/diag evidence remains 200 PASS, isolated DB fingerprint unchanged. No new deployment by this run."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -8628,6 +8628,160 @@
           "Current candidate two mobile LCP values exceed 1000ms mandatory budget; matched comparator pending.",
           "Exact finance browser and matched comparison pending.",
           "Hosted signed-in verification and independent 9.5/10 not established."
+        ]
+      },
+      "previousFifteenMinuteCheckpoint0045": {
+        "asOf": "2026-12-31T23:30:43.623Z",
+        "localTime": "2027-01-01T00:30:00+01:00",
+        "stageSha": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+        "prodExternalChange": "#1207 external PROD promotion observed at 23:45; unchanged since observation, not performed by this run, no action against PROD/FCA.",
+        "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
+        "healthAt": "2026-12-31T23:26:27.367Z",
+        "health": 200,
+        "diag": 200,
+        "identity": "PASS",
+        "newStageDeliveries": 0,
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial STAGE evaluation; final HOLD",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "Exact cc494967 run 53054257280: 15/17 green, 0 failed, 2 active at checkpoint; all six separate workflows green including design, lint, route, performance safeguard, migration safety, Clubcorner import. Previous 32261 matched base finally completed, 12/17 green and 5 failed; candidate prior mobile hard LCP still 1224/1224ms, 7 relative signals. Corrected exact team-season authenticated roster and rights, finance suite-count, nav focused, knowledge, receipt-bill all green. Finance focused 16/128 and adjacent 7/60 all passing, no skipped; actual artifacts 18366991869, 18367225974, 18367201227, 18366014450. Verified actual mobile staff and transfer switches, workspace preferences contrast issue remains local follow-up. Functional navigation 480 warm observations p75 13.23–72.29ms, repeat task 866.55/848.66ms. Candidate-only paired navigation artifact 18367171841 shows uncached 390/320 LCP1240/1216ms and useful1240.04/1243.23, warm596/588; hard budget 1000; matched base still in progress. Local compact search and themed portal repair passed 3 mounted tests, path lint, scoped production TS and mobile review; no ref move. Current STAGE unchanged, evaluated 82/82 originals plus partial CR084, 40 historically independently runtime verified originals; independent final 9.5 and signed-in hosted QA unverified. External PROD promotion previously observed; this run no PROD or FCA writes."
+      },
+      "reconciliation0045": {
+        "candidate": {
+          "sha": "cc494967ea7e3ce17f4e9f51351f9e02a7b14e2f",
+          "tree": "2ceea9f49b475e17360ac726cb5ac330da164fea",
+          "pr": 1237,
+          "exactRun": 53054257280,
+          "counts": {
+            "green": 15,
+            "failed": 2,
+            "active": 0,
+            "applicable": 17
+          },
+          "governance": [
+            {
+              "id": 53054257182,
+              "conclusion": "success"
+            },
+            {
+              "id": 53054257236,
+              "conclusion": "success"
+            },
+            {
+              "id": 53054257258,
+              "conclusion": "success"
+            },
+            {
+              "id": 53054257225,
+              "conclusion": "success"
+            },
+            {
+              "id": 53054257226,
+              "conclusion": "success"
+            },
+            {
+              "id": 53054257217,
+              "conclusion": "success"
+            }
+          ],
+          "failedJobs": [
+            164283711835,
+            164283711691
+          ]
+        },
+        "externalStageMerge": {
+          "sha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+          "tree": "76e95ea62c1eb0b3d455142ad760816aa047f5aa",
+          "pr": 1274,
+          "head": "84f5ae895eb19484ef34bdf33675dc7015ce31e9",
+          "message": "Merge pull request #1274 from Clipse078/codex/dashboard-flexible-navigation-inline-search\n\nDashboard UX · dockable sidebar, inline club search and clearer Meine Aufgaben",
+          "observed": "2026-12-31T23:46:05.702Z",
+          "hostedStatus": "NOT YET LIVE; previous exact healthy deployment remains live. Separate actor; no merge requested/performed by this run."
+        },
+        "hosted": {
+          "refs": [
+            [
+              "STAGE",
+              "c140725459612bbdd4cbcaa4ceb89953327d6d25"
+            ],
+            [
+              "PROD",
+              "0fb0ca123ada4dab7c3c89af0e156c8942586594"
+            ],
+            [
+              "codex/stage-release-adaptive-navigation-20261231",
+              "cc494967ea7e3ce17f4e9f51351f9e02a7b14e2f"
+            ],
+            [
+              "codex/sce-consolidated-release-20261229",
+              "d67efa8b98b50274a01e331a90b3c4521f2a8284"
+            ]
+          ],
+          "diag": {
+            "status": 200,
+            "sha": "1b0b6861f510b443960143e87bacd00d8021202b",
+            "identity": "PASS",
+            "db": "f2b339b5eb5271d1",
+            "time": "2026-12-31T23:45:30.427Z"
+          },
+          "deployment": {
+            "id": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
+            "state": "READY",
+            "url": "sportclubevo-webapp-stage-pmyxgo8ee-mds-projects-462da62c.vercel.app"
+          }
+        },
+        "performance": {
+          "matchedBase": "1b0b6861f510b443960143e87bacd00d8021202b",
+          "navigation": {
+            "artifact": 18366194947,
+            "hard": {
+              "320": {
+                "base": 1220,
+                "candidate": 1208,
+                "budget": 1000
+              },
+              "390": {
+                "base": 1224,
+                "candidate": 1220,
+                "budget": 1000
+              }
+            },
+            "unresolvedRelativeSignals": 7
+          },
+          "finance": {
+            "candidateArtifact": 18367336439,
+            "baseArtifact": 18368215274,
+            "hard": {
+              "funding390Lcp": {
+                "base": 1268,
+                "candidate": 1272,
+                "budget": 1000
+              },
+              "funding390Useful": {
+                "base": 1293.79,
+                "candidate": 1323.4,
+                "budget": 1000
+              },
+              "material390Useful": {
+                "base": 1019.55,
+                "candidate": 1015.24,
+                "budget": 1000
+              }
+            },
+            "unresolvedRelativeSignals": 5
+          }
+        },
+        "followUp": {
+          "status": "LOCAL; no ref movement, exact rebase/reconciliation against external STAGE #1274 required",
+          "changes": "Compact search, themed portal/AA contrast and 44px preference controls, lazy intent quick-access customization, bounded ISO currency fraction cache preserving outputs. Six mounted and nineteen money formatter cases passed, scoped strict lint/typecheck and mobile review passed. Isolated 3000 CHF formatting median 86.33→3.53 ms identical checksum 124555; not application acceptance. Investigating React streaming reveal grouping; no vendor runtime edits or gate weakening."
+        },
+        "releaseHold": [
+          "Exact #1237 two performance comparisons failed; no release authorization.",
+          "External #1274 STAGE git ref ahead of live alias; reconcile candidate, confirm exact deployment before reporting new delivery.",
+          "Hosted signed-in QA and independent final 9.5/10 not established."
         ]
       }
     }
