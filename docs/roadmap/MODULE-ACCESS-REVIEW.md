@@ -1273,3 +1273,7 @@ Current Material+Teams+People and Finance VIEW/ADMIN are required, including liv
 ### CR059 · Nominal receipt bill / commitment comparison
 
 Material+Teams+People and Finance VIEW/ADMIN plus exact commitment VIEW (canonical `canViewFinanceCommitments`), current own active tenant, no impersonation, fresh source DENY respected before/after the read transaction. The exact existing documentary receipt reference must still point to independently approved or paid same-tenant bill; only existing same-tenant active/fulfilled approved or approval-not-required commitments. No access to actuals or automatic role grant. Pure whole-document nominal comparison; no economic evidence/commitment/actual/stock/cart write, no reservation, automatic matching, tax allocation or financial posting.
+
+### CR058 · Non-binding cross-year team-season funding planning
+
+Existing Finance budget-view authorization (including explicit source DENY), current tenant/user recheck and exact approved baseline identity; both annual contexts read in one RepeatableRead transaction. Only own active canonical TeamSeason and same primary organisation unit, active own expense lines; no role grant, cross-tenant disclosure, persistent plan or spending authorization. No native API or schema change. [Delivery record](SCE-CR058-CROSS-YEAR-FUNDING-20261231.md).

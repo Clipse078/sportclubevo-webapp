@@ -28,6 +28,10 @@ import { loadFundingAttribution, assignFundingAttribution } from "@/lib/finance/
 import type { FundingAssignmentInput, FundingBalanceSnapshot } from "@/lib/finance/budget/season-funding-attribution";
 import { resolveFinanceIdentity } from "@/lib/finance/server/finance-identity";
 import type { SaveSeasonFundingInput } from "@/lib/finance/budget/season-funding-preview";
+import { listCrossYearFundingOptions,loadCrossYearSeasonFundingContext } from "@/lib/finance/budget/cross-year-season-funding-server";
+import { requireFinanceBudgetView } from "@/lib/finance/finance-authorization";
+import { getEnabledFinanceCapabilities } from "@/lib/finance/services/finance-capability-service";
+import { previewCrossYearSeasonFunding,type CrossYearFundingDraft,type CrossYearFundingSelection } from "@/lib/finance/budget/cross-year-season-funding-preview";
 import { loadFinanceActionContext } from "@/lib/finance/server/finance-page-context";
 
 export type FinanceBudgetActionResult =
@@ -197,4 +201,40 @@ export async function assignFundingAttributionAction(kind:"commitment"|"actual",
     revalidatePath("/dashboard/finance/commitments");
     return {ok:true as const,snapshot};
   }catch(error){return {ok:false as const,error:error instanceof FinanceDomainError?error.message:"Abstimmung nicht bestätigt. Bitte neu laden."};}
+}
+
+async function loadCrossYearFundingActionIdentity(){
+  const ctx=await loadFinanceActionContext();
+  requireFinanceBudgetView(ctx);
+  if(!(await getEnabledFinanceCapabilities(prisma,ctx.tenantId)).has("BUDGETING"))throw new FinanceDomainError("FINANCE_FORBIDDEN","Budget nicht verfügbar.",403);
+  return ctx;
+}
+/** Read-only exact current baseline choices and consistent two-year preview. */
+export async function readCrossYearFundingOptions(){
+  const ctx=await loadCrossYearFundingActionIdentity();
+  const result=await listCrossYearFundingOptions(prisma,ctx);
+  const fresh=await loadCrossYearFundingActionIdentity();
+  requireFinanceBudgetView(fresh);
+  if(fresh.tenantId!==ctx.tenantId||fresh.userId!==ctx.userId)throw new FinanceDomainError("FINANCE_FORBIDDEN","Budget nicht verfügbar.",403);
+  return result;
+}
+export async function readCrossYearFundingContexts(selection:CrossYearFundingSelection[]){
+  const ctx=await loadCrossYearFundingActionIdentity();
+  const result=await loadCrossYearSeasonFundingContext(prisma,ctx,selection);
+  const fresh=await loadCrossYearFundingActionIdentity();
+  requireFinanceBudgetView(fresh);
+  if(fresh.tenantId!==ctx.tenantId||fresh.userId!==ctx.userId)throw new FinanceDomainError("FINANCE_FORBIDDEN","Budget nicht verfügbar.",403);
+  return result;
+}
+
+export async function evaluateCrossYearFundingScenario(selection:CrossYearFundingSelection[],teamSeasonId:string,drafts:CrossYearFundingDraft[]){
+  const ctx=await loadCrossYearFundingActionIdentity();
+  requireFinanceBudgetView(ctx);
+  const validId=(v:unknown)=>typeof v==="string"&&v.length>0&&v.length<=128&&/^[\w-]+$/.test(v);
+  if(!validId(teamSeasonId)||!Array.isArray(drafts)||drafts.length!==2||drafts.some(d=>!d||typeof d!=="object"||![d.yearId,d.teamSeasonId,d.budgetLineId].every(validId)||typeof d.from!=="string"||d.from.length!==10||typeof d.through!=="string"||d.through.length!==10||!Number.isSafeInteger(d.amountMinor)))return {kind:"checked" as const,preview:{kind:"invalid" as const,reason:"SELECTION" as const}};
+  const context=await loadCrossYearSeasonFundingContext(prisma,ctx,selection);
+  const fresh=await loadCrossYearFundingActionIdentity();
+  requireFinanceBudgetView(fresh);
+  if(fresh.tenantId!==ctx.tenantId||fresh.userId!==ctx.userId)throw new FinanceDomainError("FINANCE_FORBIDDEN","Budget nicht verfügbar.",403);
+  return context.kind==="ready"?{kind:"checked" as const,preview:previewCrossYearSeasonFunding(context.years,teamSeasonId,drafts)}:context;
 }
