@@ -27,6 +27,16 @@ async function login(page:Page,loginEmail:string){
 async function viewportEvidence(page:Page,name:string){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Horizontal overflow: "+name);
   await page.screenshot({path:out+"/"+name+".png",fullPage:false});
+  // Expose bounded rendered evidence of isolated synthetic fixtures when binary
+  // artifact retrieval is unavailable; retain the original lossless PNGs.
+  if(["desktop-expanded-1440","desktop-context","desktop-collapsed-1440","tablet-1024","tablet-768","mobile-390","mobile-more-390","mobile-personal-390","reader-390"].includes(name)){
+    assert.equal(new URL(page.url()).origin,base);
+    let jpeg=await page.screenshot({type:"jpeg",quality:50,fullPage:false});
+    if(jpeg.length>140000)jpeg=await page.screenshot({type:"jpeg",quality:30,fullPage:false});
+    assert(jpeg.length<=180000,"Synthetic visual evidence exceeds limit");
+    const chunks=jpeg.toString("base64").match(/.{1,12000}/g)??[];
+    for(const [index,chunk] of chunks.entries())console.log("SCE_NAV_VISUAL "+name+" "+(index+1)+"/"+chunks.length+" "+chunk);
+  }
 }
 async function main(){
   // A low-privilege fixture uses the same tenant but no team, finance or role grants.
@@ -73,7 +83,10 @@ async function main(){
       assert.equal(await club.getAttribute("aria-expanded"),"true");
       assert(["page","location"].includes((await people.getAttribute("aria-current"))??"")||await people.locator("..").getAttribute("data-active")==="true");
       await viewportEvidence(page,"desktop-context");
-      await side.getByRole("button",{name:"Navigation einklappen"}).click();await geometry(72);await viewportEvidence(page,"desktop-collapsed");
+      const collapseStarted=performance.now();
+      await side.getByRole("button",{name:"Navigation einklappen"}).click();await geometry(72);
+      timings.push({name:"desktop collapse stable geometry",elapsedMs:performance.now()-collapseStarted});
+      await viewportEvidence(page,"desktop-collapsed");
       // The new intent-loaded search must be independently usable from the collapsed rail.
       const searchTrigger=page.getByRole("button",{name:"Verein durchsuchen",exact:true});
       await searchTrigger.waitFor();await searchTrigger.focus();
@@ -102,7 +115,9 @@ async function main(){
         assert.equal(await side.isVisible(),false);
         assert.deepEqual(await mobile.getByRole("link").allTextContents(),["Übersicht","Planung","Aufgaben"]);
         await viewportEvidence(page,"mobile-"+width);
+        const moreStarted=performance.now();
         await more.click();const drawer=page.getByRole("region",{name:"Navigation"});await drawer.waitFor();
+        timings.push({name:"mobile "+width+" More visible",elapsedMs:performance.now()-moreStarted});
         assert.equal(await main.isVisible(),false);
         await viewportEvidence(page,"mobile-more-"+width);
         // Opening global search from More dismisses the mobile navigation and
@@ -115,11 +130,15 @@ async function main(){
         assert(await searchTrigger.evaluate(el=>el===document.activeElement));
         assert(await main.isVisible(),"Search dismissal must restore the workspace, not reopen More");
         await more.click();await drawer.waitFor();
-        await drawer.getByRole("button",{name:"Navigation schliessen"}).waitFor();await page.keyboard.press("Escape");
+        await drawer.getByRole("button",{name:"Navigation schliessen"}).waitFor();
+        const closeStarted=performance.now();await page.keyboard.press("Escape");
         await drawer.waitFor({state:"detached"});assert(await more.evaluate(el=>document.activeElement===el));
+        timings.push({name:"mobile "+width+" More dismissed and focus restored",elapsedMs:performance.now()-closeStarted});
         const personal=mobile.getByRole("link",{name:"Aufgaben",exact:true});
+        const personalStarted=performance.now();
         await personal.click();await page.waitForURL(u=>u.pathname==="/dashboard/aufgaben"&&u.searchParams.get("bereich")==="meine");
         await main.getByTestId("personal-actions-inbox").waitFor({state:"visible"});
+        if(width===390)timings.push({name:"mobile 390 Tasks useful content",elapsedMs:performance.now()-personalStarted});
         assert.equal(await personal.getAttribute("aria-current"),"page");
         await viewportEvidence(page,"mobile-personal-"+width);
       }
@@ -153,6 +172,7 @@ async function main(){
       finally{await page.close()}
     }
     writeFileSync(out+"/timings.json",JSON.stringify(timings,null,2)+"\n");
+    console.log("SCE_NAV_TIMINGS",JSON.stringify(timings));
   }finally{await browser.close()}
 }
 main().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{await db.$disconnect();await pool.end()});
