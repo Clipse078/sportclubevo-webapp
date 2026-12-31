@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { watchNotificationSummary } from "../notification-refresh";
-import { NOTIFICATIONS_CHANGED, updateNotificationReadState } from "../notification-read-state";
+import { NOTIFICATIONS_CHANGED, notificationTabToken, updateNotificationReadState } from "../notification-read-state";
 
 let stop = () => {};
 let hidden = false;
@@ -91,11 +91,17 @@ it("pauses background and offline work and removes listeners on unmount", async 
 
 it("only broadcasts an invalidation after a successful change", async () => {
   const send=vi.spyOn(Channel.prototype,"postMessage");
-  vi.stubGlobal("fetch",vi.fn().mockResolvedValueOnce({ok:false}).mockResolvedValueOnce({ok:true}));
+  const revision = "2026-12-31T10:00:00.000Z";
+  const fetcher = vi.fn().mockResolvedValueOnce(new Response(null, {status:503})).mockResolvedValueOnce(Response.json({ok:true, readAt:revision, updatedAt:revision}));
+  vi.stubGlobal("fetch",fetcher);
   await expect(updateNotificationReadState()).rejects.toThrow();
   expect(send).not.toHaveBeenCalled();
-  await updateNotificationReadState({id:"private-id",read:true});
-  expect(send).toHaveBeenCalledExactlyOnceWith("invalidate");
+  await expect(updateNotificationReadState({id:"private-id",read:true})).resolves.toEqual({readAt:revision,updatedAt:revision});
+  expect(fetcher).toHaveBeenLastCalledWith("/api/notifications/private-id/read", expect.objectContaining({method:"PATCH", body:JSON.stringify({read:true})}));
+  // The current protocol sends only a kind and ephemeral tab token, never a
+  // notification identifier, scope, read-state payload or account data.
+  expect(send).toHaveBeenCalledExactlyOnceWith({kind:"summary",source:notificationTabToken()});
+  expect(JSON.stringify(send.mock.calls)).not.toContain("private-id");
 });
 
 it("queues a single follow-up for changes during a pending refresh", async () => {

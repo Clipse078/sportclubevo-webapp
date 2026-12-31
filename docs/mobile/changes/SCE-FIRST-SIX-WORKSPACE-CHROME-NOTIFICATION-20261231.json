@@ -1,0 +1,9 @@
+{
+  "areas": ["module-review", "schedule", "branding"],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "The existing team registration route now uses the canonical web workspace landmark, preserving its authorized initial form. The web header keeps the immediate notification summary and lazily mounts the detailed notification list after explicit intent. The read-state regression fixture now checks the current HTTP JSON response, PATCH request and ephemeral invalidation message rather than the obsolete broadcast string. No native contract or API schema change.",
+  "access": "No new permissions, role assignments or remote writes. Existing tenant-bound summary/list/read-state authorization and registration permission remain unchanged. The broadcast carries an ephemeral tab token and invalidation kind, never notification or account data.",
+  "verification": "Local exact predecessor 6821732 plus the updated fixture: 234 of 234 authenticated visual routes canonical in static governance; 70 of 70 focused tests across ten suites passed with no test skipped; touched-file strict lint passed. Signed-in six-width notification access and exact integrated build, comparative performance and independent acceptance remain mandatory; local unit/static results are not deployment evidence.",
+  "backlog": "docs/roadmap/SCE-INTEGRATED-RELEASE-TRAIN-20261231.md"
+}
