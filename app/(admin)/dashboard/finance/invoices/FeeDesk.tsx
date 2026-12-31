@@ -1,6 +1,6 @@
 "use client";
 import {NativeSwitch} from "@/components/ui/SwitchToggle";
-import {useMemo,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import {ChevronDown,ArrowRight} from "lucide-react";
 import {type Contact,type Row,type Terms,money,debtorSchema} from "@/lib/finance/invoicing/model";
 import {applicable,cycles,period,quote,type Tariff,type Cycle} from "@/lib/finance/invoicing/pricing";
@@ -13,10 +13,35 @@ type Props={
 };
 const states=["Bereit","Zu prüfen","Fakturiert","Befreit"];
 const colors=["#187969","#c58032","#38546d","#a8b5bf"];
+const MEMBER_PAGE_SIZE=50;
 export function FeeDesk({people,rows,rules,season,day,due,dirty,prepare,family,setup,manual,list}:Props){
  const [cycle,change]=useState<Cycle>("Saison"),[date,pick]=useState(day),[dueOn,setDue]=useState(due);
  const [filter,show]=useState(-1),[search,find]=useState(""),[skip,exclude]=useState(new Set<string>());
  const canReviewFamily=!!family;
+ const feeRows=useRef<HTMLDivElement>(null);
+ const [expanded,setExpanded]=useState<Set<string>>(()=>new Set());
+ const [limits,setLimits]=useState<Map<string,number>>(()=>new Map());
+ function changeExpanded(name:string,open:boolean){
+  setExpanded(previous=>{
+   if(previous.has(name)===open)return previous;
+   const next=new Set(previous);if(open)next.add(name);else next.delete(name);return next;
+  });
+ }
+ // Native details can be opened before hydration. Preserve that real action.
+ useEffect(()=>{
+  const added=Array.from(feeRows.current?.querySelectorAll<HTMLDetailsElement>("details[data-fee-group][open]")??[]).map(el=>el.dataset.feeGroup).filter((name):name is string=>name!==undefined);
+  if(!added.length)return;
+  let active=true;
+  queueMicrotask(()=>{if(active)setExpanded(previous=>new Set([...previous,...added]));});
+  return ()=>{active=false;};
+ },[]);
+ const pendingFocus=useRef<string|null>(null);
+ useEffect(()=>{
+  const key=pendingFocus.current;if(!key)return;
+  pendingFocus.current=null;
+  const row=Array.from(feeRows.current?.querySelectorAll<HTMLElement>("[data-fee-member]")??[]).find(el=>el.dataset.feeMember===key);
+  row?.focus();
+ },[limits]);
  const service=period(cycle,season,date);
  const terms=useMemo<Terms>(()=>({service,batch:"Mitgliederbeitrag "+service,title:"Mitgliederbeitrag",amountMinor:0,rate:"none",dueOn}),[service,dueOn]);
  const bills=useMemo(()=>rows.filter(r=>r.status!=="VOID"&&(r.batch===terms.batch.toLowerCase().replace(/\s+/g," ")||(r.service===service&&r.batch.startsWith("mitgliederbeitrag")))),[rows,terms.batch,service]);
@@ -60,9 +85,11 @@ export function FeeDesk({people,rows,rules,season,day,due,dirty,prepare,family,s
    })
  },[entries,date,cycle,season,terms,rules,rows]);
  function toggle(list:{p:Contact}[],checked:boolean){
-  const next=new Set(skip);
-  for(const {p} of list)if(checked)next.delete(p.key);else next.add(p.key);
-  exclude(next)
+  exclude(previous=>{
+   const next=new Set(previous);
+   for(const {p} of list)if(checked)next.delete(p.key);else next.add(p.key);
+   return next;
+  })
  }
  return <div className={styles.desk}>
  <section className={styles.pulse}>
@@ -79,18 +106,26 @@ export function FeeDesk({people,rows,rules,season,day,due,dirty,prepare,family,s
  {!rules.length&&<p>Lege pro Gruppe einen Beitrag oder eine Befreiung fest. Mehrfachzuordnungen werden geprüft.</p>}
  {!family&&<p role="status">Für die Prüfung der Zahlungsverantwortung fehlt die Berechtigung für Familienbeziehungen. Keine automatische Auswahl.</p>}
  {dirty&&<p role="alert">Ungespeicherte Regeln · Vorschau mit den gespeicherten Tarifen</p>}
- <div className={styles.feeRows}>
+ <div ref={feeRows} className={styles.feeRows}>
  <div className={styles.feeLine}><b>Beitrag</b><span>Rhythmus</span><span>Personen</span><span>Tarif</span><span>Bereit · CHF</span></div>
  {Array.from(groups,([name,items])=>{
  const ok=items.filter(e=>!e.state),base=items[0].base;
  const label=items[0].p.groupLabels?.[0];
- return <details key={name}>
+ const limit=limits.get(name)??MEMBER_PAGE_SIZE;
+ const groupOpen=expanded.has(name);
+ return <details key={name} data-fee-group={name} open={groupOpen} onToggle={event=>changeExpanded(name,event.currentTarget.open)}>
  <summary className={styles.feeLine}><strong><ChevronDown size={15}/>{name}</strong><span>{base?.cycle??cycle}</span><span>{items.length}</span><span>{base?base.kind==="Befreit"?"Befreit":money(base.amountMinor):"Offen"}</span>
  {ok.length?<label>{money(sum(ok.filter(e=>!skip.has(e.p.key))))}<NativeSwitch aria-label={name+" auswählen"} checked={ok.every(e=>!skip.has(e.p.key))} onChange={e=>toggle(ok,e.target.checked)}/></label>:<button onClick={e=>{e.preventDefault();setup(!base&&label&&!items.some(i=>i.reason==="Mehrere Grundtarife")?{name:name.slice(0,44),group:label,cycle,category:"",team:"",min:null,max:null,amountMinor:0,discount:0}:undefined)}}>{base?"Regeln":"Tarif festlegen"}</button>}</summary>
- {items.map(({p,state,reason,amount,detail})=><div key={p.key} className={styles.tools}>
+ {groupOpen ? <>
+ {items.slice(0,limit).map(({p,state,reason,amount,detail})=><div key={p.key} data-fee-member={p.key} tabIndex={-1} className={styles.tools}>
  <strong>{p.name}</strong><span>{reason||detail}</span>
  {state===0?<label>{money(amount)}<NativeSwitch checked={!skip.has(p.key)} onChange={e=>toggle([{p}],e.target.checked)} aria-label={p.name}/></label>:state===1&&(family&&reason==="Zahlungspflichtige prüfen"&&cycle==="Saison"?<button onClick={()=>family(entries.filter(e=>e.state===1&&(e.p===p||p.relatedKeys?.includes(e.p.key))).map(e=>e.p).slice(0,10))}>Familie prüfen</button>:reason==="Zahlungsverantwortung nicht prüfbar"?<span>Prüfung erforderlich</span>:reason==="Adresse prüfen"?<button onClick={()=>manual(p)}>Adresse prüfen</button>:<button onClick={()=>setup()}>Regeln prüfen</button>)}
- </div>)}</details>})}
+ </div>)}
+ {items.length>limit&&<div className={styles.tools}>
+   <span>{limit} von {items.length} Personen</span>
+   <button type="button" onClick={()=>{pendingFocus.current=items[limit]?.p.key??null;setLimits(previous=>new Map(previous).set(name,limit+MEMBER_PAGE_SIZE));}} aria-label={"Weitere Personen in "+name+" anzeigen"}>Weitere {Math.min(MEMBER_PAGE_SIZE,items.length-limit)} anzeigen</button>
+ </div>}
+ </> : <p role="status">Personen werden beim Öffnen angezeigt.</p>}</details>})}
  {!visible.length&&<p>Keine Treffer für diese Auswahl.</p>}</div>
  {(total>0||forecast.length>0)&&<details className={styles.pulse}><summary>Zahlungen · {money(paid)} bezahlt · {money(total-paid)} offen · {unpaid} überfällig</summary>
  <div className={styles.band}>{[paid,total-paid,potential].map((n,i)=><span key={i} style={{flex:n,background:colors[i]}}/>)}</div>

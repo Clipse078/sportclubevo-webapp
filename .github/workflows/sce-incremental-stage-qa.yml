@@ -265,8 +265,75 @@ jobs:
           p.dependencies["sce-billing-nodemailer"]="npm:nodemailer@11.4.1";
           fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n");
           JS
-          npm_safe install --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund
+          # npm's strict resolver rejected stale lock entries from the earlier
+          # exact-pinned Tiptap family. In this temporary proposal only, remove
+          # entries for the changed dependency families before resolving them
+          # together; preserve unrelated existing locks for the first attempt.
+          cp package.json proposed-manifest.json
+          node <<'JS'
+          const fs=require("node:fs");
+          const lock=JSON.parse(fs.readFileSync("package-lock.json","utf8"));
+          const p=JSON.parse(fs.readFileSync("package.json","utf8"));
+          const original=lock.packages[""];
+          const changed=new Set();
+          for(const section of ["dependencies","devDependencies"]){
+            for(const name of new Set([...Object.keys(original[section]||{}),...Object.keys(p[section]||{})])){
+              if(original[section]?.[name]!==p[section]?.[name])changed.add(name);
+            }
+            original[section]=p[section];
+          }
+          const affected=key=>{
+            const names=key.split(/(?:^|\/)node_modules\//).filter(Boolean);
+            return names.some(name=>changed.has(name)||name.startsWith("@tiptap/")||name.startsWith("@prisma/")||name.startsWith("@next/")||["nodemailer","mailparser","cross-spawn","source-map-js","fast-uri","prosemirror-view","undici","effect","mysql2"].includes(name));
+          };
+          const removed=[];
+          for(const key of Object.keys(lock.packages))if(key&&affected(key)){removed.push(key);delete lock.packages[key];}
+          console.log("SCE_SECURITY_PROPOSAL_PRUNED_STALE_FAMILY "+JSON.stringify(removed));
+          fs.writeFileSync("package-lock.json",JSON.stringify(lock,null,2)+"\n");
+          JS
+          if ! npm_safe install --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund; then
+            # Fall back to a fresh strict lock proposal only, holding unchanged
+            # root direct packages at the exact original resolution. Restore
+            # the original manifest ranges before the final strict resolution.
+            echo "SCE_SECURITY_PROPOSAL_RELOCK_REQUIRED"
+            rm -f package-lock.json
+            node <<'JS'
+          const fs=require("node:fs");
+          const lock=JSON.parse(fs.readFileSync("original-lock.json","utf8"));
+          const original=lock.packages[""];
+          const p=JSON.parse(fs.readFileSync("proposed-manifest.json","utf8"));
+          for(const section of ["dependencies","devDependencies"]){
+            for(const [name,spec] of Object.entries(p[section]||{})){
+              if(original[section]?.[name]!==spec)continue;
+              const exact=lock.packages["node_modules/"+name]?.version;
+              if(exact&&/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(exact))p[section][name]=exact;
+            }
+          }
+          fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n");
+          JS
+            npm_safe install --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund
+            cp proposed-manifest.json package.json
+            npm_safe install --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund
+          fi
           npm_safe ls --package-lock-only --all --omit=dev --json > peer-tree.json
+          node <<'JS'
+          const fs=require("node:fs");
+          const lock=JSON.parse(fs.readFileSync("package-lock.json","utf8"));
+          const p=JSON.parse(fs.readFileSync("package.json","utf8"));
+          const original=JSON.parse(fs.readFileSync("original-lock.json","utf8")).packages;
+          const root=lock.packages[""];
+          for(const section of ["dependencies","devDependencies"]){
+            if(JSON.stringify(Object.entries(root[section]).sort())!==JSON.stringify(Object.entries(p[section]).sort()))throw Error("Lockfile root manifest mismatch");
+          }
+          const direct=[];
+          for(const section of ["dependencies","devDependencies"]){
+            for(const name of Object.keys(p[section])){
+              const now=lock.packages["node_modules/"+name]?.version, before=original["node_modules/"+name]?.version;
+              if(now!==before)direct.push({name,before,now});
+            }
+          }
+          console.log("SCE_SECURITY_PROPOSAL_DIRECT_CHANGES "+JSON.stringify(direct));
+          JS
           # Independently audit the actual upstream package by its native name.
           # Compare version/registry URL/integrity against the alias, ensuring
           # aliasing cannot hide a vulnerable mail version from review.
@@ -1945,6 +2012,7 @@ jobs:
             'app/(admin)/dashboard/finance/invoices/__tests__/GroupPicker.browser.test.ts' \
             'app/(admin)/dashboard/finance/invoices/__tests__/GroupPicker.scope.test.tsx' \
             'app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-family.test.tsx' \
+            'app/(admin)/dashboard/finance/invoices/__tests__/fee-desk-disclosure.test.tsx' \
             'app/(admin)/dashboard/finance/invoices/__tests__/tariff-save-identity.test.tsx' \
             'app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-links.browser.test.ts' \
             'app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-link-actions.test.ts'
