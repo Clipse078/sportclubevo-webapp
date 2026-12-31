@@ -224,6 +224,8 @@ async function main(){
     await page.goto(base+"/dashboard/finance/settings");
     await page.getByRole("heading",{name:"Finanzjahre",exact:true}).waitFor();
     await page.getByRole("heading",{name:"Basiswährung",exact:true}).waitFor();
+    await page.getByText("Kontodaten prüfen",{exact:true}).click();
+    await page.getByRole("alert").filter({hasText:"Gespeicherte IBAN ungültig."}).waitFor();
     const createYear=page.getByRole("button",{name:"Finanzjahr hinzufügen",exact:true});
     await createYear.click();
     const createDialog=page.getByRole("dialog",{name:"Finanzjahr hinzufügen"});
