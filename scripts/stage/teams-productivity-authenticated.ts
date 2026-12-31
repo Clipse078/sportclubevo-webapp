@@ -16,6 +16,7 @@ import {
 
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { workflowRolePrerequisites } from "@/lib/permissions/workflow-role-prerequisites";
+import { resolveLiveTaskDeadlineWindow } from "@/lib/tasks/live-task-deadline-window";
 import { PERSONAL_TASK_CHANGE_CHANNEL } from "@/lib/tasks/notify-personal-task-change";
 
 const base="http://127.0.0.1:3000";
@@ -79,6 +80,8 @@ async function main(){
   await db.playerSquadMember.create({data:{teamSeasonId:alpha+"-s",personId:ids.personId,status:"ACTIVE"}});
   await db.task.createMany({data:taskIds.map((id,i)=>({id,tenantId,title:"Synthetic assigned task "+(i+1)}))});
   await db.taskAssignee.create({data:{tenantId,userId,taskId:taskIds[0]}});
+  await db.task.create({data:{id:"productivity-other-account-task",tenantId,title:"Synthetic other account private priority",priority:"URGENT",visibilityScope:"ASSIGNEES_ONLY"}});
+  await db.taskAssignee.create({data:{tenantId,userId:"productivity-restricted",taskId:"productivity-other-account-task"}});
   mkdirSync(".tmp/teams-productivity-auth",{recursive:true});
   const browser=await chromium.launch({headless:true});
   try{
@@ -117,10 +120,14 @@ async function main(){
     await login(denied,restricted);await denied.goto(base+"/dashboard/teams?season="+season);
     await denied.getByTestId("team-directory-row-"+alpha).waitFor();
     assert.equal(await denied.getByRole("complementary",{name:"Saisonanalyse",exact:true}).count(),0);
+    await denied.goto(base+"/dashboard");
+    assert.equal(await denied.getByText("Synthetic other account private priority",{exact:true}).count(),0);
+    assert.equal(await denied.getByText("Synthetic assigned task 1",{exact:true}).count(),0);
     await deniedContext.close();
     await page.goto(base+"/dashboard");
     const tasks=page.getByTestId("personal-dashboard-tasks-section");
     await tasks.getByText("Synthetic assigned task 1",{exact:true}).waitFor();
+    assert.equal(await tasks.getByText("Synthetic other account private priority",{exact:true}).count(),0);
     const baselineCount=await db.task.count({where:{tenantId,status:{in:["OPEN","IN_PROGRESS"]},assignees:{some:{tenantId,userId}}}});
     assert.match(await tasks.innerText(),new RegExp("\\b"+baselineCount+" offen\\b"));
     assert.equal(await tasks.getByText("Synthetic assigned task 2",{exact:true}).count(),0);
@@ -146,6 +153,7 @@ async function main(){
     await login(remote,email);await remote.goto(base+"/dashboard");
     const remoteTasks=remote.getByTestId("personal-dashboard-tasks-section");
     await remoteTasks.getByText("Synthetic assigned task 3",{exact:true}).waitFor();
+    assert.equal(await remoteTasks.getByText("Synthetic other account private priority",{exact:true}).count(),0);
     await db.task.create({data:{id:"productivity-cross-device-task",tenantId,title:"Synthetic remote assignment"}});
     await db.taskAssignee.create({data:{tenantId,userId,taskId:"productivity-cross-device-task"}});
     const committed=performance.now();
@@ -153,6 +161,20 @@ async function main(){
     const elapsed=performance.now()-committed;
     console.log("Cross-device task commit-to-render ms: "+Math.round(elapsed));
     assert(elapsed<=5000,"Cross-device commit-to-render exceeds 5 seconds");
+    assert.match(await remoteTasks.innerText(),new RegExp("\\b"+(baselineCount+3)+" offen\\b"));
+    const tenant=await db.tenant.findUniqueOrThrow({where:{id:tenantId},select:{timezone:true}});
+    const deadlineWindow=resolveLiveTaskDeadlineWindow(new Date(),tenant.timezone??"Europe/Zurich");
+    const assignedToday=await db.taskAssignee.count({where:{tenantId,userId,assignedAt:{gte:deadlineWindow.todayStart,lt:deadlineWindow.tomorrowStart},task:{tenantId,status:{in:["OPEN","IN_PROGRESS"]}}}});
+    assert(assignedToday>0);
+    await remoteTasks.getByTestId("personal-task-urgency").getByText(new RegExp("^"+assignedToday+" heute zugewiesene Aufgabe")).waitFor();
+    const row=remoteTasks.getByRole("link",{name:/Synthetic remote assignment/});
+    assert.equal(await row.getByTestId("personal-task-priority").count(),0);
+    await db.task.update({where:{id:"productivity-cross-device-task"},data:{priority:"URGENT"}});
+    const priorityCommitted=performance.now();
+    await row.getByTestId("personal-task-priority").filter({hasText:"Dringend"}).waitFor({timeout:6500});
+    const priorityElapsed=performance.now()-priorityCommitted;
+    console.log("Cross-device priority-only change commit-to-render ms: "+Math.round(priorityElapsed));
+    assert(priorityElapsed<=5000,"Cross-device priority-only commit-to-render exceeds 5 seconds");
     assert.match(await remoteTasks.innerText(),new RegExp("\\b"+(baselineCount+3)+" offen\\b"));
     await remoteTasks.screenshot({path:".tmp/teams-productivity-auth/tasks-cross-device-390.png"});
     await remoteContext.close();
