@@ -173,7 +173,6 @@ jobs:
             lib/billing/camt054/__tests__/parse-camt054-xml.test.ts \
             lib/billing/billing-inbound/__tests__/billing-inbound-mail-parser.test.ts \
             lib/auth/__tests__/credentials-authorize.test.ts \
-            lib/auth/__tests__/canonical-session-db.test.ts \
             lib/auth/__tests__/credential-safety-regression.test.ts \
             lib/auth/__tests__/get-request-auth-session.test.ts \
             lib/auth/__tests__/session-context.test.ts \
@@ -187,7 +186,7 @@ jobs:
           node - "$output" <<'JS'
           const results=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8")).testResults;
           const tests=results.flatMap(result=>result.assertionResults);
-          if(results.length!==17||!tests.length||tests.some(test=>test.status!=="passed"))process.exit(1);
+          if(results.length!==16||!tests.length||tests.some(test=>test.status!=="passed"))process.exit(1);
           JS
 
       - name: Verify installed peer tree and independently audit actual SMTP package
@@ -211,7 +210,8 @@ jobs:
           JS
           (
             cd "$proposal"
-            npm_safe install --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund
+            # Use a fresh cache: the installed project may have cached alias metadata.
+            env -i PATH="$PATH" HOME="$HOME" CI=true npm_config_userconfig=/dev/null npm_config_cache="$proposal/cache" timeout 150 npm install --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund
             status=0
             npm_safe audit --omit=dev --ignore-scripts --json > audit.json || status=$?
             test "$status" = 0 || test "$status" = 1
@@ -223,7 +223,9 @@ jobs:
           const reference=read(process.argv[3]+"/package-lock.json").packages["node_modules/nodemailer"];
           const audit=read(process.argv[3]+"/audit.json");
           const smtp=Object.entries(candidate.packages).filter(([name])=>name.endsWith("/nodemailer")||name.endsWith("/sce-billing-nodemailer"));
-          if(!reference||!smtp.length||smtp.some(([,entry])=>entry.version!==reference.version||entry.integrity!==reference.integrity||entry.resolved!==reference.resolved))throw Error("SMTP runtime package differs from audited canonical package");
+          const identity=entry=>({version:entry?.version,integrity:entry?.integrity,resolved:entry?.resolved});
+          console.log("SCE_SMTP_IDENTITY "+JSON.stringify({reference:identity(reference),locked:smtp.map(([path,entry])=>({path,...identity(entry)}))}));
+          if(!reference?.integrity||!reference.resolved||!smtp.length||smtp.some(([,entry])=>entry.version!==reference.version||entry.integrity!==reference.integrity||entry.resolved!==reference.resolved))throw Error("SMTP runtime package differs from audited canonical package");
           if(audit.error||!audit.metadata?.vulnerabilities||audit.metadata.vulnerabilities.critical||audit.metadata.vulnerabilities.high)throw Error("Canonical SMTP audit failed");
           console.log("SCE_INSTALLED_SMTP_CANONICAL "+JSON.stringify({version:reference.version,paths:smtp.map(([name])=>name),counts:audit.metadata.vulnerabilities}));
           JS
@@ -258,6 +260,51 @@ jobs:
             process.exitCode=1;
           }
           JS
+
+      - name: Prepare isolated remaining advisory patch for exact review
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          current="$RUNNER_TEMP/first-six-runtime-advisories.json"
+          test -s "$current"
+          node - "$current" <<'JS'
+          const report=require(process.argv[2]);
+          if(report.error||!report.metadata?.vulnerabilities)process.exit(1);
+          JS
+          count="$(node -e 'const a=require(process.argv[1]);process.stdout.write(String(a.metadata.vulnerabilities.moderate))' "$current")"
+          if [ "$count" = 0 ]; then exit 0; fi
+          work="$(mktemp -d "$RUNNER_TEMP/sce-moderate-advisories.XXXXXX")"
+          trap 'rm -rf "$work"' EXIT
+          cp package.json package-lock.json "$work/"
+          cp package-lock.json "$work/original-lock.json"
+          cp package.json "$work/original-manifest.json"
+          (
+            cd "$work"
+            npm_safe() {
+              env -i PATH="$PATH" HOME="$HOME" CI=true npm_config_userconfig=/dev/null timeout 150 npm "$@"
+            }
+            npm_safe update baseline-browser-mapping ip-address --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund
+            cmp package.json original-manifest.json
+            npm_safe ls --package-lock-only --all --omit=dev --json > peer-tree.json
+            status=0
+            npm_safe audit --omit=dev --ignore-scripts --json > audit.json || status=$?
+            test "$status" = 0 || test "$status" = 1
+            node <<'JS'
+          const fs=require("node:fs"),crypto=require("node:crypto");
+          const hash=x=>crypto.createHash("sha256").update(x).digest("hex");
+          const originalText=fs.readFileSync("original-lock.json","utf8"),candidateText=fs.readFileSync("package-lock.json","utf8");
+          const original=JSON.parse(originalText),candidate=JSON.parse(candidateText),audit=JSON.parse(fs.readFileSync("audit.json","utf8"));
+          if(audit.error||!audit.metadata?.vulnerabilities||!audit.vulnerabilities)throw Error("Unverified remaining advisory proposal");
+          const {packages,...top}=candidate,keys=Object.keys(packages);
+          const changes=keys.filter(k=>JSON.stringify(packages[k])!==JSON.stringify(original.packages[k]));
+          const removed=Object.keys(original.packages).filter(k=>!packages[k]);
+          console.log("SCE_MODERATE_PROPOSAL_AUDIT "+JSON.stringify({counts:audit.metadata.vulnerabilities,remaining:Object.keys(audit.vulnerabilities)}));
+          console.log("SCE_MODERATE_PROPOSAL_HEADER "+JSON.stringify({originalSha256:hash(originalText),proposalSha256:hash(candidateText),top,entries:keys.length,changed:changes.length,removed}));
+          for(let i=0;i<keys.length;i+=60)console.log("SCE_MODERATE_PROPOSAL_ORDER "+JSON.stringify(keys.slice(i,i+60)));
+          for(const k of changes)console.log("SCE_MODERATE_PROPOSAL_ENTRY "+JSON.stringify([k,packages[k]]));
+          console.log("SCE_MODERATE_PROPOSAL_END "+hash(candidateText));
+          JS
+          )
 
       - name: Prepare uncommitted compatible security update for review
         if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
@@ -1897,6 +1944,17 @@ jobs:
           const cases=data.testResults.flatMap(result=>result.assertionResults);
           if(data.testResults.length!==2||cases.length<7||cases.some(test=>test.status!=="passed"))process.exit(1);
           JS
+          if [ "$SCE_FIRST_SIX_ENABLED" = true ]; then
+            # The same mandatory canonical session suite needs an explicitly guarded real database.
+            auth_output="$(mktemp /tmp/sce-canonical-session-results.XXXXXX.json)"
+            node_modules/.bin/vitest run --exclude '**/.sce-perf-baseline/**' --maxWorkers=1 --reporter=default --reporter=json --outputFile="$auth_output" lib/auth/__tests__/canonical-session-db.test.ts
+            node - "$auth_output" <<'JS'
+          const results=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8")).testResults;
+          const tests=results.flatMap(result=>result.assertionResults);
+          if(results.length!==1||tests.length!==3||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+            rm -f "$auth_output"
+          fi
           unset TEST_DATABASE_URL
           npm run ds2-07g:seed-verification-fixtures
           node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-auth-server.log 2>&1 &

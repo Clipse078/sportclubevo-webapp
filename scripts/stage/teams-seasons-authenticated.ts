@@ -210,6 +210,31 @@ async function main(){
       await page.locator("form[data-sce-team-registration-hydrated=true]").waitFor();
       page.off("request",observeEligibility);
       assert.equal(initialEligibilityRequests,0,"Live server eligibility must not trigger a duplicate browser request");
+      // Optional code and content are demand-loaded, but native keyboard disclosure
+      // and the actual competition choice must keep working at both viewport sizes.
+      const federationSummary=page.locator("summary").filter({hasText:"Verbandszuordnung (optional)"});
+      const manualPath=page.getByText("Keine Verbandsverbindung",{exact:true});
+      assert.equal(await manualPath.count(),0,"Closed optional mapping must not mount hidden rows");
+      await federationSummary.focus();
+      await page.keyboard.press("Enter");
+      await manualPath.waitFor({state:"visible"});
+      assert.equal(await federationSummary.evaluate(el=>el.parentElement?.hasAttribute("open")),true);
+      await federationSummary.focus();
+      await page.keyboard.press("Enter");
+      await manualPath.waitFor({state:"hidden"});
+      assert.equal(await manualPath.count(),1,"Closing preserves the mounted mapping workflow");
+      const competitionRadio=page.locator("#participation-COMPETITION");
+      const trainingRadio=page.locator("#participation-TRAINING");
+      const competitionPanel=page.getByText("Es wurden noch keine Wettkämpfe angelegt.",{exact:true})
+        .or(page.getByRole("heading",{name:"Verfügbare Wettkämpfe",exact:true}));
+      assert.equal(await competitionPanel.count(),0);
+      await page.locator('label[for="participation-COMPETITION"]').click();
+      assert(await competitionRadio.isChecked());
+      await competitionPanel.waitFor({state:"visible"});
+      await page.locator('label[for="participation-TRAINING"]').click();
+      assert(await trainingRadio.isChecked());
+      await competitionPanel.waitFor({state:"detached"});
+
       const statusField=page.getByLabel("Status",{exact:true});
       await statusField.waitFor();
       assert.equal(await statusField.inputValue(),"draft");

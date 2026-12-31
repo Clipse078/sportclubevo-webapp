@@ -188,11 +188,23 @@ async function designerBundle() {
       __filename:JSON.stringify("/synthetic/display.js"),
       "process.env":JSON.stringify({NODE_ENV:"development"}),
       "process.env.NODE_ENV":JSON.stringify("development"),
+      "process.env.NEXT_PRIVATE_PROMPT_OUTPUT":"undefined",
     },
     plugins:[{
       name:"synthetic-display",
-      resolveId(id) { if (id === entry) return entry; },
+      resolveId(id) {
+        if (id === entry) return entry;
+        // Handle any Next logger node:process import in the Vite-only browser fixture.
+        // Model an empty browser environment, without any actual CI/host values.
+        if (id === "node:process" || id === "process") return "\0synthetic-browser-process";
+      },
       load(id) {
+        if (id === "\0synthetic-browser-process") return `
+          export const env = Object.freeze({NODE_ENV:"development"});
+          export const stdout = Object.freeze({isTTY:false});
+          export const stderr = Object.freeze({isTTY:false});
+          export default Object.freeze({env,stdout,stderr});
+        `;
         if (id === entry) return `
           import {createRoot} from "react-dom/client";
           import {InboardDesignerClient} from "@/components/infoboard/v2/designer/InboardDesignerClient";

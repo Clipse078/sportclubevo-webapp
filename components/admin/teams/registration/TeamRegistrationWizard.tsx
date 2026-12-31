@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { ApprovalSceIcon } from "@/components/icons/domain-sce-icon-components";
@@ -12,9 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 
 import StepSeasonAndOrgUnit from "./StepSeasonAndOrgUnit";
 import StepTeamIdentity from "./StepTeamIdentity";
-import StepFederation from "./StepFederation";
 import StepParticipation from "./StepParticipation";
-import StepCompetition from "./StepCompetition";
 import StepPublication from "./StepPublication";
 
 import {
@@ -31,6 +29,10 @@ import {
   type WizardFormData,
   type ParticipationType } from "./types";
 import { normalizeTeamSlug } from "@/lib/teams/team-season-rules";
+
+// Neither optional workflow contributes to the initial training-team form.
+const StepFederation = lazy(() => import("./StepFederation"));
+const StepCompetition = lazy(() => import("./StepCompetition"));
 
 // ---------------------------------------------------------------------------
 // Types for server data
@@ -101,6 +103,12 @@ export default function TeamRegistrationWizard({initialData}: {initialData?: Eli
   const [form, setForm] = useState<WizardFormData>(() => ({...INITIAL_FORM_DATA, seasonId: preferredSeasonId(initialData)}));
   const [draft, setDraft] = useState(true);
   const [releaseConfirmed, setReleaseConfirmed] = useState(false);
+  // Once opened, keep the federation selection/search mounted across closing.
+  // The ref also catches a native disclosure opened before hydration.
+  const [federationActivated, setFederationActivated] = useState(false);
+  const federationDisclosureRef = useCallback((node: HTMLDetailsElement | null) => {
+    if (node?.open) setFederationActivated(true);
+  }, []);
   const submissionLock = useRef(false);
 
   // ── Validation state ───────────────────────────────────────────────────────
@@ -464,13 +472,21 @@ export default function TeamRegistrationWizard({initialData}: {initialData?: Eli
                   tournamentOnly={form.tournamentOnly} standingsEnabled={form.standingsEnabled}
                   onTournamentOnlyChange={handleTournamentOnlyChange}
                   onStandingsEnabledChange={checked => handleFieldChange("standingsEnabled", checked)}/>
-                {effectiveSteps.some(step => step.index === STEP_COMPETITION) && <StepCompetition
-                  competitions={competitions} tournamentOnly={form.tournamentOnly} selectedCompetitionId={form.competitionId}
-                  onSelectCompetition={id => handleFieldChange("competitionId", id)} loading={false}/>}
-                <details className="border-t border-[var(--border)] pt-3">
+                {effectiveSteps.some(step => step.index === STEP_COMPETITION) && (
+                  <Suspense fallback={<p role="status" className="text-sm text-[var(--text-2)]">Wettkämpfe werden geladen …</p>}>
+                    <StepCompetition competitions={competitions} tournamentOnly={form.tournamentOnly} selectedCompetitionId={form.competitionId}
+                      onSelectCompetition={id => handleFieldChange("competitionId", id)} loading={false}/>
+                  </Suspense>
+                )}
+                <details ref={federationDisclosureRef} className="border-t border-[var(--border)] pt-3"
+                  onToggle={event => { if (event.currentTarget.open) setFederationActivated(true); }}>
                   <summary className="cursor-pointer font-medium text-sm">Verbandszuordnung (optional)</summary>
-                  <div className="pt-3"><StepFederation unmappedFederationTeams={eligibleData?.unmappedFederationTeams ?? []}
-                    form={form} onSelectFederationTeam={handleSelectFederationTeam} loading={false} providerUnavailable={false}/></div>
+                  {federationActivated && <div className="pt-3">
+                    <Suspense fallback={<p role="status" className="text-sm text-[var(--text-2)]">Verbandszuordnung wird geladen …</p>}>
+                      <StepFederation unmappedFederationTeams={eligibleData?.unmappedFederationTeams ?? []}
+                        form={form} onSelectFederationTeam={handleSelectFederationTeam} loading={false} providerUnavailable={false}/>
+                    </Suspense>
+                  </div>}
                 </details>
               </section>
             </div>
