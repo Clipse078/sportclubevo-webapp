@@ -154,3 +154,13 @@ html[data-meeting-sitzungsmodus-focus] .sce-adaptive-navigation { display:none !
   background:var(--surface); color:var(--foreground); text-align:start;
   border:1px solid var(--border); border-radius:.875rem; box-shadow:0 12px 35px #10243b24;
 }
+
+/* Reserve the compact trigger footprint before the media subscription hydrates. */
+@media (width < 1024px) {
+  .sce-header-search {width:44px; flex:none;}
+  .sce-header-field {
+    height:44px; padding:0; justify-content:center;
+    border:0; color:var(--text-2);
+  }
+  .sce-header-field input[role="combobox"], .sce-header-field kbd {display:none;}
+}
