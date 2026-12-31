@@ -4,7 +4,7 @@ The [Tulip Digital Product, Design & Development Manifest](../TULIP-DIGITAL-MANI
 
 ## Product identity and permissions
 
-For SCE use shared Copper White tokens, Sunrise vector icons and labelled accessible toggles for binary settings across desktop and mobile. Preserve tenant branding. Keep consequential approvals explicit. Test keyboard focus, screen reader labels, zoom, contrast and reduced motion.
+For SCE use shared Copper White tokens, Sunrise vector icons and labelled accessible toggles for every independent Boolean selection, setting and review across desktop and mobile. Product-owner decision (31 December 2026): no user-facing checkboxes; migrate legacy controls when touched. Preserve native required semantics with NativeSwitch, current permissions and a separate commit for consequential actions. Preserve tenant branding. Keep consequential approvals explicit. Test keyboard focus, screen reader labels, zoom, contrast and reduced motion.
 
 Keep the [webapp guide](../design/SCE-WEBAPP-STYLE-GUIDE.md), [access inventory](MODULE-ACCESS-REVIEW.md) and [performance checks](PERFORMANCE-MANIFEST.md) in scope. Preserve stricter gates. Review guests, members, guardians, staff, coaches, module managers, club and platform administrators, custom roles and service identities. Test club, team, season and case-level access separately. Membership alone never grants confidential case access.
 

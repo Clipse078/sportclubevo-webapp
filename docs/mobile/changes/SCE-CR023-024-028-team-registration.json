@@ -1,12 +1,14 @@
 {
   "areas": [
     "module-review",
-    "team"
+    "team",
+    "privacy"
   ],
-  "impact": "web-only",
-  "compatibility": "additive",
-  "reason": "One-page web registration, private drafts, explicit ordered organisation placement and reviewed visibility. Existing callers without registrationMode retain compatibility.",
-  "access": "Fresh active membership and teams.manage required for new registration mode; tenant and current configuration checked transactionally.",
-  "verification": "Focused and six-width signed-in isolated verification required; see docs/roadmap/SCE-CR023-024-028-TEAM-REGISTRATION-20261231.md.",
-  "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
+  "impact": "follow-up",
+  "compatibility": "versioned",
+  "reason": "One-page registration and rollover use toggle-only review and selection; older mode-less HTTP clients cannot bypass exact publication review or fresh own-session transaction. Successful registration and audit commit atomically.",
+  "access": "All HTTP creation requires active own membership, current teams.manage, current tenant/org/competition and exact publication review before public opt-in. No new grants or native change.",
+  "verification": "Existing focused suites, isolated signed-in six widths, legacy private and public-bypass, revocation, atomic audit rollback, and rollover keyboard/mobile selection gates. Native caller inventory/device parity remains unverified.",
+  "backlog": "docs/roadmap/SCE-CR023-024-028-TEAM-REGISTRATION-20261231.md",
+  "migration": "Old requests without registrationMode retain ACTIVE private creation, first ordered primary and omitted sport defaults. Public opt-in requires the existing canonical exact review. No database migration; verify any external or native public-registration caller uses the reviewed contract before final acceptance."
 }

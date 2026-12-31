@@ -1782,7 +1782,7 @@ jobs:
   teams-seasons-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-programme-20261231')
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-programme-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1815,7 +1815,7 @@ jobs:
   teams-seasons-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-programme-20261231')
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-programme-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -2167,7 +2167,7 @@ jobs:
   team-registration-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-team-registration-20261231'
+      (github.event.pull_request.head.ref == 'codex/stage-release-team-registration-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -2179,22 +2179,26 @@ jobs:
         with:
           node-version: '24'
       - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Repository lint (no warnings) for team creation reconciliation
+        if: ${{ github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' }}
+        run: npm run lint -- --max-warnings=0
       - name: Registration review and canonical write
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/team-registration.json"
-          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/teams/__tests__/team-registration-review.test.ts lib/teams/__tests__/team-registration-service.test.ts
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/teams/__tests__/team-registration-review.test.ts lib/teams/__tests__/team-registration-service.test.ts app/api/teams/register/__tests__/route.test.ts
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const cases=data.testResults.flatMap(result=>result.assertionResults);
-          if(data.testResults.length!==2||!cases.length||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests) process.exit(1);
+          if(data.testResults.length!==3||cases.length!==92||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests) process.exit(1);
           console.log("Registration: "+cases.length+" passed, none skipped.");
           JS
 
   team-registration-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-team-registration-20261231'
+      (github.event.pull_request.head.ref == 'codex/stage-release-team-registration-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:

@@ -209,7 +209,7 @@ export default function TeamRegistrationWorkspace() {
               {reused && (form.websiteVisible && !reused.websiteVisible || form.infoboardVisible && !reused.infoboardVisible) && <div><dt className="text-[var(--muted)]">Bestehende Identität</dt><dd>Übergeordnete Sichtbarkeit blockiert mindestens einen Kanal.</dd></div>}
             </dl>
           </div>
-          {publicReviewRequired && <><button type="button" className={secondary + " w-full"} disabled={!season} onClick={() => setReviewed(review)}>{reviewComplete ? "Vorschau bestätigt" : "Vorschau bestätigen"}</button><p className="text-xs text-[var(--muted)]">Änderungen erfordern eine erneute Bestätigung.</p></>}
+          {publicReviewRequired && <SwitchToggle id="registration-publication-review" label="Vorschau bestätigt" description="Ich habe die Zielkanäle geprüft. Änderungen erfordern eine erneute Bestätigung." checked={reviewComplete} disabled={!season || busy} onChange={checked => setReviewed(checked ? review : null)} />}
           {error && <p role="alert" className="rounded-lg border border-red-500 p-3 text-sm">{error}</p>}
           <button type="submit" className={primary + " w-full"} disabled={!ready || busy}>{busy ? "Wird gespeichert…" : mode === "DRAFT" ? "Entwurf speichern" : "Team registrieren"}</button>
           {!ready && <p className="text-xs text-[var(--muted)]">Pflichtfelder, Organisation und gegebenenfalls Vorschau vervollständigen.</p>}
