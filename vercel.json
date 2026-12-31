@@ -91,7 +91,8 @@
       "codex/stage-release-material-custody-20261230": false,
       "codex/stage-release-knowledge-discovery-20261230": false,
       "codex/stage-release-five-crs-20261230": false,
-      "codex/stage-release-final-five-20261231": false
+      "codex/stage-release-final-five-20261231": false,
+      "codex/qa-dashboard-1274-lab": false
     }
   }
 }
