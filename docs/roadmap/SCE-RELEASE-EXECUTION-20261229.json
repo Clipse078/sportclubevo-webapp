@@ -3225,7 +3225,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T23:15:21.136Z",
+      "asOf": "2026-12-31T23:30:43.623Z",
       "verifiedStage": "1b0b6861f510b443960143e87bacd00d8021202b",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -5862,13 +5862,13 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2026-12-31T23:15:21.136Z",
-        "localTime": "2027-01-01T00:15:00+01:00",
+        "asOf": "2026-12-31T23:30:43.623Z",
+        "localTime": "2027-01-01T00:30:00+01:00",
         "stageSha": "1b0b6861f510b443960143e87bacd00d8021202b",
         "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
         "prodExternalChange": "#1207 external PROD promotion observed at 23:45; unchanged since observation, not performed by this run, no action against PROD/FCA.",
         "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
-        "healthAt": "2026-12-31T23:13:05.171Z",
+        "healthAt": "2026-12-31T23:26:27.367Z",
         "health": 200,
         "diag": 200,
         "identity": "PASS",
@@ -5878,7 +5878,7 @@
         "originalNotYetDeployed": 0,
         "additionalCR084": "Partial STAGE evaluation; final HOLD",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "Exact 32261e3f run 53051575235 at checkpoint: 12/17 green, 4 failed, 1 active paired navigation base. All five separate governance workflows green. CR073 full authenticated knowledge job green; actual desktop/mobile batch move and ACL confirmation artifact 18365741423 reviewed. CR017 staff keyboard draft/save/audit/foreign denial desktop passed; roster browser stopped at exact Aktion selector: explicit accessible select names corrected locally, mounted checks pass, no final claim. CR084 platform no-tenant authenticated desktop/mobile fixture screenshots artifact 18365297852 work. Finance 16 suites/128 passed but stale expected suite count failed; local gate strengthened to 16 and >=128. Finance candidate performance artifact 18366376311: uncached p75 funding mobile LCP 1256/useful1286.61 ms, material LCP920/useful1023.49 ms; warm funding604/623.29, material276/416.27. Candidate paired navigation artifact 18364829376: uncached 390/320 LCP1224/1224, useful1231.41/1234.14; warm576/580; exact matched baseline still running. Finance candidate post-measurement jump link detached, failed full gate before baseline; corrected locator/fresh responsive navigation, same exact checks. Local successor prepared tree 2ceea9f4, 54 delta files: all known raw JSX/direct deprecated SceCheckbox production uses migrated except private native switch implementation; static governance scans 7331 files, PASS, current canonical master/AGENTS enforced. Local 61/61 design/navigation/roster, 49 functional with one guarded local DB skipped (not acceptance), 21/21 intent tabs; changed prod typecheck and path lint, YAML/mobile review green. Existing shared context tabs intent-only prefetch, exact gains unverified. Prospective blobs being verified without moving active candidate ref. No new STAGE delivery, no final 9.5, hosted signed-in smoke remains unavailable."
+        "work": "Exact cc494967 run 53054257280: 15/17 green, 0 failed, 2 active at checkpoint; all six separate workflows green including design, lint, route, performance safeguard, migration safety, Clubcorner import. Previous 32261 matched base finally completed, 12/17 green and 5 failed; candidate prior mobile hard LCP still 1224/1224ms, 7 relative signals. Corrected exact team-season authenticated roster and rights, finance suite-count, nav focused, knowledge, receipt-bill all green. Finance focused 16/128 and adjacent 7/60 all passing, no skipped; actual artifacts 18366991869, 18367225974, 18367201227, 18366014450. Verified actual mobile staff and transfer switches, workspace preferences contrast issue remains local follow-up. Functional navigation 480 warm observations p75 13.23–72.29ms, repeat task 866.55/848.66ms. Candidate-only paired navigation artifact 18367171841 shows uncached 390/320 LCP1240/1216ms and useful1240.04/1243.23, warm596/588; hard budget 1000; matched base still in progress. Local compact search and themed portal repair passed 3 mounted tests, path lint, scoped production TS and mobile review; no ref move. Current STAGE unchanged, evaluated 82/82 originals plus partial CR084, 40 historically independently runtime verified originals; independent final 9.5 and signed-in hosted QA unverified. External PROD promotion previously observed; this run no PROD or FCA writes."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -8392,6 +8392,243 @@
         "gate": "HOLD",
         "localTests": "61+49+21 passes, one separate guarded local database test skipped; no acceptance inference",
         "baseline": "Current exact STAGE pin used for running navigation baseline; finance candidate failed before baseline."
+      },
+      "previousFifteenMinuteCheckpoint0030": {
+        "asOf": "2026-12-31T23:15:21.136Z",
+        "localTime": "2027-01-01T00:15:00+01:00",
+        "stageSha": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+        "prodExternalChange": "#1207 external PROD promotion observed at 23:45; unchanged since observation, not performed by this run, no action against PROD/FCA.",
+        "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
+        "healthAt": "2026-12-31T23:13:05.171Z",
+        "health": 200,
+        "diag": 200,
+        "identity": "PASS",
+        "newStageDeliveries": 0,
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial STAGE evaluation; final HOLD",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "Exact 32261e3f run 53051575235 at checkpoint: 12/17 green, 4 failed, 1 active paired navigation base. All five separate governance workflows green. CR073 full authenticated knowledge job green; actual desktop/mobile batch move and ACL confirmation artifact 18365741423 reviewed. CR017 staff keyboard draft/save/audit/foreign denial desktop passed; roster browser stopped at exact Aktion selector: explicit accessible select names corrected locally, mounted checks pass, no final claim. CR084 platform no-tenant authenticated desktop/mobile fixture screenshots artifact 18365297852 work. Finance 16 suites/128 passed but stale expected suite count failed; local gate strengthened to 16 and >=128. Finance candidate performance artifact 18366376311: uncached p75 funding mobile LCP 1256/useful1286.61 ms, material LCP920/useful1023.49 ms; warm funding604/623.29, material276/416.27. Candidate paired navigation artifact 18364829376: uncached 390/320 LCP1224/1224, useful1231.41/1234.14; warm576/580; exact matched baseline still running. Finance candidate post-measurement jump link detached, failed full gate before baseline; corrected locator/fresh responsive navigation, same exact checks. Local successor prepared tree 2ceea9f4, 54 delta files: all known raw JSX/direct deprecated SceCheckbox production uses migrated except private native switch implementation; static governance scans 7331 files, PASS, current canonical master/AGENTS enforced. Local 61/61 design/navigation/roster, 49 functional with one guarded local DB skipped (not acceptance), 21/21 intent tabs; changed prod typecheck and path lint, YAML/mobile review green. Existing shared context tabs intent-only prefetch, exact gains unverified. Prospective blobs being verified without moving active candidate ref. No new STAGE delivery, no final 9.5, hosted signed-in smoke remains unavailable."
+      },
+      "reconciliation0030": {
+        "candidate": {
+          "sha": "cc494967ea7e3ce17f4e9f51351f9e02a7b14e2f",
+          "tree": "2ceea9f49b475e17360ac726cb5ac330da164fea",
+          "pr": 1237,
+          "exactRun": 53054257280,
+          "jobs": [
+            {
+              "id": 164283711188,
+              "name": "integrated (build)",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164283711463,
+              "name": "integrated (typecheck)",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164283711516,
+              "name": "material-kits-authenticated",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164283711533,
+              "name": "knowledge-discovery-authenticated",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164283711539,
+              "name": "teams-productivity",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164283711561,
+              "name": "material-custody",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164283711625,
+              "name": "knowledge-discovery",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164283711691,
+              "name": "material-custody-authenticated",
+              "status": "in_progress",
+              "step": "Exact candidate signed-in finance UI and critical-path lab"
+            },
+            {
+              "id": 164283711736,
+              "name": "teams-seasons-focused",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164283711835,
+              "name": "adaptive-navigation-authenticated",
+              "status": "in_progress",
+              "step": "Exact base same isolated fixture and navigation lab"
+            },
+            {
+              "id": 164283711838,
+              "name": "team-registration-authenticated",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164283711882,
+              "name": "team-registration-focused",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164283712012,
+              "name": "teams-productivity-authenticated",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164283712032,
+              "name": "adaptive-navigation-focused",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164283712056,
+              "name": "receipt-bill-authenticated",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164283712163,
+              "name": "teams-seasons-authenticated",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164283713545,
+              "name": "season-funding-procurement-focused",
+              "status": "success",
+              "step": null
+            }
+          ],
+          "counts": {
+            "green": 15,
+            "failed": 0,
+            "active": 2,
+            "applicable": 17
+          },
+          "governance": [
+            {
+              "id": 53054257182,
+              "conclusion": "success"
+            },
+            {
+              "id": 53054257236,
+              "conclusion": "success"
+            },
+            {
+              "id": 53054257258,
+              "conclusion": "success"
+            },
+            {
+              "id": 53054257225,
+              "conclusion": "success"
+            },
+            {
+              "id": 53054257226,
+              "conclusion": "success"
+            },
+            {
+              "id": 53054257217,
+              "conclusion": "success"
+            }
+          ]
+        },
+        "previousExact": {
+          "sha": "32261e3ffbc31676655311f39fa601d349adf217",
+          "run": 53051575235,
+          "green": 12,
+          "failed": 5,
+          "matchedBase": "1b0b6861f510b443960143e87bacd00d8021202b",
+          "uncachedRepeatMobileLcpP75": {
+            "320": {
+              "base": 1212,
+              "candidate": 1224
+            },
+            "390": {
+              "base": 1224,
+              "candidate": 1224
+            }
+          },
+          "hardFailures": 2,
+          "unresolvedRelativeSignals": 7,
+          "financeBaselineMissing": "Candidate jump-link browser locator detached after candidate lab; baseline not executed."
+        },
+        "evidence": {
+          "teamsSeasons": {
+            "artifact": 18366991869,
+            "job": 164283712163,
+            "sevenRolloverCases": "PASS",
+            "actual": "Signed-in Teams/cockpit, reviewed rollover, roster publish and isolation passed; staff and roster mobile switch screenshots manually reviewed; 1440 useful637.14/LCP608, 390 useful250.86/LCP164, unthrottled single observations, not comparative."
+          },
+          "financeFocused": {
+            "job": 164283713545,
+            "suites": 16,
+            "cases": 128,
+            "adjacentSuites": 7,
+            "adjacentCases": 60,
+            "skipped": 0
+          },
+          "knowledge": {
+            "artifact": 18367225974,
+            "job": 164283711533,
+            "actual": "Signed-in workflow, real independent column switches, persistence, Escape/focus and CR073 batch access checks green. 390 mobile visual review identified three-row search toolbar and dark portal selected-density contrast issue."
+          },
+          "navigationFunctional": {
+            "artifact": 18367201227,
+            "actual": "480 scripted warm feedback observations, p75 13.23–72.29ms, all within 100ms; repeated useful task p75 390/320 866.55/848.66ms; not independent real-user acceptance."
+          },
+          "navigationCandidate": {
+            "artifact": 18367171841,
+            "sha": "cc494967ea7e3ce17f4e9f51351f9e02a7b14e2f",
+            "mobileP75": {
+              "320": {
+                "freshLcp": 1240,
+                "uncachedLcp": 1216,
+                "uncachedUseful": 1243.23,
+                "warmLcp": 588
+              },
+              "390": {
+                "freshLcp": 1240,
+                "uncachedLcp": 1240,
+                "uncachedUseful": 1240.04,
+                "warmLcp": 596
+              }
+            },
+            "criticalBudget": 1000,
+            "status": "HOLD; matched base still running at observation; no threshold changes."
+          }
+        },
+        "followUp": {
+          "status": "local only, not yet published; do not interrupt active exact comparisons",
+          "description": "CR068/069 compact two-row responsive search toolbar, icon submit at 320–379, existing GET field contract unchanged. Actual CR073 preferences screenshot showed unthemed dark portalled surface and low-contrast selected density: shared workspace floating portal now inherits nearest anchor theme, semantic selected accent and 44px density controls. Add browser geometry 1440/390/320, exact portal theme, computed WCAG AA contrast, existing keyboard/ACL checks preserved. Three local mounted tests, scoped strict lint and prod typecheck, mobile-impact review green; actual browser not yet passed. No new runner, service, PROD or hosted DB mutation."
+        },
+        "releaseHold": [
+          "Current candidate two mobile LCP values exceed 1000ms mandatory budget; matched comparator pending.",
+          "Exact finance browser and matched comparison pending.",
+          "Hosted signed-in verification and independent 9.5/10 not established."
+        ]
       }
     }
   }
