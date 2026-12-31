@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-31T13:45:00+01:00",
+  "asOf": "2026-12-31T14:00:00+01:00",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -1340,7 +1340,9 @@
       "registerStatus": "P3 · Optional",
       "package": "F",
       "target": "[Material – Image-led catalogue and article details](CR047/material-catalog-v1.webp); [Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
+      "verificationRemaining": "\nIndependent #1251 evaluation exact ad41bf969ed5580734813bc9f38b98df580b3cfb stable alias READY; 50 focused cases and signed-in isolated Chromium green. Physical hardware/device, complete target and independent 9.5 final acceptance HOLD."
     },
     {
       "id": "CR054",
@@ -1349,8 +1351,8 @@
       "package": "F",
       "target": "[Optional mobile inventory – QR scan and stock count](CR054/inventory-mobile-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Existing physical count, free-stock-only adjustments and required reasons pass. QR/barcode and native/device acceptance remain.",
+      "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
+      "verificationRemaining": "Existing physical count, free-stock-only adjustments and required reasons pass. QR/barcode and native/device acceptance remain.\nIndependent #1251 evaluation exact ad41bf969ed5580734813bc9f38b98df580b3cfb stable alias READY; 50 focused cases and signed-in isolated Chromium green. Physical hardware/device, complete target and independent 9.5 final acceptance HOLD.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
     },
     {
@@ -3005,7 +3007,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2026-12-31T13:45:00+01:00",
+    "asOf": "2026-12-31T14:00:00+01:00",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -3162,8 +3164,8 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T13:45:00+01:00",
-      "verifiedStage": "5a4e3fb18a910436703aa7919567cbb8962be8c0",
+      "asOf": "2026-12-31T14:00:00+01:00",
+      "verifiedStage": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
       "originalNotYetStageEvaluation": 18,
@@ -3301,19 +3303,19 @@
         "deployment": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       },
       "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.",
-      "currentGitStage": "5a4e3fb18a910436703aa7919567cbb8962be8c0",
+      "currentGitStage": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
       "currentStageAlias": {
-        "deployment": "dpl_A1VpnXtTRSQpGdVHF9j2ncbZKEDw",
+        "deployment": "dpl_HXDfXsQtMnAm1pZbD5LGcweTEMaW",
         "state": "READY",
-        "sha": "5a4e3fb18a910436703aa7919567cbb8962be8c0",
+        "sha": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
         "alias": "stage.sportclubevo.com",
         "signedInHosted": "UNVERIFIED",
         "health": "200 ok",
-        "diag": "200 exact SHA; ACCEPTANCE identity PASS; invite DRY_RUN; isolated DB fingerprint unchanged",
-        "probeAt": "2026-12-31T13:11:00+01:00"
+        "diag": "200 exact SHA; ACCEPTANCE identity PASS; isolated DB fingerprint unchanged",
+        "probeAt": "2026-12-31T13:59:56+01:00"
       },
-      "deployedOriginalStageEvaluation": 64,
-      "originalNotYetDeployed": 18,
+      "deployedOriginalStageEvaluation": 66,
+      "originalNotYetDeployed": 16,
       "qualityRecovery": {
         "pr": 1239,
         "head": "84d15d14d3647245b503cc448aa6e6257c9266cd",
@@ -3324,13 +3326,15 @@
       "togglePolicy": {
         "decision": "Product owner 31 Dec 02:10 CET: no user-facing checkboxes; canonical switches for independent Boolean selection, settings, review and consent. Existing user-facing checkbox surfaces are legacy migration debt. Preserve required/native form semantics using NativeSwitch and explicit separate consequential commit.",
         "candidate": 1238,
-        "head": "e98d47cd0d18d53a8dcda7e39006c42c934f264a",
+        "head": "3b30aba50afddeb01b1fc4c40a5eb67d1cc9891a",
         "files": [
           "AGENTS.md",
           "docs/design/SCE-WEBAPP-STYLE-GUIDE.md",
-          "docs/roadmap/SCE-Manifest-v2.md"
+          "docs/roadmap/SCE-Manifest-v2.md",
+          "components/ui/SwitchToggle.tsx",
+          "components/sce/forms/SceCheckbox.tsx"
         ],
-        "status": "COMMITTED_DRAFT_NOT_STAGED"
+        "status": "COMMITTED_DRAFT_1240_ACTUAL_RELEASE_TRAIN_NOT_STAGED"
       },
       "deadline": "2027-01-01T14:00:00+01:00",
       "primaryPriority": "Actual STAGE releases in coherent batches, closest-to-release CRs first. No gate waiver.",
@@ -4356,6 +4360,21 @@
           "focusedJob": 163966609518,
           "authenticatedJob": 163966609643,
           "disposition": "Independent concurrent merge; 70 Vitest and 18 Node focused cases passed, no Node skips, exact integrated typecheck/build, real Auth.js and isolated migrated PostgreSQL desktop/mobile with loopback-only TLS object fixture, route/migration/performance/design governance and inherited ratchet green. Pinned preview and fresh private delivery only; real hosted scanner/storage/device, bulk lifecycle, exact whole repository lint and independent 9.5 final acceptance HOLD. No new waiver by this goal."
+        },
+        {
+          "crs": [
+            "CR053",
+            "CR054"
+          ],
+          "pr": 1251,
+          "head": "c0fdd09f1e55f38a4eea54fba05620770e2d2de0",
+          "merge": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
+          "deployment": "dpl_HXDfXsQtMnAm1pZbD5LGcweTEMaW",
+          "alias": "READY_EXACT",
+          "ci": 52967059433,
+          "focused": 50,
+          "authenticatedJob": 163993639310,
+          "disposition": "Concurrent independent STAGE evaluation merge; 50 exact focused tests 4 suites, integrated build/typecheck, actual isolated signed-in desktop/mobile kit targets, exact active season, no stock mutation, local QR/barcode resolution, synthetic video decode/stopped camera, PNG label, confirmed count, stale edit, duplicate and restricted access, route/migration/performance/design/ratchet green. Physical device/hardware camera, broader templates/barcodes, independent 9.5 and hosted signed-in acceptance HOLD. No new waiver by this goal."
         }
       ],
       "preparedProcurementDomain": {
@@ -4510,6 +4529,13 @@
               "note": "Normal control placement, canonical button switch and hidden values only after explicit review, keyboard/aria stability assertions, documented permission review without granting any role."
             },
             "qualityTransfer": "Identified 103 unique exact lint error paths. Each is byte-identical between the latest STAGE and pre-quality baseline, and each repaired source is byte-identical between previously full-lint-green core and first-six candidates. Need dependent shared source and exact regression transfer only; no failed first-six feature changes or weakened gates."
+          },
+          "recovery": {
+            "head": "3b30aba50afddeb01b1fc4c40a5eb67d1cc9891a",
+            "tree": "15b86bbbd9d7a3cdd898e622d9443e5f8bd11564",
+            "status": "PUBLISHED_DRAFT_NEW_STAGE_BASE_NOW_STALE",
+            "paths": 207,
+            "scope": "103 exact lint error paths plus necessary shared dependency/test changes, normal full lint and four shared regression groups retained, canonical toggle-only guidance and all three touched sprint controls migrated, no first-six feature candidate inherited. Pending exact CI; zero-stock switch browser correction prepared, six incoming conflicts from new STAGE #1251 must be reconciled before publish."
           }
         }
       },
