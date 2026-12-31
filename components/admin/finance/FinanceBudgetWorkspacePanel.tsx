@@ -22,7 +22,6 @@ import { useRouter } from "next/navigation";
 import Link from "@/components/sce/navigation/IntentLink";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
-import { Dialog } from "@/components/ui/Dialog";
 import { SceSegmentedControl } from "@/components/admin/shared/SceSegmentedControl";
 import SceToolbarSelect from "@/components/ui/SceToolbarSelect";
 import { SceFormField } from "@/components/sce/forms/SceFormField";
@@ -78,6 +77,7 @@ import {
   FINANCE_WORKSPACE_STACK_CLASS,
 } from "@/lib/finance/finance-workspace-surfaces";
 
+const Dialog = lazy(() => import("@/components/ui/Dialog").then(module => ({ default: module.Dialog })));
 const AccountChart = lazy(() => import("@/components/admin/finance/AccountChart").then(module => ({ default: module.AccountChart })));
 
 type FinanceYearOption = { id: string; name: string };
@@ -376,7 +376,7 @@ export function FinanceBudgetWorkspacePanel({
         </div>
       ) : null}
 
-      <Dialog
+      {createDialogOpen && <Suspense fallback={<p role="status">Dialog wird geladen …</p>}><Dialog
         open={createDialogOpen}
         onClose={() => setCreateDialogOpen(false)}
         title={t("createDialogTitle")}
@@ -430,7 +430,7 @@ export function FinanceBudgetWorkspacePanel({
             <p className="text-sm text-[var(--muted)]">{t("copySourceUnavailable")}</p>
           ) : null}
         </div>
-      </Dialog>
+      </Dialog></Suspense>}
 
       {yearSelected && snapshot?.versionId ? (
         <BudgetWorkspaceEditor
@@ -817,7 +817,7 @@ function BudgetWorkspaceEditor(props: {
         </div>
       ) : null}
 
-      <Dialog
+      {approveOpen && <Suspense fallback={<p role="status">Dialog wird geladen …</p>}><Dialog
         open={approveOpen}
         onClose={() => setApproveOpen(false)}
         title={
@@ -855,7 +855,7 @@ function BudgetWorkspaceEditor(props: {
             </Button>
           </div>
         }
-      />
+      /></Suspense>}
     </>
   );
 }

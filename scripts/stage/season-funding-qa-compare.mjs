@@ -33,9 +33,22 @@ for(const cacheMode of ["uncached","warm-cache"])for(const scenario of ["funding
     if(metric!=="CLS"&&before>0&&after>before*1.1)issues.push({cacheMode,scenario,width,metric,reason:"potential >10% regression; repeat before acceptance",before,after});
   }
   if(b.some(x=>x.overflow))issues.push({cacheMode,scenario,width,reason:"page overflow"});
-  const scroll=candidate.interactions.find(x=>x.width===width&&x.scenario===scenario&&x.kind==="scroll-and-input-lab");
-  assert(scroll&&Number.isFinite(scroll.p95FrameMs)&&Number.isFinite(scroll.worstFrameMs));
+  const matchingScroll=candidate.interactions.filter(x=>x.cacheMode===cacheMode&&x.width===width&&x.scenario===scenario&&x.kind==="scroll-and-input-lab");
+  assert.equal(matchingScroll.length,1,`Expected exactly one independent scroll sample: ${cacheMode}/${scenario}/${width}`);
+  const [scroll]=matchingScroll;
+  assert(Number.isFinite(scroll.p95FrameMs)&&Number.isFinite(scroll.worstFrameMs)&&Array.isArray(scroll.scrollLongTasks));
   if(scroll.p95FrameMs>20||scroll.worstFrameMs>100||scroll.scrollLongTasks.some(x=>x>50))issues.push({cacheMode,scenario,width,reason:"scroll budget",scroll});
+}
+// Preserve a compact network attribution in the exact CI log when a lab gate
+// fails. Full per-visit waterfalls and screenshots remain in the existing artifacts.
+const diagnosticGroups=[...new Set(issues.map(x=>`${x.cacheMode}/${x.scenario}/${x.width}`))];
+for(const group of diagnosticGroups){
+  const [cacheMode,scenario,widthString]=group.split("/");
+  const width=Number(widthString);
+  const visits=candidate.observations.filter(x=>x.cacheMode===cacheMode&&x.scenario===scenario&&x.width===width).sort((a,b)=>a.visit-b.visit);
+  if(!visits.length)continue;
+  const worst=visits.reduce((a,b)=>b.usefulMs>a.usefulMs?b:a);
+  console.log("SCE_FUNDING_FAILURE_WATERFALL",JSON.stringify({cacheMode,scenario,width,visit:worst.visit,usefulMs:worst.usefulMs,lcp:worst.lcp,ttfb:worst.ttfb,transfer:worst.transfer,resources:worst.waterfall?.slice(0,10)??[]}));
 }
 console.log("SCE_FUNDING_COMPARISON",JSON.stringify({baseline:baseSha,candidate:headSha,report,issues,limitations:"One paired lab run, original no-cache interception and additional cache-enabled with a reject-only loopback proxy and observed static-cache hits, not field INP/real-device/cold-server/independent visual or 9.5 acceptance. Potential regressions require repeat; both gates mandatory."}));
 if(issues.length)process.exitCode=1;

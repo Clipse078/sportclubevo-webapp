@@ -2,7 +2,7 @@
 # Existing isolated runner only. The reset is restricted to its disposable loopback database.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-case "${1:-}" in baseline|candidate|cart|shortage|search|photo|receipt|quote|receipt-bill|cross-year) ;; *) exit 2;; esac
+case "${1:-}" in baseline|candidate|cart|shortage|search|photo|receipt|quote|receipt-bill|cross-year|handoff|trainer-equipment) ;; *) exit 2;; esac
 export SCE_FUNDING_QA_MODE="$1" SCE_FUNDING_QA_REVISION="$(git rev-parse HEAD)"
 # No inherited provider keys, production/acceptance credentials, or deployment inputs.
 env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_FUNDING_QA_MODE="$SCE_FUNDING_QA_MODE" SCE_FUNDING_QA_REVISION="$SCE_FUNDING_QA_REVISION" bash -euo pipefail <<'SH'
@@ -56,6 +56,8 @@ case "$SCE_FUNDING_QA_MODE" in
   quote) script=scripts/stage/supplier-quote-policy-authenticated.ts ;;
   receipt-bill) script=scripts/stage/receipt-bill-variance-authenticated.ts ;;
   cross-year) script=scripts/stage/cross-year-funding-authenticated.ts ;;
+  handoff) script=scripts/stage/procurement-handoff-authenticated.ts ;;
+  trainer-equipment) script=scripts/stage/trainer-team-equipment-authenticated.ts ;;
   *) script=scripts/stage/season-funding-authenticated-performance.ts ;;
 esac
 node_modules/.bin/tsx "$script" || { tail -80 /tmp/sce-funding-qa-server.log; exit 1; }

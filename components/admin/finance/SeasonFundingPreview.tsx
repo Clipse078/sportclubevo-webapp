@@ -3,10 +3,8 @@
 import { lazy, Suspense, useId, useMemo, useRef, useState } from "react";
 import { AlertCircle, CalendarRange, CheckCircle2, Plus, Trash2 } from "lucide-react";
 import { formatBudgetPlanningMinor, parseBudgetInputToMinor } from "@/lib/finance/budget/budget-amount-presentation";
-import {
-  previewSeasonFunding, seasonFundingStateLabel, SEASON_FUNDING_DRAFT_LIMIT,
-  type SeasonFundingPlanningContext, type SeasonFundingDraft, type SaveSeasonFundingInput,
-} from "@/lib/finance/budget/season-funding-preview";
+import type { SeasonFundingPlanningContext, SeasonFundingDraft, SaveSeasonFundingInput } from "@/lib/finance/budget/season-funding-preview";
+type FundingRules = typeof import("@/lib/finance/budget/season-funding-preview");
 import { SwitchToggle } from "@/components/ui/SwitchToggle";
 import s from "./budgetReview.module.css";
 import type { SeasonFundingAttributionProps } from "./SeasonFundingAttribution";
@@ -41,6 +39,7 @@ const invalid = {
 export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist, attribution }: Props) {
   const heading = useId();
   const [data, setData] = useState<SeasonFundingPlanningContext>();
+  const [rules, setRules] = useState<FundingRules>();
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const [dirty, setDirty] = useState(false);
@@ -62,8 +61,8 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist
   const reviewPages = Math.ceil(review.length / 25);
   const team = teams.find(team => team.id === teamId);
   const candidate = { teamSeasonId: teamId, budgetLineId: lineId, amountMinor: parseBudgetInputToMinor(amount) ?? -1, from, through };
-  const proposed = context ? previewSeasonFunding(context, [...drafts, candidate]) : null;
-  const total = context && drafts.length ? previewSeasonFunding(context, drafts) : null;
+  const proposed = context && rules ? rules.previewSeasonFunding(context, [...drafts, candidate]) : null;
+  const total = context && rules && drafts.length ? rules.previewSeasonFunding(context, drafts) : null;
   const money = (value: number) => formatBudgetPlanningMinor(value, context?.currency ?? null, locale);
   const dateLabel = (value: string) => new Date(value + "T00:00:00Z").toLocaleDateString(locale, { timeZone: "UTC" });
   async function refresh() {
@@ -71,8 +70,9 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist
     pending.current = true;
     setBusy(true); setError(""); setReviewPage(0); setReviewOpen(false); setData(undefined); setSeasonId(""); setTeamId(""); setLineId(""); setAmount(""); setFrom(""); setThrough("");
     try {
-      const next = await load(yearId, baselineId);
-      setData(next);
+      // Fetch the live scoped context and the pure validation code concurrently on intent.
+      const [next, nextRules] = await Promise.all([load(yearId, baselineId), import("@/lib/finance/budget/season-funding-preview")]);
+      setRules(nextRules); setData(next);
       if (next.kind === "ready") {
         setSeasonId(next.teams[0]?.seasonId ?? "");
         setDrafts(next.saved?.current ? next.saved.drafts : []);
@@ -116,7 +116,7 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist
       {!baselineId && <p>Ein freigegebenes Jahresbudget ist erforderlich.</p>}
       {error && <p role="alert">{error}</p>}
       {data?.kind === "unavailable" && <p role="status">{unavailable[data.reason]}</p>}
-      {context && (
+      {context && rules && (
         <>
           <div className={s.teamReviewCounts}><span><CheckCircle2 size={16} className={s.teamReviewDone} aria-hidden /> {context.financeYearName} · freigegebene Basis · {context.currency}</span><span><AlertCircle size={16} className={s.teamReviewAttention} aria-hidden /> Keine Aussage zum verfügbaren Bestellbudget</span></div>
           {context.saved && <p role="status">{context.saved.current
@@ -130,7 +130,7 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist
                 </select></label>
                 <label>Team<select aria-label="Team" value={teamId} onChange={e => { const next = teams.find(value => value.id === e.target.value); setTeamId(e.target.value); setFrom(next?.from ?? ""); setThrough(next?.through ?? ""); }}>
                   <option value="">Team wählen</option>
-                  {teams.map(value => <option key={value.id} value={value.id} disabled={value.state !== "ELIGIBLE"}>{value.name}{value.state !== "ELIGIBLE" ? " · " + seasonFundingStateLabel[value.state] : ""}</option>)}
+                  {teams.map(value => <option key={value.id} value={value.id} disabled={value.state !== "ELIGIBLE"}>{value.name}{value.state !== "ELIGIBLE" ? " · " + rules.seasonFundingStateLabel[value.state] : ""}</option>)}
                 </select></label>
                 <label>Aufwandskonto<select aria-label="Aufwandskonto" value={lineId} onChange={e => setLineId(e.target.value)}>
                   <option value="">Konto wählen</option>
@@ -142,7 +142,7 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist
               </div>
               {team && <p role="status">{team.primaryOrgUnit?.name} · Jahresanteil: {team.annualShareMinor === null ? "nicht zugeteilt – prüfen" : money(team.annualShareMinor)}.</p>}
               {teamId && lineId && amount && proposed?.kind === "invalid" && <p role="status">{invalid[proposed.reason]}</p>}
-              <button type="button" className={s.commit} disabled={busy || proposed?.kind !== "valid" || drafts.length >= SEASON_FUNDING_DRAFT_LIMIT} onClick={add}><Plus size={16} aria-hidden /> In Vorschau aufnehmen</button>
+              <button type="button" className={s.commit} disabled={busy || proposed?.kind !== "valid" || drafts.length >= rules.SEASON_FUNDING_DRAFT_LIMIT} onClick={add}><Plus size={16} aria-hidden /> In Vorschau aufnehmen</button>
               {drafts.length > 0 && <>
                 <ul className={s.teamReviewList}>
                   {drafts.map((draft, index) => {
@@ -174,7 +174,7 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist
           {review.length > 0 && <div className={s.fundingReview}>
             <button type="button" className={s.teamReviewToggle} aria-expanded={reviewOpen} aria-controls={heading + "-review"} onClick={() => { setReviewOpen(!reviewOpen); setReviewPage(0); }}>Teamzuordnungen prüfen · {review.length}</button>
             <div id={heading + "-review"} hidden={!reviewOpen}>{reviewOpen && <>
-              <ul className={s.teamReviewList}>{review.slice(reviewPage * 25, (reviewPage + 1) * 25).map(value => <li key={value.id}><b>{value.name}</b><span>{seasonFundingStateLabel[value.state]}</span></li>)}</ul>
+              <ul className={s.teamReviewList}>{review.slice(reviewPage * 25, (reviewPage + 1) * 25).map(value => <li key={value.id}><b>{value.name}</b><span>{rules.seasonFundingStateLabel[value.state]}</span></li>)}</ul>
               {reviewPages > 1 && <div className={s.teamReviewPager}><button type="button" disabled={reviewPage === 0} onClick={() => setReviewPage(reviewPage - 1)}>Zurück</button><span aria-live="polite">Seite {reviewPage + 1} von {reviewPages}</span><button type="button" disabled={reviewPage + 1 >= reviewPages} onClick={() => setReviewPage(reviewPage + 1)}>Weiter</button></div>}
             </>}</div>
           </div>}
