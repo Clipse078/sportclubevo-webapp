@@ -5,7 +5,7 @@ type Match={id:string;label:string};
 type Detector={detect(source:HTMLVideoElement):Promise<{rawValue:string}[]>};
 type DetectorConstructor=new(options:{formats:string[]})=>Detector;
 const button="fca-button-secondary min-h-11";
-export function StockScanner({lookup}:{lookup:(code:string)=>Promise<Match|null>}){
+export function StockScanner({lookup,cameraEnabled}:{lookup:(code:string)=>Promise<Match|null>;cameraEnabled:boolean}){
   const [code,setCode]=useState(""),[camera,setCamera]=useState(false),[busy,setBusy]=useState(false),[match,setMatch]=useState<Match|null>(null),[error,setError]=useState("");
   const video=useRef<HTMLVideoElement>(null),generation=useRef(0),lookupRef=useRef(lookup);
   useEffect(()=>{lookupRef.current=lookup;},[lookup]);
@@ -64,13 +64,21 @@ export function StockScanner({lookup}:{lookup:(code:string)=>Promise<Match|null>
     void start();
     return()=>{disposed=true;stop();};
   },[camera]);
+  function openCamera(){
+    if(camera){setCamera(false);return;}
+    // Client navigation retains the previous document policy. Load the material
+    // document directly, then require a new explicit click to start the camera.
+    const policy=(document as Document&{permissionsPolicy?:{allowsFeature(name:string):boolean};featurePolicy?:{allowsFeature(name:string):boolean}}).permissionsPolicy??(document as Document&{featurePolicy?:{allowsFeature(name:string):boolean}}).featurePolicy;
+    if(policy&&!policy.allowsFeature("camera")){window.location.reload();return;}
+    setError("");setCamera(true);
+  }
   function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();void find(code);}
   return <section aria-label="Artikel scannen" className="min-w-0 space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
     <h2 className="font-semibold">Artikel scannen</h2>
     <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
       <label className="grid min-w-0 flex-1 gap-1">QR- / Barcode<input value={code} onChange={e=>{generation.current++;setBusy(false);setMatch(null);setCode(e.target.value);}} maxLength={150} required className="min-h-11 min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3"/></label>
       <button disabled={busy} className={button}>Artikel suchen</button>
-      <button type="button" className={button} onClick={()=>{setError("");setCamera(v=>!v);}}>{camera?"Kamera schliessen":"Kamera öffnen"}</button>
+      {cameraEnabled&&<button type="button" className={button} onClick={openCamera}>{camera?"Kamera schliessen":"Kamera öffnen"}</button>}
     </form>
     {camera&&<video ref={video} muted playsInline className="max-h-72 w-full rounded-xl bg-black" aria-label="Kameravorschau"/>}
     {busy&&<p role="status">Artikel wird gesucht …</p>}{error&&<p role="alert">{error}</p>}

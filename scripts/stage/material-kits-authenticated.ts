@@ -138,7 +138,11 @@ async function main(){
         return stream;
       }});
     },modules);
-    await page.goto(base+path+"?sicht=katalog");
+    const materialResponse=await page.goto(base+path+"?sicht=katalog");
+    assert(materialResponse?.headers()["permissions-policy"]?.includes("camera=(self)"),"Exact material page must permit browser camera requests");
+    const authHeaders=(await page.request.get(base+"/api/auth/csrf")).headers();
+    assert(authHeaders["permissions-policy"]?.includes("camera=()"),"Camera remains denied on non-material routes");
+    assert.equal(await page.evaluate(()=>{const policy=(document as Document&{featurePolicy?:{allowsFeature(name:string):boolean}}).featurePolicy;return policy?.allowsFeature("camera");}),true,"Chromium must actually allow camera requests on the material document");
     const scanner=page.getByRole("region",{name:"Artikel scannen"});
     await scanner.getByRole("button",{name:"Kamera öffnen"}).click();
     try{await scanner.getByRole("link",{name:"Inventur öffnen"}).waitFor();}
