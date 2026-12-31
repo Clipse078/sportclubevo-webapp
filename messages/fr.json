@@ -1,5 +1,10 @@
 {
   "Workspace": {
+    "preview": {
+      "retryPreview": "Réessayer",
+      "previewTooLarge": "Ce fichier est trop volumineux pour l’aperçu compact.",
+      "openPreview": "Ouvrir l’aperçu"
+    },
     "globalDiscovery": {
       "title": "Rechercher fichiers et dossiers",
       "placeholder": "Rechercher fichiers et dossiers…",

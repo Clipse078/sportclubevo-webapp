@@ -413,7 +413,10 @@
       "metaFileType": "Dateityp",
       "metaName": "Name",
       "metaCreated": "Erstellt",
-      "expandPreview": "Vorschau vergrössern"
+      "expandPreview": "Vorschau vergrössern",
+      "retryPreview": "Erneut versuchen",
+      "previewTooLarge": "Diese Datei ist zu gross für die kompakte Vorschau.",
+      "openPreview": "Vorschau öffnen"
     },
     "folderDetails": {
       "panelTitle": "Details",
