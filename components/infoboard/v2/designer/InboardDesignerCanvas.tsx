@@ -24,7 +24,7 @@
  *   rendering an exact kiosk replica with zero editor chrome.
  */
 
-import { useRef, useState, useCallback } from "react";
+import { useRef, useState, useCallback, useMemo } from "react";
 import { GripVertical, Maximize2 } from "lucide-react";
 
 import { InboardLivePreview } from "../InboardLivePreview";
@@ -154,11 +154,10 @@ export function InboardDesignerCanvas({
 }: InboardDesignerCanvasProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const [interaction, setInteraction] = useState<InteractionState | null>(null);
-  const [hoverWidget, setHoverWidget] = useState<WidgetType | null>(null);
   const [hoverAction, setHoverAction] = useState<"drag" | "resize" | null>(null);
 
   const totalRows = getLayoutTotalRows(layout);
-  const enabledWidgets = layout.widgets.filter((w) => w.enabled);
+  const enabledWidgets = useMemo(() => layout.widgets.filter((w) => w.enabled), [layout.widgets]);
 
   // ── Hit-test (pure percentage coords 0..1) ────────────────────────────────
 
@@ -192,20 +191,20 @@ export function InboardDesignerCanvas({
 
   // ── Pointer helpers ───────────────────────────────────────────────────────
 
-  function getPointerRel(e: React.PointerEvent): { relX: number; relY: number } {
-    const rect = overlayRef.current!.getBoundingClientRect();
+  const getPointerRel = useCallback((e: React.PointerEvent): { relX: number; relY: number } => {
+    const rect = e.currentTarget.getBoundingClientRect();
     return {
       relX: clamp(0, 1, (e.clientX - rect.left) / rect.width),
       relY: clamp(0, 1, (e.clientY - rect.top) / rect.height),
     };
-  }
+  }, []);
 
-  function relToGrid(relX: number, relY: number): { col: number; row: number } {
+  const relToGrid = useCallback((relX: number, relY: number): { col: number; row: number } => {
     return {
       col: Math.floor(relX * GRID_COLUMNS),
       row: Math.floor(relY * totalRows),
     };
-  }
+  }, [totalRows]);
 
   // ── Pointer events ────────────────────────────────────────────────────────
 
@@ -254,7 +253,7 @@ export function InboardDesignerCanvas({
       overlayRef.current?.setPointerCapture?.(e.pointerId);
       e.preventDefault();
     },
-    [mode, hitTest, onWidgetSelect],
+    [mode, hitTest, onWidgetSelect, getPointerRel, relToGrid],
   );
 
   const handlePointerMove = useCallback(
@@ -265,7 +264,6 @@ export function InboardDesignerCanvas({
 
       if (!interaction) {
         const hit = hitTest(relX, relY);
-        setHoverWidget(hit?.widget.type ?? null);
         setHoverAction(hit?.action ?? null);
         return;
       }
@@ -331,7 +329,7 @@ export function InboardDesignerCanvas({
         );
       }
     },
-    [mode, interaction, layout, hitTest],
+    [mode, interaction, layout, hitTest, getPointerRel, relToGrid],
   );
 
   const handlePointerUp = useCallback(
