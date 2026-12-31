@@ -20,7 +20,7 @@ type MovementProps={
 };
 
 export function StockMovement({action,loan,free,repairs,trackingMode="quantity",total=free+repairs}:MovementProps){
-  const [kind,setKind]=useState<Movement>(loan?"return":"receive");
+  const [kind,setKind]=useState<Movement>(loan?"return":trackingMode==="serialized"&&total>=1?(free>0?"damage":repairs>0?"repair":"loss"):"receive");
   const [target,selectDate]=useState("");
   const dates=loan?.dates??[];
   const group=target?dates.find(([date])=>(date||"undated")===target):undefined;
@@ -30,7 +30,7 @@ export function StockMovement({action,loan,free,repairs,trackingMode="quantity",
   return <OperationForm action={action} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_auto] sm:items-end">
     {loan&&<input type="hidden" name="holder" value={loan.holder}/>}
     <label className="min-w-0">Bewegung
-      <select className={field} name="action" value={kind} onChange={e=>setKind(e.target.value as Movement)}>
+      <select aria-label="Bewegung" className={field} name="action" value={kind} onChange={e=>setKind(e.target.value as Movement)}>
         {options.map(k=><option key={k} value={k}
           disabled={k==="receive"&&trackingMode==="serialized"?total>=1:k==="repair"||k==="discard"?!repairs:k==="damage"||k==="loss"||k==="consume"?!free:false}>{moves[k]}</option>)}
       </select>
