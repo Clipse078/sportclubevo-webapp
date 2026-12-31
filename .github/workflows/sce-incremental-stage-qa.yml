@@ -2814,7 +2814,7 @@ jobs:
   receipt-bill-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-receipt-bill-20261231'
+      (github.event.pull_request.head.ref == 'codex/stage-release-receipt-bill-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-external-order-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -2865,13 +2865,20 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
-          node_modules/.bin/tsx scripts/stage/receipt-bill-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          if [[ "${{ github.event.pull_request.head.ref }}" == 'codex/stage-release-external-order-20261231' ]]; then
+            node_modules/.bin/vitest run --maxWorkers=1 lib/club-operations/supplier-order.test.mts
+            node_modules/.bin/tsx scripts/stage/supplier-order-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          else
+            node_modules/.bin/tsx scripts/stage/receipt-bill-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          fi
           SH
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: signed-in-receipt-bill
-          path: .tmp/receipt-bill-auth/*.png
+          path: |
+            .tmp/receipt-bill-auth/*.png
+            .tmp/supplier-order-auth/*.png
           if-no-files-found: warn
 
 

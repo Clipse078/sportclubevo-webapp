@@ -1269,3 +1269,7 @@ Current Material+Teams+People and Finance VIEW/ADMIN are required, including liv
 ### CR059 · Nominal receipt bill / commitment comparison
 
 Material+Teams+People and Finance VIEW/ADMIN plus exact commitment VIEW (canonical `canViewFinanceCommitments`), current own active tenant, no impersonation, fresh source DENY respected before/after the read transaction. The exact existing documentary receipt reference must still point to independently approved or paid same-tenant bill; only existing same-tenant active/fulfilled approved or approval-not-required commitments. No access to actuals or automatic role grant. Pure whole-document nominal comparison; no economic evidence/commitment/actual/stock/cart write, no reservation, automatic matching, tax allocation or financial posting.
+
+### CR066 · External supplier order and physical receipts
+
+Current Material+Teams+People, Finance VIEW/ADMIN and canonical commitment VIEW/MANAGE required. Non-impersonated authenticated session, fresh tenant-wide authority within every read/write transaction, exact same-tenant approved commitment and current supplier/reviewed shortage. Tenant-scoped immutable order/receipt tables with unique commitment, economic obligation, external reference and physical receipt identity. No supplier communication, financial mutation, stock movement, approval, payment or role grant. Canonical bill reference remains read-only; physical completion is not finance acceptance.
