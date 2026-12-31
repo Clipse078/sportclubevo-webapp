@@ -5,7 +5,7 @@ import {assertTracking} from "./inventory-tracking";
 import {available} from "./workflows";
 export type CartArticle={id:string;revision:number;title:string;category:string;gap:number|null;free:number;maximum:number;source:"kit"|"catalogue"};
 export type CartChoice={id:string;revision:number;quantity:number};
-export type CartLine=CartArticle&{quantity:number;missing:number;issued?:number};
+export type CartLine=CartArticle&{quantity:number;missing:number;issued?:number;reviewedShortage?:number};
 export type TeamOrderCart={type:"team-material-cart-v1";orderOwner:string;teamId:string;teamSeasonId:string;cartState:"submitted"|"reviewed"|"completed"|"withdrawn";lines:CartLine[]};
 export const cartId=/^cart-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export function cartCatalogue(rows:{id:string;revision:number;body:Inventory}[],team:string,season:string):CartArticle[]{
@@ -37,5 +37,5 @@ export function cartLines(catalogue:CartArticle[],choices:CartChoice[]):CartLine
 export function validOrderCart(value:unknown):value is TeamOrderCart{
   if(!value||typeof value!=="object")return false;
   const v=value as TeamOrderCart;
-  return v.type==="team-material-cart-v1"&&[v.orderOwner,v.teamId,v.teamSeasonId].every(x=>typeof x==="string"&&/^[-\w]{1,110}$/.test(x))&&["submitted","reviewed","completed","withdrawn"].includes(v.cartState)&&Array.isArray(v.lines)&&v.lines.length>0&&v.lines.length<=50&&new Set(v.lines.map(l=>l?.id)).size===v.lines.length&&v.lines.every(l=>l&&typeof l.id==="string"&&typeof l.title==="string"&&positive(l.quantity)&&positive(l.revision)&&Number.isSafeInteger(l.missing)&&l.missing>=0&&l.missing<=l.quantity&&Number.isSafeInteger(l.issued??0)&&(l.issued??0)>=0&&(l.issued??0)<=l.quantity)&&(!["submitted","withdrawn"].includes(v.cartState)||v.lines.every(l=>!l.issued))&&(v.cartState!=="completed"||v.lines.every(l=>l.issued===l.quantity))&&(v.cartState!=="reviewed"||v.lines.some(l=>(l.issued??0)<l.quantity));
+  return v.type==="team-material-cart-v1"&&[v.orderOwner,v.teamId,v.teamSeasonId].every(x=>typeof x==="string"&&/^[-\w]{1,110}$/.test(x))&&["submitted","reviewed","completed","withdrawn"].includes(v.cartState)&&Array.isArray(v.lines)&&v.lines.length>0&&v.lines.length<=50&&new Set(v.lines.map(l=>l?.id)).size===v.lines.length&&v.lines.every(l=>l&&typeof l.id==="string"&&typeof l.title==="string"&&positive(l.quantity)&&positive(l.revision)&&Number.isSafeInteger(l.missing)&&l.missing>=0&&l.missing<=l.quantity&&Number.isSafeInteger(l.issued??0)&&(l.issued??0)>=0&&(l.issued??0)<=l.quantity&&Number.isSafeInteger(l.reviewedShortage??0)&&(l.reviewedShortage??0)>=0&&(l.reviewedShortage??0)<=l.quantity-(l.issued??0))&&(!["submitted","withdrawn"].includes(v.cartState)||v.lines.every(l=>!l.issued&&!l.reviewedShortage))&&(v.cartState!=="completed"||v.lines.every(l=>l.issued===l.quantity))&&(v.cartState!=="reviewed"||v.lines.some(l=>(l.issued??0)<l.quantity));
 }

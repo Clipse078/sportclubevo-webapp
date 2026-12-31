@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "schedule",
+    "membership",
+    "module-review",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Reviewed team cart shortages and separate supplier planning source in existing Material web workspace.",
+  "access": "Existing material, team, people and separate Finance rights; exact current trainer assignment, stock/cart/supplier versions. No reservation or finance mutation.",
+  "verification": "Exact focused tests and isolated Auth.js desktop/mobile actual stock issue, explicit review, supplier preview and revoked trainer denial."
+}

@@ -1,6 +1,6 @@
 import {describe,it,expect} from "vitest";
 import {cartCatalogue,cartLines,type TeamOrderCart} from "./team-order-cart";
-import {bookCartLine,lineStock} from "./team-order-fulfilment";
+import {bookCartLine,lineStock,reviewCartShortage} from "./team-order-fulfilment";
 import {loans,type Inventory} from "./inventory";
 const body:Inventory={title:"Ball",category:"Training",location:"private",note:"private",minimum:0,archived:false,detail:"",stock:{total:2,repair:0,loans:{}},kitTargets:[{teamSeasonId:"s",minimum:1,target:5}]};
 const row={id:"ball",revision:1,body};
@@ -30,5 +30,16 @@ describe("cart stock-first fulfilment",()=>{
     const record={...cart,lines:cartLines(cartCatalogue([{...row,body:item}],"t","s"),[{id:"ball",revision:1,quantity:4}])};
     expect(lineStock(record,record.lines[0],{...row,body:item})).toMatchObject({consumable:true,maximum:0});
     expect(()=>bookCartLine(record,{...row,body:item},1,"2027-06-30","2026-12-31",custody)).toThrow();
+  });
+});
+
+describe("explicit shortage review",()=>{
+  it("requires stock first and only records planning, never stock",()=>{
+    expect(()=>reviewCartShortage(cart,row)).toThrow();
+    const issued=bookCartLine(cart,row,2,"2027-06-30","2026-12-31",custody);
+    const next=reviewCartShortage(issued.cart,{...row,revision:2,body:issued.stock});
+    expect(next.cartState).toBe("reviewed");expect(next.lines[0].reviewedShortage).toBe(2);
+    expect(issued.cart.lines[0].reviewedShortage).toBe(0);
+    expect(()=>reviewCartShortage(next,{...row,revision:2,body:issued.stock})).toThrow();
   });
 });
