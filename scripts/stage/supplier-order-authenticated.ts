@@ -1,7 +1,7 @@
 // Exact-candidate, signed-in browser verification. No operational DB or credentials.
 import { mkdirSync } from "node:fs";
 import assert from "node:assert/strict";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Prisma } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { chromium, type Page } from "playwright";
@@ -41,6 +41,17 @@ async function fit(page:Page,width:number){
   await page.setViewportSize({width,height:900});
   await page.evaluate(async()=>{await document.fonts.ready;await new Promise<void>(done=>requestAnimationFrame(()=>done()));});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Horizontal overflow at "+width);
+}
+
+// Log bounded screenshots of synthetic, loopback-only fixtures for visual review when
+// the binary CI artifact cannot be downloaded. Retain the original full PNG artifacts.
+async function visualEvidence(page:Page, name:string){
+  assert.equal(new URL(page.url()).origin,base);
+  let jpeg=await page.screenshot({type:"jpeg",quality:50,fullPage:false});
+  if(jpeg.length>140000)jpeg=await page.screenshot({type:"jpeg",quality:30,fullPage:false});
+  assert(jpeg.length<=180000,"Synthetic visual evidence exceeds limit");
+  const chunks=jpeg.toString("base64").match(/.{1,12000}/g)??[];
+  for(const [index,chunk] of chunks.entries())console.log("SCE_ORDER_VISUAL "+name+" "+(index+1)+"/"+chunks.length+" "+chunk);
 }
 
 async function main(){
@@ -172,7 +183,7 @@ async function main(){
     assert(await capture.getByRole("button",{name:"Externe Bestellung zuordnen"}).isDisabled());
     await capture.getByLabel("Synthetic Ball Steuer",{exact:true}).fill("8");
     await capture.getByRole("switch",{name:"Bereits extern ausgelöste Bestellung und Angebot geprüft"}).click();
-    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/order-"+width+".png",fullPage:true});}
+    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/order-"+width+".png",fullPage:true});if(width===390||width===1440){assert.equal(await capture.getByRole("checkbox").count(),0);await capture.evaluate(el=>el.scrollIntoView({block:"start"}));await visualEvidence(admin,"order-"+width);}}
     const orderBefore=await db.$queryRaw`SELECT id,revision,body FROM "ClubOperation" WHERE tenant=${tenantId} ORDER BY id,revision`;
     const commitmentBefore=await db.financeCommitment.findUniqueOrThrow({where:{id:"external-cart-commitment"}});
     const managerPerm=await db.permission.findUniqueOrThrow({where:{key:"finance.commitment.manage"}});
@@ -183,8 +194,10 @@ async function main(){
     assert.equal(await db.materialSupplierOrder.count({where:{tenantId}}),0);
     await db.userPermissionOverride.delete({where:{tenantId_userId_permissionId:deny}});
     await capture.getByRole("switch",{name:"Bereits extern ausgelöste Bestellung und Angebot geprüft"}).click();
+    const captureStarted=performance.now();
     await capture.getByRole("button",{name:"Externe Bestellung zuordnen"}).click();
     await admin.getByRole("heading",{name:"ORDER-001",exact:true}).waitFor();
+    console.log("SCE_ORDER_TIMING",JSON.stringify({operation:"capture-visible-confirmation",elapsedMs:performance.now()-captureStarted}));
     const captured=await db.materialSupplierOrder.findFirstOrThrow({where:{tenantId}});
     assert.equal(captured.commitmentId,"external-cart-commitment");
     assert.equal(captured.amountMinor,10800);
@@ -316,12 +329,14 @@ async function main(){
     assert(await assign.isDisabled(),"A corrected reference requires fresh confirmation");
     await orderCard.getByRole("switch",{name:"Lieferschein und physische Zuordnung geprüft"}).click();
     const receiptBefore=await ledger();
+    const receiptStarted=performance.now();
     await orderCard.getByRole("button",{name:"Wareneingang zur Bestellung zuordnen"}).click();
     await orderCard.getByText("Offen 3",{exact:true}).waitFor();
+    console.log("SCE_ORDER_TIMING",JSON.stringify({operation:"receipt-visible-backorder",elapsedMs:performance.now()-receiptStarted}));
     await orderCard.getByRole("link",{name:"Rechnung BILL-APPROVED"}).waitFor();
     assert.equal(await db.materialSupplierReceiptClaim.count({where:{tenantId,orderId:captured.id}}),1);
     assert.deepEqual(await ledger(),receiptBefore);
-    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/backorder-"+width+".png",fullPage:true});}
+    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/backorder-"+width+".png",fullPage:true});if(width===390||width===1440){assert.equal(await orderCard.getByRole("checkbox").count(),0);await orderCard.evaluate(el=>el.scrollIntoView({block:"start"}));await visualEvidence(admin,"backorder-"+width);}}
     await db.clubSupplierBill.update({where:{tenantId_id:{tenantId,id:"receipt-approved"}},data:{status:"VOID",closedAt:new Date(),closedBy:adminActor.id}});
     await admin.goto(base+selected);await admin.getByText("Die ursprüngliche Freigabe ist nicht mehr bestätigt. Referenz bleibt als Historie erhalten.").waitFor();
     assert.deepEqual(await references(),evidence);
@@ -346,10 +361,25 @@ async function main(){
     await orderCard.getByRole("link",{name:"Rechnungsverknüpfung prüfen"}).waitFor();
     assert.equal(await orderRegion.getByRole("article").count(),1);
     assert.equal(await pages.getByRole("link",{name:"Weiter"}).count(),0);
+    const pageStarted=performance.now();
     await pages.getByRole("link",{name:"Zurück"}).click();
     await pages.getByText("Seite 10",{exact:true}).waitFor();
     assert.equal(await orderRegion.getByRole("article").count(),10);
     assert.equal(await orderCard.count(),0);
+    console.log("SCE_ORDER_TIMING",JSON.stringify({operation:"ten-order-page-visible",elapsedMs:performance.now()-pageStarted}));
+    // One broken member of the bounded page must still hide the whole register,
+    // not silently return a partial result. This mutation is of a disposable fixture only.
+    const corrupted=await db.materialSupplierOrder.findUniqueOrThrow({where:{tenantId_id:{tenantId,id:"archive-order-0"}}});
+    await db.materialSupplierOrder.update({where:{tenantId_id:{tenantId,id:corrupted.id}},data:{body:{schema:0}}});
+    await admin.goto(base+path+"?sicht=lieferanten&quelle=geprueft&bestellseite=10");
+    const registerAlert=admin.getByText("Bestellregister nicht vollständig verfügbar. Keine neue Zuordnung möglich.",{exact:true});
+    await registerAlert.waitFor();assert.equal(await registerAlert.getAttribute("role"),"alert");
+    assert.equal(await orderRegion.count(),0);
+    assert.equal(await admin.getByRole("region",{name:"Externe Bestellung erfassen"}).count(),0);
+    await db.materialSupplierOrder.update({where:{tenantId_id:{tenantId,id:corrupted.id}},data:{body:corrupted.body as Prisma.InputJsonValue}});
+    await admin.goto(base+path+"?sicht=lieferanten&quelle=geprueft&bestellseite=10");
+    await pages.getByText("Seite 10",{exact:true}).waitFor();
+    assert.equal(await orderRegion.getByRole("article").count(),10);
     console.log("PASS signed-in external order, exact approved commitment, explicit deny, partial backorder and canonical documentary approved supplier bill reference: physical evidence retained, stale void and pending denied, concurrent duplicate rejected, finance/stock/cart untouched, trainer and explicit finance deny isolated, void history retained, desktop/mobile.");
   }finally{await browser.close();}
 }

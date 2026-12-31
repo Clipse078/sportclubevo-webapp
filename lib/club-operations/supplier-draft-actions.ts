@@ -155,8 +155,18 @@ export async function loadExternalOrderRegister(t:string,user:string,page=1):Pro
     const rows=await tx.materialSupplierOrder.findMany({where:{tenantId:t},select:rowSelect,orderBy:[{createdAt:"desc"},{id:"asc"}],skip:(page-1)*10,take:11});
     const hasNext=rows.length>10;
     if(hasNext)rows.pop();
+    // Load and validate all visible order histories in one bounded batch. The
+    // exact same tenant/transaction, per-order limits and fail-closed replay apply.
+    const states=await readOrderStates(tx,t,rows);
+    if(!states)return null;
     const orders:OrderSummary[]=[];
-    for(const row of rows){const summary=await summarizeOrder(tx,t,row);if(!summary)return null;orders.push(summary);}
+    for(const row of rows){
+      const state=states.get(row.id);
+      if(!state)return null;
+      const summary=await summarizeOrder(tx,t,row,state);
+      if(!summary)return null;
+      orders.push(summary);
+    }
     return {orders,page,hasNext,...await commitmentPage(tx,t,1)};
   },{isolationLevel:"RepeatableRead"});
   return await canManageExternalOrders(t,user)?result:null;
@@ -265,16 +275,14 @@ async function canonicalReceiptChoices(db:Prisma.TransactionClient,t:string,stat
     return before&&after&&receiptDelta(before,after)>=c.quantity;
   });
 }
-async function summarizeOrder(db:Prisma.TransactionClient,t:string,row:OrderRow):Promise<OrderSummary|null>{
-  const state=await readOrderState(db,t,row);
-  if(!state)return null;
+async function summarizeOrder(db:Prisma.TransactionClient,t:string,row:OrderRow,state:SupplierOrderState):Promise<OrderSummary|null>{
   const receipts=await canonicalReceiptChoices(db,t,state);
 
   const physical=state.order.receiptEvidence.map(r=>({...r,articleId:r.article}));
   const refs=physical.length?await db.$queryRaw<{id:string;body:unknown}[]> `SELECT id,body FROM "ClubOperation" WHERE tenant=${t} AND kind='request' AND body->>'type'='team-material-receipt-bill-v1' AND id IN (${Prisma.join(physical.map(receiptBillKey))})`:[];
   if(refs.some(r=>!validReceiptBillReference(r.body)||r.id!==receiptBillKey(r.body))||new Set(refs.map(r=>r.id)).size!==refs.length)return null;
   const references=refs.flatMap(r=>validReceiptBillReference(r.body)?[r.body]:[]);
-  const bills=await db.clubSupplierBill.findMany({where:{tenantId:t,id:{in:references.map(r=>r.billId)}},select:{id:true,partyId:true,currency:true,number:true,status:true,approvedBy:true,createdBy:true,approvedAt:true}});
+  const bills=references.length?await db.clubSupplierBill.findMany({where:{tenantId:t,id:{in:references.map(r=>r.billId)}},select:{id:true,partyId:true,currency:true,number:true,status:true,approvedBy:true,createdBy:true,approvedAt:true}}):[];
   const documentary=physical.map(r=>{
     const ref=references.find(x=>receiptBillKey(x)===receiptBillKey(r));
     const bill=ref?bills.find(b=>b.id===ref.billId):null;
