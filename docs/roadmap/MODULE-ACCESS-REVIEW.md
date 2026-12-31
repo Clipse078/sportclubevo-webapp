@@ -1274,6 +1274,14 @@ Material+Teams+People and Finance VIEW/ADMIN plus exact commitment VIEW (canonic
 
 Existing Finance budget-view authorization (including explicit source DENY), current tenant/user recheck and exact approved baseline identity; both annual contexts read in one RepeatableRead transaction. Only own active canonical TeamSeason and same primary organisation unit, active own expense lines; no role grant, cross-tenant disclosure, persistent plan or spending authorization. No native API or schema change. [Delivery record](SCE-CR058-CROSS-YEAR-FUNDING-20261231.md).
 
+### CR066 · Procurement handoff filters
+
+The authorized Material team-demand review model is unchanged. Current stock-first, team-season and custody responsibility state is classified into next-step filters and position counts, not financial totals. Direct existing supplier preview and receipt/documentary invoice links are rendered only after their current separate finance-source checks; no new permission, route action, mutation, allocation, or data disclosure. Trainer/finance source denial and stale/race safeguards remain existing server-side checks. [Delivery record](SCE-CR066-PROCUREMENT-HANDOFF-20261231.md).
+
+The existing Finance receipt-documentary permission gate also governs the filtered reference queue: missing/current/invalid statuses are derived from the current authorized register; no new identity or financial data query, no new mutation, no grant. Search uses only existing displayed reference facts.
+
+Both queues paginate only the previously authorized bounded presentation rows (25 per page); no change to the existing bounded database queries or permission enforcement. Counts remain across the complete filtered result.
+
 ### CR066 · External supplier order and physical receipts
 
 Current Material+Teams+People, Finance VIEW/ADMIN and canonical commitment VIEW/MANAGE required. Non-impersonated authenticated session, fresh tenant-wide authority within every read/write transaction, exact same-tenant approved commitment and current supplier/reviewed shortage. Tenant-scoped immutable order/receipt tables with unique commitment, economic obligation, external reference and physical receipt identity. No supplier communication, financial mutation, stock movement, approval, payment or role grant. Canonical bill reference remains read-only; physical completion is not finance acceptance.

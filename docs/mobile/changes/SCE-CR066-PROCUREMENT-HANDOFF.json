@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "privacy",
+    "membership"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Role-aware read-only procurement work queue and receipt-state filters/search, with direct existing authorized navigation.",
+  "access": "Existing Material/Teams/People and Finance source gates; no new grant or action.",
+  "verification": "Exact signed-in synthetic trainer, separate existing-authority non-Finance operator and financial reviewer workflow; stock-first, receipts/race, finance source-deny, search/filter, desktop/mobile."
+}

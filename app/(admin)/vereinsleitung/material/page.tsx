@@ -29,6 +29,7 @@ import { StockScanner,StockQrLabel } from "@/lib/club-operations/StockScanner";
 import {loadCartReceiptEvidence,saveCartReceiptEvidence} from "@/lib/club-operations/cart-receipt-actions";
 import {fulfilTeamOrderLine,confirmTeamOrderShortage} from "@/lib/club-operations/team-order-fulfilment-actions";
 import {readTeamOrderReview} from "@/lib/club-operations/team-order-review";
+import {handoffStates,handoffLabel,handoffHint,parseHandoffFilter,procurementHandoff,summarizeHandoffs,searchHandoffRows,pageHandoffRows,parseHandoffPage} from "@/lib/club-operations/procurement-handoff";
 import {canMatchReceiptBill} from "@/lib/club-operations/receipt-bill-actions";
 import {ReceiptBillRegister} from "@/lib/club-operations/ReceiptBillRegister";
 import {canReviewReceiptBillVariance} from "@/lib/club-operations/receipt-bill-variance-reader";
@@ -75,7 +76,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
         </SceWorkspaceChrome>;
       }
       return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Wareneingang und Rechnungsbelege",primaryAction:<a className={button} href={path+"?sicht=teambedarf"}>Zum Teambedarf</a>}}>
-        <ReceiptBillRegister tenant={t} user={user} selected={selected} search={pick("belegSuche").trim()} notice={pick("belegNotice")}/>
+        <ReceiptBillRegister tenant={t} user={user} selected={selected} search={pick("belegSuche").trim()} notice={pick("belegNotice")} queueFilter={pick("belegSchritt")} queueSearch={pick("belegListeSuche")} queuePage={pick("belegSeite")}/>
       </SceWorkspaceChrome>;
     }
     const receiptCart=pick("eingang"),receiptArticle=pick("artikel");
@@ -92,16 +93,31 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
       </div></SceWorkspaceChrome>;
     }
     const rows=await readTeamOrderReview(ctx);
+    const filter=parseHandoffFilter(pick("schritt"));
+    const search=pick("bedarfSuche").trim().slice(0,100);
+    const searched=rows===null?null:searchHandoffRows(rows,search);
+    const counts=searched===null?null:summarizeHandoffs(searched);
+    const filtered=searched?.map(row=>({...row,lines:row.lines.filter(line=>filter==="all"||procurementHandoff(row,line)===filter)})).filter(row=>row.lines.length>0)??[];
+    const paged=pageHandoffRows(filtered,parseHandoffPage(pick("bedarfSeite")));
+    const pageHref=(page:number)=>path+"?"+new URLSearchParams({sicht:"teambedarf",...(filter==="all"?{}:{schritt:filter}),...(search?{bedarfSuche:search}:{}),bedarfSeite:String(page)});
+    const canSupplier=await canPreviewSupplierDraft(t,user);
+    const canBills=await canMatchReceiptBill(t,user);
     const notice=pick("cartNotice");
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Team-Materialbedarf",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}><div className="space-y-4">
       <InventoryViewNav teams={false} showTeams={ctx.teams} showTeamDemand teamDemand/>
-      {await canMatchReceiptBill(t,user)&&<a className={button} href={path+"?sicht=teambedarf&belege=1"}>Wareneingang und Rechnungsbelege</a>}
+      <div className="flex flex-wrap gap-2">
+        {canSupplier&&<a className={button} href={path+"?sicht=lieferanten&quelle=geprueft"}>Geprüfte Team-Fehlmengen planen</a>}
+        {canBills&&<a className={button} href={path+"?sicht=teambedarf&belege=1"}>Wareneingang und Rechnungsbelege</a>}
+      </div>
+      {counts&&<form method="get" action={path} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="sicht" value="teambedarf"/>{filter!=="all"&&<input type="hidden" name="schritt" value={filter}/>}<label className="flex-1 min-w-0 text-sm">Team, Saison oder Artikel suchen<input name="bedarfSuche" maxLength={100} defaultValue={search} className="mt-1 block w-full min-h-11 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3"/></label><button className={button} type="submit">Suchen</button>{search&&<a className={button} href={path+"?sicht=teambedarf"+(filter==="all"?"":"&schritt="+filter)}>Suche löschen</a>}</form>}
+      {counts&&<nav aria-label="Nächster Arbeitsschritt" className="flex flex-wrap gap-2 min-w-0">{(["all",...handoffStates] as const).map(v=><a key={v} className={v===filter?primary:button} aria-current={v===filter?"page":undefined} href={path+"?"+new URLSearchParams({sicht:"teambedarf",...(v==="all"?{}:{schritt:v}),...(search?{bedarfSuche:search}:{})})}>{handoffLabel[v]} <span className="tabular-nums">({counts[v]})</span></a>)}</nav>}
       <p className="text-sm">Lager zuerst: verfügbare Artikel direkt ausgeben. Freie Mengen sind Momentaufnahmen, keine Reservierung oder Budgetfreigabe.</p>
       {notice==="issued"?<p role="status">Lagerausgabe gespeichert.</p>:notice==="shortage"?<p role="status">Fehlmenge für die Lieferantenplanung geprüft.</p>:["stale","invalid"].includes(notice)?<p role="alert">Ausgabe nicht gespeichert. Bitte prüfen und neu laden.</p>:null}
-      {rows===null?<p role="alert">Bedarf nicht verfügbar.</p>:rows.length===0?<p className={panel}>Kein offener Teambedarf.</p>:rows.map(row=><article className={panel+" space-y-3"} key={row.id}>
+      {rows===null?<p role="alert">Bedarf nicht verfügbar.</p>:rows.length===0?<p className={panel}>Kein offener Teambedarf.</p>:filtered.length===0?<p className={panel}>{search?"Keine Positionen für diese Suche.":"Keine Positionen für diesen Arbeitsschritt."}</p>:paged.rows.map(row=><article className={panel+" space-y-3"} key={row.id}>
         <div className="flex flex-wrap justify-between gap-2"><h2 className="font-semibold">{row.team} · {row.season}</h2><span data-sce-status-tone={row.current?"waiting":"danger"}>{row.current?"Zur Materialprüfung":"Saison prüfen"}</span></div>
         {row.custodian?<p className="text-sm">Verantwortlich: {row.custodian.name}</p>:<p className="text-sm">Keine bestätigte Ausgabe-Zuständigkeit.</p>}
         {row.lines.map(line=><section key={line.id} aria-label={line.title} className="space-y-2 border-t border-[var(--border)] pt-3 min-w-0"><div className="flex flex-wrap justify-between gap-2"><strong>{line.title}</strong><span>{line.quantity} beantragt · {line.issued} ausgegeben · {line.remaining} offen</span></div>
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm"><strong>Nächster Schritt: {handoffLabel[procurementHandoff(row,line)]}</strong><span>{handoffHint[procurementHandoff(row,line)]}</span></div>
           {line.remaining>0&&<p className="text-sm">{!line.eligible?"Artikel oder Kit-Ziel prüfen":line.consumable?"Verbrauchsmaterial separat prüfen":`Lager frei ${line.free} · ${line.missing} Bedarf ausser Lager`}</p>}
           {line.reviewedShortage>0&&<p className="text-sm">Geprüfte Planungsmenge: {line.reviewedShortage} · {line.receiptPlanQuantity} Wareneingang zugeordnet · keine Budgetfreigabe</p>}
           {line.receiptQuantity>0&&<p className="text-sm">{line.receiptQuantity} physische Zugänge insgesamt zugeordnet (keine Reservierung)</p>}
@@ -113,6 +129,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
             <button className={primary}>Aus Lager buchen</button>
           </OperationForm>}
         </section>)}</article>)}
+      {paged.pages>1&&<nav aria-label="Teambedarf Seiten" className="flex flex-wrap items-center justify-between gap-2">{paged.page>1?<a className={button} href={pageHref(paged.page-1)}>Zurück</a>:null}<span className="text-sm">Seite {paged.page} von {paged.pages} · {paged.total} Positionen</span>{paged.page<paged.pages?<a className={button} href={pageHref(paged.page+1)}>Weiter</a>:null}</nav>}
       </div></SceWorkspaceChrome>;
   }
   if(pick("sicht")==="lieferanten"&&!id&&!creating&&pick("batch")!=="1"){
