@@ -44,7 +44,7 @@ async function main() {
   await db.orgUnit.create({data:{id:org,tenantId,key:org,name:"Synthetic Sport Organisation",defaultMembershipCategoryId:category}});
   const existing=await db.team.create({data:{tenantId,name:"Synthetic Existing Team",slug:"synthetic-existing-team",category:"AKTIVE"}});
   const existingSeason=await db.teamSeason.create({data:{teamId:existing.id,seasonId:season,displayName:existing.name,standingsEnabled:true}});
-  await actor(editor,["users.manage","teams.view","teams.manage","people.view","people.manage","org.manage","users.manage_memberships"]);
+  await actor(editor,["teams.view","teams.manage","people.view","people.manage","org.manage","users.manage_memberships"]);
   await actor(limited,["teams.view","teams.manage"]);
   mkdirSync(out,{recursive:true});
   const browser=await chromium.launch({headless:true});
@@ -61,8 +61,12 @@ async function main() {
     const eligibility=await restricted.request.get(base+"/api/teams/register-eligible-data"); assert(eligibility.ok());
     assert.equal((await eligibility.json()).organisationDefaults,null);
     assert.equal((await restricted.request.patch(base+"/api/branding/sport-profile",{data:{sportCategory:"BASKETBALL",expectedSportCategory:"FOOTBALL"}})).status(),403);
+    await restricted.goto(base+"/dashboard/admin/branding");
+    assert.equal(await restricted.getByLabel("Sportart des Vereins").count(),0);
     await restricted.close();
     await page.goto(base+"/dashboard/admin/branding");
+    assert.equal(new URL(page.url()).pathname,"/dashboard/admin/branding");
+    assert.equal(await page.getByLabel("Logo-URL").count(),0,"Sport profile must not expand existing logo upload access");
     const sport=page.getByLabel("Sportart des Vereins"); await sport.selectOption("BASKETBALL");
     const onboarding=page.getByTestId("sport-profile-onboarding"); await onboarding.waitFor();
     assert((await onboarding.innerText()).includes("Rangliste als Vorschlag aus"));
@@ -79,6 +83,7 @@ async function main() {
     assert.deepEqual(concurrent.map(r=>r.status()).sort(),[200,409],"Only one reviewed snapshot may win");
     const afterRace=await db.teamSeason.findUniqueOrThrow({where:{id:existingSeason.id}});
     assert.equal(Number(afterRace.showNextMatch!==reviewed.showNextMatch)+Number(afterRace.showNextTournament!==reviewed.showNextTournament),1);
+    console.log("PASS: own tenant role sport profile, denied restricted actor and atomic reviewed write race");
     await onboarding.getByRole("link",{name:"Team konfigurieren"}).click();
     await page.getByTestId("team-registration-workspace").waitFor();
     await page.getByLabel("Teamname *",{exact:true}).fill("Synthetic Sport Profile Team");
@@ -108,6 +113,7 @@ async function main() {
     const team=await db.team.findUniqueOrThrow({where:{tenantId_slug:{tenantId,slug:"synthetic-sport-profile-team"}}});
     const teamSeason=await db.teamSeason.findUniqueOrThrow({where:{teamId_seasonId:{teamId:team.id,seasonId:season}}});
     assert.equal(teamSeason.standingsEnabled,true);assert(!teamSeason.websiteVisible&&!teamSeason.infoboardVisible&&!teamSeason.squadWebsiteVisible&&!teamSeason.trainingWebsiteVisible);
+    console.log("PASS: private sport neutral registration and explicit override");
     const api=base+"/api/teams/"+team.id+"/team-seasons/"+teamSeason.id+"/publication";
     const expected={websiteVisible:teamSeason.websiteVisible,infoboardVisible:teamSeason.infoboardVisible,showNextMatch:teamSeason.showNextMatch,showNextTournament:teamSeason.showNextTournament,standingsEnabled:teamSeason.standingsEnabled,tournamentOnly:teamSeason.tournamentOnly,squadWebsiteVisible:teamSeason.squadWebsiteVisible,trainerTeamWebsiteVisible:teamSeason.trainerTeamWebsiteVisible,trainingWebsiteVisible:teamSeason.trainingWebsiteVisible};
     const stale=await page.request.patch(api,{data:{standingsEnabled:false,expected:{...expected,showNextMatch:!expected.showNextMatch}}});
@@ -145,6 +151,12 @@ async function main() {
     assert.equal((await db.teamSeasonOrgUnit.findUniqueOrThrow({where:{id:link.id}})).membershipCategoryOverrideId,null);
     await page.close();
     console.log("Sport profile: role-gated onboarding and inheritance, real neutral presets and explicit season override, private registration, stale snapshot rejection, confirmed settings and membership override/revert, six desktop/mobile widths each.");
+  } catch(error) {
+    for (const context of browser.contexts()) for (const page of context.pages()) {
+      await page.screenshot({path:out+"/failure-"+browser.contexts().indexOf(context)+".png",fullPage:true}).catch(()=>{});
+      console.error("Synthetic fixture failure URL:",page.url(),"alerts:",await page.getByRole("alert").allTextContents().catch(()=>[]));
+    }
+    throw error;
   } finally { await browser.close(); }
 }
 main().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{await db.$disconnect();await pool.end()});

@@ -1933,7 +1933,8 @@ jobs:
             lib/teams/__tests__/team-registration-service.test.ts \
             'app/api/teams/[teamId]/team-seasons/[teamSeasonId]/publication/__tests__/route.test.ts' \
             components/admin/teams/__tests__/TeamSettingsCard.publication.test.tsx \
-            components/admin/branding/__tests__/SportProfileSettingsForm.test.tsx
+            components/admin/branding/__tests__/SportProfileSettingsForm.test.tsx \
+            app/api/branding/sport-profile/__tests__/route.test.ts
   sport-team-settings-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
