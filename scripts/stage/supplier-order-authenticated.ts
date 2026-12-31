@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
-import { chromium, type Page } from "playwright";
+import { chromium, type Page, type Locator } from "playwright";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
 import type { Inventory } from "@/lib/club-operations/inventory";
 import {hashPassword} from "@/lib/auth/password";
@@ -45,10 +45,11 @@ async function fit(page:Page,width:number){
 
 // Log bounded screenshots of synthetic, loopback-only fixtures for visual review when
 // the binary CI artifact cannot be downloaded. Retain the original full PNG artifacts.
-async function visualEvidence(page:Page, name:string){
+async function visualEvidence(page:Page, name:string, detail:Locator){
   assert.equal(new URL(page.url()).origin,base);
-  let jpeg=await page.screenshot({type:"jpeg",quality:50,fullPage:false});
-  if(jpeg.length>140000)jpeg=await page.screenshot({type:"jpeg",quality:30,fullPage:false});
+  // Focused locator capture avoids an in-flight smooth scroll on narrow screens.
+  let jpeg=await detail.screenshot({type:"jpeg",quality:50,animations:"disabled"});
+  if(jpeg.length>140000)jpeg=await detail.screenshot({type:"jpeg",quality:30,animations:"disabled"});
   assert(jpeg.length<=180000,"Synthetic visual evidence exceeds limit");
   const chunks=jpeg.toString("base64").match(/.{1,12000}/g)??[];
   for(const [index,chunk] of chunks.entries())console.log("SCE_ORDER_VISUAL "+name+" "+(index+1)+"/"+chunks.length+" "+chunk);
@@ -183,7 +184,7 @@ async function main(){
     assert(await capture.getByRole("button",{name:"Externe Bestellung zuordnen"}).isDisabled());
     await capture.getByLabel("Synthetic Ball Steuer",{exact:true}).fill("8");
     await capture.getByRole("switch",{name:"Bereits extern ausgelöste Bestellung und Angebot geprüft"}).click();
-    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/order-"+width+".png",fullPage:true});if(width===390||width===1440){assert.equal(await capture.getByRole("checkbox").count(),0);await capture.evaluate(el=>el.scrollIntoView({block:"start"}));await visualEvidence(admin,"order-"+width);}}
+    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/order-"+width+".png",fullPage:true});if(width===390||width===1440){assert.equal(await capture.getByRole("checkbox").count(),0);await visualEvidence(admin,"order-"+width,capture);}}
     const orderBefore=await db.$queryRaw`SELECT id,revision,body FROM "ClubOperation" WHERE tenant=${tenantId} ORDER BY id,revision`;
     const commitmentBefore=await db.financeCommitment.findUniqueOrThrow({where:{id:"external-cart-commitment"}});
     const managerPerm=await db.permission.findUniqueOrThrow({where:{key:"finance.commitment.manage"}});
@@ -336,7 +337,7 @@ async function main(){
     await orderCard.getByRole("link",{name:"Rechnung BILL-APPROVED"}).waitFor();
     assert.equal(await db.materialSupplierReceiptClaim.count({where:{tenantId,orderId:captured.id}}),1);
     assert.deepEqual(await ledger(),receiptBefore);
-    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/backorder-"+width+".png",fullPage:true});if(width===390||width===1440){assert.equal(await orderCard.getByRole("checkbox").count(),0);await orderCard.evaluate(el=>el.scrollIntoView({block:"start"}));await visualEvidence(admin,"backorder-"+width);}}
+    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/backorder-"+width+".png",fullPage:true});if(width===390||width===1440){assert.equal(await orderCard.getByRole("checkbox").count(),0);await visualEvidence(admin,"backorder-"+width,orderCard);}}
     await db.clubSupplierBill.update({where:{tenantId_id:{tenantId,id:"receipt-approved"}},data:{status:"VOID",closedAt:new Date(),closedBy:adminActor.id}});
     await admin.goto(base+selected);await admin.getByText("Die ursprüngliche Freigabe ist nicht mehr bestätigt. Referenz bleibt als Historie erhalten.").waitFor();
     assert.deepEqual(await references(),evidence);
@@ -370,6 +371,9 @@ async function main(){
     // One broken member of the bounded page must still hide the whole register,
     // not silently return a partial result. This mutation is of a disposable fixture only.
     const corrupted=await db.materialSupplierOrder.findUniqueOrThrow({where:{tenantId_id:{tenantId,id:"archive-order-0"}}});
+    // Assert the independent database shape restriction; keep the separate
+    // schema-1 domain corruption below to exercise fail-closed replay.
+    await assert.rejects(()=>db.materialSupplierOrder.update({where:{tenantId_id:{tenantId,id:corrupted.id}},data:{body:{schema:0}}}),/MaterialSupplierOrder_body_check|check constraint/i);
     // Retain the required envelope version but omit the order and allocation evidence.
     await db.materialSupplierOrder.update({where:{tenantId_id:{tenantId,id:corrupted.id}},data:{body:{schema:1}}});
     await admin.goto(base+path+"?sicht=lieferanten&quelle=geprueft&bestellseite=10");

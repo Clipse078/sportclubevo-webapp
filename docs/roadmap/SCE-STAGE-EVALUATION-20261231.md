@@ -1,6 +1,6 @@
 # SportClubEvo · Original 82 CRs — STAGE evaluation ledger
 
-Snapshot on 31 December 2026 after the trainer equipment increment. Vercel confirmed `stage.sportclubevo.com` on STAGE `99d300a620fac1e94319b7b7632050dae6d912c1` (`dpl_7kPJXjv8TvsRHFuHKDcr7v7zzEkn`, READY). The FCA operational alias still serves PROD `37713ee237691d704203c840f2fc1fa5850a32bf`.
+Snapshot: 31 December 2026, 19:21 CET, after CR080 PR #1267. Independent Vercel READY deployment `dpl_7dv8hqbbddm4qFiPHq8LupK2EKnZ`; exact `stage.sportclubevo.com` alias and health/ACCEPTANCE identity verified. STAGE commit `aee47617dae0b244369361ba369acf55f4451027`; PROD remains `37713ee237691d704203c840f2fc1fa5850a32bf`.
 
 **82/82 original CRs have baseline or incremental STAGE release evidence (100%). Full independent acceptance is not certified.** This is a release-provenance inventory, not a full independent acceptance audit. Merged PR title/CR association establishes scoped delivery evidence; it does not prove every criterion or all runtime paths. The [original register](SCE-CHANGE-REQUEST-REGISTER.md) preserves the original scope and acceptance criteria. The original CR004 was already verified live in that register. CR083 and CR084 are later requests and not in the 82 denominator.
 
@@ -55,7 +55,7 @@ The STAGE-only evaluation exceptions still apply: independent 9.5/10, visual com
 | CR045 | Article photo upload, thumbnail, replacement | STAGE evaluation increment | [#1258](https://github.com/Clipse078/sportclubevo-webapp/pull/1258) |
 | CR046 | Bidirectional inventory by article and team | STAGE evaluation increment | [#1232](https://github.com/Clipse078/sportclubevo-webapp/pull/1232), [#1227](https://github.com/Clipse078/sportclubevo-webapp/pull/1227) |
 | CR047 | Compact image-led Material catalog and article distribution | STAGE evaluation increment | [#1216](https://github.com/Clipse078/sportclubevo-webapp/pull/1216) |
-| CR048 | Team cockpit Material view, correct team-scoped authority | STAGE evaluation increment | [#1228](https://github.com/Clipse078/sportclubevo-webapp/pull/1228) |
+| CR048 | Team cockpit Material view, correct team-scoped authority | STAGE evaluation increment — trainer exact current-season equipment | [#1228](https://github.com/Clipse078/sportclubevo-webapp/pull/1228), [#1266](https://github.com/Clipse078/sportclubevo-webapp/pull/1266) |
 | CR049 | Exact season allocation, handover, reconciliation and rollover | STAGE evaluation increment | [#1243](https://github.com/Clipse078/sportclubevo-webapp/pull/1243) |
 | CR050 | Multi-item issue, quantity and responsible holder | STAGE evaluation increment | [#1220](https://github.com/Clipse078/sportclubevo-webapp/pull/1220), [#1218](https://github.com/Clipse078/sportclubevo-webapp/pull/1218) |
 | CR051 | Return, partial handover, damage, repair, remaining quantities | STAGE evaluation increment | [#1220](https://github.com/Clipse078/sportclubevo-webapp/pull/1220), [#1218](https://github.com/Clipse078/sportclubevo-webapp/pull/1218) |
@@ -87,6 +87,6 @@ The STAGE-only evaluation exceptions still apply: independent 9.5/10, visual com
 | CR077 | Unified ongoing webapp + native app product development lifecycle | STAGE evaluation increment | [#1249](https://github.com/Clipse078/sportclubevo-webapp/pull/1249) |
 | CR078 | Vereinsentwicklung · Verantwortlich dialog in active and backlog rows | STAGE evaluation increment | [#1222](https://github.com/Clipse078/sportclubevo-webapp/pull/1222) |
 | CR079 | Inline Ziel description editor parity with Strategie | STAGE evaluation increment | [#1222](https://github.com/Clipse078/sportclubevo-webapp/pull/1222) |
-| CR080 | [Unified notification centre](SCE-CR080-NOTIFICATIONS.md) for web and mobile | STAGE evaluation increment | [#1221](https://github.com/Clipse078/sportclubevo-webapp/pull/1221) |
+| CR080 | [Unified notification centre](SCE-CR080-NOTIFICATIONS.md) for web and mobile | STAGE evaluation increment | [#1221](https://github.com/Clipse078/sportclubevo-webapp/pull/1221); [#1267 — current guardian/member requirement notification access](https://github.com/Clipse078/sportclubevo-webapp/pull/1267) |
 | CR081 | [SCE Suche](SCE-CR081-SEARCH.md) across permitted club content and actions | STAGE evaluation increment | [#1233](https://github.com/Clipse078/sportclubevo-webapp/pull/1233) |
 | CR082 | [Person card and target design](../design/CR082-person-preview.md) | STAGE evaluation increment | [#1231](https://github.com/Clipse078/sportclubevo-webapp/pull/1231), [#1230](https://github.com/Clipse078/sportclubevo-webapp/pull/1230) |

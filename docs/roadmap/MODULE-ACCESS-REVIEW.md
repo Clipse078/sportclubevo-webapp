@@ -1291,3 +1291,7 @@ CR066 register paging uses the existing external-order manager checks on the ten
 ### CR048 · Trainer's own current team-season equipment
 
 Read-only minimized custody projection under the existing current trainer/active own tenant-account and Teams authority inside the existing cart snapshot, with fresh post-read recheck. No admin-equivalent role, personal identifiers, other team/season or legacy stock, private location/notes, finance information or writes. Fails closed on invalid ledger and over-limit reads. [Delivery record](SCE-CR048-TRAINER-EQUIPMENT-20261231.md).
+
+### CR080 · Current requirement notification scope
+
+All five requirement events now share canonical self/guardian responder authority and exact tenant/recipient/requirement identity before count/page/read/snooze or queued email. Existing relation for new events, strictly validated server-key legacy fallback, no migration or new grants. Generic external copies avoid names and details; cancellation, current due, unread status and effective preferences rechecked. [Scope and limits](SCE-CR080-REQUIREMENT-NOTICE-ACCESS-20261231.md).
