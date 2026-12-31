@@ -101,6 +101,28 @@ async function main(){
         timings.push({width,route:path,ms:performance.now()-start,lcp:await page.evaluate(()=>(window as Window & {qaLcp?:number}).qaLcp||null)});
       }
       await visit("/dashboard/teams","teams-overview-grid");
+      // The shared search trigger stays immediately available; the actual search
+      // code is only mounted on demand. Check native focus, exact team scope, and reset.
+      const searchTrigger=page.getByRole("button",{name:"Verein durchsuchen",exact:true});
+      assert.equal(await page.getByRole("combobox",{name:"Verein durchsuchen"}).count(),0);
+      if(width===1440) { await searchTrigger.focus(); await searchTrigger.press("Control+k"); }
+      else await searchTrigger.click();
+      const searchInput=page.getByRole("combobox",{name:"Verein durchsuchen"});
+      await searchInput.waitFor();
+      await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox" &&
+        document.activeElement?.getAttribute("aria-label")==="Verein durchsuchen");
+      await searchInput.fill("Team Synthetic Red");
+      await page.getByRole("option",{name:/Synthetic Red/}).first().waitFor();
+      assert.equal(await page.getByRole("option",{name:/Synthetic Private Foreign/}).count(),0);
+      if(width===1440) await searchInput.press("Escape");
+      else await page.getByRole("button",{name:"Suche schliessen"}).click();
+      await searchInput.waitFor({state:"detached"});
+      await page.waitForFunction(()=>document.activeElement?.getAttribute("aria-label")==="Verein durchsuchen");
+      await searchTrigger.click();
+      await searchInput.waitFor();
+      assert.equal(await searchInput.inputValue(),"");
+      await page.getByRole("button",{name:"Suche schliessen"}).click();
+      await searchInput.waitFor({state:"detached"});
       const row=page.getByTestId("team-directory-row-"+team);
       assert((await row.textContent())?.includes("Intern"));
       assert((await page.getByTestId("team-directory-row-"+inactive).textContent())?.includes("Inaktiv"));
