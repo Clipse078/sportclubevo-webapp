@@ -18,7 +18,7 @@ const unit={id:"unit-a",name:"Unit",key:"unit-a",type:"TEAM",status:"ACTIVE"};
 beforeEach(()=>{
   vi.clearAllMocks();
   m.auth.mockResolvedValue({ok:true,session:{user:actor}});
-  m.tenant.mockResolvedValue({id:actor.activeTenantId,status:"ACTIVE",sportCategory:"Football"});
+  m.tenant.mockResolvedValue({id:actor.activeTenantId,status:"ACTIVE",sportCategory:"Football",tenantMemberships:[{id:actor.activeMembershipId}]});
   m.org.mockResolvedValue([
     {...unit,defaultMembershipCategory:{name:"Junior",tenantId:actor.activeTenantId,archivedAt:null}},
     {...unit,id:"unit-b",defaultMembershipCategory:{name:"Foreign private",tenantId:"tenant-b",archivedAt:null}},
@@ -36,7 +36,7 @@ it("uses one tenant query and one active org-unit query without initialising wri
     {...unit,id:"unit-c",defaultMembershipName:null},
   ],sportLabel:"Football",existingTeams:[],unmappedFederationTeams:[],eligibleCompetitions:[]});
   expect(m.auth).toHaveBeenCalledWith("teams.manage");
-  expect(m.tenant).toHaveBeenCalledExactlyOnceWith({where:{id:"tenant-a"},select:{id:true,status:true,sportCategory:true}});
+  expect(m.tenant).toHaveBeenCalledExactlyOnceWith({where:{id:"tenant-a"},select:{id:true,status:true,sportCategory:true,tenantMemberships:{where:{userId:"actor",tenantId:"tenant-a",id:"membership-a",isActive:true,user:{isActive:true},tenant:{status:"ACTIVE"}},select:{id:true},take:1}}});
   expect(m.org).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({where:{tenantId:"tenant-a",status:"ACTIVE"},select:expect.objectContaining({defaultMembershipCategory:{select:{name:true,tenantId:true,archivedAt:true}}})}));
   expect(m.team).toHaveBeenCalledWith(expect.objectContaining({where:{tenantId:"tenant-a",isActive:true}}));
   expect(m.external).toHaveBeenCalledWith(expect.objectContaining({where:{tenantId:"tenant-a",teamSeasonId:null}}));
@@ -59,6 +59,10 @@ it("does not query eligibility for a missing, changed or inactive tenant",async(
   m.tenant.mockResolvedValueOnce({id:"tenant-b",status:"ACTIVE"});
   expect((await GET()).status).toBe(403);
   m.tenant.mockResolvedValueOnce({id:"tenant-a",status:"ARCHIVED"});
+  expect((await GET()).status).toBe(403);
+  m.tenant.mockResolvedValueOnce({id:"tenant-a",status:"ACTIVE",tenantMemberships:[]});
+  expect((await GET()).status).toBe(403);
+  m.tenant.mockResolvedValueOnce({id:"tenant-a",status:"ACTIVE",tenantMemberships:[{id:"new-membership"}]});
   expect((await GET()).status).toBe(403);
   expect(m.org).not.toHaveBeenCalled();
   expect(m.season).not.toHaveBeenCalled();

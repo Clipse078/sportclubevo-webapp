@@ -114,8 +114,8 @@ async function withServer<T>(mode: Mode, task: (startupMs: number) => Promise<T>
   assert(!await portReady(), "Benchmark port already occupied");
   const cwd = mode === "baseline" ? baselineDir : candidateDir;
   const start = performance.now();
-  const profileFlags=profile?["--cpu-prof","--cpu-prof-dir="+resolve(output),"--cpu-prof-name="+profile]:[];
-  const child = spawn(process.execPath, [...profileFlags,resolve(cwd, "node_modules/next/dist/bin/next"), "start", "--hostname", "127.0.0.1", "--port", "3000"], { cwd, stdio: "ignore", env: process.env });
+  const profileFlags=profile?["--cpu-prof","--cpu-prof-dir="+resolve(output),"--cpu-prof-name="+profile,"--import",resolve("scripts/stage/first-six-cold-module-profile.mjs")]:[];
+  const child = spawn(process.execPath, [...profileFlags,resolve(cwd, "node_modules/next/dist/bin/next"), "start", "--hostname", "127.0.0.1", "--port", "3000"], { cwd, stdio: "ignore", env: profile?{...process.env,SCE_FIRST_SIX_MODULE_PROFILE:resolve(output,profile+".modules.json")}:process.env });
   let failure: Error | undefined;
   child.once("error", error => { failure = error; });
   try {
@@ -186,6 +186,7 @@ async function ready(page: Page, mode: Mode) {
     const select=page.getByLabel("Saison auswählen");
     await select.waitFor({state:"visible"});
     await select.locator('option[value="team-qa-current"]').waitFor({state:"attached"});
+    if(mode==="candidate")await page.locator("form[data-sce-team-registration-hydrated=true]").waitFor();
   }
   assert.equal(new URL(page.url()).pathname, new URL(base + path).pathname);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Horizontal page overflow: " + journey);
@@ -206,10 +207,12 @@ async function navMetrics(page: Page, samples: Samples, prefix: string) {
       jsBytes: resources.filter(entry => entry.initiatorType === "script" || /\.js(\?|$)/.test(entry.name)).reduce((sum, entry) => sum + entry.transferSize, 0) };
   });
   if (observed.vitals?.lcp) record(samples, prefix + "-lcp", observed.vitals.lcp);
+  else record(samples,prefix+"-lcp-missing",1);
   if (observed.vitals) record(samples, prefix + "-cls", observed.vitals.cls);
   for (const [metric, value] of Object.entries({ ttfb: observed.ttfb, requests: observed.requests, transfer: observed.transfer, cacheHits: observed.cacheHits, jsBytes: observed.jsBytes, documentBytes: observed.documentBytes, responseEnd: observed.responseEnd, navigationTtfb: observed.navigationTtfb, domReady: observed.domReady, decodedDocumentBytes: observed.decodedDocumentBytes })) record(samples, prefix + "-" + metric, value);
 }
 async function visit(page: Page, mode: Mode, samples: Samples, prefix: string, reload = false) {
+  await page.bringToFront();
   const start = performance.now();
   if (reload) await page.reload({ waitUntil: "domcontentloaded" }); else await page.goto(base + path, { waitUntil: "domcontentloaded" });
   await ready(page, mode);
@@ -299,8 +302,9 @@ async function scroll(page: Page, samples: Samples) {
     const frames=[];const tasks=[];const distance=Math.max(0,document.documentElement.scrollHeight-innerHeight);
     if(!distance)return {frames,distance,longTasks:tasks};
     let observer;try{observer=new PerformanceObserver(list=>tasks.push(...list.getEntries().map(e=>e.duration)));observer.observe({type:"longtask"});}catch{}
-    const end=performance.now()+5000;let prev=performance.now();
-    await new Promise(done=>{function step(now){frames.push(now-prev);prev=now;window.scrollTo(0,(Math.sin(now/450)+1)/2*distance);if(now<end)requestAnimationFrame(step);else done();}requestAnimationFrame(step);});
+    // rAF timestamps use the frame timeline, which can precede performance.now()
+    // for the first callback. Measure every real consecutive frame interval.
+    await new Promise(done=>{let prev=null,end=null;function step(now){if(prev!==null)frames.push(now-prev);else end=now+5000;prev=now;window.scrollTo(0,(Math.sin(now/450)+1)/2*distance);if(now<end)requestAnimationFrame(step);else done();}requestAnimationFrame(step);});
     window.scrollTo(0,0);observer?.disconnect();return {frames,distance,longTasks:tasks};
   })()`);
   for (const ms of observations.frames) record(samples, "scroll-frame", ms);
@@ -388,11 +392,18 @@ function evaluate(results: Record<string, Record<Mode, Evidence>>) {
  * CPU profile has synthetic application code only; return package/frame time
  * totals, delete the raw profile and do not log request or SQL parameters. */
 async function coldCpuProfile(browser:Browser,mode:Mode){
-  const filename=journey+"-"+mode+".cpuprofile", file=resolve(output,filename);
+  const filename=journey+"-"+mode+".cpuprofile", file=resolve(output,filename), moduleFile=file+".modules.json";
+  let staticResources:unknown;
   try {
     await withServer(mode,async()=>{
       const {page,context}=await open(browser,devices[0]);
-      try { await visit(page,mode,{},"diagnostic"); } finally { await context.close(); }
+      try {
+        await visit(page,mode,{},"diagnostic");
+        // Static asset paths only, without query strings or cookie/response data.
+        staticResources=await page.evaluate(()=>performance.getEntriesByType("resource")
+          .map(entry=>entry as PerformanceResourceTiming).filter(entry=>new URL(entry.name).origin===location.origin&&new URL(entry.name).pathname.startsWith("/_next/static/"))
+          .map(entry=>({path:new URL(entry.name).pathname,transfer:entry.transferSize,decoded:entry.decodedBodySize})).sort((a,b)=>b.transfer-a.transfer).slice(0,20));
+      } finally { await context.close(); }
     },filename);
     if(!existsSync(file))return {status:"unavailable"};
     const data=JSON.parse(readFileSync(file,"utf8")) as {nodes:Array<{id:number;callFrame:{url:string;functionName:string}}>;samples?:number[];timeDeltas?:number[]};
@@ -406,8 +417,9 @@ async function coldCpuProfile(browser:Browser,mode:Mode){
       const key=path+" "+frame.functionName;
       totals.set(key,(totals.get(key)??0)+(data.timeDeltas?.[i]??0)/1000);
     }
-    return {status:"observed",topFrames:[...totals.entries()].sort((a,b)=>b[1]-a[1]).slice(0,20).map(([frame,ms])=>({frame,ms:Math.round(ms)}))};
-  }catch{return {status:"unavailable"};}finally{if(existsSync(file))unlinkSync(file);}
+    const moduleCompilation=existsSync(moduleFile)?JSON.parse(readFileSync(moduleFile,"utf8")):null;
+    return {status:"observed",topFrames:[...totals.entries()].sort((a,b)=>b[1]-a[1]).slice(0,20).map(([frame,ms])=>({frame,ms:Math.round(ms)})),moduleCompilation,staticResources};
+  }catch{return {status:"unavailable"};}finally{for(const path of [file,moduleFile])if(existsSync(path))unlinkSync(path);}
 }
 async function main() {
   mkdirSync(output, { recursive: true });

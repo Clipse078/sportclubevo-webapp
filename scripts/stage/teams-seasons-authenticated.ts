@@ -202,11 +202,22 @@ async function main(){
       assert(eligibleBody.orgUnits.some((entry:{id:string})=>entry.id===unit));
       assert(eligibleBody.orgUnits.some((entry:{id:string})=>entry.id===unit+"-second"));
       assert(!eligibleBody.orgUnits.some((entry:{id:string})=>entry.id===foreign+"-unit"));
+      let initialEligibilityRequests=0;
+      const observeEligibility=(request:import("playwright").Request)=>{if(request.url()===base+"/api/teams/register-eligible-data")initialEligibilityRequests++;};
+      page.on("request",observeEligibility);
       await page.goto(base+"/dashboard/teams/register");
       await page.getByRole("heading",{name:"Team erstellen",exact:true}).waitFor();
+      await page.locator("form[data-sce-team-registration-hydrated=true]").waitFor();
+      page.off("request",observeEligibility);
+      assert.equal(initialEligibilityRequests,0,"Live server eligibility must not trigger a duplicate browser request");
       const statusField=page.getByLabel("Status",{exact:true});
       await statusField.waitFor();
       assert.equal(await statusField.inputValue(),"draft");
+      const draftWebsite=page.getByRole("switch",{name:"Auf der Website anzeigen",exact:true});
+      const draftInfoboard=page.getByRole("switch",{name:"Auf dem Infoboard anzeigen",exact:true});
+      for (const toggle of [draftWebsite,draftInfoboard]) {
+        assert(await toggle.isVisible()); assert(await toggle.isDisabled()); assert.equal(await toggle.getAttribute("aria-checked"),"false");
+      }
       await page.getByPlaceholder("z. B. Frauen 1",{exact:true}).fill("Synthetic Draft "+width);
       await page.getByLabel("Saison auswählen").selectOption(current);
       await shot(page,"team-create-unselected-"+width);
@@ -251,10 +262,17 @@ async function main(){
       const infoboardToggle=page.getByRole("switch",{name:"Auf dem Infoboard anzeigen",exact:true});
       assert.equal(await websiteToggle.getAttribute("aria-checked"),"false");
       assert.equal(await infoboardToggle.getAttribute("aria-checked"),"false");
+      assert(await websiteToggle.isEnabled()); assert(await infoboardToggle.isEnabled());
       assert.equal(await confirm.getAttribute("aria-checked"),"false");
       await confirm.click();
       assert.equal(await confirm.getAttribute("aria-checked"),"true");
+      await websiteToggle.click();
+      assert(await websiteToggle.isChecked());
+      assert.equal(await confirm.getAttribute("aria-checked"),"false","Changing visibility must invalidate prior review");
+      await page.getByRole("region",{name:"Vorschau",exact:true}).scrollIntoViewIfNeeded();
+      await shot(page,"team-active-preview-"+width);
       await statusField.selectOption("draft");
+      assert(await draftWebsite.isDisabled()); assert.equal(await draftWebsite.getAttribute("aria-checked"),"false");
       await statusField.selectOption("active");
       assert.equal(await confirm.getAttribute("aria-checked"),"false");
       await statusField.selectOption("draft");
@@ -268,6 +286,14 @@ async function main(){
             return box.left>=bounds.left-1 && box.right<=bounds.right+1;
           });
         }),"Clipped organisation switch/primary action at "+size);
+        const pubRegion=page.getByRole("region",{name:"Veröffentlichung",exact:true});
+        const previewRegion=page.getByRole("region",{name:"Vorschau",exact:true});
+        const identityRegion=page.getByRole("region",{name:"Stammdaten",exact:true});
+        const [pubBounds,previewBounds,identityBounds]=await Promise.all([pubRegion.boundingBox(),previewRegion.boundingBox(),identityRegion.boundingBox()]);
+        assert(pubBounds&&previewBounds&&identityBounds);
+        assert(previewBounds.y>=pubBounds.y+pubBounds.height-1,"Preview must not overlap publication");
+        if(size>=1440){assert(pubBounds.x>=identityBounds.x+identityBounds.width-1&&Math.abs(pubBounds.y-identityBounds.y)<=2,"Desktop publication belongs beside identity");}
+        else {assert(pubBounds.y>=identityBounds.y+identityBounds.height-1,"Mobile publication follows main form");}
         await page.evaluate(()=>window.scrollTo(0,0));
         await shot(page,"team-create-"+size);
       }

@@ -107,11 +107,11 @@ export default function StepTeamIdentity({
     : null;
 
   return (
-    <div className="space-y-6">
+    <div className="grid min-w-0 gap-x-4 gap-y-4 sm:grid-cols-2">
       {/* ── Existing team reuse ────────────────────────────────────────────── */}
       {probableDuplicates.length > 0 && !isReusingExisting && (
         <div
-          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-4"
+          className="min-w-0 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 sm:col-span-2"
           role="alert"
           aria-live="polite"
         >
@@ -130,7 +130,7 @@ export default function StepTeamIdentity({
                 {probableDuplicates.map((team) => (
                   <div
                     key={team.id}
-                    className="flex items-center justify-between gap-3 rounded-lg bg-white/60 px-3 py-2"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white/60 px-3 py-2"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-amber-900">
@@ -163,7 +163,7 @@ export default function StepTeamIdentity({
       {/* ── Reusing existing team banner ───────────────────────────────────── */}
       {isReusingExisting && reusingTeam && (
         <div
-          className="flex items-center justify-between gap-4 rounded-xl border border-[var(--sce-primary)] bg-[color-mix(in_srgb,var(--sce-primary)_6%,transparent)] px-4 py-3"
+          className="flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--sce-primary)] bg-[color-mix(in_srgb,var(--sce-primary)_6%,transparent)] px-4 py-3 sm:col-span-2"
           role="status"
           aria-live="polite"
         >
@@ -307,7 +307,7 @@ export default function StepTeamIdentity({
       </div>
 
       {/* ── Optional fields grid ──────────────────────────────────────────── */}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid min-w-0 gap-4 sm:col-span-2 sm:grid-cols-2">
         <div>
           <label htmlFor={genderGroupId} className="block space-y-1.5">
             <span className="fca-label">Geschlechtergruppe</span>

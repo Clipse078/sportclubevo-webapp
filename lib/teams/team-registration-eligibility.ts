@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/db/prisma";
 import type { Prisma } from "@prisma/client";
+import type { Session } from "next-auth";
+import { ownAccountActiveMembershipWhere } from "@/lib/auth/active-tenant-membership";
+import { getEligibleCompetitions } from "@/lib/competitions/queries";
+import { seasonEditor } from "./team-season-editor";
 
 // The read-only eligibility surface does not initialize registration writers,
 // audit or mutation-side dependency graphs on a cold request.
@@ -99,3 +103,33 @@ export async function getUnmappedFederationTeams(tenantId: string): Promise<
   });
 }
 
+
+/** Shared data boundary for the live TEAMS_MANAGE-gated route and page.
+ * Neither the API nor the server-rendered form accepts caller-provided tenant
+ * or membership IDs. Revalidate the exact own active membership before any
+ * eligibility query; the existing mutation handler independently revalidates.
+ */
+export async function readTeamRegistrationEligibility(user: Session["user"]) {
+  const editor=seasonEditor(user);
+  if(!editor) return {ok:false as const,status:403,error:"Eigene aktive Mitgliedschaft erforderlich."};
+  const tenant=await prisma.tenant.findUnique({
+    where:{id:editor.tenantId},
+    select:{id:true,status:true,sportCategory:true,tenantMemberships:{
+      where:ownAccountActiveMembershipWhere(editor),select:{id:true},take:1,
+    }},
+  });
+  if(!tenant) return {ok:false as const,status:400,error:"Mandant nicht gefunden."};
+  if(tenant.id!==editor.tenantId || tenant.status!=="ACTIVE" || tenant.tenantMemberships[0]?.id!==editor.membershipId)
+    return {ok:false as const,status:403,error:"Eigene aktive Mitgliedschaft erforderlich."};
+  const [seasons,orgUnits,existingTeams,unmappedFederationTeams,eligibleCompetitions]=await Promise.all([
+    getRegistrationEligibleSeasons(),
+    getRegistrationEligibleOrgUnits(tenant.id),
+    getExistingTeamsForTenant(tenant.id),
+    getUnmappedFederationTeams(tenant.id),
+    getEligibleCompetitions(tenant.id),
+  ]);
+  return {ok:true as const,data:{
+    seasons:seasons.map(season=>({...season,startDate:season.startDate.toISOString(),endDate:season.endDate.toISOString()})),
+    orgUnits,sportLabel:tenant.sportCategory??null,existingTeams,unmappedFederationTeams,eligibleCompetitions,
+  }};
+}

@@ -16,15 +16,7 @@
 import { NextResponse } from "next/server";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { prisma } from "@/lib/db/prisma";
-import { seasonEditor } from "@/lib/teams/team-season-editor";
-import {
-  getRegistrationEligibleOrgUnits,
-  getRegistrationEligibleSeasons,
-  getExistingTeamsForTenant,
-  getUnmappedFederationTeams,
-} from "@/lib/teams/team-registration-eligibility";
-import { getEligibleCompetitions } from "@/lib/competitions/queries";
+import { readTeamRegistrationEligibility } from "@/lib/teams/team-registration-eligibility";
 
 export async function GET() {
   const access = await requireApiPermission(PERMISSIONS.TEAMS_MANAGE);
@@ -33,33 +25,7 @@ export async function GET() {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
-  const editor = seasonEditor(access.session.user);
-  if (!editor) return NextResponse.json({ error: "Eigene aktive Mitgliedschaft erforderlich." }, {status: 403});
-  const tenant = await prisma.tenant.findUnique({where:{id:editor.tenantId},select:{id:true,status:true,sportCategory:true}});
-  if (!tenant) {
-    return NextResponse.json(
-      { error: "Mandant nicht gefunden." },
-      { status: 400 },
-    );
-  }
-
-  if (tenant.id !== editor.tenantId || tenant.status !== "ACTIVE") return NextResponse.json({ error: "Aktiver Mandant erforderlich." }, {status: 403});
-
-  const [seasons, orgUnits, existingTeams, unmappedFederationTeams, eligibleCompetitions] =
-    await Promise.all([
-      getRegistrationEligibleSeasons(),
-      getRegistrationEligibleOrgUnits(tenant.id),
-      getExistingTeamsForTenant(tenant.id),
-      getUnmappedFederationTeams(tenant.id),
-      getEligibleCompetitions(tenant.id),
-    ]);
-
-  return NextResponse.json({
-    seasons,
-    orgUnits,
-    sportLabel: tenant.sportCategory ?? null,
-    existingTeams,
-    unmappedFederationTeams,
-    eligibleCompetitions,
-  }, { headers: { "Cache-Control": "private, no-store" } });
+  const result = await readTeamRegistrationEligibility(access.session.user);
+  if (!result.ok) return NextResponse.json({error:result.error},{status:result.status});
+  return NextResponse.json(result.data, { headers: { "Cache-Control": "private, no-store" } });
 }

@@ -148,6 +148,38 @@ jobs:
           if(result.testResults.length!==37||tests.length===0||tests.some(test=>test.status!=="passed"))process.exit(1);
           JS
 
+
+      - name: Runtime dependency advisory evidence for security review
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/first-six-runtime-advisories.json"
+          audit_status=0
+          env -i PATH="$PATH" HOME="$HOME" CI=true npm audit --omit=dev --ignore-scripts --json > "$output" || audit_status=$?
+          node - "$output" "$audit_status" <<'JS'
+          const fs = require("node:fs");
+          const report = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const code = Number(process.argv[3]);
+          if (report.error || !report.metadata?.vulnerabilities || !report.vulnerabilities || ![0,1].includes(code)) {
+            throw new Error("Runtime dependency advisory evidence unavailable");
+          }
+          const severe = Object.values(report.vulnerabilities).filter(entry => ["critical","high"].includes(entry.severity));
+          console.log("SCE_RUNTIME_ADVISORIES " + JSON.stringify({
+            counts: report.metadata.vulnerabilities,
+            severe: severe.map(entry => ({
+              name:entry.name, severity:entry.severity, isDirect:entry.isDirect,
+              range:entry.range, nodes:entry.nodes, effects:entry.effects, fixAvailable:entry.fixAvailable,
+              via:entry.via.map(v => typeof v === "string" ? v : {
+                source:v.source, title:v.title, severity:v.severity, range:v.range, url:v.url
+              })
+            }))
+          }));
+          if (severe.length) {
+            console.error("HOLD: high/critical runtime dependency findings require applicability review and remediation or documented owner-approved disposition");
+            process.exitCode=1;
+          }
+          JS
+
   documentation-authoring-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -1506,6 +1538,7 @@ jobs:
             components/admin/seasons/__tests__/TeamRolloverPanel.selection.test.tsx \
             app/api/teams/register/__tests__/route.test.ts \
             app/api/teams/register-eligible-data/__tests__/route.test.ts \
+            'app/(admin)/dashboard/teams/register/__tests__/route.test.tsx' \
             lib/teams/__tests__/team-registration-service.test.ts \
             lib/teams/__tests__/team-list-query.test.ts \
             lib/teams/__tests__/team-season-publication.test.ts \

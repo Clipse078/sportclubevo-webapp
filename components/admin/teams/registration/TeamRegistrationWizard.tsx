@@ -89,12 +89,16 @@ function validateStep(
 // Wizard
 // ---------------------------------------------------------------------------
 
-export default function TeamRegistrationWizard() {
+function preferredSeasonId(data: EligibleData | null | undefined) {
+  return data?.seasons.find(season => season.lifecycleStatus === "ONGOING")?.id ?? data?.seasons[0]?.id ?? "";
+}
+
+export default function TeamRegistrationWizard({initialData}: {initialData?: EligibleData} = {}) {
   const router = useRouter();
   const { toast } = useToast();
 
   // ── Form state ─────────────────────────────────────────────────────────────
-  const [form, setForm] = useState<WizardFormData>(INITIAL_FORM_DATA);
+  const [form, setForm] = useState<WizardFormData>(() => ({...INITIAL_FORM_DATA, seasonId: preferredSeasonId(initialData)}));
   const [draft, setDraft] = useState(true);
   const [releaseConfirmed, setReleaseConfirmed] = useState(false);
   const submissionLock = useRef(false);
@@ -103,8 +107,8 @@ export default function TeamRegistrationWizard() {
   const [stepErrors, setStepErrors] = useState<Partial<Record<string, string>>>({});
 
   // ── Server data ────────────────────────────────────────────────────────────
-  const [eligibleData, setEligibleData] = useState<EligibleData | null>(null);
-  const [dataLoading, setDataLoading] = useState(true);
+  const [eligibleData, setEligibleData] = useState<EligibleData | null>(initialData ?? null);
+  const [dataLoading, setDataLoading] = useState(!initialData);
   const [dataError, setDataError] = useState<string | null>(null);
 
   // ── Submission state ───────────────────────────────────────────────────────
@@ -117,6 +121,11 @@ export default function TeamRegistrationWizard() {
 
   // ── Focus management ──────────────────────────────────────────────────────
   const validationRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    // The measured usable state is the actual hydrated form, not SSR paint alone.
+    if(eligibleData && !dataLoading) formRef.current?.setAttribute("data-sce-team-registration-hydrated","true");
+  },[eligibleData,dataLoading]);
 
   const eligibleCompetitions = eligibleData?.eligibleCompetitions;
   const tournamentSeries = useMemo(
@@ -140,6 +149,9 @@ export default function TeamRegistrationWizard() {
 
   // ── Load eligible data on mount ────────────────────────────────────────────
   useEffect(() => {
+    // The actual page provides the live server data. Only a legacy standalone
+    // consumer without initial data needs the same authorized API fallback.
+    if(initialData) return;
     let cancelled = false;
 
     async function loadData() {
@@ -162,16 +174,8 @@ export default function TeamRegistrationWizard() {
         const data = json as EligibleData;
         setEligibleData(data);
 
-        // Preselect active or first season
-        if (!form.seasonId) {
-          const preferred =
-            data.seasons.find((s) => s.lifecycleStatus === "ONGOING") ??
-            data.seasons[0] ??
-            null;
-          if (preferred) {
-            setForm((prev) => ({ ...prev, seasonId: preferred.id }));
-          }
-        }
+        const preferred = preferredSeasonId(data);
+        if(preferred) setForm(prev => prev.seasonId ? prev : {...prev,seasonId:preferred});
       } catch (err) {
         if (!cancelled) {
           setDataError(
@@ -189,8 +193,7 @@ export default function TeamRegistrationWizard() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [initialData]);
 
   // ── Unsaved changes browser warning ────────────────────────────────────────
   useEffect(() => {
@@ -423,8 +426,8 @@ export default function TeamRegistrationWizard() {
         description: "Stammdaten, Organisation, Sportangebot und Sichtbarkeit an einem Ort." }}
     >
       {dataLoading ? <p role="status" className="p-5 text-sm text-[var(--text-2)]">Team-Einstellungen werden geladen …</p> : (
-        <form onSubmit={event => { event.preventDefault(); void handleSubmit(); }} className="space-y-5">
-          <fieldset disabled={submitting} className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <form ref={formRef} onSubmit={event => { event.preventDefault(); void handleSubmit(); }} className="space-y-5">
+          <fieldset disabled={submitting} className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="min-w-0 space-y-5">
               <section className={panel} aria-labelledby="team-identity-heading">
                 <h2 id="team-identity-heading" className={heading}>Stammdaten</h2>
@@ -454,8 +457,6 @@ export default function TeamRegistrationWizard() {
                   <div><dt className="font-medium">Mitgliedschaft</dt><dd>{selectedUnit?.defaultMembershipName ?? "Keine aktive Standardkategorie hinterlegt"}</dd></div>
                 </dl>
               </section>
-            </div>
-            <div className="min-w-0 space-y-5">
               <section className={panel} aria-labelledby="team-sport-heading">
                 <h2 id="team-sport-heading" className={heading}>Sportangebot</h2>
                 {eligibleData?.sportLabel && <p className="text-sm text-[var(--text-2)]">Sportart: {eligibleData.sportLabel} (Organisation)</p>}
@@ -472,25 +473,29 @@ export default function TeamRegistrationWizard() {
                     form={form} onSelectFederationTeam={handleSelectFederationTeam} loading={false} providerUnavailable={false}/></div>
                 </details>
               </section>
+            </div>
+            <div className="min-w-0 space-y-5">
               <section className={panel} aria-labelledby="team-publication-heading">
                 <h2 id="team-publication-heading" className={heading}>Veröffentlichung</h2>
-                {draft ? <p className="text-sm text-[var(--text-2)]">Entwürfe bleiben inaktiv und sind weder auf der Website noch auf dem Infoboard sichtbar.</p> :
-                  <StepPublication websiteVisible={form.websiteVisible} infoboardVisible={form.infoboardVisible}
-                    onWebsiteVisibleChange={value => handleFieldChange("websiteVisible", value)}
-                    onInfoboardVisibleChange={value => handleFieldChange("infoboardVisible", value)}/>}
-                <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-4">
-                  <h3 className="font-semibold text-sm">Vorschau</h3>
-                  <p className="mt-2 font-semibold">{form.teamName || "Neues Team"}</p>
-                  <p className="text-sm text-[var(--text-2)]">{selectedSeason?.name ?? "Saison offen"} · {selectedUnit?.name ?? "Organisation offen"}</p>
-                  <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                    <div><dt>Website</dt><dd className="font-semibold">{!draft && form.websiteVisible ? "Sichtbar" : "Nicht sichtbar"}</dd></div>
-                    <div><dt>Infoboard</dt><dd className="font-semibold">{!draft && form.infoboardVisible ? "Sichtbar" : "Nicht sichtbar"}</dd></div>
-                  </dl>
-                  {!draft && <div className="mt-4">
-                    <SwitchToggle id="team-creation-release-confirmation" checked={releaseConfirmed} onChange={setReleaseConfirmed}
-                      label="Ich habe die Angaben und die Sichtbarkeit geprüft und gebe das Team frei."/>
-                  </div>}
+                <p className="text-sm font-medium text-[var(--foreground)]">Intern · nur berechtigte Personen</p>
+                <StepPublication disabled={draft} websiteVisible={!draft && form.websiteVisible} infoboardVisible={!draft && form.infoboardVisible}
+                  onWebsiteVisibleChange={value => handleFieldChange("websiteVisible", value)}
+                  onInfoboardVisibleChange={value => handleFieldChange("infoboardVisible", value)}/>
+                {draft && <p className="rounded-lg bg-[var(--surface-2)] p-3 text-sm text-[var(--text-2)]">Entwürfe bleiben inaktiv und sind weder auf der Website noch auf dem Infoboard sichtbar. Für eine Veröffentlichung zuerst den Status auf Aktiv setzen.</p>}
+              </section>
+              <section className={panel} aria-labelledby="team-preview-heading">
+                <h2 id="team-preview-heading" className={heading}>Vorschau</h2>
+                <div className="min-w-0">
+                  <p className="font-semibold break-words">{form.teamName || "Neues Team"}</p>
+                  <p className="mt-1 text-sm text-[var(--text-2)]">{eligibleData?.sportLabel ?? "Sportart offen"} · {selectedSeason?.name ?? "Saison offen"}</p>
                 </div>
+                <dl className="divide-y divide-[var(--border)] text-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-2"><dt>Primärorganisation</dt><dd className="min-w-0 break-words font-semibold">{selectedUnit?.name ?? "Organisation offen"}</dd></div>
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-2"><dt>Website</dt><dd className="font-semibold">{!draft && form.websiteVisible ? "Sichtbar" : "Nicht sichtbar"}</dd></div>
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-2"><dt>Infoboard</dt><dd className="font-semibold">{!draft && form.infoboardVisible ? "Sichtbar" : "Nicht sichtbar"}</dd></div>
+                </dl>
+                {!draft && <SwitchToggle id="team-creation-release-confirmation" checked={releaseConfirmed} onChange={setReleaseConfirmed}
+                  label="Ich habe die Angaben und die Sichtbarkeit geprüft und gebe das Team frei."/>}
               </section>
             </div>
           </fieldset>

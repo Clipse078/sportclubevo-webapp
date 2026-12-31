@@ -10,6 +10,7 @@ type Props = {
   infoboardVisible: WizardFormData["infoboardVisible"];
   onWebsiteVisibleChange: (value: boolean) => void;
   onInfoboardVisibleChange: (value: boolean) => void;
+  disabled?: boolean;
 };
 
 /**
@@ -26,6 +27,7 @@ export default function StepPublication({
   infoboardVisible,
   onWebsiteVisibleChange,
   onInfoboardVisibleChange,
+  disabled = false,
 }: Props) {
   return (
     <div className="space-y-4" role="group" aria-labelledby="publication-heading">
@@ -40,6 +42,7 @@ export default function StepPublication({
         checked={websiteVisible}
         onChange={onWebsiteVisibleChange}
         id="pub-website"
+        disabled={disabled}
       />
 
       <ToggleRow
@@ -49,6 +52,7 @@ export default function StepPublication({
         checked={infoboardVisible}
         onChange={onInfoboardVisibleChange}
         id="pub-infoboard"
+        disabled={disabled}
       />
     </div>
   );
@@ -65,6 +69,7 @@ type ToggleRowProps = {
   checked: boolean;
   onChange: (value: boolean) => void;
   id: string;
+  disabled: boolean;
 };
 
 function ToggleRow({
@@ -74,12 +79,14 @@ function ToggleRow({
   checked,
   onChange,
   id,
+  disabled,
 }: ToggleRowProps) {
   return (
     <label
       htmlFor={id}
       className={cn(
-        "flex cursor-pointer items-start gap-4 rounded-xl border px-5 py-4",
+        "flex min-w-0 items-start gap-3 rounded-xl border p-3",
+        disabled ? "cursor-not-allowed" : "cursor-pointer",
         "transition-colors hover:bg-[var(--surface-2)]",
         checked
           ? "border-[var(--sce-primary)] bg-[color-mix(in_srgb,var(--sce-primary)_4%,transparent)]"
@@ -116,7 +123,7 @@ function ToggleRow({
 
       {/* Toggle */}
       <div className="mt-0.5 shrink-0">
-        <SwitchThumb id={id} aria-label={label} aria-describedby={`${id}-description`} checked={checked} onChange={onChange}/>
+        <SwitchThumb id={id} aria-label={label} aria-describedby={`${id}-description`} checked={checked} onChange={onChange} disabled={disabled}/>
       </div>
     </label>
   );
