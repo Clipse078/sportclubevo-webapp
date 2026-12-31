@@ -2011,8 +2011,20 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/mobile/club/route.ts",
+    "urlPattern": "/api/mobile/club",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/mobile/privacy/route.ts",
     "urlPattern": "/api/mobile/privacy",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/mobile/work/route.ts",
+    "urlPattern": "/api/mobile/work",
     "audience": "API"
   },
   {

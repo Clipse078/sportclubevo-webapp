@@ -1,0 +1,9 @@
+# CR075 / CR076 / CR077 – connected native read candidate
+
+STAGE evaluation only; no production release, new service, migration, or live data mutation.
+
+- Club branding comes from the canonical own-account active membership service; current scope is never chosen by a query parameter or silently switched during client refresh.
+- Current own active player allocation or explicit tenant-wide teams + training permission and active trainer allocation with canonical primary organisation provide the narrow team calendar. Only approved published training/matches/tournaments, bounded to 45 days; no roster names, notes, room, contacts or child data. Current team-season scope must be unambiguous. Fresh authorization and projection are read twice; changes deny the response.
+- Own explicitly assigned standalone tasks require tasks.view and ASSIGNEES_ONLY visibility; contextual, organisation-owned and subtask rows excluded. No write commands. Native screen states distinguish read-only tasks and unavailable family/actions.
+- GuardianRelationship alone is not verified general guardian authority. The full parent/guardian schedule, scoped trainer permissions and operational commands remain open. CR076 approved details and independent privacy approval/pins remain open; disabled-by-default existing privacy read switch is unchanged. No synthetic legal approval. Native target: docs/design/targets/CR076/native-privacy-v1.webp.
+- Candidate tests: actual Auth.js / disposable PostgreSQL desktop and mobile request contexts, shared client transport, mounted native screens, negative tenant, draft, role, guardian and revocation cases. Real device/Expo/store and independent visual / 9.5 acceptance remain outstanding. Protected deployed runtime must be verified only through authorized access; if unavailable record it, never bypass.

@@ -1,0 +1,16 @@
+{
+  "areas": [
+    "api",
+    "branding",
+    "membership",
+    "module-review",
+    "native",
+    "privacy",
+    "schedule"
+  ],
+  "impact": "native-change",
+  "compatibility": "additive",
+  "reason": "Replace the missing mobile work and club paths with a bounded authenticated read projection and clear read-only capability states.",
+  "access": "Exact own active membership, current own roster or explicitly tenant-wide permitted allocated trainer; no guardian relationship authority, no commands, no policy activation.",
+  "verification": "Exact-head integrated build, client unit and mounted screens, approved notice isolated tests, disposable authenticated PostgreSQL and real browser request contexts."
+}
