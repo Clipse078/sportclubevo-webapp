@@ -249,7 +249,7 @@ describe("TeamSettingsCard seasonal next-event controls", () => {
         "/api/teams/team-a/team-seasons/season-a/publication",
         expect.objectContaining({
           method: "PATCH",
-          body: JSON.stringify({ showNextMatch: false }),
+          body: JSON.stringify({ showNextMatch: false, expected: expectedBaseline }),
         }),
       ),
     );
@@ -276,7 +276,7 @@ describe("TeamSettingsCard seasonal next-event controls", () => {
         "/api/teams/team-a/team-seasons/season-a/publication",
         expect.objectContaining({
           method: "PATCH",
-          body: JSON.stringify({ showNextTournament: true }),
+          body: JSON.stringify({ showNextTournament: true, expected: expectedBaseline }),
         }),
       ),
     );
@@ -301,6 +301,7 @@ describe("TeamSettingsCard seasonal next-event controls", () => {
           body: JSON.stringify({
             showNextMatch: false,
             showNextTournament: true,
+            expected: expectedBaseline,
           }),
         }),
       ),
@@ -352,6 +353,7 @@ describe("TeamSettingsCard seasonal next-event controls", () => {
         body: JSON.stringify({
           showNextMatch: false,
           showNextTournament: true,
+            expected: expectedBaseline,
         }),
       }),
     ]);
@@ -482,7 +484,7 @@ describe("TeamSettingsCard seasonal next-event controls", () => {
         "/api/teams/team-a/team-seasons/season-a/publication",
         expect.objectContaining({
           method: "PATCH",
-          body: JSON.stringify(expectedBody),
+          body: JSON.stringify({ ...expectedBody, expected: expectedBaseline }),
         }),
       ]);
     },
@@ -594,7 +596,7 @@ describe("TeamSettingsCard seasonal next-event controls", () => {
       "/api/teams/team-a/team-seasons/season-a/publication",
       expect.objectContaining({
         method: "PATCH",
-        body: JSON.stringify({ showNextTournament: true }),
+        body: JSON.stringify({ showNextTournament: true, expected: expectedBaseline }),
       }),
     ]);
     expect(saveButtons()[0]).toBeDisabled();
@@ -668,7 +670,7 @@ describe("TeamSettingsCard seasonal next-event controls", () => {
       "/api/teams/team-a/team-seasons/season-a/publication",
       expect.objectContaining({
         method: "PATCH",
-        body: JSON.stringify({ showNextTournament: true }),
+        body: JSON.stringify({ showNextTournament: true, expected: expectedBaseline }),
       }),
     );
     expect(saveButtons()[0]).toBeDisabled();
@@ -789,7 +791,7 @@ describe("TeamSettingsCard seasonal next-event controls", () => {
         "/api/teams/team-a/team-seasons/season-a/publication",
         expect.objectContaining({
           method: "PATCH",
-          body: JSON.stringify({ [field]: next }),
+          body: JSON.stringify({ [field]: next, expected: { ...expectedBaseline, [field]: initial } }),
         }),
       ),
     );

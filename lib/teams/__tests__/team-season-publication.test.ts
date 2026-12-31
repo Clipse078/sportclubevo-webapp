@@ -61,6 +61,17 @@ describe("updateTeamSeasonPublication", () => {
     expect(result).toMatchObject({ok:false, code:"PUBLICATION_CHANGED"});
     expect(update).not.toHaveBeenCalled();
   });
+  it("compares the reviewed snapshot atomically when another writer races the update", async () => {
+    const expected = {websiteVisible:true,infoboardVisible:true,showNextMatch:true,showNextTournament:false,standingsEnabled:true,tournamentOnly:false,squadWebsiteVisible:true,trainerTeamWebsiteVisible:true,trainingWebsiteVisible:true};
+    findFirst.mockResolvedValueOnce({ ...teamSeason(), standingsEnabled:true, tournamentOnly:false } as never);
+    update.mockRejectedValueOnce({code:"P2025"});
+    const result = await updateTeamSeasonPublication({tenantId:"tenant-a", teamId:"team-a", teamSeasonId:"season-a", standingsEnabled:false, expected});
+    expect(update).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      where: { ...expected, id:"season-a", teamId:"team-a", team:{tenantId:"tenant-a"} },
+      data: {standingsEnabled:false},
+    }));
+    expect(result).toMatchObject({ok:false,code:"PUBLICATION_CHANGED"});
+  });
   it.each(["websiteVisible", "infoboardVisible"] as const)(
     "updates only the specified seasonal %s flag",
     async (field) => {

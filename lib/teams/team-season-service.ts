@@ -809,25 +809,34 @@ export async function updateTeamSeasonPublication(
     };
   }
 
-  const publication = await tx.teamSeason.update({
-    where: {
-      id: input.teamSeasonId,
-      teamId: input.teamId,
-      team: { tenantId: input.tenantId },
-    },
-    data,
-    select: {
-      websiteVisible: true,
-      infoboardVisible: true,
-      showNextMatch: true,
-      showNextTournament: true,
-      standingsEnabled: true,
-      tournamentOnly: true,
-      squadWebsiteVisible: true,
-      trainerTeamWebsiteVisible: true,
-      trainingWebsiteVisible: true,
-    },
-  });
+  let publication: TeamSeasonPublicationSettings;
+  try {
+    publication = await tx.teamSeason.update({
+      where: {
+        ...input.expected,
+        id: input.teamSeasonId,
+        teamId: input.teamId,
+        team: { tenantId: input.tenantId },
+      },
+      data,
+      select: {
+        websiteVisible: true,
+        infoboardVisible: true,
+        showNextMatch: true,
+        showNextTournament: true,
+        standingsEnabled: true,
+        tournamentOnly: true,
+        squadWebsiteVisible: true,
+        trainerTeamWebsiteVisible: true,
+        trainingWebsiteVisible: true,
+      },
+    });
+  } catch (error) {
+    if (input.expected && typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
+      return { ok: false, code: "PUBLICATION_CHANGED", message: "Die Saisoneinstellungen wurden geändert. Bitte neu laden und erneut prüfen." };
+    }
+    throw error;
+  }
 
   return {
     ok: true,

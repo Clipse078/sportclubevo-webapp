@@ -70,6 +70,15 @@ async function main() {
     await page.getByText("Sportprofil gespeichert.",{exact:true}).waitFor();
     assert.equal((await db.tenant.findUniqueOrThrow({where:{id:tenantId}})).sportCategory,"BASKETBALL");
     assert.equal((await db.teamSeason.findUniqueOrThrow({where:{id:existingSeason.id}})).standingsEnabled,true);
+    const existingApi=base+"/api/teams/"+existing.id+"/team-seasons/"+existingSeason.id+"/publication";
+    const reviewed={websiteVisible:existingSeason.websiteVisible,infoboardVisible:existingSeason.infoboardVisible,showNextMatch:existingSeason.showNextMatch,showNextTournament:existingSeason.showNextTournament,standingsEnabled:existingSeason.standingsEnabled,tournamentOnly:existingSeason.tournamentOnly,squadWebsiteVisible:existingSeason.squadWebsiteVisible,trainerTeamWebsiteVisible:existingSeason.trainerTeamWebsiteVisible,trainingWebsiteVisible:existingSeason.trainingWebsiteVisible};
+    const concurrent=await Promise.all([
+      page.request.patch(existingApi,{data:{expected:reviewed,showNextMatch:!reviewed.showNextMatch}}),
+      page.request.patch(existingApi,{data:{expected:reviewed,showNextTournament:!reviewed.showNextTournament}}),
+    ]);
+    assert.deepEqual(concurrent.map(r=>r.status()).sort(),[200,409],"Only one reviewed snapshot may win");
+    const afterRace=await db.teamSeason.findUniqueOrThrow({where:{id:existingSeason.id}});
+    assert.equal(Number(afterRace.showNextMatch!==reviewed.showNextMatch)+Number(afterRace.showNextTournament!==reviewed.showNextTournament),1);
     await onboarding.getByRole("link",{name:"Team konfigurieren"}).click();
     await page.getByTestId("team-registration-workspace").waitFor();
     await page.getByLabel("Teamname *",{exact:true}).fill("Synthetic Sport Profile Team");
