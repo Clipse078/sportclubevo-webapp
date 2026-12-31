@@ -1,0 +1,38 @@
+name: SCE exact repository lint audit
+on:
+  push:
+    branches: [codex/stage-lint-audit-20261231]
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Run repository-wide ESLint; preserve errors and warnings
+        run: |
+          set +e
+          npm run lint -- --format json --output-file "$RUNNER_TEMP/sce-lint.json"
+          code=$?
+          set -e
+          node - "$RUNNER_TEMP/sce-lint.json" <<'JS'
+          const fs=require('node:fs');const path=require('node:path');
+          const data=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+          let errors=0,warnings=0;
+          for(const f of data){errors+=f.errorCount;warnings+=f.warningCount;for(const m of f.messages){if(m.severity===2)console.log(JSON.stringify({file:path.relative(process.cwd(),f.filePath),line:m.line,column:m.column,rule:m.ruleId,message:m.message}));}}
+          console.log(JSON.stringify({errors,warnings}));
+          JS
+          exit "$code"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: repository-lint-results
+          path: ${{ runner.temp }}/sce-lint.json
+          if-no-files-found: warn
