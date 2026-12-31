@@ -255,6 +255,9 @@
       "overdueCount": "{count, plural, one {# tâche en retard} other {# tâches en retard}}",
       "dueTodayCount": "{count, plural, one {# tâche à terminer aujourd’hui} other {# tâches à terminer aujourd’hui}}",
       "assignedToday": "Attribuée aujourd’hui",
+      "priorityUrgent": "Urgente",
+      "priorityHigh": "Élevée",
+      "assignedTodayCount": "{count, plural, one {# tâche attribuée aujourd’hui} other {# tâches attribuées aujourd’hui}}",
       "refreshFailed": "Impossible d’actualiser les tâches."
     }
   },

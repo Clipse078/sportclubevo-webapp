@@ -16,7 +16,7 @@ import { DASHBOARD_PERSONAL_TASK_PREVIEW_LIMIT } from "./personal-attention/cons
 
 /** Kept separate from stored legacy dashboard projections. Null is not a zero count. */
 export type LiveDashboardPersonalTaskSnapshot = DashboardPersonalTasksSnapshot & {
-  urgency: { overdueCount: number; dueTodayCount: number } | null;
+  urgency: { overdueCount: number; dueTodayCount: number; assignedTodayCount?: number } | null;
 };
 
 export async function loadLivePersonalTaskSnapshot(input: {
@@ -42,7 +42,7 @@ export async function loadLivePersonalTaskSnapshot(input: {
   const locale = input.fmtCfg.locale ?? "de-CH";
   const timeZone = input.fmtCfg.timezone ?? "Europe/Zurich";
   const deadlineWindow = resolveLiveTaskDeadlineWindow(now, timeZone);
-  const { count, overdueCount, dueTodayCount, tasks } = await getMyOpenTaskSnapshot(
+  const { count, overdueCount, dueTodayCount, assignedTodayCount, tasks } = await getMyOpenTaskSnapshot(
     { tenantId, userId, permissionKeys }, DASHBOARD_PERSONAL_TASK_PREVIEW_LIMIT, deadlineWindow,
   );
   if (!(await isOwnAccountMembershipActive(prisma, scope))) return unavailable;
@@ -50,7 +50,7 @@ export async function loadLivePersonalTaskSnapshot(input: {
   return {
     authorized: true,
     count,
-    urgency: { overdueCount, dueTodayCount },
+    urgency: { overdueCount, dueTodayCount, assignedTodayCount },
     preview: tasks.map((task) => {
       return {
         id: buildTaskPersonalActionId(task.id),
@@ -61,6 +61,7 @@ export async function loadLivePersonalTaskSnapshot(input: {
         sourceLabel: "Aufgabe",
         assignedToday: !!task.assignedAt && new Date(task.assignedAt) >= deadlineWindow.todayStart &&
           new Date(task.assignedAt) < deadlineWindow.tomorrowStart,
+        ...(task.priority === "HIGH" || task.priority === "URGENT" ? { priority: task.priority } : {}),
         workflowStatus: task.status === "IN_PROGRESS" ? "IN_PROGRESS" : "OPEN",
         deadline: {
           kind: classifyLiveTaskDeadline(task.dueAt, deadlineWindow),

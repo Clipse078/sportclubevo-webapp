@@ -53,6 +53,8 @@ export type DashboardPersonalTaskPreviewItem = {
   /** Live CR083 projection; optional for older persisted payloads. */
   /** Actual assignment date in the tenant calendar, not an unread marker. */
   assignedToday?: boolean;
+  /** Explicit elevated priority only; omitted for legacy, NORMAL or LOW. */
+  priority?: "HIGH" | "URGENT";
   workflowStatus?: "OPEN" | "IN_PROGRESS";
   deadline?: {
     kind: "NONE" | "OVERDUE" | "TODAY" | "TOMORROW" | "SOON" | "FUTURE";

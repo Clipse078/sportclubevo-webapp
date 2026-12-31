@@ -1316,3 +1316,7 @@ The integrated CR066 register loads the latest tenant cart revisions once per vi
 ### CR082 · Training participant person cards
 
 Existing TRAININGS_VIEW/MANAGE and canonical tenant/team-season roster reads remain the authority. Active stable Person ID enables the shared card for already displayed name/avatar/trainer role or participation label only; inactive/legacy rows remain plain. No new profile link or lookup, permission/grant, contact data, write, migration or external provider. [Delivery record](SCE-CR082-TRAINING-PERSON-PREVIEW-20261231.md).
+
+### CR083 · Explicit priority and actual assigned-today aggregate
+
+Existing own-account membership, current tasks.view, tenant-qualified assignee/status query and authorized parent references remain the authority. A single existing SQL statement adds the tenant-local assigned-today aggregate before LIMIT and canonical priority within deadline buckets. Display only explicit elevated priority and exact assigned-today count, never inferred unread. Revision hash covers the visible fields; no new data grant, mutation, endpoint, schema, polling rate or service. [Scope](SCE-CR083-MY-TASKS.md).

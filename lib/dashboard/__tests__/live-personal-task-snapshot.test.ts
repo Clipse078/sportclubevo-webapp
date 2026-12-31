@@ -33,24 +33,25 @@ beforeEach(() => {
 
 describe("CR083 live task snapshot", () => {
   it("shows overdue, today and undated tasks with canonical IDs and status", async () => {
-    mocks.snapshot.mockResolvedValue({ count: 3, overdueCount: 1, dueTodayCount: 1, tasks: [
-      task("overdue", "2026-12-20T00:00:00Z", "IN_PROGRESS"),
+    mocks.snapshot.mockResolvedValue({ count: 3, overdueCount: 1, dueTodayCount: 1, assignedTodayCount: 0, tasks: [
+      { ...task("overdue", "2026-12-20T00:00:00Z", "IN_PROGRESS"), priority:"URGENT" },
       task("today", "2026-12-29T00:00:00Z"),
-      task("undated", null),
+      { ...task("undated", null), priority:"NORMAL" },
     ] });
     const result = await loadLivePersonalTaskSnapshot(input);
     expect(result.count).toBe(3);
-    expect(result.urgency).toEqual({ overdueCount: 1, dueTodayCount: 1 });
+    expect(result.urgency).toEqual({ overdueCount: 1, dueTodayCount: 1, assignedTodayCount: 0 });
     expect(result.preview.map((t) => t.deadline?.kind)).toEqual(["OVERDUE", "TODAY", "NONE"]);
-    expect(result.preview[0]).toMatchObject({ href: "/dashboard/aufgaben/overdue", workflowStatus: "IN_PROGRESS" });
+    expect(result.preview[0]).toMatchObject({ href: "/dashboard/aufgaben/overdue", workflowStatus: "IN_PROGRESS", priority:"URGENT" });
+    expect(result.preview[2]).not.toHaveProperty("priority");
     expect(mocks.snapshot).toHaveBeenCalledWith({
       tenantId: "tenant-a", userId: "user-a", permissionKeys: [PERMISSIONS.TASKS_VIEW],
     }, 5, expect.objectContaining(window));
   });
 
   it("re-reads current assignments on each request rather than serving a stored snapshot", async () => {
-    mocks.snapshot.mockResolvedValueOnce({ count: 1, overdueCount: 0, dueTodayCount: 0, tasks: [task("one", null)] })
-      .mockResolvedValueOnce({ count: 3, overdueCount: 0, dueTodayCount: 0, tasks: [task("one", null), task("two", null), task("three", null)] });
+    mocks.snapshot.mockResolvedValueOnce({ count: 1, overdueCount: 0, dueTodayCount: 0, assignedTodayCount: 0, tasks: [task("one", null)] })
+      .mockResolvedValueOnce({ count: 3, overdueCount: 0, dueTodayCount: 0, assignedTodayCount: 0, tasks: [task("one", null), task("two", null), task("three", null)] });
     expect((await loadLivePersonalTaskSnapshot(input)).count).toBe(1);
     expect((await loadLivePersonalTaskSnapshot(input)).count).toBe(3);
     expect(mocks.snapshot).toHaveBeenCalledTimes(2);
@@ -70,7 +71,7 @@ describe("CR083 live task snapshot", () => {
   });
 
   it("rechecks the exact receiving tenant and account on a switch", async () => {
-    mocks.snapshot.mockResolvedValue({ count: 0, overdueCount: 0, dueTodayCount: 0, tasks: [] });
+    mocks.snapshot.mockResolvedValue({ count: 0, overdueCount: 0, dueTodayCount: 0, assignedTodayCount: 0, tasks: [] });
     mocks.session.mockResolvedValue({ user: { id: "user-b", activeTenantId: "tenant-b", activeMembershipId: "membership" } });
     await loadLivePersonalTaskSnapshot({ ...input, tenantId: "tenant-b", userId: "user-b" });
     expect(mocks.membership).toHaveBeenCalledWith(expect.anything(), "user-b", "tenant-b");
@@ -90,7 +91,7 @@ describe("CR083 live task snapshot", () => {
   });
 
   it("does not disclose a snapshot if the receiving membership is revoked during the read", async () => {
-    mocks.snapshot.mockResolvedValue({ count: 1, overdueCount: 1, dueTodayCount: 0, tasks: [task("private", null)] });
+    mocks.snapshot.mockResolvedValue({ count: 1, overdueCount: 1, dueTodayCount: 0, assignedTodayCount: 0, tasks: [task("private", null)] });
     mocks.active.mockResolvedValue(false);
     expect(await loadLivePersonalTaskSnapshot(input)).toEqual({ authorized: false, count: null, preview: [], urgency: null });
   });
@@ -98,14 +99,19 @@ describe("CR083 live task snapshot", () => {
 });
 
 it("personal revision is stable for identical projection, changes for assignment and title, never exposes content",async()=>{
-  mocks.snapshot.mockResolvedValue({count:1,overdueCount:0,dueTodayCount:0,tasks:[task("private",null)]});
+  mocks.snapshot.mockResolvedValue({count:1,overdueCount:0,dueTodayCount:0,assignedTodayCount:0,tasks:[task("private",null)]});
   const one=await readPersonalTaskRevision();
   const same=await readPersonalTaskRevision();
   expect(one).toEqual(same);
   expect(one).toMatchObject({status:"ok",revision:expect.stringMatching(/^[0-9a-f]{64}$/)});
   expect(JSON.stringify(one)).not.toContain("private");
-  mocks.snapshot.mockResolvedValue({count:1,overdueCount:0,dueTodayCount:0,tasks:[{...task("private",null),title:"renamed"}]});
+  mocks.snapshot.mockResolvedValue({count:1,overdueCount:0,dueTodayCount:0,assignedTodayCount:0,tasks:[{...task("private",null),title:"renamed"}]});
   expect(await readPersonalTaskRevision()).not.toEqual(one);
+  mocks.snapshot.mockResolvedValue({count:1,overdueCount:0,dueTodayCount:0,assignedTodayCount:0,tasks:[{...task("private",null),priority:"HIGH"}]});
+  const priorityChange=await readPersonalTaskRevision();
+  expect(priorityChange).not.toEqual(one);
+  mocks.snapshot.mockResolvedValue({count:1,overdueCount:0,dueTodayCount:0,assignedTodayCount:1,tasks:[{...task("private",null),priority:"HIGH"}]});
+  expect(await readPersonalTaskRevision()).not.toEqual(priorityChange);
   mocks.active.mockResolvedValue(false);
   expect(await readPersonalTaskRevision()).toEqual({status:"unavailable"});
   expect(personalTaskRevision({authorized:false,count:null,preview:[],urgency:null})).toBeNull();
