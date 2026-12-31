@@ -2,7 +2,7 @@
 # Existing isolated runner only. The reset is restricted to its disposable loopback database.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-case "${1:-}" in baseline|candidate|cart|shortage|search|photo|receipt|quote) ;; *) exit 2;; esac
+case "${1:-}" in baseline|candidate|cart|shortage|search|photo|receipt|quote|receipt-bill) ;; *) exit 2;; esac
 export SCE_FUNDING_QA_MODE="$1" SCE_FUNDING_QA_REVISION="$(git rev-parse HEAD)"
 # No inherited provider keys, production/acceptance credentials, or deployment inputs.
 env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_FUNDING_QA_MODE="$SCE_FUNDING_QA_MODE" SCE_FUNDING_QA_REVISION="$SCE_FUNDING_QA_REVISION" bash -euo pipefail <<'SH'
@@ -54,6 +54,7 @@ case "$SCE_FUNDING_QA_MODE" in
   photo) script=scripts/stage/material-photo-authenticated.ts ;;
   receipt) script=scripts/stage/cart-receipt-authenticated.ts ;;
   quote) script=scripts/stage/supplier-quote-policy-authenticated.ts ;;
+  receipt-bill) script=scripts/stage/receipt-bill-authenticated.ts ;;
   *) script=scripts/stage/season-funding-authenticated-performance.ts ;;
 esac
 node_modules/.bin/tsx "$script" || { tail -80 /tmp/sce-funding-qa-server.log; exit 1; }

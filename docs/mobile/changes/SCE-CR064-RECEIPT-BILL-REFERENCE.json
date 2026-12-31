@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "privacy",
+    "membership"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Documentary physical receipt link to existing approved bill, no financial allocation.",
+  "access": "Material/Teams/People and current Finance VIEW/ADMIN, same tenant, independent approval, no trainer serialization or generic forms ownership.",
+  "verification": "Exact signed-in desktop/mobile stale void, pending rejection, duplicate race, trainer and revoked Finance access, no ledger changes."
+}

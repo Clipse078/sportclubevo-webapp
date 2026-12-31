@@ -49,7 +49,6 @@ import { scheduleMobileDrawer } from "@/lib/nav/schedule-mobile-drawer";
 import { allowRoutePrefetch } from "@/lib/nav/route-prefetch-policy";
 import { usePermissionAwareRoutePrefetch } from "@/lib/nav/use-permission-aware-route-prefetch";
 import {
-  SceDomainNavigationPanel,
   SceGlobalUtilities,
   SceNavigationSpineRow,
   ScePrimaryNavigation,
@@ -86,6 +85,7 @@ const DOMAIN_MESSAGE_KEY: Record<AppNavigationDomainId, `domains.${string}`> = {
 const loadDrawer = () => import("@/components/admin/layout/GlobalNavDrawer");
 
 const GlobalNavDrawer = dynamic(loadDrawer, { ssr: false });
+const SceDomainNavigationPanel = dynamic(() => import("@/components/sce/navigation/SceDomainNavigationPanel").then(m => m.SceDomainNavigationPanel), {ssr:false});
 const warmDrawer = () => {
   if (allowRoutePrefetch()) void loadDrawer().catch(() => undefined);
 };

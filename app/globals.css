@@ -11,6 +11,9 @@
 @source not "../audit-packages";
 @source not "../scripts";
 @source not "../prisma";
+/* The Expo app has an independent native style pipeline. */
+@source not "../apps/mobile";
+@source not "../.cursor";
 
 /* ─────────────────────────────────────────────────────────────────────────
    SPORTCLUBEVO DESIGN TOKENS — Tailwind v4 @theme extension
