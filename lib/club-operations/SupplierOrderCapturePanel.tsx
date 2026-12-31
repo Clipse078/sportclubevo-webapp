@@ -3,7 +3,7 @@ import {useState,useTransition} from "react";
 import {useRouter} from "next/navigation";
 import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import {currencyDigits,formatQuoteAmount,parseSupplierQuote} from "./supplier-quote-policy";
-import type {OrderRegister} from "./supplier-order-view";
+import type {OrderRegister,LoadCommitments} from "./supplier-order-view";
 import type {Choice,SupplierDraft} from "./supplier-draft";
 import type {QuoteLine} from "./supplier-order";
 export type SaveExternalOrder=(choices:Choice[],supplierId:string,commitmentId:string,reference:string,quote:QuoteLine[],confirmed:boolean)=>Promise<{ok:true;id:string}|{ok:false;message:string}>;
@@ -13,7 +13,7 @@ function decimalMinor(value:string,currency:string){
   if(/^0+(?:[.,]0+)?$/.test(value.trim())&&(value.trim().split(/[.,]/)[1]?.length??0)<=digits)return 0;
   return parseSupplierQuote(value,currency).amountMinor;
 }
-export function SupplierOrderCapturePanel({group,choices,commitments,capture}:{group:SupplierDraft[number];choices:Choice[];commitments:OrderRegister["commitments"];capture:SaveExternalOrder}){
+export function SupplierOrderCapturePanel({group,choices,commitments:initial,more,loadCommitments,capture}:{more:boolean;loadCommitments:LoadCommitments;group:SupplierDraft[number];choices:Choice[];commitments:OrderRegister["commitments"];capture:SaveExternalOrder}){
   const router=useRouter();
   const [commitmentId,setCommitmentId]=useState("");
   const [reference,setReference]=useState("");
@@ -21,6 +21,20 @@ export function SupplierOrderCapturePanel({group,choices,commitments,capture}:{g
   const [confirmed,setConfirmed]=useState(false);
   const [message,setMessage]=useState("");
   const [pending,startTransition]=useTransition();
+  const [slice,setSlice]=useState<{page:number;items:OrderRegister["commitments"];more:boolean}|null>(null);
+  const commitments=slice?.items??initial;
+  const current=slice?.page??1;
+  const next=slice?.more??more;
+  function changePage(page:number){
+    setConfirmed(false);setCommitmentId("");setAmounts({});setMessage("");
+    startTransition(async()=>{
+      try{
+        const result=await loadCommitments(page);
+        if(!result)throw Error();
+        setSlice({page,items:result.commitments.filter(c=>c.supplierId===group.supplier.id),more:result.moreCommitments});
+      }catch{setSlice({page,items:[],more:false});setMessage("Verpflichtungen nicht verfügbar. Bitte neu laden.");}
+    });
+  }
   const commitment=commitments.find(c=>c.id===commitmentId);
   const products=[...new Map(group.lines.map(l=>[l.article,l.title])??[]).entries()];
   let quote:QuoteLine[]|null=null,total:number|null=null;
@@ -38,13 +52,18 @@ export function SupplierOrderCapturePanel({group,choices,commitments,capture}:{g
     startTransition(async()=>{try{
       const result=await capture(choices,group.supplier.id,commitment.id,reference,selected,true);
       if(!result.ok){setMessage(result.message);setConfirmed(false);return;}
-      setMessage("Externe Bestellung intern zugeordnet.");setConfirmed(false);setCommitmentId("");setAmounts({});setReference("");router.refresh();
+      setMessage("Externe Bestellung intern zugeordnet.");setConfirmed(false);setCommitmentId("");setAmounts({});setReference("");setSlice(null);router.refresh();
     }catch{setMessage("Bestellzuordnung nicht gespeichert. Bitte neu laden und prüfen.");setConfirmed(false);}});
   }
   return <section aria-label="Externe Bestellung erfassen" className="space-y-3 rounded-xl border border-[var(--border)] p-3">
     <h4 className="font-semibold">Bereits extern ausgelöste Bestellung zuordnen</h4>
     <p className="text-sm">Nur mit aktiver passender Finanzverpflichtung und exaktem Angebot. SCE bestellt oder bezahlt nichts.</p>
-    {!commitments.length?<p role="status">Keine passende freigegebene Verpflichtung verfügbar.</p>:<>
+    {(current>1||next)&&<div className="flex flex-wrap items-center gap-3">
+      {current>1&&<button className="fca-button-secondary min-h-11" type="button" disabled={pending} onClick={()=>changePage(current-1)}>Vorherige Verpflichtungen</button>}
+      <span>Verpflichtungen · Seite {current}</span>
+      {next&&<button className="fca-button-secondary min-h-11" type="button" disabled={pending} onClick={()=>changePage(current+1)}>Weitere Verpflichtungen</button>}
+    </div>}
+    {!commitments.length?<p role="status">{current>1||next?"Keine passende Verpflichtung auf dieser Seite.":"Keine passende freigegebene Verpflichtung verfügbar."}</p>:<>
       <label className="block">Finanzverpflichtung<select className={input+" mt-1"} value={commitmentId} disabled={pending} onChange={e=>{setCommitmentId(e.target.value);setAmounts({});setConfirmed(false)}}><option value="">Auswählen</option>{commitments.map(c=><option key={c.id} value={c.id}>{c.title} · {formatQuoteAmount(c.amountMinor,c.currency)}</option>)}</select></label>
       {commitment&&<>
         <label className="block">Externe Bestellreferenz<input className={input+" mt-1"} maxLength={160} value={reference} disabled={pending} onChange={e=>{setReference(e.target.value);setConfirmed(false)}}/></label>

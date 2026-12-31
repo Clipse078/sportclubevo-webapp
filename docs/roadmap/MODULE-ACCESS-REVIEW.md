@@ -1285,3 +1285,5 @@ Both queues paginate only the previously authorized bounded presentation rows (2
 ### CR066 · External supplier order and physical receipts
 
 Current Material+Teams+People, Finance VIEW/ADMIN and canonical commitment VIEW/MANAGE required. Non-impersonated authenticated session, fresh tenant-wide authority within every read/write transaction, exact same-tenant approved commitment and current supplier/reviewed shortage. Tenant-scoped immutable order/receipt tables with unique commitment, economic obligation, external reference and physical receipt identity. No supplier communication, financial mutation, stock movement, approval, payment or role grant. Canonical bill reference remains read-only; physical completion is not finance acceptance.
+
+CR066 register paging uses the existing external-order manager checks on the tenant and signed-in actor, including explicit denial. The additional commitment page action repeats these checks before and after reads and verifies transaction authority. Order pages do not constrain duplicate checks or stock overlap validation. No new permission, write path, public endpoint or native API.

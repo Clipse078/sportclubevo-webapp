@@ -131,18 +131,33 @@ export async function canManageExternalOrders(t:string,user:string){
 const commitmentSelect={id:true,title:true,partyReference:true,economicObligationKey:true,currency:true,amountMinor:true,lifecycleStatus:true,approvalStatus:true,approvalPolicyEnabledSnapshot:true,approvalThresholdMinorSnapshot:true,approvalPolicyCurrencySnapshot:true} satisfies Prisma.FinanceCommitmentSelect;
 const rowSelect={id:true,commitmentId:true,supplierId:true,obligationKey:true,currency:true,externalOrderReference:true,amountMinor:true,body:true} satisfies Prisma.MaterialSupplierOrderSelect;
 const orderFailure={ok:false as const,message:"Freigabe, Angebot, Bedarf oder Lieferant geändert oder bereits zugeordnet. Keine Bestellzuordnung gespeichert."};
-export async function loadExternalOrderRegister(t:string,user:string):Promise<OrderRegister|null>{
+async function commitmentPage(tx:Prisma.TransactionClient,t:string,page:number){
+    const candidates=await tx.financeCommitment.findMany({where:{tenantId:t,partyReference:{not:null},lifecycleStatus:"ACTIVE",approvalStatus:{in:["APPROVED","NOT_REQUIRED"]}},select:commitmentSelect,orderBy:[{createdAt:"desc"},{id:"asc"}],skip:(page-1)*50,take:51});
+    const moreCommitments=candidates.length>50;
+    if(moreCommitments)candidates.pop();
+    const used=await tx.materialSupplierOrder.findMany({where:{tenantId:t,OR:[{commitmentId:{in:candidates.map(c=>c.id)}},{obligationKey:{in:candidates.map(c=>c.economicObligationKey)}}]},select:{commitmentId:true,obligationKey:true}});
+    const commitments=candidates.filter(c=>c.partyReference&&approvedCommitment(c,c.partyReference)&&isIso4217Currency(c.currency)&&!used.some(r=>r.commitmentId===c.id||r.obligationKey===c.economicObligationKey)).map(c=>({id:c.id,title:c.title,supplierId:c.partyReference!,amountMinor:c.amountMinor,currency:c.currency}));
+    return {commitments,moreCommitments};
+}
+export async function loadOrderCommitments(t:string,user:string,page:number){
+  if(!Number.isSafeInteger(page)||page<1||page>40000000||!await canManageExternalOrders(t,user))return null;
+  const result=await prisma.$transaction(async tx=>{
+    if(!await orderAuthority(tx,t,user))return null;
+    return commitmentPage(tx,t,page);
+  },{isolationLevel:"RepeatableRead"});
+  return await canManageExternalOrders(t,user)?result:null;
+}
+export async function loadExternalOrderRegister(t:string,user:string,page=1):Promise<OrderRegister|null>{
+  if(!Number.isSafeInteger(page)||page<1||page>99999999)return null;
   if(!await canManageExternalOrders(t,user))return null;
   const result=await prisma.$transaction(async tx=>{
     if(!await orderAuthority(tx,t,user))return null;
-    const rows=await tx.materialSupplierOrder.findMany({where:{tenantId:t},select:rowSelect,orderBy:[{createdAt:"desc"},{id:"asc"}],take:101});
-    if(rows.length>100)return null;
+    const rows=await tx.materialSupplierOrder.findMany({where:{tenantId:t},select:rowSelect,orderBy:[{createdAt:"desc"},{id:"asc"}],skip:(page-1)*10,take:11});
+    const hasNext=rows.length>10;
+    if(hasNext)rows.pop();
     const orders:OrderSummary[]=[];
     for(const row of rows){const summary=await summarizeOrder(tx,t,row);if(!summary)return null;orders.push(summary);}
-    const candidates=await tx.financeCommitment.findMany({where:{tenantId:t,partyReference:{not:null},lifecycleStatus:"ACTIVE",approvalStatus:{in:["APPROVED","NOT_REQUIRED"]}},select:commitmentSelect,orderBy:[{createdAt:"desc"},{id:"asc"}],take:501});
-    if(candidates.length>500)return null;
-    const commitments=candidates.filter(c=>c.partyReference&&approvedCommitment(c,c.partyReference)&&isIso4217Currency(c.currency)&&!rows.some(r=>r.commitmentId===c.id||r.obligationKey===c.economicObligationKey)).map(c=>({id:c.id,title:c.title,supplierId:c.partyReference!,amountMinor:c.amountMinor,currency:c.currency}));
-    return {orders,commitments};
+    return {orders,page,hasNext,...await commitmentPage(tx,t,1)};
   },{isolationLevel:"RepeatableRead"});
   return await canManageExternalOrders(t,user)?result:null;
 }
@@ -174,9 +189,19 @@ export async function captureExternalSupplierOrder(t:string,user:string,choices:
     }
     let order;
     try{order=recordExternalOrder({supplier:group.supplier,demand:group.lines,quote,commitment,externalOrderReference:reference})}catch{return orderFailure;}
-    const rows=await tx.materialSupplierOrder.findMany({where:{tenantId:t},select:rowSelect,take:101});
-    if(rows.length>=100||rows.some(r=>r.commitmentId===commitmentId||r.obligationKey===commitment.economicObligationKey||r.supplierId===supplierId&&r.externalOrderReference.toLowerCase()===reference.toLowerCase()))return orderFailure;
-    for(const row of rows){const state=await readOrderState(tx,t,row);if(!state||overlapsOpenOrder(state,allocations))return orderFailure;}
+    // Validate every page in the same serializable snapshot as the insert.
+    let after:string|undefined;
+    for(;;){
+      const batch:OrderRow[]=await tx.materialSupplierOrder.findMany({
+        where:{tenantId:t,...(after?{id:{gt:after}}:{})},orderBy:{id:"asc"},select:rowSelect,take:25,
+      });
+      if(batch.some(r=>r.commitmentId===commitmentId||r.obligationKey===commitment.economicObligationKey||r.supplierId===supplierId&&r.externalOrderReference.toLowerCase()===reference.toLowerCase()))return orderFailure;
+      const states=await readOrderStates(tx,t,batch);
+      if(!states)return orderFailure;
+      for(const state of states.values())if(overlapsOpenOrder(state,allocations))return orderFailure;
+      if(batch.length<25)break;
+      after=batch[batch.length-1].id;
+    }
     const saved=await tx.materialSupplierOrder.create({data:{tenantId:t,commitmentId,obligationKey:commitment.economicObligationKey,supplierId,externalOrderReference:order.externalOrderReference,currency:order.currency,amountMinor:commitment.amountMinor,body:JSON.parse(JSON.stringify({schema:1,order,allocations})),actor:user},select:{id:true}});
     return {ok:true as const,id:saved.id};
   },{isolationLevel:"Serializable"})}catch(error){if(concurrentOperation(error))return orderFailure;throw error;}
@@ -185,14 +210,27 @@ type OrderRow={id:string;commitmentId:string;supplierId:string;obligationKey:str
 const evidenceFailure={ok:false as const,message:"Berechtigung, Bestellung oder Beleg geändert. Keine Zuordnung gespeichert."};
 const orderIdPattern=/^[\w-]{1,110}$/;
 const receiptKey=(r:Pick<CanonicalCartReceipt,"cartId"|"article"|"stockRevision">)=>JSON.stringify([r.cartId,r.article,r.stockRevision]);
-async function readOrderState(db:Prisma.TransactionClient,t:string,row:OrderRow):Promise<SupplierOrderState|null>{
-  const events=await db.materialSupplierOrderEvent.findMany({where:{tenantId:t,orderId:row.id},select:{revision:true,body:true},orderBy:{revision:"asc"},take:201});
-  const claims=await db.materialSupplierReceiptClaim.findMany({where:{tenantId:t,orderId:row.id},select:{cartId:true,article:true,stockRevision:true,quantity:true},take:1001});
+async function readOrderStates(db:Prisma.TransactionClient,t:string,rows:OrderRow[]){
+  const states=new Map<string,SupplierOrderState>();
+  if(!rows.length)return states;
+  const where={tenantId:t,orderId:{in:rows.map(r=>r.id)}};
+  const events=await db.materialSupplierOrderEvent.findMany({where,select:{orderId:true,revision:true,body:true},orderBy:{revision:"asc"},take:rows.length*200+1});
+  const claims=await db.materialSupplierReceiptClaim.findMany({where,select:{orderId:true,cartId:true,article:true,stockRevision:true,quantity:true},take:rows.length*1000+1});
+  if(events.length>rows.length*200||claims.length>rows.length*1000)return null;
   try{
-    const state=replaySupplierOrder(restoreSupplierOrder(row.body,row),events);
-    if(claims.length!==state.order.receiptEvidence.length||claims.some(c=>!state.order.receiptEvidence.some(l=>receiptKey(l)===receiptKey(c)&&l.quantity===c.quantity)))return null;
-    return state;
+    for(const row of rows){
+      const history=events.filter(e=>e.orderId===row.id);
+      const physical=claims.filter(c=>c.orderId===row.id);
+      if(history.length>200||physical.length>1000)return null;
+      const state=replaySupplierOrder(restoreSupplierOrder(row.body,row),history.map(({revision,body})=>({revision,body})));
+      if(physical.length!==state.order.receiptEvidence.length||physical.some(c=>!state.order.receiptEvidence.some(l=>receiptKey(l)===receiptKey(c)&&l.quantity===c.quantity)))return null;
+      states.set(row.id,state);
+    }
+    return states;
   }catch{return null;}
+}
+async function readOrderState(db:Prisma.TransactionClient,t:string,row:OrderRow){
+  return (await readOrderStates(db,t,[row]))?.get(row.id)??null;
 }
 /** Only existing, explicit cart receipt attributions are eligible. The immutable
  * stock delta is rechecked; no physical stock movement is repeated. */

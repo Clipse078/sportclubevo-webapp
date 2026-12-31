@@ -70,7 +70,13 @@ async function main(){
   }
   const financeYear=await db.financeYear.create({data:{tenantId,name:"Synthetic order year",startDate:new Date("2026-07-01"),endDate:new Date("2027-06-30")}});
   await db.financeCommitment.create({data:{id:"external-cart-commitment",tenantId,financeYearId:financeYear.id,economicObligationKey:"external-cart-obligation",lifecycleStatus:"ACTIVE",approvalStatus:"APPROVED",title:"Synthetic Cart Commitment",amountMinor:10800,currency:"CHF",partyReference:"cart-supplier",commitmentDate:new Date("2026-12-30"),approvalDecidedByUserId:adminActor.id,approvalDecidedAt:new Date("2026-12-30T12:00:00Z")}});
-  const assignment=await db.trainerTeamMember.create({data:{teamSeasonId:"cart-team-one-season",personId:"cart-fixture-person",status:"ACTIVE"}});
+  await db.financeCommitment.createMany({data:Array.from({length:500},(_,index)=>({
+    id:"history-commitment-"+index,tenantId,financeYearId:financeYear.id,economicObligationKey:"history-obligation-"+index,
+    lifecycleStatus:"ACTIVE" as const,approvalStatus:"APPROVED" as const,title:"Prior fixture "+index,amountMinor:10800,
+    currency:"CHF",partyReference:"cart-supplier",commitmentDate:new Date("2026-12-29"),createdAt:new Date("2026-12-29"),
+    approvalDecidedByUserId:adminActor.id,approvalDecidedAt:new Date("2026-12-29T12:00:00Z"),
+  }))});
+  await db.trainerTeamMember.create({data:{teamSeasonId:"cart-team-one-season",personId:"cart-fixture-person",status:"ACTIVE"}});
   for(const [id,title,scope] of [["cart-ball","Synthetic Ball","cart-team-one-season"],["cart-bib","Synthetic Bib","cart-team-one-season"],["cart-private","Synthetic Other Article","cart-team-other-season"]]){
     const body:Inventory={title,category:"Training",location:"Private store",note:"Private note",minimum:0,archived:false,detail:"",stock:{total:2,repair:0,loans:{}},kitTargets:[{teamSeasonId:scope,minimum:1,target:5},...(id==="cart-ball"?[{teamSeasonId:"cart-team-other-season",minimum:1,target:5}]:[])]};
     await db.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action) VALUES(${tenantId},${id},'stock',1,${JSON.stringify(body)}::jsonb,${trainerId},'Synthetic fixture')`;
@@ -154,6 +160,11 @@ async function main(){
     await admin.getByRole("button",{name:"Entwurf prüfen"}).click();
     await admin.getByRole("region",{name:"Geprüfte Lieferantenvorschau"}).getByRole("region",{name:"Artikelvorschau"}).getByText("4",{exact:true}).waitFor();
     const capture=admin.getByRole("region",{name:"Externe Bestellung erfassen"});
+    await capture.getByRole("button",{name:"Weitere Verpflichtungen"}).click();
+    await capture.getByText("Verpflichtungen · Seite 2",{exact:true}).waitFor();
+    assert.equal(await capture.locator('option[value="external-cart-commitment"]').count(),0);
+    await capture.getByRole("button",{name:"Vorherige Verpflichtungen"}).click();
+    await capture.getByText("Verpflichtungen · Seite 1",{exact:true}).waitFor();
     await capture.getByLabel("Finanzverpflichtung").selectOption("external-cart-commitment");
     await capture.getByLabel("Externe Bestellreferenz").fill("ORDER-001");
     await capture.getByLabel("Synthetic Ball Netto",{exact:true}).fill("100");
@@ -317,6 +328,28 @@ async function main(){
     await admin.goto(base+path+"?sicht=lieferanten&quelle=geprueft");
     await admin.getByRole("link",{name:"Rechnungsverknüpfung prüfen"}).waitFor();
     assert.equal(await db.materialSupplierReceiptClaim.count({where:{tenantId,orderId:captured.id}}),1);
+    await admin.goto(base+path+"?sicht=lieferanten&quelle=geprueft&bestellseite=2");
+    await admin.getByText("Keine Bestellungen auf dieser Seite.",{exact:true}).waitFor();
+    await admin.getByRole("navigation",{name:"Bestellseiten"}).getByRole("link",{name:"Zur ersten Seite"}).click();
+    await admin.getByRole("link",{name:"Rechnungsverknüpfung prüfen"}).waitFor();
+    // Disposable tenant only. Place the original order beyond the former 100-row ceiling.
+    const template=JSON.parse(JSON.stringify(captured.body));
+    await db.materialSupplierOrder.createMany({data:Array.from({length:100},(_,index)=>{
+      const identity={commitmentId:"archive-commitment-"+index,obligationKey:"archive-obligation-"+index,externalOrderReference:"ARCHIVE-"+index};
+      return {...captured,...identity,id:"archive-order-"+index,createdAt:new Date(captured.createdAt.getTime()+index+1),
+        body:{...template,order:{...template.order,...identity}}};
+    })});
+    await admin.goto(base+path+"?sicht=lieferanten&quelle=geprueft&bestellseite=10");
+    const orderRegion=admin.getByRole("region",{name:"Bestellregister"});
+    const pages=admin.getByRole("navigation",{name:"Bestellseiten"});
+    await pages.getByRole("link",{name:"Weiter"}).click();
+    await orderCard.getByRole("link",{name:"Rechnungsverknüpfung prüfen"}).waitFor();
+    assert.equal(await orderRegion.getByRole("article").count(),1);
+    assert.equal(await pages.getByRole("link",{name:"Weiter"}).count(),0);
+    await pages.getByRole("link",{name:"Zurück"}).click();
+    await pages.getByText("Seite 10",{exact:true}).waitFor();
+    assert.equal(await orderRegion.getByRole("article").count(),10);
+    assert.equal(await orderCard.count(),0);
     console.log("PASS signed-in external order, exact approved commitment, explicit deny, partial backorder and canonical documentary approved supplier bill reference: physical evidence retained, stale void and pending denied, concurrent duplicate rejected, finance/stock/cart untouched, trainer and explicit finance deny isolated, void history retained, desktop/mobile.");
   }finally{await browser.close();}
 }
