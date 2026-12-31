@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { requireFinanceBudgetView, type FinanceAuthContext } from "../finance-authorization";
 import { FinanceDomainError } from "../errors";
 import { isSupportedIso4217CurrencyCode } from "../currency/iso4217-currency";
@@ -18,8 +18,19 @@ export async function loadSeasonFundingPlanningContext(
 ): Promise<SeasonFundingPlanningContext> {
   requireFinanceBudgetView(ctx);
   if (typeof financeYearId !== "string" || !financeYearId || financeYearId.length > 128 || typeof expectedBaselineId !== "string" || !expectedBaselineId || expectedBaselineId.length > 128) throw denied();
+  return db.$transaction(tx => readSeasonFundingPlanningContext(tx, ctx, financeYearId, expectedBaselineId), { isolationLevel: "RepeatableRead" });
+}
+
+/** Share one exact transaction when comparing multiple annual baselines. */
+export async function readSeasonFundingPlanningContext(
+  tx: Prisma.TransactionClient,
+  ctx: FinanceAuthContext,
+  financeYearId: string,
+  expectedBaselineId: string,
+): Promise<SeasonFundingPlanningContext> {
+  requireFinanceBudgetView(ctx);
+  if (typeof financeYearId !== "string" || !financeYearId || financeYearId.length > 128 || typeof expectedBaselineId !== "string" || !expectedBaselineId || expectedBaselineId.length > 128) throw denied();
   const tenantId = ctx.tenantId;
-  return db.$transaction(async tx => {
     const budget = await tx.financeBudget.findFirst({
       where: { tenantId, financeYearId, financeYear: { tenantId } },
       select: {
@@ -83,5 +94,4 @@ export async function loadSeasonFundingPlanningContext(
       lines: budgetLines.filter(line => line.financialAccount.canonicalSemantic === "EXPENSE" && line.financialAccount.nodeKind === "POSTING" && line.financialAccount.lifecycle === "ACTIVE" && !line.financialAccount.archivedAt && line.financialAccount.reportingGroup.lifecycle === "ACTIVE" && !line.financialAccount.reportingGroup.archivedAt && line.amountMinor > 0)
         .map(line => ({ id: line.id, name: line.financialAccount.name, amountMinor: line.amountMinor })),
     };
-  }, { isolationLevel: "RepeatableRead" });
 }
