@@ -1,5 +1,6 @@
 import {OperationForm} from "./OperationForm";
 import {loadReceiptBillRegister,saveReceiptBillReference} from "./receipt-bill-actions";
+import {canReviewReceiptBillVariance} from "./receipt-bill-variance-reader";
 import type {ReceiptIdentity} from "./receipt-bill-reference";
 const base="/vereinsleitung/material?sicht=teambedarf&belege=1";
 const panel="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-3";
@@ -13,13 +14,14 @@ export async function ReceiptBillRegister({tenant,user,selected,search,notice}:{
   const register=await loadReceiptBillRegister(tenant,user,selected,search);
   if(!register)return <p role="alert">Belegregister nicht verfügbar. Keine unvollständigen Angaben werden angezeigt.</p>;
   const chosen=register.selected;
+  const showVariance=Boolean(chosen?.reference?.valid)&&await canReviewReceiptBillVariance(tenant,user);
   return <div className={chosen?"grid gap-4 min-w-0 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)] lg:items-start":"space-y-4 min-w-0"}>
     <p className="text-sm lg:col-span-full">Einen bereits zugeordneten physischen Wareneingang mit einer unabhängig freigegebenen Lieferantenrechnung verknüpfen. Keine Buchung, Zahlung, Bestandsänderung oder Kostenverteilung.</p>
     {chosen?<section className={panel} aria-label="Ausgewählter Wareneingang">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold break-words min-w-0">{chosen.title}</h2><a className={button} href={base}>Andere Zuordnung wählen</a></div>
       <p>{chosen.team} · {chosen.season} · {chosen.quantity} Stück · Zugang #{chosen.stockRevision}</p>
       {notice==="linked"&&chosen.reference?<p role="status">Rechnungsreferenz gespeichert.</p>:["stale","invalid"].includes(notice)?<p role="alert">Referenz nicht gespeichert. Bitte neu laden und prüfen.</p>:null}
-      {chosen.reference?<div className="space-y-1"><p><strong>{chosen.reference.number??"Rechnung nicht verfügbar"}</strong> · {chosen.reference.supplier??"—"}</p><p>Lieferreferenz: {chosen.reference.deliveryReference}</p><p>Aktueller Rechnungsstatus: {statuses[chosen.reference.status]??"Prüfen"}</p>{!chosen.reference.valid&&<p role="alert">Die ursprüngliche Freigabe ist nicht mehr bestätigt. Referenz bleibt als Historie erhalten.</p>}<p className="text-sm">Dokumentarische Verknüpfung, kein finanzieller Ist-Betrag.</p></div>:<>
+      {chosen.reference?<div className="space-y-1"><p><strong>{chosen.reference.number??"Rechnung nicht verfügbar"}</strong> · {chosen.reference.supplier??"—"}</p><p>Lieferreferenz: {chosen.reference.deliveryReference}</p><p>Aktueller Rechnungsstatus: {statuses[chosen.reference.status]??"Prüfen"}</p>{!chosen.reference.valid&&<p role="alert">Die ursprüngliche Freigabe ist nicht mehr bestätigt. Referenz bleibt als Historie erhalten.</p>}<p className="text-sm">Dokumentarische Verknüpfung, kein finanzieller Ist-Betrag.</p>{showVariance&&<a className={button} href={href(chosen)+"&vergleich=1"}>Mit Finanzverpflichtung vergleichen</a>}</div>:<>
         <form action="/vereinsleitung/material" className="flex flex-wrap gap-2 items-end">
           <input type="hidden" name="sicht" value="teambedarf"/><input type="hidden" name="belege" value="1"/><input type="hidden" name="belegCart" value={chosen.cartId}/><input type="hidden" name="belegArtikel" value={chosen.articleId}/><input type="hidden" name="belegZugang" value={chosen.stockRevision}/>
           <label className="flex-1 min-w-0">Rechnungsnummer oder Lieferant<input name="belegSuche" defaultValue={search} maxLength={100} className={input}/></label><button className={button}>Rechnungen suchen</button>
