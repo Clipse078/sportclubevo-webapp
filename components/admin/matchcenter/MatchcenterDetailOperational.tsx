@@ -10,17 +10,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { useCollaborationMutation } from "@/lib/collaboration/client/use-collaboration-mutation";
-import {
-  CheckCircle2,
-  CircleAlert,
-  ExternalLink,
-  Loader2,
-  Monitor,
-  Save,
-  Shirt,
-  Volleyball,
-  X,
-} from "lucide-react";
+import { CheckCircle2, CircleAlert, ExternalLink, Loader2, Save, Shirt, Volleyball, X } from "lucide-react";
 
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/Badge";

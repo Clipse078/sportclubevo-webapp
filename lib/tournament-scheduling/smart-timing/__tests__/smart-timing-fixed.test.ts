@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assessTournamentTiming } from "../assess";
-import { BASE_MS, baseInput, sequentialFixtures, tournamentPitch, windowFromClock } from "./helpers";
+import { BASE_MS, baseInput, sequentialFixtures, windowFromClock } from "./helpers";
 
 describe("Smart Timing — fixed window assessment", () => {
   it("comfortably feasible with reserve", () => {

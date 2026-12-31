@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { MapPin } from "lucide-react";
 import type { MatchcenterMatchSummary } from "@/lib/matchcenter/types";
 import { getMatchcenterResultLabel } from "@/lib/matchcenter/match-lifecycle";
 import { resolveMatchcenterCompactSideName } from "@/lib/matchcenter/team-display";

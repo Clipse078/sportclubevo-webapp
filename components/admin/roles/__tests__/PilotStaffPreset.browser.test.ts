@@ -8,6 +8,8 @@ import { chromium } from "playwright";
 import { expect, it } from "vitest";
 import { PILOT_STAFF_PERMISSION_KEYS } from "@/lib/roles/pilot-staff-preset";
 
+type FixtureWindow = Window & { posts: {permissionKeys: string[]; name: string; isActive: boolean}[]; rejectNext: boolean; show(mode: "full" | "partial" | "empty"): void; };
+
 const executable = process.env.SCE_FIXTURE_CHROMIUM_EXECUTABLE;
 const browserTest = it.skipIf(!executable && !process.env.GITHUB_ACTIONS && !existsSync(chromium.executablePath()));
 const folder = resolve("components/admin/roles");
@@ -88,7 +90,7 @@ browserTest("Club Staff preparation, exact review and explicit create stay usabl
     await page.keyboard.press("Enter");
     await page.getByText("Die Rolle wird ohne Personenzuweisungen erstellt.",{exact:false}).waitFor();
     expect(await page.evaluate(()=>document.activeElement?.getAttribute("aria-label"))).toBe("Rolle überprüfen");
-    expect(await page.evaluate(()=>(window as any).posts.length)).toBe(0);
+    expect(await page.evaluate(()=>(window as FixtureWindow).posts.length)).toBe(0);
     const details=page.getByText("Alle "+PILOT_STAFF_PERMISSION_KEYS.length+" ausgewählten Rechte prüfen");
     await details.click();
     expect(await page.getByText("Teams verwalten",{exact:true}).count()).toBe(1);
@@ -100,29 +102,29 @@ browserTest("Club Staff preparation, exact review and explicit create stay usabl
     }
     await page.setViewportSize({width:320,height:900});
     await page.screenshot({path:"test-results/pilot-role-preset/review-320.png",fullPage:true});
-    await page.evaluate(()=>{(window as any).rejectNext=true});
+    await page.evaluate(()=>{(window as FixtureWindow).rejectNext=true});
     await page.getByRole("button",{name:"Rolle erstellen",exact:true}).click();
     await page.getByRole("alert").filter({hasText:"Fixture-Zugriff verweigert"}).waitFor();
     await page.getByRole("button",{name:"Rolle erstellen",exact:true}).click();
     await page.waitForFunction(()=>document.body.dataset.saved==="fixture-role");
-    const posts=await page.evaluate(()=>(window as any).posts);
+    const posts=await page.evaluate(()=>(window as FixtureWindow).posts);
     expect(posts).toHaveLength(2);
     expect(posts[0]).toEqual(posts[1]);
     expect(posts[1]).toMatchObject({name:"Club Staff",isActive:true,permissionKeys:PILOT_STAFF_PERMISSION_KEYS});
     expect(posts[1]).not.toHaveProperty("userIds");
-    await page.evaluate(()=>(window as any).show("partial"));
+    await page.evaluate(()=>(window as FixtureWindow).show("partial"));
     await page.getByText("2 von "+PILOT_STAFF_PERMISSION_KEYS.length+" Rechten").waitFor();
     await page.getByRole("button",{name:"Vorlage prüfen"}).click();
     await page.getByRole("button",{name:"Rolle erstellen",exact:true}).click();
-    await page.waitForFunction(()=>(window as any).posts.length===3);
-    expect((await page.evaluate(()=>(window as any).posts[2])).permissionKeys).toEqual(["teams.view","teams.manage"]);
-    await page.evaluate(()=>(window as any).show("empty"));
+    await page.waitForFunction(()=>(window as FixtureWindow).posts.length===3);
+    expect((await page.evaluate(()=>(window as FixtureWindow).posts[2])).permissionKeys).toEqual(["teams.view","teams.manage"]);
+    await page.evaluate(()=>(window as FixtureWindow).show("empty"));
     await page.getByText("0 von "+PILOT_STAFF_PERMISSION_KEYS.length+" Rechten").waitFor();
     expect(await usePreset.isDisabled()).toBe(true);
     await page.getByRole("button",{name:"Individuelle Rolle erstellen"}).click();
     await page.getByLabel("Rollenname").fill("Sonderaufgabe");
     expect(await page.getByRole("button",{name:"Weiter zu Berechtigungen"}).isVisible()).toBe(true);
-    expect(await page.evaluate(()=>(window as any).posts.length)).toBe(3);
+    expect(await page.evaluate(()=>(window as FixtureWindow).posts.length)).toBe(3);
     expect(errors).toEqual([]);
   } finally {await browser.close()}
 

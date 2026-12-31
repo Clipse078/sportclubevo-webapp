@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { evaluateManipulationConflicts } from "../manipulation-projection";
 import { draftGeometryKey } from "../scheduler/draft-geometry-key";
 import type { SchedulerDraftChange } from "../scheduler-draft";

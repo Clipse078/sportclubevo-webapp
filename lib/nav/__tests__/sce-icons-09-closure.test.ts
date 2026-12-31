@@ -10,10 +10,7 @@ import {
   buildAppNavigationModelForUser,
 } from "@/lib/nav/app-navigation-model";
 import { getVisibleNavSections } from "@/lib/nav/nav-config";
-import {
-  NAV_DESTINATION_SCE_ICON_BY_KEY,
-  getNavDestinationSceIconName,
-} from "@/lib/nav/nav-destination-sce-icons";
+import { getNavDestinationSceIconName } from "@/lib/nav/nav-destination-sce-icons";
 import {
   SCE_MASTER_SEMANTIC_MAPPING_AUDIT,
   summarizeSceSemanticMappingAudit,

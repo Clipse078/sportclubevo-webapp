@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 /**
  * AUFGABEN-06G4 — Requirement notifications & reminders (N01–N48).
  */
@@ -514,7 +516,7 @@ function installRequirementDeadlineRecipientFindManyMock(rows: {
 }
 
 function readFileSafe(rel: string): string {
-  const { readFileSync } = require("node:fs");
-  const { join } = require("node:path");
+
+
   return readFileSync(join(process.cwd(), rel), "utf8");
 }

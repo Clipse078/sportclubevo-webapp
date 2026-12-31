@@ -11,12 +11,7 @@ import {
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ContextTabDefinition, ContextTabId, ContextTabNavigationConfig } from "./types";
 import { listAllVisibleTabs } from "./registry";
-import {
-  CONTEXT_TAB_QUERY_PARAM,
-  buildContextTabHref,
-  readContextTabParam,
-  resolveContextTabFromSearchParams,
-} from "./url";
+import { CONTEXT_TAB_QUERY_PARAM, resolveContextTabFromSearchParams } from "./url";
 import { useOptionalContextDirtyNavigation } from "./ContextDirtyNavigationContext";
 
 export type ContextTabNavigateOptions = {

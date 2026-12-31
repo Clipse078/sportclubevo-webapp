@@ -4,11 +4,7 @@ vi.mock("@/lib/communication/team/team-communication-authorization-scope", () =>
   listTeamIdsWithTeamCommunicationView: vi.fn().mockResolvedValue(["team-a"]),
   getTeamCommunicationAuthorizationScope: vi.fn(),
 }));
-import type {
-  DomainOperationalAttentionEvaluationContext,
-  DomainOperationalAttentionItem,
-  DomainOperationalAttentionSource,
-} from "../types";
+import type { DomainOperationalAttentionItem, DomainOperationalAttentionSource } from "../types";
 import { buildDomainOperationalAttentionId } from "../source-identity";
 import {
   _clearDomainOperationalAttentionRegistryForTests,

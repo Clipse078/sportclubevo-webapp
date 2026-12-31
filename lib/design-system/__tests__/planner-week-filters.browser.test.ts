@@ -7,6 +7,8 @@ import { chromium } from "playwright";
 import { compile } from "tailwindcss";
 import { expect, it } from "vitest";
 
+type FixtureWindow = Window & { show(url: string): void; moves: string[]; manage: boolean; };
+
 const binary = process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest = it.skipIf(process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(binary));
 
@@ -60,14 +62,18 @@ browserTest("week planner keeps filter scope, active day and keyboard context",a
     await page.addScriptTag({content:bundle.outputFiles[0]!.text});
     const base="/dashboard/planner/week?week=2026-12-21&day=2026-12-24&plan=active&resFilter=r1,r2&zeit=abend";
     const filtered=base+"&team=gone-team&facility=gone-facility&typ=spiele&konflikte=1&q="+"X".repeat(120);
-    const show=async(url:string)=>page.evaluate(url=>(window as any).show(url),url);
+    const show=async(url:string)=>page.evaluate(url=>(window as FixtureWindow).show(url),url);
     const team=page.getByRole("combobox",{name:"Team",exact:true});
     const facility=page.getByRole("combobox",{name:"Anlage",exact:true});
     const panel=page.getByTestId("planning-hub-filter-panel");
     const search=page.getByTestId("planning-hub-liste-search");
     const count=page.getByTestId("planning-hub-liste-visible-count");
     const reset=page.getByTestId("planning-hub-liste-reset-filters");
-    const last=async()=>new URL(await page.evaluate(()=>(window as any).moves.at(-1)),"http://localhost:43272").searchParams;
+    const last=async()=>{
+      const href=await page.evaluate(()=>(window as FixtureWindow).moves.at(-1));
+      if(!href)throw new Error("Expected a planner navigation");
+      return new URL(href,"http://localhost:43272").searchParams;
+    };
     const dir="test-results/sce-list-selection";
     mkdirSync(dir,{recursive:true});
     await show(filtered);
@@ -136,17 +142,17 @@ browserTest("week planner keeps filter scope, active day and keyboard context",a
     await search.press("Enter");
     expect((await last()).get("q")).toBe("Junioren");
     await page.clock.install();
-    const moves=await page.evaluate(()=>(window as any).moves.length);
+    const moves=await page.evaluate(()=>(window as FixtureWindow).moves.length);
     await search.fill("Alte Suche");
     await show(base.replace("active","new-plan")+"&team=opt-249&facility=opt-11&q=Junioren");
     await page.waitForFunction("document.querySelector('input[type=search]').value==='Junioren'");
     await page.clock.fastForward(450);
-    expect(await page.evaluate(()=>(window as any).moves.length)).toBe(moves);
+    expect(await page.evaluate(()=>(window as FixtureWindow).moves.length)).toBe(moves);
     await search.fill("Neue Suche");
     await page.clock.fastForward(450);
     expect((await last()).get("plan")).toBe("new-plan");
     expect((await last()).get("q")).toBe("Neue Suche");
-    await page.evaluate(()=>(window as any).manage=true);
+    await page.evaluate(()=>(window as FixtureWindow).manage=true);
     await show(filtered+"&ansicht=spielfeld");
     await page.getByText("Plan bearbeiten").waitFor();
     await panel.locator("summary").press("Enter");
@@ -204,7 +210,7 @@ browserTest("week planner keeps filter scope, active day and keyboard context",a
       await page.goto(url);
       await page.addStyleTag({content:styles});
       await page.addScriptTag({content:bundle.outputFiles[0]!.text});
-      await page.evaluate(()=>(window as any).show("/dashboard/planner/week?typ=spiele&team=opt-249&plan=a&q="+"X".repeat(120)));
+      await page.evaluate(()=>(window as FixtureWindow).show("/dashboard/planner/week?typ=spiele&team=opt-249&plan=a&q="+"X".repeat(120)));
       await page.locator("summary").press("Enter");
       const search=page.getByTestId("planning-hub-liste-search");
       await search.waitFor();

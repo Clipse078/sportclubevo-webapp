@@ -27,7 +27,32 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  * No hardcoded club names. Works for every tenant.
  */
 
-import { MapPin, Radio, Clock3, CheckCircle2, AlertTriangle } from "lucide-react";
+/**
+ * @deprecated DS-10R2 — use `SceMatchCard` / `SpieleManagementMatchRow`. Retained for historical reference only; no production imports.
+ * MatchCard — MATCHCENTER-UX-03-C2
+ *
+ * Premium MatchCard with deliberate two-region composition.
+ *
+ * COMFORTABLE — MATCH IDENTITY | OPERATIONS (~70 / ~30 split):
+ * ┌──────────────────────────────────────────────┬──────────────────────────┐
+ * │  competition                    HEIMSPIEL    │  MATCHVORBEREITUNG       │
+ * │                                              │                          │
+ * │  [LOGO] Team       VS      Team [LOGO]       │  ✓ Bereit / N offen      │
+ * │                                              │  ✓ Spielfeld   KR2 A     │
+ * │  So, 02.08. · 14:00 · Im Brüel, Allschwil   │  ✓ Heimkabine  4         │
+ * │                                              │  ⚠ Gastkabine  fehlt     │
+ * └──────────────────────────────────────────────┴──────────────────────────┘
+ *
+ * COMPACT: [LOGO] Team · VS · Team [LOGO] — one-line readiness summary.
+ *
+ * Own-club identity (C1, preserved):
+ *   internal team (isOwnTeam) → Tenant.logoUrl via tenantLogoUrl prop
+ *   external opponent         → ExternalTeam/ExternalClub logo
+ *   any                       → generic shield fallback
+ *
+ * No hardcoded club names. Works for every tenant.
+ */
+import { Radio, Clock3, CheckCircle2, AlertTriangle } from "lucide-react";
 import { ClubLogo } from "@/components/admin/club-directory/ClubLogo";
 import { resolveClubIdentityLogoUrl } from "@/lib/matchcenter/club-identity";
 import { getMatchcenterResultLabel, isMatchLive } from "@/lib/matchcenter/match-lifecycle";

@@ -3,12 +3,11 @@
  * Reference document ids point to approved play-more-football Spielplankarten (maintainer only).
  */
 
-import {
-  buildFiveFieldRotationTemplate,
-  buildRotationTemplate,
-  buildSixFieldRotationTemplate,
-  buildThreeFieldRotationTemplate,
-} from "./build-template";
+/**
+ * Curated E/FF12 youth rotation Spielpläne (abstract structure — no external branding).
+ * Reference document ids point to approved play-more-football Spielplankarten (maintainer only).
+ */
+import { buildFiveFieldRotationTemplate, buildSixFieldRotationTemplate, buildThreeFieldRotationTemplate } from "./build-template";
 import type { TournamentProgrammeTemplate } from "../types";
 
 const REF_4 = "play-more-football:e-ff12:4-teams-rotation:v20220504";

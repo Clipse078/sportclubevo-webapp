@@ -28,16 +28,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import {
-  fetchMeteoSwissWeather,
-  parseVqha80Csv,
-  parseVqha80Timestamp,
-  deriveCondition,
-  METEOSWISS_STATION,
-  REVALIDATE_SECONDS,
-  STALE_THRESHOLD_MS,
-} from "../providers/meteoswiss-weather-provider";
-import { WEATHER_UNAVAILABLE } from "../weather-types";
+import { fetchMeteoSwissWeather, parseVqha80Csv, parseVqha80Timestamp, METEOSWISS_STATION, REVALIDATE_SECONDS, STALE_THRESHOLD_MS } from "../providers/meteoswiss-weather-provider";
 
 // ── VQHA80 CSV fixture ────────────────────────────────────────────────────────
 

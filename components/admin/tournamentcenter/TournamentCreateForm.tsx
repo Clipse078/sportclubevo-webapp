@@ -69,7 +69,6 @@ import {
 import TournamentComposerPlayingUnitsPanel from "@/components/admin/tournamentcenter/composer/TournamentComposerPlayingUnitsPanel";
 import { countComposerCuratedTemplateParticipants } from "@/lib/tournaments/composer/tournament-composer-programme-template";
 import { prepareTournamentComposerProposal } from "@/lib/tournaments/composer/prepare-tournament-composer-proposal";
-import { resolveEffectiveComposerPlanner } from "@/lib/tournaments/composer/resolve-effective-composer-planner";
 import {
   buildTeamAgeGroupLookup,
   buildTeamJuniorCategoryLookup,

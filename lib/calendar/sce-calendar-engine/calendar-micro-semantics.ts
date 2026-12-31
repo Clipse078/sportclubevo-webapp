@@ -19,12 +19,7 @@ import type {
   SportingActivityLocation,
   SportingActivityPresentation,
 } from "@/lib/sporting-activity-presentation/types";
-import {
-  formatPersonalScopeMatchMicroIdentityLabel,
-  formatProgrammeMatchMicroIdentityFallback,
-  formatTeamScopeMatchMicroIdentityLabel,
-  resolveTeamScopeMatchOpponent,
-} from "./calendar-micro-match-identity";
+import { formatProgrammeMatchMicroIdentityFallback, formatTeamScopeMatchMicroIdentityLabel, resolveTeamScopeMatchOpponent } from "./calendar-micro-match-identity";
 import {
   calendarMicroVisualIdentityFromClub,
   type CalendarMicroVisualIdentity,

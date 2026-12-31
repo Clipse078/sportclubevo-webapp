@@ -5,13 +5,7 @@ import {
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { extractMentionUserIdsFromTipTapJson } from "@/lib/collaboration/mentions/extract-mention-user-ids";
-import {
-  diffYjsState,
-  mergeYjsUpdate,
-  richTextToPlainText,
-  TENANT_DOC_YJS_FRAGMENT,
-  yjsStateToRichTextSnapshot,
-} from "@/lib/tenant-documentation/yjs-document";
+import { diffYjsState, mergeYjsUpdate, richTextToPlainText, yjsStateToRichTextSnapshot } from "@/lib/tenant-documentation/yjs-document";
 import type { RichTextValue } from "@/lib/cms/rich-text";
 import type { TenantDocumentationActorContext } from "@/lib/tenant-documentation/authorization";
 import { assertPageAccess } from "@/lib/tenant-documentation/page-access-service";

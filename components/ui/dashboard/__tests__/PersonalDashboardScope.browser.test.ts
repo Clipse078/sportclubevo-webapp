@@ -6,6 +6,8 @@ import { build } from "esbuild";
 import { chromium } from "playwright";
 import { expect, it } from "vitest";
 
+type FixtureWindow = Window & { show(mode: string): void; };
+
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE||chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
 
@@ -66,7 +68,7 @@ browserTest("personal dashboard keeps the calendar usable with and without tasks
     await page.addStyleTag({content:css+"\n:root{--border:#E2E5E9;--foreground:#18304A;--text-2:#52647A;--muted:#52647A;--surface:#fff;--surface-2:#F8FAFC;--sce-primary:#A3501A}body{padding:12px;color:var(--foreground)}"});
     await page.addScriptTag({content:bundle.outputFiles[0].text});
     const show=async(mode:string)=>page.evaluate(async m=>{
-      (window as any).show(m);await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+      (window as FixtureWindow).show(m);await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
     },mode);
     const programme=page.getByTestId("personal-dashboard-programme-section");
     const tasks=page.getByTestId("personal-dashboard-tasks-section");

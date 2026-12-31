@@ -15,7 +15,22 @@
  *   - Tenant not found → notFound()
  */
 
-import { render, screen } from "@testing-library/react";
+/**
+ * @vitest-environment jsdom
+ */
+/**
+ * app/infoboard/screen-2/__tests__/page.test.tsx
+ *
+ * INFOBOARD-MAP-01C — Focused tests for the /infoboard/screen-2 public route.
+ *
+ * Critical invariants:
+ *   - ANLAGENUEBERSICHT board → renders InfoboardAnlageplan
+ *   - TAGESUEBERSICHT / no board → renders InfoboardScreen2 (legacy)
+ *   - Renderer selection is based on stored templateType, NOT the slug string
+ *   - Background URL from the board is passed to InfoboardAnlageplan
+ *   - Tenant not found → notFound()
+ */
+import { render } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────

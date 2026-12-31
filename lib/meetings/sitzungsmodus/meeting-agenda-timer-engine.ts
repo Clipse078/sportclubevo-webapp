@@ -5,10 +5,7 @@ import type {
   MeetingAgendaTimerState,
   MeetingAgendaTopicTimerSnapshot,
 } from "./meeting-agenda-timer-types";
-import {
-  MEETING_AGENDA_TIMER_CHIME_SECONDS,
-  MEETING_AGENDA_TIMER_STORAGE_VERSION,
-} from "./meeting-agenda-timer-types";
+import { MEETING_AGENDA_TIMER_STORAGE_VERSION } from "./meeting-agenda-timer-types";
 import {
   chimeMilestoneSecondFromCue,
   collectDueChimeCues,

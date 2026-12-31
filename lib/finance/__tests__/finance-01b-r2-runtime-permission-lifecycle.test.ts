@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
 
 import { getVisibleNavSections, flattenNavSections } from "@/lib/nav/nav-config";

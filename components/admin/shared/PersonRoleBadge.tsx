@@ -1,4 +1,4 @@
-import { Shield, UserCheck } from "lucide-react";
+import { UserCheck } from "lucide-react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 type PersonRoleBadgeProps = {

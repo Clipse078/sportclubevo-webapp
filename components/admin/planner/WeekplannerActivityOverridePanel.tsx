@@ -16,7 +16,21 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  * modal framework, just this single compact expandable editor.
  */
 
-import { ChevronDown, Settings2 } from "lucide-react";
+/**
+ * components/admin/planner/WeekplannerActivityOverridePanel.tsx
+ *
+ * WEEKPLANNER-01D — Premium Operational UX overhaul.
+ *
+ * Replaces the previously ALWAYS-rendered override editors inside every
+ * activity card (WEEKPLANNER-01B/01C) with one compact "Anpassen" action.
+ * The default card stays dense-free (time, team, resource chips only);
+ * opening "Anpassen" reveals the editable plan-specific values (time +
+ * resource editors, passed in as `children`) for exactly this one
+ * activity. Reuses WeekplannerOverridePanelContext so only one activity's
+ * editor is expanded across the whole week grid at a time — no new global
+ * modal framework, just this single compact expandable editor.
+ */
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useOverridePanelState } from "./WeekplannerOverridePanelContext";
 

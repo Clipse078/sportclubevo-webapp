@@ -3,7 +3,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PlayerSquadStatus, TrainerTeamStatus } from "@prisma/client";
+import { PlayerSquadStatus } from "@prisma/client";
 
 const mocks = vi.hoisted(() => ({
   teamSeasonFindFirst: vi.fn(),

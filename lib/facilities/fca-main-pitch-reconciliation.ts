@@ -2,7 +2,10 @@
  * FACILITY-INTEGRITY-01A — FCA main-pitch consolidation (tenant fc-allschwil only).
  */
 
-import type { Prisma, PrismaClient } from "@prisma/client";
+/**
+ * FACILITY-INTEGRITY-01A — FCA main-pitch consolidation (tenant fc-allschwil only).
+ */
+import type { PrismaClient } from "@prisma/client";
 import {
   FCA_CANONICAL_MAIN_PITCH_CODES,
   FCA_LEGACY_MAIN_PITCH_CODES,

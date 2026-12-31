@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { CalendarRange, MapPin } from "lucide-react";
 import TrainingRecordStatusBadge from "./TrainingRecordStatusBadge";
 import type { TrainingSeriesStatus } from "@/lib/training/types";
 

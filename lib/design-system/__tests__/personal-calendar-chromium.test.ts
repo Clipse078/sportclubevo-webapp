@@ -7,6 +7,8 @@ import { chromium } from "playwright";
 import { compile } from "tailwindcss";
 import { expect, it } from "vitest";
 
+type FixtureWindow = Window & { show(query: string, teams?: Record<string,string>): void; query: string; };
+
 const binary = process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest = it.skipIf(process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(binary));
 
@@ -60,8 +62,8 @@ browserTest("personal calendar preserves source, explains scope and removes stal
     await page.addStyleTag({content:styles});
     await page.addScriptTag({content:bundle.outputFiles[0]!.text});
 
-    const show=(query:string,teams?:Record<string,string>)=>page.evaluate(({query,teams})=>(window as any).show(query,teams),{query,teams});
-    const state=async()=>new URLSearchParams(await page.evaluate(()=>(window as any).query));
+    const show=(query:string,teams?:Record<string,string>)=>page.evaluate(({query,teams})=>(window as FixtureWindow).show(query,teams),{query,teams});
+    const state=async()=>new URLSearchParams(await page.evaluate(()=>(window as FixtureWindow).query));
     const initial="ansicht=kalender&monat=2026-12&quelle=termine&teams=a,a,expired&typ=MATCH,MATCH";
     await show(initial,{a:"Junioren U12"});
     const cal=page.getByRole("tab",{name:"Kalender"});
@@ -177,7 +179,7 @@ browserTest("personal calendar preserves source, explains scope and removes stal
       await page.goto(url);
       await page.addStyleTag({content:styles});
       await page.addScriptTag({content:bundle.outputFiles[0]!.text});
-      await page.evaluate(()=>(window as any).show("ansicht=kalender&teams=a,expired&typ=MATCH&monat=2026-12"));
+      await page.evaluate(()=>(window as FixtureWindow).show("ansicht=kalender&teams=a,expired&typ=MATCH&monat=2026-12"));
       await page.locator("[role=tablist]").first().waitFor();
       await page.bringToFront();
       const before=await page.evaluate(()=>({w:innerWidth,dpr:devicePixelRatio}));

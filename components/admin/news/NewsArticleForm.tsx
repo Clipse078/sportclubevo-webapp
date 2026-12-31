@@ -5,15 +5,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { useId, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import {
-  Eye,
-  EyeOff,
-  Save,
-  Send,
-  CheckCircle,
-  XCircle,
-  Clock,
-} from "lucide-react";
+import { Eye, EyeOff, Save, CheckCircle, XCircle, Clock } from "lucide-react";
 import NewsHeroMediaPicker from "@/components/admin/news/NewsHeroMediaPicker";
 import NewsArticleMediaGallery from "@/components/admin/news/NewsArticleMediaGallery";
 import NewsStatusBadge from "@/components/admin/news/NewsStatusBadge";

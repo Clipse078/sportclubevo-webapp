@@ -2,11 +2,10 @@
  * Pure SCE club crest resolution — no Prisma, safe for client + server.
  */
 
-import {
-  buildCanonicalClubNameIndexes,
-  resolveCanonicalClubFromProviderTeamName,
-  type CanonicalClubNameIndexes,
-} from "@/lib/club-directory/canonical-club-resolution";
+/**
+ * Pure SCE club crest resolution — no Prisma, safe for client + server.
+ */
+import { resolveCanonicalClubFromProviderTeamName, type CanonicalClubNameIndexes } from "@/lib/club-directory/canonical-club-resolution";
 import { resolveExternalClubLogoUrl, resolveExternalTeamCanonicalLogoUrl } from "@/lib/club-directory/logo";
 
 export type ProviderClubIdMappingRow = {

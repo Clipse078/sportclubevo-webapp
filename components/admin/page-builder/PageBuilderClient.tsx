@@ -1,7 +1,7 @@
 "use client";
 import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { CommunicationSceIcon, DocumentsSceIcon, FacilitySceIcon, MemberSceIcon, NewsSceIcon, NotificationsSceIcon, OrgUnitSceIcon, PeopleSceIcon, RequirementsSceIcon, RolesAccessSceIcon, SeasonSceIcon, TasksSceIcon, WebsiteSceIcon } from "@/components/icons/domain-sce-icon-components";
+import { DocumentsSceIcon, OrgUnitSceIcon, WebsiteSceIcon } from "@/components/icons/domain-sce-icon-components";
 
 /**
  * components/admin/page-builder/PageBuilderClient.tsx
@@ -44,36 +44,7 @@ import {
   useRef,
   Fragment,
   Suspense } from "react";
-import {
-  ChevronUp,
-  ChevronDown,
-  Eye,
-  EyeOff,
-  Pencil,
-  Trash2,
-  Plus,
-  RefreshCw,
-  X,
-  Check,
-  Blocks,
-  Copy,
-  ChevronRight,
-  GripVertical,
-  Globe,
-  GlobeLock,
-  Clock,
-  History,
-  Monitor,
-  Tablet,
-  Smartphone,
-  Send,
-  CheckCircle2,
-  AlertCircle,
-  Save,
-  LayoutPanelLeft,
-  List,
-  LayoutGrid,
-  Bookmark } from "lucide-react";
+import { ChevronUp, ChevronDown, Eye, EyeOff, Pencil, Trash2, Plus, RefreshCw, X, Check, Blocks, Copy, ChevronRight, GripVertical, GlobeLock, Clock, History, Tablet, Smartphone, CheckCircle2, AlertCircle, Save, LayoutPanelLeft, List, LayoutGrid, Bookmark } from "lucide-react";
 import dynamic from "next/dynamic";
 import { SectionCard, EmptyState } from "@/components/ui/page";
 import type { PageSectionAdminItem } from "@/lib/page-sections/admin-queries";

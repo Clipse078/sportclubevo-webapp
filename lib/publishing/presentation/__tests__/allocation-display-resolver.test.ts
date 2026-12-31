@@ -52,12 +52,7 @@ import {
   splitAllocationListDisplay,
   ALLOCATION_LIST_SEPARATOR,
 } from "../allocation-display-resolver";
-import type {
-  AllocationResourceInput,
-  PitchDisplayInput,
-  DressingRoomDisplayInput,
-  ResolveAllocationListOptions,
-} from "../allocation-display-resolver";
+import type { AllocationResourceInput, DressingRoomDisplayInput, ResolveAllocationListOptions } from "../allocation-display-resolver";
 
 // ── resolveAllocationLabel ────────────────────────────────────────────────────
 

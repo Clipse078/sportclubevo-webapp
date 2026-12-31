@@ -27,7 +27,34 @@
  *   - InboardCard embeds canonical kiosk routes via InboardRoutePreview iframe
  */
 
-import { render, screen, fireEvent } from "@testing-library/react";
+/**
+ * @vitest-environment jsdom
+ */
+/**
+ * Focused tests for INFOBOARD-MAP-02:
+ *
+ * NAVIGATOR:
+ *   - all configured elements appear in the navigator
+ *   - Spielfelder group and Marker group render separately
+ *   - list selection updates selectedId
+ *   - editable display label shown in navigator row
+ *   - resourceCode unchanged after label display
+ *
+ * PUBLIC ANLAGEPLAN:
+ *   - no editor geometry (selection outlines, resize handles, bounding boxes)
+ *   - TRAINING maps to blue token
+ *   - MATCH maps to red token
+ *   - TOURNAMENT maps to amber/orange token
+ *   - FREI resources show compact quiet state
+ *   - du-bist-hier marker renders
+ *   - facility markers render
+ *   - next activity respects showNextActivity config
+ *
+ * OVERVIEW LIVE PREVIEWS:
+ * INFOBOARD-OVERVIEW-01:
+ *   - InboardCard embeds canonical kiosk routes via InboardRoutePreview iframe
+ */
+import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { AnlageplanConfigPreview } from "@/components/infoboard/anlageplan/AnlageplanConfigPreview";
 import { InfoboardAnlageplan } from "@/components/infoboard/anlageplan/InfoboardAnlageplan";

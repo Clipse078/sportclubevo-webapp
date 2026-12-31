@@ -2,7 +2,7 @@
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useId, useMemo, useState } from "react";
-import { AlertTriangle, Users } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { normalizeTeamSlug } from "@/lib/teams/team-season-rules";
 import type { ExistingTeam, WizardFormData } from "./types";

@@ -5,6 +5,8 @@ import {resolve} from 'node:path';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {it,expect} from 'vitest';
+type FixtureWindow = Window & { lookups: Array<(result: {kind: "ready"; products: {name: string; amountMinor: number}[]})=>void>; };
+
 const executablePath = process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest = it.skipIf(process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(executablePath));
 
@@ -63,8 +65,8 @@ browserTest('sponsor prices apply only after explicit selection and retain edita
  const pick=page.getByRole("combobox",{name:/Produkt oder bisherige/});
  const values=Array.from({length:200},(_,index)=>({name:index?"W".repeat(40)+index:"Trikotsponsor 26/27",amountMinor:75035+index}));
  const offer=async (index:number)=>{
-   await page.waitForFunction(i=>(window as any).lookups.length>i,index);
-   await page.evaluate(({index,values})=>(window as any).lookups[index]({kind:"ready",products:values}),{index,values});
+   await page.waitForFunction(i=>(window as FixtureWindow).lookups.length>i,index);
+   await page.evaluate(({index,values})=>(window as FixtureWindow).lookups[index]({kind:"ready",products:values}),{index,values});
  };
  await summary.waitFor();
  expect(await page.evaluate("window.lookups.length")).toBe(0);

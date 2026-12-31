@@ -16,7 +16,24 @@
  *   B-PUB02-9.  --force-overrides flag allows overwriting potential manual edits
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+/**
+ * scripts/__tests__/pub-02-backfill.test.ts
+ *
+ * PUB-02 — Backfill script policy tests.
+ *
+ * Exercises the backfill logic against a mocked Prisma client to verify:
+ *
+ *   B-PUB02-1.  Tenant scoping: only fc-allschwil tenant is touched
+ *   B-PUB02-2.  Only SFV MATCH events are updated
+ *   B-PUB02-3.  Home match (homeAway=HOME) → websiteVisible=true, infoboardVisible=true
+ *   B-PUB02-4.  Away match (homeAway=AWAY) → websiteVisible=true, infoboardVisible=false
+ *   B-PUB02-5.  Idempotency: already-correct rows produce no update call
+ *   B-PUB02-6.  Unrelated fields are never included in the update payload
+ *   B-PUB02-7.  Cross-tenant mutation: events from other tenants are not touched
+ *   B-PUB02-8.  Manual-override protection: away match with infoboardVisible=true is SKIPPED
+ *   B-PUB02-9.  --force-overrides flag allows overwriting potential manual edits
+ */
+import { describe, it, expect } from "vitest";
 
 // ── Mock helpers ──────────────────────────────────────────────────────────────
 
