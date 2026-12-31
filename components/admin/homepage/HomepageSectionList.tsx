@@ -4,28 +4,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { Fragment, useState, useEffect, useCallback } from "react";
 import dynamic from "next/dynamic";
-import {
-  LayoutTemplate,
-  Eye,
-  EyeOff,
-  ChevronUp,
-  ChevronDown,
-  RefreshCw,
-  Sparkles,
-  AlertCircle,
-  Pencil,
-  X,
-  Check,
-  Globe,
-  GlobeLock,
-  Clock,
-  Info,
-  CheckCircle2,
-  XCircle,
-  FileEdit,
-  UserCheck,
-  ClipboardCheck,
-} from "lucide-react";
+import { LayoutTemplate, Eye, EyeOff, ChevronUp, ChevronDown, RefreshCw, Sparkles, AlertCircle, Pencil, X, Check, GlobeLock, Clock, Info, CheckCircle2, XCircle, FileEdit, UserCheck, ClipboardCheck } from "lucide-react";
 import Link from "next/link";
 import { SectionCard, EmptyState } from "@/components/ui/page";
 import type { HomepageSectionAdminItem } from "@/lib/homepage/admin-queries";

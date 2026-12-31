@@ -34,23 +34,7 @@ import { OrgUnitSceIcon } from "@/components/icons/domain-sce-icon-components";
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import type { ReactNode } from "react";
-import {
-  Image as ImageIcon,
-  Trash2,
-  Move,
-  Save,
-  Square,
-  Loader2,
-  AlertCircle,
-  Check,
-  X,
-  ZoomIn,
-  ZoomOut,
-  RotateCcw,
-  Settings,
-  Megaphone,
-  Map as MapIcon,
-  CheckCircle } from "lucide-react";
+import { Image as ImageIcon, Trash2, Move, Save, Square, Loader2, AlertCircle, Check, X, ZoomIn, ZoomOut, RotateCcw, Megaphone, Map as MapIcon, CheckCircle } from "lucide-react";
 import type { InboardRow } from "@/lib/infoboard/types";
 import type {
   AnlageplanConfig,

@@ -2,7 +2,7 @@ import { sceStatusTone } from "@/lib/design-system/status-tone";
 import type { ReactNode } from "react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import Link from "next/link";
-import { CalendarRange, Cloud, MapPin } from "lucide-react";
+import { Cloud } from "lucide-react";
 import SpieleMatchRecordReadinessPill from "./SpieleMatchRecordReadinessPill";
 import type { MatchcenterOperationalAssessment } from "@/lib/matchcenter/operational-state";
 

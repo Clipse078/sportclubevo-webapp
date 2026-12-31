@@ -14,7 +14,7 @@ import {
 
 import { formatWeekRangeLabel } from "@/lib/weekplanner/date";
 import SceActivityCreateMenu from "@/components/sce/activity-create/SceActivityCreateMenu";
-import { PlanningActivitiesPageFrame, SceWorkspaceChrome } from "@/components/admin/planning/PlanningActivitiesPageFrame";
+import { PlanningActivitiesPageFrame } from "@/components/admin/planning/PlanningActivitiesPageFrame";
 import PlannerWeekStreamingRoot from "@/components/admin/planner/PlannerWeekChromeBridge";
 import PlannerWeekDataSection from "@/components/admin/planner/PlannerWeekDataSection";
 import PlanningHubLoadingShell from "@/components/admin/planning-hub/loading/PlanningHubLoadingShell";

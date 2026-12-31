@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { MapPin, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import type { FacilityResourceType } from "@prisma/client";
 import { PlanningResourceSemanticIconTile } from "@/components/admin/shared/planning/FacilityResourceIdentity";
 import type { TrainingAllocationDto } from "@/lib/training/types";
 import type { FacilityGroup } from "./FacilityResourceSelector";
 import { PlanningResourcePicker } from "@/components/admin/shared/planning/PlanningResourcePicker";
-import { cn } from "@/lib/cn";
 import {
   groupAllocationsByAllocationGroup,
   splitFacilityGroupsByAllocationGroup,

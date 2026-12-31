@@ -1,11 +1,5 @@
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { CheckCircle2 } from "lucide-react";
-import {
-  VEREINSLEITUNG_INNER_ROW_CLASS,
-  VEREINSLEITUNG_MUTED_BADGE_CLASS,
-  VEREINSLEITUNG_PANEL_CLASS,
-  VEREINSLEITUNG_SECONDARY_CHROME_LINK,
-} from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
 
 type DecisionShape = {
   id: string;

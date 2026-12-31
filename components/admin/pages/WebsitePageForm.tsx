@@ -4,16 +4,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Loader2,
-  Eye,
-  EyeOff,
-  Save,
-  Send,
-  CheckCircle,
-  XCircle,
-  Clock,
-} from "lucide-react";
+import { Loader2, Eye, EyeOff, Save, CheckCircle, XCircle, Clock } from "lucide-react";
 import WebsitePageStatusBadge from "@/components/admin/pages/WebsitePageStatusBadge";
 import { PeoplePicker, type PersonPickerResult } from "@/components/shared/PeoplePicker";
 import type { WebsitePageAdminDetail, PageStatus } from "@/lib/pages/admin-queries";

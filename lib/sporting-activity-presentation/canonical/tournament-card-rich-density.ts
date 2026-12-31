@@ -1,12 +1,7 @@
 import type { ClubCrestVisualSize } from "@/components/sporting-activity/ClubCrest";
 import { cn } from "@/lib/cn";
 import { sceTeamNameClassName } from "@/lib/design-system/sce-team-name-typography";
-import {
-  SCE_MATCH_RICH_DENSITY_SCALE,
-  isSceMatchRichCardDensity,
-  sceMatchCardBoundedWidthClass,
-  type SceMatchRichCardDensity,
-} from "./match-card-rich-density";
+import { SCE_MATCH_RICH_DENSITY_SCALE, isSceMatchRichCardDensity } from "./match-card-rich-density";
 import {
   SCE_TRAINING_CARD_SHELL_CLASS,
   isSceTrainingRichCardDensity,

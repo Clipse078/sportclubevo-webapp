@@ -44,7 +44,6 @@ vi.mock("@/lib/requirements/requirement-service", () => ({
   acknowledgeRequirementRecipient: mocks.acknowledge,
 }));
 
-import { getAuthorizedPersonIdsForUser } from "@/lib/participation/authorization";
 import { requirementPersonalActionSource } from "../sources/requirement-source";
 import { loadRequirementObligationCandidates } from "../sources/requirement-obligations";
 import { buildRequirementPersonalActionId } from "../identity";

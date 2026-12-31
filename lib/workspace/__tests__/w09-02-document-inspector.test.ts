@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { TaskContextType } from "@prisma/client";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const root = resolve(__dirname, "../../..");

@@ -7,7 +7,7 @@ import { Pool } from "pg";
 import { chromium, type Page } from "playwright";
 import { hashPassword } from "@/lib/auth/password";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
-import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_TENANT_KEY as tenantKey } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
+import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
 
 const base = "http://127.0.0.1:3000", out = ".tmp/sport-team-settings-auth";
 const password = process.env.SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD;

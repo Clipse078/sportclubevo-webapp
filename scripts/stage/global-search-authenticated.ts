@@ -6,7 +6,7 @@ import { Pool } from "pg";
 import { hashPassword } from "@/lib/auth/password";
 import { chromium, type Page } from "playwright";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
-import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email, SCE_DS2_07G_VERIFICATION_USER_ID as userId } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
+import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
 
 const base="http://127.0.0.1:3000", out=".tmp/global-search-auth";
 const password=process.env.SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD;

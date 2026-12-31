@@ -16,7 +16,7 @@
  *   B-PUB02-9.  --force-overrides flag allows overwriting potential manual edits
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 
 // ── Mock helpers ──────────────────────────────────────────────────────────────
 

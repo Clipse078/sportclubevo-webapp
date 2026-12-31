@@ -6,7 +6,6 @@ import {
   SecurityLinkConfigurationError,
 } from "@/lib/server/security-link-url";
 import { assertSafeInternalNotificationHref } from "@/lib/notifications/internal-href";
-import { publicActionBaseWouldCrossIncompatibleDeployment } from "@/lib/server/public-action-base-url-policy";
 
 export { publicActionBaseWouldCrossIncompatibleDeployment } from "@/lib/server/public-action-base-url-policy";
 

@@ -1,11 +1,7 @@
-import { analyseTournamentFeasibility } from "../feasibility/analyse";
 import { SMART_TIMING_HEAVY_OPPORTUNITY_MAX_FIXTURES } from "../feasibility/constants";
 import { runTimingFeasibilityWithWitness } from "./feasibility-oracle";
 import { minimumRequiredTournamentSpanMinutes } from "../feasibility/metrics";
-import {
-  computeEffectivePlayableCapacityFromFeasibilityInput,
-  computeEffectivePlayableCapacityMinutes,
-} from "./capacity";
+import { computeEffectivePlayableCapacityFromFeasibilityInput } from "./capacity";
 import { recommendBackwardTimingDurations } from "./backward";
 import {
   buildTimingNudges,

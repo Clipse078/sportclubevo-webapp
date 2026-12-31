@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db/prisma";
 import { getFacilitiesForTenant } from "@/lib/facilities/queries";
 import { listAllocationsByTrainingSeries } from "@/lib/training/training-allocation-service";
 import { TrainingSeriesNotFoundError } from "@/lib/training/errors";
-import { PlanningActivitiesPageFrame, SceWorkspaceChrome } from "@/components/admin/planning/PlanningActivitiesPageFrame";
+import { PlanningActivitiesPageFrame } from "@/components/admin/planning/PlanningActivitiesPageFrame";
 import { TrainingAllocationEditor } from "@/components/admin/training/TrainingAllocationEditor";
 import { SceFeatureCard } from "@/components/sce/workspace/SceFeatureCard";
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";

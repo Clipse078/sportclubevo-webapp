@@ -147,6 +147,9 @@ export function FocalPointControl({
       tabIndex={0}
       role="slider"
       aria-label="Bildposition — Ziehen oder Pfeiltasten"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(px)}
       aria-valuetext={`Horizontal ${Math.round(px)}%, Vertikal ${Math.round(py)}%`}
     >
       {/* Crosshair indicator */}

@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { ChevronLeft, ChevronRight, CalendarDays, AlertCircle } from "lucide-react";
-import { PlanningActivitiesPageFrame, SceWorkspaceChrome } from "@/components/admin/planning/PlanningActivitiesPageFrame";
+import { PlanningActivitiesPageFrame } from "@/components/admin/planning/PlanningActivitiesPageFrame";
 import WochenplanBoard from "@/components/admin/wochenplan/WochenplanBoard";
 import WochenplanPlanBar from "@/components/admin/wochenplan/WochenplanPlanBar";
 import { requirePermission } from "@/lib/permissions/require-permission";

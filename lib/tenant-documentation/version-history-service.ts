@@ -1,7 +1,6 @@
 import { TenantDocumentationAccessLevel } from "@prisma/client";
 
 import { prisma } from "@/lib/db/prisma";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
 import type { TenantDocumentationActorContext } from "@/lib/tenant-documentation/authorization";
 import { assertPageAccess } from "@/lib/tenant-documentation/page-access-service";
 import { actorCanViewPublishedPage } from "@/lib/tenant-documentation/page-visibility-service";

@@ -1,6 +1,6 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { PeopleSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, SeasonSceIcon, WebsiteSceIcon, FacilitySceIcon, DocumentsSceIcon, NewsSceIcon, NotificationsSceIcon, TasksSceIcon } from "@/components/icons/domain-sce-icon-components";
+import { PeopleSceIcon } from "@/components/icons/domain-sce-icon-components";
 
 /**
  * components/admin/registrations/RegistrationWorkflowPanel.tsx
@@ -27,24 +27,7 @@ import { PeopleSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, SeasonSceIcon, Websi
  */
 
 import { useCallback, useEffect, useState, type ComponentType } from "react";
-import {
-  AlertTriangle,
-  Archive,
-  CheckCircle2,
-  ClipboardList,
-  Clock,
-  ExternalLink,
-  Lightbulb,
-  Link2,
-  Loader2,
-  Mail,
-  ShieldAlert,
-  User,
-  UserCheck,
-  UserPlus,
-  Users,
-  X,
-} from "lucide-react";
+import { AlertTriangle, Archive, CheckCircle2, ClipboardList, Clock, ExternalLink, Lightbulb, Link2, Loader2, Mail, ShieldAlert, User, UserCheck, UserPlus, X } from "lucide-react";
 import { AddToWaitingListDialog } from "./AddToWaitingListDialog";
 import { WaitingListCoordinatorPicker } from "./WaitingListCoordinatorPicker";
 import { isArchiveRegistrationStatus } from "@/lib/registrations/status";

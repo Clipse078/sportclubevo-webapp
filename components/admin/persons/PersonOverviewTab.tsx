@@ -1,7 +1,7 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { Building2, Users2, Calendar } from "lucide-react";
+import { Calendar } from "lucide-react";
 import type { PersonAssignment } from "@/lib/people/queries";
 import type { PersonDetail } from "@/lib/people/queries";
 import { getPersonFunctionLabel } from "@/lib/people/functions";
