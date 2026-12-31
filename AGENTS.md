@@ -25,7 +25,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Main nav: one **Vereinsentwicklung** hub (`/vereinsleitung/club-entwicklung`) plus the direct **Sitzungen** shortcut (`/vereinsleitung/meetings`); local permission-filtered navigation: **Strategie & Ziele** and **Sitzungen** only. Strategy → goals → tasks, priority, status and backlog are inline in the consolidated tree, not competing tabs. Canonical local tree navigation: `lib/club-development/development-tree-navigation.ts`. **Prozesse & Richtlinien** stays reachable at `/vereinsleitung/prozesse` but is not in the menu.
 - Legacy list routes (`/strategie`, `/targets`, `/vorhaben`, backlog, `/sprints`, `/initiativen`) redirect into consolidated workspaces; detail URLs unchanged.
-- Legacy `ansicht`, `bereiche` and initiative bookmarks are normalized by the scoped hub route, retaining validated organisation and explicit strategy/goal focus; accessible initiative records retain their detail destination. Do not reintroduce dead local tabs.
+- Legacy `ansicht`, `bereiche` and initiative bookmarks must be normalized by the scoped hub route, retaining validated organisation and explicit strategy/goal focus; accessible initiative records retain their detail destination. Do not reintroduce dead local tabs.
 
 ## Vereinsentwicklung visual standard (ClubDevelopmentOverview)
 

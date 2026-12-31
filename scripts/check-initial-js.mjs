@@ -16,7 +16,6 @@ const targets = [
   ["components/admin/planner/WeekPlannerWorkspace.tsx", 135000],
   ["components/admin/targets/TargetNewPageClient.tsx", 35000],
   ["components/admin/layout/AppShellNavigation.tsx", 57000],
-  ["components/admin/layout/AdaptiveClubNavigation.tsx", 57000],
   ["components/ui/dashboard/PersonalQuickAccess.tsx", 38000],
   ["components/ui/dashboard/PersonalDashboardWorkspace.tsx", 69000],
   ["components/admin/layout/AccountMenu.tsx", 14500],

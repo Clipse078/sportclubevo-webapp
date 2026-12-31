@@ -1197,9 +1197,5 @@ export function shouldCarrySeasonQuery(href: string): boolean {
 
 export function buildNavigationHref(baseHref: string, season: string | null): string {
   if (!season || !shouldCarrySeasonQuery(baseHref)) return baseHref;
-  const [withoutHash, hash] = baseHref.split("#", 2);
-  const [pathname, query] = withoutHash!.split("?", 2);
-  const params = new URLSearchParams(query);
-  if (!params.has("season")) params.set("season", season);
-  return `${pathname}?${params.toString()}${hash === undefined ? "" : "#"+hash}`;
+  return `${baseHref}?season=${encodeURIComponent(season)}`;
 }

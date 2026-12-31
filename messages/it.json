@@ -925,15 +925,6 @@
     }
   },
   "AppShell": {
-    "adaptive": {
-      "areas": "Aree del club",
-      "expand": "Espandi navigazione",
-      "collapse": "Comprimi navigazione",
-      "overview": "Panoramica",
-      "personal": "I miei compiti",
-      "tasks": "Compiti",
-      "submenu": "Sottomenu"
-    },
     "primaryNavAria": "Navigazione principale",
     "contextNavAria": "Navigazione contestuale",
     "moduleNavAria": "Navigazione del modulo",

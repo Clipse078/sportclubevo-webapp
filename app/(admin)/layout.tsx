@@ -6,7 +6,6 @@ import { isolatedPreview } from "@/lib/db/preview-capacity";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
-import AdaptiveClubNavigation from "@/components/admin/layout/AdaptiveClubNavigation";
 import AppShellNavigation from "@/components/admin/layout/AppShellNavigation";
 import ImpersonationSafetyChrome from "@/components/admin/layout/ImpersonationSafetyChrome";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
@@ -20,7 +19,6 @@ import { SCE_APP_MAIN_COLUMN } from "@/lib/shell/responsive-layout";
 import { SceApplicationPageGrid } from "@/components/sce/shell/SceApplicationPageGrid";
 import "./authenticated-shell.css";
 import "./global-app-navigation.css";
-import "./adaptive-club-navigation.css";
 import { resolvePersonalParticipationNavCapability } from "@/lib/personal-actions/access";
 import { resolveShellNavigationPermissionKeys } from "@/lib/nav/resolve-shell-navigation-permission-keys";
 import { userHasVereinsleitungWorkspaceAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
@@ -147,7 +145,6 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
       style={tenantCssVars as React.CSSProperties}
       data-sce-shell-startup={process.env.SCE_STREAM_SHELL_TRIAL === "1" ? dashboardStartup() : undefined}
       data-sce-modal-background
-      data-sce-adaptive-club={workspaceContext === "club" ? "" : undefined}
       {...whiteEditionTheme}
     >
       <AccessRefresh expiresInMs={expiresInMs} />
@@ -169,7 +166,7 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
 
         <Suspense fallback={<div aria-hidden="true" style={{ height: "calc(var(--topnav-height) + 1px)", background: "var(--sce-app-chrome)" }} />}>
           <ResolvedNavigation
-            key={JSON.stringify([session.user.id, actorUserId, activeTenantId, session.user.activeMembershipId, workspaceContext, Boolean(session.user.isImpersonating)])}
+            key={JSON.stringify([session.user.id, activeTenantId, session.user.activeMembershipId])}
             data={navigation}
             workspaceContext={workspaceContext}
             clubName={ctx?.name}
@@ -213,9 +210,8 @@ async function ResolvedNavigation({ data, ...identity }: NavigationProps & {
     sessionLastName: identity.lastName,
     tenantName: identity.clubName,
   });
-  const Navigation = identity.workspaceContext === "platform" ? AppShellNavigation : AdaptiveClubNavigation;
   return (
-    <Navigation
+    <AppShellNavigation
       {...identity}
       firstName={shellIdentity.firstName}
       lastName={shellIdentity.lastName}
