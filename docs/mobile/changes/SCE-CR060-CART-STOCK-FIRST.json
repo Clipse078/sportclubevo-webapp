@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "schedule",
+    "membership",
+    "module-review",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Stock-first material issue and own cart fulfilment status in existing web cockpit; no native/API capability.",
+  "access": "Material, teams and people authority + exact current trainer allocation and stock/cart revisions at mutation. No financial grants or automatic supplier order.",
+  "verification": "Exact focused and authenticated disposable desktop/mobile issuance and stale/revoked assignment denial; native and independent acceptance remain open."
+}

@@ -35,7 +35,7 @@ async function catalogue(db:Prisma.TransactionClient,t:string,team:string,season
 async function openCarts(db:Prisma.TransactionClient,t:string,team:string,season:string){
   // The distinct marker and orderOwner (not owner/reviewer) intentionally
   // isolate these non-financial queue records from generic approval forms.
-  return db.$queryRaw<Row[]>`SELECT id,revision,body FROM (SELECT DISTINCT ON (id) id,revision,body FROM "ClubOperation" WHERE tenant=${t} AND kind='request' ORDER BY id,revision DESC) latest WHERE body->>'type'='team-material-cart-v1' AND body->>'teamId'=${team} AND body->>'teamSeasonId'=${season} AND body->>'cartState'='submitted' LIMIT 2`;
+  return db.$queryRaw<Row[]>`SELECT id,revision,body FROM (SELECT DISTINCT ON (id) id,revision,body FROM "ClubOperation" WHERE tenant=${t} AND kind='request' ORDER BY id,revision DESC) latest WHERE body->>'type'='team-material-cart-v1' AND body->>'teamId'=${team} AND body->>'teamSeasonId'=${season} AND body->>'cartState' IN ('submitted','reviewed') LIMIT 2`;
 }
 export async function loadTeamOrderCart(t:string,user:string,team:string,season:string){
   const scope=await sessionScope(t,user);if(!scope)return null;
@@ -44,7 +44,7 @@ export async function loadTeamOrderCart(t:string,user:string,team:string,season:
     const [articles,carts]=await Promise.all([catalogue(tx,t,team,season),openCarts(tx,t,team,season)]);
     if(!articles||carts.length>1||carts.some(c=>!validOrderCart(c.body)))return null;
     const own=carts.find(c=>c.body.orderOwner===user);
-    return {articles,open:carts.length>0,own:own?{id:own.id,revision:own.revision,lines:own.body.lines}:null};
+    return {articles,open:carts.length>0,own:own?{id:own.id,revision:own.revision,lines:own.body.lines,cartState:own.body.cartState}:null};
   },{isolationLevel:"RepeatableRead"});
   return await authority(prisma,scope,team,season)?result:null;
 }
@@ -58,7 +58,7 @@ export async function submitTeamOrderCart(t:string,user:string,team:string,seaso
       if(carts.length){
         const existing=carts.length===1&&carts[0].id===token&&validOrderCart(carts[0].body)&&carts[0].body.orderOwner===user?carts[0]:null;
         const same=existing&&choices.length===existing.body.lines.length&&existing.body.lines.every(l=>choices.some(c=>c&&c.id===l.id&&c.revision===l.revision&&c.quantity===l.quantity));
-        return existing&&same?{ok:true as const,id:existing.id,revision:existing.revision,lines:existing.body.lines}:{ok:false as const,message:"Für diese Team-Saison liegt bereits ein offener Bedarf vor."};
+        return existing&&same&&existing.body.cartState==="submitted"?{ok:true as const,id:existing.id,revision:existing.revision,lines:existing.body.lines}:{ok:false as const,message:"Für diese Team-Saison liegt bereits ein offener Bedarf vor."};
       }
       const articles=await catalogue(tx,t,team,season);if(!articles)return failed;
       let lines;try{lines=cartLines(articles,choices)}catch{return failed;}
