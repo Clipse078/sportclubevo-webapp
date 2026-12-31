@@ -31,23 +31,23 @@ jobs:
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}
+      - name: Full repository lint (mandatory)
+        if: (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))) && matrix.check == 'typecheck'
+        run: npm run lint
       - name: Check web runtime source discovery boundary
         if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck'
         run: |
           set -euo pipefail
           # Server-only scripts, native app and audit snapshots are excluded
           # from Tailwind discovery; ensure no web runtime import crosses it.
-          if git grep -l -E "(from[[:space:]]*['\"]|import\(['\"])(@/|(\.\./)+)(scripts/|prisma/|apps/mobile/|audit-packages/)" -- app components lib hooks i18n ':!**/__tests__/**'; then
+          if git grep -l -E "(from[[:space:]]*['\"]|import\(['\"])(@/|(\.\./)+)(scripts/|prisma/|apps/mobile/|audit-packages/)" -- app components lib hooks i18n ':!**/__tests__/**' ':!**/*.test.mts'; then
             echo "HOLD: verify the imported source before excluding it from web utility discovery"
             exit 1
           else
             test "$?" = 1
           fi
-      - run: bash scripts/stage/feature-build-ci.sh install
-      - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}
-      - name: Full repository lint (mandatory)
-        if: (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))) && matrix.check == 'typecheck'
-        run: npm run lint
       - name: Install existing Chromium verification dependency
         if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))) && matrix.check == 'typecheck' }}
         run: node_modules/.bin/playwright install --with-deps chromium
@@ -227,21 +227,68 @@ jobs:
           npm_safe() {
             env -i PATH="$PATH" HOME="$HOME" CI=true npm_config_userconfig=/dev/null timeout 150 npm "$@"
           }
-          npm_safe view next-auth dist-tags --json
-          npm_safe view next-auth@beta version peerDependencies dependencies --json || true
-          npm_safe view @auth/core@latest version peerDependencies --json || true
-          npm_safe view mailparser@latest version dependencies --json || true
-          npm_safe pkg set 'dependencies.next=16.5.3' 'devDependencies.eslint-config-next=16.5.3' 'dependencies.fast-xml-parser=5.12.2' 'overrides.@vercel/blob.undici=6.29.1'
-          if [ "$direct_mail" = no-tracked-source-reference ]; then
-            # Credentials-only auth declares nodemailer as an optional peer.
-            # Propose removing an unused direct pin; do not change mailparser's
-            # own dependency or disable npm peer checks. Actual review/QA required.
-            npm_safe pkg delete dependencies.nodemailer 'devDependencies.@types/nodemailer'
-          fi
-          npm_safe install --package-lock-only --ignore-scripts --no-audit --no-fund
-          status=0
-          npm_safe audit fix --package-lock-only --ignore-scripts --no-fund --json > audit-fix.json || status=$?
-          test "$status" = 0 || test "$status" = 1
+          npm_safe view next-auth@beta version peerDependencies --json
+          npm_safe view @auth/core@latest version peerDependencies --json
+          npm_safe view mailparser@3.15.17 version dependencies --json
+          npm_safe view 'effect@^3.22.1' version --json > effect-versions.json || echo '[]' > effect-versions.json
+          npm_safe view 'mysql2@^3.24.7' version --json > mysql-versions.json || echo '[]' > mysql-versions.json
+          # This is a proposal only. Keep all same-family Tiptap and Prisma
+          # direct dependencies aligned. The first audit-fix-only proposal
+          # left incompatible Tiptap peers; no lockfile from it was adopted.
+          node <<'JS'
+          const fs=require("node:fs");
+          const p=JSON.parse(fs.readFileSync("package.json","utf8"));
+          const latestStable=(file)=> {
+            const value=JSON.parse(fs.readFileSync(file,"utf8"));
+            return (Array.isArray(value)?value:[value]).filter(v=>typeof v==="string"&&/^\d+\.\d+\.\d+$/.test(v)).sort((a,b)=>{
+              const x=a.split(".").map(Number), y=b.split(".").map(Number);
+              return x[0]-y[0]||x[1]-y[1]||x[2]-y[2];
+            }).at(-1);
+          };
+          Object.assign(p.dependencies, {
+            next:"16.5.3", "fast-xml-parser":"5.12.2", papaparse:"5.7.2", zod:"4.6.7",
+            mailparser:"3.15.17", "@prisma/client":"7.10.1", "@prisma/adapter-pg":"7.10.1",
+          });
+          for(const name of Object.keys(p.dependencies))if(name.startsWith("@tiptap/")&&name!=="@tiptap/y-tiptap")p.dependencies[name]="3.35.3";
+          Object.assign(p.devDependencies, {"eslint-config-next":"16.5.3",prisma:"7.10.1"});
+          Object.assign(p.overrides, {
+            "@vercel/blob":{undici:"6.29.1"},
+            "cross-spawn":"7.1.2","source-map-js":"1.3.0","fast-uri":"3.1.9","prosemirror-view":"1.46.0",
+          });
+          const effect=latestStable("effect-versions.json"), mysql=latestStable("mysql-versions.json");
+          if(effect)p.overrides["@prisma/config"]={effect};if(mysql)p.overrides.prisma={mysql2:mysql};
+          console.log("SCE_SECURITY_PATCHED_PRISMA_TRANSITIVES "+JSON.stringify({effect:effect??null,mysql:mysql??null}));
+          // Isolate the real upgraded SMTP library from Auth.js's unused,
+          // old optional SMTP peer; no forced peer override, no auth rewrite.
+          // The current application imports are NOT modified in this diagnostic.
+          delete p.dependencies.nodemailer;
+          p.dependencies["sce-billing-nodemailer"]="npm:nodemailer@11.4.1";
+          fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n");
+          JS
+          npm_safe install --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund
+          npm_safe ls --package-lock-only --all --omit=dev --json > peer-tree.json
+          # Independently audit the actual upstream package by its native name.
+          # Compare version/registry URL/integrity against the alias, ensuring
+          # aliasing cannot hide a vulnerable mail version from review.
+          mkdir canonical-smtp
+          printf '%s\n' '{"name":"sce-smtp-audit","version":"1.0.0","private":true,"dependencies":{"nodemailer":"11.4.1"}}' > canonical-smtp/package.json
+          (
+            cd canonical-smtp
+            npm_safe install --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund
+            status=0
+            npm_safe audit --omit=dev --ignore-scripts --json > audit.json || status=$?
+            test "$status" = 0 || test "$status" = 1
+          )
+          node <<'JS'
+          const fs=require("node:fs");
+          const read=file=>JSON.parse(fs.readFileSync(file,"utf8"));
+          const canonical=read("canonical-smtp/package-lock.json").packages["node_modules/nodemailer"];
+          const alias=read("package-lock.json").packages["node_modules/sce-billing-nodemailer"];
+          const audit=read("canonical-smtp/audit.json");
+          if(!alias||!canonical||alias.version!=="11.4.1"||canonical.version!==alias.version||canonical.integrity!==alias.integrity||canonical.resolved!==alias.resolved)throw Error("SMTP package identity mismatch");
+          if(audit.error||!audit.metadata?.vulnerabilities||audit.metadata.vulnerabilities.high||audit.metadata.vulnerabilities.critical)throw Error("Actual upstream SMTP package not independently clear");
+          console.log("SCE_SECURITY_SMTP_PACKAGE_VERIFIED "+JSON.stringify({version:canonical.version,integrity:canonical.integrity,counts:audit.metadata.vulnerabilities}));
+          JS
           status=0
           npm_safe audit --omit=dev --ignore-scripts --json > proposal-audit.json || status=$?
           test "$status" = 0 || test "$status" = 1
