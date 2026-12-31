@@ -3185,7 +3185,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T18:00:21.615Z",
+      "asOf": "2026-12-31T18:16:16.120Z",
       "verifiedStage": "99d300a620fac1e94319b7b7632050dae6d912c1",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -3334,7 +3334,7 @@
         "signedInHosted": "UNVERIFIED",
         "health": "200 ok",
         "diag": "200 exact STAGE ACCEPTANCE identity PASS; unchanged isolated fingerprint f2b339b5eb5271d1, invitations DRY_RUN",
-        "probeAt": "2026-12-31T17:52:01.613Z"
+        "probeAt": "2026-12-31T18:15:41.146Z"
       },
       "deployedOriginalStageEvaluation": 82,
       "originalNotYetDeployed": 0,
@@ -3345,19 +3345,7 @@
         "status": "EXACT_BUILD_TYPECHECK_84_TESTS_GREEN_LINT_144_ERRORS_HOLD",
         "scope": "Exact tree 5efd96ecf8d5943c08b78067ce501a8200fefb00 verified byte-for-byte local/remote. 33 additional files, genuine hook-order, private attendance history, active draft and definition corrections. 76/76 focused local, 17/17 later match/tournament subset, local full typecheck killed by executor resource limit. Removed entire proposed tournament composer change after 3 broader curated pitch-format failures, no test waived. Exact integrated build green, typecheck step green; lint/new mounted and Chromium active. Previous exact 164 lint errors/893 warnings; new count pending. No deploy. Exact CI completed: 7/7 original mounted/Chromium and 77/77 additional mounted suites. Exact local and remote full lint independently match 144 errors/893 warnings; baseline 247 → 164 → 144, no suppression."
       },
-      "togglePolicy": {
-        "decision": "Product owner 31 Dec 02:10 CET: no user-facing checkboxes; canonical switches for independent Boolean selection, settings, review and consent. Existing user-facing checkbox surfaces are legacy migration debt. Preserve required/native form semantics using NativeSwitch and explicit separate consequential commit.",
-        "candidate": 1238,
-        "head": "3b30aba50afddeb01b1fc4c40a5eb67d1cc9891a",
-        "files": [
-          "AGENTS.md",
-          "docs/design/SCE-WEBAPP-STYLE-GUIDE.md",
-          "docs/roadmap/SCE-Manifest-v2.md",
-          "components/ui/SwitchToggle.tsx",
-          "components/sce/forms/SceCheckbox.tsx"
-        ],
-        "status": "COMMITTED_DRAFT_1240_ACTUAL_RELEASE_TRAIN_NOT_STAGED"
-      },
+      "togglePolicy": "Canonical AGENTS.md toggle-only policy documented in all three active release candidates; current stable STAGE AGENTS predates the explicit policy. Promote with next fully accepted release; no direct unreviewed STAGE documentation push.",
       "deadline": "2027-01-01T14:00:00+01:00",
       "primaryPriority": "Actual STAGE releases in coherent batches, closest-to-release CRs first. No gate waiver.",
       "integratedReleaseTrain": {
@@ -5245,7 +5233,7 @@
         "note": "Old #1213 source mostly already in STAGE, never merge stale branch. Prepared team-cockpit embedded active team/season-focused planning with existing global private draft, scoped clear/review/publish preserving unrelated proposals, separately scoped staff summary and existing authority, rollover NativeSwitch conversion, focused regressions and existing signed-in desktop/mobile suite including unrelated draft preservation and staff no-change assertions. Exact workflow selectors prepared to reuse registered existing jobs; source not published pending nearest release reconciliation. No acceptance or run claim."
       },
       "scopeReconciliation": {
-        "asOf": "2026-12-31T18:00:21.615Z",
+        "asOf": "2026-12-31T18:16:16.120Z",
         "method": "82 distinct original CR scopes in exact READY STAGE ancestry through #1265; evaluation only, not final independent acceptance.; #1266 exact ancestry is additional CR048 scope, no increase to distinct count.",
         "previousCheckpointCount": 81,
         "distinctMergedScopeCount": 82,
@@ -5825,15 +5813,15 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "at": "2026-12-31T18:00:21.615Z",
-        "local": "19:00 CET",
+        "at": "2026-12-31T18:16:16.120Z",
+        "local": "19:15 CET",
         "confirmedDistinctOriginalDeploymentScope": 82,
         "independentlyRuntimeVerifiedHistorical": 40,
         "originalRemaining": [],
         "additional": "CR084",
         "stage": "99d300a620fac1e94319b7b7632050dae6d912c1",
         "prod": "37713ee237691d704203c840f2fc1fa5850a32bf",
-        "releaseFocus": "Observed #1266 additional CR048 own-team equipment deployed; exact ready/health/identity, all applicable gates green. No distinct coverage change. CR084 strict lint zero warnings and repaired exact design governance green, current authenticating/build checks active. #1263 signed-in green but stale base and design timeout; #1240 exact new stage integrated test/perf active and target summary prepared. All 82 original evaluation coverage; final independent 9.5 acceptance still not established. No PROD or new paid resources."
+        "releaseFocus": "No new STAGE promotion since 19:00. Exact stable alias READY, health/diag 200, ACCEPTANCE identity PASS at 19:15. CR084 and CR066 exact predecessor green; current real UI/timing and batch performance/security fixes in CI. Finance actual candidate green, final paired performance pending. Final independent 9.5 and hosted signed-in are not certified. No PROD or new paid resources."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -5914,7 +5902,7 @@
         "reconciledStatus": "Build/typecheck/focused/kits/Clubcorner green. Actual custody fails supplier quote heading after Bestellungen navigation (job 164118832540); design governance 1/1994 fails tournament section at 640px/200% zoom (164118830276). No weakened gates, paired cold performance not yet reached.",
         "newestHead": "8ad0c5fcf901d1813a262c429e980b134dd40aec",
         "newestRun": 53011561554,
-        "newestStatus": "Exact true merge of current STAGE #1264/#1265/#1266, deferred pure validation and unopened dialogs, cache-specific scroll and waterfall, additional actual regressions in existing runner. Exact design, route, migration, Clubcorner, perf safeguards, lint ratchet, build and material custody green; remaining integrated and paired cold/warm browser underway. Previous uncached absolute performance HOLD unchanged until measured pass.",
+        "newestStatus": "Exact 8ad0c5 build/typecheck, focused/material custody/kits, all ancillary gates and candidate-side actual signed-in stock-first, reviewed shortage, finance UI and critical-path lab steps SUCCESS. Baseline same fixture and final paired comparator still active in job 164142416164. Previous uncached mobile absolute HOLD not waived. Prepared target summary 47bef7ea unpublished to preserve exact in-flight comparator.",
         "newestPerformance": {
           "uncached390Funding": {
             "lcp": 2372,
@@ -5956,9 +5944,21 @@
         "nextStatus": "Concurrent exact repair fixed NativeSwitch props, design system test role and resource day memo; integrated typecheck PASS, lint ratchet PASS, strict zero-warning repository lint still fails. Build/auth/design pending. No duplicate changes. Prior e0a80eb CI recorded 2 errors and 290 warnings, 2 design test failures; no gate bypass.",
         "newRecovery": "26 changed paths including exact remaining lint code paths, canonical AGENTS toggle-only, actual touched recipient/document switches, authorized portal fixture and 14 additional existing regression suites; CI running; stage advanced after publish, reconcile before merge",
         "failure": "NativeSwitch unsupported className prop; five announcement ticker cases need await actual RAF; derived resource day memo compiler violation.",
-        "currentHead": "034b62c9753da37284ff8556d198b2b6bcdf2cca",
-        "currentRun": 53011707299,
-        "currentStatus": "Previous 18e39ec exact strict zero-warning lint, 47/47 focused, build and typecheck green; only design fixture Next Image root relative about:blank failed. Concurrent fix intercepts synthetic document only and retains all assertions, design governance now SUCCESS on exact 034b62c (53011707343); strict focused SUCCESS, integrated build/typecheck and actual signed-in underway. Reconcile current STAGE before release; independent final score HOLD."
+        "currentHead": "bcc385c7c794ffa16c334ee63f02a382cd7f7fdf",
+        "currentRun": 53015153169,
+        "currentStatus": "After all applicable 034b62c checks green, true merge of newest #1265/#1266 STAGE and bounded actual synthetic screenshot/timing instrumentation published c7e684e. Concurrent e72aa846 removed unused staged handoff-fixture binding for strict lint; exact run 53013688976 build/typecheck/strict 47 focused and signed-in SUCCESS, browser job 164149645987, artifact 18349313977. Visually inspected evidence compared to approved target; desktop context captured loading state, 84ms was only route shell not useful content, no visible labeled collapsed reopen. Fresh bcc385c adds label/focus, aligns mobile More/card/tabs, synthetic populated Teams fixture and waits actual useful content, mobile Overview before More. Exact current CI active; no final independent score.",
+        "previousExact": "e72aa846c12605803c63c74a282032249b323bd7",
+        "previousExactRun": 53013688976,
+        "previousActualJob": 164149645987,
+        "previousArtifact": 18349313977,
+        "actualSyntheticTimings": {
+          "desktopCollapseMs": 47.04,
+          "mobile390MoreOpenMs": 46.45,
+          "mobile390MoreDismissAndFocusMs": 11.16,
+          "mobile390TaskUsefulMs": 840.95,
+          "desktopPeopleShellOnlyMs": 84.05,
+          "limitations": "single exact local synthetic run; not human task-success or comparative improvement; desktop useful result unavailable until new check"
+        }
       },
       "concurrentCR061QuotePolicy": {
         "pr": 1260,
@@ -5997,16 +5997,19 @@
       },
       "currentCR066": {
         "pr": 1263,
-        "head": "5cb4a9775a980afd0b244545fdc40636a106cf44",
-        "base": "eaadcc619c076ff688f3636b290c6ace9b4216c9",
-        "run": 53011337026,
-        "state": "EXACT_BUILD_TYPECHECK_AND_SIGNED_IN_GREEN_DESIGN_TIMEOUT_STALE_BASE_FINAL_ACCEPTANCE_HOLD",
-        "evidence": "CAS merged #1265 into external order candidate c0e5e747 retaining both order and handoff real signed-in scenarios in same isolated runner; concurrent 5cb4a977 adds paging, full-history consistency and volume coverage. Exact build/typecheck and receipt-bill-authenticated SUCCESS. Design matrix timed out at original 5s (1989 pass, 1 fail, 2 existing skipped); do not weaken tests. Reconcile #1266 current stage before exact integrated rerun.",
+        "head": "3375989f28cffb94370a03db18da0079f9550d6f",
+        "base": "99d300a620fac1e94319b7b7632050dae6d912c1",
+        "run": 53014395051,
+        "state": "PREDECESSOR_GREEN_CURRENT_BATCH_HISTORY_VISUAL_GATE_RUNNING",
+        "evidence": "Concurrent exact current STAGE merge 85e41ced + 0fd54f184 matrix analysis reuse; all applicable exact checks green (including previously timed-out design governance). Exact 53012915960 job 164146966574: 67+6+9 focused, independent material/finance actual handoff/28-team pages, 501 commitments, 101 orders, receipt/backorder and invoice warnings, permissions and ledgers unchanged; artifact 18349552855. New 3375989 batch loads ten order histories in one bounded transaction rather than one per order; same per-order validation and fresh rights; deliberately invalid synthetic archive row must hide whole page, then restore. Bounded real synthetic desktop/mobile visual and mutation/page timing evidence in current same runner, not yet green. No new waiver or release.",
         "previousHead": "e37cd0db62e5778b3d27869f1ce9ccc3b7dcea98",
         "previousRun": 53003861659,
         "previousJob": 164116535525,
-        "previousArtifact": 18346097704,
-        "currentJob": 164141808817
+        "previousArtifact": 18349552855,
+        "currentJob": 164141808817,
+        "previousExact": "0fd54f184721957e476d3a5f80e3cad6c34a2096",
+        "previousExactRun": 53012915960,
+        "previousExactJob": 164146966574
       },
       "concurrentCR058CrossYear": {
         "pr": 1264,
