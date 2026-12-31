@@ -20,7 +20,8 @@ import { Prisma, PersonMembershipStatus, PersonMembershipType } from "@prisma/cl
 import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
-import { membershipDateKey, validateDates } from "@/lib/people/membership-validation";
+import { MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "@/lib/people/membership-category-access";
+import { membershipDateKey, membershipDayForTenant, membershipPeriodOnDay, validateDates } from "@/lib/people/membership-validation";
 
 export { validateDates };
 export type { MembershipValidationResult } from "@/lib/people/membership-validation";
@@ -188,15 +189,17 @@ export class MembershipCategoryAssignmentError extends Error {
   constructor(readonly status: 400 | 403 | 404 | 409, message: string) { super(message); }
 }
 
-async function categoryWriteAuthority(tx: Prisma.TransactionClient, tenantId: string, actor: MembershipActor) {
+async function categoryWriteAuthority(tx: Prisma.TransactionClient, tenantId: string, actor: MembershipActor, review = false) {
   const userId = actor.effectiveUserId ?? actor.id;
-  const tenant = await tx.tenant.findFirst({ where: { id: tenantId, status: "ACTIVE" }, select: { key: true } });
+  const tenant = await tx.tenant.findFirst({ where: { id: tenantId, status: "ACTIVE" }, select: { key: true, timezone: true } });
   const rights = tenant && userId && !actor.isImpersonating
     ? await readFreshRecordPermissions(tx, { tenantId, tenantKey: tenant.key, userId }) : null;
-  if (!userId || !rights?.tenant.includes(PERMISSIONS.PEOPLE_MANAGE)) {
+  if (!userId || !rights?.tenant.includes(PERMISSIONS.PEOPLE_MANAGE) ||
+      (review && (!actor.id || actor.id !== userId || (actor.actorUserId && actor.actorUserId !== userId) ||
+        !MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS.every(key => rights.tenant.includes(key))))) {
     throw new MembershipCategoryAssignmentError(403, "Kein Zugriff.");
   }
-  return { tenantId, actorUserId: actor.id ?? userId, effectiveUserId: userId };
+  return { identity: { tenantId, actorUserId: actor.id ?? userId, effectiveUserId: userId }, timezone: tenant?.timezone };
 }
 
 async function activeCategory(tx: Prisma.TransactionClient, tenantId: string, id: string) {
@@ -236,7 +239,7 @@ async function requireAvailableCategoryPeriod(
 
 export async function createCategorizedMembership(input: CreateMembershipInput & { categoryId: string }, actor: MembershipActor) {
   return prisma.$transaction(async tx => {
-    const identity = await categoryWriteAuthority(tx, input.tenantId, actor);
+    const { identity } = await categoryWriteAuthority(tx, input.tenantId, actor);
     const person = await tx.person.findFirst({ where: { id: input.personId, tenantId: input.tenantId }, select: { id: true } });
     if (!person) throw new MembershipCategoryAssignmentError(404, "Person nicht gefunden.");
     const category = await activeCategory(tx, input.tenantId, input.categoryId);
@@ -258,12 +261,18 @@ export async function createCategorizedMembership(input: CreateMembershipInput &
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
-export async function updateCategorizedMembership(tenantId: string, personId: string, membershipId: string, categoryId: string | undefined, input: UpdateMembershipInput, actor: MembershipActor) {
+export async function updateCategorizedMembership(tenantId: string, personId: string, membershipId: string, categoryId: string | undefined, input: UpdateMembershipInput, actor: MembershipActor, review?: { expectedUpdatedAt: string; now?: Date }) {
   return prisma.$transaction(async tx => {
-    const identity = await categoryWriteAuthority(tx, tenantId, actor);
-    const existing = await tx.personMembership.findFirst({ where: { id: membershipId, tenantId, personId, person: { tenantId } },
-      select: { id: true, categoryId: true, membershipType: true, status: true, startsAt: true, endsAt: true } });
+    const { identity, timezone } = await categoryWriteAuthority(tx, tenantId, actor, !!review);
+    const existing = await tx.personMembership.findFirst({ where: { id: membershipId, tenantId, personId, person: { tenantId, ...(review ? { isActive: true } : {}) } },
+      select: { id: true, categoryId: true, membershipType: true, status: true, startsAt: true, endsAt: true, updatedAt: true } });
     if (!existing) throw new MembershipCategoryAssignmentError(404, "Mitgliedschaft nicht gefunden.");
+    if (review && (!categoryId || Object.keys(input).length !== 0 || existing.categoryId !== null ||
+        existing.status !== PersonMembershipStatus.ACTIVE ||
+        membershipPeriodOnDay(existing, membershipDayForTenant(review.now ?? new Date(), timezone)) !== "current" ||
+        existing.updatedAt.toISOString() !== review.expectedUpdatedAt)) {
+      throw new MembershipCategoryAssignmentError(409, "Die Zuordnung hat sich geändert oder ist nicht mehr offen. Bitte erneut prüfen.");
+    }
     if (existing.status === PersonMembershipStatus.ENDED) throw new MembershipCategoryAssignmentError(409, "Beendete Mitgliedschaften bleiben unverändert.");
     if (existing.categoryId && categoryId && existing.categoryId !== categoryId) {
       throw new MembershipCategoryAssignmentError(409, "Typwechsel: bisherige Mitgliedschaft beenden und neue Mitgliedschaft erfassen.");
@@ -293,7 +302,7 @@ export async function updateCategorizedMembership(tenantId: string, personId: st
       await requireAvailableCategoryPeriod(tx, { tenantId, personId, categoryId: assignedCategory, startsAt, endsAt }, membershipId);
     }
     const membership = await tx.personMembership.update({
-      where: { id: membershipId, tenantId, personId },
+      where: { id: membershipId, tenantId, personId, ...(review ? { categoryId: null, updatedAt: existing.updatedAt } : {}) },
       data: { categoryId: assignedCategory, ...(input.status !== undefined ? {status:input.status} : {}),
         ...(input.memberNumber !== undefined ? {memberNumber:input.memberNumber} : {}),
         ...(input.startsAt !== undefined ? {startsAt:input.startsAt} : {}),
@@ -303,7 +312,7 @@ export async function updateCategorizedMembership(tenantId: string, personId: st
     });
     await writeAuditRecord(tx, { ...identity, moduleKey: "persons", entityType: "PersonMembership", entityId: membership.id,
       action: input.status === PersonMembershipStatus.ENDED ? "membership_ended" : "membership_updated", beforeJson: {categoryId: existing.categoryId, membershipType: existing.membershipType, status: existing.status},
-      afterJson: {categoryId: assignedCategory, membershipType: membership.membershipType, status: membership.status, authSideEffect: "none"} });
+      afterJson: {categoryId: assignedCategory, membershipType: membership.membershipType, status: membership.status, authSideEffect: "none", ...(review ? { source: "legacy_reconciliation" } : {})} });
     return membership;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }

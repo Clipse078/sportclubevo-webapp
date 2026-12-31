@@ -41,14 +41,17 @@ describe("SceModalOverlay sidebar preservation SCE-RESPONSIVE-01I", () => {
     expect(viewportBlock).toMatch(/left:\s*var\(--sce-sidebar-effective-width\)/);
   });
 
-  it("B — no sidebar shield layer; interaction layer is transparent", () => {
+  it("B — no sidebar shield layer; only the canonical scrim dims and blurs", () => {
     const css = readGlobalsCss();
     expect(css).not.toContain(".sce-modal-overlay-sidebar-shield");
 
     const interactionBlock = css.match(/\.sce-modal-overlay-interaction-layer[\s\S]*?\}/)?.[0] ?? "";
     expect(interactionBlock).toMatch(/background:\s*var\(--sce-modal-backdrop\)/);
-    expect(interactionBlock).not.toMatch(/backdrop-filter/);
-    expect(interactionBlock).not.toMatch(/filter:/);
+    // PLANNING-UX-07R8A (10ce0c1b) keeps one dimmed scrim and a transparent viewport root.
+    expect(interactionBlock).toMatch(/(?:^|[;{])\s*backdrop-filter:\s*blur\(10px\)/);
+    expect(interactionBlock).not.toMatch(/(?:^|[;{])\s*filter\s*:/);
+    const rootBlock = css.match(/\.sce-modal-overlay-root\s*\{[^}]+\}/)?.[0] ?? "";
+    expect(rootBlock).not.toMatch(/(?:^|[;{])\s*(?:background|opacity|(?:backdrop-)?filter)\s*:/);
     expect(interactionBlock).not.toMatch(/opacity:/);
   });
 

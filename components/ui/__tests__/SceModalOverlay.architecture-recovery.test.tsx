@@ -80,7 +80,7 @@ describe("SceModalOverlay architecture recovery SCE-RESPONSIVE-01I", () => {
     expect(overlaySource).toContain("sce-modal-overlay-interaction-layer");
   });
 
-  it("21 — transparent stack: no visual backdrop, blur, or inert styling", () => {
+  it("21 — transparent root, canonical dimmed scrim, no inert styling", () => {
     const css = readGlobalsCss();
     expect(css).toContain("--sce-modal-backdrop: rgb(2 6 15 / 42%);");
 
@@ -89,11 +89,14 @@ describe("SceModalOverlay architecture recovery SCE-RESPONSIVE-01I", () => {
       css.match(/\.sce-modal-overlay-backdrop\s*\{[^}]+\}/)?.[0] ??
       "";
     expect(interactionBlock).toMatch(/background:\s*var\(--sce-modal-backdrop\)/);
-    expect(interactionBlock).not.toMatch(/backdrop-filter/);
+    // PLANNING-UX-07R8A (10ce0c1b) deliberately applies blur to the single scrim, not the root or app shell.
+    expect(interactionBlock).toMatch(/(?:^|[;{])\s*backdrop-filter:\s*blur\(10px\)/);
+    expect(interactionBlock).not.toMatch(/(?:^|[;{])\s*filter\s*:/);
     expect(interactionBlock).not.toMatch(/opacity:/);
 
     expect(rootBlock(css)).not.toMatch(/background:/);
     expect(rootBlock(css)).not.toMatch(/opacity:/);
+    expect(rootBlock(css)).not.toMatch(/(?:^|[;{])\s*(?:backdrop-)?filter\s*:/);
     expect(css).not.toMatch(/\[inert\][\s\S]*opacity/);
     expect(css).not.toMatch(/\[data-sce-modal-background\][\s\S]*opacity/);
     expect(css).not.toContain(".sce-modal-overlay-sidebar-shield");

@@ -1,0 +1,7 @@
+# CR043 explicit legacy reconciliation
+Target: docs/design/targets/CR041/family-reconciliation-v1.webp (shared legacy review target), aggregate coverage is not a completed record review.
+- Opt-in, paginated current unresolved records only; all-of existing taxonomy permissions, authenticated own session, same active tenant/person.
+- Manual target selection (no default), allowed active category of matching legacy class only. Saving calls the canonical membership domain serializable transaction; fresh permissions, active person/current period, exact version, expected unclassified state, period conflict checks and atomic audit. No other fields or historical/no-longer-current assignments changed.
+- Archived categories are shown as read-only; category changes go through canonical end-and-renew process, not retrospective rewriting. No existing invoice, account or sporting role mutations.
+- Existing aggregate and independent catalogue tests remain. New API/service/UI/signed-in physical checks include Version/tenant/role/legacy class denials, no implicit write, category-only mutation and audit. Synthetic screenshot evidence is logged for explicit desktop/mobile/narrow/ultrawide target comparison only in guarded CI.
+- Acceptance remains HOLD until fresh exact full checks and independent visual/performance verification. Earlier performance candidate e401517 held on cold loads. No production modifications or paid resources.

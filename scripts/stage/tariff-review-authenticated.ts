@@ -25,6 +25,12 @@ async function login(page:Page,loginEmail=email){
 async function shot(page:Page,name:string){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Overflow "+name);
   await page.screenshot({path:out+"/"+name+".png",fullPage:true});
+  // Only guarded synthetic fixture screenshots; never use hosted or customer data.
+  if(process.env.SCE_FIRST_SIX_ENABLED==="true" && /^(legacy-detail-(320|390|1440|3440)|catalog-(390|1440)|tariff-(390|1440)|team-create-(390|1440)|roster-review-(390|1440))$/.test(name)){
+    const encoded=(await page.screenshot({type:"jpeg",quality:50,fullPage:true,scale:"css"})).toString("base64");
+    const chunks=encoded.match(/.{1,8000}/g)??[];
+    chunks.forEach((chunk,index)=>console.log("SCE_VISUAL_EVIDENCE "+name+" "+(index+1)+"/"+chunks.length+" "+chunk));
+  }
 }
 async function main(){
   const year=await db.financeYear.create({data:{tenantId,name:"2026/27",status:"ACTIVE",startDate:new Date("2026-07-01"),endDate:new Date("2027-06-30")}});

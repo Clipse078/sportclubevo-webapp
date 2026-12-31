@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "../membership-category-service";
-import { readMembershipCategoryReview } from "../membership-category-review";
+import { readMembershipCategoryReview, readMembershipLegacyRecords } from "../membership-category-review";
 
-const m = vi.hoisted(() => ({ tenant: vi.fn(), groupBy: vi.fn(), transaction: vi.fn(), rights: vi.fn() }));
+const m = vi.hoisted(() => ({ tenant: vi.fn(), groupBy: vi.fn(), findMany: vi.fn(), transaction: vi.fn(), rights: vi.fn() }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { $transaction: m.transaction } }));
 vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({ readFreshRecordPermissions: m.rights }));
 
-const tx = { tenant: { findFirst: m.tenant }, personMembership: { groupBy: m.groupBy } };
+const tx = { tenant: { findFirst: m.tenant }, personMembership: { groupBy: m.groupBy, findMany: m.findMany } };
 const actor = "local-account";
 const club = "local-tenant";
 const key = "local-club";
@@ -64,5 +64,43 @@ describe("membership category coverage", () => {
     m.rights.mockResolvedValueOnce({ tenant: other, platform: [first] });
     expect(await readMembershipCategoryReview(club, actor, now)).toBeNull();
     expect(m.groupBy).not.toHaveBeenCalled();
+  });
+});
+
+describe("explicit legacy record review", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    m.transaction.mockImplementation(fn => fn(tx));
+    m.tenant.mockResolvedValue({ key, timezone: "Europe/Zurich" });
+    m.rights.mockResolvedValue({ tenant: MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS, platform: [] });
+  });
+  it("scopes the bounded page to active unresolved records and omits private fields", async () => {
+    m.findMany.mockResolvedValue(Array.from({length:26}, (_, index) => ({
+      id: "member-" + index, personId: "person-" + index, membershipType: "ACTIVE_MEMBER",
+      startsAt: new Date("2020-01-01"), endsAt: null, updatedAt: now,
+      person: {firstName:"Synthetic", lastName:"Member"}, category:null,
+    })));
+    const page = await readMembershipLegacyRecords(club, actor, "unclassified", "after-id", now);
+    expect(page?.records).toHaveLength(25);
+    expect(page?.next).toBe("member-24");
+    expect(page?.records[0]).toEqual({id:"member-0",personId:"person-0",personName:"Synthetic Member",legacyType:"ACTIVE_MEMBER",category:null,startsAt:"2020-01-01",endsAt:null,updatedAt:now.toISOString()});
+    expect(m.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({tenantId:club, person:{tenantId:club,isActive:true}, status:"ACTIVE",
+        AND:[{OR:[{categoryId:null}]},{id:{gt:"after-id"}}]}),
+      take:26, orderBy:{id:"asc"},
+      select: expect.objectContaining({person:{select:{firstName:true,lastName:true}},category:{select:{id:true,name:true}}}),
+    }));
+  });
+  it("requires fresh all-of tenant authority for named records", async () => {
+    m.rights.mockResolvedValue({tenant:MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS.slice(1),platform:[MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS[0]]});
+    expect(await readMembershipLegacyRecords(club,actor,"all",null,now)).toBeNull();
+    expect(m.findMany).not.toHaveBeenCalled();
+  });
+  it("shows archived records without including foreign or classified categories", async () => {
+    m.findMany.mockResolvedValue([]);
+    expect(await readMembershipLegacyRecords(club, actor, "archived", null, now)).toMatchObject({records:[],next:null});
+    expect(m.findMany).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({
+      AND:[{OR:[{category:{is:{tenantId:club,archivedAt:{not:null}}}}]}],
+    })}));
   });
 });

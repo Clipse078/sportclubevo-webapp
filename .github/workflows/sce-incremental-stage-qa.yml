@@ -135,11 +135,17 @@ jobs:
             lib/training/__tests__/sce-activity-create-01d.test.ts \
             lib/training/__tests__/sce-activity-create-01d-r1.test.ts \
             lib/training/__tests__/sce-activity-create-01d-r2.test.ts \
-            lib/sce/activity-composer/__tests__/sce-activity-create-01e-r6.test.tsx
+            lib/sce/activity-composer/__tests__/sce-activity-create-01e-r6.test.tsx \
+            components/ui/__tests__/SceModalOverlay.architecture-recovery.test.tsx \
+            components/ui/__tests__/SceModalOverlay.sidebar-preservation.test.tsx \
+            components/ui/__tests__/SceModalOverlay.backdrop.test.tsx \
+            components/ui/__tests__/SceModalOverlay.portal-contract.test.tsx \
+            components/admin/planning-hub/__tests__/AggregatedActivityInspectionDialog.test.tsx \
+            lib/planning-hub/__tests__/planning-navigation-access.test.ts
           node - "$output" <<'JS'
           const result=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const tests=result.testResults.flatMap(item=>item.assertionResults);
-          if(result.testResults.length!==31||tests.length===0||tests.some(test=>test.status!=="passed"))process.exit(1);
+          if(result.testResults.length!==37||tests.length===0||tests.some(test=>test.status!=="passed"))process.exit(1);
           JS
 
   documentation-authoring-focused:
@@ -1577,7 +1583,7 @@ jobs:
           npm run ds2-07g:provision-verification-db
           export TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION"
           output="$(mktemp /tmp/sce-rollover-results.XXXXXX.json)"
-          node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+          node_modules/.bin/vitest run --exclude '**/.sce-perf-baseline/**' --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
             lib/teams/__tests__/season-01-c1-team-rollover.test.ts lib/teams/__tests__/season-01-c2-bulk-team-rollover.test.ts
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));

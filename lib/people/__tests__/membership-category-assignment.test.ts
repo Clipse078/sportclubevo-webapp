@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "../membership-category-access";
 import { createCategorizedMembership, updateCategorizedMembership } from "../membership-service";
 
 const m = vi.hoisted(() => ({ tx:vi.fn(), tenant:vi.fn(), rights:vi.fn(), person:vi.fn(), category:vi.fn(), find:vi.fn(), overlap:vi.fn(), create:vi.fn(), update:vi.fn(), audit:vi.fn() }));
@@ -146,6 +147,42 @@ describe("explicit membership category assignment",()=>{
     await expect(updateCategorizedMembership("alpha","person-a","member-a","cat-a",{},actor)).rejects.toMatchObject({status:404});
     m.find.mockResolvedValueOnce({...categorized,status:"ENDED"});
     await expect(updateCategorizedMembership("alpha","person-a","member-a","cat-a",{},actor)).rejects.toMatchObject({status:409});
+    expect(m.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("explicit record reconciliation", () => {
+  const reviewed = new Date("2026-12-26T10:00:00.000Z");
+  const review = {expectedUpdatedAt: reviewed.toISOString(), now: new Date("2026-12-27T12:00:00Z")};
+  const reconcile = () => updateCategorizedMembership("alpha","person-a","member-a","cat-a",{},actor,review);
+  beforeEach(() => {
+    m.rights.mockResolvedValue({tenant:MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS,platform:[]});
+    m.find.mockResolvedValue({...existing,updatedAt:reviewed});
+  });
+  it("changes only the explicitly selected category with a fresh version and atomic audit", async () => {
+    await reconcile();
+    expect(m.find).toHaveBeenCalledWith(expect.objectContaining({where:{id:"member-a",tenantId:"alpha",personId:"person-a",person:{tenantId:"alpha",isActive:true}}}));
+    expect(m.update).toHaveBeenCalledWith(expect.objectContaining({where:{id:"member-a",tenantId:"alpha",personId:"person-a",categoryId:null,updatedAt:reviewed},data:{categoryId:"cat-a"}}));
+    expect(m.audit).toHaveBeenCalledWith(expect.anything(),expect.objectContaining({action:"membership_updated",afterJson:expect.objectContaining({source:"legacy_reconciliation",authSideEffect:"none"})}));
+  });
+  it("blocks stale, historical, archived or wrong-tenant records without mutation", async () => {
+    for (const record of [
+      {...existing,updatedAt:new Date("2026-12-26T10:00:01Z")},
+      {...existing,updatedAt:reviewed,status:"ENDED"},
+      {...existing,updatedAt:reviewed,endsAt:new Date("2026-01-02")},
+      {...existing,updatedAt:reviewed,categoryId:"archived"},
+    ]) { m.find.mockResolvedValueOnce(record); await expect(reconcile()).rejects.toMatchObject({status:409}); }
+    m.find.mockResolvedValueOnce(null);
+    await expect(reconcile()).rejects.toMatchObject({status:404});
+    expect(m.update).not.toHaveBeenCalled();
+    expect(m.audit).not.toHaveBeenCalled();
+  });
+  it("requires full live taxonomy authority, same-class category and forbids unrelated edits", async () => {
+    m.rights.mockResolvedValueOnce({tenant:[PERMISSIONS.PEOPLE_MANAGE],platform:MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS});
+    await expect(reconcile()).rejects.toMatchObject({status:403});
+    m.category.mockResolvedValueOnce({id:"cat-a",legacyType:"ACTIVE_MEMBER"});
+    await expect(reconcile()).rejects.toMatchObject({status:409});
+    await expect(updateCategorizedMembership("alpha","person-a","member-a","cat-a",{notes:"unexpected"},actor,review)).rejects.toMatchObject({status:409});
     expect(m.update).not.toHaveBeenCalled();
   });
 });

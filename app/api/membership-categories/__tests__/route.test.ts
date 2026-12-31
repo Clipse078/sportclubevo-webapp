@@ -2,13 +2,15 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GET, POST, PATCH } from "../route";
-const mocks = vi.hoisted(() => ({ any:vi.fn(), auth:vi.fn(), tenant:vi.fn(), list:vi.fn(), mutate:vi.fn(), initialize:vi.fn(), suggest:vi.fn(), review:vi.fn() }));
+import { GET as GET_RECORDS, PATCH as PATCH_RECORD } from "../review/legacy/route";
+const mocks = vi.hoisted(() => ({ any:vi.fn(), auth:vi.fn(), tenant:vi.fn(), list:vi.fn(), mutate:vi.fn(), initialize:vi.fn(), suggest:vi.fn(), review:vi.fn(), records:vi.fn(), assign:vi.fn() }));
 vi.mock("@/lib/permissions/require-api-any-permission", () => ({ requireApiAnyPermission:mocks.any }));
 vi.mock("@/lib/permissions/require-api-permission", () => ({ requireApiPermission:mocks.auth }));
 vi.mock("@/lib/tenants/active-tenant", () => ({ requireApiActiveTenantId:mocks.tenant }));
 vi.mock("@/lib/people/membership-category-service", () => ({ listMembershipCategories:mocks.list,mutateMembershipCategory:mocks.mutate,initializeMembershipCategories:mocks.initialize }));
 vi.mock("@/lib/people/membership-category-suggestion", () => ({ suggestMembershipCategory: mocks.suggest }));
-vi.mock("@/lib/people/membership-category-review", () => ({ readMembershipCategoryReview: mocks.review }));
+vi.mock("@/lib/people/membership-category-review", () => ({ readMembershipCategoryReview: mocks.review, readMembershipLegacyRecords: mocks.records }));
+vi.mock("@/lib/people/membership-service", () => ({ updateCategorizedMembership: mocks.assign, MembershipCategoryAssignmentError: class extends Error {} }));
 const actor={id:"admin",activeTenantId:"tenant-a"};
 const body={name:"Kinderfussball",colorHex:"#165C36",legacyType:"ACTIVE_MEMBER"};
 const req=(method:string, payload:unknown)=>new NextRequest("http://fixture.local/api/membership-categories",{method,body:JSON.stringify(payload),headers:{"Content-Type":"application/json"}});
@@ -152,4 +154,33 @@ it("validates date-scoped suggestion refresh and rejects foreign/ambiguous input
   expect((await get("suggestFor=person-fixture&onDate=2027-02-30")).status).toBe(400);
   expect((await get("suggestFor=person-fixture&onDate=2027-06-30&tenantId=tenant-b")).status).toBe(400);
   expect(mocks.suggest).toHaveBeenCalledTimes(1);
+});
+
+const recordUrl = "http://fixture.local/api/membership-categories/review/legacy";
+const recordBody = {personId:"person-a",membershipId:"membership-a",categoryId:"category-a",expectedUpdatedAt:"2026-12-26T11:22:33.000Z"};
+const recordPatch = (payload:unknown) => new NextRequest(recordUrl,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+it("loads a private bounded record page from the active tenant only and rejects extra parameters", async () => {
+  mocks.records.mockResolvedValueOnce({day:"2026-12-27",records:[],next:null});
+  const response = await GET_RECORDS(new NextRequest(recordUrl+"?filter=unclassified&after=member-a"));
+  expect(response.status).toBe(200);
+  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  expect(mocks.records).toHaveBeenCalledExactlyOnceWith("tenant-a","admin","unclassified","member-a");
+  expect((await GET_RECORDS(new NextRequest(recordUrl+"?filter=all&filter=archived"))).status).toBe(400);
+  expect((await GET_RECORDS(new NextRequest(recordUrl+"?tenantId=foreign"))).status).toBe(400);
+});
+it("accepts only one explicit versioned assignment and rejects unrelated changes", async () => {
+  mocks.assign.mockResolvedValueOnce({id:"membership-a"});
+  expect((await PATCH_RECORD(recordPatch(recordBody))).status).toBe(200);
+  expect(mocks.assign).toHaveBeenCalledExactlyOnceWith("tenant-a","person-a","membership-a","category-a",{},actor,{expectedUpdatedAt:recordBody.expectedUpdatedAt});
+  expect((await PATCH_RECORD(recordPatch({...recordBody,tenantId:"foreign"}))).status).toBe(400);
+  expect((await PATCH_RECORD(recordPatch({...recordBody,expectedUpdatedAt:"2026-02-30T00:00:00.000Z"}))).status).toBe(400);
+  expect(mocks.assign).toHaveBeenCalledTimes(1);
+});
+it("denies named records and writes on impersonation or foreign tenant", async () => {
+  mocks.auth.mockResolvedValueOnce({ok:true,session:{user:{...actor,isImpersonating:true}}});
+  expect((await GET_RECORDS(new NextRequest(recordUrl))).status).toBe(403);
+  mocks.tenant.mockResolvedValueOnce({ok:true,tenantId:"foreign"});
+  expect((await PATCH_RECORD(recordPatch(recordBody))).status).toBe(403);
+  expect(mocks.records).not.toHaveBeenCalled();
+  expect(mocks.assign).not.toHaveBeenCalled();
 });

@@ -16,7 +16,7 @@ const url=assertSafeVerificationDatabase();
 assert.equal(process.env.DATABASE_URL,url);assert.equal(process.env.DIRECT_URL,url);
 const pool=new Pool({connectionString:url});
 const db=new PrismaClient({adapter:new PrismaPg(pool)});
-const catalog=base+"/api/membership-categories", cataloguePage=base+"/dashboard/org-units?view=mitgliedschaftstypen";
+const catalog=base+"/api/membership-categories", recordReview=catalog+"/review/legacy", cataloguePage=base+"/dashboard/org-units?view=mitgliedschaftstypen";
 const season="membership-qa-season",unit="membership-qa-unit",team="membership-qa-team",teamSeason=team+"-season",foreign="membership-qa-foreign";
 async function login(page:Page,loginEmail=email){
   const csrf=await page.request.get(base+"/api/auth/csrf");assert(csrf.ok());
@@ -26,11 +26,18 @@ async function login(page:Page,loginEmail=email){
 async function shot(page:Page,name:string){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Overflow "+name);
   await page.screenshot({path:out+"/"+name+".png",fullPage:true});
+  // Only guarded synthetic fixture screenshots; never use hosted or customer data.
+  if(process.env.SCE_FIRST_SIX_ENABLED==="true" && /^(legacy-detail-(320|390|1440|3440)|catalog-(390|1440)|tariff-(390|1440)|team-create-(390|1440)|roster-review-(390|1440))$/.test(name)){
+    const encoded=(await page.screenshot({type:"jpeg",quality:50,fullPage:true,scale:"css"})).toString("base64");
+    const chunks=encoded.match(/.{1,8000}/g)??[];
+    chunks.forEach((chunk,index)=>console.log("SCE_VISUAL_EVIDENCE "+name+" "+(index+1)+"/"+chunks.length+" "+chunk));
+  }
 }
 async function main(){
   await db.tenant.create({data:{id:foreign,key:foreign,name:"Synthetic Foreign Membership Club"}});
   const foreignCategory=await db.membershipCategory.create({data:{tenantId:foreign,name:"Private Foreign Category",normalizedName:"private foreign category",colorHex:"#123456",legacyType:"ACTIVE_MEMBER"}});
   await db.person.create({data:{id:foreign,tenantId:foreign,firstName:"Foreign",lastName:"Synthetic",isActive:true}});
+  const foreignLegacy=await db.personMembership.create({data:{tenantId:foreign,personId:foreign,membershipType:"PASSIVE_MEMBER",status:"ACTIVE",startsAt:new Date("2020-01-01")}});
   await db.season.updateMany({where:{isActive:true},data:{isActive:false}});
   await db.season.create({data:{id:season,key:season,name:"Synthetic Membership Season",startDate:new Date("2026-07-01"),endDate:new Date("2027-06-30"),isActive:true}});
   await db.orgUnit.create({data:{id:unit,tenantId,key:unit,name:"Synthetic Membership Unit"}});
@@ -158,7 +165,7 @@ async function main(){
       await page.getByText("4 aktive Mitgliedschaftstypen",{exact:true}).waitFor();
       const legacyId="legacy-review-"+width;
       await db.person.create({data:{id:legacyId,tenantId,firstName:"Legacy",lastName:"Review",isActive:true}});
-      const legacy=await db.personMembership.create({data:{tenantId,personId:legacyId,membershipType:"PASSIVE_MEMBER",status:"ACTIVE",startsAt:new Date("2020-01-01")}});
+      const legacy=await db.personMembership.create({data:{tenantId,personId:legacyId,membershipType:"PASSIVE_MEMBER",status:"ACTIVE",startsAt:new Date("2020-01-01"),notes:"Synthetic original note"}});
       const review=page.getByRole("region",{name:"Mitgliedschaftsbestand prüfen"});
       await review.getByRole("button",{name:"Bestand prüfen"}).press("Enter");
       const missing=review.getByRole("button",{name:/Ohne Typ · [1-9]/});
@@ -174,17 +181,45 @@ async function main(){
       await review.getByRole("button",{name:"Erneut prüfen"}).click();
       await review.getByRole("button",{name:/Alle aktiven ·/,pressed:true}).waitFor();
       assert.deepEqual(await db.personMembership.findUniqueOrThrow({where:{id:legacy.id}}),legacy);
+      await review.getByRole("button",{name:/Ohne Typ ·/}).click();
+      await review.getByRole("button",{name:"Datensätze prüfen"}).click();
+      const records=review.getByRole("region",{name:"Import abgleichen"});
+      await records.getByRole("button",{name:/Legacy Review/}).click();
+      assert.equal(await records.getByRole("button",{name:"Zuordnung speichern"}).isDisabled(),true);
+      assert.equal(await records.getByRole("option",{name:"Synthetic Players"}).count(),0);
+      assert(!(await records.innerText()).includes("Foreign Synthetic"));
+      const patch={personId:legacyId,membershipId:legacy.id,categoryId:patron.id,expectedUpdatedAt:legacy.updatedAt.toISOString()};
+      assert.equal((await page.request.patch(recordReview,{data:{...patch,categoryId:player.id}})).status(),409);
+      assert.equal((await page.request.patch(recordReview,{data:{...patch,categoryId:foreignCategory.id}})).status(),404);
+      assert.equal((await page.request.patch(recordReview,{data:{...patch,personId:foreign,membershipId:foreignLegacy.id,expectedUpdatedAt:foreignLegacy.updatedAt.toISOString()}})).status(),404);
+      assert.equal((await page.request.patch(recordReview,{data:{...patch,expectedUpdatedAt:new Date(0).toISOString()}})).status(),409);
+      await records.getByLabel("Zieltyp").selectOption(patron.id);
+      for(const size of (width===1440?[1440,3440]:[320,390])){
+        await page.setViewportSize({width:size,height:900});
+        await shot(page,"legacy-detail-"+size);
+      }
+      assert.deepEqual(await db.personMembership.findUniqueOrThrow({where:{id:legacy.id}}),legacy);
+      await records.getByRole("button",{name:"Zuordnung speichern"}).click();
+      await records.getByText(/Zuordnung gespeichert/).waitFor();
+      const assigned=await db.personMembership.findUniqueOrThrow({where:{id:legacy.id}});
+      assert.deepEqual(assigned,{...legacy,categoryId:patron.id,updatedAt:assigned.updatedAt});
+      assert.equal(await db.auditLog.count({where:{tenantId,entityType:"PersonMembership",entityId:legacy.id,action:"membership_updated",afterJson:{path:["source"],equals:"legacy_reconciliation"}}}),1);
+      assert.equal((await page.request.patch(recordReview,{data:patch})).status(),409);
+      assert.deepEqual(await db.personMembership.findUniqueOrThrow({where:{id:foreignLegacy.id}}),foreignLegacy);
       await page.close();
     }
     const restricted=await browser.newPage();await login(restricted,readerEmail);
     assert.equal((await restricted.request.get(catalog+"?suggestFor=membership-qa-person-1440")).status(),403);
     assert.equal((await restricted.request.post(catalog,{data:{name:"Unauthorized",colorHex:"#123456",legacyType:"OTHER"}})).status(),403);
     assert.equal((await restricted.request.get(catalog+"?review=legacy")).status(),403);
+    assert.equal((await restricted.request.get(recordReview)).status(),403);
+    assert.equal((await restricted.request.patch(recordReview,{data:{personId:foreign,membershipId:foreignLegacy.id,categoryId:foreignCategory.id,expectedUpdatedAt:foreignLegacy.updatedAt.toISOString()}})).status(),403);
     await restricted.goto(cataloguePage);
     assert.equal(await restricted.getByRole("button",{name:"Typ hinzufügen"}).count(),0);
     assert.equal(await restricted.getByRole("button",{name:"Bestand prüfen"}).count(),0);
     const anon=await browser.newPage();
     assert.equal((await anon.request.get(catalog+"?review=legacy")).status(),401);
+    assert.equal((await anon.request.get(recordReview)).status(),401);
     assert.equal((await anon.request.get(catalog+"?suggestFor=membership-qa-person-1440")).status(),401);
     console.log("Authenticated desktop/mobile catalogue, setup, dated defaults, independent periods, renewal and tenant isolation passed.");
   }finally{await browser.close();}

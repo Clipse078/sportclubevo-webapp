@@ -38,6 +38,7 @@ import {
 } from "@/lib/planning-hub/conflict-inspection-presenters";
 import { getPlanningHubItemHref } from "@/lib/planning-hub/planning-navigation";
 import { canOpenPlanningHubItem } from "@/lib/planning-hub/planning-navigation-access";
+import { canOpenPlannerCanonicalEditor } from "@/lib/planning-hub/planner-canonical-edit-access";
 import type { ManipulationPermissionContext } from "@/lib/planning-hub/manipulation-capabilities";
 import type { WeekplannerItem } from "@/lib/weekplanner/types";
 import PlanningHubActivityActions from "./PlanningHubActivityActions";
@@ -181,9 +182,16 @@ function ActivityComparison({
     if (e.key === "Escape") e.stopPropagation();
   }
 
+  // A retained callback is not authority. Re-evaluate live scope when the
+  // selected activity or planner permissions change; alternative plans may
+  // only edit supported operational activities.
   const showEdit =
     selectedItem &&
     onEditItem &&
+    permissionContext &&
+    (permissionContext.isStandardplan ||
+      (permissionContext.alternativePlanId && selectedItem.type !== "VERANSTALTUNG")) &&
+    canOpenPlannerCanonicalEditor(selectedItem, permissionContext) &&
     (canEditItem ? canEditItem(selectedItem) : true);
 
   const openHref = selectedItem ? getPlanningHubItemHref(selectedItem) : null;
@@ -608,7 +616,7 @@ function ActivityComparison({
                       Bearbeiten
                     </Button>
                   )}
-                  {openHref && (
+                  {selectedCanOpen && openHref && (
                     <div className="relative ml-auto">
                       <button
                         type="button"
