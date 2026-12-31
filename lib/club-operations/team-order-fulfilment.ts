@@ -34,6 +34,6 @@ export function reviewCartShortage(cart:TeamOrderCart,row:StockRow){
   if(!validOrderCart(cart)||!["submitted","reviewed"].includes(cart.cartState))throw Error("Bedarf prüfen");
   const line=cart.lines.find(l=>l.id===row.id);if(!line)throw Error("Artikel prüfen");
   const view=lineStock(cart,line,row);
-  if(!view.eligible||!view.canRoute||!view.missing||view.maximum>0||line.reviewedShortage===view.missing)throw Error("Lager zuerst");
-  return {...cart,cartState:"reviewed" as const,lines:cart.lines.map(l=>l.id===row.id?{...l,reviewedShortage:view.missing}:l)};
+  if(!view.eligible||!view.canRoute||!view.missing||view.maximum>0||line.reviewedShortage===view.missing&&line.reviewedStockRevision===row.revision)throw Error("Lager zuerst");
+  return {...cart,cartState:"reviewed" as const,lines:cart.lines.map(l=>l.id===row.id?{...l,reviewedShortage:view.missing,reviewedStockRevision:row.revision}:l)};
 }

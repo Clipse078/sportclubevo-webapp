@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "schedule",
+    "membership",
+    "module-review",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Exact existing physical stock receipt attribution to reviewed cart, separately explicit team handoff.",
+  "access": "Material, teams and people + active current trainer, exact cart and source receipt; no financial grant or stock mutation from link.",
+  "verification": "Exact focused and signed-in disposable physical receipt, partial evidence link, stale duplicate denial and explicit handoff on desktop/mobile."
+}
