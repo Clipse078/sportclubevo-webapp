@@ -5,6 +5,7 @@ import { TEAM_REGISTRATION_SCOPE_HEADER, TEAM_REGISTRATION_CONTEXT_CHANGED } fro
 import { useRouter } from "next/navigation";
 import { SwitchToggle } from "@/components/ui/SwitchToggle";
 import { INITIAL_FORM_DATA, PARTICIPATION_TYPES, type WizardFormData, type EligibleSeason, type EligibleOrgUnit, type ExistingTeam, type EligibleCompetition, type UnmappedFederationTeam } from "./types";
+import { recommendedStandings, sportOfferPreset, sportProfileLabel, type SportOfferPreset } from "@/lib/tenant-runtime/sport-offer-profile";
 import { registrationPublication, matchesRegistrationReview, type RegistrationMode, type RegistrationReview } from "@/lib/teams/team-registration-review";
 
 type EligibleData = {
@@ -15,6 +16,7 @@ type EligibleData = {
   unmappedFederationTeams: UnmappedFederationTeam[];
   tenantConfig: { websiteEnabled: boolean; sportCategory: string | null } | null;
   optionalDataLoaded?: boolean;
+  organisationDefaults?: Record<string, string | null> | null;
 };
 const control = "w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--sce-color-accent-primary)]";
 const secondary = "rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-medium disabled:opacity-50";
@@ -30,7 +32,7 @@ const slugify = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f
 
 export default function TeamRegistrationWorkspace({initialData, eligibilityContext}: {initialData:EligibleData;eligibilityContext:string}) {
   const router = useRouter();
-  const [form, setForm] = useState<WizardFormData>(()=>({...INITIAL_FORM_DATA,seasonId:initialData.seasons.find(s=>s.isActive)?.id??initialData.seasons[0]?.id??""}));
+  const [form, setForm] = useState<WizardFormData>(()=>({...INITIAL_FORM_DATA,standingsEnabled:false,seasonId:initialData.seasons.find(s=>s.isActive)?.id??initialData.seasons[0]?.id??""}));
   const [data, setData] = useState<EligibleData>(initialData);
   const [mode, setMode] = useState<RegistrationMode>("DRAFT");
   const [reviewed, setReviewed] = useState<RegistrationReview | null>(null);
@@ -61,13 +63,20 @@ export default function TeamRegistrationWorkspace({initialData, eligibilityConte
         if(!response.ok)throw Error("Optionale Daten nicht verfügbar.");
         const result=await response.json() as EligibleData;
         if(!Array.isArray(result.eligibleCompetitions)||!Array.isArray(result.unmappedFederationTeams)||result.optionalDataLoaded===false)throw Error("Unvollständige Daten.");
-        if(!controller.signal.aborted)setData(previous=>({...previous,optionalDataLoaded:true,eligibleCompetitions:result.eligibleCompetitions,unmappedFederationTeams:result.unmappedFederationTeams}));
+        if(!controller.signal.aborted)setData(previous=>({...previous,organisationDefaults:result.organisationDefaults??null,orgUnits:previous.orgUnits.map(unit=>({...unit,defaultMembershipName:result.organisationDefaults?.[unit.id]??null})),optionalDataLoaded:true,eligibleCompetitions:result.eligibleCompetitions,unmappedFederationTeams:result.unmappedFederationTeams}));
       }catch{if(!controller.signal.aborted)setOptionalError(true);}
     })();
     return()=>controller.abort();
   },[pendingOptional,needsOptional,contextChanged,optionalError,optionalRetry,eligibilityContext]);
   const update = <K extends keyof WizardFormData>(key: K, value: WizardFormData[K]) => {
     setForm(previous => ({ ...previous, [key]: value }));
+    setReviewed(null);
+    setError(null);
+  };
+  const sport = data?.tenantConfig?.sportCategory ?? null;
+  const suggestedStandings = recommendedStandings(sport, form.participationType, form.tournamentOnly);
+  const applyPreset = (preset: SportOfferPreset) => {
+    setForm(previous => ({ ...previous, ...sportOfferPreset(sport, preset), competitionId: null }));
     setReviewed(null);
     setError(null);
   };
@@ -153,7 +162,7 @@ export default function TeamRegistrationWorkspace({initialData, eligibilityConte
             <Field label="Teamname *"><input className={control} value={form.teamName} required onChange={e => { const name = e.target.value; setForm(p => ({ ...p, teamName: name, teamSlug: p.existingTeamId ? p.teamSlug : slugify(name) })); setReviewed(null); }} /></Field>
             <Field label="Saison *"><select aria-label="Saison *" className={control} required value={form.seasonId} onChange={e => update("seasonId", e.target.value)}><option value="">Saison wählen</option>{data.seasons.map(s => <option key={s.id} value={s.id}>{s.name} · {s.lifecycleStatusLabel}</option>)}</select></Field>
             <Field label="Kurzname"><input className={control} value={form.teamShortName} onChange={e => update("teamShortName", e.target.value)} /></Field>
-            <Field label="Sportart"><input className={control} readOnly value={data.tenantConfig?.sportCategory || "Nicht konfiguriert"} /></Field>
+            <Field label="Sportart"><input className={control} readOnly value={sportProfileLabel(sport)} /></Field>
           </div>
           <details className="rounded-lg border border-[var(--border)] p-3"><summary className="cursor-pointer text-sm font-medium">Weitere Identitätsdaten</summary><div className="mt-3 grid gap-3 sm:grid-cols-2">
             <Field label="URL"><input className={control} value={form.teamSlug} disabled={!!reused} onChange={e => update("teamSlug", e.target.value)} /></Field>
@@ -171,16 +180,33 @@ export default function TeamRegistrationWorkspace({initialData, eligibilityConte
             <div className="min-w-0 flex-1"><p className="break-words text-sm font-medium">{data.orgUnits.find(u => u.id === id)?.name ?? "Nicht mehr verfügbar"}</p><p className="text-xs text-[var(--muted)]">{index === 0 ? "Hauptorganisationseinheit" : "Sekundäre Organisationseinheit"}</p></div>
             <div className="flex flex-wrap gap-1"><button type="button" className={secondary} aria-label={`Einheit ${index + 1} nach oben`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button><button type="button" className={secondary} aria-label={`Einheit ${index + 1} nach unten`} disabled={index === form.orgUnitIds.length - 1} onClick={() => move(index, 1)}>↓</button><button type="button" className={secondary} aria-label={`Einheit ${index + 1} entfernen`} onClick={() => update("orgUnitIds", form.orgUnitIds.filter(value => value !== id))}>Entfernen</button></div>
           </li>)}</ol>
+          {form.orgUnitIds[0] && data.organisationDefaults && (
+            <div data-testid="registration-membership-default" className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm">
+              <p className="font-semibold">Mitgliedschaftsvorschlag aus der Hauptorganisation</p>
+              <p>{data.organisationDefaults[form.orgUnitIds[0]] ?? "Kein aktiver Vorschlag"}</p>
+              <p className="text-xs text-[var(--muted)]">Der Vorschlag kann nach Registrierung in den Team-Einstellungen überschrieben werden.</p>
+            </div>
+          )}
           <p className="text-xs text-[var(--muted)]">Die Registrierung erstellt keine Mitgliedschaft oder Beitragsbuchung.</p>
         </Panel>
         <Panel title="Sportangebot und Verband">
-          <Field label="Teilnahmetyp"><select aria-label="Teilnahmetyp" className={control} value={form.participationType} onChange={e => { setForm(p => ({ ...p, participationType: e.target.value as WizardFormData["participationType"], competitionId: null, tournamentOnly: false })); setReviewed(null); }}>{PARTICIPATION_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}</select></Field>
+          <div data-testid="sport-offer-presets" className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3 space-y-2">
+            <p className="text-sm font-semibold">Vorlagen · {sportProfileLabel(sport)}</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={secondary} onClick={() => applyPreset("training")}>Training</button>
+              <button type="button" className={secondary} onClick={() => applyPreset("tournament")}>Turnierbetrieb</button>
+              <button type="button" className={secondary} onClick={() => applyPreset("league")}>Ligabetrieb</button>
+            </div>
+            <p className="text-xs text-[var(--muted)]">Vorlagen übernehmen Sportangebot, nicht Veröffentlichung. Danach frei anpassen.</p>
+          </div>
+          <Field label="Teilnahmetyp"><select aria-label="Teilnahmetyp" className={control} value={form.participationType} onChange={e => { setForm(p => ({ ...p, participationType: e.target.value as WizardFormData["participationType"], competitionId: null, tournamentOnly: false, standingsEnabled: recommendedStandings(sport, e.target.value, false) })); setReviewed(null); }}>{PARTICIPATION_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}</select></Field>
           {needsOptional&&pendingOptional&&<div role={optionalError||contextChanged?"alert":"status"}>{contextChanged?"Verwaltungskontext geändert. Bitte Seite neu laden.":optionalError?<>Sportdaten nicht verfügbar. <button type="button" className={secondary} onClick={()=>{setOptionalError(false);setOptionalRetry(n=>n+1)}}>Erneut versuchen</button></>:"Sportdaten werden geladen …"}</div>}
           {form.participationType === "COMPETITION" && <>
-            <SwitchToggle id="registration-tournament" label="Nur Turniere" checked={form.tournamentOnly} onChange={value => { setForm(p => ({ ...p, tournamentOnly: value, competitionId: null })); setReviewed(null); }} />
+            <SwitchToggle id="registration-tournament" label="Nur Turniere" checked={form.tournamentOnly} onChange={value => { setForm(p => ({ ...p, tournamentOnly: value, competitionId: null, standingsEnabled: recommendedStandings(sport, p.participationType, value) })); setReviewed(null); }} />
             <Field label="Wettkampf"><select aria-label="Wettkampf" className={control} value={form.competitionId ?? ""} disabled={pendingOptional||contextChanged} required={!form.tournamentOnly && data.eligibleCompetitions.length > 0} onChange={e => update("competitionId", e.target.value || null)}><option value="">Nicht zugeordnet</option>{choices.map(c => <option key={c.id} value={c.id}>{c.officialName}</option>)}</select></Field>
           </>}
-          <SwitchToggle id="registration-standings" label="Ranglisten erlauben" checked={form.standingsEnabled} onChange={v => update("standingsEnabled", v)} />
+          <SwitchToggle id="registration-standings" label="Ranglisten erlauben" checked={form.standingsEnabled && !form.tournamentOnly} disabled={form.tournamentOnly} onChange={v => update("standingsEnabled", v)} />
+          <p className="text-xs text-[var(--muted)]">Sportprofil-Vorschlag: {suggestedStandings ? "Ein" : "Aus"} · {form.standingsEnabled === suggestedStandings ? "Übernommen" : "Individuelle Einstellung"}. Eine gültige Liga-Datenquelle bleibt erforderlich.</p>
           <details ref={federationRef} onToggle={e=>{if(e.currentTarget.open)setFederationOpen(true)}} className="rounded-lg border border-[var(--border)] p-3"><summary className="min-h-11 cursor-pointer text-sm font-medium">Verbandsteam zuordnen (optional)</summary>{federationOpen&&<Field label="Verbandsteam (optional)"><select aria-label="Verbandsteam (optional)" className={control} disabled={pendingOptional||contextChanged} value={federationId} onChange={e => { setFederationId(e.target.value); setReviewed(null); }}><option value="">Keine Zuordnung</option>{data.unmappedFederationTeams.filter(m => m.providerIsActive).map(m => <option key={m.id} value={m.id}>{m.providerTeamName || m.externalTeamId} · {m.provider}</option>)}</select></Field>}</details>
         </Panel>
       </div>

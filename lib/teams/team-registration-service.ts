@@ -37,6 +37,7 @@
  *   All entity validations are scoped to tenantId.
  */
 
+import { recommendedStandings } from "@/lib/tenant-runtime/sport-offer-profile";
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db/prisma";
 import type { Prisma, OrgUnitStatus } from "@prisma/client";
@@ -440,10 +441,11 @@ export async function registerTeamSeason(
   try {
     const result = await prisma.$transaction(
       async (tx: Prisma.TransactionClient) => {
+        let effectiveStandings = input.standingsEnabled;
         if (input.editor) {
           const editor = input.editor;
-          const [club] = await tx.$queryRaw<{ key: string; websiteEnabled: boolean }[]>`
-            SELECT c.key, c."websiteEnabled" FROM "TenantMembership" m
+          const [club] = await tx.$queryRaw<{ key: string; websiteEnabled: boolean; sportCategory: string | null }[]>`
+            SELECT c.key, c."websiteEnabled", c."sportCategory" FROM "TenantMembership" m
             JOIN "User" u ON u.id = m."userId" AND u."isActive"
             JOIN "Tenant" c ON c.id = m."tenantId" AND c.status = 'ACTIVE'
             WHERE m.id = ${editor.membershipId} AND m."isActive"
@@ -453,6 +455,7 @@ export async function registerTeamSeason(
           if (!rights?.tenant.includes(PERMISSIONS.TEAMS_MANAGE) || rights.denied.has(PERMISSIONS.TEAMS_MANAGE)) {
             throw new RegistrationError("REGISTRATION_FORBIDDEN", "Keine Berechtigung für diese Registrierung.");
           }
+          effectiveStandings = input.tournamentOnly ? false : input.standingsEnabled ?? recommendedStandings(club.sportCategory, input.participationType, false);
           const [liveSeason, liveUnits, liveTeam] = await Promise.all([
             tx.season.findUnique({ where: { id: input.seasonId }, select: { isActive: true } }),
             tx.orgUnit.count({ where: { tenantId: input.tenantId, id: { in: uniqueOrgUnitIds }, status: "ACTIVE" } }),
@@ -581,7 +584,7 @@ export async function registerTeamSeason(
           ...((input.registrationMode || input.draft) && { privateContentDefaults: true }),
           participationType: input.participationType,
           tournamentOnly: input.tournamentOnly,
-          standingsEnabled: input.standingsEnabled,
+          standingsEnabled: effectiveStandings,
           websiteVisible: input.websiteVisible,
           infoboardVisible: input.infoboardVisible,
         });

@@ -20,7 +20,7 @@ vi.mock("@/lib/audit/audit-record", () => ({ writeAuditRecord: mocks.audit }));
 const ownUser = { id: "local-operator", activeTenantId: "local-tenant" };
 const tenant = { id: "local-tenant", key: "sample-club" };
 const database = { tenant: { updateMany: mocks.update } };
-const permitted = { tenant: [PERMISSIONS.USERS_MANAGE], platform: [] };
+const permitted = { tenant: [PERMISSIONS.USERS_MANAGE_MEMBERSHIPS], platform: [] };
 const expected = { expectedSportCategory: "FOOTBALL", sportCategory: "MULTISPORT" };
 
 function request(body: unknown) {
@@ -45,7 +45,7 @@ describe("tenant sport settings", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(await response.json()).toEqual({ sportCategory: "MULTISPORT" });
-    expect(mocks.check).toHaveBeenCalledWith(PERMISSIONS.USERS_MANAGE);
+    expect(mocks.check).toHaveBeenCalledWith(PERMISSIONS.USERS_MANAGE_MEMBERSHIPS);
     expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
     expect(mocks.rights).toHaveBeenCalledWith(database, { tenantId: tenant.id, tenantKey: tenant.key, userId: ownUser.id });
     expect(mocks.update).toHaveBeenCalledExactlyOnceWith({

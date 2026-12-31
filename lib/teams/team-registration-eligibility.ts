@@ -2,6 +2,9 @@ import { prisma } from "@/lib/db/prisma";
 import type { Prisma } from "@prisma/client";
 import type { Session } from "next-auth";
 import { ownAccountActiveMembershipWhere } from "@/lib/auth/active-tenant-membership";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
+import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 import { seasonEditor } from "./team-season-editor";
 
 // The read-only eligibility surface does not initialize registration writers,
@@ -17,8 +20,12 @@ export async function getEligibleOrgUnitsForTeamSeason(tenantId:string) {
 }
 
 /** Read the safe category label from the same eligible org-unit query. */
-export async function getRegistrationEligibleOrgUnits(tenantId:string) {
-  const args=eligibleOrgUnitArgs(tenantId);
+export async function getRegistrationEligibleOrgUnits(tenantId:string, canViewDefaults:boolean) {
+  const args={...eligibleOrgUnitArgs(tenantId),where:activeRootedOrgUnitWhere(tenantId)};
+  if(!canViewDefaults) {
+    const rows=await prisma.orgUnit.findMany(args);
+    return rows.map(unit=>({...unit,defaultMembershipName:null}));
+  }
   const rows=await prisma.orgUnit.findMany({
     ...args,
     select:{...args.select,defaultMembershipCategory:{select:{name:true,tenantId:true,archivedAt:true}}},
@@ -115,23 +122,27 @@ export async function readTeamRegistrationEligibility(user: Session["user"], inc
   if(!editor) return {ok:false as const,status:403,error:"Eigene aktive Mitgliedschaft erforderlich."};
   const tenant=await prisma.tenant.findUnique({
     where:{id:editor.tenantId},
-    select:{id:true,status:true,sportCategory:true,websiteEnabled:true,tenantMemberships:{
+    select:{id:true,key:true,status:true,sportCategory:true,websiteEnabled:true,tenantMemberships:{
       where:ownAccountActiveMembershipWhere(editor),select:{id:true},take:1,
     }},
   });
   if(!tenant) return {ok:false as const,status:400,error:"Mandant nicht gefunden."};
   if(tenant.id!==editor.tenantId || tenant.status!=="ACTIVE" || tenant.tenantMemberships[0]?.id!==editor.membershipId)
     return {ok:false as const,status:403,error:"Eigene aktive Mitgliedschaft erforderlich."};
+  // Organisation defaults are People data. TEAMS_MANAGE does not imply
+  // PEOPLE_VIEW; use fresh exact-tenant authority before selecting any label.
+  const rights=await readFreshRecordSources(prisma,{tenantId:tenant.id,tenantKey:tenant.key,userId:editor.userId});
+  const canViewDefaults=Boolean(rights?.tenant.includes(PERMISSIONS.PEOPLE_VIEW)&&!rights.denied.has(PERMISSIONS.PEOPLE_VIEW));
   const [seasons,orgUnits,existingTeams,unmappedFederationTeams,eligibleCompetitions]=await Promise.all([
     getRegistrationEligibleSeasons(),
-    getRegistrationEligibleOrgUnits(tenant.id),
+    getRegistrationEligibleOrgUnits(tenant.id,canViewDefaults),
     getExistingTeamsForTenant(tenant.id),
     includeOptional ? getUnmappedFederationTeams(tenant.id) : Promise.resolve([]),
     includeOptional ? import("@/lib/competitions/queries").then(module => module.getEligibleCompetitions(tenant.id)) : Promise.resolve([]),
   ]);
   return {ok:true as const,data:{
     seasons:seasons.map(season=>({...season,startDate:season.startDate.toISOString(),endDate:season.endDate.toISOString()})),
-    orgUnits,sportLabel:tenant.sportCategory??null,tenantConfig:{websiteEnabled:tenant.websiteEnabled,sportCategory:tenant.sportCategory??null},existingTeams,unmappedFederationTeams,eligibleCompetitions,
+    orgUnits,organisationDefaults:canViewDefaults?Object.fromEntries(orgUnits.map(unit=>[unit.id,unit.defaultMembershipName])):null,sportLabel:tenant.sportCategory??null,tenantConfig:{websiteEnabled:tenant.websiteEnabled,sportCategory:tenant.sportCategory??null},existingTeams,unmappedFederationTeams,eligibleCompetitions,
     ...(!includeOptional ? {optionalDataLoaded:false as const} : {}),
   }};
 }

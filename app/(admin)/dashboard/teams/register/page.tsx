@@ -17,6 +17,7 @@ export default async function TeamRegisterPage() {
   const data = result.data;
   const initialData = {
     seasons: data.seasons.map(({ id, name, isActive, lifecycleStatusLabel }) => ({ id, name, isActive, lifecycleStatusLabel })),
+    organisationDefaults: data.organisationDefaults,
     orgUnits: data.orgUnits.map(({ id, name, defaultMembershipName }) => ({ id, name, defaultMembershipName })),
     existingTeams: data.existingTeams.map(({ id, name, slug, websiteVisible, infoboardVisible }) => ({ id, name, slug, websiteVisible, infoboardVisible })),
     tenantConfig: data.tenantConfig,

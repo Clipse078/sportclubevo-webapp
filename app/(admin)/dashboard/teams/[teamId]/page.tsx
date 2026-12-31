@@ -1,3 +1,4 @@
+import { effectiveSportOffer } from "@/lib/tenant-runtime/sport-offer-profile";
 import { listStaff } from "@/lib/teams/staff-service";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 ﻿import TeamCockpitOverviewContent from "@/components/admin/teams/overview/TeamCockpitOverviewContent";
@@ -60,8 +61,9 @@ export default async function TeamOverviewPage({ params }: Props) {
     ));
   }
 
-  const showMatches = activeSeason?.tournamentOnly !== true;
-  const showStandings = showMatches && team.currentSeasonSfvMapping != null && activeSeason?.standingsEnabled !== false;
+  const { showMatches, showStandings } = effectiveSportOffer({ hasSeason: activeSeason !== null,
+    tournamentOnly: activeSeason?.tournamentOnly, standingsEnabled: activeSeason?.standingsEnabled,
+    hasLeagueProvider: team.currentSeasonSfvMapping != null });
   const tenantClubCrestUrlPromise = showMatches && activeSeason
     ? getTenantClubCrestUrlCached(tenantId)
     : Promise.resolve(null);
@@ -117,6 +119,8 @@ export default async function TeamOverviewPage({ params }: Props) {
       standings={sportingData?.standings ?? null}
       showStandings={showStandings}
       showMatches={showMatches}
+      sportCategory={tenant.sportCategory}
+      hasLeagueProvider={team.currentSeasonSfvMapping != null}
       trainingSchedule={trainingSchedule}
       composition={{
         showAttendance: canViewAttendance,

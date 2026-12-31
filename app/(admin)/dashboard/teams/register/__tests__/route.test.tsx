@@ -8,7 +8,7 @@ vi.mock("@/lib/teams/team-registration-eligibility",()=>({readTeamRegistrationEl
 vi.mock("next/navigation",()=>({redirect:(to:string)=>{throw new Error("redirect:"+to)}}));
 vi.mock("@/components/admin/teams/registration/TeamRegistrationWorkspace",()=>({default:({initialData,eligibilityContext}:{initialData:unknown;eligibilityContext:unknown})=>{mocks.wizard(initialData,eligibilityContext);return <div>Team form</div>}}));
 const user={id:"actor",activeTenantId:"tenant-a",activeMembershipId:"membership-a"};
-const data={seasons:[{id:"s",name:"Season",isActive:true,lifecycleStatusLabel:"Laufend",key:"legacy",startDate:"2026-07-01",endDate:"2027-06-30",lifecycleStatus:"ONGOING"}],orgUnits:[{id:"u",name:"Unit",defaultMembershipName:"Active",key:"legacy",type:"TEAM",status:"ACTIVE"}],existingTeams:[{id:"t",name:"Team",slug:"team",websiteVisible:false,infoboardVisible:true}],unmappedFederationTeams:[],eligibleCompetitions:[],sportLabel:"Football",tenantConfig:{websiteEnabled:true,sportCategory:"Football"},optionalDataLoaded:false};
+const data={seasons:[{id:"s",name:"Season",isActive:true,lifecycleStatusLabel:"Laufend",key:"legacy",startDate:"2026-07-01",endDate:"2027-06-30",lifecycleStatus:"ONGOING"}],organisationDefaults:{u:"Active"},orgUnits:[{id:"u",name:"Unit",defaultMembershipName:"Active",key:"legacy",type:"TEAM",status:"ACTIVE"}],existingTeams:[{id:"t",name:"Team",slug:"team",websiteVisible:false,infoboardVisible:true}],unmappedFederationTeams:[],eligibleCompetitions:[],sportLabel:"Football",tenantConfig:{websiteEnabled:true,sportCategory:"Football"},optionalDataLoaded:false};
 beforeEach(()=>{vi.clearAllMocks();mocks.permission.mockResolvedValue({user});mocks.read.mockResolvedValue({ok:true,data});});
 afterEach(cleanup);
 it("renders only the exact own live eligibility data after teams.manage",async()=>{
@@ -22,7 +22,7 @@ it("renders only the exact own live eligibility data after teams.manage",async()
   expect(mocks.read).toHaveBeenCalledExactlyOnceWith(user,false);
   expect(mocks.wizard).toHaveBeenCalledExactlyOnceWith({
     seasons:[{id:"s",name:"Season",isActive:true,lifecycleStatusLabel:"Laufend"}],
-    orgUnits:[{id:"u",name:"Unit",defaultMembershipName:"Active"}],
+    organisationDefaults:{u:"Active"},orgUnits:[{id:"u",name:"Unit",defaultMembershipName:"Active"}],
     existingTeams:data.existingTeams,unmappedFederationTeams:[],eligibleCompetitions:[],
     tenantConfig:data.tenantConfig,optionalDataLoaded:false,
   },encodeURIComponent(JSON.stringify(["actor","tenant-a","membership-a"])));

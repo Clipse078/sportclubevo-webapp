@@ -1,0 +1,9 @@
+{
+  "areas": ["module-review", "schedule", "membership", "branding", "privacy"],
+  "impact": "shared-data",
+  "compatibility": "additive",
+  "reason": "Preserve the newly merged sport presets, membership default recommendation, seasonal standings policy and reviewed publication concurrency alongside the first-six server-rendered registration and optional catalogue loading. The exact own-session bound eligibility read now checks fresh People-view authority before selecting category labels; restricted users receive no label map or private names.",
+  "access": "No role or tenant grants, no production data. Exact own active membership, existing teams.manage, fresh scoped PEOPLE_VIEW for organisation category suggestions, independent transactional registration writes and reviewed publication checks retained. A deferred refresh clears previously loaded labels if People authority is absent.",
+  "verification": "Local reconciliation focused tests and strict touched-file lint are required; existing first-six team-focused and signed-in job now also executes merged sport-profile, seasonal settings and actual six-width sport registration QA before comparative performance. Exact integrated green, runtime and independent 9.5 remain mandatory; no native release or hosted data touched.",
+  "backlog": "docs/roadmap/SCE-INTEGRATED-RELEASE-TRAIN-20261231.md"
+}

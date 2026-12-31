@@ -16,7 +16,7 @@ const schema = z.object({
 }).strict();
 
 export async function PATCH(request: Request) {
-  const access = await requireApiPermission(PERMISSIONS.USERS_MANAGE);
+  const access = await requireApiPermission(PERMISSIONS.USERS_MANAGE_MEMBERSHIPS);
   if (!access.ok) return privateInboxJson({ error: access.error }, access.status);
   const actor = ownSportProfileActor(access.session.user);
   if (!actor) return privateInboxJson({ error: "Eine eigene Vereinssitzung ist erforderlich." }, 403);
@@ -33,7 +33,7 @@ export async function PATCH(request: Request) {
   try {
     const result = await prisma.$transaction(async tx => {
       const rights = await readFreshRecordPermissions(tx, { tenantId, tenantKey: tenant.key, userId });
-      if (!rights?.tenant.includes(PERMISSIONS.USERS_MANAGE)) return "denied";
+      if (!rights?.tenant.includes(PERMISSIONS.USERS_MANAGE_MEMBERSHIPS)) return "denied";
       const update = await tx.tenant.updateMany({
         where: { id: tenantId, key: tenant.key, status: "ACTIVE", sportCategory: expectedSportCategory },
         data: { sportCategory },

@@ -73,6 +73,14 @@ beforeEach(() => {
 });
 
 describe("PATCH TeamSeason publication", () => {
+  it("passes the exact reviewed state and reports a stale revision as conflict", async () => {
+    const expected = { websiteVisible:true, infoboardVisible:false, showNextMatch:true, showNextTournament:false, standingsEnabled:true, tournamentOnly:false, squadWebsiteVisible:false, trainerTeamWebsiteVisible:false, trainingWebsiteVisible:false };
+    mocks.updateTeamSeasonPublication.mockResolvedValueOnce({ok:false, code:"PUBLICATION_CHANGED", message:"Neu laden"});
+    expect((await PATCH(request({ standingsEnabled:false, expected }), context)).status).toBe(409);
+    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledWith(mocks.tx, {tenantId:"tenant-a",teamId:"team-a",teamSeasonId:"season-a",standingsEnabled:false,expected});
+    expect(mocks.writeAuditRecord).not.toHaveBeenCalled();
+    expect((await PATCH(request({ standingsEnabled:false, expected:{standingsEnabled:true} }),context)).status).toBe(400);
+  });
   it("updates one seasonal channel without accepting a different tenant or an implicit second channel", async () => {
     expect((await PATCH(request({ tenantId: "another-tenant", websiteVisible: false }), context)).status).toBe(400);
     expect(mocks.updateTeamSeasonPublication).not.toHaveBeenCalled();
