@@ -3622,7 +3622,20 @@
         "pendingFollowup": {
           "status": "PREPARED_NOT_PUBLISHED_TO_PRESERVE_CURRENT_AUTH_LABS",
           "socket": "Exact 9fb677 membership focused and build green; tariff 15/17 suites passed, missing previously transitive test-only pglite-socket 0.1.1. Restore exact old matching PGlite peer 0.4.1, leave Prisma nested 0.1.3/0.4.3 intact.",
-          "navigation": "Deferred global search dialog content, native trigger/shortcut and focus, permission/query behavior intact; test and signed-in browser changes prepared, unverified."
+          "navigation": "Deferred global search dialog content, native trigger/shortcut and focus, permission/query behavior intact; test and signed-in browser changes prepared, unverified.",
+          "sha": "c6a014b215a5bf297d708d4edc5d2c4d1e2f932f",
+          "tree": "1db1a36363c97dbff70f1bdac8613cadb9c522c3",
+          "parent": "9fb677a80043ed7508f411b59674c3b898e8dd56",
+          "files": [
+            "components/sce/navigation/NavigationSearch.tsx",
+            "components/sce/navigation/NavigationSearchContent.tsx",
+            "components/sce/navigation/__tests__/NavigationSearch.test.tsx",
+            "scripts/stage/teams-seasons-authenticated.ts",
+            ".github/workflows/sce-incremental-stage-qa.yml",
+            "package.json",
+            "package-lock.json",
+            "docs/roadmap/SCE-INTEGRATED-RELEASE-TRAIN-20261231.md"
+          ]
         }
       }
     }
