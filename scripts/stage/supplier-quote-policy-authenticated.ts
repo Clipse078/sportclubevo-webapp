@@ -103,7 +103,9 @@ async function main(){
     await evaluate.click();await quote.getByText("Tenant-Richtlinie deaktiviert",{exact:true}).waitFor();
     for(const width of [1440,390]){await fit(page,width);await page.screenshot({path:".tmp/supplier-quote-auth/quote-"+width+".png",fullPage:true});}
     await db.financeCommitmentApprovalPolicy.update({where:{tenantId},data:{enabled:true}});
-    const policyPermission=await db.permission.findUniqueOrThrow({where:{key:"finance.commitment.view"},select:{id:true}});
+    // The isolated fixture catalog does not seed every later commitment permission.
+    // Seed the exact canonical permission, then exercise a real explicit DENY.
+    const policyPermission=await db.permission.upsert({where:{key:"finance.commitment.view"},create:{key:"finance.commitment.view",name:"Finanzverpflichtungen anzeigen",module:"FINANCE",scope:"TENANT"},update:{},select:{id:true}});
     await db.userPermissionOverride.upsert({where:{tenantId_userId_permissionId:{tenantId,userId:actor.id,permissionId:policyPermission.id}},create:{tenantId,userId:actor.id,permissionId:policyPermission.id,effect:"DENY"},update:{effect:"DENY"}});
     await evaluate.click();await quote.getByRole("alert").getByText(/Berechtigung, Angebot oder Bedarf prüfen/).waitFor();
     assert.equal(await quote.getByText("Tenant-Richtlinie deaktiviert",{exact:true}).count(),0);
