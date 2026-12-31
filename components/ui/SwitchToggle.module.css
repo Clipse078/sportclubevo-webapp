@@ -1,0 +1,70 @@
+/* Keep the 44px interactive target separate from the actual 40x22 track.
+ * Workspace button styles must not turn the indicator into a solid square. */
+button.control[role="switch"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+button.control[role="switch"]:disabled {
+  cursor: not-allowed;
+}
+button.control[role="switch"] > .track {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--sce-color-text-muted);
+  border-radius: 999px;
+  background: var(--sce-color-text-muted);
+  pointer-events: none;
+  transition: background-color 150ms, border-color 150ms;
+}
+button.control[role="switch"][aria-checked="true"] > .track {
+  border-color: var(--sce-color-accent-primary);
+  background: var(--sce-color-accent-primary);
+}
+button.control[role="switch"] > .track > .thumb {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: white;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
+  transform: translateX(0);
+  transition: transform 150ms ease-in-out;
+}
+button.control[role="switch"][aria-checked="true"] > .track > .thumb {
+  transform: translateX(18px);
+}
+@media (prefers-reduced-motion: reduce) {
+  button.control[role="switch"] > .track,
+  button.control[role="switch"] > .track > .thumb { transition: none; }
+}
+@media (forced-colors: active) {
+  button.control[role="switch"] > .track {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    background: Canvas;
+  }
+  button.control[role="switch"] > .track > .thumb { background: ButtonText; box-shadow: none; }
+  button.control[role="switch"][aria-checked="true"] > .track { border-color: Highlight; background: Canvas; }
+  button.control[role="switch"][aria-checked="true"] > .track > .thumb { background: Highlight; }
+  button.control[role="switch"]:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+}

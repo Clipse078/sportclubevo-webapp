@@ -1,7 +1,8 @@
 // Paired baseline/candidate lab plus real signed-in funding review. Disposable CI only.
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { chromium, type Page } from "playwright";
+import { chromium, type Page, type Locator } from "playwright";
+import { createServer } from "node:http";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
@@ -92,16 +93,56 @@ async function screenshot(page:Page,name:string){
     chunks.forEach((chunk,i)=>console.log("SCE_QA_VISUAL "+name+" "+(i+1)+"/"+chunks.length+" "+chunk));
   }
 }
+async function assertSwitchVisual(control:Locator,checked:boolean){
+  assert.equal(await control.getAttribute("aria-checked"),String(checked));
+  const geometry=await control.evaluate(async node=>{
+    const track=node.querySelector<HTMLElement>("[data-sce-switch-track]"),thumb=node.querySelector<HTMLElement>("[data-sce-switch-thumb]");
+    if(!track||!thumb)return null;
+    await Promise.all(track.getAnimations({subtree:true}).map(animation=>animation.finished.catch(()=>undefined)));
+    const a=track.getBoundingClientRect(),b=thumb.getBoundingClientRect();
+    const target=node.getBoundingClientRect();
+    return {width:a.width,height:a.height,thumbWidth:b.width,thumbHeight:b.height,offset:b.left-a.left,
+      fits:b.left>=a.left&&b.right<=a.right&&b.top>=a.top&&b.bottom<=a.bottom,
+      targetWidth:target.width,targetHeight:target.height,
+      trackColor:getComputedStyle(track).backgroundColor,thumbColor:getComputedStyle(thumb).backgroundColor};
+  });
+  assert(geometry&&geometry.width>=36&&geometry.height>=20&&geometry.width/geometry.height>=1.6&&
+    geometry.thumbWidth>=14&&geometry.thumbHeight>=14&&geometry.fits&&geometry.targetWidth>=44&&geometry.targetHeight>=44&&
+    geometry.trackColor!==geometry.thumbColor&&geometry.thumbColor!=="rgba(0, 0, 0, 0)", "Visible compact track and distinct thumb inside 44px switch target");
+  assert(checked?geometry.offset>=geometry.width/2:geometry.offset<geometry.width/4,"Switch thumb must visibly move with checked state");
+}
 async function main(){
   const commitmentId=await seed();
   mkdirSync(output,{recursive:true});
-  const browser=await chromium.launch({headless:true});
+  // A reject-only local proxy isolates the browser from every non-app destination
+  // without Playwright request interception (which disables the HTTP cache).
+  // Never forward HTTP or CONNECT requests; only the loopback app port bypasses it.
+  let blockedHttp=0,blockedConnect=0;
+  const proxy=createServer((_req,res)=>{blockedHttp++;res.writeHead(403,{"Content-Type":"text/plain","Cache-Control":"no-store"}).end("Synthetic QA: external network blocked");});
+  proxy.on("connect",(_req,socket)=>{blockedConnect++;socket.destroy();});
+  await new Promise<void>((resolve,reject)=>{proxy.once("error",reject);proxy.listen(0,"127.0.0.1",()=>{proxy.off("error",reject);resolve();});});
+  let browser:Awaited<ReturnType<typeof chromium.launch>>|undefined;
   try{
+    const proxyAddress=proxy.address();
+    assert(proxyAddress&&typeof proxyAddress!=="string");
+    browser=await chromium.launch({headless:true,args:[
+      "--proxy-server=http://127.0.0.1:"+proxyAddress.port,
+      "--proxy-bypass-list=<-loopback>;127.0.0.1:3000",
+      "--disable-background-networking","--disable-quic",
+    ]});
+    const probe=await browser.newPage();
+    const httpBefore=blockedHttp;
+    assert.equal((await probe.goto("http://sce-perf-egress-check.invalid/",{waitUntil:"commit"}))?.status(),403);
+    assert(blockedHttp>httpBefore,"HTTP request must reach the local rejecting proxy");
+    const connectBefore=blockedConnect;
+    await assert.rejects(()=>probe.goto("https://sce-perf-egress-check.invalid/",{waitUntil:"commit"}));
+    assert(blockedConnect>connectBefore,"HTTPS CONNECT must reach the local rejecting proxy");
+    await probe.close();
     for(const width of [1440,390,3440]){
       const ctx=await browser.newContext({viewport:{width,height:900},locale:"de-CH",timezoneId:"Europe/Zurich"});
       const page=await ctx.newPage();
       page.setDefaultTimeout(30000);
-      await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+      // HTTP cache deliberately remains enabled in the performance contexts.
       await page.addInitScript(()=>{
         const w=window as Window&{qaLcp?:number;qaCls?:number;qaEvents?:number[];qaLongTasks?:number[]};
         w.qaLcp=0;w.qaCls=0;w.qaEvents=[];w.qaLongTasks=[];
@@ -130,7 +171,7 @@ async function main(){
           const w=window as Window&{qaLcp?:number;qaCls?:number};
           const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
           const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
-          return {lcp:w.qaLcp||null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),overflow:document.documentElement.scrollWidth>innerWidth+1};
+          return {lcp:w.qaLcp||null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1};
         });
         const openStart=performance.now();
         await open.click();
@@ -168,7 +209,7 @@ async function main(){
           const w=window as Window&{qaLcp?:number;qaCls?:number};
           const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
           const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
-          return {lcp:w.qaLcp||null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),overflow:document.documentElement.scrollWidth>innerWidth+1};
+          return {lcp:w.qaLcp||null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1};
         });
         const startOpen=performance.now();await open.click();
         await page.getByRole("button",{name:/Synthetic Lab Stock 000.*Hinzufügen/}).waitFor();
@@ -198,9 +239,9 @@ async function main(){
       const save=region.getByRole("button",{name:"Zuteilungen speichern"});
       assert.equal(await confirm.getAttribute("aria-checked"),"false");
       assert(await save.isDisabled());
-      for(const width of [320,390,1440,3440]){await fit(page,width);await confirm.scrollIntoViewIfNeeded();if(width===390||width===1440)await screenshot(page,"review-"+width);}
+      for(const width of [320,360,390,430,1280,1440,1920,3440]){await fit(page,width);await confirm.scrollIntoViewIfNeeded();await assertSwitchVisual(confirm,false);if(width!==320&&width!==3440)await screenshot(page,"review-"+width);}
       assert.equal(await region.getByRole("checkbox").count(),0);
-      await confirm.focus();await page.keyboard.press("Space");assert.equal(await confirm.getAttribute("aria-checked"),"true");
+      await confirm.focus();await page.keyboard.press("Space");await assertSwitchVisual(confirm,true);
       await save.click();
       await region.getByText(/Geprüfte Zuteilungen · Version 1/).waitFor();
       // The identical harness compiles against the exact older baseline Prisma
@@ -218,8 +259,8 @@ async function main(){
       const assigned=allocation.getByRole("switch",{name:"Zuordnung geprüft"});assert(await assigned.isDisabled());
       await amount.fill("100");
       const submit=allocation.getByRole("button",{name:"Zuordnung speichern"});assert(await submit.isDisabled());
-      await assigned.focus();await page.keyboard.press("Space");assert.equal(await assigned.getAttribute("aria-checked"),"true");
-      for(const width of [390,1440]){await fit(page,width);await assigned.scrollIntoViewIfNeeded();await screenshot(page,"attribution-"+width);}
+      await assigned.focus();await page.keyboard.press("Space");await assertSwitchVisual(assigned,true);
+      for(const width of [360,390,430,1280,1440,1920]){await fit(page,width);await assigned.scrollIntoViewIfNeeded();await assertSwitchVisual(assigned,true);await screenshot(page,"attribution-"+width);}
       assert.equal(await allocation.getByRole("checkbox").count(),0);
       await submit.click();await allocation.getByText("Zuordnung gespeichert. Keine neue Buchung oder Zahlung erstellt.").waitFor();
       const linked=await db.$queryRaw<{amountMinor:number;fundingSliceId:string}[]>`SELECT "amountMinor","fundingSliceId" FROM "FinanceSeasonCommitmentAllocation" WHERE "tenantId"=${tenantId} AND "commitmentId"=${commitmentId}`;
@@ -261,7 +302,7 @@ async function main(){
       assert.equal(await own.locator("input[name=ansicht]").inputValue(),"liste");
       assert((await own.innerText()).includes("250"));assert((await own.innerText()).includes("150"));
       assert(!(await own.innerText()).includes("Synthetic Funding Team 01"));
-      for(const width of [320,390,1440,3440]){await fit(trainer,width);if(width===390||width===1440)await screenshot(trainer,"trainer-"+width);}
+      for(const width of [320,360,390,430,1280,1440,1920,3440]){await fit(trainer,width);if(width!==320&&width!==3440)await screenshot(trainer,"trainer-"+width);}
       await trainer.goto(base+"/dashboard/mein-programm?ansicht=liste&teambudget="+seasonId(1),{waitUntil:"commit"});
       await trainer.getByTestId("mein-programm-workspace").waitFor();
       assert.equal(await own.getByText("Saisonbudget",{exact:true}).count(),0);
@@ -276,9 +317,9 @@ async function main(){
       console.log("Signed-in finance review, keyboard switches, persisted funding/attribution, unchanged actuals, exact trainer scope and live denial PASS.");
     }
   }finally{
-    const result={mode,revision:process.env.SCE_FUNDING_QA_REVISION,dataset:{teams:40,accounts:20,commitments:1,stockArticles:100},observations,interactions,note:"Local Chromium, cold browser/repeated navigation (interception disables HTTP cache), phone 4x CPU 150ms Fast 4G, no hosted/field INP or cold server claims."};
+    const result={mode,revision:process.env.SCE_FUNDING_QA_REVISION,dataset:{teams:40,accounts:20,commitments:1,stockArticles:100},observations,interactions,note:"Local Chromium, first route visit and cache-enabled repeat visits (reject-only loopback proxy, static cache hit evidence; material follows funding in same context), phone 4x CPU 150ms Fast 4G, no hosted/field INP or cold server claims."};
     writeFileSync(output+"/measurements.json",JSON.stringify(result,null,2));console.log("SCE_FUNDING_QA_PERFORMANCE",JSON.stringify(result));
-    await browser.close();
+    try{await browser?.close();}finally{await new Promise<void>((resolve,reject)=>proxy.close(error=>error?reject(error):resolve()));}
   }
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{await db.$disconnect();await pool.end();});

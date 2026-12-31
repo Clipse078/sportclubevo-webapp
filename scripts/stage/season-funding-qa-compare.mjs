@@ -11,8 +11,11 @@ for(const scenario of ["funding","material"])for(const width of [390,1440,3440])
   const select=r=>r.observations.filter(x=>x.width===width&&x.scenario===scenario).sort((a,b)=>a.visit-b.visit);
   const a=select(baseline),b=select(candidate);
   assert.deepEqual(a.map(x=>x.visit),[0,1,2,3,4,5]);assert.deepEqual(b.map(x=>x.visit),[0,1,2,3,4,5]);
-  for(const row of [...a,...b])for(const metric of ["lcp","ttfb","cls","usefulMs","previewOpenMs","transfer"]){
+  for(const row of [...a,...b])for(const metric of ["lcp","ttfb","cls","usefulMs","previewOpenMs","transfer","cachedStatic"]){
     assert(typeof row[metric]==="number"&&Number.isFinite(row[metric])&&row[metric]>=0,`Incomplete value: ${metric}, ${width}`);
+  }
+  for(const [variant,rows] of [["baseline",a],["candidate",b]]){
+    if(rows.slice(1).some(row=>row.cachedStatic<1))issues.push({scenario,width,variant,reason:"Warm visit has no independently observed static-cache hit"});
   }
   const metrics=[
     ["cold LCP",a[0].lcp,b[0].lcp,2500],
@@ -33,5 +36,5 @@ for(const scenario of ["funding","material"])for(const width of [390,1440,3440])
   assert(scroll&&Number.isFinite(scroll.p95FrameMs)&&Number.isFinite(scroll.worstFrameMs));
   if(scroll.p95FrameMs>20||scroll.worstFrameMs>100||scroll.scrollLongTasks.some(x=>x>50))issues.push({scenario,width,reason:"scroll budget",scroll});
 }
-console.log("SCE_FUNDING_COMPARISON",JSON.stringify({baseline:baseSha,candidate:headSha,report,issues,limitations:"One paired lab run, cache disabled by local-only interception, not field INP/real-device/cold-server/independent visual or 9.5 acceptance. Potential regressions require repeat."}));
+console.log("SCE_FUNDING_COMPARISON",JSON.stringify({baseline:baseSha,candidate:headSha,report,issues,limitations:"One paired lab run, cache enabled with a reject-only loopback proxy and observed static-cache hits, not field INP/real-device/cold-server/independent visual or 9.5 acceptance. Potential regressions require repeat; prior uncached evidence is retained separately."}));
 if(issues.length)process.exitCode=1;
