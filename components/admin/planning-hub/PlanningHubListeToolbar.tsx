@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
+import { useScopedUrlSearch } from "@/lib/ui/use-scoped-url-search";
 import { Search, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { buildPlanningHubHref, type PlanningHubUrlState } from "@/lib/planning-hub/planner-url";
@@ -22,44 +23,13 @@ export default function PlanningHubListeToolbar({
   weekHasItems,
 }: PlanningHubListeToolbarProps) {
   const router = useRouter();
-  const [draftSearch, setDraftSearch] = useState(urlState.search);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   const input = useRef<HTMLInputElement>(null);
-  // A delayed search belongs only to its original week, plan and filters.
-  // Include day, resource scope and time range, even when q is unchanged.
   const scopeHref = buildPlanningHubHref(urlState, { search: "" });
-  const sent = useRef<string | null>(null);
-  const previousScope = useRef(scopeHref);
-
-  function cancelSearch() {
-    if (debounceRef.current !== null) clearTimeout(debounceRef.current);
-    debounceRef.current = null;
-  }
-
-  useEffect(() => cancelSearch, []);
-  useEffect(() => {
-    // Receiving the previous search must not wipe a newer draft.
-    if (previousScope.current !== scopeHref || sent.current !== urlState.search || debounceRef.current === null) {
-      cancelSearch();
-      setDraftSearch(urlState.search);
-    }
-    previousScope.current = scopeHref;
-    sent.current = null;
-  }, [scopeHref, urlState.search]);
-
-  function commitSearch(next: string) {
-    const trimmed = next.trim();
-    cancelSearch();
-    if (trimmed === (sent.current ?? urlState.search.trim())) return;
-    sent.current = trimmed;
-    router.replace(buildPlanningHubHref(urlState, { search: trimmed }), { scroll: false });
-  }
-
-  function scheduleCommit(next: string) {
-    cancelSearch();
-    debounceRef.current = setTimeout(() => commitSearch(next), 320);
-  }
+  const commitToUrl = useCallback((value: string) => {
+    router.replace(buildPlanningHubHref(urlState, { search: value }), { scroll: false });
+  }, [router, urlState]);
+  const { draft: draftSearch, schedule: scheduleCommit, commit: commitSearch, cancel: cancelSearch } =
+    useScopedUrlSearch(scopeHref, urlState.search, 320, commitToUrl);
 
   const filtersActive = planningHubFiltersActive(urlState);
   const resetHref = buildPlanningHubHref(urlState, {
@@ -86,7 +56,6 @@ export default function PlanningHubListeToolbar({
           value={draftSearch}
           onChange={(event) => {
             const value = event.target.value;
-            setDraftSearch(value);
             scheduleCommit(value);
           }}
           onKeyDown={(event) => {
@@ -114,9 +83,7 @@ export default function PlanningHubListeToolbar({
             scroll={false}
             onClick={event => {
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-              cancelSearch();
-              sent.current = null;
-              setDraftSearch("");
+              cancelSearch("");
               input.current?.focus({preventScroll:true});
             }}
             href={resetHref}

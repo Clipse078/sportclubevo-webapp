@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo } from "react";
+import { useScopedUrlSearch } from "@/lib/ui/use-scoped-url-search";
 import { useRouter } from "next/navigation";
 import { Lightbulb } from "lucide-react";
 import { TournamentSceIcon } from "@/components/icons/domain-sce-icon-components";
@@ -137,27 +138,12 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
   void _activityCreateQuickAccessTrigger;
 
   const router = useRouter();
-  const [searchDraft, setSearchDraft] = useState(initialSearch);
-  const debounceRef = useRef<number | null>(null);
-
-  const cancelSearch = useCallback(() => {
-    if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
-    debounceRef.current = null;
-  }, []);
-
   const scopeHref = workspaceHref(basePath, props, { search: "" });
-  useEffect(() => {
-    window.addEventListener("popstate", cancelSearch);
-    return () => {
-      cancelSearch();
-      window.removeEventListener("popstate", cancelSearch);
-    };
-  }, [scopeHref, cancelSearch]);
-
-  // Do not discard newer typing when a previous search response commits.
-  useEffect(() => {
-    if (debounceRef.current === null) setSearchDraft(initialSearch);
-  }, [initialSearch, scopeHref]);
+  const commitToUrl = useCallback((value: string) => {
+    router.push(workspaceHref(basePath, props, { search: value }));
+  }, [router, basePath, props]);
+  const { draft: searchDraft, schedule: pushSearch, cancel: cancelSearch } =
+    useScopedUrlSearch(scopeHref, initialSearch, 300, commitToUrl);
 
   const workspaceState = useMemo(
     () => ({
@@ -211,18 +197,6 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
   const buildHref = useCallback(
     (overrides: WorkspaceOverrides) => workspaceHref(basePath, workspaceState, { search: searchDraft, ...overrides }),
     [basePath, workspaceState, searchDraft],
-  );
-
-  const pushSearch = useCallback(
-    (value: string) => {
-      setSearchDraft(value);
-      cancelSearch();
-      debounceRef.current = window.setTimeout(() => {
-        debounceRef.current = null;
-        router.push(buildHref({ search: value }));
-      }, 300);
-    },
-    [router, buildHref, cancelSearch],
   );
 
   const effectiveGroup = group === "DATE" ? "MONTH" : group;
@@ -336,7 +310,7 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
         const target = event.target as Element;
         if (target.closest('a[href]:not([href^="#"]),button[role="switch"]')) cancelSearch();
         if (target.closest('[data-testid="turniere-filter-reset"],[data-testid="turniere-empty-reset"]')) {
-          setSearchDraft("");
+          cancelSearch("");
         }
       }}
       onChangeCapture={(event) => {
