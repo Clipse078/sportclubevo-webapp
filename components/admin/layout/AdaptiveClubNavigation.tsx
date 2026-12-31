@@ -1,7 +1,7 @@
 "use client";
 
 import {Suspense,useCallback,useEffect,useMemo,useState} from "react";
-import {NavigationSearchLauncher} from "@/components/sce/navigation/NavigationSearchLauncher";
+import {ClubSearchLauncher} from "@/components/sce/navigation/ClubSearchLauncher";
 import {PanelLeftOpen} from "lucide-react";
 import {usePathname,useRouter,useSearchParams} from "next/navigation";
 import {useTranslations} from "next-intl";
@@ -47,7 +47,7 @@ function Inner({permissionKeys,navCapabilities,clubName,logoUrl,firstName,lastNa
           aria-controls={sidebarId} aria-expanded={false} onClick={expand}><PanelLeftOpen size={18} aria-hidden="true"/>{labels.expand}</button>}
       </div>
       <SceGlobalUtilities platformWorkspace={false} {...{firstName,lastName,email,imageUrl}}
-        trailingSlot={<NavigationSearchLauncher key={pathname} domains={model.domains} permissionKeys={permissionKeys} domainLabel={domainLabel} resolveHref={resolveHref}
+        trailingSlot={<ClubSearchLauncher key={pathname} domains={model.domains} permissionKeys={permissionKeys} domainLabel={domainLabel} resolveHref={resolveHref}
           navigate={href=>router.push(href)} beforeOpen={()=>setMoreOpen(false)}/>}/>
     </header>}/>;
 }

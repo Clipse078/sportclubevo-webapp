@@ -31,10 +31,12 @@ export async function PersonalTasksPreview({ previewItems, totalCount, urgency, 
         const PriorityIcon = item.priority === "URGENT" ? ChevronsUp : ChevronUp;
         const metadata = [item.subtitle, item.workflowStatus ? t(item.workflowStatus === "OPEN" ? "statusOpen" : "statusInProgress") : null, item.assignedToday ? t("assignedToday") : null, item.metaLine].filter(Boolean).join(" · ");
         const inner = (
+          <>
+          {embedded && <span aria-hidden className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-2)] text-[var(--sce-primary)] sm:inline-flex"><ProductDomainSceIcon name="tasks" size={16} /></span>}
           <div className="min-w-0 flex-1 basis-32 [overflow-wrap:anywhere]">
-            <p className="text-sm font-semibold text-[var(--foreground)]">{item.title}</p>
+            <p className="text-sm sm:text-[0.9375rem] font-semibold text-[var(--foreground)]">{item.title}</p>
             {priority || metadata ? (
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-2)]">
+              <p className="mt-1 text-xs sm:text-[0.8125rem] leading-relaxed text-[var(--text-2)]">
                 {priority && item.priority ? (
                   <span data-testid="personal-task-priority" data-priority={item.priority}
                     className={cn("inline-flex items-center gap-1 align-middle font-medium", priority.className)}>
@@ -47,6 +49,7 @@ export async function PersonalTasksPreview({ previewItems, totalCount, urgency, 
               </p>
             ) : null}
           </div>
+          </>
         );
 
         const deadline = item.deadline ? (
@@ -99,15 +102,15 @@ export async function PersonalTasksPreview({ previewItems, totalCount, urgency, 
     return (
       <div data-testid="personal-tasks-preview">
         {urgency && (urgency.overdueCount > 0 || urgency.dueTodayCount > 0 || (urgency.assignedTodayCount ?? 0) > 0) ? (
-          <p role="status" className="flex flex-wrap gap-x-3 gap-y-1 pb-2 text-sm font-medium tabular-nums" data-testid="personal-task-urgency">
+          <p role="status" className="flex flex-wrap gap-2 pb-2 [&>span]:rounded-full [&>span]:px-2.5 [&>span]:py-1 [&>span]:text-xs text-sm font-medium tabular-nums" data-testid="personal-task-urgency">
             {urgency.overdueCount > 0 ? (
-              <span className="text-[var(--sce-danger)]">{t("overdueCount", { count: urgency.overdueCount })}</span>
+              <span className="bg-[color-mix(in_srgb,var(--sce-danger)_8%,transparent)] text-[var(--sce-danger)]">{t("overdueCount", { count: urgency.overdueCount })}</span>
             ) : null}
             {urgency.dueTodayCount > 0 ? (
               <span className="text-[var(--text-2)]">{t("dueTodayCount", { count: urgency.dueTodayCount })}</span>
             ) : null}
             {(urgency.assignedTodayCount ?? 0) > 0 ? (
-              <span className="text-[var(--text-2)]">{t("assignedTodayCount", { count: urgency.assignedTodayCount ?? 0 })}</span>
+              <span className="bg-[var(--surface-2)] text-[var(--foreground)]">{t("assignedTodayCount", { count: urgency.assignedTodayCount ?? 0 })}</span>
             ) : null}
           </p>
         ) : null}
