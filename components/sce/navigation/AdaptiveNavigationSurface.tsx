@@ -15,7 +15,7 @@ type Props={
   moreOpen:boolean; onMoreChange:(open:boolean)=>void;
   renderHeader?:(rail:{compact:boolean;expand:()=>void;sidebarId:string})=>ReactNode;
 };
-function Icon({name}:{name:string}){return <CopperGlyph name={isCopperIconName(name)?name:"more"} size={20}/>;}
+const Icon=memo(function Icon({name}:{name:string}){return <CopperGlyph name={isCopperIconName(name)?name:"more"} size={20}/>;});
 const media="(min-width: 1200px)";
 function subscribe(callback:()=>void){
   const match=window.matchMedia(media);match.addEventListener("change",callback);

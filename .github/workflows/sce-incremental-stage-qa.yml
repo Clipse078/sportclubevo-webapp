@@ -2986,6 +2986,20 @@ jobs:
           if(results.length!==10||cases.length!==98||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Adaptive navigation: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
           JS
+      - name: Personal task inbox and deferred composer regression
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/adaptive-personal-inbox-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=2 --reporter=default --reporter=json --outputFile="$output" \
+            'app/(admin)/dashboard/aufgaben/__tests__/page-personal.test.tsx' \
+            'app/(admin)/dashboard/aufgaben/__tests__/page.test.tsx' \
+            components/admin/aufgaben/__tests__/MeineAufgabenQuickCreateDialog.test.tsx
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const suites=data.testResults??[],cases=suites.flatMap(s=>s.assertionResults??[]);
+          if(suites.length!==3||cases.length!==14||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(s=>s.status!=="passed"))process.exit(1);
+          JS
 
   adaptive-navigation-authenticated:
     if: >-
@@ -3018,6 +3032,7 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
       - run: bash scripts/stage/feature-build-ci.sh build
+        id: nav-candidate-build
       - name: Disposable signed-in persistent navigation workflows
         run: |
           env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 bash -euo pipefail <<'SH'
@@ -3043,8 +3058,11 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
-          node_modules/.bin/tsx scripts/stage/adaptive-navigation-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
-          node_modules/.bin/tsx scripts/stage/meeting-search-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          # Preserve both independent results if one performance/workflow gate fails.
+          result=0
+          node_modules/.bin/tsx scripts/stage/adaptive-navigation-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; result=1; }
+          node_modules/.bin/tsx scripts/stage/meeting-search-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; result=1; }
+          exit "$result"
           SH
       - uses: actions/upload-artifact@v4
         if: always()
@@ -3057,11 +3075,15 @@ jobs:
           if-no-files-found: warn
 
       - name: Preserve paired navigation lab and comparator
+        id: preserve-nav-lab
+        if: ${{ !cancelled() && steps.nav-candidate-build.outcome == 'success' }}
         run: |
           mkdir -p /tmp/sce-nav-paired
           cp scripts/stage/adaptive-navigation-paired-lab.ts /tmp/sce-nav-paired/lab.ts
           cp scripts/stage/compare-adaptive-navigation-lab.mjs /tmp/sce-nav-paired/compare.mjs
       - name: Exact candidate signed-in comparative navigation lab
+        id: nav-paired-candidate
+        if: ${{ !cancelled() && steps.preserve-nav-lab.outcome == 'success' }}
         env:
           SCE_NAV_LAB_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -3110,10 +3132,14 @@ jobs:
           path: /tmp/sce-nav-paired/candidate.json
           if-no-files-found: warn
       - uses: actions/checkout@v4
+        id: nav-baseline-checkout
+        if: ${{ !cancelled() && steps.nav-paired-candidate.outcome == 'success' }}
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
       - name: Exact base same isolated fixture and navigation lab
+        id: nav-paired-baseline
+        if: ${{ !cancelled() && steps.nav-baseline-checkout.outcome == 'success' }}
         env:
           SCE_NAV_LAB_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
@@ -3160,6 +3186,7 @@ jobs:
           cp .tmp/adaptive-navigation-paired/lab.json /tmp/sce-nav-paired/baseline.json
           SH
       - name: Compare exact CR084 lab budgets and paired signals
+        if: ${{ !cancelled() && steps.nav-paired-baseline.outcome == 'success' }}
         env:
           SCE_NAV_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           SCE_NAV_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}

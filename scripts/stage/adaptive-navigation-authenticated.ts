@@ -57,6 +57,7 @@ async function main(){
   mkdirSync(out,{recursive:true});
   const browser=await chromium.launch({headless:true});
   const timings:{name:string;elapsedMs:number}[]=[];
+  const taskNavigation:{width:number;samples:number[];p75:number;worst:number}[]=[];
   const repeats:{name:string;sample:number;elapsedMs:number}[]=[];
   const repeatSummaries:{name:string;samples:number;median:number;p75:number;worst:number;budget:number;labScore:number}[]=[];
   function record(name:string,sample:number,start:number){repeats.push({name,sample,elapsedMs:performance.now()-start});}
@@ -215,6 +216,24 @@ async function main(){
         if(width===390)timings.push({name:"mobile 390 Tasks useful content",elapsedMs:performance.now()-personalStarted});
         assert.equal(await personal.getAttribute("aria-current"),"page");
         await viewportEvidence(page,"mobile-personal-"+width);
+        // Repeat actual shortcut navigation to loaded task content separately
+        // from the 30 interaction-feedback samples and initial route visit.
+        if(constrained){
+          const values:number[]=[];
+          for(let sample=1;sample<=5;sample++){
+            await mobile.getByRole("link",{name:"Übersicht",exact:true}).click();
+            await page.waitForURL(u=>u.pathname==="/dashboard");
+            await main.getByText("Mein Tag",{exact:true}).first().waitFor();
+            const started=performance.now();
+            await personal.click();
+            await page.waitForURL(u=>u.pathname==="/dashboard/aufgaben"&&u.searchParams.get("bereich")==="meine");
+            await main.getByTestId("personal-actions-inbox").waitFor({state:"visible"});
+            assert.equal(await personal.getAttribute("aria-current"),"page");
+            values.push(performance.now()-started);
+          }
+          const sorted=[...values].sort((a,b)=>a-b);
+          taskNavigation.push({width,samples:values,p75:sorted[Math.ceil(values.length*.75)-1],worst:sorted.at(-1)!});
+        }
       }
       await mobileCdp.detach();
       assert.deepEqual(trace.filter(item=>item.event==="pageerror"),[],"Browser exceptions during navigation");
@@ -246,9 +265,12 @@ async function main(){
       }catch(error){await page.screenshot({path:out+"/reader-"+width+"-failure.png"}).catch(()=>{});throw error}
       finally{await page.close()}
     }
-    writeFileSync(out+"/timings.json",JSON.stringify({timings,repeats,repeatSummaries,note:"Warm scripted click-to-visible/focus latency, desktop unthrottled, 390/320 4x CPU 150ms Fast 4G; not field INP, comparative baseline or real-user task-time proof."},null,2)+"\n");
+    writeFileSync(out+"/timings.json",JSON.stringify({timings,repeats,repeatSummaries,taskNavigation,note:"Warm scripted click-to-visible/focus latency, desktop unthrottled, 390/320 4x CPU 150ms Fast 4G; not field INP, comparative baseline or real-user task-time proof."},null,2)+"\n");
     console.log("SCE_NAV_TIMINGS",JSON.stringify(timings));
     console.log("SCE_NAV_REPEAT_LAB",JSON.stringify(repeatSummaries));
+    console.log("SCE_NAV_TASK_USEFUL_REPEAT",JSON.stringify(taskNavigation));
+    assert.deepEqual(taskNavigation.map(row=>row.width),[390,320]);
+    assert(taskNavigation.every(row=>row.samples.length===5&&row.samples.every(Number.isFinite)&&row.p75<=1000),"Repeated mobile task useful-content p75 must meet 1000ms");
     assert.equal(repeatSummaries.length,16,"All desktop and constrained mobile interaction sets required");
     assert.deepEqual(repeatSummaries.filter(metric=>metric.p75>metric.budget).map(metric=>metric.name),[],"Hard feedback budgets must pass; 9.5 score below 90% remains a separate gate.");
   }finally{await browser.close()}

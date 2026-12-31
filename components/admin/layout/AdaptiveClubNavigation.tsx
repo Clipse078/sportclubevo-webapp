@@ -41,6 +41,8 @@ function Inner({permissionKeys,navCapabilities,clubName,logoUrl,firstName,lastNa
   const isMoreVisible=useCallback(()=>Boolean(document.querySelector('.sce-adaptive-navigation[data-more-open="true"]')),[]);
   const dismissMore=useCallback(()=>{if(isMoreVisible())setMoreOpen(false)},[isMoreVisible,setMoreOpen]);
   const navigateSearch=useCallback((href:string)=>router.push(href),[router]);
+  const tenantRail=useMemo(()=><SceTenantContextRail displayClubName={clubName??"SportClubEvo"} logoUrl={logoUrl} platformWorkspace={false}
+    homeHref={nav.dashboard?resolveHref(nav.dashboard.href):undefined}/>,[clubName,logoUrl,nav.dashboard,resolveHref]);
   // A phone More toggle should not rerender account and notification utilities.
   const utilities=useMemo(()=><SceGlobalUtilities platformWorkspace={false} {...{firstName,lastName,email,imageUrl}}
     trailingSlot={<NavigationSearchLauncher key={pathname} domains={model.domains} permissionKeys={permissionKeys} domainLabel={domainLabel} resolveHref={resolveHref}
@@ -49,8 +51,7 @@ function Inner({permissionKeys,navCapabilities,clubName,logoUrl,firstName,lastNa
   return <AdaptiveNavigationSurface navigation={nav} {...{active,pathname,search,resolveHref,domainLabel,labels,moreOpen}} onMoreChange={setMoreOpen}
     renderHeader={({compact,expand,sidebarId})=><header className="sce-global-app-header sce-adaptive-header" data-testid="sce-global-navigation">
       <div className="sce-adaptive-header-start">
-        <SceTenantContextRail displayClubName={clubName??"SportClubEvo"} logoUrl={logoUrl} platformWorkspace={false}
-          homeHref={nav.dashboard?resolveHref(nav.dashboard.href):undefined}/>
+        {tenantRail}
         {compact&&<button type="button" className="sce-adaptive-header-expand" data-testid="sce-adaptive-header-expand"
           aria-controls={sidebarId} aria-expanded={false} onClick={expand}><PanelLeftOpen size={18} aria-hidden="true"/>{labels.expand}</button>}
       </div>

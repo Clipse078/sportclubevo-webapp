@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import TaskDescriptionEditor from "./TaskDescriptionEditor";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+
+// Keep TipTap out of the unopened task/requirement composer route payload.
+const TaskDescriptionEditor = lazy(() => import("./TaskDescriptionEditor"));
 import {
   documentFromStoredTaskDescription,
   serializeTaskDescriptionForStorage,
@@ -60,18 +62,24 @@ export default function TaskDescriptionFormField({
         {label}
         {optional ? " (optional)" : ""}
       </span>
-      <TaskDescriptionEditor
-        value={document}
-        onChange={setDocument}
-        disabled={disabled}
-        inputId={inputId}
-        placeholder={placeholder}
-        enableMentions={enableMentions}
-        deferEditorMount={deferEditorMount}
-        mentionScope={mentionScope}
-        mentionTaskId={mentionTaskId}
-        minHeightClassName={compact ? "min-h-[7rem]" : "min-h-[12.5rem]"}
-      />
+      <Suspense fallback={
+        <div role="status" className={`rounded-lg border border-[var(--border)] px-3 py-2 text-sm text-[var(--text-2)] ${compact ? "min-h-[7rem]" : "min-h-[12.5rem]"}`}>
+          Beschreibung wird geladen …
+        </div>
+      }>
+        <TaskDescriptionEditor
+          value={document}
+          onChange={setDocument}
+          disabled={disabled}
+          inputId={inputId}
+          placeholder={placeholder}
+          enableMentions={enableMentions}
+          deferEditorMount={deferEditorMount}
+          mentionScope={mentionScope}
+          mentionTaskId={mentionTaskId}
+          minHeightClassName={compact ? "min-h-[7rem]" : "min-h-[12.5rem]"}
+        />
+      </Suspense>
       <input type="hidden" name={name} value={serialized} data-testid="task-description-serialized" />
     </div>
   );

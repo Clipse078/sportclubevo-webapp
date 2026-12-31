@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
 type Props = {
@@ -25,6 +25,12 @@ export default function AufgabenQuickCreateCollapsibleShell({
   children,
   footer,
 }: Props) {
+  // Keep the disclosure target mounted for aria-controls, but avoid mounting
+  // editors, pickers and form effects before the first explicit open. Once
+  // opened, keep the form mounted on collapse so a draft is not lost.
+  const [hasOpened, setHasOpened] = useState(expanded);
+  if (expanded && !hasOpened) setHasOpened(true);
+  const shouldMountContent = expanded || hasOpened;
   return (
     <div
       className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/50"
@@ -49,8 +55,12 @@ export default function AufgabenQuickCreateCollapsibleShell({
       </div>
 
       <div id={panelDomId} hidden={!expanded} className="p-4">
-        {children}
-        {footer ? <div className="mt-4 flex flex-wrap gap-2">{footer}</div> : null}
+        {shouldMountContent ? (
+          <>
+            {children}
+            {footer ? <div className="mt-4 flex flex-wrap gap-2">{footer}</div> : null}
+          </>
+        ) : null}
       </div>
     </div>
   );
