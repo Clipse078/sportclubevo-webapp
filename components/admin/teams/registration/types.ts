@@ -76,6 +76,7 @@ export type EligibleOrgUnit = {
   key: string;
   type: string;
   status: string;
+  defaultMembershipName?: string | null;
 };
 
 export type ExistingTeam = {

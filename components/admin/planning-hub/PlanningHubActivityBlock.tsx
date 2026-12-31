@@ -1,8 +1,8 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useRef, type CSSProperties, type PointerEvent } from "react";
-import { AlertTriangle, Users } from "lucide-react";
+import { useRef, type CSSProperties } from "react";
+import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
   itemHasCanonicalConflict,

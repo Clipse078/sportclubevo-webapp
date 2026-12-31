@@ -1,5 +1,4 @@
 import type { PermissionKey } from "@/lib/permissions/permissions";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
 import type { SceActivityTypeGovernancePolicy } from "@/lib/sce/activity-governance/types";
 import type { TenantPersonWithoutUser, TenantUserItem } from "@/lib/users/queries";
 

@@ -54,14 +54,6 @@ import { ClubCrest } from "@/components/sporting-activity/ClubCrest";
 import { ActivityTypePill } from "./ActivityTypePill";
 import { SceTrainingCardStatus } from "./SceTrainingCardStatus";
 import { SceTeamName } from "@/components/design-system/typography";
-import {
-  SceActivityListRowDressingRoomMeta,
-  SceActivityListRowLocationMeta,
-  SceActivityListRowOperationalMetaRow,
-  SceActivityListRowOrganizationalContext,
-  SceActivityListRowPrimaryIdentityRow,
-  SceActivityListRowTimeMeta,
-} from "./SceActivityListRowOperationalMeta";
 
 export type SceTrainingCardSurface = "standalone" | "detail-embed" | "list-row";
 

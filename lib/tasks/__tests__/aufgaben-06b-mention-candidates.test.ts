@@ -6,10 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TaskVisibilityScope } from "@prisma/client";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { EMPTY_TASK_AUTH_SCOPE } from "../task-authorization";
-import {
-  TASK_MENTION_SEARCH_LIMIT,
-  TASK_MENTION_SEARCH_MAX_DB_ROWS,
-} from "../constants";
+import { TASK_MENTION_SEARCH_MAX_DB_ROWS } from "../constants";
 import {
   searchTaskMentionCandidates,
   taskMentionSearchWorstCaseDbRowBound,

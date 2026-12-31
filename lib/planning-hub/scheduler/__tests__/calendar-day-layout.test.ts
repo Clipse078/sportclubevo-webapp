@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  CALENDAR_AGGREGATE_BELOW_WIDTH_PX,
-  CALENDAR_FULL_DAY_AGGREGATE_BELOW_WIDTH_PX,
-  CALENDAR_MIN_ACTIVITY_WIDTH_PX,
-  planCalendarDayLayout,
-  shouldAggregateCluster,
-  shouldUseCompactActivityBlock,
-} from "../calendar-day-layout";
+import { CALENDAR_AGGREGATE_BELOW_WIDTH_PX, CALENDAR_FULL_DAY_AGGREGATE_BELOW_WIDTH_PX, planCalendarDayLayout, shouldAggregateCluster, shouldUseCompactActivityBlock } from "../calendar-day-layout";
 import { assignIntervalLanes } from "../interval-lanes";
 import { buildOverlapClusters } from "../overlap-clusters";
 

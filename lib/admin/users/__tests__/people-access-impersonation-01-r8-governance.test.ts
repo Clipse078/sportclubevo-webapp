@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
 
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -16,7 +16,6 @@ import {
   SANDRA_FISCHER_SPIELBETRIEB_ROLE,
 } from "@/lib/roles/pilot-fc-allschwil-role-definitions";
 import { assertTenantDelegationAllowed } from "@/lib/roles/delegation";
-import { DelegationForbiddenError } from "@/lib/roles/errors";
 
 function readRelative(relativePath: string): string {
   return readFileSync(join(process.cwd(), relativePath), "utf8");

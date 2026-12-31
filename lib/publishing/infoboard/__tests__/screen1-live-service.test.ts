@@ -24,7 +24,32 @@
  *   - RangeError from invalid timezone propagates
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+/**
+ * lib/publishing/infoboard/__tests__/screen1-live-service.test.ts
+ *
+ * Unit tests for buildScreen1LivePayload.
+ *
+ * Verifies:
+ *   - Loader called exactly once (via buildInfoboardScreen1Feed)
+ *   - Same `now` value used for feed generatedAt and currentTimeIso
+ *   - Tenant reference populated correctly
+ *   - Tenant timezone used for temporal grouping
+ *   - Date window is bounded (dateFrom < now, dateTo > now)
+ *   - dateFrom includes overnight buffer (>= 24h before now)
+ *   - dateTo covers next local day (>= 24h after now)
+ *   - Feed builder called with correct tenant ref
+ *   - eventPresentation is empty (no canonical tournament model)
+ *   - announcement is null (no persisted setting)
+ *   - branding: productLogoSrc is correct
+ *   - branding: FC Allschwil clubLogoSrc resolved when tenant.key matches
+ *   - branding: logoUrl from tenant overrides key-based resolution
+ *   - branding: null clubLogoSrc for unknown tenant without logoUrl
+ *   - payload currentTimeIso matches now.toISOString()
+ *   - payload feed contains correct generatedAt
+ *   - no mutation of inputs
+ *   - RangeError from invalid timezone propagates
+ */
+import { describe, it, expect, vi } from "vitest";
 import { buildScreen1LivePayload } from "../screen1-live-service";
 import type { Screen1TenantContext } from "../screen1-live-service";
 import type { Screen1SourceEvent } from "../screen1-event-mapper";

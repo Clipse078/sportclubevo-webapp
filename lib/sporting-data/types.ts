@@ -5,7 +5,13 @@
  * publication surfaces, website, and future mobile clients.
  */
 
-import type { MatchcenterMatchDetail, MatchcenterMatchSummary, MatchcenterSide } from "@/lib/matchcenter/types";
+/**
+ * lib/sporting-data/types.ts
+ *
+ * TEAM-SFV-02B — public-safe sporting match DTOs for Matchcenter, Team Cockpit,
+ * publication surfaces, website, and future mobile clients.
+ */
+import type { MatchcenterMatchSummary, MatchcenterSide } from "@/lib/matchcenter/types";
 import type {
   SportingLifecycleClassification,
   SportingMatchLifecycle,

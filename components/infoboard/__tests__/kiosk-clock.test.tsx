@@ -14,7 +14,21 @@
  *   - cleanup on unmount
  */
 
-import { renderHook, act, render, screen } from "@testing-library/react";
+/**
+ * @vitest-environment jsdom
+ */
+/**
+ * INFOBOARD-CLOCK-01 — Focused tests for the live kiosk clock.
+ *
+ * Covers:
+ *   - correct HH:mm formatting
+ *   - Europe/Zurich timezone behavior (summer UTC+2 / winter UTC+1)
+ *   - clock advances after time changes (interval fires)
+ *   - date changes after midnight
+ *   - hidden time/date configuration remains respected (via LiveClockScreen1)
+ *   - cleanup on unmount
+ */
+import { renderHook, act, render } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   useKioskClock,

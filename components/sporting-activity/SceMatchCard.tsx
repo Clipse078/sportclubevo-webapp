@@ -42,12 +42,6 @@ import {
   SCE_ACTIVITY_LIST_ROW_SCALE,
   sceActivityListRowTypePillClass,
 } from "@/lib/sporting-activity-presentation/canonical/activity-card-list-row-scale";
-import {
-  SceActivityListRowLocationMeta,
-  SceActivityListRowOperationalMetaRow,
-  SceActivityListRowOrganizationalContext,
-  SceActivityListRowTimeMeta,
-} from "./SceActivityListRowOperationalMeta";
 import { SceMatchStackedFixtureIdentity } from "./SceMatchStackedFixtureIdentity";
 import { SCE_PROGRAMME_DASHBOARD_PREVIEW_LIST_ROW } from "@/lib/sporting-activity-presentation/canonical/programme-dashboard-preview-contract";
 import { SceTeamName } from "@/components/design-system/typography";

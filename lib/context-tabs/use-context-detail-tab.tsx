@@ -11,12 +11,7 @@ import {
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ContextTabDefinition, ContextTabId, ContextTabNavigationConfig } from "./types";
 import { listAllVisibleTabs } from "./registry";
-import {
-  CONTEXT_TAB_QUERY_PARAM,
-  buildContextTabHref,
-  readContextTabParam,
-  resolveContextTabFromSearchParams,
-} from "./url";
+import { CONTEXT_TAB_QUERY_PARAM, resolveContextTabFromSearchParams } from "./url";
 import { useOptionalContextDirtyNavigation } from "./ContextDirtyNavigationContext";
 
 export type ContextTabNavigateOptions = {
@@ -65,16 +60,19 @@ export function SceLocalContextTabProvider<TTabId extends ContextTabId>({
   );
 }
 
-export function useContextDetailTab<TTabId extends ContextTabId>(
-  config?: ContextTabNavigationConfig<TTabId>,
-): ContextDetailTabState<TTabId> {
-  const ctx = useContext(ContextDetailTabContext);
-  if (ctx) {
-    return ctx as unknown as ContextDetailTabState<TTabId>;
-  }
-  if (!config) {
-    throw new Error("useContextDetailTab requires config outside SceContextTabProvider");
-  }
+/** Explicit provider-only state. Local composer consumers must not read Next router hooks. */
+export function useOptionalContextDetailTab<TTabId extends ContextTabId>(): ContextDetailTabState<TTabId> | null {
+  return useContext(ContextDetailTabContext) as unknown as ContextDetailTabState<TTabId> | null;
+}
+
+export function useContextDetailTab<TTabId extends ContextTabId>(): ContextDetailTabState<TTabId> {
+  const ctx = useOptionalContextDetailTab<TTabId>();
+  if (!ctx) throw new Error("useContextDetailTab requires SceContextTabProvider or SceLocalContextTabProvider");
+  return ctx;
+}
+
+/** Standalone URL-backed workspace, outside a shared provider. Never conditionally call hooks. */
+export function useUrlContextDetailTab<TTabId extends ContextTabId>(config: ContextTabNavigationConfig<TTabId>): ContextDetailTabState<TTabId> {
   return useContextDetailTabState(config);
 }
 

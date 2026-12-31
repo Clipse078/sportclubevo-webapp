@@ -20,14 +20,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState, useTransition, useId } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ChevronUp,
-  Loader2,
-  Shield,
-  UserPlus,
-  Users,
-  X,
-} from "lucide-react";
+import { ChevronUp, Loader2, UserPlus, X } from "lucide-react";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 
 // ---------------------------------------------------------------------------

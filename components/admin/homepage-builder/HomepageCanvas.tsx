@@ -1,8 +1,8 @@
 "use client";
-import { PeopleSceIcon, MemberSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, WebsiteSceIcon, CommunicationSceIcon, SeasonSceIcon, FacilitySceIcon, NewsSceIcon, TasksSceIcon, NotificationsSceIcon, RequirementsSceIcon, DocumentsSceIcon } from "@/components/icons/domain-sce-icon-components";
+import { WebsiteSceIcon } from "@/components/icons/domain-sce-icon-components";
 
 import { useState, useRef, useCallback } from "react";
-import { AlertCircle, Loader2, CheckCircle2, Monitor, Tablet, Smartphone } from "lucide-react";
+import { AlertCircle, Loader2, CheckCircle2, Tablet, Smartphone } from "lucide-react";
 import type { HomepageSectionAdminItem } from "@/lib/homepage/admin-queries";
 import { HomepageCanvasSection } from "./HomepageCanvasSection";
 import { HomepageCanvasEmptyState } from "./HomepageCanvasEmptyState";

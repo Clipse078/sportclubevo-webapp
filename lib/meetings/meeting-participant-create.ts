@@ -34,7 +34,7 @@ export async function createMeetingParticipantsFromPersonIds(input: {
   const existingIds = new Set(existing.map((row) => row.personId).filter(Boolean) as string[]);
 
   let created = 0;
-  let skippedDuplicates = existingIds.size;
+  const skippedDuplicates = existingIds.size;
 
   for (const personId of requested) {
     if (existingIds.has(personId)) continue;

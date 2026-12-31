@@ -74,7 +74,6 @@
 
 import { prisma } from "@/lib/db/prisma";
 import { normalizeFacilityResourceCode } from "@/lib/facilities/facility-resource-reference-guard";
-import { isMeaningfulEventInterval } from "@/lib/facilities/resource-occupancy-window";
 import { getWochenplanPlanBaselineMode, type WochenplanPlanBaselineMode } from "@/lib/wochenplan/plan-baseline";
 import {
   listTrainingSessionsForWeekplanner,

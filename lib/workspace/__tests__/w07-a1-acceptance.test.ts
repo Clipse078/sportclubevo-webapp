@@ -7,10 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { RequirementStatus, TaskContextType } from "@prisma/client";
 
-import {
-  getWorkspaceDocumentDeletionBlockers,
-  canPermanentlyDeleteWorkspaceDocument,
-} from "@/lib/workspace/deletion/deletion-blockers";
+import { canPermanentlyDeleteWorkspaceDocument } from "@/lib/workspace/deletion/deletion-blockers";
 import { resolveTaskDocumentReferencePresentations } from "@/lib/workspace/reference/resolve-workspace-version-references";
 import { restrictedVersionReferencePresentation } from "@/lib/workspace/reference/workspace-version-reference-presentation";
 import { assertRequirementReferenceMutable } from "@/lib/requirements/requirement-document-reference-mutable";

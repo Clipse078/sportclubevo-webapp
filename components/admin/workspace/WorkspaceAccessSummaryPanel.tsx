@@ -3,7 +3,6 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Shield } from "lucide-react";
 
 import type { WorkspaceAccessSummaryViewModel } from "@/lib/workspace/access/access-management-dto";
 

@@ -34,7 +34,7 @@ const input = { ...request, attemptId: first.id };
 const tx = {
   communicationAttachment:{findMany:mocks.files},
   tenantCommunicationSenderIdentity:{findMany:mocks.defaults},
-  communicationMessage: { findMany: mocks.read, updateMany: (query:any)=>query.where.status==="DRAFT"?mocks.claim(query):mocks.confirm(query) },
+  communicationMessage: { findMany: mocks.read, updateMany: (query:{where:{status:string}})=>query.where.status==="DRAFT"?mocks.claim(query):mocks.confirm(query) },
 };
 type Row = {
   id: string; threadId:string; direction: string; channel: string; status: string; createdByUserId: string;

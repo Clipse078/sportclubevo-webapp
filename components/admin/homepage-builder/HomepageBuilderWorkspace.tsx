@@ -1,25 +1,10 @@
 "use client";
 import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { PeopleSceIcon, MemberSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, WebsiteSceIcon, CommunicationSceIcon, SeasonSceIcon, FacilitySceIcon, NewsSceIcon, TasksSceIcon, NotificationsSceIcon, RequirementsSceIcon, DocumentsSceIcon } from "@/components/icons/domain-sce-icon-components";
+import { WebsiteSceIcon } from "@/components/icons/domain-sce-icon-components";
 
 import { useState, useEffect, useCallback, Suspense, useMemo } from "react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Info,
-  Eye,
-  Monitor,
-  Tablet,
-  Smartphone,
-  X,
-  RefreshCw,
-  Blocks,
-  Globe,
-  GlobeLock,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, XCircle, Clock, Info, Eye, Tablet, Smartphone, X, RefreshCw, Blocks, GlobeLock } from "lucide-react";
 import Link from "next/link";
 import { SectionCard } from "@/components/ui/page";
 import { Badge } from "@/components/ui/Badge";

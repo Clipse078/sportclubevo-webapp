@@ -2,7 +2,10 @@
  * @vitest-environment jsdom
  */
 
-import { render, screen, fireEvent } from "@testing-library/react";
+/**
+ * @vitest-environment jsdom
+ */
+import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { usePathname } from "next/navigation";
 import RolesAdminTabs from "../RolesAdminTabs";

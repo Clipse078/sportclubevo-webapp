@@ -1,9 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import {
-  OrgBuilderCommandHistory,
-  createOrgBuilderCommand,
-  isOrgBuilderTextEditingTarget,
-} from "@/lib/org/org-builder-command-history";
+import { describe, expect, it } from "vitest";
+import { OrgBuilderCommandHistory, createOrgBuilderCommand } from "@/lib/org/org-builder-command-history";
 
 describe("OrgBuilderCommandHistory", () => {
   it("undo/redo presentation command and clears future on new push", async () => {

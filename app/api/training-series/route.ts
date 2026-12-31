@@ -68,7 +68,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { createPlanningAuthorizationPolicy } from "@/lib/planning/planning-authorization-policy";
 import { createTrainingSeries, getTrainingSeries } from "@/lib/training/training-service";
 import { generateTrainingSessions } from "@/lib/training/session-generation-service";

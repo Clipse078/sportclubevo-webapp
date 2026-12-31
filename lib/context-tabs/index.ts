@@ -32,6 +32,8 @@ export {
   SceContextTabProvider,
   SceLocalContextTabProvider,
   useContextDetailTab,
+  useOptionalContextDetailTab,
+  useUrlContextDetailTab,
 } from "./use-context-detail-tab";
 
 export { default as SceContextTabPanel } from "./ContextTabPanel";

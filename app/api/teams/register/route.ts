@@ -24,7 +24,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getTenantFromSession } from "@/lib/tenants/queries";
-import { logAction } from "@/lib/audit/log-action";
+import { seasonEditor } from "@/lib/teams/team-season-write";
 import {
   registerTeamSeason,
   type RegisterTeamInput,
@@ -38,12 +38,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
-  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
+  const editor = seasonEditor(access.session.user);
+  if (!editor) return NextResponse.json({ error: "Eigene aktive Mitgliedschaft erforderlich." }, { status: 403 });
+  const tenant = await getTenantFromSession(editor.tenantId);
   if (!tenant) {
     return NextResponse.json(
       { error: "Mandant nicht gefunden. Bitte melde dich erneut an." },
       { status: 400 },
     );
+  }
+
+  if (tenant.id !== editor.tenantId || tenant.status !== "ACTIVE") {
+    return NextResponse.json({ error: "Aktiver Mandant erforderlich." }, { status: 403 });
   }
 
   let body: unknown;
@@ -72,7 +78,10 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const rawOrgUnitIds = Array.isArray(b.orgUnitIds) ? b.orgUnitIds : [];
+  if (!Array.isArray(b.orgUnitIds) || b.orgUnitIds.length > 50 || b.orgUnitIds.some(id => typeof id !== "string" || !id.trim())) {
+    return NextResponse.json({ error: "Ungültige Organisationseinheiten." }, { status: 400 });
+  }
+  const rawOrgUnitIds = b.orgUnitIds;
   const orgUnitIds = rawOrgUnitIds
     .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
     .map((id) => id.trim());
@@ -83,6 +92,15 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
   }
+
+  const primaryOrgUnitId = b.primaryOrgUnitId === undefined ? orgUnitIds[0] : b.primaryOrgUnitId;
+  if (typeof primaryOrgUnitId !== "string" || !orgUnitIds.includes(primaryOrgUnitId) || new Set(orgUnitIds).size !== orgUnitIds.length) {
+    return NextResponse.json({ error: "Wähle genau eine zugeordnete Hauptorganisationseinheit." }, { status: 400 });
+  }
+  if (b.draft !== undefined && typeof b.draft !== "boolean") {
+    return NextResponse.json({ error: "Ungültiger Teamstatus." }, { status: 400 });
+  }
+  const draft = b.draft === true;
 
   const teamObj = b.team && typeof b.team === "object" ? (b.team as Record<string, unknown>) : {};
   const teamName = typeof teamObj.name === "string" ? teamObj.name.trim() : "";
@@ -119,6 +137,10 @@ export async function POST(request: NextRequest) {
   // values must never make a new season public.
   const websiteVisible = b.websiteVisible === true;
   const infoboardVisible = b.infoboardVisible === true;
+
+  if (draft && (websiteVisible || infoboardVisible)) {
+    return NextResponse.json({ error: "Ein Entwurf darf nicht veröffentlicht werden." }, { status: 400 });
+  }
 
   // ── Participation type (TEAM-CREATE-02) ───────────────────────────────────
 
@@ -205,6 +227,9 @@ export async function POST(request: NextRequest) {
     tenantId: tenant.id,
     seasonId,
     orgUnitIds,
+    primaryOrgUnitId,
+    draft,
+    editor,
     existingTeamId,
     team: {
       name: teamName,
@@ -230,6 +255,7 @@ export async function POST(request: NextRequest) {
       "TEAM_SEASON_ALREADY_EXISTS",
       "SLUG_CONFLICT",
       "FEDERATION_MAPPING_CONFLICT",
+      "CONCURRENT_CHANGE",
     ];
     const notFoundCodes: string[] = [
       "SEASON_NOT_FOUND",
@@ -247,7 +273,8 @@ export async function POST(request: NextRequest) {
       ? 409
       : notFoundCodes.includes(registrationResult.code)
         ? 404
-        : registrationResult.code === "TEAM_TENANT_MISMATCH" ||
+        : registrationResult.code === "FORBIDDEN" ||
+            registrationResult.code === "TEAM_TENANT_MISMATCH" ||
             registrationResult.code === "ORG_UNIT_TENANT_MISMATCH" ||
             registrationResult.code === "COMPETITION_TENANT_MISMATCH"
           ? 403
@@ -260,34 +287,6 @@ export async function POST(request: NextRequest) {
       { status },
     );
   }
-
-  // ── Audit ─────────────────────────────────────────────────────────────────
-
-  await logAction({
-    actorUserId:
-      access.session.user?.effectiveUserId ?? access.session.user?.id ?? null,
-    moduleKey: "teams",
-    entityType: registrationResult.createdTeamIdentity ? "Team" : "TeamSeason",
-    entityId: registrationResult.createdTeamIdentity
-      ? registrationResult.teamId
-      : registrationResult.teamSeasonId,
-    action: "CREATE",
-      afterJson: {
-        teamId: registrationResult.teamId,
-        teamSeasonId: registrationResult.teamSeasonId,
-        slug: registrationResult.slug,
-        createdTeamIdentity: registrationResult.createdTeamIdentity,
-        seasonId,
-        orgUnitIds,
-        participationType,
-        ...sportOffer,
-        competitionId,
-        websiteVisible,
-        infoboardVisible,
-        hasFederationMapping: federationMapping !== null,
-        tenantId: tenant.id,
-      },
-  });
 
   return NextResponse.json(
     {

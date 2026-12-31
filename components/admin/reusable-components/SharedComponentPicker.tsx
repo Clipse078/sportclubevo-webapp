@@ -25,24 +25,7 @@ import { AnalyticsSceIcon, CommunicationSceIcon, ContactSceIcon, DocumentsSceIco
  */
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import {
-  Search,
-  X,
-  CheckCircle2,
-  Clock,
-  MousePointerClick,
-  CircleHelp,
-  Quote,
-  FileText,
-  ChevronDown,
-  RefreshCw,
-  LayoutTemplate,
-  Newspaper,
-  Calendar,
-  Users,
-  CalendarDays,
-  LayoutPanelLeft,
-  Blocks } from "lucide-react";
+import { Search, X, CheckCircle2, Clock, MousePointerClick, CircleHelp, Quote, FileText, ChevronDown, RefreshCw, LayoutTemplate, Calendar, CalendarDays, LayoutPanelLeft, Blocks } from "lucide-react";
 import type { ReusableComponentAdminItem } from "@/lib/reusable-components/types";
 import {
   REUSABLE_COMPONENT_TYPES,

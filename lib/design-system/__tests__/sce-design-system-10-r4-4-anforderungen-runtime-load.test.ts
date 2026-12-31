@@ -2,7 +2,10 @@
  * SCE-DESIGN-SYSTEM-10 R4.4 — Anforderungen Verwaltung runtime load repair.
  */
 
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+/**
+ * SCE-DESIGN-SYSTEM-10 R4.4 — Anforderungen Verwaltung runtime load repair.
+ */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

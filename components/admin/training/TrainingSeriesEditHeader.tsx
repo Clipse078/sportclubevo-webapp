@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { CalendarRange } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 type MetaChip = { key: string; label: string; className?: string };

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { ChevronRight, Users } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui";
 import type { ClubDirectoryListItem } from "@/lib/club-directory/directory-view-filters";
 import { ClubLogo } from "./ClubLogo";

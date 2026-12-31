@@ -5,10 +5,7 @@ import type {
   MeetingAgendaTimerState,
   MeetingAgendaTopicTimerSnapshot,
 } from "./meeting-agenda-timer-types";
-import {
-  MEETING_AGENDA_TIMER_CHIME_SECONDS,
-  MEETING_AGENDA_TIMER_STORAGE_VERSION,
-} from "./meeting-agenda-timer-types";
+import { MEETING_AGENDA_TIMER_STORAGE_VERSION } from "./meeting-agenda-timer-types";
 import {
   chimeMilestoneSecondFromCue,
   collectDueChimeCues,
@@ -161,7 +158,7 @@ export function selectAgendaTopic(
   nowMs: number,
   plannedDurationMin?: number | null,
 ): MeetingAgendaTimerState {
-  let next =
+  const next =
     state.activeAgendaItemId &&
     state.activeAgendaItemId !== agendaItemId &&
     (state.phase === "running" || state.phase === "paused")

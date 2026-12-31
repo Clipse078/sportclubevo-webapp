@@ -97,12 +97,12 @@ browserTest("save, load into preview and end a membership tariff link in the act
     await settings.getByText("Wirksam", { exact: true }).waitFor();
     const save = (await calls()).find(call => call.kind === "save");
     expect(save?.input).toMatchObject({ categoryId: "kids", tariffId: "c6cc5a2d-e04a-411d-8eb0-536ab1f038b1", startsOn: "2026-12-28", endsOn: null });
-    const widths = [320,390,768,1180,1440,3440,5120];
+    const widths = [320,360,390,430,768,1180,1280,1440,1920,3440,5120];
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), String(width)).toBe(true);
       expect((await settings.getByRole("button", { name: "Zuordnung speichern" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      if (width === 390 || width === 1440) {
+      if ([360,390,430,1280,1440,1920].includes(width)) {
         mkdirSync("test-results/membership-tariff-links", { recursive: true });
         await page.screenshot({ path: "test-results/membership-tariff-links/" + width + ".png", fullPage: true });
       }
@@ -113,6 +113,11 @@ browserTest("save, load into preview and end a membership tariff link in the act
     await page.getByText("Gespeicherte Zuordnungen für den Stichtag übernommen.").waitFor();
     await page.getByRole("button", { name: "Vorschau berechnen" }).press("Enter");
     await page.getByText("3 Personen in der Auswahl", { exact: true }).waitFor();
+    const inspect = page.locator('section[aria-label="Tarifvorschau"] summary').first();
+    await inspect.press("Enter");
+    const origin = page.getByRole("button",{name:/Zuordnung 1 ansehen/});
+    await origin.press("Enter");
+    expect(await page.getByLabel("Tarif",{exact:true}).evaluate(el=>el===document.activeElement)).toBe(true);
     const family = page.getByRole("switch", { name: "Familienbeziehungen prüfen" });
     const callsBeforeFamily = await calls();
     await family.press("Space");
@@ -121,10 +126,11 @@ browserTest("save, load into preview and end a membership tariff link in the act
     await page.getByRole("button", { name: "Vorschau berechnen" }).press("Enter");
     await page.getByText("Gemeinsame Bezugspersonen", { exact: true }).waitFor();
     expect((await calls()).at(-1)?.input).toMatchObject({ includeFamily: true });
+    await inspect.press("Enter");
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), String(width)).toBe(true);
-      if (width === 390 || width === 1440) {
+      if ([360,390,430,1280,1440,1920].includes(width)) {
         await page.screenshot({ path: "test-results/membership-tariff-links/family-" + width + ".png", fullPage: true });
       }
     }

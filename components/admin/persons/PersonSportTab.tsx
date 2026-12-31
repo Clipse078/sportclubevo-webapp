@@ -30,7 +30,34 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  * the tab registry in PersonDetailTabs.
  */
 
-import { Users2, UserCheck, ChevronDown, ChevronRight, Trophy, Building2, AlertCircle } from "lucide-react";
+/**
+ * PERSON-UX-02 — Sport & Entwicklung tab.
+ *
+ * Visible iff the Person has any sporting evidence (player or trainer).
+ *
+ * Purpose: cross-role season biography + development progression placeholder.
+ * Role-specific history (team detail, positions, roleLabel) lives in the
+ * dedicated Spieler / Trainer tabs. This tab provides:
+ *
+ *   1. Saison-Biografie — all concurrent roles under each season in one view.
+ *      Useful when a Person holds multiple roles (player + trainer + function)
+ *      in the same season; the cross-role timeline is the canonical biography.
+ *
+ *   2. Entwicklungs-Profil — architectural placeholder.
+ *      North star (PERSON-UX-03+): assessment snapshots → criteria → normalized
+ *      0–100 → season average → multi-season progression.
+ *      Category framework must be age/team-specific; do not hard-code now.
+ *
+ * Season-trustworthiness:
+ *   PlayerSquadMember → TeamSeason → Season: TRUSTWORTHY (historically persisted)
+ *   TrainerTeamMember → TeamSeason → Season: TRUSTWORTHY (historically persisted)
+ *   PersonAssignment.seasonId: PARTIAL — only assignments WITH a seasonId appear
+ *   in the timeline. Gap notice is shown for active unseasoned assignments.
+ *
+ * External-only Persons (no sporting history) never see this tab — handled by
+ * the tab registry in PersonDetailTabs.
+ */
+import { UserCheck, ChevronDown, ChevronRight, Trophy, AlertCircle } from "lucide-react";
 import { useState } from "react";
 import type { PersonSquadMembership, PersonTrainerMembership, PersonAssignment, PersonAssessmentRecord, TenantCriterion } from "@/lib/people/queries";
 import { getPersonFunctionLabel } from "@/lib/people/functions";
