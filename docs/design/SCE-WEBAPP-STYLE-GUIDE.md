@@ -4,6 +4,8 @@
 
 SCE implements the [Tulip Digital manifest](../TULIP-DIGITAL-MANIFEST.md) §§6.5–6.6 and §8.4.1. The [SCE appendix](../roadmap/SCE-Manifest-v2.md) defines product-specific access and release controls. All colour literals and references to copper below describe default theme values. Resolve shared defaults, then project colours, then validated customer overrides. Keep geometry, typography hierarchy, navigation, toggles, focus behaviour and interaction patterns consistent. Preserve original tenant logos.
 
+**Selection controls:** New user-facing binary settings use the shared labelled toggle/switch. For explicit multi-file or multi-row selection, use a keyboard-accessible pressed-state selection toggle with visible state and a 44px touch target, rather than a checkbox control. Keep row navigation and selection separate. An authored task/checklist item remains content and is not a form-setting control.
+
 Use Sunrise gradient accents for signature vector icons and restrained surface gradients for hierarchy. Use currentColor for small utility glyphs. Test solid fallbacks and contrast across each gradient. Keep status chips flat with a label and icon.
 
 | Shared role | SCE examples | Default family |
