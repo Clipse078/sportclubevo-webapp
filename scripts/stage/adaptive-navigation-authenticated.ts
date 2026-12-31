@@ -17,12 +17,13 @@ assert.equal(process.env.DATABASE_URL,url);assert.equal(process.env.DIRECT_URL,u
 const pool=new Pool({connectionString:url});
 const db=new PrismaClient({adapter:new PrismaPg(pool)});
 const readerId="adaptive-navigation-reader",readerEmail=readerId+"@example.test";
-async function login(page:Page,loginEmail:string){
+const platformId="adaptive-navigation-platform",platformEmail=platformId+"@example.test";
+async function login(page:Page,loginEmail:string,expectedTenant:string|null=tenantId){
   const csrf=await page.request.get(base+"/api/auth/csrf");assert(csrf.ok());
   const result=await page.request.post(base+"/api/auth/callback/credentials",{form:{csrfToken:(await csrf.json()).csrfToken,email:loginEmail,password:password!,json:"true"}});
   assert(result.ok());
   const session=(await(await page.request.get(base+"/api/auth/session")).json()).user;
-  assert.equal(session.email,loginEmail);assert.equal(session.activeTenantId,tenantId);
+  assert.equal(session.email,loginEmail);assert.equal(session.activeTenantId,expectedTenant);
 }
 async function viewportEvidence(page:Page,name:string){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Horizontal overflow: "+name);
@@ -47,6 +48,12 @@ async function main(){
   await db.tenantMembership.create({data:{tenantId,userId:readerId,isActive:true}});
   await db.userRole.create({data:{tenantId,userId:readerId,roleId:role.id}});
   await db.person.create({data:{id:readerId+"-person",tenantId,userId:readerId,firstName:"Navigation",lastName:"Reader"}});
+  // The platform-only persona is created solely in this disposable, guarded
+  // database. No tenant membership and no changes to the canonical role/grants.
+  const platformRole=await db.role.findUniqueOrThrow({where:{key:"super_admin"}});
+  assert.equal(platformRole.scope,"PLATFORM");assert.equal(platformRole.tenantId,null);
+  await db.user.create({data:{id:platformId,email:platformEmail,firstName:"Synthetic",lastName:"Platform",passwordHash:await hashPassword(password!)}});
+  await db.userRole.create({data:{userId:platformId,roleId:platformRole.id}});
   const seasons=await db.season.findMany({where:{isActive:true},select:{id:true}});
   assert(seasons.length>0,"Expected active synthetic verification season");
   for(const suffix of ["A","B","C"]){
@@ -310,6 +317,30 @@ async function main(){
         await viewportEvidence(page,"reader-"+width);
       }catch(error){await page.screenshot({path:out+"/reader-"+width+"-failure.png"}).catch(()=>{});throw error}
       finally{await page.close()}
+    }
+    // Exercise the separate platform dynamic boundary with a real no-tenant
+    // authenticated account, away from the existing measured club samples.
+    for(const width of [1440,390]){
+      const page=await browser.newPage({viewport:{width,height:900},locale:"de-CH",timezoneId:"Europe/Zurich"});
+      page.setDefaultTimeout(30000);
+      await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+      const errors:string[]=[];page.on("pageerror",error=>errors.push(error.message));
+      try{
+        await login(page,platformEmail,null);
+        const response=await page.goto(base+"/dashboard/platform",{waitUntil:"domcontentloaded"});assert(response?.ok());
+        assert.equal(new URL(page.url()).pathname,"/dashboard/platform");
+        await page.getByRole("heading",{name:"SportClubEvo Platform",exact:true}).waitFor();
+        await page.getByTestId("sce-global-navigation").waitFor();
+        assert.equal(await page.locator("[data-sce-adaptive-club]").count(),0);
+        if(width<768){
+          await page.getByTestId("global-nav-mobile-menu").click();
+          await page.getByTestId("global-nav-drawer").waitFor();
+          await page.keyboard.press("Escape");
+          await page.getByTestId("global-nav-drawer").waitFor({state:"hidden"});
+        }
+        await viewportEvidence(page,"platform-"+width);
+        assert.deepEqual(errors,[],"Platform navigation must hydrate without browser errors");
+      }finally{await page.close()}
     }
     writeFileSync(out+"/timings.json",JSON.stringify({timings,repeats,repeatSummaries,taskNavigation,diagnosticProfiles,note:"Warm scripted click-to-visible/focus latency, desktop unthrottled, 390/320 4x CPU 150ms Fast 4G; not field INP, comparative baseline or real-user task-time proof."},null,2)+"\n");
     console.log("SCE_NAV_TIMINGS",JSON.stringify(timings));

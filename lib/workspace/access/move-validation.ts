@@ -8,7 +8,8 @@ import {
   computeEffectiveAccessPaths,
   type ResourceAccessChain,
 } from "@/lib/workspace/access/effective-access";
-import type { WorkspaceResourceAccessNode } from "@/lib/workspace/access/types";
+import { levelPermits } from "@/lib/workspace/access/resource-level";
+import type { AudienceRef, EffectiveAccessPath, WorkspaceResourceAccessNode } from "@/lib/workspace/access/types";
 
 export class WorkspaceMoveValidationError extends Error {
   constructor(message: string) {
@@ -48,49 +49,53 @@ export function assertNoFolderCycle(input: {
   }
 }
 
+/**
+ * Cross-parent move containment is stricter than the structural child-grant
+ * check: a concrete person or team is not provably a member of an unrelated
+ * dynamic audience for all future membership states. Preserve each old
+ * predicate or prove a same-function, more tightly scoped role implication.
+ * The same-tenant ORGANISATION condition is implicit in all workspace paths.
+ */
+function audienceImplies(candidate: AudienceRef, required: AudienceRef): boolean {
+  if (required.kind === "ORGANISATION") return true;
+  if (candidate.kind === "PERSON" && required.kind === "PERSON") return candidate.personId === required.personId;
+  if (candidate.kind === "TEAM" && required.kind === "TEAM") return candidate.teamId === required.teamId;
+  if (candidate.kind === "ORG_UNIT" && required.kind === "ORG_UNIT") return candidate.orgUnitId === required.orgUnitId;
+  if (candidate.kind === "ROLE" && required.kind === "ROLE") {
+    return candidate.functionKey === required.functionKey &&
+      (!required.roleScopeOrgUnitId || candidate.roleScopeOrgUnitId === required.roleScopeOrgUnitId) &&
+      (!required.roleScopeTeamId || candidate.roleScopeTeamId === required.roleScopeTeamId);
+  }
+  return false;
+}
+
+/** Every OR path in candidate must imply at least one original AND path with
+ * the same or stronger access level. Do not compare audience counts or assume
+ * different person, team, org or role audiences have the same membership. */
+function pathsAreContained(candidate: readonly EffectiveAccessPath[], original: readonly EffectiveAccessPath[]): boolean {
+  return candidate.every(path => original.some(previous =>
+    levelPermits(previous.effectiveLevel, path.effectiveLevel) &&
+    previous.requiredAudiences.every(required =>
+      required.kind === "ORGANISATION" || path.requiredAudiences.some(audience => audienceImplies(audience, required)),
+    ),
+  ));
+}
+
 export function validateMoveDoesNotWidenEffectiveAccess(input: {
   resourceChainBefore: ResourceAccessChain;
   resourceChainAfter: ResourceAccessChain;
-}): void {
+}): "NONE" | "REDUCTION" {
   const before = computeEffectiveAccessPaths(input.resourceChainBefore);
   const after = computeEffectiveAccessPaths(input.resourceChainAfter);
-
-  // Empty explicit policies produce no readable paths. Audience counts alone
-  // cannot distinguish this from a path with no audience restrictions.
-  if (before.length === 0 && after.length > 0) {
+  if (!pathsAreContained(after, before)) {
     throw new WorkspaceMoveValidationError(
-      "Move would restore access beyond the previous parent envelope.",
+      "Move would widen effective access relative to previous parent envelope.",
     );
   }
 
-  const beforeMax = before.reduce(
-    (max, path) => Math.max(max, path.requiredAudiences.length),
-    0,
-  );
-  const afterMax = after.reduce(
-    (max, path) => Math.max(max, path.requiredAudiences.length),
-    0,
-  );
-
-  if (afterMax < beforeMax) {
-    return;
-  }
-
-  for (const afterPath of after) {
-    const match = before.find(
-      (b) =>
-        b.effectiveLevel === afterPath.effectiveLevel &&
-        b.requiredAudiences.length === afterPath.requiredAudiences.length,
-    );
-    if (!match && before.length > 0) {
-      const narrowed = afterPath.requiredAudiences.length >= before[0].requiredAudiences.length;
-      if (!narrowed) {
-        throw new WorkspaceMoveValidationError(
-          "Move would widen effective access relative to previous parent envelope.",
-        );
-      }
-    }
-  }
+  // Reverse containment distinguishes equivalent access from removal of an
+  // audience/path or permission reduction, even when predicate counts match.
+  return pathsAreContained(before, after) ? "NONE" : "REDUCTION";
 }
 
 export function buildChainAfterMove(

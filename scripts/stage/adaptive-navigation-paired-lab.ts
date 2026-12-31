@@ -23,7 +23,8 @@ const url=assertSafeVerificationDatabase();
 assert(new URL(url).hostname==="127.0.0.1"&&process.env.DATABASE_URL===url&&process.env.DIRECT_URL===url);
 const widths=[1440,3440,390,320];
 const output=".tmp/adaptive-navigation-paired";
-type Entry={width:number;cache:"fresh-browser"|"uncached"|"warm-cache";visit:number;lcp:number|null;cls:number|null;ttfb:number;usefulMs:number;transfer:number;cachedStatic:number;lcpAttribution:LcpAttribution|null;staticWaterfall:{path:string;kind:string;bytes:number;start:number;end:number}[]};
+type PaintTrace={responseEnd:number;fcp:number|null;domContentLoaded:number;styles:{path:string;bytes:number;start:number;end:number;renderBlocking:string|null}[]};
+type Entry={width:number;cache:"fresh-browser"|"uncached"|"warm-cache";visit:number;lcp:number|null;cls:number|null;ttfb:number;usefulMs:number;transfer:number;cachedStatic:number;lcpAttribution:LcpAttribution|null;paintTrace:PaintTrace;staticWaterfall:{path:string;kind:string;bytes:number;start:number;end:number}[]};
 type Interaction={width:number;action:string;sample:number;elapsedMs:number;focusReturned?:boolean};
 const entries:Entry[]=[];
 const actions:Interaction[]=[];
@@ -115,14 +116,19 @@ async function main(){
             const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number};
             const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
             const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+            const styles=resources.filter(r=>{
+              const url=new URL(r.name);
+              return url.origin===location.origin&&(url.pathname.startsWith("/_next/static/")||url.pathname.startsWith("/sce-styles/"))&&url.pathname.endsWith(".css");
+            }).map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd),renderBlocking:(r as PerformanceResourceTiming&{renderBlockingStatus?:string}).renderBlockingStatus??null}));
+            const paintTrace={responseEnd:Math.round(nav.responseEnd),fcp:performance.getEntriesByName("first-contentful-paint")[0]?.startTime??null,domContentLoaded:Math.round(nav.domContentLoadedEventEnd),styles};
             const staticWaterfall=resources.filter(r=>{const url=new URL(r.name);return url.origin===location.origin&&(url.pathname.startsWith("/_next/static/")||url.pathname.startsWith("/sce-styles/"))&&r.transferSize>0;}).map(r=>({path:new URL(r.name).pathname,kind:r.initiatorType,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd)})).sort((a,b)=>b.bytes-a.bytes).slice(0,20);
             return {lcp:w.qaLcp||null,lcpAttribution:w.qaLcpAttribution??null,cls:w.qaCls??null,ttfb:nav.responseStart,
               transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),
               cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,
-              overflow:document.documentElement.scrollWidth>innerWidth+1,staticWaterfall};
+              overflow:document.documentElement.scrollWidth>innerWidth+1,staticWaterfall,paintTrace};
           });
           assert(!m.overflow&&m.lcp!==null&&m.cls!==null,"Missing valid document metric or horizontal overflow");
-          entries.push({width,cache,visit,usefulMs,lcp:m.lcp,cls:m.cls,ttfb:m.ttfb,transfer:m.transfer,cachedStatic:m.cachedStatic,lcpAttribution:m.lcpAttribution,staticWaterfall:m.staticWaterfall});
+          entries.push({width,cache,visit,usefulMs,lcp:m.lcp,cls:m.cls,ttfb:m.ttfb,transfer:m.transfer,cachedStatic:m.cachedStatic,lcpAttribution:m.lcpAttribution,staticWaterfall:m.staticWaterfall,paintTrace:m.paintTrace});
         }
         if(cache==="warm-cache"){
           const trigger=page.getByRole("button",{name:"Verein durchsuchen",exact:true});
@@ -169,7 +175,7 @@ async function main(){
     assert.equal(actions.length,12*30);
     const result={sha:expectedSha,mode,entries,actions,conditions:"Exact authenticated disposable fixture, Chromium; one authentic session per revision, rechecked in every isolated context; five fresh browser contexts, uncached repeats (interception), and genuine warm-cache repeats, 320/390 4x CPU 150ms Fast4G, desktop unthrottled. Not cold server, field INP, or real-user tasks."};
     writeFileSync(output+"/lab.json",JSON.stringify(result,null,2)+"\n");
-    console.log("SCE_NAV_PAIRED_LAB",JSON.stringify({...result,entries:entries.map(({staticWaterfall,...entry})=>{void staticWaterfall;return entry;})}));
+    console.log("SCE_NAV_PAIRED_LAB",JSON.stringify({...result,entries:entries.map(({staticWaterfall,paintTrace,...entry})=>{void staticWaterfall;void paintTrace;return entry;})}));
   }finally{await browser?.close();await new Promise<void>((resolve,reject)=>proxy.close(err=>err?reject(err):resolve()));}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

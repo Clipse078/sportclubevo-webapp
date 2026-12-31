@@ -14,12 +14,11 @@ import {
   isAllowedWorkspaceDocumentMoveOutcome,
   type WorkspaceDocumentMoveOutcome,
 } from "@/lib/workspace/access/move-impact";
-import { buildDocumentAccessChain, type WorkspaceResourceGraph } from "@/lib/workspace/access/resource-graph";
-
 import {
-  computeEffectiveAccessPaths,
-  WorkspaceAccessBroadeningError,
-} from "@/lib/workspace/access/effective-access";
+  buildDocumentAccessChain,
+  type WorkspaceResourceGraph,
+} from "@/lib/workspace/access/resource-graph";
+import { WorkspaceAccessBroadeningError } from "@/lib/workspace/access/effective-access";
 import {
   canWorkspaceEdit,
   type WorkspaceActorContext,
@@ -103,13 +102,6 @@ export function evaluateWorkspaceDocumentMove(input: {
     );
   }
 
-  if (documentMeta.folderId === newFolderId) {
-    return allow("ALLOWED_NO_ACCESS_CHANGE", {
-      ...baseImpact,
-      accessChange: "NONE",
-    });
-  }
-
   try {
     assertForeignParentRejected({
       resourceTenantId: actor.graph.tenantId,
@@ -133,6 +125,13 @@ export function evaluateWorkspaceDocumentMove(input: {
       baseImpact,
       "Edit access on the document is required.",
     );
+  }
+
+  if (documentMeta.folderId === newFolderId) {
+    return allow("ALLOWED_NO_ACCESS_CHANGE", {
+      ...baseImpact,
+      accessChange: "NONE",
+    });
   }
 
   if (newFolderId) {
@@ -168,55 +167,18 @@ export function evaluateWorkspaceDocumentMove(input: {
   }
 
   try {
-    validateMoveDoesNotWidenEffectiveAccess({
+    const change = validateMoveDoesNotWidenEffectiveAccess({
       resourceChainBefore: beforeChain,
       resourceChainAfter: afterChain,
     });
+    if (change === "REDUCTION") {
+      return allow("ALLOWED_ACCESS_REDUCTION", { ...baseImpact, accessChange: "REDUCTION" });
+    }
   } catch (error) {
-    if (
-      error instanceof WorkspaceMoveValidationError ||
-      error instanceof WorkspaceAccessBroadeningError
-    ) {
-      return deny(
-        "DENIED_ACCESS_WIDENING",
-        { ...baseImpact, accessChange: "WOULD_WIDEN" },
-        error.message,
-      );
+    if (error instanceof WorkspaceMoveValidationError || error instanceof WorkspaceAccessBroadeningError) {
+      return deny("DENIED_ACCESS_WIDENING", { ...baseImpact, accessChange: "WOULD_WIDEN" }, error.message);
     }
     throw error;
-  }
-
-  let beforePaths;
-  let afterPaths;
-  try {
-    beforePaths = computeEffectiveAccessPaths(beforeChain);
-    afterPaths = computeEffectiveAccessPaths(afterChain);
-  } catch (error) {
-    if (error instanceof WorkspaceAccessBroadeningError) {
-      return deny(
-        "DENIED_ACCESS_WIDENING",
-        { ...baseImpact, accessChange: "WOULD_WIDEN" },
-        error.message,
-      );
-    }
-    throw error;
-  }
-
-  const beforeCount = beforePaths[0]?.requiredAudiences.length ?? 0;
-  const afterCount = afterPaths[0]?.requiredAudiences.length ?? 0;
-
-  if (afterCount > beforeCount) {
-    return allow("ALLOWED_ACCESS_REDUCTION", {
-      ...baseImpact,
-      accessChange: "REDUCTION",
-    });
-  }
-
-  if (afterCount < beforeCount) {
-    return allow("ALLOWED_ACCESS_REDUCTION", {
-      ...baseImpact,
-      accessChange: "REDUCTION",
-    });
   }
 
   return allow("ALLOWED_NO_ACCESS_CHANGE", {

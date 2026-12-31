@@ -19,12 +19,12 @@ it.skipIf(!existsSync(executablePath))("CR069 Chromium: current-folder search, f
     plugins: [{
       name: "isolate-discovery-controls",
       setup(context) {
-        context.onResolve({ filter: /^\.\/Workspace(DocumentRow|ListViewOptions)$/ }, args => ({ path: args.path, namespace: "fixture" }));
+        context.onResolve({ filter: /^\.\/Workspace(DocumentRow|ListViewOptions|BatchMoveDialog)$/ }, args => ({ path: args.path, namespace: "fixture" }));
         context.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({
           loader: "tsx", resolveDir: process.cwd(),
           contents: args.path.endsWith("DocumentRow")
             ? 'export function WorkspaceDocumentRow({document,bulkSelected,bulkDisabled,onToggleBulk}){return <tr><td>{bulkSelected!==undefined?<button aria-label={"Datei auswählen: "+document.name} aria-pressed={bulkSelected} disabled={bulkDisabled} onClick={()=>onToggleBulk(document.id)} style={{minWidth:44,minHeight:44}}>Toggle</button>:null}</td><td style={{overflowWrap:"anywhere"}}>{document.name}</td><td></td><td></td><td></td><td></td></tr>;}'
-            : 'export function WorkspaceListViewOptions(){return null;}',
+            : args.path.endsWith('BatchMoveDialog') ? 'export function WorkspaceBatchMoveDialog(){return null;}' : 'export function WorkspaceListViewOptions(){return null;}',
         }));
       },
     }],

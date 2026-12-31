@@ -181,8 +181,13 @@ async function main(){
           const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number};
           const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
           const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+          const styles=resources.filter(r=>{
+            const url=new URL(r.name);
+            return url.origin===location.origin&&(url.pathname.startsWith("/_next/static/")||url.pathname.startsWith("/sce-styles/"))&&url.pathname.endsWith(".css");
+          }).map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd),renderBlocking:(r as PerformanceResourceTiming&{renderBlockingStatus?:string}).renderBlockingStatus??null}));
+          const paintTrace={responseEnd:Math.round(nav.responseEnd),fcp:performance.getEntriesByName("first-contentful-paint")[0]?.startTime??null,domContentLoaded:Math.round(nav.domContentLoadedEventEnd),styles};
           const waterfall=resources.filter(r=>r.transferSize>0).map(r=>({path:new URL(r.name).pathname,type:r.initiatorType,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd)})).sort((a,b)=>b.bytes-a.bytes).slice(0,20);
-          return {lcp:w.qaLcp||null,lcpAttribution:w.qaLcpAttribution??null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall};
+          return {lcp:w.qaLcp||null,lcpAttribution:w.qaLcpAttribution??null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall,paintTrace};
         });
         const openStart=performance.now();
         await open.click();
@@ -220,8 +225,13 @@ async function main(){
           const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number};
           const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
           const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+          const styles=resources.filter(r=>{
+            const url=new URL(r.name);
+            return url.origin===location.origin&&(url.pathname.startsWith("/_next/static/")||url.pathname.startsWith("/sce-styles/"))&&url.pathname.endsWith(".css");
+          }).map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd),renderBlocking:(r as PerformanceResourceTiming&{renderBlockingStatus?:string}).renderBlockingStatus??null}));
+          const paintTrace={responseEnd:Math.round(nav.responseEnd),fcp:performance.getEntriesByName("first-contentful-paint")[0]?.startTime??null,domContentLoaded:Math.round(nav.domContentLoadedEventEnd),styles};
           const waterfall=resources.filter(r=>r.transferSize>0).map(r=>({path:new URL(r.name).pathname,type:r.initiatorType,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd)})).sort((a,b)=>b.bytes-a.bytes).slice(0,20);
-          return {lcp:w.qaLcp||null,lcpAttribution:w.qaLcpAttribution??null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall};
+          return {lcp:w.qaLcp||null,lcpAttribution:w.qaLcpAttribution??null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall,paintTrace};
         });
         const startOpen=performance.now();await open.click();
         await page.getByRole("button",{name:/Synthetic Lab Stock 000.*Hinzufügen/}).waitFor();
@@ -371,7 +381,7 @@ async function main(){
     }
   }finally{
     const result={mode,revision:process.env.SCE_FUNDING_QA_REVISION,dataset:{teams:40,accounts:20,commitments:1,stockArticles:100},observations,interactions,note:"Local Chromium, paired original request-interception uncached and separate cache-enabled repeat visits (reject-only loopback proxy, static cache hit evidence; material follows funding in each same context), phone 4x CPU 150ms Fast 4G, no hosted/field INP or cold server claims."};
-    writeFileSync(output+"/measurements.json",JSON.stringify(result,null,2));console.log("SCE_FUNDING_QA_PERFORMANCE",JSON.stringify({...result,observations:observations.map(value=>{const {waterfall,...compact}=value as Record<string,unknown>;void waterfall;return compact;})}));
+    writeFileSync(output+"/measurements.json",JSON.stringify(result,null,2));console.log("SCE_FUNDING_QA_PERFORMANCE",JSON.stringify({...result,observations:observations.map(value=>{const {waterfall,paintTrace,...compact}=value as Record<string,unknown>;void waterfall;void paintTrace;return compact;})}));
     for(const entry of observations as Array<{cacheMode:string;scenario:string;width:number;visit:number;waterfall:unknown}>)if(entry.visit===1)console.log("SCE_FUNDING_WATERFALL",JSON.stringify(entry));
     try{await browser?.close();}finally{await new Promise<void>((resolve,reject)=>proxy.close(error=>error?reject(error):resolve()));}
   }

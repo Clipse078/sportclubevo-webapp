@@ -738,16 +738,19 @@ jobs:
           path: .tmp/season-funding-ui/
           if-no-files-found: warn
       # Use the already provisioned runner; no new runner or cloud database.
-      # Check out the exact PR base SHA; carry only the identical synthetic measurement harness.
+      # On the reconciled navigation train, resolve the live STAGE ref and fail closed unless it equals the pinned current merge parent. Other trains keep the event base SHA. Carry only the identical synthetic measurement harness.
       - uses: actions/checkout@v4
         if: (github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231')))
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' && github.event.pull_request.base.ref || github.event.pull_request.base.sha }}
           path: .sce-funding-baseline
           persist-credentials: false
       - name: Exact baseline same fixture and lab
         if: (github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231')))
+        env:
+          BASE_SHA: ${{ github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' && '1b0b6861f510b443960143e87bacd00d8021202b' || github.event.pull_request.base.sha }}
         run: |
+          test "$(git -C .sce-funding-baseline rev-parse HEAD)" = "$BASE_SHA"
           cp scripts/stage/season-funding-authenticated-performance.ts scripts/stage/season-funding-qa-run.sh .sce-funding-baseline/scripts/stage/
           cd .sce-funding-baseline
           bash scripts/stage/feature-build-ci.sh install
@@ -762,7 +765,7 @@ jobs:
       - name: Compare exact funding and material lab budgets
         if: (github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231')))
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' && '1b0b6861f510b443960143e87bacd00d8021202b' || github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           node scripts/stage/season-funding-qa-compare.mjs .sce-funding-baseline/.tmp/season-funding-ui/measurements.json .tmp/season-funding-ui/measurements.json "$BASE_SHA" "$HEAD_SHA"
@@ -894,7 +897,7 @@ jobs:
   knowledge-discovery:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-knowledge-discovery-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-links-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231'))
+      (github.event.pull_request.head.ref == 'codex/stage-release-knowledge-discovery-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-links-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-move-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -921,6 +924,13 @@ jobs:
             node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
             components/admin/workspace/__tests__/WorkspaceDocumentTable.browser.test.ts \
             components/admin/workspace/__tests__/WorkspaceDocumentTable.discovery.test.tsx \
+            components/admin/workspace/__tests__/WorkspaceBatchMoveDialog.test.tsx \
+            lib/workspace/__tests__/workspace-batch-move.test.ts \
+            lib/workspace/__tests__/document-move-source-guard.test.ts \
+            lib/workspace/access/__tests__/move-containment.test.ts \
+            lib/workspace/access/__tests__/w01-sentinel.test.ts \
+            lib/workspace/access/__tests__/w02-r1-sentinel.test.ts \
+            lib/workspace/access/__tests__/explicit-revocation.test.ts \
             components/admin/workspace/__tests__/WorkspaceFolderTreePanel.runtime-boundary.test.tsx \
             components/admin/workspace/__tests__/WorkspaceCollaboration.test.tsx \
             app/api/workspace/favorites/__tests__/collaboration-routes.test.ts \
@@ -930,13 +940,13 @@ jobs:
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==7||cases.length<58||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==14||cases.length<152||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Knowledge discovery: "+cases.length+" passed, no skips, actual Chromium included.");
           JS
   knowledge-discovery-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-knowledge-discovery-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-links-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231'))
+      (github.event.pull_request.head.ref == 'codex/stage-release-knowledge-discovery-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-links-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-move-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -3221,7 +3231,7 @@ jobs:
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==10||cases.length!==99||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==10||cases.length!==100||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Adaptive navigation: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
           JS
       - name: Personal task inbox and deferred composer regression
@@ -3421,13 +3431,13 @@ jobs:
         id: nav-baseline-checkout
         if: ${{ !cancelled() && steps.nav-paired-candidate.outcome == 'success' }}
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' && github.event.pull_request.base.ref || github.event.pull_request.base.sha }}
           persist-credentials: false
       - name: Exact base same isolated fixture and navigation lab
         id: nav-paired-baseline
         if: ${{ !cancelled() && steps.nav-baseline-checkout.outcome == 'success' }}
         env:
-          SCE_NAV_LAB_SHA: ${{ github.event.pull_request.base.sha }}
+          SCE_NAV_LAB_SHA: ${{ github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' && '1b0b6861f510b443960143e87bacd00d8021202b' || github.event.pull_request.base.sha }}
         run: |
           test "$(git rev-parse HEAD)" = "$SCE_NAV_LAB_SHA"
           bash scripts/stage/feature-build-ci.sh install
@@ -3474,7 +3484,7 @@ jobs:
       - name: Compare exact CR084 lab budgets and paired signals
         if: ${{ !cancelled() && steps.nav-paired-baseline.outcome == 'success' }}
         env:
-          SCE_NAV_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SCE_NAV_BASE_SHA: ${{ github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' && '1b0b6861f510b443960143e87bacd00d8021202b' || github.event.pull_request.base.sha }}
           SCE_NAV_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
         run: node /tmp/sce-nav-paired/compare.mjs /tmp/sce-nav-paired/baseline.json /tmp/sce-nav-paired/candidate.json "$SCE_NAV_BASE_SHA" "$SCE_NAV_CANDIDATE_SHA" /tmp/sce-nav-paired/comparison.json
       - uses: actions/upload-artifact@v4

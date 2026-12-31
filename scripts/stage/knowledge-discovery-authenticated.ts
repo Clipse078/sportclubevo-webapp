@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {PrismaClient} from "@prisma/client";
 import {PrismaPg} from "@prisma/adapter-pg";
 import {Pool} from "pg";
-import {chromium, type Page} from "playwright";
+import {chromium, type Browser, type Page} from "playwright";
 import {assertSafeVerificationDatabase, assertVerificationMutationAuthorized} from "@/lib/test/safe-verification-database";
 import {hashPassword} from "@/lib/auth/password";
 import {SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId} from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
@@ -29,6 +29,126 @@ async function login(page:Page,id:string){
   const session=await page.request.get(base+"/api/auth/session");
   assert.equal((await session.json())?.user?.email,account(id));
 }
+
+async function verifyBatchMove(browser:Browser, deniedPage:Page) {
+  const editor="knowledge-fixture-editor";
+  const editorRole=await db.role.create({data:{key:"knowledge-fixture-editor-role",name:"Synthetic knowledge editor",scope:"TENANT",tenantId}});
+  for(const key of ["workspace.view","workspace.manage"]){
+    const permission=await db.permission.findUniqueOrThrow({where:{key}});
+    await db.rolePermission.create({data:{roleId:editorRole.id,permissionId:permission.id}});
+  }
+  await db.user.create({data:{id:editor,email:account(editor),firstName:"Synthetic",lastName:"Editor",passwordHash:await hashPassword(password!),tenantId}});
+  await db.tenantMembership.create({data:{tenantId,userId:editor,isActive:true}});
+  await db.userRole.create({data:{tenantId,userId:editor,roleId:editorRole.id}});
+  await db.person.create({data:{id:editor+"-person",tenantId,userId:editor,firstName:"Synthetic",lastName:"Editor"}});
+  const source1="knowledge-move-source1",source2="knowledge-move-source2",source3="knowledge-move-source3",target="knowledge-move-target",wider="knowledge-move-wider";
+  for(const [id,name] of [[source1,"Synthetic move desktop"],[source2,"Synthetic move mobile"],[source3,"Synthetic move partial"],[target,"Synthetic move target"],[wider,"Synthetic move wider"]]){
+    await db.workspaceFolder.create({data:{id,tenantId,name,accessInheritanceMode:"EXPLICIT"}});
+    await db.workspaceAccessGrant.create({data:{tenantId,folderId:id,resourceType:"FOLDER",subjectType:"PERSON",personId:editor+"-person",accessLevel:"EDIT"}});
+  }
+  await db.workspaceAccessGrant.create({data:{tenantId,folderId:wider,resourceType:"FOLDER",subjectType:"PERSON",personId:denied+"-person",accessLevel:"VIEW"}});
+  const rows=[
+    ["knowledge-move-a","Desktop A",source1],["knowledge-move-b","Desktop B",source1],
+    ["knowledge-move-c","Mobile A",source2],["knowledge-move-d","Mobile B",source2],
+    ["knowledge-move-e","A partial",source3],["knowledge-move-f","B conflict",source3],["knowledge-move-g","C untouched",source3],
+    ["knowledge-move-dup","B conflict",target],
+    ["knowledge-move-reduce-a","Reduction A",wider],["knowledge-move-reduce-b","Reduction B",wider],
+  ] as const;
+  for(const [id,name,folderId] of rows)await db.workspaceDocument.create({data:{id,tenantId,name,folderId}});
+  const page=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH"});
+  await page.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+  await login(page,editor);
+  const getFolder=async(id:string)=>(await db.workspaceDocument.findUniqueOrThrow({where:{id},select:{folderId:true}})).folderId;
+  const auditCount=async(ids:string[])=>db.auditLog.count({where:{tenantId,action:"WORKSPACE_DOCUMENT_MOVED",entityId:{in:ids},actorUserId:editor}});
+  const openBatch=async(folder:string,count:number)=>{
+    await page.goto(base+path+"?folder="+folder);
+    await page.getByRole("combobox",{name:"Dateien sortieren"}).selectOption("name");
+    await page.getByRole("button",{name:"Mehrfachauswahl",exact:true}).click();
+    const bulk=page.getByTestId("workspace-bulk-selection");
+    await bulk.getByRole("button",{name:"Alle sichtbaren auswählen",exact:true}).click();
+    await bulk.getByText(count+" Dateien ausgewählt",{exact:true}).waitFor();
+    await bulk.getByRole("button",{name:"Dateien verschieben",exact:true}).click();
+    const dialog=page.getByRole("dialog",{name:count+" Dateien verschieben",exact:true});
+    await dialog.waitFor();
+    return dialog;
+  };
+  for(const [width,source,ids] of [[1440,source1,["knowledge-move-a","knowledge-move-b"]],[390,source2,["knowledge-move-c","knowledge-move-d"]]] as const){
+    await page.setViewportSize({width,height:900});
+    const dialog=await openBatch(source,2);
+    if(width===1440){
+      // Check the real server response before the UI assertion: both preview and write
+      // must reject a destination with an additional recipient, at equal predicate count.
+      const impact=await page.request.post(base+"/api/workspace/documents/"+ids[0]+"/move-impact",{data:{folderId:wider,expectedSourceFolderId:source}});
+      assert.equal(impact.status(),200,await impact.text());
+      const deniedImpact=await impact.json();
+      assert.equal(deniedImpact.allowed,false,JSON.stringify(deniedImpact));
+      assert.equal(deniedImpact.impact.outcome,"DENIED_ACCESS_WIDENING");
+      const rejected=await page.request.post(base+"/api/workspace/documents/"+ids[0]+"/move",{data:{folderId:wider,expectedSourceFolderId:source}});
+      assert.equal(rejected.status(),403,await rejected.text());
+      assert.equal(await getFolder(ids[0]),source);
+      assert.equal(await auditCount([...ids]),0);
+      console.log("Real move ACL: preview and write both reject additional recipient, no audit or DB mutation.");
+      await dialog.getByLabel("Zielordner",{exact:true}).selectOption(wider);
+      await dialog.getByRole("button",{name:"Zugriff prüfen",exact:true}).click();
+      await dialog.getByText("Mindestens eine Datei kann nicht verschoben werden. Es wurden keine Dateien verschoben.",{exact:true}).waitFor().catch(async error=>{console.log("Denied preview dialog: "+await dialog.innerText());await page.screenshot({path:".tmp/knowledge-discovery-auth/move-denial-failure.png",fullPage:true});throw error;});
+      assert.equal(await dialog.getByRole("button",{name:"Verschieben bestätigen",exact:true}).count(),0);
+      for(const id of ids)assert.equal(await getFolder(id),source);
+    }
+    await dialog.getByLabel("Zielordner",{exact:true}).selectOption(target);
+    await dialog.getByRole("button",{name:"Zugriff prüfen",exact:true}).click();
+    await dialog.getByText("Zugriff für 2 Dateien geprüft.",{exact:true}).waitFor();
+    for(const id of ids)assert.equal(await getFolder(id),source);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Batch move overflow "+width);
+    await page.screenshot({path:".tmp/knowledge-discovery-auth/move-confirm-"+width+".png",fullPage:true});
+    await dialog.getByRole("button",{name:"Verschieben bestätigen",exact:true}).click();
+    await dialog.getByText("2 von 2 Dateien verschoben.",{exact:true}).waitFor();
+    for(const id of ids)assert.equal(await getFolder(id),target);
+    assert.equal(await auditCount([...ids]),2);
+    await dialog.getByRole("button",{name:"Schliessen und aktualisieren",exact:true}).click();
+    await dialog.waitFor({state:"hidden"});
+  }
+  // Removing a real OR audience is a reduction even though each path has one predicate.
+  await deniedPage.goto(base+path+"?folder="+wider);
+  await deniedPage.getByText("Reduction A",{exact:true}).first().waitFor();
+  const reduction=await openBatch(wider,2);
+  await reduction.getByLabel("Zielordner",{exact:true}).selectOption(target);
+  await reduction.getByRole("button",{name:"Zugriff prüfen",exact:true}).click();
+  await reduction.getByText("Zugriff für 2 Dateien geprüft.",{exact:true}).waitFor();
+  await reduction.getByText("Bei 2 Dateien kann sich der Zugriff verringern.",{exact:true}).waitFor();
+  await reduction.getByRole("button",{name:"Verschieben bestätigen",exact:true}).click();
+  await reduction.getByText("2 von 2 Dateien verschoben.",{exact:true}).waitFor();
+  assert.equal(await auditCount(["knowledge-move-reduce-a","knowledge-move-reduce-b"]),2);
+  await reduction.getByRole("button",{name:"Schliessen und aktualisieren",exact:true}).click();
+  await deniedPage.goto(base+path+"?document=knowledge-move-reduce-a");
+  assert.equal(await deniedPage.getByText("Reduction A",{exact:true}).count(),0);
+  assert.equal(await deniedPage.getByTestId("workspace-document-inspector").count(),0);
+  console.log("Real move ACL: precise reduction warning and prior recipient denied after confirmed narrowing.");
+  // Same-file visibility/authorization cannot be inferred or widened by the batch preview or write.
+  for(const endpoint of ["move-impact","move"]){
+    const response=await deniedPage.request.post(base+"/api/workspace/documents/knowledge-move-e/"+endpoint,{data:{folderId:target,expectedSourceFolderId:source3}});
+    assert([403,404].includes(response.status()));
+  }
+  const stale=await page.request.post(base+"/api/workspace/documents/knowledge-move-a/move",{data:{folderId:source2,expectedSourceFolderId:source1}});
+  assert.equal(stale.status(),409);
+  assert.equal(await getFolder("knowledge-move-a"),target);
+  assert.equal(await auditCount(["knowledge-move-a"]),1);
+  // A conflict that occurs on execution leaves later files untouched and no duplicate audit.
+  const partial=await openBatch(source3,3);
+  await partial.getByLabel("Zielordner",{exact:true}).selectOption(target);
+  await partial.getByRole("button",{name:"Zugriff prüfen",exact:true}).click();
+  await partial.getByText("Zugriff für 3 Dateien geprüft.",{exact:true}).waitFor();
+  await partial.getByRole("button",{name:"Verschieben bestätigen",exact:true}).click();
+  await partial.getByText("1 von 3 Dateien verschoben.",{exact:true}).waitFor();
+  await partial.getByText("Nicht verschoben: B conflict. Der Vorgang wurde gestoppt.",{exact:true}).waitFor();
+  await partial.getByText("1 Datei nicht bearbeitet.",{exact:true}).waitFor();
+  assert.equal(await getFolder("knowledge-move-e"),target);
+  assert.equal(await getFolder("knowledge-move-f"),source3);
+  assert.equal(await getFolder("knowledge-move-g"),source3);
+  assert.equal(await auditCount(["knowledge-move-e","knowledge-move-f","knowledge-move-g"]),1);
+  await page.screenshot({path:".tmp/knowledge-discovery-auth/move-partial-390.png",fullPage:true});
+  console.log("Real authenticated CR073 batch move: 1440/390 preview and explicit confirmation, no widening, denied account, stale source, partial conflict, exact audit and DB state verified.");
+}
+
 async function main(){
   const role=await db.role.create({data:{key:"knowledge-fixture-role",name:"Synthetic knowledge viewer",scope:"TENANT",tenantId}});
   const permission=await db.permission.findUniqueOrThrow({where:{key:"workspace.view"}});
@@ -181,6 +301,7 @@ async function main(){
     assert.equal(await page.getByText("Protokoll 10",{exact:true}).count(),0);
     assert.equal(await page.getByText("Protokoll 2",{exact:true}).count(),0);
     assert.equal(await page.getByTestId("workspace-document-inspector").count(),0);
+    await verifyBatchMove(browser,other);
     console.log("Real signed-in workspace: authorized folder/file search, responsive screenshots, private favorites, multi-link copy with no grant and denial after revocation verified.");
   }finally{await browser.close();}
 }
