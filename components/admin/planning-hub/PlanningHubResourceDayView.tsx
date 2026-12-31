@@ -109,9 +109,10 @@ export default function PlanningHubResourceDayView({
   const selectedDay = resolvePlanningHubResourceDay(weekDayKeys, urlState.day, todayDayKey);
   const day = filtered.days.find((d) => d.dayKey === selectedDay) ?? filtered.days[0];
 
-  const segments = day ? buildResourceSegmentsForDay(day.items,urlState.resourceCategory) : [];
-
-  const segmentRows = useMemo(() => groupSegmentsByResource(segments), [segments]);
+  const segmentRows = useMemo(() => {
+    const segments = day ? buildResourceSegmentsForDay(day.items, urlState.resourceCategory) : [];
+    return groupSegmentsByResource(segments);
+  }, [day, urlState.resourceCategory]);
 
   const timelineGroups = useMemo(() => {
     const catalog = resourceCatalogGroups
