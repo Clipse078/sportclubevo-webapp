@@ -192,20 +192,20 @@ export function InboardDesignerCanvas({
 
   // ── Pointer helpers ───────────────────────────────────────────────────────
 
-  function getPointerRel(e: React.PointerEvent): { relX: number; relY: number } {
+  const getPointerRel=useCallback((e:React.PointerEvent):{relX:number;relY:number}=>{
     const rect = overlayRef.current!.getBoundingClientRect();
     return {
       relX: clamp(0, 1, (e.clientX - rect.left) / rect.width),
       relY: clamp(0, 1, (e.clientY - rect.top) / rect.height),
     };
-  }
+  },[]);
 
-  function relToGrid(relX: number, relY: number): { col: number; row: number } {
+  const relToGrid=useCallback((relX:number,relY:number):{col:number;row:number}=>{
     return {
       col: Math.floor(relX * GRID_COLUMNS),
       row: Math.floor(relY * totalRows),
     };
-  }
+  },[totalRows]);
 
   // ── Pointer events ────────────────────────────────────────────────────────
 
@@ -254,7 +254,7 @@ export function InboardDesignerCanvas({
       overlayRef.current?.setPointerCapture?.(e.pointerId);
       e.preventDefault();
     },
-    [mode, hitTest, onWidgetSelect],
+    [mode,hitTest,onWidgetSelect,getPointerRel,relToGrid],
   );
 
   const handlePointerMove = useCallback(
@@ -331,7 +331,7 @@ export function InboardDesignerCanvas({
         );
       }
     },
-    [mode, interaction, layout, hitTest],
+    [mode,interaction,layout,hitTest,getPointerRel,relToGrid],
   );
 
   const handlePointerUp = useCallback(

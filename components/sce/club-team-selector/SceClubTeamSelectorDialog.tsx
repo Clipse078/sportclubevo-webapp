@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
@@ -62,7 +62,7 @@ export function SceClubTeamSelectorDialog({
   const searchInputId = useId();
   const [search, setSearch] = useState("");
   const [clubs, setClubs] = useState<SceSelectableClub[]>([]);
-  const [clubsLoading, setClubsLoading] = useState(false);
+  const [clubsLoading, setClubsLoading] = useState(open&&mode!=="TEAM_ONLY");
   const [clubsError, setClubsError] = useState<string | null>(null);
   const [selectedClub, setSelectedClub] = useState<SceSelectableClub | null>(null);
   const [teams, setTeams] = useState<SceSelectableTeam[]>([]);
@@ -81,23 +81,26 @@ export function SceClubTeamSelectorDialog({
         ? "Team auswählen"
         : "Verein auswählen");
 
-  const resetState = useCallback(() => {
-    setSearch("");
-    setSelectedClub(null);
-    setTeams([]);
-    setManualTeamLabel("");
-    setClubsError(null);
-    setTeamsError(null);
-    setPhase(mode === "TEAM_ONLY" ? "teams" : "clubs");
-  }, [mode]);
-
-  useEffect(() => {
-    if (!open) {
-      abortRef.current?.abort();
-      return;
+  const dialogScope=JSON.stringify([open,mode]);
+  const [previousDialogScope,setPreviousDialogScope]=useState<string|null>(null);
+  if(previousDialogScope!==dialogScope){
+    setPreviousDialogScope(dialogScope);
+    if(open){
+      setSearch("");
+      setSelectedClub(null);
+      setTeams([]);
+      setManualTeamLabel("");
+      setClubsError(null);
+      setTeamsError(null);
+      setPhase(mode==="TEAM_ONLY"?"teams":"clubs");
+      setClubsLoading(mode!=="TEAM_ONLY");
+      setTeamsLoading(false);
     }
-    resetState();
-  }, [open, resetState]);
+  }
+
+  useEffect(()=>{
+    if(!open)abortRef.current?.abort();
+  },[open]);
 
   useEffect(() => {
     if (!open || mode === "TEAM_ONLY") return;
@@ -105,9 +108,6 @@ export function SceClubTeamSelectorDialog({
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-
-    setClubsLoading(true);
-    setClubsError(null);
 
     fetchAllSelectableClubs({ signal: controller.signal })
       .then((loaded) => {

@@ -199,34 +199,23 @@ export default function TrainingCreateForm({
     [teamSeasons, teamSeasonId],
   );
 
-  useEffect(() => {
-    if (title.trim() || !selectedTeamSeason) return;
-    setTitle(`${selectedTeamSeason.teamName} Training`);
-  }, [selectedTeamSeason, title]);
-
-  useEffect(() => {
-    if (serverHydrated?.weekdaySchedules.length) return;
-    setWeekdayRows(buildDefaultWeekdayRows(validFrom, startsAt, endsAt));
-  }, [validFrom, serverHydrated?.weekdaySchedules.length, startsAt, endsAt]);
-
-  useEffect(() => {
-    if (recurrenceEnabled) return;
-    if (!validFrom) return;
-    let anchorWeekday: Weekday | null = null;
-    try {
-      anchorWeekday = weekdayFromDate(new Date(`${validFrom}T00:00:00.000Z`));
-    } catch {
-      anchorWeekday = null;
+  if (!title.trim() && selectedTeamSeason) setTitle(`${selectedTeamSeason.teamName} Training`);
+  const defaultsKey = JSON.stringify([validFrom,serverHydrated?.weekdaySchedules.length??0,startsAt,endsAt]);
+  const [previousDefaultsKey,setPreviousDefaultsKey]=useState<string|null>(null);
+  if(previousDefaultsKey!==defaultsKey){
+    setPreviousDefaultsKey(defaultsKey);
+    if(!serverHydrated?.weekdaySchedules.length)setWeekdayRows(buildDefaultWeekdayRows(validFrom,startsAt,endsAt));
+  }
+  const anchorKey=JSON.stringify([recurrenceEnabled,validFrom,startsAt,endsAt]);
+  const [previousAnchorKey,setPreviousAnchorKey]=useState<string|null>(null);
+  if(previousAnchorKey!==anchorKey){
+    setPreviousAnchorKey(anchorKey);
+    if(!recurrenceEnabled&&validFrom){
+      let anchorWeekday:Weekday|null=null;
+      try{anchorWeekday=weekdayFromDate(new Date(`${validFrom}T00:00:00.000Z`))}catch{/* invalid date */}
+      if(anchorWeekday)setWeekdayRows(rows=>rows.map(row=>({...row,enabled:row.weekday===anchorWeekday,startsAt,endsAt})));
     }
-    if (!anchorWeekday) return;
-    setWeekdayRows((rows) =>
-      rows.map((row) =>
-        row.weekday === anchorWeekday
-          ? { ...row, enabled: true, startsAt, endsAt }
-          : { ...row, enabled: false, startsAt, endsAt },
-      ),
-    );
-  }, [recurrenceEnabled, validFrom, startsAt, endsAt]);
+  }
 
   function handleStartsAtChange(value: string) {
     setStartsAt(value);

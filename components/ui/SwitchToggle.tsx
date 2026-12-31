@@ -1,9 +1,9 @@
 /**
  * SwitchToggle — SCE-standard boolean toggle switch.
  *
- * BINARY STATE / SETTING → Switch (this module)
- * MULTI-SELECTION → Checkbox only when selecting multiple independent items
- *   is genuinely the interaction model (bulk table rows, pick N players, …).
+ * All user-facing binary states and individual selection controls → Switch.
+ * This also covers multi-selection rows. Native checkbox input is only an
+ * implementation primitive for NativeSwitch with an accessible switch role.
  *
  * Use switches for: Ganztägig, Website sichtbar, Aktiv, Benachrichtigungen,
  * feature enabled/disabled, and similar ON/OFF application states.

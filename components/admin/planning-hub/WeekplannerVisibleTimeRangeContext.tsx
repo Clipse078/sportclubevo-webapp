@@ -4,7 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
-  useLayoutEffect,
+  useSyncExternalStore,
   useMemo,
   useState,
   type ReactNode,
@@ -42,11 +42,18 @@ export function WeekplannerVisibleTimeRangeProvider({ children }: { children: Re
   );
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  useLayoutEffect(() => {
-    const stored = readStoredWeekplannerVisibleTimeRange();
-    setPreference(stored);
-    setDraft(stored);
-  }, []);
+  const stored=useSyncExternalStore<string|undefined>(
+    ()=>()=>{},
+    ()=>JSON.stringify(readStoredWeekplannerVisibleTimeRange()),
+    ()=>undefined,
+  );
+  const [hydrated,setHydrated]=useState(false);
+  if(!hydrated&&stored!==undefined){
+    setHydrated(true);
+    const value=JSON.parse(stored) as WeekplannerVisibleTimeRangePreference;
+    setPreference(value);
+    setDraft(value);
+  }
 
   const visibleRange = useMemo(() => toVisibleTimeRange(preference), [preference]);
 

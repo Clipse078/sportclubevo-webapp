@@ -201,22 +201,16 @@ export default function TournamentCreateForm({
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [participantNotice, setParticipantNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (activeSeasonId) setSeasonId(activeSeasonId);
-  }, [activeSeasonId]);
-
-  useEffect(() => {
-    if (homeAway !== "HOME") {
-      setPlanner(null);
-      setSpielplanCreationEnabled(false);
-    }
-  }, [homeAway]);
-
-  useEffect(() => {
-    if (homeAway === "HOME") {
-      setOrganizerSelection(null);
-    }
-  }, [homeAway]);
+  const [lastActiveSeasonId,setLastActiveSeasonId]=useState<typeof activeSeasonId|undefined>(undefined);
+  if(lastActiveSeasonId!==activeSeasonId){
+    setLastActiveSeasonId(activeSeasonId);
+    if(activeSeasonId)setSeasonId(activeSeasonId);
+  }
+  if(homeAway!=="HOME"&&(planner||spielplanCreationEnabled)){
+    setPlanner(null);
+    setSpielplanCreationEnabled(false);
+  }
+  if(homeAway==="HOME"&&organizerSelection)setOrganizerSelection(null);
 
   const teamAgeGroupById = useMemo(() => buildTeamAgeGroupLookup(teamOptions), [teamOptions]);
   const teamJuniorCategoryById = useMemo(
@@ -257,8 +251,7 @@ export default function TournamentCreateForm({
   const programmeCategoryContext = preparedComposerProposal?.categoryContext ?? null;
   const effectivePlanner = preparedComposerProposal?.planner ?? null;
 
-  useEffect(() => {
-    if (homeAway !== "HOME" || !spielplanCreationEnabled || !planner || !preparedComposerProposal) return;
+  if (homeAway === "HOME" && spielplanCreationEnabled && planner && preparedComposerProposal) {
     const nextPlanner = preparedComposerProposal.planner;
     const fingerprint = nextPlanner.programmeProposalFingerprint ?? "";
     const currentFingerprint = planner.programmeProposalFingerprint ?? "";
@@ -276,7 +269,7 @@ export default function TournamentCreateForm({
     ) {
       setPlanner(nextPlanner);
     }
-  }, [homeAway, spielplanCreationEnabled, planner, preparedComposerProposal]);
+  }
 
   const applyPlannerUpdate = useCallback(
     (updater: (prev: TournamentComposerPlannerDraft) => TournamentComposerPlannerDraft) => {

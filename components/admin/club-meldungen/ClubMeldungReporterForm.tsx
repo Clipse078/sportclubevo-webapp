@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CLUB_MELDUNG_CATEGORY_LABELS } from "@/lib/club-meldungen/copy";
 import type { ClubMeldungCategory } from "@prisma/client";
@@ -28,7 +28,11 @@ type Props = {
   errorMessage?: string | null;
 };
 
-export default function ClubMeldungReporterForm({ tenantSlug, initial, errorMessage }: Props) {
+export default function ClubMeldungReporterForm(props:Props){
+  return <ReporterDraftForm key={props.tenantSlug} {...props}/>;
+}
+const subscribeDraft=()=>()=>{};
+function ReporterDraftForm({ tenantSlug, initial, errorMessage }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const idempotencyKey = useMemo(
@@ -61,11 +65,13 @@ export default function ClubMeldungReporterForm({ tenantSlug, initial, errorMess
     .filter((row) => row.status === "READY" && row.attachmentId)
     .map((row) => row.attachmentId as string);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
+  const storedDraft=useSyncExternalStore<string|null|undefined>(subscribeDraft,()=>{try{return sessionStorage.getItem(draftKey)}catch{return null}},()=>undefined);
+  const [hydrated,setHydrated]=useState(false);
+  if(!hydrated&&storedDraft!==undefined){
+    setHydrated(true);
     try {
-      const raw = sessionStorage.getItem(draftKey);
-      if (!raw) return;
+      const raw=storedDraft;
+      if(raw){
       const draft = JSON.parse(raw) as Props["initial"] & { attachmentIds?: string[] };
       if (draft?.subject) setSubject(draft.subject);
       if (draft?.description) setDescription(draft.description);
@@ -85,13 +91,14 @@ export default function ClubMeldungReporterForm({ tenantSlug, initial, errorMess
           })),
         );
       }
+      }
     } catch {
       // ignore corrupt draft
     }
-  }, [draftKey]);
+  }
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if(!hydrated||typeof window==="undefined")return;
     sessionStorage.setItem(
       draftKey,
       JSON.stringify({
@@ -105,6 +112,7 @@ export default function ClubMeldungReporterForm({ tenantSlug, initial, errorMess
       }),
     );
   }, [
+    hydrated,
     draftKey,
     subject,
     description,

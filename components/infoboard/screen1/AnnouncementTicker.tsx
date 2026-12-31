@@ -90,7 +90,9 @@ export function AnnouncementTicker({ text }: AnnouncementTickerProps) {
 
   /** Re-measure when text changes. */
   useEffect(() => {
-    measure();
+    // Read geometry after the new text has reached the browser layout pass.
+    const frame=requestAnimationFrame(measure);
+    return ()=>cancelAnimationFrame(frame);
   }, [text, measure]);
 
   /**

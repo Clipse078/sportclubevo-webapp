@@ -127,6 +127,31 @@ jobs:
           const tests=result.testResults.flatMap(item=>item.assertionResults);
           if(result.testResults.length!==14||tests.length<77||tests.some(test=>test.status!=="passed"))process.exit(1);
           JS
+      - name: Exact CR084 shared state, toggle and procurement-adjacent regression
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/adaptive-state-release-regressions.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            components/admin/club-meldungen/__tests__/ClubMeldungReporterForm.test.tsx \
+            components/admin/meetings/workspace/__tests__/MeetingAgendaTimerProvider.chime.test.tsx \
+            components/admin/meetings/workspace/__tests__/MeetingWorkspaceSectionNavigation.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubResourcePitchGroups.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubResourcePitchGroupsR3.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubVisibleTimeRangeControl.test.tsx \
+            components/admin/persons/__tests__/MembershipCategoryAssignment.test.tsx \
+            components/admin/training/__tests__/TrainingSeriesCreateForm.test.tsx \
+            components/admin/tournamentcenter/__tests__/TournamentCreateForm.availability.test.tsx \
+            components/infoboard/screen1/__tests__/AnnouncementTicker.test.tsx \
+            components/sce/club-team-selector/__tests__/SceClubTeamSelectorDialog.test.tsx \
+            lib/org/__tests__/use-org-unit-contextual-preview.test.ts \
+            lib/design-system/__tests__/personal-calendar-route.test.tsx \
+            lib/communication/__tests__/sponsor-record-roundtrip.test.ts
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const suites=data.testResults??[],cases=suites.flatMap(s=>s.assertionResults??[]);
+          if(suites.length!==14||cases.length<14||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(s=>s.status!=="passed"))process.exit(1);
+          JS
   documentation-authoring-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&

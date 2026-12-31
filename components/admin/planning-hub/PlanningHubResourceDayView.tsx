@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -109,10 +109,7 @@ export default function PlanningHubResourceDayView({
   const selectedDay = resolvePlanningHubResourceDay(weekDayKeys, urlState.day, todayDayKey);
   const day = filtered.days.find((d) => d.dayKey === selectedDay) ?? filtered.days[0];
 
-  const segments = useMemo(
-    () => (day ? buildResourceSegmentsForDay(day.items, urlState.resourceCategory) : []),
-    [day, urlState.resourceCategory],
-  );
+  const segments = day ? buildResourceSegmentsForDay(day.items,urlState.resourceCategory) : [];
 
   const segmentRows = useMemo(() => groupSegmentsByResource(segments), [segments]);
 
@@ -200,26 +197,24 @@ export default function PlanningHubResourceDayView({
     });
   }, []);
 
-  useEffect(() => {
+  const expansionScope=JSON.stringify([urlState.resourceCategory,selectedDay]);
+  const [previousExpansionScope,setPreviousExpansionScope]=useState(expansionScope);
+  if(previousExpansionScope!==expansionScope){
+    setPreviousExpansionScope(expansionScope);
     setManualExpandedKeys(new Set());
     setManualCollapsedKeys(new Set());
-  }, [urlState.resourceCategory]);
-
-  useEffect(() => {
-    setManualExpandedKeys(new Set());
-    setManualCollapsedKeys(new Set());
-  }, [selectedDay]);
-
-  useEffect(() => {
-    setManualCollapsedKeys((prev) => {
-      if (prev.size === 0 || autoExpandedKeys.size === 0) return prev;
-      const next = new Set(prev);
-      for (const key of autoExpandedKeys) {
-        next.delete(key);
-      }
-      return next.size === prev.size ? prev : next;
+  }
+  const autoKey=JSON.stringify([...autoExpandedKeys].sort());
+  const [previousAutoKey,setPreviousAutoKey]=useState(autoKey);
+  if(previousAutoKey!==autoKey){
+    setPreviousAutoKey(autoKey);
+    setManualCollapsedKeys(prev=>{
+      if(!prev.size||!autoExpandedKeys.size)return prev;
+      const next=new Set(prev);
+      for(const key of autoExpandedKeys)next.delete(key);
+      return next.size===prev.size?prev:next;
     });
-  }, [autoExpandedKeys]);
+  }
 
   const expandedKeysForCount = useMemo(() => {
     const keys = new Set<string>();

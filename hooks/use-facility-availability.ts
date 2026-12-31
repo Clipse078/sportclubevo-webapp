@@ -116,9 +116,14 @@ export function useFacilityAvailability({
   const [dressingRoomAvailability, setDressingRoomAvailability] = useState<
     Map<string, ResourceAvailabilityAnnotation>
   >(() => new Map());
-  const [isLoading, setIsLoading] = useState(false);
-
   const isActive = enabled && !!startAt;
+  const requestKey=JSON.stringify([isActive,startAt,endAt,excludeEventId,excludeTrainingSessionId,occupancyBeforeMinutes,occupancyAfterMinutes,weekplannerPlanId,excludeWeekplannerActivityType,excludeWeekplannerActivityId,keyBy]);
+  const [previousRequestKey,setPreviousRequestKey]=useState(requestKey);
+  const [isLoading,setIsLoading]=useState(isActive);
+  if(previousRequestKey!==requestKey){
+    setPreviousRequestKey(requestKey);
+    setIsLoading(isActive);
+  }
 
   useEffect(() => {
     // Neutral state (no usable date/time range yet, or gated off) is
@@ -129,7 +134,6 @@ export function useFacilityAvailability({
     if (!isActive) return;
 
     let active = true;
-    setIsLoading(true);
 
     async function loadAvailability() {
       const params = new URLSearchParams({ startAt });

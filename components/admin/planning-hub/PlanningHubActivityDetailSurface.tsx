@@ -91,6 +91,8 @@ export default function PlanningHubActivityDetailSurface({
   const role = useRole(context, { role: "tooltip" });
   const { getReferenceProps, getFloatingProps } = useInteractions([hover, focus, dismiss, role]);
 
+  const referenceCallback=useCallback((node:HTMLElement|null)=>{refs.setReference(node)},[refs]);
+  const floatingCallback=useCallback((node:HTMLDivElement|null)=>{refs.setFloating(node)},[refs]);
   const setMeasureRoot = useCallback((node: HTMLDivElement | null) => {
     measureRootRef.current = node;
   }, []);
@@ -117,9 +119,7 @@ export default function PlanningHubActivityDetailSurface({
             offerDisclosure
               ? {
                   ...getReferenceProps(),
-                  ref: (node: HTMLElement | null) => {
-                    refs.setReference(node);
-                  },
+                  ref:referenceCallback,
                 }
               : {},
           )}
@@ -130,7 +130,7 @@ export default function PlanningHubActivityDetailSurface({
         <FloatingPortal>
           <FloatingFocusManager context={context} modal={false} initialFocus={-1}>
             <div
-              ref={refs.setFloating}
+              ref={floatingCallback}
               style={floatingStyles}
               id={detailId}
               data-testid="planning-hub-activity-detail"
