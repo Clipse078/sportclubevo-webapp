@@ -93,29 +93,33 @@ async function main(){
     await check.click();
     await region.getByRole("status").getByText(/Geprüfte unverbindliche Planungssumme/).waitFor();
     assert.match(await region.getByRole("status").innerText(),/550/);
-    for(const width of [1440,390]){await fit(page,width);await region.screenshot({path:".tmp/cross-year-funding-auth/preview-"+width+".png"});}
+    for(const width of [1280,1440,1920,360,430,390]){await fit(page,width);await region.screenshot({path:".tmp/cross-year-funding-auth/preview-"+width+".png"});}
     await region.getByLabel("Planungsbetrag Funding 2030").fill("401");
-    await region.getByRole("alert").getByText(/Jahresanteil/).waitFor();
+    await region.getByRole("alert").filter({hasText:/Jahresanteil/}).waitFor();
     assert(await check.isDisabled());
     await region.getByLabel("Planungsbetrag Funding 2030").fill("300");
     const override={tenantId,userId:actor.id,permissionId:permission.id};
     await db.userPermissionOverride.upsert({where:{tenantId_userId_permissionId:override},create:{...override,effect:"DENY"},update:{effect:"DENY"}});
     await check.click();
-    await region.getByRole("alert").getByText(/Aktuelle Planungsprüfung nicht verfügbar/).waitFor();
+    await region.getByRole("alert").filter({hasText:/Aktuelle Planungsprüfung nicht verfügbar/}).waitFor();
     await db.userPermissionOverride.delete({where:{tenantId_userId_permissionId:override}});
+    // Separate the two identical denial messages with a verified successful response.
+    await check.click();
+    await region.getByRole("status").filter({hasText:/Geprüfte unverbindliche Planungssumme/}).waitFor();
+    assert.equal(await region.getByRole("alert").count(),0);
     await db.financeTenantCapability.update({where:{tenantId_capability:{tenantId,capability:"BUDGETING"}},data:{enabled:false}});
     await check.click();
-    await region.getByRole("alert").getByText(/Aktuelle Planungsprüfung nicht verfügbar/).waitFor();
+    await region.getByRole("alert").filter({hasText:/Aktuelle Planungsprüfung nicht verfügbar/}).waitFor();
     await db.financeTenantCapability.update({where:{tenantId_capability:{tenantId,capability:"BUDGETING"}},data:{enabled:true}});
     await db.financeBudget.update({where:{id:"cy-fy-2030-budget"},data:{currentBaselineVersionId:null}});
     await check.click();
-    await region.getByRole("alert").getByText(/Jahresbudgetversion geändert/).waitFor();
+    await region.getByRole("alert").filter({hasText:/Jahresbudgetversion geändert/}).waitFor();
     await db.financeBudget.update({where:{id:"cy-fy-2030-budget"},data:{currentBaselineVersionId:"cy-fy-2030-baseline"}});
     await check.click();
     await region.getByRole("status").getByText(/Geprüfte unverbindliche Planungssumme/).waitFor();
     const after=await ledger();
     // Baseline pointer's audit timestamp reflects the deliberate test mutation. All substantive rows unchanged.
-    const normalized=(rows:typeof before.budgets)=>rows.map(({updatedAt,...rest})=>rest);
+    const normalized=(rows:typeof before.budgets)=>rows.map(row=>{const copy={...row};Reflect.deleteProperty(copy,"updatedAt");return copy;});
     assert.deepEqual({...after,budgets:normalized(after.budgets)},{...before,budgets:normalized(before.budgets)});
     console.log("PASS signed-in two-year team-season planning, independent annual caps, foreign exclusion, fresh budget deny/stale baseline, unchanged financial rows, desktop/mobile");
   }finally{await browser.close();}
