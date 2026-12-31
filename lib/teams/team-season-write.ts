@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
-import type { Session } from "next-auth";
+import { seasonEditor } from "./team-season-editor";
+export { seasonEditor } from "./team-season-editor";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -8,13 +9,6 @@ import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 
-export function seasonEditor(user: Session["user"]) {
-  const { id: userId, activeTenantId: tenantId, activeMembershipId: membershipId } = user;
-  if (!userId || !tenantId || !membershipId || user.isImpersonating ||
-      (user.actorUserId && user.actorUserId !== userId) ||
-      (user.effectiveUserId && user.effectiveUserId !== userId)) return null;
-  return { userId, tenantId, membershipId };
-}
 
 type Editor = NonNullable<ReturnType<typeof seasonEditor>>;
 const forbidden = () => NextResponse.json({ error: "Keine Berechtigung für diese Änderung." }, { status: 403 });

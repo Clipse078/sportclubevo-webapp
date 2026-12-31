@@ -378,7 +378,7 @@ export async function issue(
   assert(terms.rate === "none" || issuer.vatId, "MWST-Nummer fehlt.");
   const pricing =
     input.pricing === undefined ? null : pricingSchema.parse(input.pricing);
-  if (pricing?.review.some(row => row.family)) assert(canReviewMembershipFamily(ctx), "Familienbeziehungen dürfen nicht geprüft werden.");
+  if (pricing?.desk || pricing?.review.some(row => row.family)) assert(canReviewMembershipFamily(ctx), "Familienbeziehungen dürfen nicht geprüft werden.");
   const allowed = new Map(
     (
       await contacts(
@@ -433,6 +433,17 @@ export async function issue(
         "Teamrechte für diese Tarife fehlen.",
       );
       const memberTargets=debtors.map(d=>d.key).filter(k=>k.startsWith("member:"));
+      if (pricing?.desk) {
+        // The client cannot assert that an adult has no related member. Check the
+        // same active-tenant relationship invariant immediately before issuance.
+        const ids=memberTargets.map(key=>key.slice(7));
+        const day=new Date();
+        const linked=await tx.guardianRelationship.findFirst({where:{tenantId,
+          childPerson:{tenantId,isActive:true},guardianPerson:{tenantId,isActive:true},
+          OR:[{childPersonId:{in:ids}},{guardianPersonId:{in:ids},childPerson:{personMemberships:{some:{tenantId,status:"ACTIVE",startsAt:{lte:day},OR:[{endsAt:null},{endsAt:{gte:day}}]}}}}],
+        },select:{id:true}});
+        assert(!linked,"Zahlungspflichtige erneut prüfen. Familienrechnung verwenden.");
+      }
       if(memberTargets.length && (pricing?.automatic||terms.title.toLowerCase().startsWith("mitgliederbeitrag")||batch.startsWith("mitgliederbeitrag"))){
         const prior=await tx.clubInvoice.findMany({where:{tenantId,status:{not:"VOID"},OR:[{batch},{snapshot:{path:["terms","service"],equals:terms.service}}]},select:{snapshot:true,target:true,batch:true}});
         assert(!prior.some(p=>p.batch!==batch&&memberTargets.includes(p.target)&&p.batch.startsWith("mitgliederbeitrag")),"Beitrag für diesen Zeitraum bereits erstellt.");

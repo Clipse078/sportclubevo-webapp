@@ -160,10 +160,10 @@ async function main(){
       await family.getByLabel("Mitglieder suchen").fill("Synthetic Family "+name);
       await family.getByRole("button",{name:new RegExp("Synthetic Family "+name)}).click();
     }
-    assert.equal(await family.getByLabel("Beitragsklasse").count(),3);
-    for(let i=0;i<3;i++){
-      await family.getByLabel("Beitragsklasse").nth(i).selectOption(i===0?"Beitrag A":"Beitrag B");
-      await family.getByLabel("Familienrabatt",{exact:true}).nth(i).selectOption(i===0?"count":"discount");
+    assert.equal(await family.getByRole("combobox",{name:/^Beitragsklasse für Synthetic Family /}).count(),3);
+    for(const [i,name] of ["Adult","Child A","Child B"].entries()){
+      await family.getByRole("combobox",{name:"Beitragsklasse für Synthetic Family "+name,exact:true}).selectOption(i===0?"Beitrag A":"Beitrag B");
+      await family.getByRole("combobox",{name:"Familienrabatt für Synthetic Family "+name,exact:true}).selectOption(i===0?"count":"discount");
     }
     await family.getByRole("button",{name:"Bezugspersonen prüfen"}).click();
     await family.getByLabel("Familie verknüpft über").selectOption(familyIds[0]);
@@ -171,6 +171,8 @@ async function main(){
     await family.getByLabel("Fixbetrag (CHF)").fill("5");
     const before=await db.clubInvoice.count({where:{tenantId}});
     await family.getByRole("button",{name:"Vorschau prüfen"}).click();
+    await family.getByRole("heading",{name:"Vorschau · 2026/27",exact:true}).waitFor();
+    await family.getByRole("button",{name:/Geprüft · 1 QR-Rechnung/}).waitFor();
     await family.getByText("Vorschau: Noch keine Rechnung erstellt oder versendet.",{exact:true}).waitFor();
     const sums=family.locator('dl[aria-label="Beitragsübersicht"]');
     assert.match(await sums.locator("dd").nth(0).innerText(),/60[.,]00/);

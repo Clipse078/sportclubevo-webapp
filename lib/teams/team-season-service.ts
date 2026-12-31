@@ -350,24 +350,7 @@ export async function writeTeamSeasonInTx(
  * Note: If OrgUnit.tenantId is null (legacy data), the OrgUnit is excluded
  * from the results since tenant ownership cannot be verified.
  */
-export async function getEligibleOrgUnitsForTeamSeason(tenantId: string): Promise<
-  Array<{ id: string; name: string; key: string; type: string; status: string }>
-> {
-  return prisma.orgUnit.findMany({
-    where: {
-      tenantId,
-      status: "ACTIVE",
-    },
-    orderBy: [{ level: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
-    select: {
-      id: true,
-      name: true,
-      key: true,
-      type: true,
-      status: true,
-    },
-  });
-}
+export { getEligibleOrgUnitsForTeamSeason } from "./team-registration-eligibility";
 
 // ---------------------------------------------------------------------------
 // TeamExternalMapping consistency helper

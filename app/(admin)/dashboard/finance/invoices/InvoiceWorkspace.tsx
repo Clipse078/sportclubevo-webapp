@@ -1,18 +1,15 @@
 "use client";
-import {FeeGrid,type Edits} from "./FeeGrid";
+import type { Edits } from "./FeeGrid";
+import dynamic from "next/dynamic";
 import {FeeDesk} from "./FeeDesk";
 import {lazy,Suspense} from "react";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 import { ageingBand, ageingBands } from "./ageing";
-import { Receivables } from "./Receivables";
-import { ProductCatalogue } from "./ProductCatalogue";
 import type { Product } from "@/lib/finance/invoicing/pricing";
-import { RunStatus } from "./RunStatus";
 import type { RunSummary } from "@/lib/finance/invoicing/runs";
 import { InvoiceListSelection, canOperate } from "./InvoiceListSelection";
 import { GroupPicker, Paged } from "./GroupPicker";
-import { BankSetup, InvoiceHeader } from "./BankSetup";
 import {
   displayIban,
   fallback,
@@ -38,7 +35,6 @@ import {
   type Tariff,
   type Extra,
 } from "@/lib/finance/invoicing/pricing";
-import { Tariffs, Extras } from "./TariffEditor";
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import {
@@ -61,6 +57,18 @@ import {
 import { runInvoiceCommand } from "./actions";
 import styles from "./invoices.module.css";
 
+// Keep the initial fee desk interactive without downloading the separate
+// invoice list/reconciliation, editor, or bank/PDF presentation modules.
+// SSR remains enabled when a view is actually rendered.
+const sectionLoading = () => <p role="status" className={styles.note}>Ansicht wird geladen …</p>;
+const FeeGrid = dynamic(() => import("./FeeGrid").then(m=>m.FeeGrid), { loading: sectionLoading });
+const Receivables = dynamic(() => import("./Receivables").then(m=>m.Receivables), { loading: sectionLoading });
+const ProductCatalogue = dynamic(() => import("./ProductCatalogue").then(m=>m.ProductCatalogue), { loading: sectionLoading });
+const RunStatus = dynamic(() => import("./RunStatus").then(m=>m.RunStatus), { loading: sectionLoading });
+const BankSetup = dynamic(() => import("./BankSetup").then(m=>m.BankSetup), { loading: sectionLoading });
+const InvoiceHeader = dynamic(() => import("./BankSetup").then(m=>m.InvoiceHeader), { loading: sectionLoading });
+const Tariffs = dynamic(() => import("./TariffEditor").then(m=>m.Tariffs), { loading: sectionLoading });
+const Extras = dynamic(() => import("./TariffEditor").then(m=>m.Extras), { loading: sectionLoading });
 const FamilyFees=lazy(()=>import("./FamilyFees").then(m=>({default:m.FamilyFees})));
 type Props = {
   memberSeason?: string;

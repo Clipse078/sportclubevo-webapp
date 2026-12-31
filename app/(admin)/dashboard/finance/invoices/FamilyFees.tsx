@@ -83,12 +83,12 @@ export function FamilyFees({seed=[],tenantId,people,rules,season,due,done,canSav
  const update=(v:Partial<typeof m>)=>patch({members:draft.members.map(a=>a.key===m.key?{...a,...v}:a)});
  return <div key={m.key} className={styles.memberLine}>
  <span className="flex items-center gap-2"><PersonAvatar name={p.name} imageUrl={p.imageUrl} size={32}/>{p.name}</span>
- <label>Beitragsklasse<select value={m.tariff} onChange={e=>update({tariff:e.target.value,role:roles.get(e.target.value)??"normal"})}><option value="">{ts.length?"Tarif wählen":"Kein passender Tarif"}</option>{ts.map(t=><option key={t.name} value={t.name}>{t.name} · {money(t.amountMinor)}</option>)}</select></label>
- <label>Familienrabatt<select value={m.role} onChange={e=>update({role:e.target.value as typeof m.role})}><option value="normal">Ohne Rabatt</option><option value="count">Nur mitzählen</option><option value="discount">Rabattberechtigt</option></select></label>
+ <label>Beitragsklasse<select aria-label={"Beitragsklasse für "+p.name} value={m.tariff} onChange={e=>update({tariff:e.target.value,role:roles.get(e.target.value)??"normal"})}><option value="">{ts.length?"Tarif wählen":"Kein passender Tarif"}</option>{ts.map(t=><option key={t.name} value={t.name}>{t.name} · {money(t.amountMinor)}</option>)}</select></label>
+ <label>Familienrabatt<select aria-label={"Familienrabatt für "+p.name} value={m.role} onChange={e=>update({role:e.target.value as typeof m.role})}><option value="normal">Ohne Rabatt</option><option value="count">Nur mitzählen</option><option value="discount">Rabattberechtigt</option></select></label>
  <button aria-label={p.name+" entfernen"} onClick={()=>selection(draft.members.filter((_,j)=>j!==i))}>Entfernen</button></div>
  })}
  {!!draft.members.length&&!common.length&&<button className={styles.primary} onClick={find}>{busy?"Prüfung läuft …":"Bezugspersonen prüfen"}</button>}
- {!!common.length&&<label>Familie verknüpft über<select value={draft.guardian} onChange={e=>patch({guardian:e.target.value})}><option value="">Bezugsperson wählen</option>{common.map(p=><option key={p.id} value={p.id}>{p.debtor.name} · {p.debtor.city}</option>)}</select></label>}
+ {!!common.length&&<label>Familie verknüpft über<select aria-label="Familie verknüpft über" value={draft.guardian} onChange={e=>patch({guardian:e.target.value})}><option value="">Bezugsperson wählen</option>{common.map(p=><option key={p.id} value={p.id}>{p.debtor.name} · {p.debtor.city}</option>)}</select></label>}
  <details className="my-4 rounded-xl bg-[var(--surface-2)] p-4"><summary>Beitragsregeln · {draft.fixed?money(draft.fixed):draft.percent+" %"} ab Platz {draft.from}</summary>
  <p>Höchster Beitrag zuerst. Der Fixbetrag ersetzt die Prozente. Die Obergrenze gilt für die ganze Familie.</p>
  <div className={styles.grid}>{([["from","Ab Platz"],["percent","Rabatt (%)"],["later","Weitere Plätze (%)"],["fixed","Fixbetrag (CHF)"],["cap","Obergrenze (CHF)"]] as const).map(([key,label])=>{

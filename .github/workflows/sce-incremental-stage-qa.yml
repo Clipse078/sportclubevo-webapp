@@ -1505,6 +1505,7 @@ jobs:
             components/admin/teams/__tests__/TeamCockpitNav.test.tsx \
             components/admin/seasons/__tests__/TeamRolloverPanel.selection.test.tsx \
             app/api/teams/register/__tests__/route.test.ts \
+            app/api/teams/register-eligible-data/__tests__/route.test.ts \
             lib/teams/__tests__/team-registration-service.test.ts \
             lib/teams/__tests__/team-list-query.test.ts \
             lib/teams/__tests__/team-season-publication.test.ts \
@@ -1773,6 +1774,7 @@ jobs:
             lib/finance/invoicing/__tests__/contacts-scope.test.ts \
             lib/finance/invoicing/__tests__/household.test.ts \
             lib/finance/invoicing/__tests__/family-access.test.ts \
+            app/api/cron/club-invoice-runs/__tests__/route.test.ts \
             'app/(admin)/dashboard/finance/invoices/__tests__/family-payer-access.test.ts' \
             'app/(admin)/dashboard/finance/invoices/__tests__/GroupPicker.browser.test.ts' \
             'app/(admin)/dashboard/finance/invoices/__tests__/GroupPicker.scope.test.tsx' \

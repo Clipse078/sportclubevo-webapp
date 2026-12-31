@@ -17,14 +17,13 @@ import { NextResponse } from "next/server";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { prisma } from "@/lib/db/prisma";
-import { seasonEditor } from "@/lib/teams/team-season-write";
-import { getTenantFromSession } from "@/lib/tenants/queries";
-import { getEligibleOrgUnitsForTeamSeason } from "@/lib/teams/team-season-service";
+import { seasonEditor } from "@/lib/teams/team-season-editor";
 import {
+  getRegistrationEligibleOrgUnits,
   getRegistrationEligibleSeasons,
   getExistingTeamsForTenant,
   getUnmappedFederationTeams,
-} from "@/lib/teams/team-registration-service";
+} from "@/lib/teams/team-registration-eligibility";
 import { getEligibleCompetitions } from "@/lib/competitions/queries";
 
 export async function GET() {
@@ -36,7 +35,7 @@ export async function GET() {
 
   const editor = seasonEditor(access.session.user);
   if (!editor) return NextResponse.json({ error: "Eigene aktive Mitgliedschaft erforderlich." }, {status: 403});
-  const tenant = await getTenantFromSession(editor.tenantId);
+  const tenant = await prisma.tenant.findUnique({where:{id:editor.tenantId},select:{id:true,status:true,sportCategory:true}});
   if (!tenant) {
     return NextResponse.json(
       { error: "Mandant nicht gefunden." },
@@ -46,22 +45,19 @@ export async function GET() {
 
   if (tenant.id !== editor.tenantId || tenant.status !== "ACTIVE") return NextResponse.json({ error: "Aktiver Mandant erforderlich." }, {status: 403});
 
-  const [seasons, orgUnits, existingTeams, unmappedFederationTeams, eligibleCompetitions, membershipDefaults, sport] =
+  const [seasons, orgUnits, existingTeams, unmappedFederationTeams, eligibleCompetitions] =
     await Promise.all([
       getRegistrationEligibleSeasons(),
-      getEligibleOrgUnitsForTeamSeason(tenant.id),
+      getRegistrationEligibleOrgUnits(tenant.id),
       getExistingTeamsForTenant(tenant.id),
       getUnmappedFederationTeams(tenant.id),
       getEligibleCompetitions(tenant.id),
-      prisma.orgUnit.findMany({ where: {tenantId: tenant.id, status: "ACTIVE"}, select: {id: true, defaultMembershipCategory: {select: {name: true, tenantId: true, archivedAt: true}}} }),
-      prisma.tenant.findUnique({where: {id: tenant.id}, select: {sportCategory: true}}),
     ]);
 
-  const categories = new Map(membershipDefaults.map(unit => [unit.id, unit.defaultMembershipCategory]));
   return NextResponse.json({
     seasons,
-    orgUnits: orgUnits.map(unit => { const category = categories.get(unit.id); return {...unit, defaultMembershipName: category?.tenantId === tenant.id && !category.archivedAt ? category.name : null}; }),
-    sportLabel: sport?.sportCategory ?? null,
+    orgUnits,
+    sportLabel: tenant.sportCategory ?? null,
     existingTeams,
     unmappedFederationTeams,
     eligibleCompetitions,

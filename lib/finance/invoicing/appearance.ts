@@ -1,5 +1,4 @@
 import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
-import { loadTenantPublicationLogo } from "@/lib/finance/artifacts/finance-publication-pdf/publication-pdf-images";
 import { fallback, type Appearance } from "./theme";
 
 export async function invoiceAppearance(tenant: {
@@ -16,6 +15,7 @@ export async function invoiceAppearance(tenant: {
   const url = await getTenantClubCrestUrlCached(tenant.id);
   if (!url) return { ...defaults, logo: null, unavailable: false };
   try {
+    const { loadTenantPublicationLogo } = await import("@/lib/finance/artifacts/finance-publication-pdf/publication-pdf-images");
     const asset = await loadTenantPublicationLogo(url, true);
     if (asset)
       return {

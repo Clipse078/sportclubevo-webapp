@@ -3,7 +3,7 @@
 // alternating fresh processes and contexts, with no routable external network.
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
@@ -110,11 +110,12 @@ async function stop(child: ChildProcess) {
     child.kill("SIGTERM");
   });
 }
-async function withServer<T>(mode: Mode, task: (startupMs: number) => Promise<T>): Promise<T> {
+async function withServer<T>(mode: Mode, task: (startupMs: number) => Promise<T>, profile?:string): Promise<T> {
   assert(!await portReady(), "Benchmark port already occupied");
   const cwd = mode === "baseline" ? baselineDir : candidateDir;
   const start = performance.now();
-  const child = spawn(process.execPath, [resolve(cwd, "node_modules/next/dist/bin/next"), "start", "--hostname", "127.0.0.1", "--port", "3000"], { cwd, stdio: "ignore", env: process.env });
+  const profileFlags=profile?["--cpu-prof","--cpu-prof-dir="+resolve(output),"--cpu-prof-name="+profile]:[];
+  const child = spawn(process.execPath, [...profileFlags,resolve(cwd, "node_modules/next/dist/bin/next"), "start", "--hostname", "127.0.0.1", "--port", "3000"], { cwd, stdio: "ignore", env: process.env });
   let failure: Error | undefined;
   child.once("error", error => { failure = error; });
   try {
@@ -180,6 +181,12 @@ function target(page: Page, mode: Mode) {
 }
 async function ready(page: Page, mode: Mode) {
   await target(page, mode).waitFor({ state: "visible" });
+  if(journey==="teams") {
+    // Heading paint alone is not a usable registration form.
+    const select=page.getByLabel("Saison auswählen");
+    await select.waitFor({state:"visible"});
+    await select.locator('option[value="team-qa-current"]').waitFor({state:"attached"});
+  }
   assert.equal(new URL(page.url()).pathname, new URL(base + path).pathname);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Horizontal page overflow: " + journey);
 }
@@ -377,6 +384,31 @@ function evaluate(results: Record<string, Record<Mode, Evidence>>) {
   }
   return { checks, holds, unverified: ["field INP/CWV, independent visual feedback-to-paint timing and hosted cold starts", "physical device/compositor and accessibility review", "server query counts and concurrency", "30 comparable ordinary write confirmations", "real target screenshot comparison and independent UI/UX/workflow/overall ratings", "320px narrow and customer-theme review"] };
 }
+/** Separate diagnostic process, never included in acceptance timings.  The
+ * CPU profile has synthetic application code only; return package/frame time
+ * totals, delete the raw profile and do not log request or SQL parameters. */
+async function coldCpuProfile(browser:Browser,mode:Mode){
+  const filename=journey+"-"+mode+".cpuprofile", file=resolve(output,filename);
+  try {
+    await withServer(mode,async()=>{
+      const {page,context}=await open(browser,devices[0]);
+      try { await visit(page,mode,{},"diagnostic"); } finally { await context.close(); }
+    },filename);
+    if(!existsSync(file))return {status:"unavailable"};
+    const data=JSON.parse(readFileSync(file,"utf8")) as {nodes:Array<{id:number;callFrame:{url:string;functionName:string}}>;samples?:number[];timeDeltas?:number[]};
+    const frames=new Map(data.nodes.map(n=>[n.id,n.callFrame]));
+    const totals=new Map<string,number>();
+    for(const [i,id] of (data.samples??[]).entries()){
+      const frame=frames.get(id);if(!frame)continue;
+      const raw=frame.url.replaceAll("\\\\","/");
+      const path=raw.includes("/node_modules/")?"node_modules/"+raw.split("/node_modules/").at(-1):
+        raw.includes("/.next/")?".next/"+raw.split("/.next/").at(-1):raw.startsWith("node:")?raw:"(runtime)";
+      const key=path+" "+frame.functionName;
+      totals.set(key,(totals.get(key)??0)+(data.timeDeltas?.[i]??0)/1000);
+    }
+    return {status:"observed",topFrames:[...totals.entries()].sort((a,b)=>b[1]-a[1]).slice(0,20).map(([frame,ms])=>({frame,ms:Math.round(ms)}))};
+  }catch{return {status:"unavailable"};}finally{if(existsSync(file))unlinkSync(file);}
+}
 async function main() {
   mkdirSync(output, { recursive: true });
   const dataset = await seed();
@@ -409,6 +441,11 @@ async function main() {
       ]))
     ]));
     console.log(JSON.stringify({ journey, dataset, checks: report.checks, holds: report.holds, unverified: report.unverified, diagnostics }));
+    if(report.holds.some(hold=>hold.includes("cold-server"))) {
+      const profiles={baseline:await coldCpuProfile(browser,"baseline"),candidate:await coldCpuProfile(browser,"candidate")};
+      writeFileSync(output+"/"+journey+"-cold-cpu.json",JSON.stringify(profiles,null,2));
+      console.log("SCE_COLD_CPU "+JSON.stringify(profiles));
+    }
     // A lab completion cannot waive missing business, visual or independent
     // quality evidence. Required measured failures block the release CI.
     if (report.holds.length) process.exitCode = 1;

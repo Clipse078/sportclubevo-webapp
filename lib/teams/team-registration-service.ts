@@ -51,6 +51,7 @@ import { writeTeamSeasonInTx } from "./team-season-service";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+export { getRegistrationEligibleSeasons, getExistingTeamsForTenant, getUnmappedFederationTeams } from "./team-registration-eligibility";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -700,59 +701,6 @@ class RegistrationError extends Error {
 }
 
 // ---------------------------------------------------------------------------
-// Eligible data queries — used by the registration wizard
-// ---------------------------------------------------------------------------
-
-/**
- * Returns seasons available for Team registration.
- * All seasons are returned with lifecycle status, ordered most-recent first.
- */
-export async function getRegistrationEligibleSeasons() {
-  const { getSeasonLifecycleStatus } = await import("@/lib/seasons/season-logic");
-  const { getSeasonLifecycleStatusLabel } = await import("@/lib/seasons/status");
-
-  const seasons = await prisma.season.findMany({
-    orderBy: [{ startDate: "desc" }],
-    select: {
-      id: true,
-      key: true,
-      name: true,
-      isActive: true,
-      startDate: true,
-      endDate: true,
-    },
-  });
-
-  return seasons.map((season) => {
-    const lifecycleStatus =
-      getSeasonLifecycleStatus({
-        startDate: season.startDate,
-        endDate: season.endDate,
-      }) ?? "PLANNING";
-
-    return {
-      ...season,
-      lifecycleStatus,
-      lifecycleStatusLabel: getSeasonLifecycleStatusLabel(lifecycleStatus),
-    };
-  });
-}
-
-/**
- * Returns existing active Teams for a tenant.
- * Used for the "reuse existing Team identity" feature in the wizard.
- */
-export async function getExistingTeamsForTenant(
-  tenantId: string,
-): Promise<Array<{ id: string; name: string; slug: string }>> {
-  return prisma.team.findMany({
-    where: { tenantId, isActive: true },
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, slug: true },
-  });
-}
-
-// ---------------------------------------------------------------------------
 // ADMIN-MASTERDATA-UX-01-C2 / SEASON-01-C3 — Bulk Season Team rollover
 // ("Teams übernehmen")
 // ---------------------------------------------------------------------------
@@ -1070,35 +1018,3 @@ export async function bulkRegisterExistingTeamsForSeason(
   };
 }
 
-/**
- * Returns unmapped federation teams available for the Verband step.
- * Only returns TeamExternalMapping rows where teamSeasonId IS NULL (unclaimed).
- */
-export async function getUnmappedFederationTeams(tenantId: string): Promise<
-  Array<{
-    id: string;
-    provider: string;
-    externalTeamId: number;
-    externalSeasonId: number;
-    providerTeamName: string | null;
-    providerLeagueName: string | null;
-    providerIsActive: boolean;
-  }>
-> {
-  return prisma.teamExternalMapping.findMany({
-    where: {
-      tenantId,
-      teamSeasonId: null,
-    },
-    orderBy: [{ providerTeamName: "asc" }],
-    select: {
-      id: true,
-      provider: true,
-      externalTeamId: true,
-      externalSeasonId: true,
-      providerTeamName: true,
-      providerLeagueName: true,
-      providerIsActive: true,
-    },
-  });
-}
