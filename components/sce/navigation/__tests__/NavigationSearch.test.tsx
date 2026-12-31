@@ -55,6 +55,27 @@ describe("SCE search dialog", () => {
     expect(document.activeElement).toBe(trigger);
     expect(screen.queryByTestId("underlying-more")).toBeNull();
   });
+  it("checks a stable underlay callback at the time of each open without losing native focus", () => {
+    function Wrapper() {
+      const [more,setMore]=useState(false);
+      return <><button onClick={()=>setMore(true)}>Open More</button>{more&&<section data-testid="live-underlay">More</section>}
+        <NavigationSearch domains={model} domainLabel={()=>"Verein"} navigate={navigate} resolveHref={resolveHref}
+          underlayOpen={()=>Boolean(document.querySelector('[data-testid="live-underlay"]'))} beforeOpen={()=>setMore(false)}/></>;
+    }
+    Object.defineProperty(HTMLDialogElement.prototype,"showModal",{configurable:true,value(this:HTMLDialogElement){
+      expect(screen.queryByTestId("live-underlay")).toBeNull();this.open=true;
+    }});
+    render(<Wrapper/>);
+    const trigger=screen.getByRole("button",{name:"Verein durchsuchen",exact:true});
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button",{name:"Suche schliessen"}));
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.click(screen.getByRole("button",{name:"Open More"}));
+    expect(screen.getByTestId("live-underlay")).toBeTruthy();
+    fireEvent.click(trigger);
+    expect(screen.queryByTestId("live-underlay")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("combobox"));
+  });
   it("preserves lazy intent loading and restores focus to the mounted search trigger on first close", async () => {
     function Wrapper() {
       const [more, setMore] = useState(true);

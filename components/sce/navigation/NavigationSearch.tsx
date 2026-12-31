@@ -16,7 +16,7 @@ export type NavigationSearchProps = {
   navigate: (href: string) => void;
   beforeOpen: () => void;
   /** False only when the caller knows there is no underlay to synchronously dismiss. */
-  underlayOpen?: boolean;
+  underlayOpen?: boolean | (() => boolean);
   permissionKeys?: readonly string[];
   /** Only supplied by the intent launcher after an actual user action. */
   initialOpen?: boolean;
@@ -28,11 +28,10 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(initialOpen);
   const [index, setIndex] = useState(0);
   const [remote, setRemote] = useState<{ query: string; rows: RecordResult[]; failed: boolean } | null>(null);
   const intent = recordIntent(query);
-  const eligible = open && intent.eligible;
+  const eligible = intent.eligible;
   const remoteCurrent = eligible && remote?.query === query ? remote : null;
   const actions = useMemo(()=>permittedSearchActions(domains,permissionKeys),[domains,permissionKeys]);
   const available = useMemo(()=>destinations(domains,domainLabel),[domains,domainLabel]);
@@ -87,7 +86,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
   }, []);
 
   useEffect(() => {
-    if (!eligible) return;
+    if (!eligible || !dialog.current?.open) return;
     const controller = new AbortController();
     let current = true;
     const timer = window.setTimeout(async () => {
@@ -100,12 +99,12 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
         if (!response.ok) throw new Error("search");
         const payload = await response.json();
         if (!Array.isArray(payload.results)) throw new Error("search");
-        if (current) {
+        if (current && dialog.current?.open) {
           setRemote({ query, rows: payload.results.filter(isRecordResult).slice(0, 8), failed: false });
           setIndex(0);
         }
       } catch {
-        if (current && !controller.signal.aborted) setRemote({ query, rows: [], failed: true });
+        if (current && !controller.signal.aborted && dialog.current?.open) setRemote({ query, rows: [], failed: true });
       }
     }, 180);
     return () => { current = false; window.clearTimeout(timer); controller.abort(); };
@@ -120,15 +119,17 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     <button type="button" ref={trigger} aria-label="Verein durchsuchen" aria-haspopup="dialog"
       aria-keyshortcuts="Control+k Meta+k" className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-2 min-[1840px]:h-10 min-[1840px]:w-64 min-[1840px]:justify-start min-[1840px]:rounded-xl min-[1840px]:border min-[1840px]:border-[var(--border)] min-[1840px]:px-3"
       onClick={() => {
-        if(underlayOpen!==false)flushSync(() => beforeOpen());
+        const dismiss=typeof underlayOpen==="function"?underlayOpen():underlayOpen!==false;
+        if(dismiss)flushSync(() => beforeOpen());
         else beforeOpen();
-        trigger.current?.focus({preventScroll:true});
+        // A warm, empty search is a native visibility/focus operation. Avoid
+        // scheduling a React state render just to reflect the dialog's open bit.
+        if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true});
         setIndex(0);
         setRemote(null);
         setQuery("");
-        setOpen(true);
         dialog.current?.showModal();
-        input.current?.focus({preventScroll:true});
+        if(input.current!==document.activeElement)input.current?.focus({preventScroll:true});
       }}><Search size={19} aria-hidden /><span className="hidden flex-1 truncate text-left text-sm min-[1840px]:block">Verein durchsuchen …</span><kbd className="hidden text-xs min-[1840px]:block">Ctrl K</kbd></button>
     <dialog ref={dialog} aria-label="Verein durchsuchen"
       onCancel={event => {
@@ -136,14 +137,14 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
         event.currentTarget.close();
         trigger.current?.focus({preventScroll:true});
       }}
-      onClose={() => { if (dialog.current?.open) return; setOpen(false); setQuery(""); setRemote(null); trigger.current?.focus({preventScroll:true}); }}
+      onClose={() => { if (dialog.current?.open) return; setIndex(0); setQuery(""); setRemote(null); if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true}); }}
       onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
-      className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] shadow-xl backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">
+      className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] [contain:layout_paint] sm:[contain:none] sm:shadow-xl sm:backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">
       <div className="flex h-full max-h-dvh flex-col pt-[env(safe-area-inset-top)] sm:max-h-[80dvh]">
         <div className="flex shrink-0 items-center gap-3 border-b border-[var(--border)] px-4 py-2">
           <Search size={20} aria-hidden />
           <input ref={input} type="text" role="combobox" aria-label="Verein durchsuchen" autoComplete="off"
-            aria-controls={id} aria-expanded={open} aria-autocomplete="list" maxLength={180}
+            aria-controls={id} aria-expanded="true" aria-autocomplete="list" maxLength={180}
             aria-activedescendant={results.length ? id + selected : undefined}
             className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-3 text-base focus-visible:outline-2"
             placeholder="Name, Titel, Ticket-Nr. oder Seite …" value={query}

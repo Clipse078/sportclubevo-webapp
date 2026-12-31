@@ -43,10 +43,10 @@ const NavigationTree=memo(function NavigationTree({navigation,active,pathname,se
   const activeDomain=personalActive||active.activeDomainId==="dashboard"?null:active.activeDomainId;
   const route=pathname+"?"+search.toString();
   const domains=useOpenGroups(activeDomain,route);
-  const autoEntry=navigation.groups.flatMap(group=>group.entries
-    .filter(entry=>adaptiveEntryActive(pathname,search,active,group,entry,navigation.personal))
-    .filter(entry=>entry.links.some(link=>link.key===active.activeChildKey||link.key===active.activeDestinationKey))
-    .map(entry=>group.domain.id+":"+entry.key))[0]??null;
+  const activeGroup=navigation.groups.find(group=>group.domain.id===active.activeDomainId);
+  const activeEntry=activeGroup?activeGroup.entries.find(entry=>adaptiveEntryActive(pathname,search,active,activeGroup,entry,navigation.personal)&&
+    entry.links.some(link=>link.key===active.activeChildKey||link.key===active.activeDestinationKey)):undefined;
+  const autoEntry=activeGroup&&activeEntry?activeGroup.domain.id+":"+activeEntry.key:null;
   const subgroups=useOpenGroups(autoEntry,route);
   const desktopShortcuts=navigation.shortcuts.filter(item=>item.key!=="planning"&&(item.key!=="personal"||navigation.personal));
   function groupActive(group:AdaptiveGroup){return group.domain.id===activeDomain}
@@ -121,7 +121,7 @@ export function AdaptiveNavigationSurface(props:Props){
     if(typeof ResizeObserver==="undefined")return;
     const observer=new ResizeObserver(sync);observer.observe(chrome);return()=>observer.disconnect();
   },[]);
-  useEffect(()=>{if(moreOpen)close.current?.focus()},[moreOpen]);
+  useEffect(()=>{if(moreOpen)close.current?.focus({preventScroll:true})},[moreOpen]);
   // The full-screen More page may move focus to persistent mobile tabs or
   // header controls. Escape must still close it and return to its trigger.
   // A foreground modal owns its own Escape handling.
