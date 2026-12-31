@@ -16,10 +16,10 @@ export async function readTeamKit(tenant:string,actor:string,team:string,season:
   const ctx=await inventoryContext();
   if(ctx.t!==tenant||ctx.user!==actor||!ctx.teams||![team,season].every(v=>typeof v==="string"&&idPattern.test(v))||!await currentOperationAuthority(prisma,tenant,actor,scope))return null;
   if(!(await activeCustodySeasons(prisma,tenant,team)).some(s=>s.id===season))return null;
-  const rows=await prisma.$queryRaw<Row[]>`SELECT id,revision,body FROM (SELECT DISTINCT ON (id) id,revision,body FROM "ClubOperation" WHERE tenant=${tenant} AND kind='stock' ORDER BY id,revision DESC) latest WHERE NOT (body @> '{"archived":true}'::jsonb) AND NOT (body @> '{"sample":true}'::jsonb) LIMIT 1001`;
+  const rows=await prisma.$queryRaw<Row[]>`SELECT id,revision,body FROM (SELECT DISTINCT ON (id) id,revision,body FROM "ClubOperation" WHERE tenant=${tenant} AND kind='stock' ORDER BY id,revision DESC) latest WHERE NOT (body @> '{"archived":true}'::jsonb) AND NOT (body @> '{"sample":true}'::jsonb) AND COALESCE(body->>'trackingMode','quantity')<>'consumable' LIMIT 1001`;
   if(rows.length>1000)return null;
   let result:TeamKitRow[];
-  try{result=rows.map(r=>({id:r.id,revision:r.revision,title:[r.body.title,r.body.variant].filter(Boolean).join(" "),...teamKitRow(r.body,team,season)}));}catch{return null;}
+  try{result=rows.map(r=>({id:r.id,revision:r.revision,title:[r.body.title,r.body.variant,r.body.serialNumber].filter(Boolean).join(" "),...teamKitRow(r.body,team,season)}));}catch{return null;}
   const end=await inventoryContext();
   if(end.t!==tenant||end.user!==actor||!end.teams||!await currentOperationAuthority(prisma,tenant,actor,scope)||!(await activeCustodySeasons(prisma,tenant,team)).some(s=>s.id===season))return null;
   return result.sort((a,b)=>a.title.localeCompare(b.title,"de"));

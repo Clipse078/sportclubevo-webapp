@@ -9,6 +9,7 @@ import { currentOperationAuthority,concurrentOperation } from "./mutation-author
 import { inventoryNotices,operationFailure } from "./operation-feedback";
 import { available } from "./workflows";
 import { loans } from "./inventory";
+import { assertTracking } from "./inventory-tracking";
 import { BATCH_RESULT_LIMIT,holderKind,parseBatch,planBatch,type BatchArticle,type BatchSearch } from "./inventory-batch";
 import { activeCustodySeasons,custodyDirectory } from "./season-custody";
 import { lookupPeople } from "./lookup-people";
@@ -44,8 +45,8 @@ export async function readStockBatch(tenant:string,actor:string,holder:string,is
       ORDER BY id,revision DESC
     ) latest
     WHERE NOT (body @> '{"archived":true}'::jsonb) AND NOT (body @> '{"sample":true}'::jsonb)
-      AND position(lower(${term.trim()}) in lower(concat_ws(' ',body->>'title',body->>'variant',body->>'category',body->>'location')))>0
-      AND (${issue} AND (body#>>'{stock,total}')::numeric-(body#>>'{stock,repair}')::numeric >
+      AND position(lower(${term.trim()}) in lower(concat_ws(' ',body->>'title',body->>'variant',body->>'category',body->>'location',body->>'serialNumber')))>0
+      AND (${issue} AND COALESCE(body->>'trackingMode','quantity')<>'consumable' AND (body#>>'{stock,total}')::numeric-(body#>>'{stock,repair}')::numeric >
         coalesce((SELECT sum(value::numeric) FROM jsonb_each_text(body#>'{stock,loans}')),0)
         OR NOT ${issue} AND coalesce(((body#>'{stock,loans}')->>${holder})::numeric,0)>0)
     AND (${!sourceSeason} OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(body->'lots','[]'::jsonb)) AS lot
@@ -58,11 +59,12 @@ export async function readStockBatch(tenant:string,actor:string,holder:string,is
     const end=await inventoryContext();
     if(end.t!==tenant||end.user!==actor||!end[scope]||end.people!==ctx.people||!await currentOperationAuthority(prisma,tenant,actor,rights)||!await holderExists(prisma,tenant,holder,issue)||sourceSeason&&!await sourceSeasonExists(prisma,tenant,holder.slice(5),sourceSeason))return {ok:false};
     const articles=visible.map(row=>{
+      if(assertTracking(row.body)==="consumable")throw Error("Verbrauchsmaterial nicht ausleihbar");
       const held=issue?[]:heldLots(row);
       const legacy=held.filter(l=>!l.custody),dates=new Map<string,number>();
       for(const lot of legacy)dates.set(lot.due,(dates.get(lot.due)??0)+lot.quantity);
       const allocations=held.flatMap(l=>{const a=resolve(l);return a?[a]:[]});
-      return {id:row.id,revision:row.revision,name:[row.body.title,row.body.variant,row.body.location].filter(Boolean).join(" · "),
+      return {id:row.id,revision:row.revision,name:[row.body.title,row.body.variant,row.body.serialNumber,row.body.location].filter(Boolean).join(" · "),
         quantity:issue?available(row.body.stock):held.reduce((n,l)=>n+l.quantity,0),dates:[...dates.entries()].sort(([a],[b])=>a.localeCompare(b)),
         ...(allocations.length?{allocations,legacyQuantity:legacy.reduce((n,l)=>n+l.quantity,0)}:{})};
     });

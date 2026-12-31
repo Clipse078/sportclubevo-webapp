@@ -44,6 +44,16 @@ describe("sport-aware facilities presentation", () => {
   });
 
   it.each([
+    {sportProfile:"VOLLEYBALL" as const,glyph:"volleyball-court"},
+    {sportProfile:"HOCKEY" as const,glyph:"hockey-rink"},
+    {sportProfile:"HANDBALL" as const,glyph:"handball-court"},
+    {sportProfile:"TENNIS" as const,glyph:"tennis-court"},
+  ])("uses the specific $sportProfile venue only for playing fields",({sportProfile,glyph})=>{
+    const {container}=render(<FacilitiesAdminPanel initialFacilities={fixtures} tenantId="local-alpha" sportProfile={sportProfile} canManage={false} canDelete={false}/>);
+    expect(container.querySelectorAll(`[data-sce-sport-icon="${glyph}"]`)).toHaveLength(3);
+    for(const label of ["Garderobe Nord","Besprechungsraum"]){const row=screen.getByText(label).closest('[data-testid="facility-resource-row"]');expect(row?.querySelector(`[data-sce-sport-icon="${glyph}"]`)).toBeNull();}
+  });
+  it.each([
     { sportProfile: "BASKETBALL" as const, courtCount: 3 },
     { sportProfile: "MULTISPORT" as const, courtCount: 0 },
     { sportProfile: null, courtCount: 0 },
