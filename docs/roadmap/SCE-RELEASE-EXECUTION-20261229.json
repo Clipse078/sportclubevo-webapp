@@ -3135,7 +3135,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T02:20:00+01:00",
+      "asOf": "2026-12-31T02:30:00+01:00",
       "verifiedStage": "2d61d65db37ba263f303ddefb27e89dca74106ac",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -3180,10 +3180,10 @@
             "CR028"
           ],
           "pr": 1238,
-          "head": "e5896baaa38047af0185f516571ce52003271a9d",
+          "head": "e98d47cd0d18d53a8dcda7e39006c42c934f264a",
           "ci": 52877406967,
-          "status": "TOGGLE_STANDARD_AND_FIXTURE_RECOVERY_EXACT_CI_ACTIVE",
-          "note": "02:10 CET: ded12e88 exact run 52874672686 build/typecheck, 245 focused+11 offline+7 physical PostgreSQL tests all passed; actual signed-in DOM showed correct visible, enabled current organisation name Synthetic Changed Unit, whereas test expected pre-rollover Synthetic Sporting Unit. Corrected the exact fixture expectation without relaxing assertions; governance false positive from a raw-selector diagnostic removed. 02:20 CET: PO mandates toggles only, never checkboxes. New exact e5896baa branch uses canonical SwitchThumb/SwitchToggle for organisation choice, rollover selection, publication and explicit release confirmation; signed-in QA requires accessible role/name, actual keyboard/click state, initially off review and reset. Root AGENTS, SCE style guide and manifest updated; direct SceCheckbox deprecated for new UI, legacy debt tracked. Exact CI 52877406967 and design 52877406985 active; route, migration and performance safeguards green. Full lint and independent 9.5 pending."
+          "status": "FUNCTIONAL_AND_ACTUAL_AUTHENTICATED_GREEN_LINT_GOVERNANCE_HOLD",
+          "note": "Exact e5896baa: integrated build/typecheck green; 245/245 focused + 11/11 roster + 7/7 disposable PostgreSQL, actual signed-in browser including canonical toggles and corrected synthetic org name green. Mandatory full lint 247 errors/891 warnings. Design run 52877406985: 1989 passed, 1 failed (legacy literal comment governance), 2 skipped. Exact comment preservation fix e98d47cd, no test weakened; rerun required. Independent 9.5 remains HOLD."
         },
         {
           "crs": [
@@ -3195,8 +3195,8 @@
           "pr": 1240,
           "head": "f2a309387ecdd450aa6c22a42fbf6234deeceb53",
           "ci": 52877742376,
-          "status": "FUNCTIONAL_DRAFT_EXACT_CI_QUEUED",
-          "note": "New isolated actual functionality draft #1240 f2a30938, 19 files, 869 additions/144 deletions. Additive reviewed season funding plan/slices tied to approved annual baseline, valid period/annual team and account limits, exact context and revision, stable slice IDs, explicit canonical review toggle + separate save, current own membership/manage+approve/denial authority and atomic audit. Selected consolidated commitment/policy/evidence serializable changes verified against exact STAGE predecessors. Existing CR058 target verified. No hosted migration, reservation, booked actual, supplier receipt matching, trainer usable total or payment. CI 52877742376 queued; actual migrated fixture and Chromium tests authored, physical concurrency and signed-in acceptance still HOLD."
+          "status": "EXACT_FUNCTIONAL_BUILD_TYPECHECK_GREEN_LINT_HOLD",
+          "note": "New isolated actual functionality draft #1240 f2a30938, 19 files, 869 additions/144 deletions. Additive reviewed season funding plan/slices tied to approved annual baseline, valid period/annual team and account limits, exact context and revision, stable slice IDs, explicit canonical review toggle + separate save, current own membership/manage+approve/denial authority and atomic audit. Selected consolidated commitment/policy/evidence serializable changes verified against exact STAGE predecessors. Existing CR058 target verified. No hosted migration, reservation, booked actual, supplier receipt matching, trainer usable total or payment. Exact CI 52877742376: integrated build/typecheck, 81/81 tests in seven suites covering migrated disposable funding and actual Chromium review passed; mandatory lint 247 errors/893 warnings failed. Physical concurrency and signed-in acceptance still HOLD."
         }
       ],
       "parallelCandidate": {
@@ -3206,7 +3206,7 @@
         "merge": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
         "deployment": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       },
-      "notes": "Independent Vercel TD connector verified stable STAGE alias READY on exact new adc2bd1a deployment. Protected runtime health probe still pending; 41 deployed, 40 independently runtime-verified evaluation, final measured acceptance not inferred. PROD ref unchanged. Executor disconnected during next team creation implementation; prior local service/eligibility edits not published or confirmed; continue connector-side where safe. No new paid resources/PROD/FCA changes.\n01:30 CET: executor retry returned 409 environment_offline. Independent connector implementation published as #1238 (11 changed files, 360 additions/347 deletions; approved CR023 image verified in exact tree). CR084 failing L2 expectation reflects current hub page explicitly redirecting ansicht/bereiche/initiativeId into unified tree; do not superficially restore dead links or weaken tests; reconcile actual PO navigation contract. Remaining lint 247 errors/893 warnings. No changes to STAGE/PROD/FCA in this interval.\n01:45 CET: new quality-recovery branch #1239 exact STAGE base; no new releases or changes to PROD/FCA resources. Team #1238 exact retry in CI; user-requested actual development continued through GitHub while executor disconnected.\n02:00 CET: verified #1207 comparison exact STAGE adc2bd1a, PROD 37713ee unchanged. Existing STAGE alias READY and protected health unresolved. Quality recovery reduced lint errors 247 to 164 on isolated branch; no release. Executor retry remains unavailable; continue independent GitHub work.\n02:20 CET: team real source bug isolated to stale test fixture expected label. Product-owner toggles-only standard committed and applied to team branch. Finance batch #1240 drafted with persistent seasonal funding and transaction hardening. No new delivery, no revised evaluation or final acceptance counts. STAGE adc2bd1a, PROD 37713ee unchanged at final comparison before finance publication.",
+      "notes": "Independent Vercel TD connector verified stable STAGE alias READY on exact new adc2bd1a deployment. Protected runtime health probe still pending; 41 deployed, 40 independently runtime-verified evaluation, final measured acceptance not inferred. PROD ref unchanged. Executor disconnected during next team creation implementation; prior local service/eligibility edits not published or confirmed; continue connector-side where safe. No new paid resources/PROD/FCA changes.\n01:30 CET: executor retry returned 409 environment_offline. Independent connector implementation published as #1238 (11 changed files, 360 additions/347 deletions; approved CR023 image verified in exact tree). CR084 failing L2 expectation reflects current hub page explicitly redirecting ansicht/bereiche/initiativeId into unified tree; do not superficially restore dead links or weaken tests; reconcile actual PO navigation contract. Remaining lint 247 errors/893 warnings. No changes to STAGE/PROD/FCA in this interval.\n01:45 CET: new quality-recovery branch #1239 exact STAGE base; no new releases or changes to PROD/FCA resources. Team #1238 exact retry in CI; user-requested actual development continued through GitHub while executor disconnected.\n02:00 CET: verified #1207 comparison exact STAGE adc2bd1a, PROD 37713ee unchanged. Existing STAGE alias READY and protected health unresolved. Quality recovery reduced lint errors 247 to 164 on isolated branch; no release. Executor retry remains unavailable; continue independent GitHub work.\n02:20 CET: team real source bug isolated to stale test fixture expected label. Product-owner toggles-only standard committed and applied to team branch. Finance batch #1240 drafted with persistent seasonal funding and transaction hardening. No new delivery, no revised evaluation or final acceptance counts. STAGE adc2bd1a, PROD 37713ee unchanged at final comparison before finance publication.\n02:30 CET: exact functional, integrated and migrated browser evidence above. Local executor recovered; no STAGE or PROD action in this interval. New quality features are in local development only. CR084 contract remains to be corrected, no weakened tests.",
       "currentGitStage": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
       "currentStageAlias": {
         "sha": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
@@ -3220,13 +3220,13 @@
         "pr": 1239,
         "head": "36e8d37858878ba07fa86600fb382e04d07113b1",
         "ci": 52873102377,
-        "status": "BUILD_TYPECHECK_AND_7_TESTS_GREEN_FULL_LINT_HOLD",
-        "scope": "25 files; four genuine conditional React hook fixes, 15 never-reassigned declarations, typed three Chromium fixtures. Exact run 52873102377: build/typecheck passed, all seven mounted/Chromium cases passed, zero skips; full lint 164 errors/893 warnings (83 errors removed without rule suppression). Migration, performance, route lifecycle and design governance all passed. Mandatory lint and measured 9.5 HOLD."
+        "status": "SECOND_LOCAL_IMPLEMENTATION_BATCH_IN_PROGRESS",
+        "scope": "25 files; four genuine conditional React hook fixes, 15 never-reassigned declarations, typed three Chromium fixtures. Exact run 52873102377: build/typecheck passed, all seven mounted/Chromium cases passed, zero skips; full lint 164 errors/893 warnings (83 errors removed without rule suppression). Migration, performance, route lifecycle and design governance all passed. Mandatory lint and measured 9.5 HOLD. Executor recovered; isolated clone at exact 36e8d378, matching locked dependencies copied independently, Prisma generated locally. 29 source files under real correction including conditional context hooks, stale selected attendance history, render-purity, picker and state resets. No published second-batch claim yet; targeted local verification ongoing. A lint scan overlapped edits so not counted as exact evidence."
       },
       "togglePolicy": {
         "decision": "Product owner 31 Dec 02:10 CET: no user-facing checkboxes; canonical switches for independent Boolean selection, settings, review and consent. Existing user-facing checkbox surfaces are legacy migration debt. Preserve required/native form semantics using NativeSwitch and explicit separate consequential commit.",
         "candidate": 1238,
-        "head": "e5896baaa38047af0185f516571ce52003271a9d",
+        "head": "e98d47cd0d18d53a8dcda7e39006c42c934f264a",
         "files": [
           "AGENTS.md",
           "docs/design/SCE-WEBAPP-STYLE-GUIDE.md",
