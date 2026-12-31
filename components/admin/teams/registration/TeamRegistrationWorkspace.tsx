@@ -126,14 +126,14 @@ export default function TeamRegistrationWorkspace() {
     <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-4">
         <Panel title="Identität und Saison">
-          <Field label="Teamidentität"><select className={control} value={form.existingTeamId ?? ""} onChange={e => {
+          <Field label="Teamidentität"><select aria-label="Teamidentität" className={control} value={form.existingTeamId ?? ""} onChange={e => {
             const existing = data.existingTeams.find(t => t.id === e.target.value);
             setForm(p => ({ ...p, existingTeamId: existing?.id ?? null, teamName: existing?.name ?? "", teamSlug: existing?.slug ?? "", teamShortName: "", teamAlternativeName: "", teamAgeGroup: "", teamGenderGroup: "", teamSortOrder: 0 }));
             setReviewed(null);
           }}><option value="">Neues Team erstellen</option>{data.existingTeams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Teamname *"><input className={control} value={form.teamName} required onChange={e => { const name = e.target.value; setForm(p => ({ ...p, teamName: name, teamSlug: p.existingTeamId ? p.teamSlug : slugify(name) })); setReviewed(null); }} /></Field>
-            <Field label="Saison *"><select className={control} required value={form.seasonId} onChange={e => update("seasonId", e.target.value)}><option value="">Saison wählen</option>{data.seasons.map(s => <option key={s.id} value={s.id}>{s.name} · {s.lifecycleStatusLabel}</option>)}</select></Field>
+            <Field label="Saison *"><select aria-label="Saison *" className={control} required value={form.seasonId} onChange={e => update("seasonId", e.target.value)}><option value="">Saison wählen</option>{data.seasons.map(s => <option key={s.id} value={s.id}>{s.name} · {s.lifecycleStatusLabel}</option>)}</select></Field>
             <Field label="Kurzname"><input className={control} value={form.teamShortName} onChange={e => update("teamShortName", e.target.value)} /></Field>
             <Field label="Sportart"><input className={control} readOnly value={data.tenantConfig?.sportCategory || "Nicht konfiguriert"} /></Field>
           </div>
@@ -146,7 +146,7 @@ export default function TeamRegistrationWorkspace() {
           </div></details>
         </Panel>
         <Panel title="Organisationszuordnung">
-          <Field label="Organisationseinheit hinzufügen"><select className={control} value="" onChange={e => { if (e.target.value) update("orgUnitIds", [...form.orgUnitIds, e.target.value]); }}><option value="">Einheit wählen</option>{availableUnits.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
+          <Field label="Organisationseinheit hinzufügen"><select aria-label="Organisationseinheit hinzufügen" className={control} value="" onChange={e => { if (e.target.value) update("orgUnitIds", [...form.orgUnitIds, e.target.value]); }}><option value="">Einheit wählen</option>{availableUnits.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
           <p className="text-xs text-[var(--muted)]">Die erste Einheit ist die verbindliche Hauptorganisationseinheit. Weitere Einheiten bleiben in der gewählten Reihenfolge.</p>
           {!form.orgUnitIds.length && <p className="text-sm text-[var(--muted)]">Mindestens eine aktive Organisationseinheit auswählen.</p>}
           <ol className="space-y-2">{form.orgUnitIds.map((id, index) => <li key={id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] p-3">
@@ -156,13 +156,13 @@ export default function TeamRegistrationWorkspace() {
           <p className="text-xs text-[var(--muted)]">Die Registrierung erstellt keine Mitgliedschaft oder Beitragsbuchung.</p>
         </Panel>
         <Panel title="Sportangebot und Verband">
-          <Field label="Teilnahmetyp"><select className={control} value={form.participationType} onChange={e => { setForm(p => ({ ...p, participationType: e.target.value as WizardFormData["participationType"], competitionId: null, tournamentOnly: false })); setReviewed(null); }}>{PARTICIPATION_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}</select></Field>
+          <Field label="Teilnahmetyp"><select aria-label="Teilnahmetyp" className={control} value={form.participationType} onChange={e => { setForm(p => ({ ...p, participationType: e.target.value as WizardFormData["participationType"], competitionId: null, tournamentOnly: false })); setReviewed(null); }}>{PARTICIPATION_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}</select></Field>
           {form.participationType === "COMPETITION" && <>
             <SwitchToggle id="registration-tournament" label="Nur Turniere" checked={form.tournamentOnly} onChange={value => { setForm(p => ({ ...p, tournamentOnly: value, competitionId: null })); setReviewed(null); }} />
-            <Field label="Wettkampf"><select className={control} value={form.competitionId ?? ""} required={!form.tournamentOnly && data.eligibleCompetitions.length > 0} onChange={e => update("competitionId", e.target.value || null)}><option value="">Nicht zugeordnet</option>{choices.map(c => <option key={c.id} value={c.id}>{c.officialName}</option>)}</select></Field>
+            <Field label="Wettkampf"><select aria-label="Wettkampf" className={control} value={form.competitionId ?? ""} required={!form.tournamentOnly && data.eligibleCompetitions.length > 0} onChange={e => update("competitionId", e.target.value || null)}><option value="">Nicht zugeordnet</option>{choices.map(c => <option key={c.id} value={c.id}>{c.officialName}</option>)}</select></Field>
           </>}
           <SwitchToggle id="registration-standings" label="Ranglisten erlauben" checked={form.standingsEnabled} onChange={v => update("standingsEnabled", v)} />
-          <Field label="Verbandsteam (optional)"><select className={control} value={federationId} onChange={e => { setFederationId(e.target.value); setReviewed(null); }}><option value="">Keine Zuordnung</option>{data.unmappedFederationTeams.filter(m => m.providerIsActive).map(m => <option key={m.id} value={m.id}>{m.providerTeamName || m.externalTeamId} · {m.provider}</option>)}</select></Field>
+          <Field label="Verbandsteam (optional)"><select aria-label="Verbandsteam (optional)" className={control} value={federationId} onChange={e => { setFederationId(e.target.value); setReviewed(null); }}><option value="">Keine Zuordnung</option>{data.unmappedFederationTeams.filter(m => m.providerIsActive).map(m => <option key={m.id} value={m.id}>{m.providerTeamName || m.externalTeamId} · {m.provider}</option>)}</select></Field>
         </Panel>
       </div>
       <aside className="min-w-0 space-y-4">

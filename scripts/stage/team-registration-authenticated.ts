@@ -122,6 +122,12 @@ async function main() {
     assert.equal(await db.team.count({where:{tenantId,name:"Synthetic rejected"}}),0);
     await read.close(); await page.close();
     console.log("PASS: ordered primary and secondary links, private inactive draft, explicit private activation, reviewed active publication, stale review and cross-tenant rejection, six viewports.");
+  } catch (error) {
+    for (const context of browser.contexts()) for (const page of context.pages()) {
+      await page.screenshot({path:out+"/failure-"+browser.contexts().indexOf(context)+".png",fullPage:true}).catch(()=>{});
+      console.error("Fixture failure URL:",page.url(),"alerts:",await page.getByRole("alert").allTextContents().catch(()=>[]));
+    }
+    throw error;
   } finally { await browser.close(); }
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{await db.$disconnect();await pool.end();});
