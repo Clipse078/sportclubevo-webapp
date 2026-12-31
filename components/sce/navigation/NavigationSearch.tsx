@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { ArrowUpRight, Search, X } from "lucide-react";
 import { isRecordResult, recordIntent, RECORD_LABELS, type RecordResult } from "@/lib/sce/global-search/records";
 import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
 import { destinations, matchDestinations, permittedSearchActions } from "@/lib/sce/global-search/navigation";
-import { PersonPreview } from "@/components/shared/PersonPreview";
+const PersonPreview = lazy(() => import("@/components/shared/PersonPreview").then(module => ({ default: module.PersonPreview })));
 import type { NavigationDomain } from "@/lib/nav/app-navigation-domains";
 
 type Props = {
@@ -163,7 +163,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
         {/* Keep profile actions outside the listbox. Never fetch additional person data. */}
         {active?.record && active.kind === "people" && (
           <div className="flex shrink-0 items-center gap-3 border-t border-[var(--border)] px-4 py-1 text-sm">
-            <PersonPreview key={active.href} name={active.title} profileHref={active.href} size={32} />
+            <Suspense fallback={<span role="status" className="text-xs text-[var(--text-2)]">Personenkarte wird geladen …</span>}><PersonPreview key={active.href} name={active.title} profileHref={active.href} size={32} /></Suspense>
             <span className="shrink-0 text-xs text-[var(--text-2)]">Personenkarte</span>
           </div>
         )}

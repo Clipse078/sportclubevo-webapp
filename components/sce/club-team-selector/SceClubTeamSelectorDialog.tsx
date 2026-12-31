@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
@@ -47,7 +47,12 @@ export type SceClubTeamSelectorDialogProps = {
 
 type ViewPhase = "clubs" | "teams" | "manual-team";
 
-export function SceClubTeamSelectorDialog({
+export function SceClubTeamSelectorDialog(props: SceClubTeamSelectorDialogProps) {
+  if (!props.open) return null;
+  return <ClubTeamSelectorSession key={`${props.mode}:${props.tenantClub?.clubId ?? ""}`} {...props} />;
+}
+
+function ClubTeamSelectorSession({
   open,
   onOpenChange,
   mode,
@@ -62,16 +67,16 @@ export function SceClubTeamSelectorDialog({
   const searchInputId = useId();
   const [search, setSearch] = useState("");
   const [clubs, setClubs] = useState<SceSelectableClub[]>([]);
-  const [clubsLoading, setClubsLoading] = useState(false);
+  const [clubsLoading, setClubsLoading] = useState(mode !== "TEAM_ONLY");
   const [clubsError, setClubsError] = useState<string | null>(null);
   const [selectedClub, setSelectedClub] = useState<SceSelectableClub | null>(null);
   const [teams, setTeams] = useState<SceSelectableTeam[]>([]);
   const [teamsLoading, setTeamsLoading] = useState(false);
   const [teamsError, setTeamsError] = useState<string | null>(null);
   const [manualTeamLabel, setManualTeamLabel] = useState("");
-  const [phase, setPhase] = useState<ViewPhase>("clubs");
+  const [phase, setPhase] = useState<ViewPhase>(mode === "TEAM_ONLY" ? "teams" : "clubs");
 
-  const abortRef = useRef<AbortController | null>(null);
+  const teamRequestRef = useRef<AbortController | null>(null);
 
   const resolvedTitle =
     title ??
@@ -81,54 +86,30 @@ export function SceClubTeamSelectorDialog({
         ? "Team auswählen"
         : "Verein auswählen");
 
-  const resetState = useCallback(() => {
-    setSearch("");
-    setSelectedClub(null);
-    setTeams([]);
-    setManualTeamLabel("");
-    setClubsError(null);
-    setTeamsError(null);
-    setPhase(mode === "TEAM_ONLY" ? "teams" : "clubs");
-  }, [mode]);
-
   useEffect(() => {
-    if (!open) {
-      abortRef.current?.abort();
-      return;
-    }
-    resetState();
-  }, [open, resetState]);
-
-  useEffect(() => {
-    if (!open || mode === "TEAM_ONLY") return;
-
-    abortRef.current?.abort();
+    if (mode === "TEAM_ONLY") return;
     const controller = new AbortController();
-    abortRef.current = controller;
-
-    setClubsLoading(true);
-    setClubsError(null);
-
     fetchAllSelectableClubs({ signal: controller.signal })
       .then((loaded) => {
-        if (controller.signal.aborted) return;
-        setClubs(applyClubSelectorFilters(loaded, filters));
+        if (!controller.signal.aborted) setClubs(loaded);
       })
       .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        setClubsError(err instanceof Error ? err.message : "Vereine konnten nicht geladen werden.");
+        if (!controller.signal.aborted) {
+          setClubsError(err instanceof Error ? err.message : "Vereine konnten nicht geladen werden.");
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setClubsLoading(false);
       });
-
     return () => controller.abort();
-  }, [open, mode]);
+  }, [mode]);
+
+  useEffect(() => () => teamRequestRef.current?.abort(), []);
 
   const visibleClubs = useMemo(() => {
-    const filtered = filterSelectableClubsBySearch(clubs, search);
+    const filtered = filterSelectableClubsBySearch(applyClubSelectorFilters(clubs, filters), search);
     return sortSelectableClubsDeterministic(filtered);
-  }, [clubs, search]);
+  }, [clubs, filters, search]);
 
   const visibleTenantTeams = useMemo(() => {
     const filtered = applyTeamSelectorFilters(tenantTeams, filters);
@@ -136,8 +117,8 @@ export function SceClubTeamSelectorDialog({
   }, [tenantTeams, filters, search]);
 
   const visibleExternalTeams = useMemo(() => {
-    return filterSelectableTeamsBySearch(teams, search);
-  }, [teams, search]);
+    return filterSelectableTeamsBySearch(applyTeamSelectorFilters(teams, filters), search);
+  }, [teams, filters, search]);
 
   function closeAndRestoreFocus() {
     onOpenChange(false);
@@ -156,24 +137,31 @@ export function SceClubTeamSelectorDialog({
   }
 
   function loadTeamsForClub(club: SceSelectableClub) {
+    teamRequestRef.current?.abort();
+    const controller = new AbortController();
+    teamRequestRef.current = controller;
     setSelectedClub(club);
     setPhase("teams");
     setSearch("");
+    setManualTeamLabel("");
+    setTeams([]);
     setTeamsLoading(true);
     setTeamsError(null);
 
-    fetchSelectableTeamsForClub({ clubId: club.id })
+    fetchSelectableTeamsForClub({ clubId: club.id, signal: controller.signal })
       .then((loaded) => {
-        const eligible = applyTeamSelectorFilters(loaded, filters);
-        setTeams(eligible);
-        if (eligible.length === 0) {
-          setPhase("manual-team");
-        }
+        if (controller.signal.aborted) return;
+        // Never let an obsolete/mis-scoped result become a pick for another club.
+        setTeams(loaded.filter((team) => team.clubId === club.id));
       })
       .catch((err: unknown) => {
-        setTeamsError(err instanceof Error ? err.message : "Teams konnten nicht geladen werden.");
+        if (!controller.signal.aborted) {
+          setTeamsError(err instanceof Error ? err.message : "Teams konnten nicht geladen werden.");
+        }
       })
-      .finally(() => setTeamsLoading(false));
+      .finally(() => {
+        if (!controller.signal.aborted) setTeamsLoading(false);
+      });
   }
 
   function handleClubPick(club: SceSelectableClub) {
@@ -202,6 +190,7 @@ export function SceClubTeamSelectorDialog({
       });
       return;
     }
+    if (!selectedClub || team.clubId !== selectedClub.id) return;
     completeSelection({ club: selectedClub, team });
   }
 
@@ -316,9 +305,13 @@ export function SceClubTeamSelectorDialog({
             type="button"
             className="inline-flex items-center gap-1 text-sm font-medium text-[var(--sce-primary)]"
             onClick={() => {
+              teamRequestRef.current?.abort();
               setPhase("clubs");
               setSelectedClub(null);
               setTeams([]);
+              setTeamsLoading(false);
+              setTeamsError(null);
+              setManualTeamLabel("");
               setSearch("");
             }}
             data-testid={`${testIdPrefix}-back-to-clubs`}
@@ -334,7 +327,7 @@ export function SceClubTeamSelectorDialog({
               </p>
             </div>
           ) : null}
-          {phase === "manual-team" ? (
+          {phase === "manual-team" || (selectedClub && !teamsLoading && !teamsError && applyTeamSelectorFilters(teams, filters).length === 0) ? (
             <div className="space-y-3">
               <label className="block space-y-2" htmlFor={searchInputId}>
                 <span className="fca-label">Anzeigename / Team (optional)</span>

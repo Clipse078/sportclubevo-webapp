@@ -74,7 +74,7 @@ describe("Managed record reply inbound persistence", () => {
   it.each(["other-recipient","other-capability","other-provider-id","outbound","wrong-status","wrong-channel"])(
     "does not return an unrelated same-thread message for %s",async kind=>{
       const row={...existing};
-      let candidate={...email};
+      const candidate={...email};
       if(kind==="other-recipient")candidate.fromAddress="other@example.com";
       if(kind==="other-capability")candidate.toAddresses=[address.replace("aaaa","bbbb")];
       if(kind==="other-provider-id")candidate.providerMessageId="provider-m2";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode, type RefObject } from "react";
+import { useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ClubCrest, type ClubCrestVisualSize } from "@/components/sporting-activity/ClubCrest";
@@ -28,7 +28,6 @@ export type SceTournamentParticipantTileProps =
       density: TournamentLobbyGridDensity;
       onActivate: () => void;
       disabled?: boolean;
-      triggerRef?: RefObject<HTMLButtonElement | null>;
       testId?: string;
     };
 
@@ -40,7 +39,6 @@ export function SceTournamentParticipantTile(props: SceTournamentParticipantTile
   if (props.variant === "add") {
     return (
       <button
-        ref={props.triggerRef}
         type="button"
         onClick={props.onActivate}
         disabled={props.disabled}
@@ -66,7 +64,12 @@ export function SceTournamentParticipantTile(props: SceTournamentParticipantTile
     );
   }
 
-  const { model, onRemove, readOnly = false, footer } = props;
+  return <TournamentParticipantTile key={props.model.localId} {...props} />;
+}
+
+function TournamentParticipantTile(props: Extract<SceTournamentParticipantTileProps, { variant: "participant" }>) {
+  const { model, onRemove, readOnly = false, footer, density } = props;
+  const tilePadding = density === "spacious" ? "p-3 min-h-[8rem]" : density === "balanced" ? "p-2.5 min-h-[7rem]" : "p-2 min-h-[6.5rem]";
   const [confirmRemove, setConfirmRemove] = useState(false);
   const crestSize = crestDensityForLobby(density);
   const titleClass =

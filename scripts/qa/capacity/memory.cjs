@@ -1,8 +1,10 @@
 // Run from the repository root. Never load project environment files or accept a database URL.
-const { spawnSync, execFileSync } = require("node:child_process");
-const fs = require("node:fs");
-const path = require("node:path");
-const os = require("node:os");
+// Keep the documented synchronous CLI entrypoint; built-ins are available
+// directly in the project's Node 24 runtime without CommonJS require calls.
+const { spawnSync, execFileSync } = process.getBuiltinModule("node:child_process");
+const fs = process.getBuiltinModule("node:fs");
+const path = process.getBuiltinModule("node:path");
+const os = process.getBuiltinModule("node:os");
 const args = process.argv.slice(2);
 if (process.env.VERCEL || process.env.NODE_ENV === "production" ||
     args.some(arg => !["--continuous", "--skew", "--cold"].includes(arg))) {

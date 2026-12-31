@@ -71,7 +71,31 @@ const download=(text:string)=>async(url:string)=>{
 
 // Reconstruct each relation from the writes of the previous phase. There
 // are no pre-fabricated provider IDs, routes, manifests or history rows.
-type Row=Record<string,any>;
+type MessageFixture = {
+  id:string; tenantId:string; threadId:string; status:string; direction:string;
+  toAddresses:string[]; replyToAddress:string|null; attachments?:unknown;
+  inReplyTo?:string|null; references?:Array<string|null>|null;
+  bodyHtml:string|null; sentAt:Date|null; providerMessageId:string|null;
+  providerEventId:string|null; messageIdHeader:string|null; createdAt:Date;
+};
+type DefaultedMessageFields = "bodyHtml"|"sentAt"|"providerMessageId"|"providerEventId"|"messageIdHeader"|"createdAt";
+type MessageFixtureInput=Omit<MessageFixture,DefaultedMessageFields>&Partial<Pick<MessageFixture,DefaultedMessageFields>>;
+type LinkFixture={tenantId:string;messageId:string;attachmentId:string;sortOrder:number};
+type AttachmentFixture={
+  id:string;tenantId:string;createdByUserId:string|null;sourceType:string;lifecycleStatus:string;scanStatus:string;
+  sanitizedFilename:string;contentType:string;storageKey:string;sizeBytes:number;checksumSha256:string;
+  ingestionMetadata?:unknown;
+};
+type MessageUpdateWhere = {
+  id:string;status:string;tenantId:string;attachments?:{equals:unknown};attachmentLinks?:unknown;
+  inReplyTo?:string|null;references?:{equals:Array<string|null>};replyToAddress:string|null;toAddresses:{equals:string[]};
+};
+type AttachmentWhere={
+  id:string|{in:string[]};tenantId:string;createdByUserId?:string|null;sourceType?:string;
+  scanStatus?:string;lifecycleStatus?:string;checksumSha256?:string;ingestionMetadata?:{equals:unknown};
+  messageLinks?:{some:{messageId:string;tenantId:string;message:{threadId:string;thread:{targetId:string}}}};
+};
+
 const reviewKey = Buffer.alloc(32,23);
 async function confirmFixture() {
   const preview = await previewSponsorRecordDelivery(request, reviewKey);
@@ -85,19 +109,19 @@ function setup(){
   mocks.guard.mockResolvedValue(true);
   mocks.review.mockResolvedValue({...scope,...request,kind:"REVIEWED",
     recipients:request.selectedEmails.map(email=>({email}))});
-  const messages:Row[]=[],links:Row[]=[],audits:Row[]=[];
-  const files:Row[]=[{id:"file-a",tenantId:scope.tenantId,createdByUserId:actorUserId,sourceType:"UPLOAD",
+  const messages:MessageFixture[]=[],links:LinkFixture[]=[],audits:Record<string,unknown>[]=[];
+  const files:AttachmentFixture[]=[{id:"file-a",tenantId:scope.tenantId,createdByUserId:actorUserId,sourceType:"UPLOAD",
     lifecycleStatus:"READY",scanStatus:"CLEAN",sanitizedFilename:"file.txt",contentType:"text/plain",
     storageKey:"communication/club-a/file-a/file.txt",sizeBytes:3,checksumSha256:hash(bytes)}];
   files[0]!.ingestionMetadata=recordUploadScope({...scope,actorUserId},request.selectedEmails,{
     id:"file-a",sanitizedFilename:"file.txt",contentType:"text/plain",sizeBytes:3,checksumSha256:hash(bytes),
   });
-  function insert(data:Row){
+  function insert(data:MessageFixtureInput){
     messages.push({bodyHtml:null,sentAt:null,providerMessageId:null,providerEventId:null,messageIdHeader:null,
       createdAt:new Date(),...data});
     return {id:data.id};
   }
-  function project(row:Row){
+  function project(row:MessageFixture){
     return {...row,thread,attachmentLinks:links.filter(link=>link.messageId===row.id)
       .map(link=>({...link,attachment:files.find(file=>file.id===link.attachmentId)}))};
   }
@@ -122,8 +146,9 @@ function setup(){
     expect(where.status.not).toBe("DRAFT");
     return messages.filter(row=>row.status!==where.status.not).reverse().map(project);
   });
-  function matchesReceipt(file:Row,where:Row){
-    const expected=where.messageLinks.some;
+  function matchesReceipt(file:AttachmentFixture,where:AttachmentWhere){
+    const expected=where.messageLinks?.some;
+    if(!expected)throw Error("Expected receipt-scoped attachment relation");
     const source=messages.find(row=>row.id===expected.messageId);
     const refs=links.filter(link=>link.attachmentId===file.id);
     return file.id===where.id && file.tenantId===where.tenantId && file.scanStatus===where.scanStatus &&
@@ -136,12 +161,15 @@ function setup(){
   const tx={
     sponsorOrganisation,tenantCommunicationSenderIdentity:{findMany:()=>[sender]},
     communicationThread:{upsert:()=>thread},
-    communicationMessage:{...communicationMessage,create:({data}:Row)=>insert(data),
-      createMany:({data}:Row)=>{data.forEach(insert);return {count:data.length}},
-      updateMany:({where,data}:Row)=>{
+    communicationMessage:{...communicationMessage,create:({data}:{data:MessageFixtureInput})=>insert(data),
+      createMany:({data}:{data:MessageFixtureInput[]})=>{data.forEach(insert);return {count:data.length}},
+      updateMany:({where,data}:{where:MessageUpdateWhere;data:Partial<MessageFixture>})=>{
         const row=messages.find(m=>m.id===where.id&&m.status===where.status&&m.tenantId===where.tenantId);
         if(!row)return {count:0};
-        if(row.attachments)expect(where.attachments.equals).toEqual(row.attachments);
+        if(row.attachments){
+          if(!where.attachments)throw Error("Expected exact attachment evidence");
+          expect(where.attachments.equals).toEqual(row.attachments);
+        }
         else expect(where.attachmentLinks).toEqual({none:{}});
         expect(where.inReplyTo).toEqual(row.inReplyTo??null);
         if(row.inReplyTo)expect(where.references).toEqual({equals:[row.inReplyTo]});
@@ -150,16 +178,16 @@ function setup(){
         Object.assign(row,data);
         return {count:1};
       }},
-    communicationMessageAttachment:{createMany:({data}:Row)=>{links.push(...data);return {count:data.length}}},
+    communicationMessageAttachment:{createMany:({data}:{data:LinkFixture[]})=>{links.push(...data);return {count:data.length}}},
     communicationAttachment:{
-      findFirst:({where}:Row)=>files.find(f=>f.id===where.id&&f.tenantId===where.tenantId&&
+      findFirst:({where}:{where:AttachmentWhere})=>files.find(f=>f.id===where.id&&f.tenantId===where.tenantId&&
         f.createdByUserId===where.createdByUserId&&f.sourceType==="UPLOAD"&&f.scanStatus==="PENDING"&&
         f.ingestionMetadata===null&&!links.some(link=>link.attachmentId===f.id))??null,
-      createMany:({data}:Row)=>{files.push(...data);return {count:data.length}},
-      findMany:({where}:Row)=>files.filter(f=>where.id.in.includes(f.id)&&f.tenantId===where.tenantId)
+      createMany:({data}:{data:AttachmentFixture[]})=>{files.push(...data);return {count:data.length}},
+      findMany:({where}:{where:Omit<AttachmentWhere,"id">&{id:{in:string[]}}})=>files.filter(f=>where.id.in.includes(f.id)&&f.tenantId===where.tenantId)
         .map(f=>({...f,sourceDocumentId:null,sourceDocumentVersionId:null,_count:{messageLinks:0,clubMeldungLinks:0},
           messageLinks:links.filter(l=>l.attachmentId===f.id).map(l=>({...l,message:{...messages.find(m=>m.id===l.messageId),thread}}))})),
-      updateMany:({where,data}:Row)=>{
+      updateMany:({where,data}:{where:AttachmentWhere;data:Partial<AttachmentFixture>})=>{
         if(where.sourceType==="UPLOAD"){
           const file=files.find(f=>f.id===where.id&&f.tenantId===where.tenantId&&f.createdByUserId===where.createdByUserId&&
             f.scanStatus===where.scanStatus && f.ingestionMetadata===null && f.checksumSha256===where.checksumSha256);
@@ -170,16 +198,18 @@ function setup(){
         if(typeof where.id==="string"){
           const file=files.find(f=>matchesReceipt(f,where));
           if(!file)return {count:0};
+          if(!where.ingestionMetadata)throw Error("Expected exact ingestion metadata");
           expect(where.ingestionMetadata.equals).toEqual(file.ingestionMetadata);
           expect(where.checksumSha256).toBe(file.checksumSha256);
           Object.assign(file,data);
           return {count:1};
         }
-        const rows=files.filter(f=>where.id.in.includes(f.id)&&f.lifecycleStatus===where.lifecycleStatus);
+        const ids=where.id.in;
+        const rows=files.filter(f=>ids.includes(f.id)&&f.lifecycleStatus===where.lifecycleStatus);
         rows.forEach(f=>Object.assign(f,data));
         return {count:rows.length};
       }},
-    auditLog:{create:({data}:Row)=>{audits.push(data);return {id:"audit-"+audits.length}}},
+    auditLog:{create:({data}:{data:Record<string,unknown>})=>{audits.push(data);return {id:"audit-"+audits.length}}},
   };
   mocks.prisma.$transaction.mockImplementation((fn,opts)=>{
     expect(opts.isolationLevel).toBe("Serializable");
@@ -617,7 +647,10 @@ it.each(["CLEAN","INFECTED","UNSCANNABLE"] as const)(
     const input={rawPayload:"fixture",headers:new Headers(),webhookSecret:"fixture"};
     const scanner={providerId:"fixture",scan:vi.fn(async({requestId,bytes:stored}:{requestId:string;bytes:Uint8Array})=>{
       expect(Buffer.from(stored).toString()).toBe("xyz");
-      return {providerId:"fixture",requestId,checksumSha256:hash(stored),outcome};
+      const evidence={providerId:"fixture",requestId,checksumSha256:hash(stored)};
+      if(outcome==="UNSCANNABLE")return {...evidence,outcome,reasonClass:"FIXTURE_UNSCANNABLE"};
+      if(outcome==="INFECTED")return {...evidence,outcome};
+      return {...evidence,outcome};
     })};
     // Exercise provider normalization through the real processor before the
     // good copy. A malformed extra file used to disappear during filtering.
@@ -744,14 +777,14 @@ it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsS
         return route.abort();
       });
       const actions:string[]=[];
-      await page.exposeFunction("command",async (input:Row)=>{
+      await page.exposeFunction("command",async (input:{action:string}&Record<string,unknown>)=>{
         actions.push(input.action);
         const result=await handleSponsorRecordCommand(identity,scope.targetId,input,
           {reviewKey,transport,documents:{storage,sendWithDocuments}});
         if(input.action==="SEND") throw Error("Lost acknowledgement");
         return result;
       });
-      await page.exposeFunction("lookup",async (handle:Row)=>{
+      await page.exposeFunction("lookup",async (handle:Record<string,unknown>)=>{
         actions.push("RECOVER");
         if(Object.keys(handle).sort().join(",")!=="draftId,statusReceipt,total") throw Error("Unexpected recovery fields");
         return recoverSponsorRecordStatus(identity,scope.targetId,handle,reviewKey);
@@ -765,7 +798,7 @@ it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsS
       await page.getByRole("textbox",{name:"Nachricht",exact:true}).fill(request.bodyText);
       await page.getByRole("textbox",{name:"Betreff"}).fill(request.subject);
       for(const name of [/billing@example/,/a-company@example/,/file\.txt/])
-        await page.getByRole("checkbox",{name}).press("Space");
+        await page.getByRole("switch",{name}).press("Space");
       await page.getByRole("button",{name:"Nachricht prüfen"}).press("Enter");
       const review=page.getByRole("region",{name:"Versand prüfen"});
       await review.getByText("Einzelversand an 2 Adressen").waitFor();

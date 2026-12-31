@@ -168,7 +168,7 @@ describe("tenant public references — Aufgabe (disposable Postgres)", () => {
   });
 
   it("two tenants can both issue suffix 123", async () => {
-    let fca = 0n;
+    const fca = 0n;
     let fcb = 0n;
     await prisma.$transaction(async (tx) => {
       for (let i = 0; i < 122; i++) await allocateTenantPublicNumber(tx, tenantBId);

@@ -39,8 +39,22 @@ type Db = Pick<
   | "financeCommitmentApprovalPolicy"
   | "financeConfiguration"
   | "auditLog"
-  | "$transaction"
 >;
+
+type WriteDb = Db & Pick<PrismaClient, "$transaction">;
+
+/** Keep the state read, validation, mutation and audit in one serializable unit. */
+async function runCommitmentTransaction<T>(db: WriteDb, work: (tx: Db) => Promise<T>): Promise<T> {
+  try {
+    return await db.$transaction(work, { isolationLevel: "Serializable" });
+  } catch (error: unknown) {
+    const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+    if (code === "P2034") {
+      throw new FinanceDomainError("FINANCE_COMMITMENT_INVALID_STATE", "Commitment changed. Reload before retrying.", 409);
+    }
+    throw error;
+  }
+}
 
 function parseDateOnly(value: Date | string, field: string): Date {
   if (value instanceof Date) {
@@ -69,7 +83,11 @@ function parseDateOnly(value: Date | string, field: string): Date {
       400,
     );
   }
-  return new Date(`${match[1]}-${match[2]}-${match[3]}T00:00:00.000Z`);
+  const parsed = new Date(`${match[1]}-${match[2]}-${match[3]}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== trimmed) {
+    throw new FinanceDomainError("FINANCE_COMMITMENT_VALIDATION", `Invalid ${field}.`, 400);
+  }
+  return parsed;
 }
 
 function assertPositiveCommitmentAmount(amountMinor: number): void {
@@ -198,7 +216,7 @@ function trimTitle(title: string): string {
   return trimmed;
 }
 
-export async function createFinanceCommitment(
+async function createFinanceCommitmentInTransaction(
   db: Db,
   ctx: FinanceAuthContext,
   input: CreateFinanceCommitmentInput,
@@ -278,7 +296,7 @@ export async function createFinanceCommitment(
   return commitment;
 }
 
-export async function updateFinanceCommitment(
+async function updateFinanceCommitmentInTransaction(
   db: Db,
   ctx: FinanceAuthContext,
   commitmentId: string,
@@ -407,7 +425,7 @@ function assertSubmitReady(commitment: {
 /**
  * FIN-07D: submission resolves approval requirement from tenant policy (snapshot at submit).
  */
-export async function submitFinanceCommitment(
+async function submitFinanceCommitmentInTransaction(
   db: Db,
   ctx: FinanceAuthContext,
   commitmentId: string,
@@ -418,6 +436,9 @@ export async function submitFinanceCommitment(
 
   const existing = await getCommitmentForTenantOrThrow(db, ctx, commitmentId);
   assertFinanceCommitmentLifecycleTransition(existing.lifecycleStatus, "SUBMITTED");
+  if (existing.lifecycleStatus !== "DRAFT") {
+    throw new FinanceDomainError("FINANCE_COMMITMENT_INVALID_STATE", "Only a draft commitment can be submitted.", 409);
+  }
   assertSubmitReady(existing);
 
   const policy = await resolveEffectiveFinanceCommitmentApprovalPolicy(db, ctx);
@@ -494,7 +515,7 @@ type ApprovalDecisionDb = Pick<
   "financeCommitment" | "financeCommitmentApprovalDecision" | "auditLog"
 >;
 
-async function applyFinanceCommitmentApprovalDecision(
+async function applyFinanceCommitmentApprovalDecisionInTransaction(
   db: Db,
   ctx: FinanceAuthContext,
   commitmentId: string,
@@ -577,14 +598,11 @@ async function applyFinanceCommitmentApprovalDecision(
     return updated;
   };
 
-  if (typeof db.$transaction === "function") {
-    return db.$transaction((tx: ApprovalDecisionDb) => runDecision(tx));
-  }
   return runDecision(db);
 }
 
 export async function approveFinanceCommitment(
-  db: Db,
+  db: WriteDb,
   ctx: FinanceAuthContext,
   commitmentId: string,
   input?: { comment?: string | null },
@@ -599,7 +617,7 @@ export async function approveFinanceCommitment(
 }
 
 export async function rejectFinanceCommitment(
-  db: Db,
+  db: WriteDb,
   ctx: FinanceAuthContext,
   commitmentId: string,
   input: { comment: string },
@@ -615,7 +633,7 @@ export async function rejectFinanceCommitment(
 
 /** @deprecated Use approveFinanceCommitment — retained for FIN-07B tests. */
 export async function approveFinanceCommitmentForDomain(
-  db: Db,
+  db: WriteDb,
   ctx: FinanceAuthContext,
   commitmentId: string,
 ) {
@@ -623,12 +641,15 @@ export async function approveFinanceCommitmentForDomain(
 }
 
 /** Domain-only activation after approval — UI inbox deferred to FIN-07C. */
-export async function activateFinanceCommitmentAfterApproval(
+async function activateFinanceCommitmentAfterApprovalInTransaction(
   db: Db,
   ctx: FinanceAuthContext,
   commitmentId: string,
 ) {
   requireFinanceCommitmentFoundationView(ctx);
+  if (!canManageFinanceCommitments(ctx)) {
+    throw new FinanceDomainError("FINANCE_FORBIDDEN", "Insufficient permission.", 403);
+  }
   const existing = await getCommitmentForTenantOrThrow(db, ctx, commitmentId);
   assertFinanceCommitmentLifecycleTransition(existing.lifecycleStatus, "ACTIVE");
   assertFinanceCommitmentMayBecomeActive(existing);
@@ -642,7 +663,7 @@ export async function activateFinanceCommitmentAfterApproval(
   });
 }
 
-export async function cancelFinanceCommitment(
+async function cancelFinanceCommitmentInTransaction(
   db: Db,
   ctx: FinanceAuthContext,
   commitmentId: string,
@@ -653,6 +674,7 @@ export async function cancelFinanceCommitment(
 
   const existing = await getCommitmentForTenantOrThrow(db, ctx, commitmentId);
   assertFinanceCommitmentLifecycleTransition(existing.lifecycleStatus, "CANCELLED");
+  if (existing.lifecycleStatus === "CANCELLED") return existing;
 
   const updated = await db.financeCommitment.update({
     where: { id: existing.id },
@@ -673,7 +695,7 @@ export async function cancelFinanceCommitment(
   return updated;
 }
 
-export async function deleteDraftFinanceCommitment(
+async function deleteDraftFinanceCommitmentInTransaction(
   db: Db,
   ctx: FinanceAuthContext,
   commitmentId: string,
@@ -694,4 +716,32 @@ export async function deleteDraftFinanceCommitment(
   });
 
   await db.financeCommitment.delete({ where: { id: existing.id } });
+}
+
+export async function createFinanceCommitment(db: WriteDb, ctx: FinanceAuthContext, input: CreateFinanceCommitmentInput) {
+  return runCommitmentTransaction(db, tx => createFinanceCommitmentInTransaction(tx, ctx, input));
+}
+
+export async function updateFinanceCommitment(db: WriteDb, ctx: FinanceAuthContext, commitmentId: string, input: UpdateFinanceCommitmentInput) {
+  return runCommitmentTransaction(db, tx => updateFinanceCommitmentInTransaction(tx, ctx, commitmentId, input));
+}
+
+export async function submitFinanceCommitment(db: WriteDb, ctx: FinanceAuthContext, commitmentId: string) {
+  return runCommitmentTransaction(db, tx => submitFinanceCommitmentInTransaction(tx, ctx, commitmentId));
+}
+
+async function applyFinanceCommitmentApprovalDecision(db: WriteDb, ctx: FinanceAuthContext, commitmentId: string, decision: FinanceCommitmentApprovalDecisionKind, comment: string | null | undefined) {
+  return runCommitmentTransaction(db, tx => applyFinanceCommitmentApprovalDecisionInTransaction(tx, ctx, commitmentId, decision, comment));
+}
+
+export async function activateFinanceCommitmentAfterApproval(db: WriteDb, ctx: FinanceAuthContext, commitmentId: string) {
+  return runCommitmentTransaction(db, tx => activateFinanceCommitmentAfterApprovalInTransaction(tx, ctx, commitmentId));
+}
+
+export async function cancelFinanceCommitment(db: WriteDb, ctx: FinanceAuthContext, commitmentId: string) {
+  return runCommitmentTransaction(db, tx => cancelFinanceCommitmentInTransaction(tx, ctx, commitmentId));
+}
+
+export async function deleteDraftFinanceCommitment(db: WriteDb, ctx: FinanceAuthContext, commitmentId: string) {
+  return runCommitmentTransaction(db, tx => deleteDraftFinanceCommitmentInTransaction(tx, ctx, commitmentId));
 }

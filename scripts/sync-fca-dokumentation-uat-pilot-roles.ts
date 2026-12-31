@@ -146,7 +146,7 @@ async function ensureRolePermissions(
   def: FcaDokumentationUatPilotRoleDefinition,
   apply: boolean,
 ): Promise<{ roleId: string; created: boolean; repaired: boolean }> {
-  let role = await prisma.role.findFirst({
+  const role = await prisma.role.findFirst({
     where: { tenantId, key: def.roleKey, isArchived: false },
     select: {
       id: true,

@@ -47,7 +47,8 @@ export async function readStockBatch(tenant:string,actor:string,holder:string,is
     WHERE NOT (body @> '{"archived":true}'::jsonb) AND NOT (body @> '{"sample":true}'::jsonb)
       AND position(lower(${term.trim()}) in lower(concat_ws(' ',body->>'title',body->>'variant',body->>'category',body->>'location',body->>'serialNumber')))>0
       AND (${issue} AND COALESCE(body->>'trackingMode','quantity')<>'consumable' AND (body#>>'{stock,total}')::numeric-(body#>>'{stock,repair}')::numeric >
-        coalesce((SELECT sum(value::numeric) FROM jsonb_each_text(body#>'{stock,loans}')),0)
+        coalesce((SELECT sum(value::numeric) FROM jsonb_each_text(body#>'{stock,loans}')),0)+
+        coalesce((SELECT sum(value::numeric) FROM jsonb_each_text(body#>'{stock,reservations}')),0)
         OR NOT ${issue} AND coalesce(((body#>'{stock,loans}')->>${holder})::numeric,0)>0)
     AND (${!sourceSeason} OR EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(body->'lots','[]'::jsonb)) AS lot
       WHERE lot->>'holder'=${holder} AND lot#>>'{custody,teamSeasonId}'=${sourceSeason}))

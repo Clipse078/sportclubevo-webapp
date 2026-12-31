@@ -3,7 +3,7 @@
 import {
   useLayoutEffect,
   useRef,
-  useState,
+  useSyncExternalStore,
   type MouseEvent,
   type ReactNode,
   type RefObject,
@@ -43,6 +43,10 @@ export type SceModalOverlayProps = {
  *
  * Portalled to document.body so admin shell transforms never become the containing block.
  */
+const subscribePortal = () => () => {};
+const getPortalTarget = () => document.body;
+const getServerPortalTarget = () => null;
+
 export function SceModalOverlay({
   open,
   onBackdropClick,
@@ -53,14 +57,8 @@ export function SceModalOverlay({
   stackLayer = "default",
 }: SceModalOverlayProps) {
   /** Client-only portal target — never render overlay inline in the React tree (SCE-RESPONSIVE-01G). */
-  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+  const portalTarget = useSyncExternalStore(subscribePortal, getPortalTarget, getServerPortalTarget);
   const openLifecycleRef = useRef<ReturnType<typeof applySceModalOpenSideEffects> | null>(null);
-
-  useLayoutEffect(() => {
-    if (typeof document !== "undefined" && document.body) {
-      setPortalTarget(document.body);
-    }
-  }, []);
 
   useLayoutEffect(() => {
     if (!open || !portalTarget) return;

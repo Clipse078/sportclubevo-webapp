@@ -89,9 +89,12 @@ export function ClubMeldungAssigneePicker({
     return () => window.cancelAnimationFrame(handle);
   }, [open]);
 
-  useEffect(() => {
+  const resultKey = JSON.stringify([trimmedQuery, filtered.map(member => member.id)]);
+  const [previousResultKey, setPreviousResultKey] = useState(resultKey);
+  if (previousResultKey !== resultKey) {
+    setPreviousResultKey(resultKey);
     setActiveIndex(0);
-  }, [trimmedQuery, filtered.length]);
+  }
 
   if (selected && !open) {
     return (
