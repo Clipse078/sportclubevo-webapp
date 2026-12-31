@@ -64,11 +64,11 @@ export async function getRegistrationEligibleSeasons() {
 /** Active permanent team identities in the requested tenant. */
 export async function getExistingTeamsForTenant(
   tenantId: string,
-): Promise<Array<{ id: string; name: string; slug: string }>> {
+): Promise<Array<{ id: string; name: string; slug: string; websiteVisible: boolean; infoboardVisible: boolean }>> {
   return prisma.team.findMany({
     where: { tenantId, isActive: true },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, slug: true },
+    select: { id: true, name: true, slug: true, websiteVisible: true, infoboardVisible: true },
   });
 }
 
@@ -115,7 +115,7 @@ export async function readTeamRegistrationEligibility(user: Session["user"], inc
   if(!editor) return {ok:false as const,status:403,error:"Eigene aktive Mitgliedschaft erforderlich."};
   const tenant=await prisma.tenant.findUnique({
     where:{id:editor.tenantId},
-    select:{id:true,status:true,sportCategory:true,tenantMemberships:{
+    select:{id:true,status:true,sportCategory:true,websiteEnabled:true,tenantMemberships:{
       where:ownAccountActiveMembershipWhere(editor),select:{id:true},take:1,
     }},
   });
@@ -131,7 +131,7 @@ export async function readTeamRegistrationEligibility(user: Session["user"], inc
   ]);
   return {ok:true as const,data:{
     seasons:seasons.map(season=>({...season,startDate:season.startDate.toISOString(),endDate:season.endDate.toISOString()})),
-    orgUnits,sportLabel:tenant.sportCategory??null,existingTeams,unmappedFederationTeams,eligibleCompetitions,
+    orgUnits,sportLabel:tenant.sportCategory??null,tenantConfig:{websiteEnabled:tenant.websiteEnabled,sportCategory:tenant.sportCategory??null},existingTeams,unmappedFederationTeams,eligibleCompetitions,
     ...(!includeOptional ? {optionalDataLoaded:false as const} : {}),
   }};
 }

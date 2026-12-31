@@ -21,7 +21,7 @@ const unit={id:"unit-a",name:"Unit",key:"unit-a",type:"TEAM",status:"ACTIVE"};
 beforeEach(()=>{
   vi.clearAllMocks();
   m.auth.mockResolvedValue({ok:true,session:{user:actor}});
-  m.tenant.mockResolvedValue({id:actor.activeTenantId,status:"ACTIVE",sportCategory:"Football",tenantMemberships:[{id:actor.activeMembershipId}]});
+  m.tenant.mockResolvedValue({id:actor.activeTenantId,status:"ACTIVE",sportCategory:"Football",websiteEnabled:true,tenantMemberships:[{id:actor.activeMembershipId}]});
   m.org.mockResolvedValue([
     {...unit,defaultMembershipCategory:{name:"Junior",tenantId:actor.activeTenantId,archivedAt:null}},
     {...unit,id:"unit-b",defaultMembershipCategory:{name:"Foreign private",tenantId:"tenant-b",archivedAt:null}},
@@ -37,9 +37,9 @@ it("uses one tenant query and one active org-unit query without initialising wri
     {...unit,defaultMembershipName:"Junior"},
     {...unit,id:"unit-b",defaultMembershipName:null},
     {...unit,id:"unit-c",defaultMembershipName:null},
-  ],sportLabel:"Football",existingTeams:[],unmappedFederationTeams:[],eligibleCompetitions:[]});
+  ],sportLabel:"Football",tenantConfig:{websiteEnabled:true,sportCategory:"Football"},existingTeams:[],unmappedFederationTeams:[],eligibleCompetitions:[]});
   expect(m.auth).toHaveBeenCalledWith("teams.manage");
-  expect(m.tenant).toHaveBeenCalledExactlyOnceWith({where:{id:"tenant-a"},select:{id:true,status:true,sportCategory:true,tenantMemberships:{where:{userId:"actor",tenantId:"tenant-a",id:"membership-a",isActive:true,user:{isActive:true},tenant:{status:"ACTIVE"}},select:{id:true},take:1}}});
+  expect(m.tenant).toHaveBeenCalledExactlyOnceWith({where:{id:"tenant-a"},select:{id:true,status:true,sportCategory:true,websiteEnabled:true,tenantMemberships:{where:{userId:"actor",tenantId:"tenant-a",id:"membership-a",isActive:true,user:{isActive:true},tenant:{status:"ACTIVE"}},select:{id:true},take:1}}});
   expect(m.org).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({where:{tenantId:"tenant-a",status:"ACTIVE"},select:expect.objectContaining({defaultMembershipCategory:{select:{name:true,tenantId:true,archivedAt:true}}})}));
   expect(m.team).toHaveBeenCalledWith(expect.objectContaining({where:{tenantId:"tenant-a",isActive:true}}));
   expect(m.external).toHaveBeenCalledWith(expect.objectContaining({where:{tenantId:"tenant-a",teamSeasonId:null}}));

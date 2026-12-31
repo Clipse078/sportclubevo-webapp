@@ -9,7 +9,7 @@ vi.mock("@/lib/teams/team-registration-eligibility",()=>({readTeamRegistrationEl
 vi.mock("next/navigation",()=>({redirect:(to:string)=>{throw new Error("redirect:"+to)}}));
 vi.mock("@/components/ui/page",()=>({PageShell:({children}:{children:ReactNode})=>children}));
 vi.mock("@/components/ui/ToastProvider",()=>({ToastProvider:({children}:{children:ReactNode})=>children}));
-vi.mock("@/components/admin/teams/registration/TeamRegistrationWizard",()=>({default:({initialData,eligibilityContext}:{initialData:unknown;eligibilityContext:unknown})=>{mocks.wizard(initialData,eligibilityContext);return <div>Team form</div>}}));
+vi.mock("@/components/admin/teams/registration/TeamRegistrationWorkspace",()=>({default:({initialData,eligibilityContext}:{initialData:unknown;eligibilityContext:unknown})=>{mocks.wizard(initialData,eligibilityContext);return <div>Team form</div>}}));
 const user={id:"actor",activeTenantId:"tenant-a",activeMembershipId:"membership-a"};
 const data={seasons:[],orgUnits:[],existingTeams:[],unmappedFederationTeams:[],eligibleCompetitions:[],sportLabel:"Football",optionalDataLoaded:false};
 beforeEach(()=>{vi.clearAllMocks();mocks.permission.mockResolvedValue({user});mocks.read.mockResolvedValue({ok:true,data});});

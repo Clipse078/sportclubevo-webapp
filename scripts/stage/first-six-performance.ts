@@ -207,16 +207,16 @@ async function open(browser: Browser, device: Device) {
   }
   return { context, page };
 }
-function target(page: Page, mode: Mode) {
+function target(page: Page) {
   if (journey === "memberships") return page.getByRole("searchbox", { name: "Mitgliedschaftstyp suchen" });
   if (journey === "tariffs") return page.locator("details > summary").filter({ hasText: /^Mitgliedschaftstypen und Tarife prüfen$/ });
-  return page.getByRole("heading", { name: mode === "candidate" ? "Team erstellen" : "Team registrieren", exact: true });
+  return page.getByRole("heading", { name:"Team registrieren",exact:true });
 }
 async function ready(page: Page, mode: Mode) {
-  await target(page, mode).waitFor({ state: "visible" });
+  await target(page).waitFor({ state: "visible" });
   if(journey==="teams") {
     // Heading paint alone is not a usable registration form.
-    const select=page.getByLabel("Saison auswählen");
+    const select=page.getByLabel("Saison *",{exact:true});
     await select.waitFor({state:"visible"});
     await select.locator('option[value="team-qa-current"]').waitFor({state:"attached"});
     if(mode==="candidate")await page.locator("form[data-sce-team-registration-hydrated=true]").waitFor();
@@ -265,7 +265,7 @@ async function press(locator: Locator, device: Device) {
 }
 async function interaction(page: Page, mode: Mode, device: Device, samples: Samples) {
   if (journey === "memberships") {
-    const search = target(page, mode);
+    const search = target(page);
     let start = performance.now(); await search.fill("First Six Benchmark Members");
     await page.getByRole("button", { name: "First Six Benchmark Members bearbeiten" }).waitFor();
     record(samples, "search-usable", performance.now() - start);
@@ -290,7 +290,7 @@ async function interaction(page: Page, mode: Mode, device: Device, samples: Samp
     record(samples, "review-filter-usable", performance.now() - start);
     if (mode === "candidate") assert.equal(await review.getByRole("checkbox").count(), 0);
   } else if (journey === "tariffs") {
-    const summary = target(page, mode); const panel = summary.locator("..");
+    const summary = target(page); const panel = summary.locator("..");
     await summary.scrollIntoViewIfNeeded();
     let start = performance.now();
     if (device.mobile) await summary.tap(); else { await summary.focus(); await summary.press("Enter"); }
@@ -314,23 +314,30 @@ async function interaction(page: Page, mode: Mode, device: Device, samples: Samp
     const startApi = performance.now();
     const api = await page.request.get(base + "/api/teams/register-eligible-data"); assert(api.ok());
     record(samples, "eligibility-api", performance.now() - startApi);
-    const selector = page.getByLabel("Saison auswählen"); await selector.waitFor();
+    const selector = page.getByLabel("Saison *",{exact:true}); await selector.waitFor();
     await selector.selectOption("team-qa-future");
     let start = performance.now();
     await selector.selectOption(teamSeason);
-    const choice = mode === "candidate" ? page.getByRole("switch", { name: firstUnit, exact: true })
-      : page.getByRole("checkbox", { name: /^First Six Benchmark Unit 01(?:\s|$)/ });
-    await choice.waitFor({ state: "visible" });
-    record(samples, "season-usable", performance.now() - start);
-    start = performance.now(); await press(choice, device); assert(await choice.isChecked());
-    record(samples, "organisation-selection", performance.now() - start);
-    if (mode === "candidate") {
-      assert.equal(await page.getByRole("checkbox").count(), 0);
-      const status = page.getByLabel("Status", { exact: true });
-      start = performance.now(); await status.selectOption("active");
-      await page.getByRole("switch", { name: "Ich habe die Angaben und die Sichtbarkeit geprüft und gebe das Team frei.", exact: true }).waitFor();
-      record(samples, "publication-review-usable", performance.now() - start);
-    }
+    const choice=page.getByLabel("Organisationseinheit hinzufügen",{exact:true});
+    const option=choice.getByRole("option",{name:firstUnit,exact:true});
+    await choice.waitFor({state:"visible"});
+    await option.waitFor({state:"attached"});
+    const unitId=await option.getAttribute("value");assert(unitId);
+    record(samples,"season-usable",performance.now()-start);
+    start=performance.now();await choice.selectOption(unitId);
+    const selected=page.getByRole("listitem").filter({hasText:firstUnit});
+    await selected.waitFor({state:"visible"});assert.match(await selected.innerText(),/Hauptorganisationseinheit/);
+    assert.equal(await option.count(),0);
+    record(samples,"organisation-selection",performance.now()-start);
+    if(mode==="candidate")assert.equal(await page.getByRole("checkbox").count(),0);
+    const status=page.getByRole("switch",{name:"Team-Saison aktivieren",exact:true});
+    const website=page.getByRole("switch",{name:"Website sichtbar",exact:true});
+    start=performance.now();await press(status,device);await press(website,device);
+    const confirm=page.getByRole(mode==="candidate"?"switch":"button",{name:"Vorschau bestätigen",exact:true});
+    await confirm.waitFor({state:"visible"});
+    assert(await website.isChecked());assert(await confirm.isEnabled());
+    record(samples,"publication-review-usable",performance.now()-start);
+
   }
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Post-interaction horizontal overflow");
   // Event Timing is a laboratory interaction proxy, never field INP.
@@ -412,7 +419,7 @@ function evaluate(results: Record<string, Record<Mode, Evidence>>) {
       checks.push({ device, metric, ...rule, baseline: b ?? null, candidate: c, score, deltaPercent: delta });
       if (score < 9.5) holds.push(device + " " + metric + ": " + score + "/10");
       if (delta !== null && delta > 10) holds.push(device + " " + metric + ": >10% comparable baseline regression; investigate");
-      if ((!b || b.n < rule.minimum) && metric !== "publication-review-usable") holds.push(device + " " + metric + ": baseline incomplete");
+      if ((!b || b.n < rule.minimum)) holds.push(device + " " + metric + ": baseline incomplete");
     }
     // Counts are real aggregate top-level statements in the isolated database
     // during each ready/action window, including normal app side requests.
@@ -457,7 +464,14 @@ function clientReferenceInventory(mode: Mode, resources: readonly StaticResource
   try {
     const text = readFileSync(manifestPath, "utf8");
     const start = text.indexOf("=", text.indexOf("__RSC_MANIFEST["));
-    const serialized = start >= 0 ? text.slice(start + 1).trim().replace(/;\s*$/, "") : "";
+    const assigned = start >= 0 ? text.slice(start + 1) : "";
+    const begin=assigned.indexOf("{"); let end=-1,depth=0,quoted=false,escaped=false;
+    for(let index=begin;index>=0&&index<assigned.length;index++){
+      const ch=assigned[index];
+      if(quoted){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')quoted=false;continue;}
+      if(ch==='"')quoted=true;else if(ch==="{")depth++;else if(ch==="}"&&--depth===0){end=index+1;break;}
+    }
+    const serialized=begin>=0&&end>begin?assigned.slice(begin,end):"";
     const manifest = JSON.parse(serialized) as { clientModules?: Record<string, { chunks?: string[] }> };
     if (!manifest.clientModules) return { status: "unavailable", reason: "no client module map" };
     const normalized = (key: string) => {

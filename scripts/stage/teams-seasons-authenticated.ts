@@ -259,7 +259,7 @@ async function main(){
       const observeEligibility=(request:import("playwright").Request)=>{if(request.url()===base+"/api/teams/register-eligible-data")initialEligibilityRequests++;};
       page.on("request",observeEligibility);
       await page.goto(base+"/dashboard/teams/register");
-      await page.getByRole("heading",{name:"Team erstellen",exact:true}).waitFor();
+      await page.getByRole("heading",{name:"Team registrieren",exact:true}).waitFor();
       await page.locator("form[data-sce-team-registration-hydrated=true]").waitFor();
       assert.equal(initialEligibilityRequests,0,"Live server eligibility must not trigger a duplicate browser request");
       const formSession=(await(await page.request.get(base+"/api/auth/session")).json()).user;
@@ -268,115 +268,89 @@ async function main(){
       const wrongScope=encodeURIComponent(JSON.stringify([formSession.id,foreign,formSession.activeMembershipId]));
       const deniedScope=await page.request.get(base+"/api/teams/register-eligible-data",{headers:{"x-sce-team-registration-context":wrongScope}});
       assert.equal(deniedScope.status(),409);assert(!("orgUnits" in await deniedScope.json()));
-      // Optional code and content are demand-loaded, but native keyboard disclosure
-      // and the actual competition choice must keep working at both viewport sizes.
-      const federationSummary=page.locator("summary").filter({hasText:"Verbandszuordnung (optional)"});
-      const manualPath=page.getByText("Keine Verbandsverbindung",{exact:true});
+      // One-page STAGE successor: the optional federation select starts absent,
+      // mounts after real keyboard disclosure, and shares the same scoped read with competition.
+      const federationSummary=page.locator("summary").filter({hasText:"Verbandsteam zuordnen (optional)"});
+      const manualPath=page.getByLabel("Verbandsteam (optional)",{exact:true});
       assert.equal(await manualPath.count(),0,"Closed optional mapping must not mount hidden rows");
       const requestedOptional=page.waitForResponse(response=>response.url()===base+"/api/teams/register-eligible-data"&&response.request().method()==="GET");
-      await federationSummary.focus();
-      await page.keyboard.press("Enter");
+      await federationSummary.focus();await page.keyboard.press("Enter");
       const optionalResponse=await requestedOptional;
       assert(optionalResponse.ok());assert.equal(optionalResponse.request().headers()["x-sce-team-registration-context"],formScope);
-      await manualPath.waitFor({state:"visible"});
+      await manualPath.waitFor({state:"visible"});assert(await manualPath.isEnabled());
       assert.equal(await federationSummary.evaluate(el=>el.parentElement?.hasAttribute("open")),true);
-      await federationSummary.focus();
-      await page.keyboard.press("Enter");
+      await federationSummary.focus();await page.keyboard.press("Enter");
       await manualPath.waitFor({state:"hidden"});
       assert.equal(await manualPath.count(),1,"Closing preserves the mounted mapping workflow");
-      const competitionRadio=page.locator("#participation-COMPETITION");
-      const trainingRadio=page.locator("#participation-TRAINING");
-      const competitionPanel=page.getByText("Es wurden noch keine Wettkämpfe angelegt.",{exact:true})
-        .or(page.getByRole("heading",{name:"Verfügbare Wettkämpfe",exact:true}));
+      const participation=page.getByLabel("Teilnahmetyp",{exact:true});
+      const competitionPanel=page.getByLabel("Wettkampf",{exact:true});
       assert.equal(await competitionPanel.count(),0);
-      await page.locator('label[for="participation-COMPETITION"]').click();
-      assert(await competitionRadio.isChecked());
-      await competitionPanel.waitFor({state:"visible"});
-      await page.locator('label[for="participation-TRAINING"]').click();
-      assert(await trainingRadio.isChecked());
-      await competitionPanel.waitFor({state:"detached"});
+      await participation.selectOption("COMPETITION");
+      assert.equal(await participation.inputValue(),"COMPETITION");
+      await competitionPanel.waitFor({state:"visible"});assert(await competitionPanel.isEnabled());
+      await participation.selectOption("TRAINING");
+      assert.equal(await participation.inputValue(),"TRAINING");await competitionPanel.waitFor({state:"detached"});
       page.off("request",observeEligibility);
       assert.equal(initialEligibilityRequests,1,"Federation and competition share one deliberately requested scoped lookup");
 
-      const statusField=page.getByLabel("Status",{exact:true});
-      await statusField.waitFor();
-      assert.equal(await statusField.inputValue(),"draft");
-      const draftWebsite=page.getByRole("switch",{name:"Auf der Website anzeigen",exact:true});
-      const draftInfoboard=page.getByRole("switch",{name:"Auf dem Infoboard anzeigen",exact:true});
-      for (const toggle of [draftWebsite,draftInfoboard]) {
-        assert(await toggle.isVisible()); assert(await toggle.isDisabled()); assert.equal(await toggle.getAttribute("aria-checked"),"false");
+      const statusField=page.getByRole("switch",{name:"Team-Saison aktivieren",exact:true});
+      await statusField.waitFor();assert(!await statusField.isChecked());
+      const draftWebsite=page.getByRole("switch",{name:"Website sichtbar",exact:true});
+      const draftInfoboard=page.getByRole("switch",{name:"Infoboard freigeben",exact:true});
+      for(const toggle of [draftWebsite,draftInfoboard]){
+        assert(await toggle.isVisible());assert(await toggle.isDisabled());assert(!await toggle.isChecked());
       }
-      await page.getByPlaceholder("z. B. Frauen 1",{exact:true}).fill("Synthetic Draft "+width);
-      await page.getByLabel("Saison auswählen").selectOption(current);
+      await page.getByLabel("Teamname *",{exact:true}).fill("Synthetic Draft "+width);
+      await page.getByLabel("Saison *",{exact:true}).selectOption(current);
       await shot(page,"team-create-unselected-"+width);
-      const primaryChoice = page.getByRole("switch",{name:"Synthetic Changed Unit",exact:true});
-      const secondaryChoice = page.getByRole("switch",{name:"Synthetic Second Unit",exact:true});
-      // Actual DOM inspection of the exact visible choice, never a simulated or forced click.
-      // A stable field identifier must still have the correct accessible name.
-      console.log("Team creation choices", JSON.stringify(await page.getByRole("switch").evaluateAll(elements=>elements.map(el=>({
-        id:el.id,label:el.getAttribute("aria-label"),checked:el.getAttribute("aria-checked"),
-        visible:Boolean(el.getBoundingClientRect().width&&el.getBoundingClientRect().height),disabled:el.hasAttribute("disabled")
-      })))));
-      try {
-        await primaryChoice.waitFor({state:"visible"});
-        // Rollover above deliberately renames this unit to verify stale source rejections.
-        assert.equal(await primaryChoice.getAttribute("aria-label"),"Synthetic Changed Unit");
-        assert.match(await primaryChoice.ariaSnapshot(),/switch "Synthetic Changed Unit"/);
-        assert.equal(await primaryChoice.getAttribute("id"),"registration-org-unit-"+unit);
-        assert.equal(await primaryChoice.getAttribute("aria-checked"),"false");
-        await primaryChoice.focus();
-        await page.keyboard.press("Space");
-        assert(await primaryChoice.isChecked());
-        await secondaryChoice.waitFor({state:"visible"});
-        assert.equal(await secondaryChoice.getAttribute("aria-label"),"Synthetic Second Unit");
-        assert.match(await secondaryChoice.ariaSnapshot(),/switch "Synthetic Second Unit"/);
-        assert.equal(await secondaryChoice.getAttribute("id"),"registration-org-unit-"+unit+"-second");
-        assert.equal(await secondaryChoice.getAttribute("aria-checked"),"false");
-        await secondaryChoice.click();
-        assert(await secondaryChoice.isChecked());
-      }catch(error){
-        console.log("Creation region snapshot",await page.getByRole("region",{name:/Organisationseinheiten/}).ariaSnapshot({timeout:1000}).catch(()=>"missing organisation region"));
-        await shot(page,"team-create-choice-failure-"+width);
-        throw error;
-      }
-      await page.getByRole("button",{name:"Synthetic Second Unit als primär festlegen",exact:true}).click();
-      assert.equal(await page.getByRole("switch",{name:"Synthetic Private Unit",exact:true}).count(),0);
+      const orgGroup=page.getByRole("region",{name:"Organisationszuordnung",exact:true});
+      const unitSelect=orgGroup.getByLabel("Organisationseinheit hinzufügen",{exact:true});
+      const primaryChoice=unitSelect.locator('option[value="'+unit+'"]');
+      const secondaryChoice=unitSelect.locator('option[value="'+unit+'-second"]');
+      assert.match(await primaryChoice.textContent()??"",/^Synthetic Changed Unit/);
+      assert.match(await secondaryChoice.textContent()??"",/^Synthetic Second Unit/);
+      assert.equal(await unitSelect.locator('option[value="'+foreign+'-unit"]').count(),0);
+      assert.equal(await orgGroup.getByRole("listitem").count(),0);
+      await unitSelect.selectOption(unit);
+      assert.equal(await primaryChoice.count(),0);
+      const selectedPrimary=orgGroup.getByRole("listitem").filter({hasText:"Synthetic Changed Unit"});
+      assert.match(await selectedPrimary.innerText(),/Hauptorganisationseinheit/);
+      await unitSelect.selectOption(unit+"-second");
+      assert.equal(await secondaryChoice.count(),0);
+      const selectedSecondary=orgGroup.getByRole("listitem").filter({hasText:"Synthetic Second Unit"});
+      assert.match(await selectedSecondary.innerText(),/Sekundäre Organisationseinheit/);
+      const promote=orgGroup.getByRole("button",{name:"Einheit 2 nach oben",exact:true});
+      await promote.focus();await page.keyboard.press("Enter");
+      assert.match(await selectedSecondary.innerText(),/Hauptorganisationseinheit/);
+      assert.match(await selectedPrimary.innerText(),/Sekundäre Organisationseinheit/);
       assert.equal(await page.getByRole("checkbox").count(),0,"Team creation must never expose checkboxes");
-      await statusField.selectOption("active");
-      const confirm=page.getByRole("switch",{name:"Ich habe die Angaben und die Sichtbarkeit geprüft und gebe das Team frei.",exact:true});
+      await statusField.click();
+      const confirm=page.getByRole("switch",{name:"Vorschau bestätigen",exact:true});
       await confirm.waitFor();
       assert.equal(await page.getByRole("checkbox").count(),0,"Active team review must use toggles");
-      const websiteToggle=page.getByRole("switch",{name:"Auf der Website anzeigen",exact:true});
-      const infoboardToggle=page.getByRole("switch",{name:"Auf dem Infoboard anzeigen",exact:true});
-      assert.equal(await websiteToggle.getAttribute("aria-checked"),"false");
-      assert.equal(await infoboardToggle.getAttribute("aria-checked"),"false");
-      assert(await websiteToggle.isEnabled()); assert(await infoboardToggle.isEnabled());
-      assert.equal(await confirm.getAttribute("aria-checked"),"false");
-      await confirm.click();
-      assert.equal(await confirm.getAttribute("aria-checked"),"true");
-      await websiteToggle.click();
-      assert(await websiteToggle.isChecked());
-      assert.equal(await confirm.getAttribute("aria-checked"),"false","Changing visibility must invalidate prior review");
+      assert(!await draftWebsite.isChecked());assert(!await draftInfoboard.isChecked());
+      assert(await draftWebsite.isEnabled());assert(await draftInfoboard.isEnabled());
+      assert(!await confirm.isChecked());await confirm.focus();await page.keyboard.press("Space");
+      assert(await confirm.isChecked());
+      await draftWebsite.click();assert(await draftWebsite.isChecked());
+      assert(!await confirm.isChecked(),"Changing visibility must invalidate prior review");
       await page.getByRole("region",{name:"Vorschau",exact:true}).scrollIntoViewIfNeeded();
       await shot(page,"team-active-preview-"+width);
-      await statusField.selectOption("draft");
-      assert(await draftWebsite.isDisabled()); assert.equal(await draftWebsite.getAttribute("aria-checked"),"false");
-      await statusField.selectOption("active");
-      assert.equal(await confirm.getAttribute("aria-checked"),"false");
-      await statusField.selectOption("draft");
-      const orgGroup=page.getByRole("group",{name:/Organisationseinheiten/}).first();
+      await statusField.click();assert(await draftWebsite.isDisabled());assert(!await draftWebsite.isChecked());
+      await statusField.click();assert(!await confirm.isChecked());
+      await statusField.click();
       for(const size of (width===1440?[1440,3440]:[320,390])){
         await page.setViewportSize({width:size,height:900});
         assert(await orgGroup.evaluate(el=>{
           const bounds=el.getBoundingClientRect();
-          return el.scrollWidth<=el.clientWidth+1 && [...el.querySelectorAll("button,label")].every(control=>{
+          return el.scrollWidth<=el.clientWidth+1 && [...el.querySelectorAll("button,label,select")].every(control=>{
             const box=control.getBoundingClientRect();
             return box.left>=bounds.left-1 && box.right<=bounds.right+1;
           });
-        }),"Clipped organisation switch/primary action at "+size);
-        const pubRegion=page.getByRole("region",{name:"Veröffentlichung",exact:true});
+        }),"Clipped organisation choice/primary action at "+size);
+        const pubRegion=page.getByRole("region",{name:"Status und Veröffentlichung",exact:true});
         const previewRegion=page.getByRole("region",{name:"Vorschau",exact:true});
-        const identityRegion=page.getByRole("region",{name:"Stammdaten",exact:true});
+        const identityRegion=page.getByRole("region",{name:"Identität und Saison",exact:true});
         const [pubBounds,previewBounds,identityBounds]=await Promise.all([pubRegion.boundingBox(),previewRegion.boundingBox(),identityRegion.boundingBox()]);
         assert(pubBounds&&previewBounds&&identityBounds);
         assert(previewBounds.y>=pubBounds.y+pubBounds.height-1,"Preview must not overlap publication");

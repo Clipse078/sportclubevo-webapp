@@ -273,6 +273,7 @@ export type WriteTeamSeasonInTxInput = {
   standingsEnabled?: boolean;
   websiteVisible: boolean;
   infoboardVisible: boolean;
+  privateContentDefaults?: boolean;
 };
 
 /**
@@ -312,6 +313,7 @@ export async function writeTeamSeasonInTx(
       ...(input.standingsEnabled !== undefined && { standingsEnabled: input.standingsEnabled }),
       websiteVisible: input.websiteVisible,
       infoboardVisible: input.infoboardVisible,
+      ...(input.privateContentDefaults && { squadWebsiteVisible: false, trainerTeamWebsiteVisible: false, trainingWebsiteVisible: false }),
     },
     select: { id: true },
   });

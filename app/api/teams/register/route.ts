@@ -24,13 +24,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getTenantFromSession } from "@/lib/tenants/queries";
-import { seasonEditor } from "@/lib/teams/team-season-write";
 import { TEAM_REGISTRATION_SCOPE_HEADER, TEAM_REGISTRATION_CONTEXT_CHANGED, teamRegistrationScopeKey } from "@/lib/teams/team-registration-scope";
 import {
   registerTeamSeason,
   type RegisterTeamInput,
 } from "@/lib/teams/team-registration-service";
 import { ParticipationType } from "@prisma/client";
+import { seasonEditor } from "@/lib/teams/team-season-write";
+import { validOrderedUnits } from "@/lib/teams/team-registration-review";
 
 export async function POST(request: NextRequest) {
   const access = await requireApiPermission(PERMISSIONS.TEAMS_MANAGE);
@@ -61,6 +62,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Aktiver Mandant erforderlich." }, { status: 403 });
   }
 
+
   let body: unknown;
   try {
     body = await request.json();
@@ -76,6 +78,9 @@ export async function POST(request: NextRequest) {
   }
 
   const b = body as Record<string, unknown>;
+  const mode = b.registrationMode;
+  if (mode !== undefined && mode !== "ACTIVE" && mode !== "DRAFT") return NextResponse.json({ error: "Ungültiger Registrierungsstatus." }, { status: 400 });
+
 
   // ── Input extraction and basic coercion ──────────────────────────────────────
 
@@ -95,6 +100,7 @@ export async function POST(request: NextRequest) {
     .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
     .map((id) => id.trim());
 
+  if (mode && (rawOrgUnitIds.length !== orgUnitIds.length || !validOrderedUnits(orgUnitIds, b.primaryOrgUnitId))) return NextResponse.json({ error: "Eine eindeutige Hauptorganisationseinheit muss zuerst stehen." }, { status: 400 });
   if (orgUnitIds.length === 0) {
     return NextResponse.json(
       { error: "Mindestens eine Organisationseinheit ist erforderlich." },
@@ -110,6 +116,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Ungültiger Teamstatus." }, { status: 400 });
   }
   const draft = b.draft === true;
+
+  if (mode && draft && mode !== "DRAFT") return NextResponse.json({ error: "Widersprüchlicher Registrierungsstatus." }, {status:400});
 
   const teamObj = b.team && typeof b.team === "object" ? (b.team as Record<string, unknown>) : {};
   const teamName = typeof teamObj.name === "string" ? teamObj.name.trim() : "";
@@ -146,10 +154,8 @@ export async function POST(request: NextRequest) {
   // values must never make a new season public.
   const websiteVisible = b.websiteVisible === true;
   const infoboardVisible = b.infoboardVisible === true;
-
-  if (draft && (websiteVisible || infoboardVisible)) {
-    return NextResponse.json({ error: "Ein Entwurf darf nicht veröffentlicht werden." }, { status: 400 });
-  }
+  if ((mode === "DRAFT" || draft) && (websiteVisible || infoboardVisible)) return NextResponse.json({ error: "Entwürfe bleiben intern." }, { status: 400 });
+  if (mode && (typeof b.websiteVisible !== "boolean" || typeof b.infoboardVisible !== "boolean")) return NextResponse.json({ error: "Ungültige Veröffentlichungseinstellungen." }, { status: 400 });
 
   // ── Participation type (TEAM-CREATE-02) ───────────────────────────────────
 
@@ -236,9 +242,8 @@ export async function POST(request: NextRequest) {
     tenantId: tenant.id,
     seasonId,
     orgUnitIds,
-    primaryOrgUnitId,
-    draft,
-    editor,
+    editor, primaryOrgUnitId, draft,
+    ...(mode ? { registrationMode: mode, publicationReview: b.publicationReview } : {}),
     existingTeamId,
     team: {
       name: teamName,
@@ -264,7 +269,7 @@ export async function POST(request: NextRequest) {
       "TEAM_SEASON_ALREADY_EXISTS",
       "SLUG_CONFLICT",
       "FEDERATION_MAPPING_CONFLICT",
-      "CONCURRENT_CHANGE",
+      "REGISTRATION_CHANGED", "CONCURRENT_CHANGE",
     ];
     const notFoundCodes: string[] = [
       "SEASON_NOT_FOUND",
@@ -282,7 +287,7 @@ export async function POST(request: NextRequest) {
       ? 409
       : notFoundCodes.includes(registrationResult.code)
         ? 404
-        : registrationResult.code === "FORBIDDEN" ||
+        : registrationResult.code === "REGISTRATION_FORBIDDEN" || registrationResult.code === "FORBIDDEN" ||
             registrationResult.code === "TEAM_TENANT_MISMATCH" ||
             registrationResult.code === "ORG_UNIT_TENANT_MISMATCH" ||
             registrationResult.code === "COMPETITION_TENANT_MISMATCH"
