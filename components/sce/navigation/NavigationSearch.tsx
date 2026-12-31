@@ -8,22 +8,24 @@ import { destinations, matchDestinations, permittedSearchActions } from "@/lib/s
 const PersonPreview = lazy(() => import("@/components/shared/PersonPreview").then(module => ({ default: module.PersonPreview })));
 import type { NavigationDomain } from "@/lib/nav/app-navigation-domains";
 
-type Props = {
+export type NavigationSearchProps = {
   domains: readonly NavigationDomain[];
   domainLabel: (d: NavigationDomain) => string;
   resolveHref: (href: string) => string;
   navigate: (href: string) => void;
   beforeOpen: () => void;
   permissionKeys?: readonly string[];
+  /** Only supplied by the intent launcher after an actual user action. */
+  initialOpen?: boolean;
 };
 
-export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, beforeOpen, permissionKeys = [] }: Props) {
+export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, beforeOpen, permissionKeys = [], initialOpen=false }: NavigationSearchProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [index, setIndex] = useState(0);
   const [remote, setRemote] = useState<{ query: string; rows: RecordResult[]; failed: boolean } | null>(null);
   const intent = recordIntent(query);
@@ -50,6 +52,12 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     setIndex(0);
     dialog.current?.querySelector("ul")?.scrollTo?.(0, 0);
   }
+
+  useEffect(()=>{
+    if(!initialOpen)return;
+    const modal=dialog.current;
+    if(modal&&!modal.open){modal.showModal();input.current?.focus({preventScroll:true});}
+  },[initialOpen]);
 
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {

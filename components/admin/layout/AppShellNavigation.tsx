@@ -18,6 +18,7 @@ import {
 } from "react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
+import {NavigationSearchLauncher} from "@/components/sce/navigation/NavigationSearchLauncher";
 import {
   buildAppNavigationModelForUser,
   buildNavigationHref,
@@ -83,7 +84,7 @@ const DOMAIN_MESSAGE_KEY: Record<AppNavigationDomainId, `domains.${string}`> = {
 };
 
 const loadDrawer = () => import("@/components/admin/layout/GlobalNavDrawer");
-const NavigationSearch = dynamic(() => import("@/components/sce/navigation/NavigationSearch").then(m => m.NavigationSearch));
+
 const GlobalNavDrawer = dynamic(loadDrawer, { ssr: false });
 const warmDrawer = () => {
   if (allowRoutePrefetch()) void loadDrawer().catch(() => undefined);
@@ -374,7 +375,7 @@ function AppShellNavigationInner({
           }
           utilities={
             <SceGlobalUtilities
-              trailingSlot={<NavigationSearch key={pathname} domains={model.domains} permissionKeys={permissionKeys}
+              trailingSlot={<NavigationSearchLauncher key={pathname} domains={model.domains} permissionKeys={permissionKeys}
                 domainLabel={domainLabel} resolveHref={resolveHref} navigate={href => router.push(href)}
                 beforeOpen={() => { closeDomainPanel(); setOverflowOpen(false); setGlobalNavDrawerOpen(false); }} />}
               platformWorkspace={isPlatformWorkspace}

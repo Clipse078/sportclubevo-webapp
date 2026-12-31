@@ -10,13 +10,16 @@ import "./status-colors.css";
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+  // Do not compete with render-blocking CSS on the first mobile connection.
+  // next/font still serves the identical face with its metric-adjusted fallback.
+  preload: false,
   display: "swap",
 });
 
 const barlowSemiCondensed = Barlow_Semi_Condensed({
   subsets: ["latin"],
   variable: "--font-display",
-  // Load only the display faces used by this route. Inter stays preloaded.
+  // Load only the display faces used by this route. The matching CSS faces load on demand.
   preload: false,
   weight: ["400", "500", "600", "700", "800"],
   style: ["normal", "italic"],

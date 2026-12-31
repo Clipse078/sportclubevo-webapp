@@ -6,6 +6,11 @@
 /* Documentation and test fixtures do not ship UI. Keep runtime source discovery automatic. */
 @source not "../docs";
 @source not "../**/__tests__";
+@source not "../**/*.test.*";
+@source not "../**/*.spec.*";
+@source not "../audit-packages";
+@source not "../scripts";
+@source not "../prisma";
 
 /* ─────────────────────────────────────────────────────────────────────────
    SPORTCLUBEVO DESIGN TOKENS — Tailwind v4 @theme extension
