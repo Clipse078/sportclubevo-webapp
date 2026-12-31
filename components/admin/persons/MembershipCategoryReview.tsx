@@ -1,10 +1,13 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { lazy, memo, Suspense, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { MembershipLegacyRecordReview } from "./MembershipLegacyRecordReview";
+
 import { LEGACY_MEMBERSHIP_CLASSES } from "@/lib/people/membership-category-policy";
 import type { MembershipCategoryReviewResult } from "@/lib/people/membership-category-review";
+
+// Named-record review is unavailable until the operator loads the aggregate.
+const MembershipLegacyRecordReview = lazy(() => import("./MembershipLegacyRecordReview").then(module => ({ default: module.MembershipLegacyRecordReview })));
 
 const int = new Intl.NumberFormat("de-CH");
 const date = new Intl.DateTimeFormat("de-CH", { dateStyle: "short", timeZone: "UTC" });
@@ -12,7 +15,8 @@ const date = new Intl.DateTimeFormat("de-CH", { dateStyle: "short", timeZone: "U
 type Candidate = { id?: string; legacyType: string; name: string; archivedAt: string | null };
 type Filter = "all" | "unclassified" | "archived";
 
-export function MembershipCategoryReview({ categories = [] }: { categories?: readonly Candidate[] }) {
+// Catalogue search does not alter these rows or review state; avoid re-rendering the independent review on every keystroke.
+export const MembershipCategoryReview = memo(function MembershipCategoryReview({ categories = [] }: { categories?: readonly Candidate[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [savingRecord, setSavingRecord] = useState(false);
   const label = useId();
@@ -107,10 +111,12 @@ export function MembershipCategoryReview({ categories = [] }: { categories?: rea
             );})}
           </dl>
           <p className="pt-2 text-xs text-[var(--text-2)]">Die Prüfung zählt Mitgliedschaften, nicht Personen. Ohne explizites Speichern bleiben Zuordnungen und Beiträge unverändert.</p>
-          {<MembershipLegacyRecordReview key={filter} filter={filter} categories={categories} onSaving={setSavingRecord} onAssigned={record => setReview(previous => previous && ({ ...previous, rows: previous.rows.map(row => row.legacyType === record.legacyType ? { ...row, unclassified: Math.max(0, row.unclassified - 1) } : row) }))} /> }
+          <Suspense fallback={<p aria-live="polite" className="py-3 text-sm text-[var(--text-2)]">Datensatzprüfung wird geladen …</p>}>
+            <MembershipLegacyRecordReview key={filter} filter={filter} categories={categories} onSaving={setSavingRecord} onAssigned={record => setReview(previous => previous && ({ ...previous, rows: previous.rows.map(row => row.legacyType === record.legacyType ? { ...row, unclassified: Math.max(0, row.unclassified - 1) } : row) }))} />
+          </Suspense>
           </>
         )}
       </div>}
     </section>
   );
-}
+});

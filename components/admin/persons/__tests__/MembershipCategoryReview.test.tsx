@@ -104,9 +104,27 @@ it("shows archived assignments read-only and never submits a write", async () =>
   render(<MembershipCategoryReview categories={[{id:"new",legacyType:"ACTIVE_MEMBER",name:"Neu",archivedAt:null}]}/>);
   fireEvent.click(screen.getByRole("button",{name:"Bestand prüfen"}));
   fireEvent.click(await screen.findByRole("button",{name:"Typ archiviert · 1"}));
-  fireEvent.click(screen.getByRole("button",{name:"Datensätze prüfen"}));
+  fireEvent.click(await screen.findByRole("button",{name:"Datensätze prüfen"}));
   fireEvent.click(await screen.findByRole("button",{name:/Synthetic Archived/}));
   expect(screen.getByText(/Archivierte Zuordnungen bleiben erhalten/)).toBeVisible();
   expect(screen.queryByRole("button",{name:"Zuordnung speichern"})).not.toBeInTheDocument();
   expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+it("retains the separate aggregate review through catalogue searches with no extra request or mutation", async () => {
+  const fetch = vi.fn().mockResolvedValue(Response.json({review:result}));
+  vi.stubGlobal("fetch",fetch);
+  render(<MembershipCategoryManager canManage initialCategories={[
+    {id:"a",name:"Aktiv A",colorHex:"#123456",legacyType:"ACTIVE_MEMBER",archivedAt:null,updatedAt:"2026-12-27T00:00:00Z"},
+    {id:"b",name:"Passiv B",colorHex:"#654321",legacyType:"PASSIVE_MEMBER",archivedAt:null,updatedAt:"2026-12-27T00:00:00Z"},
+  ]}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Bestand prüfen"}));
+  fireEvent.click(await screen.findByRole("button",{name:"Ohne Typ · 2"}));
+  expect(screen.getByText("Zu prüfen · 2")).toBeVisible();
+  fireEvent.change(screen.getByRole("searchbox",{name:"Mitgliedschaftstyp suchen"}),{target:{value:"Passiv B"}});
+  expect(screen.queryByRole("button",{name:"Aktiv A bearbeiten"})).toBeNull();
+  expect(screen.getByRole("button",{name:"Passiv B bearbeiten"})).toBeVisible();
+  expect(screen.getByRole("button",{name:"Ohne Typ · 2"})).toHaveAttribute("aria-pressed","true");
+  expect(screen.getByText("Zu prüfen · 2")).toBeVisible();
+  expect(fetch).toHaveBeenCalledExactlyOnceWith("/api/membership-categories?review=legacy",{cache:"no-store"});
 });

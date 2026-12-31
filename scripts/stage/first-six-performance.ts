@@ -445,12 +445,47 @@ function evaluate(results: Record<string, Record<Mode, Evidence>>) {
   }
   return { checks, holds, unverified: ["field INP/CWV, independent visual feedback-to-paint timing and hosted cold starts", "physical device/compositor and accessibility review", "query-level attribution and server concurrency under physical load", "30 comparable ordinary write confirmations", "real target screenshot comparison and independent UI/UX/workflow/overall ratings", "320px narrow and customer-theme review"] };
 }
+/** The build's client-reference manifest associates a JS resource with client
+ * boundary modules that reference it. This is not a per-module byte estimate.
+ * Read the generated manifest as JSON (never execute its JavaScript wrapper).
+ * Report only normalized repository/package paths, never host paths or data. */
+type StaticResource = { path: string; transfer: number; decoded: number };
+function clientReferenceInventory(mode: Mode, resources: readonly StaticResource[]) {
+  const root = mode === "baseline" ? baselineDir : candidateDir;
+  const segment = journey === "memberships" ? "org-units" : journey === "tariffs" ? "finance" : "teams/register";
+  const manifestPath = resolve(root, ".next/server/app/(admin)/dashboard", segment, "page_client-reference-manifest.js");
+  try {
+    const text = readFileSync(manifestPath, "utf8");
+    const start = text.indexOf("=", text.indexOf("__RSC_MANIFEST["));
+    const serialized = start >= 0 ? text.slice(start + 1).trim().replace(/;\s*$/, "") : "";
+    const manifest = JSON.parse(serialized) as { clientModules?: Record<string, { chunks?: string[] }> };
+    if (!manifest.clientModules) return { status: "unavailable", reason: "no client module map" };
+    const normalized = (key: string) => {
+      const path = key.replaceAll("\\", "/");
+      const module = path.lastIndexOf("/node_modules/");
+      if (module >= 0) return "node_modules/" + path.slice(module + 14).split(" ")[0];
+      const project = path.indexOf("[project]/");
+      if (project >= 0) return path.slice(project + 10).split(" ")[0];
+      if (path.startsWith(root + "/")) return path.slice(root.length + 1).split(" ")[0];
+      if (/^(app|components|lib|hooks|i18n)\//.test(path)) return path.split(" ")[0];
+      return null;
+    };
+    const entries = Object.entries(manifest.clientModules);
+    return { status: "observed", moduleBoundaries: entries.length, chunks: resources.filter(resource => resource.path.endsWith(".js")).map(resource => {
+      const name = resource.path.slice("/_next/".length);
+      const modules = entries.filter(([,value]) => value.chunks?.some(chunk => chunk === name || chunk.endsWith("/"+name)))
+        .map(([key]) => normalized(key)).filter((key):key is string => key!==null);
+      const unique = [...new Set(modules)].sort();
+      return { resource: resource.path, referencedClientBoundaries: unique.length, sample: unique.slice(0, 25) };
+    }) };
+  } catch { return { status: "unavailable", reason: "manifest format or path not recognized" }; }
+}
 /** Separate diagnostic process, never included in acceptance timings.  The
  * CPU profile has synthetic application code only; return package/frame time
  * totals, delete the raw profile and do not log request or SQL parameters. */
 async function coldCpuProfile(browser:Browser,mode:Mode){
   const filename=journey+"-"+mode+".cpuprofile", file=resolve(output,filename), moduleFile=file+".modules.json";
-  let staticResources:unknown;
+  let staticResources:StaticResource[] = [];
   try {
     await withServer(mode,async()=>{
       const {page,context}=await open(browser,devices[0]);
@@ -475,7 +510,7 @@ async function coldCpuProfile(browser:Browser,mode:Mode){
       totals.set(key,(totals.get(key)??0)+(data.timeDeltas?.[i]??0)/1000);
     }
     const moduleCompilation=existsSync(moduleFile)?JSON.parse(readFileSync(moduleFile,"utf8")):null;
-    return {status:"observed",topFrames:[...totals.entries()].sort((a,b)=>b[1]-a[1]).slice(0,20).map(([frame,ms])=>({frame,ms:Math.round(ms)})),moduleCompilation,staticResources};
+    return {status:"observed",topFrames:[...totals.entries()].sort((a,b)=>b[1]-a[1]).slice(0,20).map(([frame,ms])=>({frame,ms:Math.round(ms)})),moduleCompilation,staticResources,clientReferences:clientReferenceInventory(mode,staticResources)};
   }catch{return {status:"unavailable"};}finally{for(const path of [file,moduleFile])if(existsSync(path))unlinkSync(path);}
 }
 async function main() {
