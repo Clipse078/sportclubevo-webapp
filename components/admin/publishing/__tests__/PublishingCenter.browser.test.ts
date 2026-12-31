@@ -6,6 +6,11 @@ import {build} from "esbuild";
 import {chromium} from "playwright";
 import {it,expect} from "vitest";
 
+type FixtureWindow = Window & {
+  fetches:string[];writes:string[];held:(()=>void)[];mode:string;
+  delay:boolean;fail:boolean;show:(mode:string)=>void;
+};
+
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));
 
@@ -70,15 +75,15 @@ browserTest("publishing keeps the latest filter, keyboard scope and published re
     const table=page.getByRole("table");
     await table.waitFor();
     const button=(name:string)=>page.getByRole("button",{name,exact:true});
-    expect(await page.evaluate(()=>(window as any).fetches[0])).toContain("status=PUBLISHED");
+    expect(await page.evaluate(()=>(window as FixtureWindow).fetches[0])).toContain("status=PUBLISHED");
     expect(await table.getByRole("link").count()).toBe(0);
     expect(await table.locator("tbody tr").count()).toBe(25);
-    await page.evaluate(()=>{(window as any).delay=true});
+    await page.evaluate(()=>{(window as FixtureWindow).delay=true});
     await button("News").press("Enter");
-    await page.waitForFunction(()=>(window as any).held.length===1);
+    await page.waitForFunction(()=>(window as FixtureWindow).held.length===1);
     await button("Seiten").press("Enter");
     await table.getByText(/^page-1 /).waitFor();
-    await page.evaluate(async()=>{(window as any).held.pop()();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+    await page.evaluate(async()=>{(window as FixtureWindow).held.pop()!();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
     expect(await table.getByText(/^news-/).count()).toBe(0);
     await button("Weiter").press("Enter");
     await table.getByText(/^page-25 /).waitFor();
@@ -87,19 +92,19 @@ browserTest("publishing keeps the latest filter, keyboard scope and published re
     await table.getByText(/^page-0 /).waitFor();
     await button("Filter zurücksetzen").press("Enter");
     await table.getByText(/^news-1 /).waitFor();
-    expect(await page.evaluate(()=>(window as any).fetches.every((u:string)=>u.includes("status=PUBLISHED")))).toBe(true);
-    await page.evaluate(()=>{(window as any).fail=true});
+    expect(await page.evaluate(()=>(window as FixtureWindow).fetches.every((u:string)=>u.includes("status=PUBLISHED")))).toBe(true);
+    await page.evaluate(()=>{(window as FixtureWindow).fail=true});
     await button("Aktualisieren").click();
     await page.getByRole("alert").waitFor();
     expect(await table.count()).toBe(0);
-    await page.evaluate(()=>{(window as any).fail=false;(window as any).delay=false});
+    await page.evaluate(()=>{(window as FixtureWindow).fail=false;(window as FixtureWindow).delay=false});
     await button("Aktualisieren").click();
     await table.waitFor();
-    await page.evaluate(()=>(window as any).show("news"));
+    await page.evaluate(()=>(window as FixtureWindow).show("news"));
     await page.getByRole("link",{name:/Bearbeiten · news-1 /}).waitFor();
     expect(await page.getByRole("link",{name:/Bearbeiten · page-/}).count()).toBe(0);
     expect(await table.locator('a[href="/edit/0"]').count()).toBe(0);
-    await page.evaluate(()=>(window as any).show("admin"));
+    await page.evaluate(()=>(window as FixtureWindow).show("admin"));
     await page.getByRole("link",{name:/Bearbeiten · page-0 /}).waitFor();
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
       await page.setViewportSize({width,height:900});
@@ -130,7 +135,7 @@ browserTest("publishing keeps the latest filter, keyboard scope and published re
     await page.emulateMedia({forcedColors:"none"});
     await page.getByRole("button",{name:/Zur Prüfung einreichen · page-0 /}).click();
     await page.getByRole("alert").waitFor();
-    expect(await page.evaluate(()=>(window as any).writes)).toEqual(["/api/website-pages/0/publish?action=submit"]);
+    expect(await page.evaluate(()=>(window as FixtureWindow).writes)).toEqual(["/api/website-pages/0/publish?action=submit"]);
     await page.setViewportSize({width:390,height:900});
     await page.getByLabel("Veröffentlichungsstatus").selectOption("ARCHIVED");
     await page.getByText("Keine Inhalte in dieser Ansicht").waitFor();

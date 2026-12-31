@@ -33,6 +33,77 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}
+      - name: Install existing Chromium verification dependency
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' && matrix.check == 'typecheck' }}
+        run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Typed fixture and service regression
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" node_modules/.bin/vitest run --maxWorkers=1 \
+            lib/communication/providers/resend/__tests__/received-record-attachments.test.ts \
+            lib/communication/__tests__/record-inbound-attachment-import.test.ts \
+            components/__tests__/release-view-state.test.tsx \
+            components/admin/roles/__tests__/PilotStaffPreset.browser.test.ts \
+            components/ui/dashboard/__tests__/PersonalDashboardScope.browser.test.ts \
+            lib/design-system/__tests__/personal-calendar-chromium.test.ts \
+            lib/design-system/__tests__/planner-day.browser.test.ts \
+            lib/design-system/__tests__/planner-week-filters.browser.test.ts \
+            lib/design-system/__tests__/sponsor-price-options.browser.test.ts \
+            lib/design-system/__tests__/tournament-directory.browser.test.ts \
+            lib/design-system/__tests__/training-directory.browser.test.ts \
+            lib/notifications/__tests__/aufgaben-06g10-requirement-notification-reminder-polish.test.ts \
+            lib/notifications/__tests__/aufgaben-06g4-requirement-notifications.test.ts \
+            lib/tournaments/composer/__tests__/tournament-composer-planning-assistant-r4.test.ts \
+            lib/communication/__tests__/sce-comm-inbox-02-flexible-inbox-views.test.tsx \
+            lib/communication/sponsor/__tests__/sponsor-record-delivery-dispatch.test.ts \
+            lib/communication/sponsor/__tests__/sponsor-record-delivery-reservation.test.ts \
+            lib/finance/__tests__/allocations.test.ts \
+            app/api/publishing/overview/__tests__/publishing-scope.test.ts
+      - name: Exact hook transitions and typed browser fixture regression
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          output="$RUNNER_TEMP/quality-recovery-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" NEWS_NATIVE_ZOOM=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            components/__tests__/react-hook-stability.test.tsx \
+            components/admin/communication/shared/__tests__/RecordMessageComposer.browser.test.ts \
+            lib/design-system/__tests__/website-news-directory.browser.test.ts \
+            components/admin/publishing/__tests__/PublishingCenter.browser.test.ts
+          node - "$output" <<'JS'
+          const result=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=result.testResults.flatMap(item=>item.assertionResults);
+          if(result.testResults.length!==4||tests.length!==7||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+      - name: Shared state, local navigation and private attendance history regression
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/quality-recovery-state-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            components/sce/context-tabs/__tests__/SceContextTabs.test.tsx \
+            components/sce/activity-composer/__tests__/SceActivityComposer.test.tsx \
+            components/admin/teams/__tests__/TeamAttendancePlayerDrawer.test.tsx \
+            components/admin/teams/__tests__/TeamAttendanceSection.test.tsx \
+            components/admin/club-development/__tests__/SprintClosePanel.test.tsx \
+            components/admin/club-development/__tests__/change-priority.test.ts \
+            components/admin/aufgaben/__tests__/TaskOrgVisibilityFields.selection.test.tsx \
+            components/admin/shared/__tests__/TeamSearchablePicker.input-padding.test.tsx \
+            components/admin/shared/__tests__/TeamSeasonSearchablePicker.test.tsx \
+            components/admin/shared/__tests__/TeamSeasonSearchablePicker.input-padding.test.tsx \
+            components/admin/matchcenter/__tests__/MatchCreateForm.test.tsx \
+            components/admin/matchcenter/__tests__/MatchCreateForm.guided-r2.test.tsx \
+            components/admin/tournamentcenter/__tests__/TournamentCreateForm.test.tsx \
+            components/__tests__/react-hook-stability.test.tsx
+          node - "$output" <<'JS'
+          const result=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=result.testResults.flatMap(item=>item.assertionResults);
+          if(result.testResults.length!==14||tests.length<77||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
   documentation-authoring-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&

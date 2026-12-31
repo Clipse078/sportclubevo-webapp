@@ -96,4 +96,19 @@ describe("CR084 disclosure, route state and accessibility",()=>{
     expect(screen.queryByText("Finanzen")).not.toBeInTheDocument();
     expect(screen.queryByText("Administration")).not.toBeInTheDocument();
   });
+  it("keeps task management as the active mobile destination when the personal inbox is disabled",async()=>{
+    const user=userEvent.setup();render(<Fixture personal={false} initial="/dashboard/aufgaben?bereich=verwaltung&season=2026%2F2027"/>);
+    const mobile=screen.getByRole("navigation",{name:labels.mobile});
+    const task=within(mobile).getByRole("link",{name:"Aufgaben"});
+    const more=within(mobile).getByRole("button",{name:"Mehr"});
+    expect(task).toHaveAttribute("href","/dashboard/aufgaben?bereich=verwaltung&season=2026%2F2027");
+    expect(task).toHaveAttribute("aria-current","page");
+    expect(more).not.toHaveAttribute("data-active");
+    await user.click(more);
+    expect(task).not.toHaveAttribute("aria-current");
+    expect(more).toHaveAttribute("data-active","true");
+    await user.keyboard("{Escape}");
+    expect(task).toHaveAttribute("aria-current","page");
+    expect(more).toHaveFocus();
+  });
 });
