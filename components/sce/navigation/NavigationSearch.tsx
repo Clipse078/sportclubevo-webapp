@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type RefObject, type KeyboardEvent as ReactKey, useImperativeHandle, lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUpRight, Search, X } from "lucide-react";
 import { isRecordResult, recordIntent, RECORD_LABELS, type RecordResult } from "@/lib/sce/global-search/records";
@@ -15,29 +15,38 @@ export type NavigationSearchProps = {
   resolveHref: (href: string) => string;
   navigate: (href: string) => void;
   beforeOpen: () => void;
-  /** False only when the caller knows there is no underlay to synchronously dismiss. */
+  /** False only if no underlay needs synchronous dismissal. */
   underlayOpen?: boolean | (() => boolean);
   permissionKeys?: readonly string[];
   /** Only supplied by the intent launcher after an actual user action. */
   initialOpen?: boolean;
+  inline?: {
+    id: string;
+    query: string;
+    change: (value: string) => void;
+    dismiss: () => void;
+    input: RefObject<HTMLInputElement | null>;
+    keys: RefObject<((event: ReactKey<HTMLInputElement>) => void) | null>;
+  };
 };
 
-export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, beforeOpen, underlayOpen, permissionKeys = [], initialOpen=false }: NavigationSearchProps) {
+export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, beforeOpen, underlayOpen, permissionKeys = [], initialOpen=false, inline }: NavigationSearchProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const input = useRef<HTMLInputElement>(null);
-  const id = useId();
-  const [query, setQuery] = useState("");
+  const modalInput = useRef<HTMLInputElement>(null);
+  const input = inline?.input ?? modalInput;
+  const modalId = useId();
+  const id = inline?.id ?? modalId;
+  const [modalQuery, setQuery] = useState("");
+  const query = inline?.query ?? modalQuery;
   const [index, setIndex] = useState(0);
   const [remote, setRemote] = useState<{ query: string; rows: RecordResult[]; failed: boolean } | null>(null);
   const intent = recordIntent(query);
   const eligible = intent.eligible;
+  const isInline = Boolean(inline);
   const remoteCurrent = eligible && remote?.query === query ? remote : null;
   const actions = useMemo(()=>permittedSearchActions(domains,permissionKeys),[domains,permissionKeys]);
   const available = useMemo(()=>destinations(domains,domainLabel),[domains,domainLabel]);
-  // Keep only already-authorized local quick destinations mounted in the closed
-  // native dialog. Remote results are still removed and aborted on close.
-  // Reopening is then a visibility/focus operation, not a fresh list mount.
   const nav = useMemo(()=>{
     const scoped=recordIntent(query);
     return scoped.reference?[]:scoped.action?matchDestinations(actions,scoped.text):matchDestinations(available,query);
@@ -54,7 +63,8 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
   const selected = index < results.length ? index : 0;
   const active = results[selected];
   function changeQuery(value: string) {
-    setQuery(value);
+    if (inline) inline.change(value);
+    else setQuery(value);
     setRemote(null);
     setIndex(0);
     dialog.current?.querySelector("ul")?.scrollTo?.(0, 0);
@@ -70,9 +80,10 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
       modal.showModal();
       input.current?.focus({preventScroll:true});
     }
-  },[initialOpen]);
+  },[initialOpen,input]);
 
   useEffect(() => {
+    if (inline) return;
     function shortcut(e: KeyboardEvent) {
       if (e.defaultPrevented || e.isComposing || e.repeat || e.altKey || e.shiftKey ||
           !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "k") return;
@@ -83,10 +94,10 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, []);
+  }, [inline]);
 
   useEffect(() => {
-    if (!eligible || !dialog.current?.open) return;
+    if (!eligible || (!isInline && !dialog.current?.open)) return;
     const controller = new AbortController();
     let current = true;
     const timer = window.setTimeout(async () => {
@@ -99,78 +110,51 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
         if (!response.ok) throw new Error("search");
         const payload = await response.json();
         if (!Array.isArray(payload.results)) throw new Error("search");
-        if (current && dialog.current?.open) {
+        if (current && (isInline || dialog.current?.open)) {
           setRemote({ query, rows: payload.results.filter(isRecordResult).slice(0, 8), failed: false });
           setIndex(0);
         }
       } catch {
-        if (current && !controller.signal.aborted && dialog.current?.open) setRemote({ query, rows: [], failed: true });
+        if (current && !controller.signal.aborted && (isInline || dialog.current?.open)) setRemote({ query, rows: [], failed: true });
       }
     }, 180);
     return () => { current = false; window.clearTimeout(timer); controller.abort(); };
-  }, [eligible, query]);
+  }, [eligible, query, isInline]);
 
   function resetSearch() {
-    // Warm empty-dialog openings should not enqueue redundant React updates.
-    // A real previous query is still cleared immediately, including its results.
-    if (index !== 0) setIndex(0);
-    if (query !== "") setQuery("");
-    if (remote !== null) setRemote(null);
+    if(index!==0)setIndex(0);
+    if(query!=="")setQuery("");
+    if(remote!==null)setRemote(null);
   }
 
   function choose(row: typeof results[number]) {
+    inline?.dismiss();
     dialog.current?.close();
     navigate(row.record ? row.href : resolveHref(row.href));
   }
 
-  return <>
-    <button type="button" ref={trigger} aria-label="Verein durchsuchen" aria-haspopup="dialog"
-      aria-keyshortcuts="Control+k Meta+k" className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-2 min-[1840px]:h-10 min-[1840px]:w-64 min-[1840px]:justify-start min-[1840px]:rounded-xl min-[1840px]:border min-[1840px]:border-[var(--border)] min-[1840px]:px-3"
-      onClick={() => {
-        const dismiss=typeof underlayOpen==="function"?underlayOpen():underlayOpen!==false;
-        if(dismiss)flushSync(() => beforeOpen());
+  function handleKey(e: ReactKey<HTMLInputElement>) {
+    if (!results.length || e.nativeEvent.isComposing) return;
+    if (e.key === "Enter") { e.preventDefault(); choose(results[selected]); }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = (selected + (e.key === "ArrowUp" ? -1 : 1) + results.length) % results.length;
+      setIndex(next);
+      document.getElementById(id + next)?.scrollIntoView?.({ block: "nearest" });
+    }
+  }
+  useImperativeHandle(inline?.keys ?? null, () => handleKey);
+  const field = inline?.input;
+  const activeId = results.length ? id + selected : undefined;
+  useEffect(() => {
+    const el = field?.current;
+    if (!el) return;
+    if (activeId) el.setAttribute("aria-activedescendant",activeId);
+    else el.removeAttribute("aria-activedescendant");
+    return () => el.removeAttribute("aria-activedescendant");
+  }, [field,activeId]);
 
-        // A warm, empty search is a native visibility/focus operation. Avoid
-        // scheduling a React state render just to reflect the dialog's open bit.
-        if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true});
-        resetSearch();
-        dialog.current?.showModal();
-        if(input.current!==document.activeElement)input.current?.focus({preventScroll:true});
-      }}><Search size={19} aria-hidden /><span className="hidden flex-1 truncate text-left text-sm min-[1840px]:block">Verein durchsuchen …</span><kbd className="hidden text-xs min-[1840px]:block">Ctrl K</kbd></button>
-    {/* On phones keep the closed, fixed-size dialog laid out but invisible and
-        non-interactive. Native modal/focus/inert behavior remains authoritative;
-        this avoids restyling the full quick-access tree from display:none. */}
-    <dialog ref={dialog} aria-label="Verein durchsuchen"
-      onCancel={event => {
-        event.preventDefault();
-        event.currentTarget.close();
-        trigger.current?.focus({preventScroll:true});
-      }}
-      onClose={() => { if (dialog.current?.open) return; resetSearch(); if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true}); }}
-      onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
-      className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] [contain:strict] max-sm:[&:not([open])]:block max-sm:[&:not([open])]:invisible max-sm:[&:not([open])]:pointer-events-none sm:[contain:none] sm:shadow-xl sm:backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">
-      <div className="flex h-full max-h-dvh flex-col pt-[env(safe-area-inset-top)] sm:max-h-[80dvh]">
-        <div className="flex shrink-0 items-center gap-3 border-b border-[var(--border)] px-4 py-2">
-          <Search size={20} aria-hidden />
-          <input ref={input} type="text" role="combobox" aria-label="Verein durchsuchen" autoComplete="off"
-            aria-controls={id} aria-expanded="true" aria-autocomplete="list" maxLength={180}
-            aria-activedescendant={results.length ? id + selected : undefined}
-            className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-3 text-base focus-visible:outline-2"
-            placeholder="Name, Titel, Ticket-Nr. oder Seite …" value={query}
-            onChange={e => changeQuery(e.target.value)}
-            onKeyDown={e => {
-              if (!results.length || e.nativeEvent.isComposing) return;
-              if (e.key === "Enter") { e.preventDefault(); choose(results[selected]); }
-              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                e.preventDefault();
-                const next = (selected + (e.key === "ArrowUp" ? -1 : 1) + results.length) % results.length;
-                setIndex(next);
-                document.getElementById(id + next)?.scrollIntoView?.({ block: "nearest" });
-              }
-            }} />
-          <button type="button" className="grid size-11 place-items-center rounded-full" aria-label="Suche schliessen"
-            onClick={() => dialog.current?.close()}><X aria-hidden size={19} /></button>
-        </div>
+  const panel = <>
         {!query.trim() && frequent.length>0 && <div role="group" aria-label="Häufige Suchanfragen"
           className="flex shrink-0 gap-2 overflow-x-auto px-4 pt-3">
           {frequent.map(label =>
@@ -210,6 +194,42 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
           <span>Datensätze und Seiten · «Dokument …» / «Ordner …»{permissionKeys.some(key => key === "meetings.view" || key === "meetings.manage") && domains.some(domain => domain.destinations.some(item => item.href.startsWith("/vereinsleitung/meetings"))) ? " / «Sitzung …»" : ""}</span>
           <span className="hidden sm:float-right sm:inline">↑ ↓ Auswählen · Enter Öffnen · Esc Schliessen</span>
         </div>
+  </>;
+  if (inline) return <div className="sce-header-results">{panel}</div>;
+  return <>
+    <button type="button" ref={trigger} aria-label="Verein durchsuchen" aria-haspopup="dialog"
+      aria-keyshortcuts="Control+k Meta+k" className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-2 min-[1840px]:h-10 min-[1840px]:w-64 min-[1840px]:justify-start min-[1840px]:rounded-xl min-[1840px]:border min-[1840px]:border-[var(--border)] min-[1840px]:px-3"
+      onClick={() => {
+        const dismiss=typeof underlayOpen==="function"?underlayOpen():underlayOpen!==false;
+        if(dismiss)flushSync(()=>beforeOpen());
+        if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true});
+        resetSearch();
+        dialog.current?.showModal();
+        if(input.current!==document.activeElement)input.current?.focus({preventScroll:true});
+      }}><Search size={19} aria-hidden /><span className="hidden flex-1 truncate text-left text-sm min-[1840px]:block">Verein durchsuchen …</span><kbd className="hidden text-xs min-[1840px]:block">Ctrl K</kbd></button>
+    <dialog ref={dialog} aria-label="Verein durchsuchen"
+      onCancel={event => {
+        event.preventDefault();
+        event.currentTarget.close();
+        trigger.current?.focus({preventScroll:true});
+      }}
+      onClose={() => { if (dialog.current?.open) return; resetSearch(); if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true}); }}
+      onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
+      className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] [contain:strict] max-sm:[&:not([open])]:block max-sm:[&:not([open])]:invisible max-sm:[&:not([open])]:pointer-events-none sm:[contain:none] sm:shadow-xl sm:backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">
+      <div className="flex h-full max-h-dvh flex-col pt-[env(safe-area-inset-top)] sm:max-h-[80dvh]">
+        <div className="flex shrink-0 items-center gap-3 border-b border-[var(--border)] px-4 py-2">
+          <Search size={20} aria-hidden />
+          <input ref={input} type="text" role="combobox" aria-label="Verein durchsuchen" autoComplete="off"
+            aria-controls={id} aria-expanded="true" aria-autocomplete="list" maxLength={180}
+            aria-activedescendant={results.length ? id + selected : undefined}
+            className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-3 text-base focus-visible:outline-2"
+            placeholder="Name, Titel, Ticket-Nr. oder Seite …" value={query}
+            onChange={e => changeQuery(e.target.value)}
+            onKeyDown={handleKey} />
+          <button type="button" className="grid size-11 place-items-center rounded-full" aria-label="Suche schliessen"
+            onClick={() => dialog.current?.close()}><X aria-hidden size={19} /></button>
+        </div>
+        {panel}
       </div>
     </dialog>
   </>;

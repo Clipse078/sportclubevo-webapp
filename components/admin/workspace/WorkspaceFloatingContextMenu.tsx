@@ -58,9 +58,16 @@ export function WorkspaceFloatingContextMenu({
 
   const setFloatingRef = useCallback(
     (node: HTMLDivElement | null) => {
+      // A portal leaves the themed workspace DOM. Preserve the anchor’s theme
+      // rather than inheriting the unrelated document root or another workspace.
+      if (node) {
+        const theme = anchorRef.current?.closest("[data-sce-theme]")?.getAttribute("data-sce-theme");
+        if (theme) node.setAttribute("data-sce-theme", theme);
+        else node.removeAttribute("data-sce-theme");
+      }
       refs.setFloating(node);
     },
-    [refs],
+    [anchorRef, refs],
   );
 
   const dismiss = useDismiss(context, { outsidePressEvent: "pointerdown" });

@@ -69,7 +69,7 @@ export function WorkspaceListViewOptions({ onDensityChange, onColumnsChange }: P
         aria-expanded={open}
         aria-label={t("menuAriaLabel")}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 text-xs font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 text-xs font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
       >
         <LayoutList className="h-3.5 w-3.5" aria-hidden />
         {t("triggerLabel")}
@@ -97,9 +97,9 @@ export function WorkspaceListViewOptions({ onDensityChange, onColumnsChange }: P
                   setOpen(false);
                 }}
                 className={[
-                  "flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition",
+                  "flex min-h-11 flex-1 items-center justify-center rounded-md px-2 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-[var(--sce-color-focus)]",
                   density === mode
-                    ? "bg-[var(--blue-light)] text-[var(--blue)]"
+                    ? "bg-[var(--sce-color-surface-selected)] text-[var(--sce-color-accent-primary)]"
                     : "text-[var(--text-2)] hover:bg-[var(--surface-2)]",
                 ].join(" ")}
               >

@@ -135,6 +135,13 @@ async function main(){
           const dialog=page.getByRole("dialog",{name:"Verein durchsuchen",exact:true});
           const input=dialog.getByRole("combobox",{name:"Verein durchsuchen",exact:true});
           const mobile=width<768;
+          const field=page.locator(".sce-header-search").getByRole("combobox",{name:"Verein durchsuchen",exact:true});
+          const inline=!mobile && await field.isVisible();
+          const list=page.getByRole("listbox",{name:"Suchergebnisse",exact:true});
+          const searchControl=inline?field:trigger;
+          const openSearch=async()=>{await searchControl.click();await (inline?list:input).waitFor();};
+          const closeSearch=async()=>{await page.keyboard.press("Escape");await (inline?list:dialog).waitFor({state:"hidden"});};
+          if(mode==="candidate"&&!mobile)assert(inline,"Candidate desktop search must expose inline input");
           // The STAGE baseline may already contain the earlier adaptive navigation.
           // Select its real visible control, not a revision-specific guessed label.
           // The candidate still must expose the approved Mehr/Navigation semantics.
@@ -146,7 +153,7 @@ async function main(){
           if(mobile){await more.waitFor();assert.equal(await more.count(),1,"Exactly one mobile More control required");}
           // Warm once, separately recorded in the existing candidate functional
           // lab. Exactly 30 common-path repetitions follow in each revision.
-          await trigger.click();await input.waitFor();await page.keyboard.press("Escape");await dialog.waitFor({state:"hidden"});
+          await openSearch();await closeSearch();
           if(mobile){await more.click();await drawer.waitFor();await page.keyboard.press("Escape");await drawer.waitFor({state:"hidden"});}
           for(let sample=1;sample<=30;sample++){
             if(mobile){
@@ -157,13 +164,13 @@ async function main(){
               actions.push({width,action:"More close",sample,elapsedMs:performance.now()-start,focusReturned});
               if(mode==="candidate")assert(focusReturned,"Candidate must restore More focus");
             }
-            let start=performance.now();await trigger.click();await input.waitFor();
+            let start=performance.now();await openSearch();
             await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox");
             actions.push({width,action:"search open",sample,elapsedMs:performance.now()-start});
-            start=performance.now();await page.keyboard.press("Escape");await dialog.waitFor({state:"hidden"});
+            start=performance.now();await closeSearch();
             // Measure visible closure in both revisions; separately document
             // focus success, and fail the candidate if focus does not return.
-            const focusReturned=await trigger.evaluate(el=>el===document.activeElement);
+            const focusReturned=await searchControl.evaluate(el=>el===document.activeElement);
             actions.push({width,action:"search close",sample,elapsedMs:performance.now()-start,focusReturned});
             if(mode==="candidate")assert(focusReturned,"Candidate must restore search focus");
           }

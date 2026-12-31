@@ -1,7 +1,4 @@
 import { dashboardStartup } from "@/lib/dashboard/preview-startup";
-import { Suspense } from "react";
-import { PersonalDashboardCommandCenterLoadingSurface } from "./PersonalDashboardCommandCenterLoadingSurface";
-import type { ClubDashboardCommandCenterProps } from "./ClubDashboardCommandCenter";
 ﻿import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getTranslations } from "next-intl/server";
 import type { Session } from "next-auth";
@@ -54,14 +51,17 @@ export default async function ClubDashboardView({
   const tenantId = ctx?.id;
 
   const actor = session?.user && tenantId ? getDashboardActor(session.user.id, tenantId) : null;
-  const [profile, tWelcome] = await Promise.all([
+  const [profile, tWelcome, resolvedActor] = await Promise.all([
     session?.user?.id && tenantId && tenantId === session.user.activeTenantId
       ? runWithSceHotfixLogin01Trace("person-first-name", () =>
           getPersonProfileByUserIdCached(session.user!.id, tenantId),
         )
       : null,
     getTranslations("PersonalDashboard.welcome"),
+    actor,
   ]);
+
+  if (resolvedActor && sceHotfixLogin01TraceEnabled()) logSceHotfixLogin01Milestone("T3_ACTOR");
 
   const firstName = resolveDashboardFirstName({
     linkedPersonFirstName: profile?.firstName,
@@ -112,30 +112,19 @@ export default async function ClubDashboardView({
         introLine={introLine}
       />
 
-      {tenantId && session?.user?.id && actor ? (
-        <Suspense fallback={<PersonalDashboardCommandCenterLoadingSurface mode="workspace" />}>
-          <AuthorizedDashboardSections
-            tenantId={tenantId}
-            userId={session.user.effectiveUserId ?? session.user.id}
-            tenantClubName={ctx?.name ?? ""}
-            actorPromise={actor}
-            fmtCfg={fmtCfg}
-            calendarMonthParam={calendarMonthParam}
-          />
-        </Suspense>
+      {tenantId && session?.user?.id && resolvedActor ? (
+        <ClubDashboardCommandCenter
+          tenantId={tenantId}
+          userId={session.user.effectiveUserId ?? session.user.id}
+          tenantClubName={ctx?.name ?? ""}
+          actor={resolvedActor}
+          permissionKeys={resolvedActor.permissionKeys as PermissionKey[]}
+          fmtCfg={fmtCfg}
+          calendarMonthParam={calendarMonthParam}
+        />
       ) : null}
     </div>
   );
-}
-
-async function AuthorizedDashboardSections({
-  actorPromise, ...props
-}: Omit<ClubDashboardCommandCenterProps, "actor" | "permissionKeys"> & {
-  actorPromise: ReturnType<typeof getDashboardActor>;
-}) {
-  const actor = await actorPromise;
-  if (sceHotfixLogin01TraceEnabled()) logSceHotfixLogin01Milestone("T3_ACTOR");
-  return <ClubDashboardCommandCenter {...props} actor={actor} permissionKeys={actor.permissionKeys as PermissionKey[]} />;
 }
 
 // Dashboard sections consume permissions only. Never reuse this projection for visibility filters.

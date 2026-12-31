@@ -30,7 +30,7 @@ async function viewportEvidence(page:Page,name:string){
   await page.screenshot({path:out+"/"+name+".png",fullPage:false});
   // Expose bounded rendered evidence of isolated synthetic fixtures when binary
   // artifact retrieval is unavailable; retain the original lossless PNGs.
-  if(["desktop-expanded-1440","desktop-context","desktop-collapsed-1440","tablet-1024","tablet-768","mobile-390","mobile-more-390","mobile-personal-390","reader-390"].includes(name)){
+  if(["desktop-right","desktop-search","desktop-expanded-1440","desktop-context","desktop-collapsed-1440","tablet-1024","tablet-768","mobile-390","mobile-more-390","mobile-personal-390","reader-390"].includes(name)){
     assert.equal(new URL(page.url()).origin,base);
     let jpeg=await page.screenshot({type:"jpeg",quality:50,fullPage:false});
     if(jpeg.length>140000)jpeg=await page.screenshot({type:"jpeg",quality:30,fullPage:false});
@@ -112,24 +112,49 @@ async function main(){
       assert.equal(await club.getAttribute("aria-expanded"),"true");
       assert(["page","location"].includes((await people.getAttribute("aria-current"))??"")||await people.locator("..").getAttribute("data-active")==="true");
       await viewportEvidence(page,"desktop-context");
+      const grip=page.getByRole("separator",{name:"Navigationsbreite"});
+      const rect=await grip.boundingBox();
+      assert(rect);
+      await page.mouse.move(rect.x+5,rect.y+100);
+      await page.mouse.down();await page.mouse.move(rect.x+69,rect.y+100);await page.mouse.up();
+      await geometry(316);
+      await side.getByRole("button",{name:"Navigation nach rechts verschieben"}).click();
+      await grip.press("ArrowLeft");
+      // The app reserves a stable scrollbar gutter. Measure against the rendered shell.
+      await page.waitForFunction(()=>document.querySelector(".sce-adaptive-sidebar")?.getBoundingClientRect().width===324);
+      const rail=await side.boundingBox(),shell=await page.locator(".sce-adaptive-header").boundingBox(),content=await main.boundingBox();
+      assert(rail&&shell&&content);
+      await viewportEvidence(page,"desktop-right");
+      assert(Math.abs(rail.x+rail.width-shell.x-shell.width)<=1,"Right rail must align with the header");
+      assert(content.x<=1&&content.x+content.width<=rail.x+1,"Right rail must not overlap the workspace");
+      await side.getByRole("button",{name:"Navigation nach links verschieben"}).click();
+      await grip.dblclick();await geometry(252);
       const collapseStarted=performance.now();
       await side.getByRole("button",{name:"Navigation einklappen"}).click();await geometry(72);
       timings.push({name:"desktop collapse stable geometry",elapsedMs:performance.now()-collapseStarted});
       await viewportEvidence(page,"desktop-collapsed");
       // The new intent-loaded search must be independently usable from the collapsed rail.
       const searchTrigger=page.getByRole("button",{name:"Verein durchsuchen",exact:true});
-      await searchTrigger.waitFor();await searchTrigger.focus();
-      const firstSearchStarted=performance.now();
-      await page.keyboard.press("Control+k");
       const searchDialog=page.getByRole("dialog",{name:"Verein durchsuchen",exact:true});
       const searchInput=searchDialog.getByRole("combobox",{name:"Verein durchsuchen",exact:true});
-      await searchInput.waitFor();
-      timings.push({name:"desktop first intent search useful",elapsedMs:performance.now()-firstSearchStarted});
-      await searchInput.evaluate(el=>el.scrollIntoView({block:"nearest"}));
-      await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox");
+      const field=page.getByRole("combobox",{name:"Verein durchsuchen",exact:true});
+      const searchStart=performance.now();
+      await field.click();
+      await page.keyboard.type("Teams");
+      await page.getByRole("listbox",{name:"Suchergebnisse"}).waitFor();
+      await page.getByRole("listbox",{name:"Suchergebnisse"}).getByRole("option").first().waitFor();
+      timings.push({name:"inline Teams first result including typing",elapsedMs:performance.now()-searchStart});
+      await viewportEvidence(page,"desktop-search");
+      assert.equal(await field.inputValue(),"Teams");
+      assert(!await searchDialog.isVisible());
       await page.keyboard.press("Escape");
-      await searchDialog.waitFor({state:"hidden"});
-      assert(await searchTrigger.evaluate(el=>el===document.activeElement),"Search must return focus to its trigger");
+      assert(await field.evaluate(el=>el===document.activeElement));
+      await field.blur();await page.keyboard.press("Control+k");
+      await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox");
+      await page.getByRole("listbox",{name:"Suchergebnisse"}).waitFor();
+      await page.keyboard.press("Escape");
+      await page.getByRole("listbox",{name:"Suchergebnisse"}).waitFor({state:"hidden"});
+      assert(await field.evaluate(el=>el===document.activeElement));
       await geometry(72);
 
       for(const width of [1920,3440,5120,1440,1280]){
@@ -155,11 +180,11 @@ async function main(){
           record("desktop "+width+" collapse",sample,started);
           started=performance.now();await headerExpand.click();await geometry(252);
           record("desktop "+width+" expand",sample,started);
-          started=performance.now();await searchTrigger.click();await searchInput.waitFor();
+          started=performance.now();await field.click();await page.getByRole("listbox",{name:"Suchergebnisse"}).waitFor();
           await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox");
           record("desktop "+width+" search open",sample,started);
-          started=performance.now();await page.keyboard.press("Escape");await searchDialog.waitFor({state:"hidden"});
-          assert(await searchTrigger.evaluate(el=>el===document.activeElement));
+          started=performance.now();await page.keyboard.press("Escape");await page.getByRole("listbox",{name:"Suchergebnisse"}).waitFor({state:"hidden"});
+          assert(await field.evaluate(el=>el===document.activeElement));
           record("desktop "+width+" search close",sample,started);
         }
         for(const action of ["collapse","expand","search open","search close"])summary("desktop "+width+" "+action,100);
@@ -179,6 +204,24 @@ async function main(){
         await main.getByText("Mein Tag",{exact:true}).first().waitFor();
         assert.equal(await headerExpand.isVisible(),false);
         await viewportEvidence(page,"mobile-"+width);
+        if(width===390){
+          // Dashboard customizer is loaded on first intent; preserve the keyboard
+          // sheet lifecycle and return focus to the same visible trigger.
+          const customize=main.getByTestId("personal-quick-access-customize");
+          await customize.waitFor();assert.equal(await customize.getAttribute("aria-expanded"),"false");
+          const opened=performance.now();await customize.focus();await customize.press("Enter");
+          const sheet=page.getByRole("dialog",{name:"Schnellzugriff anpassen",exact:true});
+          await sheet.waitFor();await sheet.getByRole("heading",{name:/Angeheftet/}).waitFor();
+          timings.push({name:"mobile 390 first quick-access customization useful",elapsedMs:performance.now()-opened});
+          assert.equal(await sheet.getByRole("checkbox").count(),0);
+          await viewportEvidence(page,"mobile-quick-access-390");
+          await page.keyboard.press("Escape");await sheet.waitFor({state:"hidden"});
+          await page.waitForFunction(()=>document.activeElement?.getAttribute("data-testid")==="personal-quick-access-customize");
+          await customize.press("Enter");await sheet.waitFor();
+          await sheet.getByRole("button",{name:"Abbrechen",exact:true}).click();await sheet.waitFor({state:"hidden"});
+          await page.waitForFunction(()=>document.activeElement?.getAttribute("data-testid")==="personal-quick-access-customize");
+          await page.evaluate(()=>window.scrollTo(0,0));
+        }
         const moreStarted=performance.now();
         await more.click();const drawer=page.getByRole("region",{name:"Navigation"});await drawer.waitFor();
         timings.push({name:"mobile "+width+" More visible",elapsedMs:performance.now()-moreStarted});

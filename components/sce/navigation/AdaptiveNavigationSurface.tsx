@@ -1,7 +1,7 @@
 "use client";
 
 import {memo,useCallback,useEffect,useId,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
-import {ChevronDown,ChevronRight,PanelLeftClose,PanelLeftOpen,X} from "lucide-react";
+import {ArrowLeftRight,ChevronDown,ChevronRight,PanelLeftClose,PanelLeftOpen,X} from "lucide-react";
 import {CopperGlyph,isCopperIconName} from "@/components/design-system/icons/CopperGlyph";
 import Link from "@/components/sce/navigation/IntentLink";
 import {isModuleLocalChildPrimaryActive,type ActiveAppNavigation} from "@/lib/nav/app-navigation-model";
@@ -100,6 +100,71 @@ const NavigationTree=memo(function NavigationTree({navigation,active,pathname,se
   </nav>;
 });
 
+const preferenceKey = "sce.navigation.layout.v1";
+const bound = (value:number) => Math.max(236, Math.min(440, Math.round(value)));
+
+function listenResize(notify:()=>void) {
+  window.addEventListener("resize",notify);
+  return ()=>window.removeEventListener("resize",notify);
+}
+const maxWidth=()=>Math.min(440, Math.max(252,window.innerWidth-516));
+const watchPreference=(notify:()=>void)=>{
+  window.addEventListener("storage",notify);
+  return ()=>window.removeEventListener("storage",notify);
+};
+function readPreference(key:string) {
+  try{return localStorage.getItem(preferenceKey+key);}catch{return null;}
+}
+const savedSide=()=>readPreference(".side")==="right";
+const savedWidth=()=>{
+  const n=Number(readPreference(".width"));
+  return n>=236 && n<=440 ? bound(n) : 252;
+};
+function SidebarSize({sidebarId,right}:{sidebarId:string;right:boolean}) {
+  const drag = useRef<{id:number;start:number;width:number}|null>(null);
+  const max=useSyncExternalStore(listenResize,maxWidth,()=>440);
+  const initialWidth=useSyncExternalStore(watchPreference,savedWidth,()=>252);
+  const [customWidth,setWidth]=useState<number|null>(null);
+  const width=customWidth??initialWidth;
+  useEffect(()=>{
+    return ()=>{document.documentElement.style.removeProperty("--sce-user-rail-width");};
+  },[]);
+  function update(next:number,save:boolean) {
+    const value = Math.min(max,bound(next));
+    setWidth(value);
+    if(save)try{localStorage.setItem(preferenceKey+".width",String(value));}catch{/* session only */}
+  }
+  useEffect(()=>{
+    document.documentElement.style.setProperty("--sce-user-rail-width",width+"px");
+  },[width]);
+  const actual = Math.min(max,width);
+  return <div className="sce-rail-resize" role="separator" aria-orientation="vertical" tabIndex={0}
+    aria-controls={sidebarId} aria-label="Navigationsbreite" aria-valuemin={236} aria-valuemax={max}
+    aria-valuenow={actual} aria-valuetext={actual+" Pixel"} title="Ziehen zum Anpassen · Doppelklick zum Zurücksetzen"
+    onPointerDown={e=>{
+      if (e.button!==0 || !e.isPrimary) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      drag.current={id:e.pointerId,start:e.clientX,width:actual};
+    }}
+    onPointerMove={e=>{
+      const d=drag.current;
+      if(d?.id===e.pointerId) update(d.width+(right?-1:1)*(e.clientX-d.start),false);
+    }}
+    onPointerUp={e=>{
+      const d=drag.current;
+      if(d?.id!==e.pointerId)return;
+      drag.current=null;
+      update(d.width+(right?-1:1)*(e.clientX-d.start),true);
+    }}
+    onLostPointerCapture={()=>{if(drag.current)update(drag.current.width,false);drag.current=null;}}
+    onDoubleClick={()=>update(252,true)}
+    onKeyDown={e=>{
+      const step=(e.shiftKey?32:8)*(right?-1:1);
+      const values:Record<string,number>={ArrowLeft:actual-step,ArrowRight:actual+step,Home:236,End:max,Enter:252};
+      if(Object.hasOwn(values,e.key)){e.preventDefault();update(values[e.key],true);}
+    }}/>;
+}
+
 export function AdaptiveNavigationSurface(props:Props){
   const {navigation,active,pathname,search,resolveHref,labels,moreOpen,onMoreChange}=props;
   const wide=useSyncExternalStore(subscribe,wideSnapshot,serverWide);
@@ -110,6 +175,10 @@ export function AdaptiveNavigationSurface(props:Props){
   // same route. Navigation discards it, and the current projection always wins.
   if(retainedMoreRoute!==null&&retainedMoreRoute!==routeKey)setRetainedMoreRoute(null);
   const keepMore=moreOpen||retainedMoreRoute===routeKey;
+  const initialSide=useSyncExternalStore(watchPreference,savedSide,()=>false);
+  const [customSide,setRight]=useState<boolean|null>(null);
+  const right=customSide??initialSide;
+  const dockLabel=right?"Navigation nach links verschieben":"Navigation nach rechts verschieben";
   const compact=mode==="collapsed"||(mode==="auto"&&!wide);
   const aside=useRef<HTMLElement>(null),more=useRef<HTMLButtonElement>(null),close=useRef<HTMLButtonElement>(null);
   const drawerId=useId(),sidebarId=useId();
@@ -174,16 +243,22 @@ export function AdaptiveNavigationSurface(props:Props){
   const personalActive=personalShortcutActive(pathname,search,navigation.personal);
   const tasksActive=Boolean(active.activeDestinationKey==="aufgaben"&&navigation.shortcuts.some(item=>item.key==="personal"));
   const focusNav=active.activeDomainId==="dashboard"||active.activeDomainId==="planning"||tasksActive;
-  return <>{props.renderHeader?.({compact,expand:expandFromHeader,sidebarId})}<div className="sce-adaptive-navigation" data-mode={mode==="header-expanded"?"expanded":mode} data-more-open={moreOpen?"true":"false"}>
+  return <>{props.renderHeader?.({compact,expand:expandFromHeader,sidebarId})}<div className="sce-adaptive-navigation" data-dock={right?"right":"left"} data-mode={mode==="header-expanded"?"expanded":mode} data-more-open={moreOpen?"true":"false"}>
     <aside key="persistent-sidebar" id={sidebarId} className="sce-adaptive-sidebar" ref={aside} data-compact={compact?"true":"false"} aria-label={labels.navigation}>
       <div className="sce-adaptive-sidebar-heading">
         <span className="sce-adaptive-label">{labels.navigation}</span>
+        {!compact&&<button type="button" className="sce-rail-dock" title={dockLabel} aria-label={dockLabel}
+          onClick={()=>{
+            setRight(!right);
+            try{localStorage.setItem(preferenceKey+".side",right?"left":"right");}catch{/* session only */}
+          }}><ArrowLeftRight size={17} aria-hidden/></button>}
         <button type="button" className="sce-adaptive-toggle" aria-label={compact?labels.expand:labels.collapse}
           title={compact?labels.expand:labels.collapse} aria-expanded={!compact}
           onClick={()=>setMode(compact?"expanded":"collapsed")}>{compact?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button>
       </div>
       <NavigationTree {...treeProps} compact={compact} onExpand={expandTree} onNavigate={noAction}/>
     </aside>
+    <SidebarSize sidebarId={sidebarId} right={right}/>
     {keepMore&&<section key="more-drawer" className="sce-adaptive-mobile-more" id={drawerId} aria-label={labels.navigation}
       aria-hidden={!moreOpen?true:undefined} inert={!moreOpen}
       onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();closeMore()}}}>

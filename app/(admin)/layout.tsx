@@ -40,7 +40,7 @@ type AdminLayoutProps = {
 export const dynamic = "force-dynamic";
 
 function loadNavigation(userId: string, actorUserId: string, activeTenantId: string | null) {
-  // Start with the identity reads. Propagate even an early failure inside the navigation boundary.
+  // Start the identity and permission reads together with the tenant context. Retain early failures until joined.
   return Promise.all([
     getPersonProfileByUserIdCached(userId, activeTenantId),
     resolveShellNavigationPermissionKeys({ effectiveUserId: actorUserId, activeTenantId }),
@@ -139,6 +139,11 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
     sessionLastName: session.user.lastName,
     tenantName: ctx?.name,
   });
+  // The shell and permission-projected navigation share the first paint. A
+  // separate streamed reveal can cost React's entire reveal batching window.
+  // The reads were started concurrently with tenant resolution above.
+  const resolvedNavigation = await navigation;
+  if ("error" in resolvedNavigation) throw resolvedNavigation.error;
   const whiteEditionTheme = sceWhiteEditionThemeDataAttributes();
 
   return (
@@ -167,18 +172,16 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
           />
         </div>
 
-        <Suspense fallback={<div aria-hidden="true" style={{ height: "calc(var(--topnav-height) + 1px)", background: "var(--sce-app-chrome)" }} />}>
-          <ResolvedNavigation
-            key={JSON.stringify([session.user.id, actorUserId, activeTenantId, session.user.activeMembershipId, workspaceContext, Boolean(session.user.isImpersonating)])}
-            data={navigation}
-            workspaceContext={workspaceContext}
-            clubName={ctx?.name}
-            logoUrl={ctx?.logoUrl}
-            firstName={session.user.firstName ?? ""}
-            lastName={session.user.lastName ?? ""}
-            email={session.user.email}
-          />
-        </Suspense>
+        <ResolvedNavigation
+          key={JSON.stringify([session.user.id, actorUserId, activeTenantId, session.user.activeMembershipId, workspaceContext, Boolean(session.user.isImpersonating)])}
+          data={resolvedNavigation}
+          workspaceContext={workspaceContext}
+          clubName={ctx?.name}
+          logoUrl={ctx?.logoUrl}
+          firstName={session.user.firstName ?? ""}
+          lastName={session.user.lastName ?? ""}
+          email={session.user.email}
+        />
       </div>
 
       <div className={`${SCE_APP_MAIN_COLUMN} sce-app-main-with-mobile-nav`}>
@@ -200,13 +203,13 @@ async function AuthenticatedLayout({ children }: AdminLayoutProps) {
 type NavigationProps = Pick<React.ComponentProps<typeof PlatformAppShellNavigation>,
   "workspaceContext" | "clubName" | "logoUrl" | "firstName" | "lastName" | "email" | "imageUrl">;
 
-async function ResolvedNavigation({ data, ...identity }: NavigationProps & {
-  data: ReturnType<typeof loadNavigation>;
+function ResolvedNavigation({ data, ...identity }: NavigationProps & {
+  data: Awaited<ReturnType<typeof loadNavigation>>;
 }) {
-  const result = await data;
+  const result = data;
   if ("error" in result) throw result.error;
   const [linkedPersonProfile, shellNavigationPermissionKeys, personalActionsModule, vereinsleitungWorkspace] = result.values;
-  // For ordinary sessions only navigation consumes the profile. Keep its request off the page's critical path.
+  // The linked profile is request-scoped and shares the shell projection.
   const shellIdentity = resolveAccountIdentityName({
     linkedPerson: linkedPersonProfile,
     sessionFirstName: identity.firstName,

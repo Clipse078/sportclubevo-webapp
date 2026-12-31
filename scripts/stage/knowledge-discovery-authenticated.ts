@@ -213,6 +213,26 @@ async function main(){
       const preferences=page.getByRole("dialog",{name:"Listenansicht anpassen",exact:true});
       await preferences.waitFor();
       assert.equal(await preferences.getByRole("checkbox").count(),0);
+      // The portal must inherit the actual authenticated theme. A dark root
+      // popup previously rendered the selected density in navy on navy.
+      const theme=await optionsTrigger.evaluate(el=>{
+        const shell=el.closest("[data-sce-theme]");
+        return shell?{attribute:shell.getAttribute("data-sce-theme"),surface:getComputedStyle(shell).getPropertyValue("--surface").trim()}:null;
+      });
+      assert(theme&&theme.attribute==="white");
+      assert.equal(await preferences.getAttribute("data-sce-theme"),theme.attribute);
+      assert.equal(await preferences.evaluate(el=>getComputedStyle(el).getPropertyValue("--surface").trim()),theme.surface);
+      const density=await preferences.getByRole("button",{pressed:true}).evaluate(el=>{
+        const style=getComputedStyle(el);
+        const luminosity=(value:string)=>{
+          const rgb=value.match(/\d+(?:\.\d+)?/g)?.slice(0,3).map(Number);
+          if(!rgb||rgb.length!==3)return NaN;
+          return rgb.map(x=>{const v=x/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+        };
+        const fg=luminosity(style.color),bg=luminosity(style.backgroundColor);
+        return {ratio:(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05),height:el.getBoundingClientRect().height};
+      });
+      assert(density.ratio>=4.5&&density.height>=44,JSON.stringify({width,density}));
       const modified=preferences.getByRole("switch",{name:"Geändert",exact:true});
       assert.equal(await modified.getAttribute("aria-checked"),"true");
       await modified.press("Space");
@@ -279,6 +299,30 @@ async function main(){
     await page.screenshot({path:".tmp/knowledge-discovery-auth/favourites-390.png",fullPage:true});
     await page.goto(base+path+"?folder="+folderId);
     const unified=page.getByRole("searchbox",{name:"Dateien und Ordner suchen",exact:true});
+    const globalForm=page.getByTestId("workspace-global-search-form");
+    for(const width of [1440,390,320]){
+      await page.setViewportSize({width,height:900});
+      await globalForm.waitFor();
+      const geometry=await globalForm.evaluate(form=>{
+        const fields=Array.from(form.querySelectorAll("input,select,button")).map(el=>{
+          const r=el.getBoundingClientRect();
+          return {x:r.x,y:r.y,w:r.width,h:r.height,tag:el.tagName};
+        });
+        return {fields,rows:new Set(fields.map(f=>Math.round(f.y))).size,fit:form.scrollWidth<=form.clientWidth+1,
+          pageFit:document.documentElement.scrollWidth<=innerWidth+1};
+      });
+      assert(geometry.fit&&geometry.pageFit,JSON.stringify({width,geometry}));
+      assert(geometry.fields.length===4&&geometry.fields.every(f=>f.h>0&&f.w>=44),JSON.stringify({width,geometry}));
+      // The input itself sits inside the 44px labelled search target; the
+      // input may have smaller line height, but the other controls must be 44px.
+      assert(geometry.fields.slice(1).every(f=>f.h>=44),JSON.stringify({width,geometry}));
+      if(width<768){
+        const [input,type,sort,submit]=geometry.fields;
+        assert(input.y<type.y&&Math.abs(type.y-sort.y)<=1&&Math.abs(type.y-submit.y)<=1,JSON.stringify({width,geometry}));
+      }
+      await page.screenshot({path:".tmp/knowledge-discovery-auth/global-search-layout-"+width+".png",fullPage:true});
+    }
+    await page.setViewportSize({width:390,height:900});
     await unified.fill("ubersicht");
     await page.getByRole("button",{name:"Suchen",exact:true}).click();
     const results=page.getByTestId("workspace-global-results");

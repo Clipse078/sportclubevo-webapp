@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NavigationSearch } from "../NavigationSearch";
+import { ClubSearchLauncher } from "../ClubSearchLauncher";
 import { NavigationSearchLauncher } from "../NavigationSearchLauncher";
 import { useState } from "react";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -100,6 +101,26 @@ describe("SCE search dialog", () => {
     fireEvent.click(screen.getByRole("button",{name:"Suche schliessen"}));
     expect(document.activeElement).toBe(screen.getByRole("button",{name:"Verein durchsuchen",exact:true}));
     expect(screen.queryByTestId("underlying-more")).toBeNull();
+  });
+  it("opens inline search on desktop, handles keyboard selection and restores focus on Escape", async () => {
+    vi.stubGlobal("matchMedia", vi.fn(()=>({
+      matches:true,addEventListener:vi.fn(),removeEventListener:vi.fn(),
+    })));
+    render(<ClubSearchLauncher domains={model} domainLabel={()=>"Verein"} navigate={navigate} resolveHref={resolveHref} beforeOpen={()=>{}} />);
+    const input=screen.getByRole("combobox",{name:"Verein durchsuchen"});
+    act(()=>{input.focus();});
+    await screen.findByRole("listbox",{name:"Suchergebnisse"});
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(input).toHaveAttribute("aria-expanded","true");
+    fireEvent.keyDown(input,{key:"Escape"});
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(document.activeElement).toBe(input);
+    fireEvent.click(input);
+    await screen.findByRole("option",{name:/Aufgaben/});
+    fireEvent.keyDown(input,{key:"Enter"});
+    expect(navigate).toHaveBeenCalledWith("/dashboard/aufgaben?season=fixture");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
   });
   it("opens only a permitted existing create form, without fetching or writing", () => {
     const input=setup([PERMISSIONS.TASKS_CREATE]);

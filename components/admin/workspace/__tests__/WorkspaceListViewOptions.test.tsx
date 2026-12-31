@@ -9,11 +9,14 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 beforeEach(() => localStorage.clear());
 it("uses an accessible preferences dialog with independent persistent switches and returns focus", async () => {
   const user = userEvent.setup(), changed = vi.fn();
-  const { unmount } = render(<WorkspaceListViewOptions onColumnsChange={changed} />);
+  const { unmount } = render(<div data-sce-theme="white"><WorkspaceListViewOptions onColumnsChange={changed} /></div>);
   const trigger = screen.getByRole("button", { name: "menuAriaLabel" });
   await user.click(trigger);
   const dialog = await screen.findByRole("dialog", { name: "menuAriaLabel" });
   expect(dialog).toBeVisible();
+  expect(dialog).toHaveAttribute("data-sce-theme", "white");
+  expect(dialog.closest("[data-sce-theme]" )).toBe(dialog);
+  expect(screen.getByRole("button", {name:"densityComfortable"})).toHaveClass("text-[var(--sce-color-accent-primary)]");
   expect(screen.queryByRole("checkbox")).toBeNull();
   const modified = screen.getByRole("switch", { name: "columnModified" });
   const uploader = screen.getByRole("switch", { name: "columnUploadedBy" });
@@ -32,6 +35,7 @@ it("uses an accessible preferences dialog with independent persistent switches a
   unmount();
   render(<WorkspaceListViewOptions />);
   await user.click(screen.getByRole("button",{name:"menuAriaLabel"}));
+  expect(screen.getByRole("dialog", {name:"menuAriaLabel"})).not.toHaveAttribute("data-sce-theme");
   expect(screen.getByRole("switch",{name:"columnModified"})).toHaveAttribute("aria-checked","false");
   expect(screen.getByRole("switch",{name:"columnUploadedBy"})).toHaveAttribute("aria-checked","true");
   expect(screen.getByRole("button",{name:"densityCompact"})).toHaveAttribute("aria-pressed","true");

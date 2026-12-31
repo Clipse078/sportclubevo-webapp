@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import deMessages from "@/messages/de.json";
 import { PersonalQuickAccess } from "../PersonalQuickAccess";
@@ -54,7 +54,7 @@ describe("PersonalQuickAccess", () => {
     expect(screen.queryByRole("link", { name: /Spiel planen/i })).not.toBeInTheDocument();
   });
 
-  it("opens customizer with move controls for reorder without pointer-only dependency", () => {
+  it("opens customizer with move controls for reorder without pointer-only dependency", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() =>
@@ -69,10 +69,23 @@ describe("PersonalQuickAccess", () => {
     );
 
     renderQuickAccess();
-    fireEvent.click(screen.getByRole("button", { name: "Anpassen" }));
+    const trigger=screen.getByRole("button", {name:"Anpassen"});
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger).toHaveAttribute("aria-expanded","false");
+    trigger.focus();
+    fireEvent.click(trigger);
+    expect(await screen.findByRole("dialog", {name:"Schnellzugriff anpassen"})).toBeVisible();
     expect(screen.getAllByRole("button", { name: "Nach oben" }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: "Nach unten" }).length).toBeGreaterThan(0);
-
+    fireEvent.keyDown(document,{key:"Escape"});
+    await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(()=>expect(trigger).toHaveFocus());
+    fireEvent.click(trigger);
+    expect(await screen.findByRole("dialog",{name:"Schnellzugriff anpassen"})).toBeVisible();
+    fireEvent.click(screen.getByRole("button",{name:"Speichern"}));
+    await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
+    expect(fetch).toHaveBeenCalledWith("/api/dashboard/quick-access",expect.objectContaining({method:"PUT",body:JSON.stringify({pinnedKeys:["navigation.aufgaben"]})}));
+    await waitFor(()=>expect(trigger).toHaveFocus());
     vi.unstubAllGlobals();
   });
 });

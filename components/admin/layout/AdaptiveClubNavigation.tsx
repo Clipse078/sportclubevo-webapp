@@ -1,7 +1,7 @@
 "use client";
 
 import {Suspense,useCallback,useEffect,useMemo,useState} from "react";
-import {NavigationSearchLauncher} from "@/components/sce/navigation/NavigationSearchLauncher";
+import {ClubSearchLauncher} from "@/components/sce/navigation/ClubSearchLauncher";
 import {PanelLeftOpen} from "lucide-react";
 import {usePathname,useRouter,useSearchParams} from "next/navigation";
 import {useTranslations} from "next-intl";
@@ -45,7 +45,7 @@ function Inner({permissionKeys,navCapabilities,clubName,logoUrl,firstName,lastNa
     homeHref={nav.dashboard?resolveHref(nav.dashboard.href):undefined}/>,[clubName,logoUrl,nav.dashboard,resolveHref]);
   // A phone More toggle should not rerender account and notification utilities.
   const utilities=useMemo(()=><SceGlobalUtilities platformWorkspace={false} {...{firstName,lastName,email,imageUrl}}
-    trailingSlot={<NavigationSearchLauncher key={pathname} domains={model.domains} permissionKeys={permissionKeys} domainLabel={domainLabel} resolveHref={resolveHref}
+    trailingSlot={<ClubSearchLauncher key={pathname} domains={model.domains} permissionKeys={permissionKeys} domainLabel={domainLabel} resolveHref={resolveHref}
       navigate={navigateSearch} underlayOpen={isMoreVisible} beforeOpen={dismissMore}/>}/>,
     [firstName,lastName,email,imageUrl,pathname,model,permissionKeys,domainLabel,resolveHref,navigateSearch,isMoreVisible,dismissMore]);
   return <AdaptiveNavigationSurface navigation={nav} {...{active,pathname,search,resolveHref,domainLabel,labels,moreOpen}} onMoreChange={setMoreOpen}
