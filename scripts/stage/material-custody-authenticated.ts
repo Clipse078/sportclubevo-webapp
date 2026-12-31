@@ -198,6 +198,23 @@ async function main(){
     const csv=readFileSync((await download.path())!,"utf8");
     assert(csv.includes("Synthetic Ball")&&csv.includes("Synthetic 2027/28"));
     assert(!/Synthetic Shirt|Custodian Beta|custody-person|custody-ts2/.test(csv));
+    await page.getByRole("link",{name:"Rücknahme / Abgleich",exact:true}).click();
+    await page.waitForURL(url=>url.searchParams.get("batch")==="1"&&url.searchParams.get("saison")==="custody-ts2");
+    await page.getByText("Quellsaison: Synthetic 2027/28",{exact:true}).waitFor();
+    assert.equal(await page.getByRole("button",{name:"Ausgabe",exact:true}).count(),0);
+    await page.getByRole("button",{name:"Ausleihen laden"}).click();
+    await page.getByRole("button",{name:/Synthetic Ball.*Hinzufügen/}).waitFor();
+    assert.equal(await page.getByRole("button",{name:/Synthetic Shirt.*Hinzufügen/}).count(),0);
+    await page.getByRole("button",{name:/Synthetic Ball.*Hinzufügen/}).click();
+    const sourceLots=page.getByRole("combobox",{name:"Ausleihe"});
+    assert.equal(await sourceLots.locator("option").count(),2);
+    assert((await sourceLots.locator("option").last().textContent())?.includes("Synthetic 2027/28"));
+    for(const width of [1920,1440,1280,430,390,360]){
+      await fit(page,width);
+      await page.screenshot({path:".tmp/material-custody-auth/scoped-season-"+width+".png",fullPage:true});
+    }
+    await page.getByRole("link",{name:"Zur Übersicht",exact:true}).click();
+    await page.waitForURL(url=>url.searchParams.get("saison")==="custody-ts2"&&!url.searchParams.has("batch"));
     await page.goto(base+path+"?sicht=teams&team="+team+"&saison=foreign-season");
     await page.getByText("Saison nicht verfügbar. Bitte Auswahl prüfen.",{exact:true}).waitFor();
     assert.equal(await page.getByRole("button",{name:"CSV exportieren"}).count(),0);
