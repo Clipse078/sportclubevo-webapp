@@ -3185,12 +3185,12 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T20:30:46.314Z",
+      "asOf": "2026-12-31T20:45:17.532Z",
       "verifiedStage": "41b49d9d60ec62273c89601c53e5957304f91f23",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
       "originalNotYetStageEvaluation": 0,
-      "additionalCR084": "Not deployed. Exact combined c5edb05 all 13 applicable jobs and all other applicable governance green, strict full lint 0 errors/0 warnings, 98 focused, authenticated 16×30 warm subscore 10/10. Actual nine synthetic views reviewed versus v2 targets. One-shot mobile task route 1624ms exceeds 1s. Exact paired baseline harness successor 73a3ec8 published: existing CI 53033540746 queued. Comparative document/route, real-user/native and independent 9.5 still HOLD.",
+      "additionalCR084": "Not deployed. Exact c5edb05 13/13 applicable and governance green, 16x30 lab 10/10, actual nine synthetic views reviewed. Exact 73a3ec8 rerun 53033540746 exposed 390/320 search p75 108.46/100.89ms vs 100ms and 390 task first-useful 2068.73ms. Paired run skipped after hard failure. Exact successor 58a122c5 published with actual quick task startup/editor and overlay fixes, 14 personal route/composer regression cases and 5 repeat useful mobile visits per constrained width added; exact CI 53035299160 pending. Independent real-user/native/9.5 acceptance remains HOLD.",
       "candidates": [
         {
           "crs": [
@@ -3222,10 +3222,10 @@
             "CR084"
           ],
           "pr": 1237,
-          "head": "a8b62146fbfdfd1929ff8943059e1a5811c4101d",
-          "ci": 52880515272,
-          "status": "EXACT_INTEGRATED_AUTHENTICATED_AND_42_TESTS_GREEN_STRICT_LINT_HOLD",
-          "note": "Resolved conflict between obsolete six-tab test/docs and existing owner-approved single strategy-goal-task tree (other exact tests already asserted two links). Preserved and strengthened exact authorized destinations, org scope, denied views. Added actual legacy bookmark preservation through existing actor-scoped initiative lookup; inaccessible or missing same fallback; no raw return URL or unvalidated org. Local 50/50 across 8 suites incl auth-layout, mounted navigation, legacy and role tests; scoped lint clean. Exact prior e78c051 authenticated browser passed; new exact CI active. Strict repository lint and independent 9.5 HOLD. Exact run 52880515272 completed: 42/42 seven focused/actual Chromium, actual signed-in desktop/tablet/mobile, integrated build/typecheck green. Route, performance, migration and design governance green; mandatory strict lint only failure, 247 errors/893 warnings at isolated base."
+          "head": "58a122c50078b8f5c9c44f575c4ac7f3d8480369",
+          "ci": 53035299160,
+          "status": "EXACT_SUCCESSOR_PUBLISHED_HOLD",
+          "note": "Resolved conflict between obsolete six-tab test/docs and existing owner-approved single strategy-goal-task tree (other exact tests already asserted two links). Preserved and strengthened exact authorized destinations, org scope, denied views. Added actual legacy bookmark preservation through existing actor-scoped initiative lookup; inaccessible or missing same fallback; no raw return URL or unvalidated org. Local 50/50 across 8 suites incl auth-layout, mounted navigation, legacy and role tests; scoped lint clean. Exact prior e78c051 authenticated browser passed; new exact CI active. Strict repository lint and independent 9.5 HOLD. Exact run 52880515272 completed: 42/42 seven focused/actual Chromium, actual signed-in desktop/tablet/mobile, integrated build/typecheck green. Route, performance, migration and design governance green; mandatory strict lint only failure, 247 errors/893 warnings at isolated base.\n21:45 CET: 73a3ec8 warm search repeat failure; 58a122c5 actual personal inbox and overlay fixes, local non-browser 41/41 scoped lint green, exact CI pending; no released acceptance."
         },
         {
           "crs": [
@@ -3324,7 +3324,7 @@
         "merge": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
         "deployment": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       },
-      "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.\n14:39 CET: #1252 concurrent CR001/052 evaluation exact STAGE 9667f946, 68/82 original deployed, 14 original + CR084 not deployed. PROD verified unchanged at 37713ee. #1240 candidate previously exact CI green, now 24 incoming paths incl 11 overlaps must reconcile before republishing. New actual signed-in financial QA and matched lab authored; not yet published or executed.\n14:45 CET: #1240 draft reconciled/published at 89a313126256c980167f8cbfbf4a21b776cf4d39 directly on latest STAGE 9667f946069b9399777b5b32fa290eb687b687eb (215 paths, zero behind). New source/test and comparative QA gates must pass exact CI. 68/82 deployed evaluation (14 original + CR084 remain); no change to PROD, no final acceptance claim.\n14:49 CET: #1240 exact successor CI 52975566834 running; 167/167 custody + 49 route regressions already green. CR062 next successor d6b092a62b550037e2d1549d80388d244a3abab5 prepared, not published or tested; nearest release stays first.\n14:55 CET: #1253 concurrently delivered CR062 evaluation to STAGE ab220220fdd97c2969f60260d0347e198afd8e64; alias verified READY/health/ACCEPTANCE identity, PROD unchanged. 69/82 original deployed evaluation, 13 original plus CR084 not deployed. Existing #1240 exact build/typecheck/funding/custody/kits and ancillary green; signed-in extended job still running. New concurrent CR062 takes precedence over unpublished local duplicate; reconcile three overlaps, do not duplicate feature.",
+      "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.\n14:39 CET: #1252 concurrent CR001/052 evaluation exact STAGE 9667f946, 68/82 original deployed, 14 original + CR084 not deployed. PROD verified unchanged at 37713ee. #1240 candidate previously exact CI green, now 24 incoming paths incl 11 overlaps must reconcile before republishing. New actual signed-in financial QA and matched lab authored; not yet published or executed.\n14:45 CET: #1240 draft reconciled/published at 89a313126256c980167f8cbfbf4a21b776cf4d39 directly on latest STAGE 9667f946069b9399777b5b32fa290eb687b687eb (215 paths, zero behind). New source/test and comparative QA gates must pass exact CI. 68/82 deployed evaluation (14 original + CR084 remain); no change to PROD, no final acceptance claim.\n14:49 CET: #1240 exact successor CI 52975566834 running; 167/167 custody + 49 route regressions already green. CR062 next successor d6b092a62b550037e2d1549d80388d244a3abab5 prepared, not published or tested; nearest release stays first.\n14:55 CET: #1253 concurrently delivered CR062 evaluation to STAGE ab220220fdd97c2969f60260d0347e198afd8e64; alias verified READY/health/ACCEPTANCE identity, PROD unchanged. 69/82 original deployed evaluation, 13 original plus CR084 not deployed. Existing #1240 exact build/typecheck/funding/custody/kits and ancillary green; signed-in extended job still running. New concurrent CR062 takes precedence over unpublished local duplicate; reconcile three overlaps, do not duplicate feature.\n21:45 CET: exact STAGE health/diag 200, deployment READY, identity PASS, DB fingerprint unchanged. 82/82 original evaluation scopes, 40 historical independent runtime verifications, CR084 outstanding. Latest exact current branch and compare evidence in checkpoint; no final acceptance.",
       "currentGitStage": "41b49d9d60ec62273c89601c53e5957304f91f23",
       "currentStageAlias": {
         "deployment": "dpl_Fg7crq8zgQ4gzNmmoMLEP4my6o9M",
@@ -3336,8 +3336,8 @@
         "diag": "200 exact STAGE ACCEPTANCE identity PASS; unchanged isolated database fingerprint",
         "identity": "PASS",
         "dbFingerprint": "f2b339b5eb5271d1",
-        "probeAt": "2026-12-31T20:29:44.514Z",
-        "verifiedAt": "2026-12-31T20:29:50Z"
+        "probeAt": "2026-12-31T20:44:18Z",
+        "verifiedAt": "2026-12-31T20:45:17.532Z"
       },
       "deployedOriginalStageEvaluation": 82,
       "originalNotYetDeployed": 0,
@@ -5820,8 +5820,8 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2026-12-31T20:30:46.314Z",
-        "localTime": "2026-12-31T21:30:00+01:00",
+        "asOf": "2026-12-31T20:45:17.532Z",
+        "localTime": "2026-12-31T21:45:00+01:00",
         "stageSha": "41b49d9d60ec62273c89601c53e5957304f91f23",
         "prodSha": "37713ee237691d704203c840f2fc1fa5850a32bf",
         "newStageDeliveries": 0,
@@ -5830,7 +5830,7 @@
         "originalNotYetDeployed": 0,
         "additionalCR084": "not deployed",
         "finalIndependentAcceptance": "unverified",
-        "work": "#1237 exact c5edb05 full 13/13 + governance, nav 16x30 lab 10; order six x30 plus 5 cold per width green. Published required paired baseline QA 73a3ec8. #1240 uncached mobile hard budget fail despite lower transfer. #1268 concurrent stylesheet fix in CI. Recovered old exact SCE checkout and connector Git object reconstruction ongoing; no local full exact test claim. No hosted migration, no production change, new paid service or waiver."
+        "work": "#1237 exact 73a3ec8 functional repeat p75 mobile search failed 108/101ms; mobile task first useful 2069ms. Published actual parallel inbox/optional identity, deferred mounted editor, memo/containment and search improvements 58a122c5, precise CI 53035299160 active. 41/41 non-browser local and scoped lint green; local wrapper absent Chromium binary, real CI browser required. #1268 exact stylesheet split halves mobile material/funding times: material repeat LCP 912/useful 984ms under 1s, funding 1220/1272ms still HOLD with 3 relative signals. Concurrent #1268 latest 39a15bad CI 53035373404. No new release, PROD change, waiver, paid service, hosted migration, FCA alias mutation or final 9.5."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -6176,29 +6176,316 @@
         },
         "nextScope": "Finance visible context tab prefetch only on user intent with active route not prefetched; preserve all other contexts and route permission projection. Source/test shared first intent search improvement. Exact 35 custody suites including IntentLink and context tabs, existing stricter no-skip gate and exact meeting/global signed-in jobs, separate post-measurement CSS coverage. No assumed performance improvement.",
         "latestExactIntegratedComparison": {
-          "head": "9daf2a206cc54d5ea0449efd511cde5d0ca3b223",
-          "run": 53024180369,
-          "job": 164184497343,
-          "uncached390Funding": [
-            2364,
-            2418.13
+          "head": "92350dac3cb2cf2a56231fe4778aee0ffa21bb8d",
+          "run": 53032175600,
+          "job": 164211040068,
+          "state": "7_OF_8_APPLICABLE_GREEN_PAIRED_GATE_FAILED",
+          "mobile": [
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "cold LCP",
+              "before": 2388,
+              "after": 1308,
+              "target": 2500
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat LCP",
+              "before": 2360,
+              "after": 1220,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat TTFB",
+              "before": 152.5,
+              "after": 152.5,
+              "target": 300
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat useful route",
+              "before": 2377.239115999997,
+              "after": 1272.0428199999951,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "open preview",
+              "before": 281.39632300000085,
+              "after": 275.45062000000325,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "CLS",
+              "before": 0,
+              "after": 0.00038519112060778727,
+              "target": 0.05
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat transfer bytes",
+              "before": 560924,
+              "after": 497434,
+              "target": null
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "cold LCP",
+              "before": 2180,
+              "after": 912,
+              "target": 2500
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat LCP",
+              "before": 2188,
+              "after": 912,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat TTFB",
+              "before": 152.5999999998603,
+              "after": 152.40000000002328,
+              "target": 300
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat useful route",
+              "before": 2273.4772560000056,
+              "after": 983.7298210000008,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "open preview",
+              "before": 338.2195930000016,
+              "after": 346.73343300000124,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "CLS",
+              "before": 0,
+              "after": 0.000550400542101931,
+              "target": 0.05
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat transfer bytes",
+              "before": 434159,
+              "after": 438345,
+              "target": null
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "cold LCP",
+              "before": 2384,
+              "after": 1256,
+              "target": 2500
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat LCP",
+              "before": 568,
+              "after": 572,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat TTFB",
+              "before": 151,
+              "after": 151,
+              "target": 300
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat useful route",
+              "before": 592.5194959999935,
+              "after": 604.7422920000099,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "open preview",
+              "before": 273.89088799999445,
+              "after": 270.16287200001534,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "CLS",
+              "before": 0,
+              "after": 0.00038519112060778727,
+              "target": 0.05
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat transfer bytes",
+              "before": 21238,
+              "after": 22194,
+              "target": null
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "cold LCP",
+              "before": 272,
+              "after": 316,
+              "target": 2500
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat LCP",
+              "before": 264,
+              "after": 264,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat TTFB",
+              "before": 150.89999999990687,
+              "after": 150.90000000002328,
+              "target": 300
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat useful route",
+              "before": 364.9052030000021,
+              "after": 372.0003870000073,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "open preview",
+              "before": 316.7123980000033,
+              "after": 325.01372500002617,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "CLS",
+              "before": 0,
+              "after": 0,
+              "target": 0.05
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat transfer bytes",
+              "before": 13578,
+              "after": 14144,
+              "target": null
+            }
           ],
-          "uncached390Material": [
-            2088,
-            2173.95
+          "issues": [
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat LCP",
+              "reason": "budget",
+              "after": 1220,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat useful route",
+              "reason": "budget",
+              "after": 1272.0428199999951,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "funding",
+              "width": 1440,
+              "metric": "open preview",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 73.60979000000225,
+              "after": 103.72077600000193
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "funding",
+              "width": 3440,
+              "metric": "repeat useful route",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 105.50407100000302,
+              "after": 116.80529399999068
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "cold LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 272,
+              "after": 316
+            }
           ],
-          "warm390Funding": [
-            556,
-            584.46
-          ],
-          "warm390Material": [
-            252,
-            373.28
-          ],
-          "issueCount": 21,
-          "critical": "75KB shared CSS and framework still dominate; no threshold relaxation."
+          "waterfall": "Remaining 17,169-byte route CSS finished 1114ms on first mobile funding visit; 3 split root CSS segments finished 843–873ms. Material repeat LCP 912 and useful 983.73 under 1000; funding repeat 1220 and 1272.04 still above budget.",
+          "coordinationComment": 8265001667
         },
-        "failure": "Four uncached 390 hard budget failures, four potential >10% signals; 75KB shared blocking stylesheet remains. CSS coverage indicates 116KB decoded unused shared CSS on initial rendered view but not safe deletion proof. Concurrent integrated branch working on stylesheet delivery; respect no duplicate or override."
+        "failure": "Four uncached 390 hard budget failures, four potential >10% signals; 75KB shared blocking stylesheet remains. CSS coverage indicates 116KB decoded unused shared CSS on initial rendered view but not safe deletion proof. Concurrent integrated branch working on stylesheet delivery; respect no duplicate or override.",
+        "integratedLatest": "39a15bad2a740822ec3d055066d27f1f05e89f0e"
       },
       "latestNavigationExactEvidence": {
         "pr": 1237,
@@ -6217,9 +6504,9 @@
         "nextStatus": "Concurrent exact repair fixed NativeSwitch props, design system test role and resource day memo; integrated typecheck PASS, lint ratchet PASS, strict zero-warning repository lint still fails. Build/auth/design pending. No duplicate changes. Prior e0a80eb CI recorded 2 errors and 290 warnings, 2 design test failures; no gate bypass.",
         "newRecovery": "26 changed paths including exact remaining lint code paths, canonical AGENTS toggle-only, actual touched recipient/document switches, authorized portal fixture and 14 additional existing regression suites; CI running; stage advanced after publish, reconcile before merge",
         "failure": "NativeSwitch unsupported className prop; five announcement ticker cases need await actual RAF; derived resource day memo compiler violation.",
-        "currentHead": "73a3ec8b55e0bf7ba684f8069d2c17d426f8299e",
-        "currentRun": 53033540746,
-        "currentStatus": "PAIRED_BASELINE_GATE_PUBLISHED_UNVERIFIED",
+        "currentHead": "58a122c50078b8f5c9c44f575c4ac7f3d8480369",
+        "currentRun": 53035299160,
+        "currentStatus": "PUBLISHED_PERSONAL_TASK_STARTUP_AND_OVERLAY_FIX_EXACT_QA_PENDING",
         "previousExact": "c5edb0592d73ce63ca980096e836fef6652c65ac",
         "previousExactRun": 53031709955,
         "previousActualJob": 164160054148,
@@ -6407,7 +6694,215 @@
           "mobile390More": 72.23,
           "mobile390TasksUseful": 1624.22
         },
-        "note": "All 16 × 30 warm feedback p75 lab subscore 10. Actual target screenshot review on fixture not owner/customer theme or real user acceptance. Same script 5 independent fresh contexts + 1+5 uncached and warm-cache document visits, 30 common actions per viewport, exact SHA and local-only reset; 4 paths, no weakened tests or new runner. YAML parsed, scoped lint, TS syntax and comparator synthetic self-test 112 rows passed (not measurement)."
+        "note": "All 16 × 30 warm feedback p75 lab subscore 10. Actual target screenshot review on fixture not owner/customer theme or real user acceptance. Same script 5 independent fresh contexts + 1+5 uncached and warm-cache document visits, 30 common actions per viewport, exact SHA and local-only reset; 4 paths, no weakened tests or new runner. YAML parsed, scoped lint, TS syntax and comparator synthetic self-test 112 rows passed (not measurement).",
+        "lastFailedRepeat": {
+          "head": "73a3ec8b55e0bf7ba684f8069d2c17d426f8299e",
+          "run": 53033540746,
+          "job": 164215612133,
+          "repeats": [
+            {
+              "name": "desktop 1440 collapse",
+              "samples": 30,
+              "median": 39.84013500000037,
+              "p75": 42.67696800000158,
+              "worst": 55.57975299999998,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "desktop 1440 expand",
+              "samples": 30,
+              "median": 54.786958000000595,
+              "p75": 56.58139499999925,
+              "worst": 64.65126000000055,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "desktop 1440 search open",
+              "samples": 30,
+              "median": 51.02568799999972,
+              "p75": 52.677277000000686,
+              "worst": 56.61624800000027,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "desktop 1440 search close",
+              "samples": 30,
+              "median": 20.469828999999663,
+              "p75": 20.97106900000108,
+              "worst": 23.69277399999919,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "desktop 3440 collapse",
+              "samples": 30,
+              "median": 39.286591000000044,
+              "p75": 42.16786899999897,
+              "worst": 52.593181999998706,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "desktop 3440 expand",
+              "samples": 30,
+              "median": 51.71719299999859,
+              "p75": 53.599976000001334,
+              "worst": 56.89281200000005,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "desktop 3440 search open",
+              "samples": 30,
+              "median": 54.454208000002836,
+              "p75": 55.977334000001065,
+              "worst": 111.72662499999933,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "desktop 3440 search close",
+              "samples": 30,
+              "median": 19.99240799999825,
+              "p75": 22.571437000000515,
+              "worst": 58.836380000000645,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "mobile 390 More open",
+              "samples": 30,
+              "median": 83.33504700000049,
+              "p75": 98.23228500000187,
+              "worst": 109.6262859999988,
+              "budget": 100,
+              "labScore": 9
+            },
+            {
+              "name": "mobile 390 More close",
+              "samples": 30,
+              "median": 44.0391039999995,
+              "p75": 48.4357310000014,
+              "worst": 84.34823600000163,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "mobile 390 search open",
+              "samples": 30,
+              "median": 101.5186070000018,
+              "p75": 108.46192700000029,
+              "worst": 210.07104299999992,
+              "budget": 100,
+              "labScore": 8
+            },
+            {
+              "name": "mobile 390 search close",
+              "samples": 30,
+              "median": 52.72374299999865,
+              "p75": 57.80484499999875,
+              "worst": 65.20140600000013,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "mobile 320 More open",
+              "samples": 30,
+              "median": 63.84182899999723,
+              "p75": 85.73020499999984,
+              "worst": 106.21718800000235,
+              "budget": 100,
+              "labScore": 9.5
+            },
+            {
+              "name": "mobile 320 More close",
+              "samples": 30,
+              "median": 41.28750500000024,
+              "p75": 42.40083700000105,
+              "worst": 46.25024300000223,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "mobile 320 search open",
+              "samples": 30,
+              "median": 74.53510300000198,
+              "p75": 100.8900509999985,
+              "worst": 105.25478100000328,
+              "budget": 100,
+              "labScore": 8
+            },
+            {
+              "name": "mobile 320 search close",
+              "samples": 30,
+              "median": 45.45732299999872,
+              "p75": 46.8867059999975,
+              "worst": 63.81140400000004,
+              "budget": 100,
+              "labScore": 10
+            }
+          ],
+          "oneShot": [
+            {
+              "name": "desktop people useful Teams content",
+              "elapsedMs": 876.52837
+            },
+            {
+              "name": "desktop collapse stable geometry",
+              "elapsedMs": 58.31300399999964
+            },
+            {
+              "name": "desktop first intent search useful",
+              "elapsedMs": 36.26521500000035
+            },
+            {
+              "name": "mobile 390 More visible",
+              "elapsedMs": 104.72853799999939
+            },
+            {
+              "name": "mobile 390 More dismissed and focus restored",
+              "elapsedMs": 43.59797900000194
+            },
+            {
+              "name": "mobile 390 Tasks useful content",
+              "elapsedMs": 2068.7308159999993
+            },
+            {
+              "name": "mobile 320 More visible",
+              "elapsedMs": 91.46927900000082
+            },
+            {
+              "name": "mobile 320 More dismissed and focus restored",
+              "elapsedMs": 41.98681000000215
+            },
+            {
+              "name": "mobile 360 More visible",
+              "elapsedMs": 43.769782999996096
+            },
+            {
+              "name": "mobile 360 More dismissed and focus restored",
+              "elapsedMs": 13.63579000000027
+            },
+            {
+              "name": "mobile 430 More visible",
+              "elapsedMs": 44.19923199999903
+            },
+            {
+              "name": "mobile 430 More dismissed and focus restored",
+              "elapsedMs": 11.553807000003872
+            }
+          ],
+          "paired": "not reached because prior hard feedback gate failed"
+        },
+        "localCandidate": {
+          "tree": "625c43672361f59a00d003301e52be7f157e6ae4",
+          "scope": "parallel authorized inbox and optional composer identity; omit unnecessary reads; mount composer on first open, retain draft/cancel, lazy rich editor with serialized input always outside loading boundary; strict explicit-size mobile containment, memo glyph/tenant rail and skip redundant empty search updates; add rather than replace regressions",
+          "tested": "41/41 non-browser tests green, scoped strict lint green, local Prisma generated, YAML/TS syntax and git object hash exact, full local prior-source lint green; local Chromium binary absent (wrapper fails launch), full new exact typecheck/CI pending",
+          "gate": "existing 98 navigation + new 14 inbox/composer, existing 16x30 warm and 5 mobile shortcut-to-useful repeats per 390/320, 1000ms repeat budget; independent paired and meeting tests execute without masking failure; no final acceptance"
+        }
       },
       "concurrentCR061QuotePolicy": {
         "pr": 1260,
@@ -6743,12 +7238,12 @@
       },
       "integratedFinalFive": {
         "pr": 1268,
-        "head": "92350dac3cb2cf2a56231fe4778aee0ffa21bb8d",
+        "head": "39a15bad2a740822ec3d055066d27f1f05e89f0e",
         "base": "41b49d9d60ec62273c89601c53e5957304f91f23",
-        "run": 53032175600,
-        "status": "CONCURRENT_STYLESHEET_SEGMENTATION_EXACT_CI_ACTIVE",
-        "job": 164158205040,
-        "note": "Concurrent stylesheet delivery work (build-time order verified). 7 of 8 applicable incremental gates green; comparative Finance active at 21:30. Coordinated latest exact nav delta in PR comment 8264593083; no overwrite.",
+        "run": 53035373404,
+        "status": "CONCURRENT_BALANCED_ROOT_CSS_FOUR_SEGMENTS_EXACT_CI_PENDING",
+        "job": 164211040068,
+        "note": "92350dac 7/8 exact applicable; material repeat budgets passed, funding two hard budgets and three relative signals remain. Concurrent successor balances four root CSS downloads by compressed size to admit finance/shell CSS concurrently; coordinate only, do not overwrite.",
         "state": "RESPECT_CONCURRENT_REPAIR_NO_DUPLICATE",
         "failedNavJob": 164171977495,
         "focusRepairPrepared": "5f54e9e4330dfa8aec13ecac0b1889e2bfd531d3",
