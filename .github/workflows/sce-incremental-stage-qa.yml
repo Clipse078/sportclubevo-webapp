@@ -1349,7 +1349,7 @@ jobs:
   teams-seasons-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230'
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1361,7 +1361,10 @@ jobs:
         with:
           node-version: '24'
       - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Full repository lint (mandatory)
+        run: npm run lint
       - name: Focused directory, cockpit, publication, rollover and draft QA
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 \
@@ -1369,6 +1372,7 @@ jobs:
             components/admin/teams/__tests__/TeamCockpitVisibilityBar.test.tsx \
             components/admin/teams/__tests__/TeamCockpitNav.test.tsx \
             components/admin/seasons/__tests__/TeamRolloverPanel.selection.test.tsx \
+            app/api/teams/register/__tests__/route.test.ts \
             lib/teams/__tests__/team-registration-service.test.ts \
             lib/teams/__tests__/team-list-query.test.ts \
             lib/teams/__tests__/team-season-publication.test.ts \
@@ -1380,7 +1384,7 @@ jobs:
   teams-seasons-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230'
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:

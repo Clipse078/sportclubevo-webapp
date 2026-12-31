@@ -1,0 +1,7 @@
+# CR023 / CR024 / CR028 — team creation candidate
+
+HOLD. Work is based on exact STAGE adc2bd1a69d8a23dea74f30128b32e6d0430b8ee. Target: ../design/targets/CR023/team-settings-creation-v1.webp.
+
+One page for identity, season, multiple organisation units, sport offer, optional federation mapping, and explicit publication. Default inactive private draft. Primary organisation is explicit in the request; inherited active default membership category is informational and not a second fee ledger. Tenant sport is read from the current tenant configuration. Existing identity reuse remains available. Active release requires a reviewed preview in the UI. The server rejects a public draft, invalid primary, duplicate or foreign organisation unit, missing own active membership and stale permission; canonical transaction writes the season and audit together. Legacy internal rollover still uses its reviewed revision protection.
+
+Exact CI uses existing teams/seasons focused and disposable signed-in jobs. Added real browser create-and-persist check at desktop/mobile, private flags, explicit primary, audit, cross-tenant and denied reader tests. Full lint remains mandatory. Local executor disconnected: no claim of local build, lint, test or visual pass. No PROD, operational alias, hosted DB or new paid resources. CR023/024/028 remain partial until actual QA and independent 9.5 acceptance, and the other teams/roster/competition CRs remain separate gates.

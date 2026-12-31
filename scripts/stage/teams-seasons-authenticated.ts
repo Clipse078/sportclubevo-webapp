@@ -46,6 +46,8 @@ async function main(){
     {id:future,key:"qa-2027-28",name:"Synthetic Future Season",startDate:new Date("2027-07-01"),endDate:new Date("2028-06-30")},
   ]});
   await db.orgUnit.create({data:{id:unit,tenantId,key:unit,name:"Synthetic Sporting Unit"}});
+  await db.orgUnit.create({data:{id:unit+"-second",tenantId,key:unit+"-second",name:"Synthetic Second Unit"}});
+  await db.orgUnit.create({data:{id:foreign+"-unit",tenantId:foreign,key:foreign+"-unit",name:"Synthetic Private Unit"}});
   for(const [id,name,owner] of [[team,"Synthetic Red",tenantId],[inactive,"Synthetic Inactive",tenantId],[unassigned,"Synthetic Unassigned",tenantId],
     [secondary,"Synthetic Secondary",tenantId],[foreign,"Synthetic Private Foreign",foreign]]){
     await db.team.create({data:{id,tenantId:owner,name,slug:id,category:"AKTIVE",ageGroup:"Aktive",websiteVisible:true,infoboardVisible:true}});
@@ -186,10 +188,39 @@ async function main(){
       assert.deepEqual(marks.map(x=>x.rosterPrimarySeasonId),[current,future]);
       assert.equal(await db.auditLog.count({where:{tenantId,actorUserId:userId,entityType:"PlayerSquadMember",metadataJson:{path:["personId"],equals:person}}}),2);
       await shot(page,"roster-published-"+width);
+      await page.goto(base+"/dashboard/teams/register");
+      await page.getByRole("heading",{name:"Team erstellen",exact:true}).waitFor();
+      const statusField=page.getByLabel("Status",{exact:true});
+      await statusField.waitFor();
+      assert.equal(await statusField.inputValue(),"draft");
+      await page.getByPlaceholder("z. B. Frauen 1",{exact:true}).fill("Synthetic Draft "+width);
+      await page.getByLabel("Saison auswählen").selectOption(current);
+      await page.getByRole("checkbox",{name:"Synthetic Sporting Unit",exact:false}).check();
+      await page.getByRole("checkbox",{name:"Synthetic Second Unit",exact:false}).check();
+      await page.getByRole("button",{name:"Synthetic Second Unit als primär festlegen",exact:true}).click();
+      assert.equal(await page.getByRole("checkbox",{name:"Synthetic Private Unit",exact:false}).count(),0);
+      await shot(page,"team-create-"+width);
+      const draftResponse=page.waitForResponse(response=>response.url()===base+"/api/teams/register"&&response.request().method()==="POST");
+      await page.getByRole("button",{name:"Entwurf speichern",exact:true}).click();
+      const response=await draftResponse;
+      assert.equal(response.status(),201,await response.text());
+      const created=await response.json();
+      const saved=await db.teamSeason.findUniqueOrThrow({where:{id:created.teamSeasonId},include:{orgUnits:true,team:true}});
+      assert.equal(saved.status,"INACTIVE");assert.equal(saved.websiteVisible,false);assert.equal(saved.infoboardVisible,false);
+      assert.equal(saved.team.tenantId,tenantId);assert.equal(saved.team.websiteVisible,false);
+      assert.equal(saved.orgUnits.find(x=>x.isPrimary)?.orgUnitId,unit+"-second");
+      assert.equal(saved.orgUnits.length,2);
+      assert.equal(await db.auditLog.count({where:{tenantId,actorUserId:userId,entityType:"Team",entityId:created.teamId,action:"CREATE"}}),1);
+      const payload={seasonId:current,orgUnitIds:[unit],primaryOrgUnitId:unit,team:{name:"Synthetic Unsafe "+width},
+        participationType:"TRAINING",draft:true,websiteVisible:true,infoboardVisible:false};
+      assert.equal((await page.request.post(base+"/api/teams/register",{data:payload})).status(),400);
+      assert.equal((await page.request.post(base+"/api/teams/register",{data:{...payload,websiteVisible:false,orgUnitIds:[foreign+"-unit"],primaryOrgUnitId:foreign+"-unit"}})).status(),403);
       await page.close();
     }
     const restricted=await browser.newPage();await login(restricted,readOnlyEmail);
     assert.equal((await restricted.request.get(rollover)).status(),403);
+    assert.equal((await restricted.request.get(base+"/api/teams/register-eligible-data")).status(),403);
+    assert.equal((await restricted.request.post(base+"/api/teams/register",{data:{}})).status(),403);
     assert.equal((await restricted.request.patch(publication(),{data:{websiteVisible:true}})).status(),403);
     await restricted.goto(base+planning);assert.equal(await restricted.getByRole("button",{name:"Kader übernehmen"}).count(),0);
     const anon=await browser.newPage();
