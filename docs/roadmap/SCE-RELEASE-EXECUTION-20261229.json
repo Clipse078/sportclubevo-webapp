@@ -3225,7 +3225,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T22:59:25.870Z",
+      "asOf": "2026-12-31T23:15:21.136Z",
       "verifiedStage": "1b0b6861f510b443960143e87bacd00d8021202b",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -5862,13 +5862,13 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2026-12-31T22:59:25.870Z",
-        "localTime": "2027-01-01T00:00:00+01:00",
+        "asOf": "2026-12-31T23:15:21.136Z",
+        "localTime": "2027-01-01T00:15:00+01:00",
         "stageSha": "1b0b6861f510b443960143e87bacd00d8021202b",
         "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
         "prodExternalChange": "#1207 external PROD promotion observed at 23:45; unchanged since observation, not performed by this run, no action against PROD/FCA.",
         "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
-        "healthAt": "2026-12-31T22:58:59.273Z",
+        "healthAt": "2026-12-31T23:13:05.171Z",
         "health": 200,
         "diag": 200,
         "identity": "PASS",
@@ -5878,7 +5878,7 @@
         "originalNotYetDeployed": 0,
         "additionalCR084": "Partial STAGE evaluation; final HOLD",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "Prior exact b2bcb276 run 53048513695 ended 15/17 green. Paired failures retained: CR084 390/320 uncached repeat LCP 1224/1220 ms, 13 comparative signals; funding repeat LCP1248/useful1239.57 ms, material896/960.60, two 1440 comparative signals. Actual baseline was stale PR event 41b49d9d, not current STAGE 1b0b6861. Consolidated exact successor 32261e3f tree 331484e3 published to existing draft #1237 with CR017 34 tests, CR058 21, CR073 #1273 ACL and bounded move (151 local/older exact 152), platform-only SSR client boundary (16 local), added isolated platform signed-in QA, first-paint/stylesheet telemetry and live STAGE baseline pinned with fail-closed verification. 34 delta paths, all remote blobs/tree matched. Scope tsc/lint/YAML/mobile impact green; new exact run 53051575235 observed 5/17 green, 12 pending; no score or release claim. Next local toggle batch migrated remaining raw admin JSX checkboxes across Workspace list prefs, registration, legacy team wizard, match selection; 14 mounted tests and lint passed, production typecheck/real browser pending, not published. Direct deprecated SceCheckbox references remain elsewhere; no repository-wide completion claim."
+        "work": "Exact 32261e3f run 53051575235 at checkpoint: 12/17 green, 4 failed, 1 active paired navigation base. All five separate governance workflows green. CR073 full authenticated knowledge job green; actual desktop/mobile batch move and ACL confirmation artifact 18365741423 reviewed. CR017 staff keyboard draft/save/audit/foreign denial desktop passed; roster browser stopped at exact Aktion selector: explicit accessible select names corrected locally, mounted checks pass, no final claim. CR084 platform no-tenant authenticated desktop/mobile fixture screenshots artifact 18365297852 work. Finance 16 suites/128 passed but stale expected suite count failed; local gate strengthened to 16 and >=128. Finance candidate performance artifact 18366376311: uncached p75 funding mobile LCP 1256/useful1286.61 ms, material LCP920/useful1023.49 ms; warm funding604/623.29, material276/416.27. Candidate paired navigation artifact 18364829376: uncached 390/320 LCP1224/1224, useful1231.41/1234.14; warm576/580; exact matched baseline still running. Finance candidate post-measurement jump link detached, failed full gate before baseline; corrected locator/fresh responsive navigation, same exact checks. Local successor prepared tree 2ceea9f4, 54 delta files: all known raw JSX/direct deprecated SceCheckbox production uses migrated except private native switch implementation; static governance scans 7331 files, PASS, current canonical master/AGENTS enforced. Local 61/61 design/navigation/roster, 49 functional with one guarded local DB skipped (not acceptance), 21/21 intent tabs; changed prod typecheck and path lint, YAML/mobile review green. Existing shared context tabs intent-only prefetch, exact gains unverified. Prospective blobs being verified without moving active candidate ref. No new STAGE delivery, no final 9.5, hosted signed-in smoke remains unavailable."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -8352,6 +8352,46 @@
         "olderComparedBaseline": "41b49d9d60ec62273c89601c53e5957304f91f23",
         "localAdditionalToggles": "Not published; 14 mounted passed, exact real/browser/typecheck pending",
         "gate": "HOLD"
+      },
+      "previousFifteenMinuteCheckpoint0015": {
+        "asOf": "2026-12-31T22:59:25.870Z",
+        "localTime": "2027-01-01T00:00:00+01:00",
+        "stageSha": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+        "prodExternalChange": "#1207 external PROD promotion observed at 23:45; unchanged since observation, not performed by this run, no action against PROD/FCA.",
+        "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
+        "healthAt": "2026-12-31T22:58:59.273Z",
+        "health": 200,
+        "diag": 200,
+        "identity": "PASS",
+        "newStageDeliveries": 0,
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial STAGE evaluation; final HOLD",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "Prior exact b2bcb276 run 53048513695 ended 15/17 green. Paired failures retained: CR084 390/320 uncached repeat LCP 1224/1220 ms, 13 comparative signals; funding repeat LCP1248/useful1239.57 ms, material896/960.60, two 1440 comparative signals. Actual baseline was stale PR event 41b49d9d, not current STAGE 1b0b6861. Consolidated exact successor 32261e3f tree 331484e3 published to existing draft #1237 with CR017 34 tests, CR058 21, CR073 #1273 ACL and bounded move (151 local/older exact 152), platform-only SSR client boundary (16 local), added isolated platform signed-in QA, first-paint/stylesheet telemetry and live STAGE baseline pinned with fail-closed verification. 34 delta paths, all remote blobs/tree matched. Scope tsc/lint/YAML/mobile impact green; new exact run 53051575235 observed 5/17 green, 12 pending; no score or release claim. Next local toggle batch migrated remaining raw admin JSX checkboxes across Workspace list prefs, registration, legacy team wizard, match selection; 14 mounted tests and lint passed, production typecheck/real browser pending, not published. Direct deprecated SceCheckbox references remain elsewhere; no repository-wide completion claim."
+      },
+      "reconciliation0015": {
+        "exactCandidate": "32261e3ffbc31676655311f39fa601d349adf217",
+        "run": 53051575235,
+        "applicableJobs": "12 passed, 4 failed, 1 active",
+        "separateGovernance": "5 passed",
+        "stageSha": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "stageDatabaseFingerprint": "f2b339b5eb5271d1",
+        "stageHealthAt": "2026-12-31T23:13:05.171Z",
+        "artifacts": {
+          "knowledge": 18365741423,
+          "staff": 18364649711,
+          "navigationFunctional": 18365297852,
+          "navigationCandidatePaired": 18364829376,
+          "financeCandidate": 18366376311
+        },
+        "preparedSuccessorTree": "2ceea9f49b475e17360ac726cb5ac330da164fea",
+        "preparedPaths": 54,
+        "gate": "HOLD",
+        "localTests": "61+49+21 passes, one separate guarded local database test skipped; no acceptance inference",
+        "baseline": "Current exact STAGE pin used for running navigation baseline; finance candidate failed before baseline."
       }
     }
   }
