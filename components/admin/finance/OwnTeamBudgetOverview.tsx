@@ -11,7 +11,7 @@ export function OwnTeamBudgetOverview({ options, selected, snapshot, view }: Pro
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 id="own-team-budget-title" className="text-base font-semibold">Teambudget</h2>
       <form action="/dashboard/mein-programm" method="get" className="flex flex-wrap items-end gap-2">
-        <input type="hidden" name="view" value={view} />
+        <input type="hidden" name="ansicht" value={view} />
         <label className="grid gap-1 text-sm">Team und Saison
           <select name="teambudget" defaultValue={active?.id ?? options[0].id} className="min-w-0 max-w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5">
             {options.map(option => <option key={option.id} value={option.id}>{option.name} · {option.seasonName}</option>)}

@@ -25,6 +25,7 @@ import { parseCatalogFilter } from "@/lib/club-operations/stock-catalog";
 import { StockCatalog } from "@/lib/club-operations/StockCatalog";
 import { materialCameraEvaluation } from "@/lib/security/headers";
 import { StockScanner,StockQrLabel } from "@/lib/club-operations/StockScanner";
+import {readTeamOrderReview} from "@/lib/club-operations/team-order-review";
 import { SupplierDraftWorkspace } from "@/lib/club-operations/SupplierDraftWorkspace";
 import { canPreviewSupplierDraft,loadSupplierDraft,previewSupplierDraft } from "@/lib/club-operations/supplier-draft-actions";
 import { TrackingModeFields } from "@/lib/club-operations/TrackingModeFields";
@@ -73,19 +74,23 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
       header={{title:"Material & Inventar",primaryAction:<a className={button} href={back}>Zur Übersicht</a>}}>
       <div id="inventory" className="min-w-0 space-y-4 text-sm">
         {Object.hasOwn(notices,notice)&&<div role="alert" className="rounded-xl p-3" data-sce-status-tone="waiting">{notices[notice as keyof typeof notices]}</div>}
-        {overview&&initialTeam?<><InventoryViewNav teams showOrders={ctx.teams&&ctx.people}/><div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" data-testid="team-custody-workspace">
+        {overview&&initialTeam?<><InventoryViewNav teams showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams}/><div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" data-testid="team-custody-workspace">
           <TeamInventoryOverview result={overview} selected={initialTeam} season={sourceSeason} today={today} verifiedSeason={source?{id:sourceSeason,name:source.season.name}:undefined} bookingOpen/>
           <div id="booking" className="min-w-0 scroll-mt-24">{booking}</div>
         </div></>:booking}
       </div>
     </SceWorkspaceChrome>;
   }
+  if(pick("sicht")==="teambedarf"&&!id&&!creating&&pick("batch")!=="1"){
+    const rows=await readTeamOrderReview(ctx);
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Team-Materialbedarf",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}><div className="space-y-4"><InventoryViewNav teams={false} showTeams={ctx.teams} showTeamDemand teamDemand showOrders={ctx.teams&&ctx.people} showSupplierDraft={await canPreviewSupplierDraft(t,user)}/><p className="text-sm">Eingereichte Planung aus den Team-Warenkörben. Keine Reservierung oder Budgetfreigabe; Fehlmengen zeigen den Stand bei Einreichung.</p>{rows===null?<p role="alert">Bedarf nicht verfügbar.</p>:rows.length===0?<p className={panel}>Kein offener Teambedarf.</p>:rows.map(row=><article className={panel} key={row.id}><div className="flex flex-wrap justify-between gap-2"><h2 className="font-semibold">{row.team} · {row.season}</h2><span data-sce-status-tone={row.current?"waiting":"danger"}>{row.current?"Zur Materialprüfung":"Saison prüfen"}</span></div>{row.lines.map((line,i)=><div key={i} className="flex flex-wrap justify-between gap-2 border-t border-[var(--border)] pt-2"><strong>{line.title}</strong><span>{line.quantity} Stück · {line.missing} Bedarf ausser Lager</span></div>)}</article>)}</div></SceWorkspaceChrome>;
+  }
   if(pick("sicht")==="lieferanten"&&!id&&!creating&&pick("batch")!=="1"){
     if(!await canPreviewSupplierDraft(t,user))notFound();
     const source=await loadSupplierDraft(t,user);
     if(!await canPreviewSupplierDraft(t,user))notFound();
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Lieferantenentwürfe",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}>
-      <div className="space-y-4"><InventoryViewNav teams={false} showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people} supplierDraft showSupplierDraft/>
+      <div className="space-y-4"><InventoryViewNav teams={false} showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people} supplierDraft showSupplierDraft showTeamDemand={ctx.teams}/>
         {source?<SupplierDraftWorkspace lines={source.lines} suppliers={source.suppliers} preview={previewSupplierDraft.bind(null,t,user)}/>:<p role="alert">Bedarf nicht verfügbar. Es werden keine unvollständigen Zahlen angezeigt.</p>}
       </div>
     </SceWorkspaceChrome>;
@@ -96,7 +101,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1440px] min-w-0" density="dense"
       header={{title:"Bestellungen",description:"Team-Anfragen, Lagerverfügbarkeit und Beschaffungsprüfung"}}>
       <div className="min-w-0 space-y-4 text-sm" id="inventory">
-        <InventoryViewNav teams={false} orders showOrders showTeams showSupplierDraft={await canPreviewSupplierDraft(t,user)}/>
+        <InventoryViewNav teams={false} orders showOrders showTeams showTeamDemand showSupplierDraft={await canPreviewSupplierDraft(t,user)}/>
         <MaterialOrderQueue result={result} params={params} zone={ctx.zone}/>
       </div>
     </SceWorkspaceChrome>;
@@ -107,7 +112,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-3 text-sm">
-        <InventoryViewNav teams={false} catalog showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people}/>
+        <InventoryViewNav teams={false} catalog showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams}/>
         {(ctx.people||ctx.teams)&&<a className={button} href={path+"?batch=1"}>Sammelbuchung</a>}
         <StockScanner lookup={resolveStockScan.bind(null,t,user)} cameraEnabled={materialCameraEvaluation(process.env)}/>
         <StockCatalog view={view} filter={filter} canIssue={ctx.people||ctx.teams}/>
@@ -121,7 +126,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-4 text-sm">
-        <InventoryViewNav teams={false} report showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people}/>
+        <InventoryViewNav teams={false} report showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams}/>
         <InventoryReport report={report} filter={filter} page={/^\d{1,5}$/.test(page)?Number(page):1}
           load={downloadInventoryReport.bind(null,t,user,filter.status,filter.query)}/>
       </div>
@@ -140,7 +145,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-4 text-sm">
-        <InventoryViewNav teams showOrders={ctx.teams&&ctx.people}/>{Object.hasOwn(notices,notice)&&<p role={notice==="batch"||notice==="kitSaved"?"status":"alert"} className="rounded-xl p-3" data-sce-status-tone={notice==="batch"||notice==="kitSaved"?"success":"waiting"}>{notices[notice as keyof typeof notices]}</p>}<TeamInventoryOverview result={result} selected={team} query={query} status={pick("status")} canHandover={ctx.people}
+        <InventoryViewNav teams showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams}/>{Object.hasOwn(notices,notice)&&<p role={notice==="batch"||notice==="kitSaved"?"status":"alert"} className="rounded-xl p-3" data-sce-status-tone={notice==="batch"||notice==="kitSaved"?"success":"waiting"}>{notices[notice as keyof typeof notices]}</p>}<TeamInventoryOverview result={result} selected={team} query={query} status={pick("status")} canHandover={ctx.people}
           page={/^\d{1,5}$/.test(page)?Number(page):1} season={season} today={ctx.today} verifiedSeason={verified?{id:season,name:verified.season.name}:undefined}
           eligibleSeasons={eligible} load={team?downloadTeamInventoryReport.bind(null,t,user,team,season):undefined}/>
         {activeSeason&&<TeamKitTargets key={team+":"+season} rows={kits} save={saveTeamKit.bind(null,t,user,team,season)}/>}
@@ -224,7 +229,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     }}
   >
     <div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="min-w-0 scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
-    {!b&&!creating&&<><InventoryViewNav teams={false} showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people} showSupplierDraft={ctx.teams&&await canPreviewSupplierDraft(t,user)}/><StockScanner lookup={resolveStockScan.bind(null,t,user)} cameraEnabled={materialCameraEvaluation(process.env)}/></>}
+    {!b&&!creating&&<><InventoryViewNav teams={false} showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams} showSupplierDraft={ctx.teams&&await canPreviewSupplierDraft(t,user)}/><StockScanner lookup={resolveStockScan.bind(null,t,user)} cameraEnabled={materialCameraEvaluation(process.env)}/></>}
     {!b&&!creating&&(ctx.people||ctx.teams)&&<a className={button} href={path+"?batch=1"}>Sammelbuchung</a>}
     {Object.hasOwn(notices,notice)&&<div role={notice==="batch"?"status":"alert"} data-sce-status-tone={notice==="batch"?"success":"waiting"} className="rounded-xl p-3">{notices[notice as keyof typeof notices]}</div>}
     {creating?<section className={panel}><h2 className="text-lg font-semibold">Artikel erfassen</h2>{editor}</section>:b?

@@ -12,14 +12,15 @@ const day = (value: string) => value ? value.split("-").reverse().join(".") : "O
 const pageSize = 25;
 function href(params: Record<string, string>) { return path + "?" + new URLSearchParams({ sicht: "teams", ...params }); }
 
-export function InventoryViewNav({ teams, catalog = false, report = false, orders = false, showOrders = false, showTeams = true, supplierDraft = false, showSupplierDraft = false }: { teams: boolean; catalog?: boolean; report?: boolean; orders?:boolean; showOrders?:boolean; showTeams?: boolean; supplierDraft?:boolean; showSupplierDraft?:boolean }) {
+export function InventoryViewNav({ teams, catalog = false, report = false, orders = false, showOrders = false, showTeams = true, supplierDraft = false, showSupplierDraft = false, teamDemand = false, showTeamDemand = false }: { teams: boolean; catalog?: boolean; report?: boolean; orders?:boolean; showOrders?:boolean; showTeams?: boolean; supplierDraft?:boolean; showSupplierDraft?:boolean; teamDemand?:boolean; showTeamDemand?:boolean }) {
   const selected = "bg-[var(--sce-color-surface-selected)] font-semibold text-[var(--sce-primary)] ring-1 ring-[var(--sce-primary)]";
   const base = "inline-flex min-h-11 items-center gap-2 rounded-xl px-4 focus-visible:outline-2";
   return <nav aria-label="Materialansichten" className="flex flex-wrap gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-1">
     <a href={path+"?sicht=katalog"} aria-current={catalog ? "page" : undefined} className={base + (catalog ? " " + selected : "")}><Package size={17} aria-hidden/>Katalog</a>
-    <a href={path} aria-current={!teams&&!catalog&&!report&&!orders&&!supplierDraft ? "page" : undefined} className={base + (!teams&&!catalog&&!report&&!orders&&!supplierDraft ? " " + selected : "")}><Boxes size={17} aria-hidden/>Bestände</a>
+    <a href={path} aria-current={!teams&&!catalog&&!report&&!orders&&!supplierDraft&&!teamDemand ? "page" : undefined} className={base + (!teams&&!catalog&&!report&&!orders&&!supplierDraft&&!teamDemand ? " " + selected : "")}><Boxes size={17} aria-hidden/>Bestände</a>
     {showTeams&&<a href={href({})} aria-current={teams ? "page" : undefined} className={base + (teams ? " " + selected : "")}><Users size={17} aria-hidden/>Teams</a>}
     {showOrders&&<a href={path+"?sicht=bestellungen"} aria-current={orders ? "page":undefined} className={base+(orders?" "+selected:"")}><ShoppingCart size={17} aria-hidden/>Bestellungen</a>}
+    {showTeamDemand&&<a href={path+"?sicht=teambedarf"} aria-current={teamDemand?"page":undefined} className={base+(teamDemand?" "+selected:"")}><Users size={17} aria-hidden/>Teambedarf</a>}
     {showSupplierDraft&&<a href={path+"?sicht=lieferanten"} aria-current={supplierDraft?"page":undefined} className={base+(supplierDraft?" "+selected:"")}><Package size={17} aria-hidden/>Lieferantenentwürfe</a>}
     <a href={path + "?sicht=bericht"} aria-current={report ? "page" : undefined} className={base + (report ? " " + selected : "")}><ClipboardList size={17} aria-hidden/>Berichte</a>
   </nav>;

@@ -215,22 +215,45 @@ async function main(){
       const person=await db.person.create({data:{tenantId,userId:trainerId,firstName:"Synthetic",lastName:"Funding Trainer",isActive:true,isTrainer:true}});
       await db.trainerTeamMember.create({data:{teamSeasonId:seasonId(0),personId:person.id,status:"ACTIVE"}});
       const role=await db.role.create({data:{tenantId,key:prefix+"trainer-role",name:"Synthetic own funding trainer",scope:"TENANT"}});
+      // Ordinary trainer workspace/team read rights are not finance access.
+      // Keep the own-budget grant separate and verify absence before granting it.
+      for(const key of [P.WORKSPACE_VIEW,P.TEAMS_VIEW]){
+        const basePermission=await db.permission.findUniqueOrThrow({where:{key}});
+        await db.rolePermission.create({data:{roleId:role.id,permissionId:basePermission.id}});
+      }
       const permission=await db.permission.findUniqueOrThrow({where:{key:"teams.budget.view"}});
-      await db.rolePermission.create({data:{roleId:role.id,permissionId:permission.id}});
       await db.userRole.create({data:{tenantId,userId:trainerId,roleId:role.id}});
       const trainer=await browser.newPage({viewport:{width:390,height:900},locale:"de-CH"});
       await trainer.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
       await login(trainer,trainerEmail);
-      await trainer.goto(base+"/dashboard/mein-programm?view=liste&teambudget="+seasonId(0));
-      const own=trainer.getByTestId("own-team-budget");await own.getByText("Saisonbudget",{exact:true}).waitFor();
-      assert.equal(await own.getByRole("option").count(),1);assert((await own.innerText()).includes("250"));assert((await own.innerText()).includes("150"));
+      const account=(await(await trainer.request.get(base+"/api/auth/session")).json()).user;
+      assert.equal(account.activeTenantId,tenantId);assert(account.activeMembershipId);
+      assert(!account.permissionKeys.some((key:string)=>key.startsWith("finance.")||key==="teams.budget.view"));
+      const teamBudgetUrl=base+"/dashboard/mein-programm?ansicht=liste&teambudget="+seasonId(0);
+      const own=trainer.getByTestId("own-team-budget");
+      await trainer.goto(teamBudgetUrl,{waitUntil:"commit"});
+      await trainer.getByTestId("mein-programm-workspace").waitFor();
+      assert.equal(await own.count(),0,"Normal trainer rights must not expose funding");
+      assert.equal(new URL(trainer.url()).pathname,"/dashboard/mein-programm");
+      await db.rolePermission.create({data:{roleId:role.id,permissionId:permission.id}});
+      await trainer.reload({waitUntil:"commit"});
+      await own.getByText("Saisonbudget",{exact:true}).waitFor();
+      assert.equal(new URL(trainer.url()).pathname,"/dashboard/mein-programm");
+      assert.equal(await own.getByRole("option").count(),1);
+      assert.equal(await own.locator("input[name=ansicht]").inputValue(),"liste");
+      assert((await own.innerText()).includes("250"));assert((await own.innerText()).includes("150"));
       assert(!(await own.innerText()).includes("Synthetic Funding Team 01"));
       for(const width of [320,390,1440,3440]){await fit(trainer,width);if(width===390||width===1440)await screenshot(trainer,"trainer-"+width);}
-      await trainer.goto(base+"/dashboard/mein-programm?view=liste&teambudget="+seasonId(1));
+      await trainer.goto(base+"/dashboard/mein-programm?ansicht=liste&teambudget="+seasonId(1),{waitUntil:"commit"});
+      await trainer.getByTestId("mein-programm-workspace").waitFor();
       assert.equal(await own.getByText("Saisonbudget",{exact:true}).count(),0);
-      await trainer.goto(base+route);assert.equal(await trainer.getByRole("region",{name:"Saisonbudgets planen"}).count(),0);
+      // Denied club Finance may redirect after streaming; wait for the actual denied destination.
+      await trainer.goto(base+route,{waitUntil:"commit"});
+      await trainer.waitForURL(url=>url.pathname==="/dashboard");
+      await trainer.waitForLoadState("domcontentloaded");
+      assert.equal(await trainer.getByRole("region",{name:"Saisonbudgets planen"}).count(),0);
       await db.userPermissionOverride.create({data:{tenantId,userId:trainerId,permissionId:permission.id,effect:"DENY"}});
-      await trainer.goto(base+"/dashboard/mein-programm?view=liste&teambudget="+seasonId(0));assert.equal(await own.count(),0);
+      await trainer.goto(teamBudgetUrl,{waitUntil:"commit"});await trainer.getByTestId("mein-programm-workspace").waitFor();assert.equal(await own.count(),0);
       await trainer.close();
       console.log("Signed-in finance review, keyboard switches, persisted funding/attribution, unchanged actuals, exact trainer scope and live denial PASS.");
     }

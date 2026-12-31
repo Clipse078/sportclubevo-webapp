@@ -35,3 +35,13 @@ it("separates submitted order review from supplier drafts with independent visib
   expect(renderToStaticMarkup(createElement(InventoryViewNav,{teams:false,showOrders:true}))).not.toContain("sicht=lieferanten");
   expect(renderToStaticMarkup(createElement(InventoryViewNav,{teams:false,showSupplierDraft:true}))).not.toContain("sicht=bestellungen");
 });
+
+it("keeps trainer demand, reviewed requests and supplier planning independently visible",()=>{
+  for(const [key,label] of [["teamDemand","Teambedarf"],["orders","Bestellungen"],["supplierDraft","Lieferantenentwürfe"]] as const){
+    const html=renderToStaticMarkup(createElement(InventoryViewNav,{teams:false,showOrders:true,showSupplierDraft:true,showTeamDemand:true,[key]:true}));
+    for(const route of ["sicht=teambedarf","sicht=bestellungen","sicht=lieferanten"])expect(html).toContain(route);
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(html.match(/<a [^>]*aria-current="page"[\s\S]*?<\/a>/)?.[0]).toContain(label);
+  }
+  expect(renderToStaticMarkup(createElement(InventoryViewNav,{teams:false,showOrders:true,showSupplierDraft:true}))).not.toContain("sicht=teambedarf");
+});
