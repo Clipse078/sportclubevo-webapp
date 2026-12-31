@@ -3,6 +3,7 @@ import { inventoryNotices as notices } from "@/lib/club-operations/operation-fee
 import { OperationForm } from "@/lib/club-operations/OperationForm";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
+import IntentLink from "@/components/sce/navigation/IntentLink";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { prisma } from "@/lib/db/prisma";
 import { inventoryContext,operationTime } from "@/lib/club-operations/access";
@@ -34,8 +35,9 @@ import {canMatchReceiptBill} from "@/lib/club-operations/receipt-bill-actions";
 import {ReceiptBillRegister} from "@/lib/club-operations/ReceiptBillRegister";
 import {canReviewReceiptBillVariance} from "@/lib/club-operations/receipt-bill-variance-reader";
 import {ReceiptBillVariance} from "@/lib/club-operations/ReceiptBillVariance";
+import { SupplierOrderRegister } from "@/lib/club-operations/SupplierOrderRegister";
 import { SupplierDraftWorkspace } from "@/lib/club-operations/SupplierDraftWorkspace";
-import { canPreviewSupplierDraft,loadSupplierDraft,previewSupplierDraft,loadReviewedSupplierDraft,previewReviewedSupplierDraft,previewSupplierQuotePolicy } from "@/lib/club-operations/supplier-draft-actions";
+import { canPreviewSupplierDraft,loadSupplierDraft,previewSupplierDraft,loadReviewedSupplierDraft,previewReviewedSupplierDraft,previewSupplierQuotePolicy,canManageExternalOrders,loadOrderCommitments,loadExternalOrderRegister,captureExternalSupplierOrder,recordSupplierDelivery } from "@/lib/club-operations/supplier-draft-actions";
 import {OrderRuleFields} from "@/lib/club-operations/OrderRuleFields";
 import {saveOrderRule} from "@/lib/club-operations/order-rule-actions";
 import {orderRule} from "@/lib/club-operations/order-rule";
@@ -134,12 +136,33 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   if(pick("sicht")==="lieferanten"&&!id&&!creating&&pick("batch")!=="1"){
     if(!await canPreviewSupplierDraft(t,user))notFound();
     const reviewed=pick("quelle")==="geprueft";
-    const source=reviewed?await loadReviewedSupplierDraft(t,user):await loadSupplierDraft(t,user);
+    const pageParam=pick("bestellseite");
+    const orderPage=/^[1-9]\d{0,7}$/.test(pageParam)?Number(pageParam):1;
+    // These two read paths have independent fresh authority checks; overlap them
+    // without broadening the projection, preloading other pages or caching access.
+    const [source,orderScope]=await Promise.all([
+      reviewed?loadReviewedSupplierDraft(t,user):loadSupplierDraft(t,user),
+      (async()=>{
+        const mayManageOrders=reviewed&&await canManageExternalOrders(t,user);
+        const orderRegister=mayManageOrders?await loadExternalOrderRegister(t,user,orderPage):null;
+        return {mayManageOrders,orderRegister};
+      })(),
+    ]);
+    const {mayManageOrders,orderRegister}=orderScope;
+    const registerHref=(n:number)=>path+"?sicht=lieferanten&quelle=geprueft&bestellseite="+n+"#bestellregister";
     if(!await canPreviewSupplierDraft(t,user))notFound();
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Lieferantenentwürfe",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}>
       <div className="space-y-4"><InventoryViewNav teams={false} showTeams={ctx.teams} supplierDraft showSupplierDraft/>
         <nav aria-label="Bedarfsquelle" className="flex flex-wrap gap-2"><a className={reviewed?button:primary} aria-current={!reviewed?"page":undefined} href={path+"?sicht=lieferanten"}>Kit-Planung</a><a className={reviewed?primary:button} aria-current={reviewed?"page":undefined} href={path+"?sicht=lieferanten&quelle=geprueft"}>Geprüfte Team-Fehlmengen</a></nav>
-        {source?<SupplierDraftWorkspace key={reviewed?"reviewed":"kit"} reviewed={reviewed} lines={source.lines} suppliers={source.suppliers} preview={(reviewed?previewReviewedSupplierDraft:previewSupplierDraft).bind(null,t,user)} quotePreview={previewSupplierQuotePolicy.bind(null,t,user,reviewed)}/>:<p role="alert">Bedarf nicht verfügbar. Es werden keine unvollständigen Zahlen angezeigt.</p>}
+        {source?<SupplierDraftWorkspace key={reviewed?"reviewed":"kit"} reviewed={reviewed} lines={source.lines} suppliers={source.suppliers} preview={(reviewed?previewReviewedSupplierDraft:previewSupplierDraft).bind(null,t,user)} quotePreview={previewSupplierQuotePolicy.bind(null,t,user,reviewed)} orderRegister={orderRegister} loadCommitments={mayManageOrders?loadOrderCommitments.bind(null,t,user):undefined} captureOrder={mayManageOrders?captureExternalSupplierOrder.bind(null,t,user):undefined}/>:<p role="alert">Bedarf nicht verfügbar. Es werden keine unvollständigen Zahlen angezeigt.</p>}
+        {orderRegister?<div id="bestellregister" className="space-y-3">
+          {orderRegister.orders.length?<SupplierOrderRegister orders={orderRegister.orders} record={recordSupplierDelivery.bind(null,t,user)}/>:<p role="status">{orderPage===1?"Noch keine externe Bestellung intern zugeordnet.":"Keine Bestellungen auf dieser Seite."}</p>}
+          {(orderPage>1||orderRegister.hasNext)&&<nav aria-label="Bestellseiten" className="flex flex-wrap items-center gap-3">
+            {orderPage>1&&<IntentLink prefetch={false} className={button} href={registerHref(orderRegister.orders.length?orderPage-1:1)}>{orderRegister.orders.length?"Zurück":"Zur ersten Seite"}</IntentLink>}
+            <span aria-current="page">Seite {orderPage}</span>
+            {orderRegister.hasNext&&<IntentLink prefetch={false} className={button} href={registerHref(orderPage+1)}>Weiter</IntentLink>}
+          </nav>}
+        </div>:mayManageOrders?<p role="alert">Bestellregister nicht vollständig verfügbar. Keine neue Zuordnung möglich.</p>:null}
       </div>
     </SceWorkspaceChrome>;
   }

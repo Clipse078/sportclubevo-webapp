@@ -3256,7 +3256,7 @@ jobs:
   receipt-bill-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-receipt-bill-20261231'
+      (github.event.pull_request.head.ref == 'codex/stage-release-receipt-bill-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-external-order-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -3307,13 +3307,50 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
-          node_modules/.bin/tsx scripts/stage/receipt-bill-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          if [[ "${{ github.event.pull_request.head.ref }}" == 'codex/stage-release-external-order-20261231' || "${{ github.event.pull_request.head.ref }}" == 'codex/stage-release-adaptive-navigation-20261231' ]]; then
+            node_modules/.bin/vitest run --maxWorkers=1 lib/club-operations/supplier-order.test.mts
+            node_modules/.bin/tsx scripts/stage/supplier-order-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+            # The two suites share synthetic IDs. Stop and reset only the guarded CI loopback DB.
+            kill "$server" 2>/dev/null || true
+            wait "$server" 2>/dev/null || true
+            node_modules/.bin/tsx -e '
+            import {Pool} from "pg";
+            import {assertSafeVerificationDatabase,assertVerificationMutationAuthorized} from "./lib/test/safe-verification-database";
+            async function main(){
+              if(process.env.CI!=="true"||process.env.APP_ENV!=="local")throw Error("CI only");
+              assertVerificationMutationAuthorized();
+              const verified=assertSafeVerificationDatabase();
+              const u=new URL(verified);
+              if(u.hostname!=="127.0.0.1"||u.port!=="5432"||u.pathname!=="/sce_ds2_07g_verification"||process.env.DATABASE_URL!==verified||process.env.DIRECT_URL!==verified)throw Error("Disposable local database only");
+              u.pathname="/postgres";
+              const pool=new Pool({connectionString:u.toString()});
+              try{await pool.query("DROP DATABASE IF EXISTS sce_ds2_07g_verification WITH (FORCE)");}finally{await pool.end();}
+            }
+            main().catch(e=>{console.error(e);process.exitCode=1;});'
+            npm run ds2-07g:provision-verification-db
+            npm run ds2-07g:seed-verification-fixtures
+            node_modules/.bin/vitest run --maxWorkers=1 lib/club-operations/procurement-handoff.test.mts lib/club-operations/receipt-bill-variance.test.mts
+            node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-auth-server.log 2>&1 &
+            server=$!
+            for attempt in $(seq 1 60); do
+              if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then break; fi
+              kill -0 "$server" || exit 1
+              sleep 2
+            done
+            curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
+            node_modules/.bin/tsx scripts/stage/procurement-handoff-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          else
+            node_modules/.bin/tsx scripts/stage/receipt-bill-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          fi
           SH
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: signed-in-receipt-bill
-          path: .tmp/receipt-bill-auth/*.png
+          path: |
+            .tmp/receipt-bill-auth/*.png
+            .tmp/supplier-order-auth/*.png
+            .tmp/procurement-handoff-auth/*.png
           if-no-files-found: warn
 
 

@@ -1282,6 +1282,12 @@ The existing Finance receipt-documentary permission gate also governs the filter
 
 Both queues paginate only the previously authorized bounded presentation rows (25 per page); no change to the existing bounded database queries or permission enforcement. Counts remain across the complete filtered result.
 
+### CR066 · External supplier order and physical receipts
+
+Current Material+Teams+People, Finance VIEW/ADMIN and canonical commitment VIEW/MANAGE required. Non-impersonated authenticated session, fresh tenant-wide authority within every read/write transaction, exact same-tenant approved commitment and current supplier/reviewed shortage. Tenant-scoped immutable order/receipt tables with unique commitment, economic obligation, external reference and physical receipt identity. No supplier communication, financial mutation, stock movement, approval, payment or role grant. Canonical bill reference remains read-only; physical completion is not finance acceptance.
+
+CR066 register paging uses the existing external-order manager checks on the tenant and signed-in actor, including explicit denial. The additional commitment page action repeats these checks before and after reads and verifies transaction authority. Order pages do not constrain duplicate checks or stock overlap validation. No new permission, write path, public endpoint or native API.
+
 ### CR048 · Trainer's own current team-season equipment
 
 Read-only minimized custody projection under the existing current trainer/active own tenant-account and Teams authority inside the existing cart snapshot, with fresh post-read recheck. No admin-equivalent role, personal identifiers, other team/season or legacy stock, private location/notes, finance information or writes. Fails closed on invalid ledger and over-limit reads. [Delivery record](SCE-CR048-TRAINER-EQUIPMENT-20261231.md).
@@ -1293,7 +1299,6 @@ All five requirement events now share canonical self/guardian responder authorit
 ### CR081 · Meeting title search
 
 Fresh active own tenant context and current Vereinsleitung workspace plus meetings.view/manage; actor permissions/role keys are intersected with current API authority. Exact canonical creator/user/organisation/restricted role/org/group predicate before bounded PostgreSQL candidates and canonical canSeeEntity after read. No protocol, description, participants, location or attachment data, no new permission or write; explicit source only. [Delivery record](SCE-CR081-MEETING-SEARCH-20261231.md).
-
 ### CR082 · Training participant person cards
 
 Existing TRAININGS_VIEW/MANAGE and canonical tenant/team-season roster reads remain the authority. Active stable Person ID enables the shared card for already displayed name/avatar/trainer role or participation label only; inactive/legacy rows remain plain. No new profile link or lookup, permission/grant, contact data, write, migration or external provider. [Delivery record](SCE-CR082-TRAINING-PERSON-PREVIEW-20261231.md).

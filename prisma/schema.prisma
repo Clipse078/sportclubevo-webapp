@@ -1569,6 +1569,7 @@ model Tenant {
   financeScenarioAdoptions        FinanceScenarioAdoption[]
   financeScenarioRebases          FinanceScenarioRebase[]
   financeExpectedFinancialEvents  FinanceExpectedFinancialEvent[]
+  materialSupplierOrders          MaterialSupplierOrder[]
   financeCommitments              FinanceCommitment[]
   financeCommitmentApprovalPolicy FinanceCommitmentApprovalPolicy?
   financeCommitmentApprovalDecisions FinanceCommitmentApprovalDecision[]
@@ -13844,4 +13845,52 @@ model DevelopmentOrder {
   scope String
   ids String[]
   @@id([tenantId, scope])
+}
+
+model MaterialSupplierOrder {
+  id String @id @default(cuid())
+  tenantId String
+  commitmentId String
+  obligationKey String
+  supplierId String
+  externalOrderReference String
+  currency String
+  amountMinor Int
+  body Json
+  actor String
+  createdAt DateTime @default(now())
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  events MaterialSupplierOrderEvent[]
+  @@unique([tenantId, id])
+  @@unique([tenantId, commitmentId])
+  @@unique([tenantId, obligationKey])
+  @@unique([tenantId, supplierId, externalOrderReference], map: "MaterialSupplierOrder_supplier_reference_key")
+}
+
+model MaterialSupplierOrderEvent {
+  tenantId String
+  orderId String
+  revision Int
+  kind String
+  reference String
+  body Json
+  actor String
+  createdAt DateTime @default(now())
+  order MaterialSupplierOrder @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Cascade, onUpdate: Cascade, map: "MaterialSupplierOrderEvent_order_fkey")
+  receiptClaims MaterialSupplierReceiptClaim[]
+  @@id([tenantId, orderId, revision])
+  @@unique([tenantId, orderId, kind, reference], map: "MaterialSupplierOrderEvent_reference_key")
+}
+
+model MaterialSupplierReceiptClaim {
+  tenantId String
+  cartId String
+  article String
+  stockRevision Int
+  quantity Int
+  orderId String
+  eventRevision Int
+  event MaterialSupplierOrderEvent @relation(fields: [tenantId, orderId, eventRevision], references: [tenantId, orderId, revision], onDelete: Cascade, onUpdate: Cascade, map: "MaterialSupplierReceiptClaim_event_fkey")
+  @@id([tenantId, cartId, article, stockRevision])
+  @@index([tenantId, orderId, eventRevision])
 }
