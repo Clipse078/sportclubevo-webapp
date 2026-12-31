@@ -269,6 +269,9 @@
       "overdueCount": "{count, plural, one {# overdue task} other {# overdue tasks}}",
       "dueTodayCount": "{count, plural, one {# task due today} other {# tasks due today}}",
       "assignedToday": "Assigned today",
+      "priorityUrgent": "Urgent",
+      "priorityHigh": "High",
+      "assignedTodayCount": "{count, plural, one {# task assigned today} other {# tasks assigned today}}",
       "refreshFailed": "Tasks could not be refreshed."
     }
   },
