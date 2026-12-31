@@ -1,6 +1,7 @@
 import { requirePermission } from "@/lib/permissions/require-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { PageShell } from "@/components/ui/page";
+import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
+import { SCE_PAGE_SHELL_WIDTH_CLASS } from "@/lib/shell/sce-page-layout";
 import TeamRegistrationWorkspace from "@/components/admin/teams/registration/TeamRegistrationWorkspace";
 import { readTeamRegistrationEligibility, teamRegistrationScopeKey } from "@/lib/teams/team-registration-eligibility";
 import { redirect } from "next/navigation";
@@ -24,8 +25,8 @@ export default async function TeamRegisterPage() {
     optionalDataLoaded: data.optionalDataLoaded,
   };
   return (
-    <PageShell fullWidth>
+    <SceWorkspaceChrome density="dense" contentClassName={`sce-page-shell flex min-h-full w-full flex-col ${SCE_PAGE_SHELL_WIDTH_CLASS.readable} py-0`}>
       <TeamRegistrationWorkspace key={scope} eligibilityContext={scope} initialData={initialData} />
-    </PageShell>
+    </SceWorkspaceChrome>
   );
 }
