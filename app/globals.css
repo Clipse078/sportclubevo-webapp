@@ -6,6 +6,14 @@
 /* Documentation and test fixtures do not ship UI. Keep runtime source discovery automatic. */
 @source not "../docs";
 @source not "../**/__tests__";
+@source not "../**/*.test.*";
+@source not "../**/*.spec.*";
+@source not "../audit-packages";
+@source not "../scripts";
+@source not "../prisma";
+/* The Expo app has an independent native style pipeline. */
+@source not "../apps/mobile";
+@source not "../.cursor";
 
 /* ─────────────────────────────────────────────────────────────────────────
    SPORTCLUBEVO DESIGN TOKENS — Tailwind v4 @theme extension
@@ -3328,4 +3336,76 @@ main.sce-page-shell:has(.tenant-documentation-white-surface) {
 }
 @container workflow-steps (23rem <= width < 29rem) {
   .sce-workflow-steps [role="tablist"] { --visible-steps: 4; }
+}
+
+/* Canonical shared switch; marker-scoped app CSS also keeps isolated JS browser bundles CSS-import-free. */
+/* Keep the 44px interactive target separate from the actual 40x22 track.
+ * Workspace button styles must not turn the indicator into a solid square. */
+button[data-sce-switch-control="true"][role="switch"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+button[data-sce-switch-control="true"][role="switch"]:disabled {
+  cursor: not-allowed;
+}
+button[data-sce-switch-control="true"][role="switch"] > [data-sce-switch-track="true"] {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--sce-color-text-muted);
+  border-radius: 999px;
+  background: var(--sce-color-text-muted);
+  pointer-events: none;
+  transition: background-color 150ms, border-color 150ms;
+}
+button[data-sce-switch-control="true"][role="switch"][aria-checked="true"] > [data-sce-switch-track="true"] {
+  border-color: var(--sce-color-accent-primary);
+  background: var(--sce-color-accent-primary);
+}
+button[data-sce-switch-control="true"][role="switch"] > [data-sce-switch-track="true"] > [data-sce-switch-thumb="true"] {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: white;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
+  transform: translateX(0);
+  transition: transform 150ms ease-in-out;
+}
+button[data-sce-switch-control="true"][role="switch"][aria-checked="true"] > [data-sce-switch-track="true"] > [data-sce-switch-thumb="true"] {
+  transform: translateX(18px);
+}
+@media (prefers-reduced-motion: reduce) {
+  button[data-sce-switch-control="true"][role="switch"] > [data-sce-switch-track="true"],
+  button[data-sce-switch-control="true"][role="switch"] > [data-sce-switch-track="true"] > [data-sce-switch-thumb="true"] { transition: none; }
+}
+@media (forced-colors: active) {
+  button[data-sce-switch-control="true"][role="switch"] > [data-sce-switch-track="true"] {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    background: Canvas;
+  }
+  button[data-sce-switch-control="true"][role="switch"] > [data-sce-switch-track="true"] > [data-sce-switch-thumb="true"] { background: ButtonText; box-shadow: none; }
+  button[data-sce-switch-control="true"][role="switch"][aria-checked="true"] > [data-sce-switch-track="true"] { border-color: Highlight; background: Canvas; }
+  button[data-sce-switch-control="true"][role="switch"][aria-checked="true"] > [data-sce-switch-track="true"] > [data-sce-switch-thumb="true"] { background: Highlight; }
+  button[data-sce-switch-control="true"][role="switch"]:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 }

@@ -41,9 +41,9 @@ export function InventoryReport({ report, filter, page = 1, load }: {
       <button className={button}>Anzeigen</button>
       {(filter.query || filter.status !== "active") && <a className={button} href={path + "?sicht=bericht"}>Zurücksetzen</a>}
     </form>
-    <dl aria-label="Bestand der Treffer" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+    <dl aria-label="Bestand der Treffer" className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-4 xl:grid-cols-8">
       {[
-        ["Artikel",totals.articles],["Gesamt",totals.total],["Verfügbar",totals.free],["Ausgegeben",totals.issued],
+        ["Artikel",totals.articles],["Gesamt",totals.total],["Verfügbar",totals.free],["Ausgegeben",totals.issued],["Reserviert",totals.reserved],
         ["Reparatur",totals.repair],["Minimum erreicht",totals.low],["Nie gezählt",totals.uncounted],
       ].map(([label,value]) => <div key={label} className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
         <dt className="text-xs text-[var(--text-2)]">{label}</dt><dd className="text-xl font-semibold tabular-nums">{n(Number(value))}</dd>
@@ -58,8 +58,8 @@ export function InventoryReport({ report, filter, page = 1, load }: {
           {!row.archived && row.free <= row.minimum && <span className="mt-1 inline-block rounded-md px-2 py-1 text-xs" data-sce-status-tone="waiting">Minimum {n(row.minimum)}</span>}
           {row.late > 0 && <span className="mt-1 inline-block rounded-md px-2 py-1 text-xs" data-sce-status-tone="danger">{n(row.late)} überfällig</span>}
         </div>
-        <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-          {([["Gesamt",row.total],["Verfügbar",row.free],["Ausgegeben",row.issued],["Reparatur",row.repair]] as const).map(([label,value]) =>
+        <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
+          {([["Gesamt",row.total],["Verfügbar",row.free],["Ausgegeben",row.issued],["Reserviert",row.reserved],["Reparatur",row.repair]] as const).map(([label,value]) =>
             <div key={label}><dt className="text-xs text-[var(--text-2)]">{label}</dt><dd className="font-semibold tabular-nums">{n(value)}</dd></div>)}
         </dl>
         <div className="min-w-0"><p className="text-xs">Letzte Inventur · {row.lastCount ? day(row.lastCount) : "Noch nie gezählt"}</p>

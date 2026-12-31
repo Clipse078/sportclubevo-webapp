@@ -1,6 +1,6 @@
 # SportClubEvo · Original 82 CRs — STAGE evaluation ledger
 
-Snapshot: 31 December 2026, 18:38 CET, after CR066 PR #1265. GitHub Vercel status success; independent Vercel READY deployment `dpl_AeaFjvwLjM7YTy41yhHDc2L3RdVE` and exact `stage.sportclubevo.com` alias confirmed. STAGE commit `eaadcc619c076ff688f3636b290c6ace9b4216c9`; PROD remains `37713ee237691d704203c840f2fc1fa5850a32bf`; FCA operational alias remains its unchanged PROD deployment.
+Snapshot on 31 December 2026 after the trainer equipment increment. Vercel confirmed `stage.sportclubevo.com` on STAGE `99d300a620fac1e94319b7b7632050dae6d912c1` (`dpl_7kPJXjv8TvsRHFuHKDcr7v7zzEkn`, READY). The FCA operational alias still serves PROD `37713ee237691d704203c840f2fc1fa5850a32bf`.
 
 **82/82 original CRs have baseline or incremental STAGE release evidence (100%). Full independent acceptance is not certified.** This is a release-provenance inventory, not a full independent acceptance audit. Merged PR title/CR association establishes scoped delivery evidence; it does not prove every criterion or all runtime paths. The [original register](SCE-CHANGE-REQUEST-REGISTER.md) preserves the original scope and acceptance criteria. The original CR004 was already verified live in that register. CR083 and CR084 are later requests and not in the 82 denominator.
 
@@ -73,7 +73,7 @@ The STAGE-only evaluation exceptions still apply: independent 9.5/10, visual com
 | CR063 | Partial receipt, backorder, team handoff and tracking | STAGE evaluation increment | [#1259](https://github.com/Clipse078/sportclubevo-webapp/pull/1259) |
 | CR064 | Match approved supplier bill to receipt and attributable actuals | STAGE evaluation increment | [#1261 — documentary approved-bill reference](https://github.com/Clipse078/sportclubevo-webapp/pull/1261); attributable actuals open |
 | CR065 | Tenant setup for sport, purchasing rules, catalogs and team budgets | STAGE evaluation increment | [#1255](https://github.com/Clipse078/sportclubevo-webapp/pull/1255) |
-| CR066 | End-to-end procurement role workflow and independent 9.5 target | STAGE evaluation increment — role-aware work queue | [#1265](https://github.com/Clipse078/sportclubevo-webapp/pull/1265); [#1263 — full supplier order scope pending](https://github.com/Clipse078/sportclubevo-webapp/pull/1263); full independent journey gate open |
+| CR066 | End-to-end procurement role workflow and independent 9.5 target | STAGE evaluation increment — procurement handoff and receipt queues | [#1265](https://github.com/Clipse078/sportclubevo-webapp/pull/1265); [#1263 — full supplier order scope pending](https://github.com/Clipse078/sportclubevo-webapp/pull/1263); full independent journey gate open |
 | CR067 | One permission-aware knowledge area: files/folders plus existing Documentation | STAGE evaluation increment | [#1225](https://github.com/Clipse078/sportclubevo-webapp/pull/1225) |
 | CR068 | Premium minimal file workspace: obvious create/upload, compact folder/file rows and meaningful empty state | STAGE evaluation increment | [#1225](https://github.com/Clipse078/sportclubevo-webapp/pull/1225) |
 | CR069 | Unified authorized file/folder search, sort, filters, recent and favourites | STAGE evaluation increment | [#1220](https://github.com/Clipse078/sportclubevo-webapp/pull/1220), [#1219](https://github.com/Clipse078/sportclubevo-webapp/pull/1219) |

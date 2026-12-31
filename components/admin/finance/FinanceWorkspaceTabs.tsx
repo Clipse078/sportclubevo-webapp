@@ -2,7 +2,7 @@
 
 import { Settings } from "lucide-react";
 import { financeWorkspaceHref } from "@/lib/finance/navigation/finance-hub-route";
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import bar from "./overview.module.css";

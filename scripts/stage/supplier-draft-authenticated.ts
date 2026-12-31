@@ -6,6 +6,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { chromium, type Page } from "playwright";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
+import { hashPassword } from "@/lib/auth/password";
 import type { Inventory } from "@/lib/club-operations/inventory";
 import {
   SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId,
@@ -51,8 +52,14 @@ async function main(){
     await db.team.create({data:{id,tenantId,slug:id,name,category:"JUNIOREN",isActive:true}});
     await db.teamSeason.create({data:{id:id+"-season",teamId:id,seasonId:"supplier-fixture-season",displayName:"Synthetic Procurement 2026/27"}});
   }
-  const body:Inventory={title:"Synthetic Training Ball",category:"",location:"",note:"Private fixture note",minimum:0,archived:false,detail:"",stock:{total:2,repair:0,loans:{}},kitTargets:[{teamSeasonId:"supplier-team-a-season",minimum:2,target:4},{teamSeasonId:"supplier-team-b-season",minimum:2,target:5}]};
+  const reviewerId="supplier-fixture-reviewer";
+  await db.user.create({data:{id:reviewerId,email:"supplier-reviewer@example.test",firstName:"Synthetic",lastName:"Supplier reviewer",passwordHash:await hashPassword(password!),tenantId}});
+  await db.tenantMembership.create({data:{tenantId,userId:reviewerId,isActive:true}});
+  await db.userRole.create({data:{tenantId,userId:reviewerId,roleId:ids.clubAdminRoleId}});
+  const body:Inventory={title:"Synthetic Training Ball",category:"",location:"",note:"Private fixture note",minimum:0,archived:false,detail:"",stock:{total:2,repair:0,loans:{},reservations:{"supplier-fixture-hold":1}},kitTargets:[{teamSeasonId:"supplier-team-a-season",minimum:2,target:4},{teamSeasonId:"supplier-team-b-season",minimum:2,target:5}]};
   await db.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action) VALUES(${tenantId},'supplier-fixture-ball','stock',1,${JSON.stringify(body)}::jsonb,${actor.id},'Synthetic fixture')`;
+  const request={title:"Synthetic kit reservation",category:"",note:"Private fixture request",reason:"",owner:actor.id,reviewer:reviewerId,state:"submitted",material:{article:"supplier-fixture-ball",title:"Synthetic Training Ball",team:"supplier-team-a",teamName:"Synthetic Team A",teamSeasonId:"supplier-team-a-season",quantity:1,due:"2027-01-31",reservationId:"supplier-fixture-hold"}};
+  await db.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action) VALUES(${tenantId},'supplier-fixture-hold','request',1,${JSON.stringify(request)}::jsonb,${actor.id},'Synthetic fixture')`;
   for(const [id,name,supplier,archived] of [["supplier-preview-one","Synthetic Supplier",true,false],["supplier-preview-old","Synthetic Archived",true,true],["supplier-preview-customer","Synthetic Customer",false,false]] as const){
     await db.clubFinanceParty.create({data:{tenantId,id,identity:id,name,email:"private@example.test",address:{street:"Private address"},customer:!supplier,supplier,archived,updatedBy:actor.id}});
   }
@@ -65,8 +72,10 @@ async function main(){
     await page.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
     await login(page,email);
     await page.goto(base+path);
-    await page.getByRole("link",{name:"Bestellungen",exact:true}).click();
+    await page.getByRole("link",{name:"Lieferantenentwürfe",exact:true}).click();
     await page.getByRole("heading",{name:"Lieferantenentwürfe"}).waitFor();
+    await page.getByText("Ungedeckte Ziellücke 3 · Reserviert fürs Ziel 1 · Lager frei 1 · Nettobedarf Artikel 7",{exact:true}).waitFor();
+    assert.equal(await page.getByRole("checkbox").count(),0);
     const first=page.getByLabel("Lieferant Synthetic Training Ball Synthetic Team A Synthetic Procurement 2026/27",{exact:true});
     assert.equal(await first.locator("option").filter({hasText:"Synthetic Archived"}).count(),0);
     assert.equal(await first.locator("option").filter({hasText:"Synthetic Customer"}).count(),0);
@@ -94,7 +103,7 @@ async function main(){
     assert.equal(response?.status(),404);
     assert.equal(await page.getByText("Synthetic Supplier",{exact:true}).count(),0);
     assert.equal(await getCount(),before);
-    console.log("Actual signed-in supplier preview: stock-first quantity bound, canonical active suppliers, grouped products, internal provenance, stale supplier rejection, Finance grant revocation, no ledger writes and desktop/mobile fit passed.");
+    console.log("Actual signed-in supplier preview: exact submitted reservation credit, stock-first quantity bound, canonical active suppliers, grouped products, internal provenance, stale supplier rejection, Finance grant revocation, no ledger writes and desktop/mobile fit passed.");
   }finally{await browser.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{await db.$disconnect();await pool.end();});

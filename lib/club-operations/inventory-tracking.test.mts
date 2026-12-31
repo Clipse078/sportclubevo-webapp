@@ -58,3 +58,23 @@ describe("tracking modes",()=>{
     expect(planBatch({...batch,rows:[{...batch.rows[0],quantity:2}]},[{id:"item",revision:1,body:serial}],date)).toEqual({ok:false,reason:"stock"});
   });
 });
+
+describe("tracking and procurement holds",()=>{
+  const request=(item:Inventory,quantity:number):Application=>({owner:"owner",reviewer:"reviewer",state:"draft",title:"Tracking reservation",category:"",note:"Synthetic",reason:"",material:{article:"item",title:articleLabel(item),team:"t",teamName:"Team",teamSeasonId:"s",personId:"p",quantity,due}});
+  it("holds exactly one serialized item before approval, never an impossible multi-unit shortage",()=>{
+    expect(()=>decideRequest(request(serial,2),"owner","submitted","",date,serial,"alloc","reservation",1)).toThrow();
+    const held=decideRequest(request(serial,1),"owner","submitted","",date,serial,"alloc","reservation");
+    expect(held.issued).toBeUndefined();
+    expect(held.reservationChange?.item.stock).toEqual({total:1,repair:0,loans:{},reservations:{reservation:1}});
+    expect(held.reservationChange?.item.serialNumber).toBe("CAM-01");
+    expect(()=>stocktake(held.reservationChange!.item,0,date,"count loss")).toThrow();
+    const issued=decideRequest(held.request,"reviewer","approved","approved",date,held.reservationChange!.item,"alloc","reservation");
+    expect(issued.issued?.stock).toEqual({total:1,repair:0,loans:{"team:t":1},reservations:{}});
+    expect(issued.issued?.serialNumber).toBe("CAM-01");
+  });
+  it("rejects consumable holds on submission including shortage paths and invalid persisted holds",()=>{
+    expect(()=>decideRequest(request(consumable,1),"owner","submitted","",date,consumable,"alloc","reservation")).toThrow();
+    expect(()=>decideRequest(request(consumable,11),"owner","submitted","",date,consumable,"alloc","reservation",1)).toThrow();
+    expect(()=>assertTracking({...consumable,stock:{...consumable.stock,reservations:{reservation:1}}})).toThrow();
+  });
+});

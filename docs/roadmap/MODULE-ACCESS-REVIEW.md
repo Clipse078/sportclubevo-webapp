@@ -1238,6 +1238,10 @@ GET /api/mobile/club and GET /api/mobile/work require canonical exact active own
 
 Existing preview and download routes retain live Workspace permission, tenant scope and resource ACL; after storage opens, re-resolve fresh account, membership, permissions, same actor, resource graph and scoped break-glass before releasing the stream. Exact version malware/content-delivery policy checked again; inline MIME must match stored browser-safe type. No new grant, no policy or upload activation; denied/canceled streams are not disclosed. Already delivered bytes cannot be recalled; real hosted storage/scanner and independent acceptance remain open.
 
+## CR058 own assigned team-season budget · 31 December 2026
+
+`teams.budget.view` is catalogued as an explicitly delegatable tenant permission, separate from ordinary teams.view and club-wide finance. The additive migration inserts the catalog entry only; no board, trainer, default role, user or tenant role assignment is added. No new navigation destination. The existing own-account Mein Programm page only projects budget for an exact current, active trainer allocation on the user's linked active person in the same tenant and season, with exact active membership and fresh permission source/deny checks before and after reading. It shows only allowed own-team integer amounts; no supplier, accounting or other-team data, commitment action, finance role grant or money movement. Inactive, foreign, delegated, impersonated, historical, unassigned, missing-grant and explicitly denied users see no budget. Existing presets remain unchanged; signed-in physical and independent acceptance still required.
+
 ## CR057 · Own-team planning cart (31 December 2026)
 
 Existing Team Cockpit Material tab is extended only for a current exact TeamSeason trainer allocation with own active account membership and fresh existing teams.view/manage permission. This does **not** confer the old admin-only inventory view, custodian labels, exports, stock bookings, generic approval or Finance rights. Direct page and every read/submit/withdraw recheck the actor, tenant, active canonical season, exact trainer assignment and live permission. Cart catalogue only exposes explicitly configured current-season kit items and safe product/availability fields. A submitted planning cart is a disjoint request type (orderOwner, not generic owner/reviewer), one open cart per team-season; actor-only withdrawal under exact revision. Separate material admin review requires existing Material + teams authority before/after read, returns only team/season and safe lines (not trainer identity). Team reader without current assignment, other team, stale/inactive assignment, impersonation and inactive account/membership denied; no role grants, no new native/API capability. See [CR057 delivery record](SCE-CR057-TEAM-MATERIAL-CART-20261231.md). Exact integrated/isolated QA and hosted/independent acceptance tracked in the release PR.
@@ -1281,6 +1285,12 @@ The authorized Material team-demand review model is unchanged. Current stock-fir
 The existing Finance receipt-documentary permission gate also governs the filtered reference queue: missing/current/invalid statuses are derived from the current authorized register; no new identity or financial data query, no new mutation, no grant. Search uses only existing displayed reference facts.
 
 Both queues paginate only the previously authorized bounded presentation rows (25 per page); no change to the existing bounded database queries or permission enforcement. Counts remain across the complete filtered result.
+
+### CR066 · External supplier order and physical receipts
+
+Current Material+Teams+People, Finance VIEW/ADMIN and canonical commitment VIEW/MANAGE required. Non-impersonated authenticated session, fresh tenant-wide authority within every read/write transaction, exact same-tenant approved commitment and current supplier/reviewed shortage. Tenant-scoped immutable order/receipt tables with unique commitment, economic obligation, external reference and physical receipt identity. No supplier communication, financial mutation, stock movement, approval, payment or role grant. Canonical bill reference remains read-only; physical completion is not finance acceptance.
+
+CR066 register paging uses the existing external-order manager checks on the tenant and signed-in actor, including explicit denial. The additional commitment page action repeats these checks before and after reads and verifies transaction authority. Order pages do not constrain duplicate checks or stock overlap validation. No new permission, write path, public endpoint or native API.
 
 ### CR048 · Trainer's own current team-season equipment
 

@@ -1,13 +1,15 @@
 /**
  * SwitchToggle — SCE-standard boolean toggle switch.
  *
- * All user-facing binary states and individual selection controls → Switch.
- * This also covers multi-selection rows. Native checkbox input is only an
- * implementation primitive for NativeSwitch with an accessible switch role.
+ * PRODUCT OWNER STANDARD (31 December 2026): always use switches for
+ * independent Boolean settings, list/row multi-selection and review/consent.
+ * Existing user-facing checkbox controls are migration debt, not exceptions.
  *
  * Use switches for: Ganztägig, Website sichtbar, Aktiv, Benachrichtigungen,
- * feature enabled/disabled, and similar ON/OFF application states.
- * Do NOT use checkboxes for these controls.
+ * feature enabled/disabled, selected/unselected and explicit review states.
+ * Do NOT use checkboxes for these controls — this applies to every user-facing
+ * Boolean control, without exception. NativeSwitch provides a switch
+ * appearance and role while retaining required native form semantics.
  *
  * Accessibility:
  *   - Uses role="switch" with aria-checked
@@ -32,6 +34,7 @@ type SwitchToggleProps = {
   disabled?: boolean;
   "aria-label"?: string;
   "aria-describedby"?: string;
+  "data-testid"?: string;
 };
 
 /**
@@ -45,6 +48,7 @@ export function SwitchThumb({
   disabled = false,
   "aria-label": ariaLabel,
   "aria-describedby": ariaDescribedBy,
+  "data-testid": testId,
 }: SwitchToggleProps) {
   return (
     <button
@@ -54,28 +58,21 @@ export function SwitchThumb({
       aria-checked={checked}
       aria-label={ariaLabel}
       aria-describedby={ariaDescribedBy}
+      data-testid={testId}
+      data-sce-switch-control="true"
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={[
-        "relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent",
-        "transition-colors duration-150 ease-in-out",
+        "inline-flex size-11 shrink-0 items-center justify-center rounded-full p-0",
         SCE_FORM_CONTROL_MICRO_UX_FOCUS_RING_CLASS,
-        checked
-          ? "bg-[var(--sce-color-accent-primary)]"
-          : "bg-[var(--sce-color-border-strong)]",
         disabled ? "cursor-not-allowed opacity-50" : "",
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      <span
-        aria-hidden="true"
-        className={[
-          "pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow ring-0",
-          "transition-transform duration-150 ease-in-out",
-          checked ? "translate-x-4" : "translate-x-0",
-        ].join(" ")}
-      />
+      <span aria-hidden="true" data-sce-switch-track="true" className="relative block h-[22px] w-10 shrink-0 rounded-full">
+        <span data-sce-switch-thumb="true" className="absolute block size-4 rounded-full" />
+      </span>
     </button>
   );
 }

@@ -129,12 +129,15 @@ async function main(){
     await page.locator('[name="teamSeasonId"]').selectOption("tracking-fixture-ts");
     await page.getByRole("combobox",{name:"Verantwortliche Person suchen"}).fill("Tracking Custodian");
     await page.getByRole("option",{name:"Synthetic Tracking Custodian",exact:true}).click();
+    await page.locator('[name="quantity"]').fill("2");
+    await page.getByText("Für einen Serienartikel genau ein Stück anfordern.").waitFor();
+    assert.equal(await page.getByRole("switch",{name:/Fehlmenge/}).count(),0);
     await page.locator('[name="quantity"]').fill("1");
     await page.locator('[name="due"]').fill(new Date(Date.now()+30*86400000).toISOString().slice(0,10));
     await page.getByRole("button",{name:"Einreichen",exact:true}).click();
     await page.getByRole("heading",{name:requestTitle,exact:true}).waitFor();
     const requestId=new URL(page.url()).searchParams.get("item");assert(requestId);
-    assert.deepEqual((await stock("Synthetic CAM"))[0],camera);
+    const reserved=(await stock("Synthetic CAM"))[0];assert.equal(reserved.revision,camera.revision+1);assert.equal(reserved.body.serialNumber,"CAM-001");assert.deepEqual(reserved.body.stock,{total:1,repair:0,loans:{},reservations:{[requestId]:1}});
     const reviewer=await browser.newPage({viewport:{width:390,height:900},locale:"de-CH"});
     await reviewer.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
     await login(reviewer,reviewerEmail);
@@ -144,7 +147,7 @@ async function main(){
     await reviewer.getByLabel("Begründung",{exact:true}).fill("Synthetic serial issue confirmed");
     await reviewer.getByRole("button",{name:"Entscheidung bestätigen"}).click();
     await reviewer.locator("[data-sce-status-tone]").filter({hasText:/^Genehmigt$/}).waitFor();
-    const issued=(await stock("Synthetic CAM"))[0];assert.equal(issued.body.serialNumber,"CAM-001");assert.equal(issued.body.stock.loans["team:tracking-fixture-team"],1);
+    const issued=(await stock("Synthetic CAM"))[0];assert.equal(issued.revision,reserved.revision+1);assert.equal(issued.body.serialNumber,"CAM-001");assert.equal(issued.body.stock.loans["team:tracking-fixture-team"],1);assert.deepEqual(issued.body.stock.reservations,{});
     assert(issued.body.lots?.some(l=>l.custody?.teamSeasonId==="tracking-fixture-ts"&&l.custody.personId==="tracking-fixture-custodian"));
     await reviewer.close();
     for(const [sport,glyph] of [["VOLLEYBALL","volleyball-court"],["HOCKEY","hockey-rink"],["HANDBALL","handball-court"],["TENNIS","tennis-court"]] as const){
