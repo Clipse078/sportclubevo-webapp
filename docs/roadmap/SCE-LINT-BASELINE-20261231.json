@@ -1,0 +1,770 @@
+{
+  "schema": 1,
+  "stageBase": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
+  "sourceRun": 52925933744,
+  "sourceJob": 163856923586,
+  "originalErrors": 247,
+  "originalWarnings": 893,
+  "files": {
+    "app/(admin)/vereinsleitung/meetings/[slug]/page.tsx": {
+      "blob": "da1fd41d6c6be799851c858c9393ca6f9815767d",
+      "errors": {
+        "[\"react-hooks/purity\",\"Error: Cannot call impure function during render\",35,37]": 1,
+        "[\"react-hooks/purity\",\"Error: Cannot call impure function during render\",38,50]": 1,
+        "[\"react-hooks/purity\",\"Error: Cannot call impure function during render\",128,11]": 1
+      }
+    },
+    "app/api/publishing/overview/__tests__/publishing-scope.test.ts": {
+      "blob": "64f620099273df460d02e5cc900585d90afe86dc",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",26,25]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",32,70]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",120,33]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",121,40]": 1
+      }
+    },
+    "components/admin/aufgaben/TaskOrgVisibilityFields.tsx": {
+      "blob": "a8baf0cf2291f5a4313e1dc56d2c42996175662c",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",62,5]": 1
+      }
+    },
+    "components/admin/aufgaben/contextual/MeetingContextualTaskInlineCreateCard.tsx": {
+      "blob": "812293249c323fb3ac59599b728eb23227db7a0b",
+      "errors": {
+        "[\"react-hooks/rules-of-hooks\",\"React Hook \\\"useRef\\\" is called conditionally. React Hooks must be called in the exact same order in every component render.\",83,19]": 1,
+        "[\"react-hooks/rules-of-hooks\",\"React Hook \\\"useRef\\\" is called conditionally. React Hooks must be called in the exact same order in every component render.\",84,25]": 1,
+        "[\"react-hooks/rules-of-hooks\",\"React Hook \\\"useMeetingTraktandumTaskCreateForm\\\" is called conditionally. React Hooks must be called in the exact same order in every component render.\",97,7]": 1,
+        "[\"react-hooks/rules-of-hooks\",\"React Hook \\\"useImperativeHandle\\\" is called conditionally. React Hooks must be called in the exact same order in every component render.\",109,3]": 1,
+        "[\"react-hooks/rules-of-hooks\",\"React Hook \\\"useEffect\\\" is called conditionally. React Hooks must be called in the exact same order in every component render.\",114,3]": 1
+      }
+    },
+    "components/admin/club-development/DevelopmentSprintPhaseEditMenu.tsx": {
+      "blob": "93c45f4ca8bae1143d5832ba5acea7282cfc26b7",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",65,5]": 1
+      }
+    },
+    "components/admin/club-development/SprintBulkTaskPlanningPanel.tsx": {
+      "blob": "b34abf2fa2e1ef22058d2f7b9963be938dda1818",
+      "errors": {
+        "[\"react-hooks/rules-of-hooks\",\"React Hook \\\"useRef\\\" is called conditionally. React Hooks must be called in the exact same order in every component render.\",385,23]": 1,
+        "[\"react-hooks/rules-of-hooks\",\"React Hook \\\"useEffect\\\" is called conditionally. React Hooks must be called in the exact same order in every component render.\",386,3]": 1
+      }
+    },
+    "components/admin/club-development/SprintClosePanel.tsx": {
+      "blob": "2441e1e9d6836c202ae4bb57d7e203a7885fe23b",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",64,5]": 1
+      }
+    },
+    "components/admin/club-development/StrategyAuthoringPanel.tsx": {
+      "blob": "f5b0a9cb6238d82b7ed59c7cae91341f66847786",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",123,7]": 1
+      }
+    },
+    "components/admin/club-development/__tests__/change-priority.test.ts": {
+      "blob": "1057e74cbbb29c786caef98e9fa57c318dac25cc",
+      "errors": {
+        "[\"@typescript-eslint/no-unsafe-function-type\",\"The `Function` type accepts any function-like value.\",14,58]": 1
+      }
+    },
+    "components/admin/club-development/useUmsetzungsplanungScheduleDropDwell.ts": {
+      "blob": "a89b264b23ee32f869ed77776e114e7b85c12843",
+      "errors": {
+        "[\"react-hooks/refs\",\"Error: Cannot access refs during render\",13,3]": 1
+      }
+    },
+    "components/admin/club-meldungen/ClubMeldungAssigneePicker.tsx": {
+      "blob": "6cd42348b74c3c5bab81e9d6140972b26d330152",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",93,5]": 1
+      }
+    },
+    "components/admin/club-meldungen/ClubMeldungReporterForm.tsx": {
+      "blob": "03e288ca0f7098f5fe3400c55e1e507ce6bf5807",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",70,27]": 1
+      }
+    },
+    "components/admin/communication/shared/RecordDeliveryComposer.tsx": {
+      "blob": "f5587852c91d2b491b90b5998798e36e7ce6e99d",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",85,61]": 1
+      }
+    },
+    "components/admin/communication/shared/__tests__/RecordMessageComposer.browser.test.ts": {
+      "blob": "defc7422b1748a8e33dde31512c7db4ea6774850",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",97,48]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",127,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",131,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",149,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",164,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",196,70]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",205,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",205,68]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",210,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",278,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",299,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",305,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",314,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",319,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",333,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",335,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",340,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",340,73]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",346,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",359,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",371,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",379,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",382,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",384,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",391,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",394,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",399,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",431,51]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",431,81]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",453,53]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",490,38]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",536,52]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",623,38]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",664,48]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",683,52]": 1
+      }
+    },
+    "components/admin/finance/scenario/FinanceScenarioAssumptionDialog.tsx": {
+      "blob": "1a432bb5ff6100da93120d457f195861142c0cf2",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",67,5]": 1,
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",102,7]": 1
+      }
+    },
+    "components/admin/matchcenter/MatchCreateForm.tsx": {
+      "blob": "b678781e8738c66dd159c9d6d84a80d780aead1e",
+      "errors": {
+        "[\"react-hooks/immutability\",\"Error: This value cannot be modified\",741,3]": 1
+      }
+    },
+    "components/admin/matchcenter/SfvSpieldetailsSurface.tsx": {
+      "blob": "586d2e8bacf1a9eda42f75a50af86f06e48a9743",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",85,5]": 1,
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",92,7]": 1
+      }
+    },
+    "components/admin/matchcenter/spieldetails/SpieldetailsVerlaufPanel.tsx": {
+      "blob": "be68524d4c4f35730bc6eb7fe2e86f9a3c845afb",
+      "errors": {
+        "[\"react-hooks/purity\",\"Error: Cannot call impure function during render\",61,33]": 1
+      }
+    },
+    "components/admin/meetings/workspace/MeetingAgendaTimerProvider.tsx": {
+      "blob": "f267eb8f6d6350fd7aeafbb72587ff46773bfc22",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",172,7]": 1,
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",184,5]": 1,
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",193,7]": 1,
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",294,5]": 1
+      }
+    },
+    "components/admin/meetings/workspace/MeetingWorkspaceSectionsContext.tsx": {
+      "blob": "e43c7f8abc68387d077d5fe02caa7dff465d0202",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",267,5]": 1,
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",281,7]": 1
+      }
+    },
+    "components/admin/meetings/workspace/__tests__/MeetingWorkspaceDirtyShell.test.tsx": {
+      "blob": "1209459f800377b2a239a6239052b2d3b341ae8d",
+      "errors": {
+        "[\"@next/next/no-html-link-for-pages\",\"Do not use an `<a>` element to navigate to `/vereinsleitung/meetings/`. Use `<Link />` from `next/link` instead. See: https://nextjs.org/docs/messages/no-html-link-for-pages\",23,9]": 1,
+        "[\"@next/next/no-html-link-for-pages\",\"Do not use an `<a>` element to navigate to `/vereinsleitung/meetings/`. Use `<Link />` from `next/link` instead. See: https://nextjs.org/docs/messages/no-html-link-for-pages\",40,9]": 1
+      }
+    },
+    "components/admin/org/OrgUnitBuilderHistoryContext.tsx": {
+      "blob": "b8bd4942a5ede5cb019299ffe2973afd6e69a040",
+      "errors": {
+        "[\"react-hooks/refs\",\"Error: Cannot access refs during render\",92,71]": 1
+      }
+    },
+    "components/admin/org/OrgUnitContextualPreviewLayer.tsx": {
+      "blob": "3f796437351858c89b95d62fd954a346d37f726f",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",79,7]": 1
+      }
+    },
+    "components/admin/persons/PersonMembershipTab.tsx": {
+      "blob": "c6038de6477278d817c0e4062aedeb74d83d8335",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",228,5]": 1
+      }
+    },
+    "components/admin/planner/WeekPlannerWorkspace.tsx": {
+      "blob": "e1233a7b948a9e9af0bb58da92df216a7db81a28",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",348,7]": 1
+      }
+    },
+    "components/admin/planning-hub/PlanningHubActivityDetailSurface.tsx": {
+      "blob": "ed3744f84917435f5b5042cb780de1ddfe8e7af8",
+      "errors": {
+        "[\"react-hooks/refs\",\"Error: Cannot access refs during render\",117,13]": 1,
+        "[\"react-hooks/refs\",\"Error: Cannot access refs during render\",133,20]": 1
+      }
+    },
+    "components/admin/planning-hub/PlanningHubCalendarClusterBlock.tsx": {
+      "blob": "a58abf6f0edf4b659df5be13e3f18d438c172d8c",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",77,7]": 1
+      }
+    },
+    "components/admin/planning-hub/PlanningHubListeToolbar.tsx": {
+      "blob": "78109669932a954467d162e37507aeacd8018454",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",45,7]": 1
+      }
+    },
+    "components/admin/planning-hub/PlanningHubPlannerWeekContext.tsx": {
+      "blob": "0889802c4a04cd1f36e25f2c9231ae9091c757fb",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",52,5]": 1
+      }
+    },
+    "components/admin/planning-hub/PlanningHubResourceDayView.tsx": {
+      "blob": "4162ad8348cae2e0689ad2d3ec9af5327bc965d2",
+      "errors": {
+        "[\"react-hooks/preserve-manual-memoization\",\"Compilation Skipped: Existing memoization could not be preserved\",114,6]": 1,
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",204,5]": 1,
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",209,5]": 1,
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",214,5]": 1
+      }
+    },
+    "components/admin/planning-hub/WeekplannerVisibleTimeRangeContext.tsx": {
+      "blob": "663d6212e46994f00b600b0e1c6092c4aff802bf",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",47,5]": 1
+      }
+    },
+    "components/admin/publishing/__tests__/PublishingCenter.browser.test.ts": {
+      "blob": "382e475e80f29134bd474d436afd7a5e014dc510",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",73,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",76,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",78,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",81,46]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",90,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",91,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",95,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",95,68]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",98,40]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",102,40]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",133,47]": 1
+      }
+    },
+    "components/admin/roles/__tests__/PilotStaffPreset.browser.test.ts": {
+      "blob": "c3a882575a177567eef29e2a29a2bdbe7dfe4e08",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",91,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",103,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",108,52]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",113,40]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",117,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",118,48]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",119,40]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",125,47]": 1
+      }
+    },
+    "components/admin/shared/StaticOptionSearchablePicker.tsx": {
+      "blob": "ae3d935896af47b01a7660c5dae13f7f0c9f5bba",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",82,7]": 1
+      }
+    },
+    "components/admin/shared/TeamSearchablePicker.tsx": {
+      "blob": "88a583eb5ce0b3ca620094357301dd2362972c0e",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",84,7]": 1
+      }
+    },
+    "components/admin/shared/TeamSeasonSearchablePicker.tsx": {
+      "blob": "5f4898284c40c98e3ba3992a5e2db33249942482",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",139,7]": 1
+      }
+    },
+    "components/admin/shared/planning/VisualDressingRoomPicker.tsx": {
+      "blob": "8f15de2f0b023c3d7fe7c2ebdbeef581b400e582",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",98,21]": 1
+      }
+    },
+    "components/admin/shared/planning/VisualResourceAvailabilityPicker.tsx": {
+      "blob": "cf3884b7098a100285cbd6bb374bbb0873e770e1",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",236,36]": 1
+      }
+    },
+    "components/admin/teams/TeamAttendancePlayerDrawer.tsx": {
+      "blob": "093348af183140ca5e8569ab1d3f4eaec819eea0",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",32,5]": 1
+      }
+    },
+    "components/admin/tournamentcenter/TournamentCenterWorkspace.tsx": {
+      "blob": "fb12f9d9e4b6ebc464fe80b3d7b6abc9aa227db8",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",159,39]": 1
+      }
+    },
+    "components/admin/tournamentcenter/TournamentCreateForm.tsx": {
+      "blob": "c26a2cc047beb5dc56c6783b77047af889239965",
+      "errors": {
+        "[\"react-hooks/immutability\",\"Error: This value cannot be modified\",1004,3]": 1
+      }
+    },
+    "components/admin/tournamentcenter/planung/TournamentPlanungManualMoveDialog.tsx": {
+      "blob": "5ff4f1899f9d08a77834fba8af94aa6344da030d",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",55,7]": 1
+      }
+    },
+    "components/admin/training/TrainingCreateForm.tsx": {
+      "blob": "f2e6a86957a2283c7072bff0be037b52e2583f26",
+      "errors": {
+        "[\"react-hooks/immutability\",\"Error: This value cannot be modified\",722,3]": 1
+      }
+    },
+    "components/admin/training/TrainingSeriesRowContextMenu.tsx": {
+      "blob": "8481b277f5ee77f6ef75a0e57af7d3cae13b1541",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",129,5]": 1
+      }
+    },
+    "components/admin/users/TenantRoleAssignmentControl.tsx": {
+      "blob": "cc4ff3ce44e6107662cb58720f347b39835ee030",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",41,7]": 1
+      }
+    },
+    "components/admin/workspace/WorkspaceAccessEntryRow.tsx": {
+      "blob": "288bc8b779f7043c0edc4eefaf7cb730d67e9fa4",
+      "errors": {
+        "[\"react-hooks/static-components\",\"Error: Cannot create components during render\",54,14]": 1
+      }
+    },
+    "components/infoboard/preview/PreviewFrame.tsx": {
+      "blob": "51dd1eb053c65188e45b38581cef864420fe49e9",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",56,5]": 1
+      }
+    },
+    "components/infoboard/screen1/AnnouncementTicker.tsx": {
+      "blob": "84fa7eba045a4a0e5b576e894febfbfb2b0ef867",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",93,5]": 1
+      }
+    },
+    "components/infoboard/screen2/useScreen2PresentationRotation.ts": {
+      "blob": "f2efff6452c622e9019b2668dfab7eb081b57169",
+      "errors": {
+        "[\"react-hooks/purity\",\"Error: Cannot call impure function during render\",34,39]": 1
+      }
+    },
+    "components/infoboard/v2/designer/InboardDesignerCanvas.tsx": {
+      "blob": "ab52756340c2ea7eeb41468d6d4f34fad6d61863",
+      "errors": {
+        "[\"react-hooks/preserve-manual-memoization\",\"Compilation Skipped: Existing memoization could not be preserved\",213,5]": 1,
+        "[\"react-hooks/preserve-manual-memoization\",\"Compilation Skipped: Existing memoization could not be preserved\",261,5]": 1
+      }
+    },
+    "components/sce-writing/SceWritingInsertMenu.tsx": {
+      "blob": "0630e103d627528f32f89d916c4a96237d3f95f6",
+      "errors": {
+        "[\"react-hooks/refs\",\"Error: Cannot access refs during render\",50,3]": 1,
+        "[\"react-hooks/refs\",\"Error: Cannot access refs during render\",51,3]": 1
+      }
+    },
+    "components/sce/activity-datetime/SceActivityDateInput.tsx": {
+      "blob": "595fef1e0370aa2b57930635b9461caddea900b2",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",53,5]": 1
+      }
+    },
+    "components/sce/club-team-selector/SceClubTeamSelectorDialog.tsx": {
+      "blob": "d49c6e646189aefef8b666e1a738b2f4ab59d0f9",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",99,5]": 1,
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",109,5]": 1
+      }
+    },
+    "components/sce/list-selector/SceInlineTaskAssigneeMultiPicker.tsx": {
+      "blob": "b8e768987fcd32b6f2227f40bae800a6ce901aaf",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",106,43]": 1
+      }
+    },
+    "components/sce/list-selector/SceListSelectorPanel.tsx": {
+      "blob": "81a709d198cb2dbf496d1c5654c8e96f5dcfd0b4",
+      "errors": {
+        "[\"react-hooks/preserve-manual-memoization\",\"Compilation Skipped: Existing memoization could not be preserved\",119,36]": 1,
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",143,5]": 1
+      }
+    },
+    "components/sce/tournament/SceTournamentParticipantTile.tsx": {
+      "blob": "7d8e30bc958f99b10d97551d2ec5266504bac505",
+      "errors": {
+        "[\"react-hooks/rules-of-hooks\",\"React Hook \\\"useState\\\" is called conditionally. React Hooks must be called in the exact same order in every component render.\",70,45]": 1
+      }
+    },
+    "components/ui/SceModalOverlay.tsx": {
+      "blob": "cb97c476a544c9ce2be1a0f08396f81e28a67ea2",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",61,7]": 1
+      }
+    },
+    "components/ui/dashboard/PersonalProgrammeAgendaRow.tsx": {
+      "blob": "134bd4523e08e82ce0f9250abefda204d1b0e3fc",
+      "errors": {
+        "[\"react-hooks/rules-of-hooks\",\"React Hook \\\"useTranslations\\\" is called conditionally. React Hooks must be called in the exact same order in every component render. Did you accidentally call a React Hook after an early return?\",80,13]": 1
+      }
+    },
+    "components/ui/dashboard/__tests__/PersonalDashboardScope.browser.test.ts": {
+      "blob": "0397d83464d8582f75f681a7ef3d41a91bc4c996",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",69,18]": 1
+      }
+    },
+    "components/ui/motion/AnimatedNavIcon.tsx": {
+      "blob": "867a03e0ec38a88e58c1423117a6dd1655638a38",
+      "errors": {
+        "[\"react-hooks/static-components\",\"Error: Cannot create components during render\",33,6]": 1
+      }
+    },
+    "hooks/use-facility-availability.ts": {
+      "blob": "f283c3aaf5f89ffe5f2dddac82a7ac6893e1d968",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",132,5]": 1
+      }
+    },
+    "hooks/use-planning-hub-calendar-zeit.ts": {
+      "blob": "0fabba811824cabe27b9bef6d677654efcbc5c6c",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",35,5]": 1
+      }
+    },
+    "lib/communication/__tests__/contextual-inbound-reply.test.ts": {
+      "blob": "5d3b2abcffa4897f882d99bc5a79b425bf4695f5",
+      "errors": {
+        "[\"prefer-const\",\"'candidate' is never reassigned. Use 'const' instead.\",77,11]": 1
+      }
+    },
+    "lib/communication/__tests__/record-inbound-attachment-import.test.ts": {
+      "blob": "fc7756b49f96bf768838be9208a84644331a3303",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",31,24]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",32,25]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",33,26]": 1
+      }
+    },
+    "lib/communication/__tests__/sce-comm-inbox-02-flexible-inbox-views.test.tsx": {
+      "blob": "f82a3e7cc33dca7c6a2138bbf6fa0fa01d8e476c",
+      "errors": {
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",264,22]": 1
+      }
+    },
+    "lib/communication/__tests__/sponsor-record-roundtrip.test.ts": {
+      "blob": "8841613aa014deaa443638589f4ebb073a4dc3f4",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",74,24]": 1
+      }
+    },
+    "lib/communication/providers/resend/__tests__/received-record-attachments.test.ts": {
+      "blob": "9963b23fe2153667fee1329767c027cbe19c55be",
+      "errors": {
+        "[\"prefer-const\",\"'candidate' is never reassigned. Use 'const' instead.\",58,9]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",58,19]": 1
+      }
+    },
+    "lib/communication/sponsor/__tests__/sponsor-record-delivery-dispatch.test.ts": {
+      "blob": "f9949926a19433d03f778b24c2eb1c57d92ad5b6",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",37,68]": 1
+      }
+    },
+    "lib/communication/sponsor/__tests__/sponsor-record-delivery-reservation.test.ts": {
+      "blob": "c89323852151c7527d4e0cf92ce33b82596a7c70",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",84,31]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",88,52]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",89,85]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",96,56]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",129,65]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",140,65]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",150,65]": 1
+      }
+    },
+    "lib/context-tabs/ContextDirtyNavigationContext.tsx": {
+      "blob": "937964ebb5ec87d373751dafb66f923a8ad320e0",
+      "errors": {
+        "[\"react-hooks/refs\",\"Error: Cannot access refs during render\",38,3]": 1
+      }
+    },
+    "lib/context-tabs/use-context-detail-tab.tsx": {
+      "blob": "09d71e41693ee07c66c0e3c1a707d3228a497d21",
+      "errors": {
+        "[\"react-hooks/rules-of-hooks\",\"React Hook \\\"useContextDetailTabState\\\" is called conditionally. React Hooks must be called in the exact same order in every component render. Did you accidentally call a React Hook after an early return?\",78,10]": 1
+      }
+    },
+    "lib/design-system/__tests__/personal-calendar-chromium.test.ts": {
+      "blob": "dd9f03bbdba98befcf59ef08d1e56243b189d3a9",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",63,103]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",64,81]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",180,42]": 1
+      }
+    },
+    "lib/design-system/__tests__/personal-calendar-route.test.tsx": {
+      "blob": "0c6bc0479c5d95cdbed4e40bffa8ff3eedd4182d",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",41,49]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",95,26]": 1
+      }
+    },
+    "lib/design-system/__tests__/planner-day.browser.test.ts": {
+      "blob": "997d38689bfd3b2f8eb7c41a3a360e38258e1f25",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",71,103]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",103,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",181,42]": 1
+      }
+    },
+    "lib/design-system/__tests__/planner-week-filters.browser.test.ts": {
+      "blob": "cb86805a884e06bc61895f93743b06266ff605d5",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",63,65]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",70,68]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",139,52]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",144,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",149,40]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",207,42]": 1
+      }
+    },
+    "lib/design-system/__tests__/sponsor-price-options.browser.test.ts": {
+      "blob": "9c1adf2dbdbc98045c4371c2862413949f5e37d1",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",66,45]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",67,53]": 1
+      }
+    },
+    "lib/design-system/__tests__/tournament-directory.browser.test.ts": {
+      "blob": "549c19520c6ab3b9a8cc63c1bdb24fc8228e58bd",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",72,79]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",73,50]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",169,40]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",201,42]": 1
+      }
+    },
+    "lib/design-system/__tests__/training-directory.browser.test.ts": {
+      "blob": "c625bd5b7343e4fefc86166e07467a105f5f2641",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",87,79]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",144,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",145,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",147,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",154,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",161,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",162,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",199,42]": 1
+      }
+    },
+    "lib/design-system/__tests__/website-news-directory.browser.test.ts": {
+      "blob": "0d93f8b6697740e03a63dfe224696c8d1bb4070d",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",86,67]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",90,49]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",171,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",173,49]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",179,46]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",179,73]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",185,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",189,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",192,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",196,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",196,68]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",197,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",197,66]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",204,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",209,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",213,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",219,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",224,29]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",250,47]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",258,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",262,41]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",295,42]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",308,42]": 1
+      }
+    },
+    "lib/finance/__tests__/allocations.test.ts": {
+      "blob": "87db11c6a187d776d13928804ce21bb541552bb1",
+      "errors": {
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",43,31]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",52,26]": 1,
+        "[\"@typescript-eslint/no-explicit-any\",\"Unexpected any. Specify a different type.\",62,29]": 1
+      }
+    },
+    "lib/finance/__tests__/finance-04d-06-scenario-adoption-rebase.test.ts": {
+      "blob": "89d1eda05658bc2f9b5586a351427bad757f1c89",
+      "errors": {
+        "[\"prefer-const\",\"'scenario' is never reassigned. Use 'const' instead.\",258,9]": 1
+      }
+    },
+    "lib/match-squad/player-release-request-service.ts": {
+      "blob": "3cf071c18abd8ab21b0a0b122daa87a7127fbc23",
+      "errors": {
+        "[\"prefer-const\",\"'requestedMinutes' is never reassigned. Use 'const' instead.\",257,7]": 1
+      }
+    },
+    "lib/meetings/meeting-participant-create.ts": {
+      "blob": "1313f6f8828466a34a7e4152e6a3bf0058bd55dd",
+      "errors": {
+        "[\"prefer-const\",\"'skippedDuplicates' is never reassigned. Use 'const' instead.\",37,7]": 1
+      }
+    },
+    "lib/meetings/sitzungsmodus/__tests__/meeting-agenda-timer-chime-scheduler.test.ts": {
+      "blob": "5f364de1a2c2f631ea90482e34d38312d59279cd",
+      "errors": {
+        "[\"prefer-const\",\"'state' is never reassigned. Use 'const' instead.\",64,9]": 1,
+        "[\"prefer-const\",\"'observed' is never reassigned. Use 'const' instead.\",65,9]": 1
+      }
+    },
+    "lib/meetings/sitzungsmodus/meeting-agenda-timer-engine.ts": {
+      "blob": "970b32c67d1b4a222dd159cc27b5ea234607811d",
+      "errors": {
+        "[\"prefer-const\",\"'next' is never reassigned. Use 'const' instead.\",164,7]": 1
+      }
+    },
+    "lib/notifications/__tests__/aufgaben-06g10-requirement-notification-reminder-polish.test.ts": {
+      "blob": "1dc8c582d0e6f59aca5d156ba418fc788902c7d7",
+      "errors": {
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",337,30]": 1,
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",338,22]": 1,
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",366,30]": 1,
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",367,22]": 1
+      }
+    },
+    "lib/notifications/__tests__/aufgaben-06g4-requirement-notifications.test.ts": {
+      "blob": "037c937616b67916941dc8a8fbbfa23258ffd0f5",
+      "errors": {
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",517,28]": 1,
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",518,20]": 1
+      }
+    },
+    "lib/org/use-org-unit-contextual-preview.ts": {
+      "blob": "0502b88bec46ea790372f20603028c3e2ab168e6",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",137,7]": 1,
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",143,7]": 1
+      }
+    },
+    "lib/sce/activity-composer/use-composer-responsive-presentation.ts": {
+      "blob": "d1b0ba717a137c35045e0de26e459854d5406ba9",
+      "errors": {
+        "[\"react-hooks/set-state-in-effect\",\"Error: Calling setState synchronously within an effect can trigger cascading renders\",38,7]": 1
+      }
+    },
+    "lib/tasks/__tests__/sce-tenant-task-reference.integration.test.ts": {
+      "blob": "f366c339ea2efa59c56d4adf7ce9b19858d9ccc2",
+      "errors": {
+        "[\"prefer-const\",\"'fca' is never reassigned. Use 'const' instead.\",171,9]": 1
+      }
+    },
+    "lib/tournament-scheduling/partial-regeneration/__tests__/helpers.ts": {
+      "blob": "a2c616e2fe031acf2168b4693ae89a83a8b062a0",
+      "errors": {
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",20,42]": 1
+      }
+    },
+    "lib/tournament-scheduling/programme-templates/resolve-template-playing-units.ts": {
+      "blob": "e09e82c9383cf117b44e3f3c56da13c89fd543c2",
+      "errors": {
+        "[\"prefer-const\",\"'effective' is never reassigned. Use 'const' instead.\",46,9]": 1
+      }
+    },
+    "lib/tournaments/composer/__tests__/tournament-composer-planning-assistant-r4.test.ts": {
+      "blob": "6418dd7a5a65b97c7f932919303bae3855bb55cc",
+      "errors": {
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",45,20]": 1,
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",46,7]": 1
+      }
+    },
+    "lib/tournaments/planung/load-tournament-planung.server.ts": {
+      "blob": "d2a608beef1723c61a97c93fb4708ef874ff5c9e",
+      "errors": {
+        "[\"prefer-const\",\"'optimisation' is never reassigned. Use 'const' instead.\",227,7]": 1
+      }
+    },
+    "lib/ux/use-sce-composer-form-dirty.ts": {
+      "blob": "e293a8787e4ee1918e0e3983d5eb21910e20733b",
+      "errors": {
+        "[\"react-hooks/refs\",\"Error: Cannot access refs during render\",21,7]": 3
+      }
+    },
+    "scripts/archive-test.cjs": {
+      "blob": "ef9423019408cf3ae7d9386a8493eb5dc98d6b52",
+      "errors": {
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",1,16]": 1,
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",2,14]": 1,
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",5,12]": 1
+      }
+    },
+    "scripts/diagnostics/server-only-stub.cjs": {
+      "blob": "673935e3ef9f596e9f52a8bea8fc2bb0a4cb08d8",
+      "errors": {
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",2,16]": 1
+      }
+    },
+    "scripts/diagnostics/stub-server-only.cjs": {
+      "blob": "6245d20a12cc2b687974d03efb1bb3dd32b89a11",
+      "errors": {
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",1,16]": 1
+      }
+    },
+    "scripts/match-squad-01e-uat-stage-fixture.ts": {
+      "blob": "88897931bc319395e312cd1bebb5fb0aa94b82c6",
+      "errors": {
+        "[\"prefer-const\",\"'request' is never reassigned. Use 'const' instead.\",35,7]": 1
+      }
+    },
+    "scripts/qa/capacity/memory.cjs": {
+      "blob": "6e7ad9114ecaa777bc16d9dcf4d0a68c88ca6676",
+      "errors": {
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",2,37]": 1,
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",3,12]": 1,
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",4,14]": 1,
+        "[\"@typescript-eslint/no-require-imports\",\"A `require()` style import is forbidden.\",5,12]": 1
+      }
+    },
+    "scripts/stage/club-hierarchy-authenticated.ts": {
+      "blob": "307be8dbab2893b207635eeb53968193c05222fe",
+      "errors": {
+        "[\"prefer-const\",\"'names' is never reassigned. Use 'const' instead.\",56,7]": 1
+      }
+    },
+    "scripts/stage/club-workspace-performance.ts": {
+      "blob": "9c3842c9d027c2b351354f01cdab288d568b4c6a",
+      "errors": {
+        "[\"prefer-const\",\"'start' is never reassigned. Use 'const' instead.\",104,39]": 1
+      }
+    },
+    "scripts/sync-fca-dokumentation-uat-pilot-roles.ts": {
+      "blob": "100f5bbc5ad5f7cba87999df49c681a24fa403ee",
+      "errors": {
+        "[\"prefer-const\",\"'role' is never reassigned. Use 'const' instead.\",149,7]": 1
+      }
+    }
+  }
+}

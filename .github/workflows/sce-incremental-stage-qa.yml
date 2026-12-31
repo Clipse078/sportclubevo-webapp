@@ -1453,7 +1453,7 @@ jobs:
   memberships-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230'
+      (github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-membership-review-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1480,7 +1480,7 @@ jobs:
   memberships-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230'
+      (github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-membership-review-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
