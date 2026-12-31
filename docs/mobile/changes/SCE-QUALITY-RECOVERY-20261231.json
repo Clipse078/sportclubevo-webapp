@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "privacy",
+    "membership"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Web-only hook, explicit tab provider, presentation/draft state and stale attendance cache corrections; native APIs, shared contracts, permission and database schema unchanged.",
+  "access": "No new grants; prior-person attendance disclosure is prevented on web while existing authoritative server scope remains in place.",
+  "verification": "76/76 focused plus 17/17 focused after updated match composer; final exact CI, actual browser, full lint and independent acceptance pending.",
+  "backlog": "docs/roadmap/SCE-QUALITY-RECOVERY-20261231.md"
+}

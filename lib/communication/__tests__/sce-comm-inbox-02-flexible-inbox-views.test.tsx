@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -261,8 +262,7 @@ describe("SCE-COMM-INBOX-02 flexible inbox views", () => {
       const bytes = readFileSync(
         join(process.cwd(), "public/images/background/SCE_background.png"),
       );
-      const crypto = require("node:crypto") as typeof import("node:crypto");
-      const hash = crypto.createHash("sha256").update(bytes).digest("hex");
+      const hash = createHash("sha256").update(bytes).digest("hex");
       expect(hash).toBe(SCE_APPROVED_AUTHENTICATED_APP_BACKGROUND_SHA256);
     });
   });

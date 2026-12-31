@@ -61,8 +61,8 @@ describe("meeting agenda timer chime scheduler", () => {
   });
 
   it("does not burst missed seconds after a background gap", () => {
-    let state = runningAtTenSeconds();
-    let observed: number | null = 11;
+    const state = runningAtTenSeconds();
+    const observed: number | null = 11;
     const { cues, nextObservedFloorSec } = collectDueChimeCues(state, 3.6, observed);
     expect(cues.map(chimeMilestoneSecondFromCue)).toEqual([3]);
     expect(nextObservedFloorSec).toBe(3);

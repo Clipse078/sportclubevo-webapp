@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { UMSETZUNGSPLANUNG_SCHEDULE_DROP_DWELL_MS } from "@/lib/club-development/umsetzungsplanung-schedule-drop";
 
 export function useUmsetzungsplanungScheduleDropDwell(
@@ -9,8 +9,7 @@ export function useUmsetzungsplanungScheduleDropDwell(
   dwellMs: number = UMSETZUNGSPLANUNG_SCHEDULE_DROP_DWELL_MS,
 ) {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const onCompleteRef = useRef(onDwellComplete);
-  onCompleteRef.current = onDwellComplete;
+  const completeDwell = useEffectEvent(onDwellComplete);
 
   useEffect(() => {
     if (!active) {
@@ -22,7 +21,7 @@ export function useUmsetzungsplanungScheduleDropDwell(
     }
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
-      onCompleteRef.current();
+      completeDwell();
     }, dwellMs);
     return () => {
       if (timerRef.current) {

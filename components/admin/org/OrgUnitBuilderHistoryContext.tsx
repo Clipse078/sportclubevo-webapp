@@ -89,9 +89,9 @@ type ProviderProps = {
 export function OrgBuilderHistoryProvider({ children }: ProviderProps) {
   const historyRef = useRef(new OrgBuilderCommandHistory());
   const dismissPreviewRef = useRef<() => void>(() => {});
-  const [snapshot, setSnapshot] = useState<OrgBuilderHistorySnapshot>(() =>
-    historyRef.current.getSnapshot(),
-  );
+  const [snapshot, setSnapshot] = useState<OrgBuilderHistorySnapshot>({
+    canUndo: false, canRedo: false, undoLabel: null, redoLabel: null,
+  });
   const [feedback, setFeedback] = useState<Feedback>(null);
 
   const sync = useCallback(() => {

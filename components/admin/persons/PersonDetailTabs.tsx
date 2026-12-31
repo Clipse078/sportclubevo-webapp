@@ -43,7 +43,7 @@ import { useMemo, type ReactNode } from "react";
 import { HeartPulse } from "lucide-react";
 import { FinanceSceIcon } from "@/components/icons/domain-sce-icon-components";
 import SceContextTabs from "@/components/sce/context-tabs/SceContextTabs";
-import { useContextDetailTab } from "@/lib/context-tabs/use-context-detail-tab";
+import { useUrlContextDetailTab } from "@/lib/context-tabs/use-context-detail-tab";
 import {
   buildPersonWorkspaceTabNavigationConfig,
   type PersonWorkspaceTabId,
@@ -194,7 +194,7 @@ export default function PersonDetailTabs({
     ],
   );
 
-  const { activeTab, navigateToTab } = useContextDetailTab(tabConfig);
+  const { activeTab, navigateToTab } = useUrlContextDetailTab(tabConfig);
   const safeActiveTab: PersonWorkspaceTabId = activeTab;
 
   const navigateToPersonTab = (tab: PersonWorkspaceTabId) => {

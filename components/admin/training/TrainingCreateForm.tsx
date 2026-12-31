@@ -339,7 +339,7 @@ export default function TrainingCreateForm({
     [weekdayRows, recurrenceEnabled, validFrom, validUntil],
   );
 
-  const definition = useMemo((): SceActivityCreateDefinition<
+  const baseDefinition = useMemo((): SceActivityCreateDefinition<
     TrainingComposerDraftPayload,
     { seriesId: string; outcome: string },
     TrainingCreateTabId
@@ -719,13 +719,13 @@ export default function TrainingCreateForm({
     </PlanningEditorSection>
   );
 
-  definition.tabs = [
+  const definition: typeof baseDefinition = { ...baseDefinition, tabs: [
     { key: "team", label: "Team", render: () => teamPanel },
     { key: "termin", label: "Termin", render: () => terminPanel },
     { key: "wiederholung", label: "Wiederholung", render: () => wiederholungPanel },
     { key: "ressourcen", label: "Ressourcen", render: () => ressourcenPanel },
     { key: "pruefen", label: "Übersicht", render: () => pruefenPanel },
-  ];
+  ] };
 
   return (
     <div data-testid="training-create-form">

@@ -9,7 +9,7 @@ import {
   listKeyboardNavigablePrimaryTabs,
   listVisibleOverflowTabs,
 } from "@/lib/context-tabs/registry";
-import { useContextDetailTab } from "@/lib/context-tabs/use-context-detail-tab";
+import { useContextDetailTab, useOptionalContextDetailTab, SceContextTabProvider } from "@/lib/context-tabs/use-context-detail-tab";
 import { useOptionalContextDirtyNavigation } from "@/lib/context-tabs/ContextDirtyNavigationContext";
 import {
   SCE_CONTEXT_TABS_NAV_CLASS,
@@ -39,14 +39,23 @@ function formatTabLabel(label: string, count?: number | string | null): string {
  * SCE-UI-ROLLOUT-01B — universal contextual detail navigation (evolved from SCE-ACTIVITY-NAV-01).
  * URL state via `?tab=`; single-row primary tabs + Mehr overflow.
  */
-export default function SceContextTabs<TTabId extends ContextTabId = ContextTabId>({
+export default function SceContextTabs<TTabId extends ContextTabId = ContextTabId>(props: Props<TTabId>) {
+  const parent = useOptionalContextDetailTab<TTabId>();
+  // Standalone route navigation gets its own provider. Local composer state is
+  // preserved when an existing provider is present; no conditional hooks.
+  return parent ? <ContextTabsContent {...props} /> : (
+    <SceContextTabProvider config={props.config}><ContextTabsContent {...props} /></SceContextTabProvider>
+  );
+}
+
+function ContextTabsContent<TTabId extends ContextTabId>({
   config,
   ariaLabel = "Kontext",
   testId = "sce-context-tabs",
   idPrefix = "sce-context-tab",
   localNavigation = false,
 }: Props<TTabId>) {
-  const { activeTab, navigateToTab, hrefForTab } = useContextDetailTab(config);
+  const { activeTab, navigateToTab, hrefForTab } = useContextDetailTab<TTabId>();
   const dirtyNav = useOptionalContextDirtyNavigation();
   const tablistRef = useRef<HTMLDivElement>(null);
   const overflowRef = useRef<HTMLDivElement>(null);
