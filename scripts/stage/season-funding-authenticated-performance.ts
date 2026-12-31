@@ -352,9 +352,13 @@ async function main(){
         await cssPage.goto(base+path,{waitUntil:"load"});
         if(scenario==="funding")await cssPage.getByRole("region",{name:"Saisonbudgets planen"}).getByRole("button",{name:"Vorschau öffnen"}).waitFor();
         else await cssPage.getByTestId("team-custody-workspace").waitFor();
-        const sheets=(await cssPage.coverage.stopCSSCoverage()).filter(entry=>entry.url.startsWith(base+"/_next/static/")&&entry.text.length>0).map(entry=>{
+        const sheets=(await cssPage.coverage.stopCSSCoverage()).flatMap(entry=>{
+          // Playwright can omit source text for a stylesheet it could not read.
+          // Report only sheets with exact source text; do not infer unused bytes.
+          const css=entry.text;
+          if(!entry.url.startsWith(base+"/_next/static/")||typeof css!=="string"||css.length===0)return [];
           const usedChars=entry.ranges.reduce((sum,r)=>sum+r.end-r.start,0);
-          return {path:new URL(entry.url).pathname,decodedChars:entry.text.length,usedChars,unusedChars:entry.text.length-usedChars,usedPct:Math.round(1000*usedChars/entry.text.length)/10};
+          return [{path:new URL(entry.url).pathname,decodedChars:css.length,usedChars,unusedChars:css.length-usedChars,usedPct:Math.round(1000*usedChars/css.length)/10}];
         }).sort((a,b)=>b.unusedChars-a.unusedChars);
         const observation={scenario,width:390,sheets,note:"Initial rendered view only; unused rules may be required on other routes or after interaction. Not a removal recommendation."};
         cssCoverage.push(observation);console.log("SCE_FUNDING_CSS_COVERAGE",JSON.stringify(observation));
