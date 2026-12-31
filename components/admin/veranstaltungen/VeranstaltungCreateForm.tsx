@@ -152,7 +152,7 @@ export default function VeranstaltungCreateForm({
   const [description, setDescription] = useState(serverHydrated?.description ?? "");
   const [location, setLocation] = useState(serverHydrated?.location ?? "");
   const [organizerName, setOrganizerName] = useState(serverHydrated?.organizerName ?? "");
-  const [remarks] = useState(serverHydrated?.remarks ?? "");
+  const [remarks, setRemarks] = useState(serverHydrated?.remarks ?? "");
   const [schedule, setSchedule] = useState<VeranstaltungScheduleFieldValues>(
     serverHydrated?.schedule ?? {
       allDay: false,

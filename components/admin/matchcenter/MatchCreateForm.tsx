@@ -122,8 +122,8 @@ export default function MatchCreateForm({
   );
   const [startAt, setStartAt] = useState(serverHydrated?.startAt ?? "");
   const [endAt, setEndAt] = useState(serverHydrated?.endAt ?? "");
-  const [competitionLabel] = useState(serverHydrated?.spielbetrieb.competitionLabel ?? "");
-  const [remarks] = useState(serverHydrated?.spielbetrieb.remarks ?? "");
+  const [competitionLabel, setCompetitionLabel] = useState(serverHydrated?.spielbetrieb.competitionLabel ?? "");
+  const [remarks, setRemarks] = useState(serverHydrated?.spielbetrieb.remarks ?? "");
 
   const initialPub = serverHydrated?.publication ?? resolveMatchPublicationDefaultsForCreate(homeAway);
   const [websiteVisible, setWebsiteVisible] = useState(initialPub.websiteVisible);
