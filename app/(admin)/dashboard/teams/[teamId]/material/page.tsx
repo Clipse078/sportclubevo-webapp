@@ -2,6 +2,7 @@ import {randomUUID} from "node:crypto";
 import {canViewTeamMaterial} from "@/lib/club-operations/team-material-access";
 import {canUseTeamOrderCart,loadTeamOrderCart,submitTeamOrderCart,withdrawTeamOrderCart} from "@/lib/club-operations/team-order-cart-actions";
 import {TeamOrderCartWorkspace} from "@/lib/club-operations/TeamOrderCartWorkspace";
+import {TrainerTeamEquipment} from "@/lib/club-operations/TrainerTeamEquipment";
 import { notFound } from "next/navigation";
 import { requireTeamCockpitAccess } from "@/lib/teams/team-cockpit-layout";
 import { inventoryContext } from "@/lib/club-operations/access";
@@ -21,7 +22,7 @@ export default async function TeamMaterialPage({params,searchParams}:Props){
     const data=await loadTeamOrderCart(tenantId,viewerId,team.id,activeSeason);
     if(!await canUseTeamOrderCart(tenantId,viewerId,team.id,activeSeason))notFound();
     const cartToken="cart-"+randomUUID();
-    return <div className="space-y-4 min-w-0">{admin&&<a className="fca-button-secondary min-h-11" href={href}>Zum Teambestand</a>}<h2 className="text-lg font-semibold">Materialbedarf</h2>{data?<TeamOrderCartWorkspace key={activeSeason+":"+cartToken} articles={data.articles} own={data.own} open={data.open} submit={submitTeamOrderCart.bind(null,tenantId,viewerId,team.id,activeSeason,cartToken)} withdraw={withdrawTeamOrderCart.bind(null,tenantId,viewerId,team.id,activeSeason)}/>:<p role="alert">Materialbedarf nicht verfügbar.</p>}</div>;
+    return <div className="space-y-4 min-w-0">{admin&&<a className="fca-button-secondary min-h-11" href={href}>Zum Teambestand</a>}<h2 className="text-lg font-semibold">Materialbedarf</h2>{data?<><TrainerTeamEquipment result={data.equipment}/><TeamOrderCartWorkspace key={activeSeason+":"+cartToken} articles={data.articles} own={data.own} open={data.open} submit={submitTeamOrderCart.bind(null,tenantId,viewerId,team.id,activeSeason,cartToken)} withdraw={withdrawTeamOrderCart.bind(null,tenantId,viewerId,team.id,activeSeason)}/></>:<p role="alert">Materialbedarf nicht verfügbar.</p>}</div>;
   }
   if(!admin)notFound();
   const ctx=await inventoryContext();

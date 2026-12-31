@@ -1281,3 +1281,7 @@ The authorized Material team-demand review model is unchanged. Current stock-fir
 The existing Finance receipt-documentary permission gate also governs the filtered reference queue: missing/current/invalid statuses are derived from the current authorized register; no new identity or financial data query, no new mutation, no grant. Search uses only existing displayed reference facts.
 
 Both queues paginate only the previously authorized bounded presentation rows (25 per page); no change to the existing bounded database queries or permission enforcement. Counts remain across the complete filtered result.
+
+### CR048 · Trainer's own current team-season equipment
+
+Read-only minimized custody projection under the existing current trainer/active own tenant-account and Teams authority inside the existing cart snapshot, with fresh post-read recheck. No admin-equivalent role, personal identifiers, other team/season or legacy stock, private location/notes, finance information or writes. Fails closed on invalid ledger and over-limit reads. [Delivery record](SCE-CR048-TRAINER-EQUIPMENT-20261231.md).

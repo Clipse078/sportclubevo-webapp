@@ -9,6 +9,7 @@ import {cartCatalogue,cartLines,cartId,validOrderCart,type CartChoice,type TeamO
 import {concurrentOperation} from "./mutation-authority";
 import type {Inventory} from "./inventory";
 import type {Prisma} from "@prisma/client";
+import {projectTrainerTeamEquipment,TRAINER_EQUIPMENT_ARTICLE_LIMIT,type TrainerEquipmentSource} from "./trainer-team-equipment";
 const id=/^[-\w]{1,110}$/;
 async function sessionScope(t:string,user:string){
   const session=await getRequestAuthSession();
@@ -32,6 +33,14 @@ async function catalogue(db:Prisma.TransactionClient,t:string,team:string,season
   if(rows.length>1000)return null;
   try{return cartCatalogue(rows,team,season)}catch{return null;}
 }
+async function ownSeasonEquipment(db:Prisma.TransactionClient,t:string,team:string,season:string){
+  const rows=await db.$queryRaw<TrainerEquipmentSource[]>`SELECT id,jsonb_build_object('title',body->'title','variant',body->'variant','category',body->'category','archived',body->'archived','sample',body->'sample','stock',body->'stock','lots',body->'lots') AS body
+    FROM (SELECT DISTINCT ON(id) id,body FROM "ClubOperation" WHERE tenant=${t} AND kind='stock' ORDER BY id,revision DESC) latest
+    WHERE NOT (body @> '{"sample":true}'::jsonb) AND body->'lots' @> jsonb_build_array(jsonb_build_object('holder',${"team:"+team}::text,'custody',jsonb_build_object('teamSeasonId',${season}::text)))
+    ORDER BY id LIMIT ${TRAINER_EQUIPMENT_ARTICLE_LIMIT+1}`;
+  // jsonb_build_object emits null for an absent optional variant; normalize it.
+  return projectTrainerTeamEquipment(rows.map(row=>({...row,body:{...row.body,variant:row.body.variant??undefined}})),team,season);
+}
 async function openCarts(db:Prisma.TransactionClient,t:string,team:string,season:string){
   // The distinct marker and orderOwner (not owner/reviewer) intentionally
   // isolate these non-financial queue records from generic approval forms.
@@ -41,10 +50,10 @@ export async function loadTeamOrderCart(t:string,user:string,team:string,season:
   const scope=await sessionScope(t,user);if(!scope)return null;
   const result=await prisma.$transaction(async tx=>{
     if(!await authority(tx,scope,team,season))return null;
-    const [articles,carts]=await Promise.all([catalogue(tx,t,team,season),openCarts(tx,t,team,season)]);
+    const [articles,carts,equipment]=await Promise.all([catalogue(tx,t,team,season),openCarts(tx,t,team,season),ownSeasonEquipment(tx,t,team,season)]);
     if(!articles||carts.length>1||carts.some(c=>!validOrderCart(c.body)))return null;
     const own=carts.find(c=>c.body.orderOwner===user);
-    return {articles,open:carts.length>0,own:own?{id:own.id,revision:own.revision,lines:own.body.lines,cartState:own.body.cartState}:null};
+    return {articles,equipment,open:carts.length>0,own:own?{id:own.id,revision:own.revision,lines:own.body.lines,cartState:own.body.cartState}:null};
   },{isolationLevel:"RepeatableRead"});
   return await authority(prisma,scope,team,season)?result:null;
 }

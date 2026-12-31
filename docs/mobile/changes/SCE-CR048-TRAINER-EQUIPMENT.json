@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "privacy",
+    "membership"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Own current team-season exact custody view in existing web team Material workspace; no new mobile API or grant.",
+  "access": "Existing current trainer allocation, active own account/tenant and Teams VIEW/MANAGE. Exact season and team holder only; no personal/other-team stock or financial data.",
+  "verification": "Focused projection and real signed-in isolated own/other/revoked trainer, invalid ledger, responsive and no writes."
+}
