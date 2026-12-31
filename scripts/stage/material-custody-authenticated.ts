@@ -458,10 +458,20 @@ async function main(){
     console.log("Restricted direct report: no CSV or stock content.");
     const denialCockpit=await restrictedContext.newPage();
     await denialCockpit.goto(base+"/dashboard/teams/"+team+"/material");
-    await denialCockpit.waitForURL(url=>url.pathname==="/dashboard");
+    // CR057 exposes a separate cart only to an assigned active trainer and
+    // deliberately returns notFound for an otherwise unauthorized team reader.
+    // Streamed notFound can be HTTP 200; assert its rendered denial, then
+    // independently ensure both of the protected surfaces and actions are absent.
+    await denialCockpit.getByText(/This page could not be found|Seite nicht gefunden|404/i).first().waitFor();
+    assert.equal(new URL(denialCockpit.url()).pathname,"/dashboard/teams/"+team+"/material");
     assert.equal(await denialCockpit.getByRole("region",{name:"Team-Material"}).count(),0);
+    assert.equal(await denialCockpit.getByRole("region",{name:"Materialbedarf Warenkorb"}).count(),0);
+    assert.equal(await denialCockpit.getByRole("region",{name:"Eingereichter Materialbedarf"}).count(),0);
+    assert.equal(await denialCockpit.getByRole("button",{name:"Materialbedarf einreichen"}).count(),0);
+    assert.equal(await denialCockpit.getByRole("button",{name:"CSV exportieren"}).count(),0);
     assert.equal(await denialCockpit.getByText("Synthetic Ball",{exact:true}).count(),0);
-    console.log("Restricted direct cockpit: forbidden redirect and no stock content.");
+    assert.equal(await denialCockpit.getByText("Synthetic Shirt",{exact:true}).count(),0);
+    console.log("Restricted direct cockpit: rendered not-found denial, no stock or cart content/actions.");
     const restrictedOverview=await restrictedContext.newPage();
     await restrictedOverview.goto(base+"/dashboard/teams/"+team);
     await restrictedOverview.getByLabel("Teambereich").waitFor({state:"visible"});
