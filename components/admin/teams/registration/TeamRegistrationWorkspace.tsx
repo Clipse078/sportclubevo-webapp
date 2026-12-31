@@ -8,8 +8,8 @@ import { INITIAL_FORM_DATA, PARTICIPATION_TYPES, type WizardFormData, type Eligi
 import { registrationPublication, matchesRegistrationReview, type RegistrationMode, type RegistrationReview } from "@/lib/teams/team-registration-review";
 
 type EligibleData = {
-  seasons: EligibleSeason[];
-  orgUnits: EligibleOrgUnit[];
+  seasons: Pick<EligibleSeason, "id" | "name" | "isActive" | "lifecycleStatusLabel">[];
+  orgUnits: Pick<EligibleOrgUnit, "id" | "name" | "defaultMembershipName">[];
   existingTeams: (ExistingTeam & { websiteVisible: boolean; infoboardVisible: boolean })[];
   eligibleCompetitions: EligibleCompetition[];
   unmappedFederationTeams: UnmappedFederationTeam[];
