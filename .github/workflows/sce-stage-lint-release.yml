@@ -1,0 +1,67 @@
+name: SCE STAGE lint ratchet
+on:
+  pull_request:
+    branches: [STAGE]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: sce-stage-lint-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  lint-no-new-errors:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'codex/stage-release-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: candidate
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: stage-base
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact SHA and reviewed baseline
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git -C ../stage-base rev-parse HEAD)" = "$EXPECTED_BASE"
+          path=docs/roadmap/SCE-LINT-BASELINE-20261231.json
+          if [ -f "../stage-base/$path" ]; then
+            cmp "$path" "../stage-base/$path"
+          else
+            node -e 'const b=require("./"+process.argv[1]); if(b.stageBase!==process.env.EXPECTED_BASE) process.exit(1)' "$path"
+          fi
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: node --test scripts/stage/lint-release-gate.test.mjs
+      - name: Run full ESLint, then reject every new or modified-file error
+        run: |
+          set +e
+          npm run lint -- --format json --output-file "$RUNNER_TEMP/sce-lint.json"
+          code=$?
+          set -e
+          test "$code" -le 1
+          path=docs/roadmap/SCE-LINT-BASELINE-20261231.json
+          if [ -f "../stage-base/$path" ]; then
+            path="../stage-base/$path"
+          fi
+          node scripts/stage/lint-release-gate.mjs "$RUNNER_TEMP/sce-lint.json" "$path"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-eslint-report
+          path: ${{ runner.temp }}/sce-lint.json
+          if-no-files-found: warn

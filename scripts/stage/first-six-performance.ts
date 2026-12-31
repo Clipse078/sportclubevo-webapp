@@ -282,13 +282,13 @@ async function interaction(page: Page, mode: Mode, device: Device, samples: Samp
     assert(payload.review.rows.reduce((sum: number, row: { current: number }) => sum + row.current, 0) >= 1000, "Missing representative legacy rows");
     await review.getByRole("status").filter({ hasText: "Aktive Mitgliedschaften am" }).waitFor();
     record(samples, "review-usable", performance.now() - start);
-    if (mode === "candidate") {
-      const filter = review.getByRole("button", { name: /Ohne Typ ·/ });
-      start = performance.now(); await press(filter, device);
-      await review.getByRole("button", { name: /Ohne Typ ·/, pressed: true }).waitFor();
-      record(samples, "review-filter-usable", performance.now() - start);
-      assert.equal(await review.getByRole("checkbox").count(), 0);
-    }
+    // CR043 aggregate filtering is now available in the newly deployed STAGE
+    // baseline as well as the extended candidate. Require comparable evidence.
+    const filter = review.getByRole("button", { name: /Ohne Typ ·/ });
+    start = performance.now(); await press(filter, device);
+    await review.getByRole("button", { name: /Ohne Typ ·/, pressed: true }).waitFor();
+    record(samples, "review-filter-usable", performance.now() - start);
+    if (mode === "candidate") assert.equal(await review.getByRole("checkbox").count(), 0);
   } else if (journey === "tariffs") {
     const summary = target(page, mode); const panel = summary.locator("..");
     await summary.scrollIntoViewIfNeeded();
@@ -412,7 +412,7 @@ function evaluate(results: Record<string, Record<Mode, Evidence>>) {
       checks.push({ device, metric, ...rule, baseline: b ?? null, candidate: c, score, deltaPercent: delta });
       if (score < 9.5) holds.push(device + " " + metric + ": " + score + "/10");
       if (delta !== null && delta > 10) holds.push(device + " " + metric + ": >10% comparable baseline regression; investigate");
-      if ((!b || b.n < rule.minimum) && !["review-filter-usable", "publication-review-usable"].includes(metric)) holds.push(device + " " + metric + ": baseline incomplete");
+      if ((!b || b.n < rule.minimum) && metric !== "publication-review-usable") holds.push(device + " " + metric + ": baseline incomplete");
     }
     // Counts are real aggregate top-level statements in the isolated database
     // during each ready/action window, including normal app side requests.
