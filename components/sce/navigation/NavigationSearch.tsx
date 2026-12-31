@@ -129,7 +129,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
       onClick={() => {
         const dismiss=typeof underlayOpen==="function"?underlayOpen():underlayOpen!==false;
         if(dismiss)flushSync(() => beforeOpen());
-        else beforeOpen();
+
         // A warm, empty search is a native visibility/focus operation. Avoid
         // scheduling a React state render just to reflect the dialog's open bit.
         if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true});

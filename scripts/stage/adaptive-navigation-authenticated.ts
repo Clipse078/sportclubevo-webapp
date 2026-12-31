@@ -60,6 +60,7 @@ async function main(){
   const taskNavigation:{width:number;samples:number[];p75:number;worst:number}[]=[];
   const repeats:{name:string;sample:number;elapsedMs:number}[]=[];
   const repeatSummaries:{name:string;samples:number;median:number;p75:number;worst:number;budget:number;labScore:number}[]=[];
+  const diagnosticProfiles:{width:number;action:string;sample:number;elapsedMs:number;metrics:Record<string,number>}[]=[];
   function record(name:string,sample:number,start:number){repeats.push({name,sample,elapsedMs:performance.now()-start});}
   function summary(name:string,budget:number){
     const values=repeats.filter(row=>row.name===name).map(row=>row.elapsedMs).sort((a,b)=>a-b);
@@ -184,6 +185,10 @@ async function main(){
         await searchTrigger.click();
         await searchInput.waitFor();
         await drawer.waitFor({state:"detached"});
+        const cachedDrawer=page.locator(".sce-adaptive-mobile-more");
+        assert.equal(await cachedDrawer.count(),1);
+        assert.equal(await cachedDrawer.isVisible(),false);
+        assert.notEqual(await cachedDrawer.getAttribute("inert"),null);
         await page.keyboard.press("Escape");
         await searchDialog.waitFor({state:"hidden"});
         assert(await searchTrigger.evaluate(el=>el===document.activeElement));
@@ -208,6 +213,31 @@ async function main(){
             record("mobile "+width+" search close",sample,started);
           }
           for(const action of ["More open","More close","search open","search close"])summary("mobile "+width+" "+action,100);
+          // Separate diagnostic samples after the mandatory timed loops: CDP
+          // style/layout/script costs guide a real fix, not a changed budget.
+          await mobileCdp.send("Performance.enable");
+          const metricNames=["ScriptDuration","LayoutDuration","RecalcStyleDuration","TaskDuration","LayoutCount","RecalcStyleCount"];
+          const snapshot=async()=>Object.fromEntries((await mobileCdp.send("Performance.getMetrics")).metrics.map(metric=>[metric.name,metric.value]));
+          const profile=async(action:string,sample:number,run:()=>Promise<void>)=>{
+            const before=await snapshot(),start=performance.now();
+            await run();
+            const elapsedMs=performance.now()-start,after=await snapshot();
+            const metrics:Record<string,number>={};
+            for(const name of metricNames){
+              assert(Number.isFinite(before[name])&&Number.isFinite(after[name]),"Missing CDP metric "+name);
+              metrics[name]=after[name]-before[name];
+            }
+            diagnosticProfiles.push({width,action,sample,elapsedMs,metrics});
+          };
+          for(let sample=1;sample<=3;sample++){
+            await profile("More open",sample,async()=>{await more.click();await drawer.waitFor()});
+            await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
+            assert(await more.evaluate(el=>document.activeElement===el));
+            await profile("search open",sample,async()=>{await searchTrigger.click();await searchInput.waitFor();await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox")});
+            await page.keyboard.press("Escape");await searchDialog.waitFor({state:"hidden"});
+            assert(await searchTrigger.evaluate(el=>document.activeElement===el));
+          }
+          await mobileCdp.send("Performance.disable");
         }
         const personal=mobile.getByRole("link",{name:"Aufgaben",exact:true});
         const personalStarted=performance.now();
@@ -265,10 +295,11 @@ async function main(){
       }catch(error){await page.screenshot({path:out+"/reader-"+width+"-failure.png"}).catch(()=>{});throw error}
       finally{await page.close()}
     }
-    writeFileSync(out+"/timings.json",JSON.stringify({timings,repeats,repeatSummaries,taskNavigation,note:"Warm scripted click-to-visible/focus latency, desktop unthrottled, 390/320 4x CPU 150ms Fast 4G; not field INP, comparative baseline or real-user task-time proof."},null,2)+"\n");
+    writeFileSync(out+"/timings.json",JSON.stringify({timings,repeats,repeatSummaries,taskNavigation,diagnosticProfiles,note:"Warm scripted click-to-visible/focus latency, desktop unthrottled, 390/320 4x CPU 150ms Fast 4G; not field INP, comparative baseline or real-user task-time proof."},null,2)+"\n");
     console.log("SCE_NAV_TIMINGS",JSON.stringify(timings));
     console.log("SCE_NAV_REPEAT_LAB",JSON.stringify(repeatSummaries));
     console.log("SCE_NAV_TASK_USEFUL_REPEAT",JSON.stringify(taskNavigation));
+    console.log("SCE_NAV_DIAGNOSTIC_PROFILES",JSON.stringify(diagnosticProfiles));
     assert.deepEqual(taskNavigation.map(row=>row.width),[390,320]);
     assert(taskNavigation.every(row=>row.samples.length===5&&row.samples.every(Number.isFinite)&&row.p75<=1000),"Repeated mobile task useful-content p75 must meet 1000ms");
     assert.equal(repeatSummaries.length,16,"All desktop and constrained mobile interaction sets required");

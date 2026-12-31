@@ -104,6 +104,12 @@ export function AdaptiveNavigationSurface(props:Props){
   const {navigation,active,pathname,search,resolveHref,labels,moreOpen,onMoreChange}=props;
   const wide=useSyncExternalStore(subscribe,wideSnapshot,serverWide);
   const [mode,setMode]=useState<"auto"|"expanded"|"collapsed"|"header-expanded">("auto");
+  const routeKey=pathname+"?"+search.toString();
+  const [retainedMoreRoute,setRetainedMoreRoute]=useState<string|null>(null);
+  // Only keep the already-authorized local tree after explicit opening, on this
+  // same route. Navigation discards it, and the current projection always wins.
+  if(retainedMoreRoute!==null&&retainedMoreRoute!==routeKey)setRetainedMoreRoute(null);
+  const keepMore=moreOpen||retainedMoreRoute===routeKey;
   const compact=mode==="collapsed"||(mode==="auto"&&!wide);
   const aside=useRef<HTMLElement>(null),more=useRef<HTMLButtonElement>(null),close=useRef<HTMLButtonElement>(null);
   const drawerId=useId(),sidebarId=useId();
@@ -151,6 +157,7 @@ export function AdaptiveNavigationSurface(props:Props){
       const focused=document.activeElement;
       const restoreFocus=focused===document.body||focused===null||
         Boolean(close.current?.closest("section")?.contains(focused)||focused===more.current);
+      setRetainedMoreRoute(null);
       onMoreChange(false);
       if(restoreFocus)aside.current?.querySelector<HTMLButtonElement>(".sce-adaptive-toggle")?.focus();
     };
@@ -159,7 +166,8 @@ export function AdaptiveNavigationSurface(props:Props){
   },[moreOpen,onMoreChange]);
   const closeMore=useCallback((restore=true)=>{onMoreChange(false);if(restore)more.current?.focus({preventScroll:true});},[onMoreChange]);
   const expandTree=useCallback(()=>setMode("expanded"),[]);
-  const navigateMore=useCallback(()=>closeMore(false),[closeMore]);
+  const navigateMore=useCallback(()=>{setRetainedMoreRoute(null);closeMore(false)},[closeMore]);
+  const openMore=()=>{setRetainedMoreRoute(routeKey);onMoreChange(true);};
   // A More state change must not re-render the hidden desktop tree and its
   // permission-derived links. Keep only the tree's actual inputs here.
   const treeProps={navigation,active,pathname,search,resolveHref,domainLabel:props.domainLabel,labels};
@@ -176,7 +184,8 @@ export function AdaptiveNavigationSurface(props:Props){
       </div>
       <NavigationTree {...treeProps} compact={compact} onExpand={expandTree} onNavigate={noAction}/>
     </aside>
-    {moreOpen&&<section key="more-drawer" className="sce-adaptive-mobile-more" id={drawerId} aria-label={labels.navigation}
+    {keepMore&&<section key="more-drawer" className="sce-adaptive-mobile-more" id={drawerId} aria-label={labels.navigation}
+      hidden={!moreOpen} inert={!moreOpen}
       onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();closeMore()}}}>
       <div className="sce-adaptive-mobile-heading"><h2>{labels.more}</h2>
         <button type="button" className="sce-adaptive-toggle" ref={close} aria-label={labels.close} onClick={()=>closeMore()}><X size={22}/></button>
@@ -188,13 +197,13 @@ export function AdaptiveNavigationSurface(props:Props){
         const selected=!moreOpen&&(item.key==="dashboard"?active.activeDomainId==="dashboard":
           item.key==="planning"?active.activeDomainId==="planning":tasksActive);
         return <Link key={item.key} className="sce-mobile-bottom-nav-item" aria-current={selected&&item.key==="personal"&&!personalActive&&navigation.personal?"location":current(selected)}
-          href={resolveHref(item.href)} onClick={()=>closeMore(false)}>
+          href={resolveHref(item.href)} onClick={navigateMore}>
           <Icon name={item.icon}/><span>{item.key==="dashboard"?labels.overview:item.key==="planning"?labels.planning:labels.tasks}</span>
         </Link>;
       })}
       <button type="button" ref={more} className="sce-mobile-bottom-nav-item" data-active={!focusNav||moreOpen||undefined}
         aria-expanded={moreOpen} aria-controls={moreOpen?drawerId:undefined}
-        onClick={()=>moreOpen?closeMore():onMoreChange(true)}><Icon name="more"/><span>{labels.more}</span></button>
+        onClick={()=>moreOpen?closeMore():openMore()}><Icon name="more"/><span>{labels.more}</span></button>
     </nav>
   </div></>;
 }

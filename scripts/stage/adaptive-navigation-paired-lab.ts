@@ -27,9 +27,14 @@ const actions:Interaction[]=[];
 async function login(page:Page){
   const csrf=await page.request.get(base+"/api/auth/csrf");assert(csrf.ok());
   const result=await page.request.post(base+"/api/auth/callback/credentials",{form:{csrfToken:(await csrf.json()).csrfToken,email,password:password!,json:"true"}});
-  assert(result.ok());
-  const session=(await(await page.request.get(base+"/api/auth/session")).json()).user;
-  assert.equal(session.email,email);assert.equal(session.activeTenantId,tenantId);
+  assert(result.ok(),"Synthetic credential login failed");
+  await verifySession(page);
+}
+async function verifySession(page:Page){
+  const response=await page.request.get(base+"/api/auth/session");
+  assert(response.ok(),"Expected a live authenticated fixture session");
+  const session=(await response.json()).user;
+  assert.equal(session?.email,email);assert.equal(session?.activeTenantId,tenantId);
 }
 async function main(){
   mkdirSync(output,{recursive:true});
@@ -54,8 +59,22 @@ async function main(){
     await assert.rejects(()=>probe.goto("https://sce-nav-egress-check.invalid/",{waitUntil:"commit"}));
     assert(blockedConnect>beforeConnect);
     await probe.close();
+    // One genuine credential login per independently reset revision. Share only
+    // its same-origin, in-memory cookie state, never browser cache or storage.
+    // Each context still checks current server-side session identity before the
+    // measured route. No auth threshold, header, route or limiter is changed.
+    const bootstrap=await browser.newContext({locale:"de-CH",timezoneId:"Europe/Zurich"});
+    const cookieState=await(async()=>{
+      try{
+        const loginPage=await bootstrap.newPage();
+        await login(loginPage);
+        const cookies=await bootstrap.cookies(base);
+        assert(cookies.length>0,"Expected authentic same-origin session cookies");
+        return {cookies,origins:[]};
+      }finally{await bootstrap.close();}
+    })();
     for(const width of widths)for(const cache of ["fresh-browser","uncached","warm-cache"] as const)for(const freshVisit of cache==="fresh-browser"?[0,1,2,3,4]:[-1]){
-      const ctx=await browser.newContext({viewport:{width,height:900},locale:"de-CH",timezoneId:"Europe/Zurich",colorScheme:"light"});
+      const ctx=await browser.newContext({viewport:{width,height:900},locale:"de-CH",timezoneId:"Europe/Zurich",colorScheme:"light",storageState:cookieState});
       const page=await ctx.newPage();page.setDefaultTimeout(30000);
       const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));
       if(cache==="uncached")await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
@@ -72,7 +91,7 @@ async function main(){
           await cdp.send("Network.enable");
           await cdp.send("Network.emulateNetworkConditions",{offline:false,latency:150,downloadThroughput:1600000/8,uploadThroughput:750000/8});
         }
-        await login(page);
+        await verifySession(page);
         // Five independent fresh browser contexts plus distinct first and
         // five consecutive repeat visits in the uncached and warm-cache profiles.
         for(const visit of freshVisit>=0?[freshVisit]:[0,1,2,3,4,5]){
@@ -131,7 +150,7 @@ async function main(){
     }
     assert.equal(entries.length,widths.length*(5+2*6));
     assert.equal(actions.length,12*30);
-    const result={sha:expectedSha,mode,entries,actions,conditions:"Exact authenticated disposable fixture, Chromium; five fresh browser contexts, uncached repeats (interception), and genuine warm-cache repeats, 320/390 4x CPU 150ms Fast4G, desktop unthrottled. Not cold server, field INP, or real-user tasks."};
+    const result={sha:expectedSha,mode,entries,actions,conditions:"Exact authenticated disposable fixture, Chromium; one authentic session per revision, rechecked in every isolated context; five fresh browser contexts, uncached repeats (interception), and genuine warm-cache repeats, 320/390 4x CPU 150ms Fast4G, desktop unthrottled. Not cold server, field INP, or real-user tasks."};
     writeFileSync(output+"/lab.json",JSON.stringify(result,null,2)+"\n");
     console.log("SCE_NAV_PAIRED_LAB",JSON.stringify(result));
   }finally{await browser?.close();await new Promise<void>((resolve,reject)=>proxy.close(err=>err?reject(err):resolve()));}

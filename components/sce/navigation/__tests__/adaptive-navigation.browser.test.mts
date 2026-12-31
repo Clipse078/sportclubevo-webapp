@@ -102,7 +102,17 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     await mobile.getByRole("link",{name:"Übersicht"}).focus();
     expect(await mobile.isVisible()).toBe(true);await page.keyboard.press("Escape");await expect.poll(()=>more.count()).toBe(0);
     expect(await mobile.getByRole("button",{name:"Mehr"}).evaluate(el=>document.activeElement===el)).toBe(true);
-    await mobile.getByRole("button",{name:"Mehr"}).click();await page.evaluate(()=>(window as unknown as FixtureWindow).limited());
+    const hiddenPanel=page.locator(".sce-adaptive-mobile-more");
+    expect(await hiddenPanel.count()).toBe(1);
+    expect(await hiddenPanel.isVisible()).toBe(false);
+    expect(await hiddenPanel.getAttribute("inert")).not.toBeNull();
+    const originalPanel=await hiddenPanel.elementHandle();
+    await mobile.getByRole("button",{name:"Mehr"}).click();
+    expect(await more.isVisible()).toBe(true);
+    expect(await originalPanel?.evaluate(el=>el===document.querySelector(".sce-adaptive-mobile-more"))).toBe(true);
+    expect(await hiddenPanel.getAttribute("inert")).toBeNull();
+    await originalPanel?.dispose();
+    await page.evaluate(()=>(window as unknown as FixtureWindow).limited());
     await expect.poll(()=>mobile.getByRole("link").allTextContents()).toEqual(["Übersicht","Aufgaben"]);
     await mobile.getByRole("button",{name:"Mehr"}).click();expect(await more.getByRole("button",{name:"Administration"}).count()).toBe(0);
     expect(await more.getByText("Finanzen",{exact:true}).count()).toBe(0);

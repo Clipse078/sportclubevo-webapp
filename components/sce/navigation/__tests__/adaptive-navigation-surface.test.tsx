@@ -78,6 +78,31 @@ describe("CR084 disclosure, route state and accessibility",()=>{
     expect(more).toHaveFocus();
     expect(more).toHaveAttribute("aria-expanded","false");
   });
+  it("retains only the explicitly opened same-route panel while hidden, and reprojects live grants",async()=>{
+    const user=userEvent.setup();const view=render(<Fixture/>);
+    const mobile=screen.getByRole("navigation",{name:labels.mobile});
+    const more=within(mobile).getByRole("button",{name:"Mehr"});
+    expect(document.querySelector(".sce-adaptive-mobile-more")).toBeNull();
+    await user.click(more);
+    const panel=screen.getByRole("region",{name:labels.navigation});
+    const club=within(panel).getByRole("button",{name:"Verein"});
+    await user.click(club);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("region",{name:labels.navigation})).not.toBeInTheDocument();
+    expect(panel).toHaveAttribute("hidden");
+    expect(panel).toHaveAttribute("inert");
+    expect(more).toHaveFocus();
+    await user.click(more);
+    expect(screen.getByRole("region",{name:labels.navigation})).toBe(panel);
+    expect(club).toHaveAttribute("aria-expanded","true");
+    expect(panel).not.toHaveAttribute("inert");
+    await user.keyboard("{Escape}");
+    view.rerender(<Fixture rights={[]}/>);
+    await user.click(more);
+    const projected=screen.getByRole("region",{name:labels.navigation});
+    expect(within(projected).queryByRole("button",{name:"Verein"})).not.toBeInTheDocument();
+    expect(within(projected).queryByText("Finanzen")).not.toBeInTheDocument();
+  });
   it("dismisses More with Escape after focus moves to a persistent tab, but respects a foreground modal",async()=>{
     const user=userEvent.setup();render(<Fixture/>);
     const nav=screen.getByRole("navigation",{name:labels.mobile});

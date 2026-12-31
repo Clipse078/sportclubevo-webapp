@@ -39,7 +39,7 @@ function Inner({permissionKeys,navCapabilities,clubName,logoUrl,firstName,lastNa
     dashboard:t("domains.dashboard"),overview:t("adaptive.overview"),personal:t("adaptive.personal"),tasks:t("adaptive.tasks"),
     planning:t("domains.planning"),more:t("more"),mobile:t("mobilePrimaryNavAria"),close:t("closeDrawer"),submenu:t("adaptive.submenu")}),[t]);
   const isMoreVisible=useCallback(()=>Boolean(document.querySelector('.sce-adaptive-navigation[data-more-open="true"]')),[]);
-  const dismissMore=useCallback(()=>{if(isMoreVisible())setMoreOpen(false)},[isMoreVisible,setMoreOpen]);
+  const dismissMore=useCallback(()=>setMoreOpen(false),[setMoreOpen]);
   const navigateSearch=useCallback((href:string)=>router.push(href),[router]);
   const tenantRail=useMemo(()=><SceTenantContextRail displayClubName={clubName??"SportClubEvo"} logoUrl={logoUrl} platformWorkspace={false}
     homeHref={nav.dashboard?resolveHref(nav.dashboard.href):undefined}/>,[clubName,logoUrl,nav.dashboard,resolveHref]);

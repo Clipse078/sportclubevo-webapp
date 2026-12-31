@@ -18,7 +18,7 @@ export function NavigationSearchLauncher(props:Omit<NavigationSearchProps,"initi
     // Finish releasing the underlying navigation before loading a modal.
     const dismiss=typeof underlayOpen==="function"?underlayOpen():underlayOpen!==false;
     if(dismiss)flushSync(()=>beforeOpen());
-    else beforeOpen();
+
     void import("./NavigationSearch").then(({NavigationSearch})=>{
       if(mounted.current)setLoaded(()=>NavigationSearch);
     }).catch(()=>{
