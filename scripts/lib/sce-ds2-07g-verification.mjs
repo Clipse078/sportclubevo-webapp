@@ -206,7 +206,7 @@ export function runStaticCanonicalAudit() {
   return { entriesScanned: entries.length, defects };
 }
 
-export function buildVerificationMatrix({ evidenceBySource = {}, authenticatedBrowserAvailable = false } = {}) {
+export function buildVerificationMatrix({ evidenceBySource = {} } = {}) {
   const registry = loadRegistryEntries();
   const rows = [];
   for (const entry of registry) {

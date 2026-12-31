@@ -192,7 +192,7 @@ export default function TrainingCreateForm({
     initialResumeDraft?.payload ?? null,
   );
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [submitAttempted, setSubmitAttempted] = useState(false);
+
 
   const selectedTeamSeason = useMemo(
     () => teamSeasons.find((ts) => ts.id === teamSeasonId) ?? null,
@@ -301,10 +301,6 @@ export default function TrainingCreateForm({
 
   const composerDraft = useMemo(() => buildPayload(), [buildPayload]);
 
-  const tabErrors = useMemo(
-    () => (submitAttempted ? computeTrainingCreateTabErrors(buildPayload()) : {}),
-    [submitAttempted, buildPayload],
-  );
 
   const resumeDraft = useMemo((): SceActivityCreateResumeDraft<TrainingComposerDraftPayload> | undefined => {
     if (!draftId || !persistedBaseline) return undefined;
@@ -354,7 +350,7 @@ export default function TrainingCreateForm({
         };
       },
       submitDraft: async (draft) => {
-        setSubmitAttempted(true);
+
         const payload = { ...buildPayload(), ...draft };
         const res = await fetch("/api/training/composer/commit", {
           method: "POST",

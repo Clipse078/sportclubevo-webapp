@@ -7,11 +7,8 @@ import {
 } from "./filter-personal-programme-items";
 import { groupNormalizedCalendarItemsByDay } from "./calendar-item-day-key";
 
-export function filterNormalizedCalendarItemsForProgrammeFilters(
-  items: NormalizedCalendarItem[],
-  filters: PersonalProgrammeClientFilters,
-  timeZone: string,
-): NormalizedCalendarItem[] {
+export function filterNormalizedCalendarItemsForProgrammeFilters(items: NormalizedCalendarItem[], filters: PersonalProgrammeClientFilters, timeZone: string): NormalizedCalendarItem[];
+export function filterNormalizedCalendarItemsForProgrammeFilters(items: NormalizedCalendarItem[], filters: PersonalProgrammeClientFilters): NormalizedCalendarItem[] {
   if (!personalProgrammeFiltersActive(filters)) return items;
 
   return items.filter((item) => {

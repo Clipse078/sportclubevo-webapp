@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from "next/image";
 import { useEffect, useState } from "react";
 import { Maximize2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -75,9 +76,10 @@ function LoadedPreview({documentId,versionId,mimeType,sizeBytes,name,category,on
     <p className="text-xs text-[var(--muted)]">{t("previewNotAvailable")}</p>
     <button type="button" onClick={onRetry} className="fca-button-secondary min-h-11" data-testid="workspace-inspector-preview-retry">{t("retryPreview")}</button>
   </div>;
+  const previewUrl = result.url;
   function content(large:boolean) {
     return category==="image"
-      ? <img src={result.kind==="ready"?result.url:undefined} alt={name} className={large?"max-h-[65vh] max-w-full object-contain":"max-h-40 w-full object-contain"} onError={()=>setResult({kind:"error"})}/>
+      ? <NextImage unoptimized loading="eager" width={960} height={720} src={previewUrl} alt={name} className={large?"h-auto max-h-[65vh] max-w-full object-contain":"h-auto max-h-40 w-full object-contain"} onError={()=>setResult({kind:"error"})}/>
       : <iframe title={name} src={result.kind==="ready"?result.url:undefined} className={large?"h-[70vh] w-full border-0 bg-white":"h-40 w-full border-0 bg-white"} onError={()=>setResult({kind:"error"})}/>;
   }
   return <>

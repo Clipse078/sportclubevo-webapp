@@ -13,8 +13,6 @@ import type { ContextTabDefinition, ContextTabId, ContextTabNavigationConfig } f
 import { listAllVisibleTabs } from "./registry";
 import {
   CONTEXT_TAB_QUERY_PARAM,
-  buildContextTabHref,
-  readContextTabParam,
   resolveContextTabFromSearchParams,
 } from "./url";
 import { useOptionalContextDirtyNavigation } from "./ContextDirtyNavigationContext";

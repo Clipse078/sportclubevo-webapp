@@ -90,7 +90,7 @@ export function buildInitialSearchStateFromRegeneration(params: {
     slotByKey.set(`${slot.tournamentPitchId}\0${slot.startUtcMs}`, slot);
   }
   const fixtureById = new Map(params.sortedFixtures.map((f) => [f.fixtureId, f]));
-  const baselineById = new Map(params.baselineAssignments.map((a) => [a.fixtureId, a]));
+
   const state = createFeasibilitySearchState();
   const matchMs = params.config.matchDurationMinutes * 60_000;
 

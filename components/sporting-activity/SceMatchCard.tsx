@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Calendar, Clock, MapPin } from "lucide-react";
+import { Calendar, MapPin } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
   formatFixtureDateLine,
@@ -333,71 +333,6 @@ function SceMatchInlineIdentitySide({
   );
 }
 
-function SceMatchScheduleIconRow({
-  model,
-  fmtCfg,
-  density,
-}: {
-  model: SceMatchPresentationModel;
-  fmtCfg: TenantFormatConfig;
-  density: SceActivityPresentationDensity;
-}) {
-  const startAt = new Date(model.schedule.startAt);
-  const scale = richScale(density);
-  const iconClass = scale.scheduleIconClass;
-  const textClass = scale.scheduleTextClass;
-
-  return (
-    <div
-      className={cn(sceActivityCardRegionClass("schedule"), "flex min-w-0 items-center justify-between gap-3")}
-      data-testid="sce-match-schedule"
-      data-sce-match-region="schedule"
-      data-sce-match-schedule
-    >
-      <span
-        className={cn("inline-flex min-w-0 items-center gap-1.5", textClass)}
-        data-testid="sce-match-schedule-date"
-      >
-        <Calendar className={iconClass} aria-hidden />
-        <span className="truncate">{formatFixtureDateLine(startAt, fmtCfg)}</span>
-      </span>
-      <span
-        className={cn("inline-flex shrink-0 items-center gap-1.5 font-mono tabular-nums", textClass)}
-        data-testid="sce-match-schedule-time"
-      >
-        <Clock className={iconClass} aria-hidden />
-        {formatFixtureTime(startAt, fmtCfg)}
-      </span>
-    </div>
-  );
-}
-
-function SceMatchLocationRow({
-  locationLine,
-  density,
-}: {
-  locationLine: string;
-  density: SceActivityPresentationDensity;
-}) {
-  const iconClass = richScale(density).locationIconClass;
-
-  return (
-    <div
-      className={cn(
-        sceActivityCardRegionClass("location"),
-        "flex min-w-0 items-start gap-1.5",
-        richScale(density).locationTextClass,
-      )}
-      data-testid="sce-match-location"
-      data-sce-match-region="location"
-      data-sce-match-location
-    >
-      <MapPin className={cn(iconClass, "mt-0.5")} aria-hidden />
-      <p className="min-w-0 line-clamp-2">{locationLine}</p>
-    </div>
-  );
-}
-
 function resolveMatchTenantSideBadge(
   badges: SceMatchContextBadge[] | undefined,
 ): SceMatchContextBadge | undefined {
@@ -598,8 +533,6 @@ function SceMatchRichCardContent({
   density,
   fmtCfg,
   showCompetition,
-  showLocation,
-  showSchedule,
   showStatus,
 }: {
   model: SceMatchPresentationModel;

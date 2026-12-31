@@ -4,7 +4,6 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  computeEventDemand,
   computeMatchDemand,
   computeTrainingGroupDemand,
   expandOversizedTrainingGroups,
@@ -28,8 +27,6 @@ import {
   type Screen1StudioConfig,
 } from "@/lib/infoboard/screen1-studio-types";
 import type { InfoboardScreen1Event } from "@/lib/publishing/event-types";
-
-const MATCH_DEMAND = computeEventDemand("MATCH");
 
 function matchEvent(id: string, startAt: string): InfoboardScreen1Event {
   return {

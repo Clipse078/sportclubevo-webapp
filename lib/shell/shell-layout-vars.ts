@@ -61,9 +61,7 @@ export function readShellLayoutSnapshotFromDocument(): ShellLayoutSnapshot | nul
 
   const root = document.documentElement;
   const sidebarRaw = getComputedStyle(root).getPropertyValue("--sidebar-width").trim();
-  const effectiveRaw = getComputedStyle(root)
-    .getPropertyValue("--sce-sidebar-effective-width")
-    .trim();
+
 
   const sidebarWidthPx = parseCssPx(sidebarRaw) ?? SIDEBAR_WIDTH_DEFAULT;
   const collapsed = root.dataset.sidebarCollapsed === "1";

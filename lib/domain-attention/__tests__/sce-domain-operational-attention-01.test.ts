@@ -47,7 +47,6 @@ function mockSource(input: {
   items?: DomainOperationalAttentionItem[];
   evaluateError?: Error;
 }): DomainOperationalAttentionSource {
-  const attentionKind = input.attentionKind ?? "participation-outstanding";
   return {
     domainKey: input.domainKey,
     requiredPermissions: [],

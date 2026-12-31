@@ -14,8 +14,8 @@ import {
   isAllowedWorkspaceDocumentMoveOutcome,
   type WorkspaceDocumentMoveOutcome,
 } from "@/lib/workspace/access/move-impact";
-import { buildDocumentAccessChain, buildFolderAccessChain, type WorkspaceResourceGraph } from "@/lib/workspace/access/resource-graph";
-import type { WorkspaceResourceAccessNode } from "@/lib/workspace/access/types";
+import { buildDocumentAccessChain, type WorkspaceResourceGraph } from "@/lib/workspace/access/resource-graph";
+
 import {
   computeEffectiveAccessPaths,
   WorkspaceAccessBroadeningError,
@@ -43,20 +43,6 @@ function cloneGraphWithDocumentFolder(
   }
   documents.set(documentId, { ...existing, folderId: newFolderId });
   return { ...graph, documents };
-}
-
-function folderAncestorNodes(
-  graph: WorkspaceResourceGraph,
-  folderId: string | null,
-): WorkspaceResourceAccessNode[] {
-  if (!folderId) {
-    return [];
-  }
-  const chain = buildFolderAccessChain(graph, folderId);
-  if (!chain) {
-    return [];
-  }
-  return [...chain.ancestors, chain.resource];
 }
 
 function deny(

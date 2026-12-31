@@ -1,7 +1,6 @@
 import { buildMatchClubIdentityPair } from "@/lib/sporting-activity-design";
 import { getMatchcenterResultLabel } from "@/lib/matchcenter/match-lifecycle";
 import {
-  assessMatchOperationalState,
   type MatchcenterOperationalAssessment,
 } from "@/lib/matchcenter/operational-state";
 import { buildSceMatchTenantSideContextBadge } from "../match-context-badges";
@@ -52,7 +51,7 @@ export function resolveSceMatchPresentation(
   });
 
   const clubPair = buildMatchClubIdentityPair(match, input.tenantLogoUrl);
-  const assessment = input.assessment ?? assessMatchOperationalState(match);
+
 
   const displayLabel = getMatchcenterResultLabel(match, input.now);
   const result = displayLabel

@@ -39,7 +39,6 @@ export type SceDs10MigrationMatrixRow = {
 function mapWorkspaceToDs10(
   classification: string,
   area: string,
-  routes: string,
 ): Pick<SceDs10MigrationMatrixRow, "disposition" | "rationale"> {
   if (area === "Communication" || classification === "ALREADY_CANONICAL") {
     return {
@@ -81,7 +80,7 @@ function mapWorkspaceToDs10(
 export const SCE_DESIGN_SYSTEM_10_PRODUCT_WIDE_MIGRATION_MATRIX: SceDs10MigrationMatrixRow[] =
   [
     ...SCE_DESIGN_SYSTEM_03_WORKSPACE_AUDIT.map((row, index) => {
-      const mapped = mapWorkspaceToDs10(row.classification, row.area, row.routes);
+      const mapped = mapWorkspaceToDs10(row.classification, row.area);
       return {
         id: `DS10-WS-${String(index + 1).padStart(3, "0")}`,
         surface: row.area,

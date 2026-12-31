@@ -1,4 +1,5 @@
 "use client";
+import NextImage from "next/image";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 /**
@@ -605,7 +606,7 @@ function AssetGridCard({
       {/* Thumbnail */}
       <div className="relative aspect-video w-full flex-shrink-0 overflow-hidden bg-[var(--surface-2)]">
         {asset.type === "IMAGE" ? (
-          <img
+          <NextImage unoptimized fill
             src={asset.url}
             alt={asset.altText ?? asset.filename}
             className="h-full w-full object-cover"
@@ -685,9 +686,9 @@ function AssetListRow({
       } ${isArchived ? "opacity-50" : ""}`}
     >
       {/* Thumbnail */}
-      <div className="h-10 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-[var(--surface-2)]">
+      <div className="relative h-10 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-[var(--surface-2)]">
         {asset.type === "IMAGE" ? (
-          <img src={asset.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+          <NextImage unoptimized fill src={asset.url} alt="" className="h-full w-full object-cover" loading="lazy" />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
             <Film className="h-4 w-4 text-[var(--muted)]" />

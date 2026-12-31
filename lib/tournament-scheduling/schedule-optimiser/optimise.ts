@@ -41,9 +41,7 @@ import {
 } from "./regeneration-context";
 import { computeRegenerationChangeMetrics } from "../partial-regeneration/disruption-metrics";
 
-function ms(minutes: number): number {
-  return minutes * 60_000;
-}
+
 
 function mapAssignmentsFromState(
   state: ReturnType<typeof createFeasibilitySearchState>,

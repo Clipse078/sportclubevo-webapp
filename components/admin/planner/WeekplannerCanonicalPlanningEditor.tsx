@@ -108,14 +108,6 @@ function localToUtcIso(date: string, time: string, tz: string): string | null {
   }
 }
 
-function resolveResourceCode(facilityGroups: FacilityGroup[], resourceId: string): string | null {
-  for (const fg of facilityGroups) {
-    const r = fg.resources.find((r) => r.id === resourceId);
-    if (r) return r.code;
-  }
-  return null;
-}
-
 // ── TrainingEditor ────────────────────────────────────────────────────────────
 
 function TrainingEditor({
@@ -298,7 +290,6 @@ function TrainingEditor({
 function MatchEditor({
   item,
   facilityGroupsByAllocationGroup,
-  timezone,
   onClose,
   onSaved,
 }: Props & { item: Extract<WeekplannerItem, { type: "MATCH" }> }) {
@@ -454,7 +445,6 @@ function MatchEditor({
 function TournamentEditor({
   item,
   facilityGroupsByAllocationGroup,
-  timezone,
   onClose,
   onSaved,
 }: Props & { item: Extract<WeekplannerItem, { type: "TOURNAMENT" }> }) {

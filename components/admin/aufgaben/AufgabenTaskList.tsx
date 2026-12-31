@@ -27,7 +27,6 @@ import { formatAssigneeName } from "@/lib/tasks/management-labels";
 import {
   taskPriorityPresentation,
   taskStatusBadgeClass,
-  taskStatusPresentation,
 } from "@/lib/tasks/management-presentation";
 import TaskStatusLabel from "./TaskStatusLabel";
 
@@ -286,7 +285,6 @@ function TaskListRow({
   });
   const reminderCount = countConfiguredReminders(task);
   const priority = taskPriorityPresentation(task.priority);
-  const status = taskStatusPresentation(task.status);
   const contextLine = item.context?.compactSecondary ?? null;
 
   return (

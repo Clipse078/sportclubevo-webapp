@@ -1,3 +1,4 @@
+import { withoutFields } from "../shared/without-fields";
 import { visibleSponsorFileParent, isRecordFile } from "./record-attachment-boundary";
 import { inboxConversationVisibility } from "@/lib/communication/inbox/conversation-scope";
 import { inboxOperationCapabilities } from "@/lib/communication/inbox/authorization";
@@ -311,9 +312,8 @@ export async function authorizeCommunicationAttachmentAccess(input: {
     );
   }
 
-  const { ingestionMetadata: _private, createdByUserId: _owner, sourceType: _origin,
-    messageLinks: _links, communicationCenterMessageLinks: _center, platformCommunicationLinks: _platform, ...file } = attachment;
-  return file;
+  return withoutFields(attachment, "ingestionMetadata", "createdByUserId", "sourceType",
+    "messageLinks", "communicationCenterMessageLinks", "platformCommunicationLinks");
 }
 
 export function attachmentLinkCounts(attachment: {

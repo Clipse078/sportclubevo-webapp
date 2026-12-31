@@ -79,7 +79,7 @@ it("connects email, explicit declaration, independent denials and verifiable rec
  expect(transport.declare).toHaveBeenCalledTimes(1);expect(transport.submit).toHaveBeenCalledTimes(1);
 });
 it("unconfirmed representation completes into club review with direct choices only",async()=>{
- const submit=vi.fn(async(_input:{requestKey:string;answer:ConsentAuthorityAnswer})=>({ok:true as const,outcome:"REVIEW_REQUIRED" as const})),done=vi.fn();
+ const submit=vi.fn<(input:{requestKey:string;answer:ConsentAuthorityAnswer})=>Promise<{ok:true;outcome:"REVIEW_REQUIRED"}>>().mockResolvedValue({ok:true,outcome:"REVIEW_REQUIRED"}),done=vi.fn();
  render(<ConsentDeclaration view={declarationView} submit={submit} onComplete={done}/>);
  fireEvent.click(screen.getByRole("radio",{name:"Ja",exact:true}));
  fireEvent.change(screen.getByRole("textbox",{name:"Vollständiger Name"}),{target:{value:"Alex Example"}});
@@ -103,7 +103,7 @@ it("parents can recheck staff review and resume email verification without anoth
 });
 
 it("privacy notice acknowledgment is separate, initially off and required only for the new policy",async()=>{
- const submit=vi.fn(async(_input:{requestKey:string;answer:ConsentAuthorityAnswer})=>({ok:true as const,outcome:"ACCEPTED" as const})),done=vi.fn();
+ const submit=vi.fn<(input:{requestKey:string;answer:ConsentAuthorityAnswer})=>Promise<{ok:true;outcome:"ACCEPTED"}>>().mockResolvedValue({ok:true,outcome:"ACCEPTED"}),done=vi.fn();
  render(<ConsentDeclaration view={{...declarationView,wording:{...policy,privacyNotice:"Synthetic privacy information"}}} submit={submit} onComplete={done}/>);
  const notice=screen.getByRole("switch",{name:"Die Datenschutzhinweise wurden mir bereitgestellt."});
  expect(notice.getAttribute("aria-checked")).toBe("false");
@@ -119,7 +119,7 @@ it("privacy notice acknowledgment is separate, initially off and required only f
 });
 
 it("member declaration fixes SELF from the bound invitation and never offers parental authority",async()=>{
- const submit=vi.fn(async(_input:{requestKey:string;answer:ConsentAuthorityAnswer})=>({ok:true as const,outcome:"ACCEPTED" as const})),done=vi.fn();
+ const submit=vi.fn<(input:{requestKey:string;answer:ConsentAuthorityAnswer})=>Promise<{ok:true;outcome:"ACCEPTED"}>>().mockResolvedValue({ok:true,outcome:"ACCEPTED"}),done=vi.fn();
  render(<ConsentDeclaration view={{...declarationView,basis:"SELF",subjectName:"Alex Example"}} submit={submit} onComplete={done}/>);
  expect(screen.getByText("Mitglied · Eigene Erklärung")).toBeTruthy();
  expect(screen.queryByRole("radio",{name:"Für mich selbst"})).toBeNull();

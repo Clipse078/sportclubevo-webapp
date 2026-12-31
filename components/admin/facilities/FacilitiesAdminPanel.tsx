@@ -62,11 +62,7 @@ const RESOURCE_TYPE_LABELS: Record<FacilityResourceType, string> = {
   OTHER: "Sonstiges",
 };
 
-const STATUS_LABELS: Record<FacilityStatus, string> = {
-  ACTIVE: "Aktiv",
-  INACTIVE: "Inaktiv",
-  ARCHIVED: "Archiviert",
-};
+
 
 // ── Inline edit form component ────────────────────────────────────────────────
 

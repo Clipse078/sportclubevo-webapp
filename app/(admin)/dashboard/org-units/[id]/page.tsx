@@ -62,14 +62,7 @@ const CHILD_TYPE_COLORS: Record<string, string> = {
 
 type PageProps = { params: Promise<{ id: string }> };
 
-function getInitials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join("");
-}
+
 
 export default async function OrgUnitDetailPage({ params }: PageProps) {
   const session = await auth();

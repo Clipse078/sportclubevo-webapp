@@ -1,4 +1,4 @@
-﻿import { CalendarDays, Circle, PlusCircle } from "lucide-react";
+﻿import { CalendarDays, Circle } from "lucide-react";
 
 type ActionShape = { id: string; title: string; owner?: string | null; dueDate?: Date | null; status: "OPEN" | "IN_PROGRESS" | "DONE" | "CANCELLED" };
 type Props = { isDbBacked?: boolean; actions?: ActionShape[] };

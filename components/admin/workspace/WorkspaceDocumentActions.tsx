@@ -1,4 +1,5 @@
 "use client";
+import { downloadWorkspaceDocument } from "./download-workspace-document";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { Archive, Download, FileUp, History, Link2, MoreHorizontal, Pencil, Star, Trash2, FolderInput } from "lucide-react";
@@ -121,9 +122,7 @@ export function WorkspaceDocumentActions({
   function downloadDocument() {
     if (!hasDownload) return;
     setMenuOpen(false);
-    window.location.assign(
-      `/api/workspace/documents/${encodeURIComponent(workspaceDocument.id)}/download`,
-    );
+    downloadWorkspaceDocument(workspaceDocument.id);
   }
 
   function openVersionHistory() {

@@ -37,7 +37,6 @@ import type {
 import {
   RESOURCE_CARD_PITCH_SELECTED_CLASSES,
   RESOURCE_CARD_PITCH_SELECTED_SUMMARY_CLASSES,
-  RESOURCE_SEMANTIC_PITCH_ICON_CLASS,
 } from "./resource-card-selection-style";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -211,7 +210,6 @@ type ResourceCardProps = {
 };
 
 function ResourceCard({
-  facilityName,
   facilityType,
   resourceName,
   resourceId,
@@ -223,7 +221,6 @@ function ResourceCard({
   onSelect,
   onDeselect,
   testId,
-  compact = false,
 }: ResourceCardProps) {
   const [pendingOccupiedConfirm, setPendingOccupiedConfirm] = useState(false);
   const state = availabilityState(annotation, isSelected);

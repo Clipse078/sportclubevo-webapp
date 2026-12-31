@@ -147,7 +147,6 @@ function formatSessionTimeOnly(model: SceTrainingPresentationModel, fmtCfg: Tena
 
 function SceTrainingTypeHeader({
   model,
-  density,
   showStatus,
   listRow = false,
 }: {
@@ -646,15 +645,6 @@ function MotionPreservingTeamSlot({
       )}
     </div>
   );
-}
-
-function SceTrainingDashboardAgendaListRowContent(props: {
-  model: SceTrainingPresentationModel;
-  density: SceActivityPresentationDensity;
-  fmtCfg: TenantFormatConfig;
-  showStatus: boolean;
-}) {
-  return <SceTrainingListRowOperationalContent {...props} />;
 }
 
 function SceTrainingListRowIdentityContent({

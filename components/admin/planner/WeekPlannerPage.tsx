@@ -6,7 +6,6 @@ import type { WeekplannerPlanDto } from "@/lib/weekplanner/plan-types";
 import type { WochenplanPlanDto } from "@/lib/wochenplan/plan-types";
 import type { PlanningHubCreatePermissions } from "@/components/admin/planning-hub/PlanningHubCreateMenu";
 import type { TrainingComposerCreateSurfaceProps } from "@/lib/training/composer/load-training-composer-create-surface-props.server";
-import type { PlanningConflictIncident } from "@/lib/planning-hub/conflict-attention";
 import { applyPlanningHubFilters } from "@/lib/planning-hub/filters";
 import { buildPlanningHubTeamOptions } from "@/lib/planning-hub/team-filter";
 import type { PlanningHubUrlState } from "@/lib/planning-hub/planner-url";
@@ -110,7 +109,7 @@ export default function WeekPlannerPage({
 
   const [conflictWorkspaceOpen, setConflictWorkspaceOpen] = useState(false);
 
-  function handleReviewConflicts(_incidents: PlanningConflictIncident[]) {
+  function handleReviewConflicts() {
     setConflictWorkspaceOpen(true);
   }
 

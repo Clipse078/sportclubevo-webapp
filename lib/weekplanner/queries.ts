@@ -903,51 +903,7 @@ function mapWeekplannerHomeMatchItems(
   });
 }
 
-async function findWeekplannerHomeMatches(
-  tenantId: string,
-  from: Date,
-  to: Date,
-  resourceByCode: ReadonlyMap<string, WeekplannerResourceRef>,
-  overridesByKey: ReadonlyMap<string, WeekplannerResourceRef[]>,
-  timeOverridesByKey: ReadonlyMap<string, TimeOverrideEntry>,
-  tenantPresets: TenantDressingRoomOccupancyPresets,
-  tenantMatchPolicy: TenantMatchOperationalPolicyResolved,
-  tenantLogoUrl: string | null,
-): Promise<WeekplannerMatchItem[]> {
-  const database = prisma as unknown as MatchcenterQueryDatabase;
-  const matches = await listMatchcenterMatches(database, {
-    tenantId,
-    from,
-    to,
-    matchOperationalPolicy: tenantMatchPolicy,
-  });
 
-  const homeMatches = matches.filter(
-    (match) => !isAwayHomeAway(match.homeAway) && !isCancelled(match.status),
-  );
-
-  const occupancyByEventId = await loadEventDressingRoomOccupancyMap(
-    tenantId,
-    homeMatches.map((match) => match.id),
-  );
-
-  const teamSeasonIdByTeamAndSeason = await loadTeamSeasonIdByTeamAndSeasonForMatches(
-    tenantId,
-    homeMatches,
-  );
-
-  return mapWeekplannerHomeMatchItems(
-    homeMatches,
-    resourceByCode,
-    overridesByKey,
-    timeOverridesByKey,
-    tenantPresets,
-    tenantMatchPolicy,
-    tenantLogoUrl,
-    teamSeasonIdByTeamAndSeason,
-    occupancyByEventId,
-  );
-}
 
 // ── Event(type=TOURNAMENT) → WeekplannerTournamentItem (HOME only) ──────────
 
@@ -1107,53 +1063,9 @@ function mapWeekplannerHomeTournamentItems(
   });
 }
 
-async function findWeekplannerHomeTournaments(
-  tenantId: string,
-  from: Date,
-  to: Date,
-  overridesByKey: ReadonlyMap<string, WeekplannerResourceRef[]>,
-  timeOverridesByKey: ReadonlyMap<string, TimeOverrideEntry>,
-  tenantPresets: TenantDressingRoomOccupancyPresets,
-): Promise<WeekplannerTournamentItem[]> {
-  const tournaments = await listTournaments(tenantId, {
-    overlapsWindow: { from, to },
-  });
 
-  const homeTournaments = tournaments.filter((tournament) => {
-    if (tournament.homeAway !== "HOME") return false;
-    if (isCancelled(tournament.status)) return false;
-    return true;
-  });
 
-  const occupancyByEventId = await loadEventDressingRoomOccupancyMap(
-    tenantId,
-    homeTournaments.map((tournament) => tournament.id),
-  );
 
-  const teamSeasonIdByTeamId = await loadTeamSeasonIdByTeamIdForTournaments(
-    tenantId,
-    homeTournaments,
-  );
-
-  return mapWeekplannerHomeTournamentItems(
-    homeTournaments,
-    overridesByKey,
-    timeOverridesByKey,
-    tenantPresets,
-    teamSeasonIdByTeamId,
-    occupancyByEventId,
-  );
-}
-
-async function findWeekplannerVeranstaltungen(
-  tenantId: string,
-  from: Date,
-  to: Date,
-  resourceByCode: ReadonlyMap<string, WeekplannerResourceRef>,
-): Promise<WeekplannerVeranstaltungItem[]> {
-  const events = await fetchWeekplannerVeranstaltungEvents(tenantId, from, to);
-  return mapWeekplannerVeranstaltungEvents(tenantId, events, resourceByCode);
-}
 
 // ── Public API ────────────────────────────────────────────────────────────
 

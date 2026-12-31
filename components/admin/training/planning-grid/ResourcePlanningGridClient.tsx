@@ -558,7 +558,6 @@ export default function ResourcePlanningGridClient({
 
 function PlanningToolbar({
   dayLabel,
-  dayParam,
   previousDayParam,
   nextDayParam,
 
@@ -964,7 +963,6 @@ function MobileActivityCard({
   locale,
   timezone,
   canManage,
-  lanes,
   onSelect,
   onChangeResource,
 }: {

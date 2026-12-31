@@ -69,7 +69,6 @@ import {
 import TournamentComposerPlayingUnitsPanel from "@/components/admin/tournamentcenter/composer/TournamentComposerPlayingUnitsPanel";
 import { countComposerCuratedTemplateParticipants } from "@/lib/tournaments/composer/tournament-composer-programme-template";
 import { prepareTournamentComposerProposal } from "@/lib/tournaments/composer/prepare-tournament-composer-proposal";
-import { resolveEffectiveComposerPlanner } from "@/lib/tournaments/composer/resolve-effective-composer-planner";
 import {
   buildTeamAgeGroupLookup,
   buildTeamJuniorCategoryLookup,
@@ -157,9 +156,9 @@ export default function TournamentCreateForm({
   const [seasonId, setSeasonId] = useState(serverHydrated?.seasonId || activeSeasonId);
   const [title, setTitle] = useState(serverHydrated?.title ?? "Turnier");
   const [description, setDescription] = useState(serverHydrated?.description ?? "");
-  const [competitionLabel, setCompetitionLabel] = useState(serverHydrated?.competitionLabel ?? "");
-  const [resultLabel, setResultLabel] = useState(serverHydrated?.resultLabel ?? "");
-  const [remarks, setRemarks] = useState(serverHydrated?.remarks ?? "");
+  const [competitionLabel] = useState(serverHydrated?.competitionLabel ?? "");
+  const [resultLabel] = useState(serverHydrated?.resultLabel ?? "");
+  const [remarks] = useState(serverHydrated?.remarks ?? "");
   const [location, setLocation] = useState(serverHydrated?.location ?? "");
   const [homeAway, setHomeAway] = useState<"HOME" | "AWAY">(serverHydrated?.homeAway ?? "HOME");
   const [startAt, setStartAt] = useState(serverHydrated?.startAt ?? "");
@@ -198,7 +197,6 @@ export default function TournamentCreateForm({
     initialResumeDraft?.payload ?? null,
   );
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [participantNotice, setParticipantNotice] = useState<string | null>(null);
 
   const [lastActiveSeasonId,setLastActiveSeasonId]=useState<typeof activeSeasonId|undefined>(undefined);
@@ -375,10 +373,6 @@ export default function TournamentCreateForm({
   ]);
 
   const composerDraft = useMemo(() => buildPayload(), [buildPayload]);
-  const tabErrors = useMemo(
-    () => (submitAttempted ? computeTournamentCreateTabErrors(buildPayload()) : {}),
-    [submitAttempted, buildPayload],
-  );
 
   const resumeDraft = useMemo((): SceActivityCreateResumeDraft<TournamentComposerDraftPayload> | undefined => {
     if (!draftId || !persistedBaseline) return undefined;
@@ -433,7 +427,6 @@ export default function TournamentCreateForm({
         };
       },
       submitDraft: async (draft) => {
-        setSubmitAttempted(true);
         const payload = { ...buildPayload(), ...draft };
         const res = await fetch("/api/tournament/composer/commit", {
           method: "POST",

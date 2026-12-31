@@ -1,4 +1,4 @@
-﻿import { CalendarDays, Clock3, MapPin, Users } from "lucide-react";
+﻿import { CalendarDays, Clock3 } from "lucide-react";
 import { PeopleSceIcon, FacilitySceIcon } from "@/components/icons/domain-sce-icon-components";
 import type { MeetingLiveData } from "@/lib/meetings/queries";
 

@@ -50,13 +50,7 @@ export function grantsToAudience(
   return { mode: "org_units", orgUnitIds };
 }
 
-async function loadParentId(pageId: string, tenantId: string): Promise<string | null> {
-  const page = await prisma.tenantDocumentationPage.findFirst({
-    where: { id: pageId, tenantId },
-    select: { parentId: true, spaceId: true },
-  });
-  return page?.parentId ?? null;
-}
+
 
 async function loadSpaceDefaultAudience(
   spaceId: string,

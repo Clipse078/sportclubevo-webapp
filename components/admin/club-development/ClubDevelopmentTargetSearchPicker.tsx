@@ -26,6 +26,7 @@ export default function ClubDevelopmentTargetSearchPicker({
   testId = "club-development-target-search-picker",
 }: Props) {
   const listboxId = useId();
+
   const rootRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<TargetPick[]>([]);
@@ -78,6 +79,7 @@ export default function ClubDevelopmentTargetSearchPicker({
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
         <input
+          aria-controls={open && query.trim().length >= MIN_QUERY_LENGTH && !loading ? listboxId : undefined}
           value={query}
           disabled={disabled}
           onChange={(e) => setQuery(e.target.value)}
@@ -91,7 +93,7 @@ export default function ClubDevelopmentTargetSearchPicker({
       </div>
       {error ? <p className="mt-1 text-xs text-red-400">{error}</p> : null}
       {open && query.trim().length >= MIN_QUERY_LENGTH && !loading ? (
-        <ul className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-lg">
+        <ul id={listboxId} className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-lg">
           {results.length === 0 ? (
             <li className="px-3 py-3 text-sm text-[var(--muted)]">Keine Ziele gefunden.</li>
           ) : (

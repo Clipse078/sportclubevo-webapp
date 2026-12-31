@@ -1,4 +1,5 @@
 "use client";
+import NextImage from "next/image";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState, useEffect } from "react";
@@ -74,7 +75,7 @@ export default function MediaAssetDetailDrawer({
     setSelectedTagIds(asset.tags?.map((t) => t.id) ?? []);
     setSaveError(null);
     setActiveTab("meta");
-  }, [asset?.id]);
+  }, [asset]);
 
   const assetId = asset?.id;
   useEffect(() => {
@@ -241,7 +242,7 @@ export default function MediaAssetDetailDrawer({
       {/* Preview */}
       <div className="relative h-48 flex-shrink-0 bg-[var(--surface-2)]">
         {asset.type === "IMAGE" ? (
-          <img
+          <NextImage unoptimized fill
             src={asset.url}
             alt={asset.altText ?? asset.filename}
             className="h-full w-full object-contain"

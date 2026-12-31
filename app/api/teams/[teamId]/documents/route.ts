@@ -10,6 +10,7 @@
 
 export const runtime = "nodejs";
 
+import { withoutFields } from "../../../../../lib/shared/without-fields";
 import { NextRequest, NextResponse } from "next/server";
 import { requireApiTeamDocumentAccess } from "@/lib/teams/team-document-auth";
 import { getTenantFromSession } from "@/lib/tenants/queries";
@@ -31,7 +32,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
 
   try {
     const docs = await listTeamDocuments(access.access.tenantId, teamId);
-    const clientDocs = docs.map(({ _storageKey: _sk, ...rest }) => rest);
+    const clientDocs = docs.map(doc => withoutFields(doc, "_storageKey"));
     return NextResponse.json({ documents: clientDocs });
   } catch (err) {
     if (err instanceof TeamDocumentServiceError) {
@@ -99,7 +100,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       mimeType: file.type,
     });
 
-    const { _storageKey: _sk, ...clientDoc } = doc;
+    const clientDoc = withoutFields(doc, "_storageKey");
     return NextResponse.json({ document: clientDoc }, { status: 201 });
   } catch (err) {
     if (err instanceof TeamDocumentServiceError) {

@@ -122,8 +122,8 @@ export default function MatchCreateForm({
   );
   const [startAt, setStartAt] = useState(serverHydrated?.startAt ?? "");
   const [endAt, setEndAt] = useState(serverHydrated?.endAt ?? "");
-  const [competitionLabel, setCompetitionLabel] = useState(serverHydrated?.spielbetrieb.competitionLabel ?? "");
-  const [remarks, setRemarks] = useState(serverHydrated?.spielbetrieb.remarks ?? "");
+  const [competitionLabel] = useState(serverHydrated?.spielbetrieb.competitionLabel ?? "");
+  const [remarks] = useState(serverHydrated?.spielbetrieb.remarks ?? "");
 
   const initialPub = serverHydrated?.publication ?? resolveMatchPublicationDefaultsForCreate(homeAway);
   const [websiteVisible, setWebsiteVisible] = useState(initialPub.websiteVisible);
@@ -147,7 +147,6 @@ export default function MatchCreateForm({
     initialResumeDraft?.payload ?? null,
   );
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [submitAttempted, setSubmitAttempted] = useState(false);
 
   const selectedTeam = useMemo(() => teamOptions.find((t) => t.id === teamId) ?? null, [teamId, teamOptions]);
 
@@ -265,10 +264,6 @@ export default function MatchCreateForm({
     remarks,
   ]);
 
-  const tabErrors = useMemo(
-    () => (submitAttempted ? computeMatchCreateTabErrors(buildPayload()) : {}),
-    [submitAttempted, buildPayload],
-  );
 
   const resumeDraft = useMemo((): SceActivityCreateResumeDraft<MatchComposerDraftPayload> | undefined => {
     if (!draftId || !persistedBaseline) return undefined;
@@ -326,7 +321,6 @@ export default function MatchCreateForm({
         };
       },
       submitDraft: async (draft) => {
-        setSubmitAttempted(true);
         const payload = { ...buildPayload(), ...draft };
         const res = await fetch("/api/match/composer/commit", {
           method: "POST",

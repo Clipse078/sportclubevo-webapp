@@ -19,7 +19,7 @@ browserTest("tournament scope, reset, search navigation and compact layout",asyn
     define:{"process.env.NODE_ENV":'"production"'},
     plugins:[{name:"tournament-fixtures",setup(builder){
       builder.onResolve({filter:/^next\/(link|navigation)$|\/(management-tournament-presentation|sporting-activity-design|sporting-activity-presentation\/compact|matchcenter\/management-view|training\/date-range|planning-hub\/planner-url|domain-sce-icon-components|EmptyState|TurniereManagementRow|TurniereManagementMonthCalendar|TurniereManagementHeaderMenu)$/},args=>({path:args.path,namespace:"fixture"}));
-      builder.onLoad({filter:/.*/,namespace:"fixture"},args=>({loader:"jsx",resolveDir:resolve("."),contents:`
+      builder.onLoad({filter:/.*/,namespace:"fixture"},()=>({loader:"jsx",resolveDir:resolve("."),contents:`
         export const useRouter=()=>({push:window.navigate});
         export const buildPlanningHubHref=()=>"/week",resolveTrainingWeekWindow=()=>({param:"2030-09"}),TRAINING_DEFAULT_TIMEZONE="Europe/Zurich";
         export const buildTurniereManagementActivityPresentation=()=>null,formatSportingActivityCompactAgendaSecondaryLine=()=>"",buildTournamentOrganiserClubIdentity=()=>null,matchDayKeyInTimezone=()=>null;

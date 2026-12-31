@@ -154,7 +154,7 @@ export function InboardDesignerCanvas({
 }: InboardDesignerCanvasProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const [interaction, setInteraction] = useState<InteractionState | null>(null);
-  const [hoverWidget, setHoverWidget] = useState<WidgetType | null>(null);
+  const [, setHoverWidget] = useState<WidgetType | null>(null);
   const [hoverAction, setHoverAction] = useState<"drag" | "resize" | null>(null);
 
   const totalRows = getLayoutTotalRows(layout);

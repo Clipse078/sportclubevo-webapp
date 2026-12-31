@@ -1,4 +1,5 @@
 "use client";
+import NextImage from "next/image";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { MediaLibrarySceIcon } from "@/components/icons/domain-sce-icon-components";
 
@@ -374,7 +375,7 @@ export default function SharedMediaPicker({
                         {/* Thumbnail */}
                         <div className="relative aspect-video w-full bg-[var(--surface-2)]">
                           {asset.type === "IMAGE" ? (
-                            <img
+                            <NextImage unoptimized fill
                               src={asset.url}
                               alt={asset.altText ?? asset.filename}
                               className="h-full w-full object-cover"

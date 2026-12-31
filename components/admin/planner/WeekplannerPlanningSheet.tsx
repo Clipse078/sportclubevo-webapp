@@ -828,7 +828,6 @@ function VeranstaltungEditorContent({
   item,
   facilityGroupsByAllocationGroup,
   timezone,
-  tenantDressingRoomOccupancyPresets,
   presentation,
   onClose,
   onSaved,

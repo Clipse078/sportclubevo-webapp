@@ -27,7 +27,6 @@ import {
   RESOURCE_CARD_DRESSING_SELECTED_CLASSES,
   RESOURCE_CARD_DRESSING_SELECTED_ICON_TILE_CLASSES,
   RESOURCE_CARD_DRESSING_SELECTED_SUMMARY_CLASSES,
-  RESOURCE_SEMANTIC_DRESSING_ICON_CLASS,
 } from "./resource-card-selection-style";
 
 // ── Types ─────────────────────────────────────────────────────────────────────

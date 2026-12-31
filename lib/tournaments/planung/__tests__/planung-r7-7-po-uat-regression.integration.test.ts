@@ -260,7 +260,7 @@ describe("01K-R7.7 — PO UAT regression (real failure path)", () => {
       participantIds: PARTICIPANTS,
       config: { format: "ROUND_ROBIN", meetingsPerOpponent: 1, homeAwayRelevance: "OFF" },
     });
-    const { fixtures, assignments, cells } = assignedCellsFromFixtures(offFixtures, "fx-br");
+    const { fixtures, assignments } = assignedCellsFromFixtures(offFixtures, "fx-br");
     const breakStart = zonedTimeToUtc("2026-10-25", "11:00", TIMEZONE).toISOString();
     const breakEnd = zonedTimeToUtc("2026-10-25", "11:10", TIMEZONE).toISOString();
     const snapshot = legacySnapshot({

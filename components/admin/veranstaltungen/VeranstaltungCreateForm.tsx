@@ -141,7 +141,6 @@ export default function VeranstaltungCreateForm({
   const locale = useLocale();
   const t = useTranslations("Veranstaltungen.editor");
   const tf = useTranslations("Veranstaltungen.editor.fields");
-  const tc = useTranslations("PlanningEditor.common");
 
   const serverHydrated = initialResumeDraft?.payload
     ? hydrateClubEventComposerFormFromDraft(initialResumeDraft.payload, nextLocalId)
@@ -153,7 +152,7 @@ export default function VeranstaltungCreateForm({
   const [description, setDescription] = useState(serverHydrated?.description ?? "");
   const [location, setLocation] = useState(serverHydrated?.location ?? "");
   const [organizerName, setOrganizerName] = useState(serverHydrated?.organizerName ?? "");
-  const [remarks, setRemarks] = useState(serverHydrated?.remarks ?? "");
+  const [remarks] = useState(serverHydrated?.remarks ?? "");
   const [schedule, setSchedule] = useState<VeranstaltungScheduleFieldValues>(
     serverHydrated?.schedule ?? {
       allDay: false,
@@ -213,34 +212,7 @@ export default function VeranstaltungCreateForm({
     initialResumeDraft?.payload ?? null,
   );
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [submitAttempted, setSubmitAttempted] = useState(false);
 
-  const tabErrors = useMemo(
-    () =>
-      submitAttempted
-        ? computeClubEventCreateTabErrors({
-            seasonId,
-            title,
-            schedule,
-            audience,
-            recurrenceEnabled: recurrence.enabled,
-            recurrenceEndDate: recurrence.endDate,
-            recurrenceOccurrenceCount: String(recurrence.occurrenceCount),
-            recurrenceEndMode: recurrence.endMode,
-          })
-        : {},
-    [
-      submitAttempted,
-      seasonId,
-      title,
-      schedule,
-      audience,
-      recurrence.enabled,
-      recurrence.endDate,
-      recurrence.occurrenceCount,
-      recurrence.endMode,
-    ],
-  );
 
   const scheduleInterval = useMemo(() => {
     if (!schedule.startDate) return null;
@@ -569,7 +541,6 @@ export default function VeranstaltungCreateForm({
         };
       },
       submitDraft: async (draft) => {
-        setSubmitAttempted(true);
         const payload = { ...buildPayload(), ...draft };
         const res = await fetch("/api/club-events/composer/commit", {
           method: "POST",

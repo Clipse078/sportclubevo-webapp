@@ -85,7 +85,7 @@ export function InboardDetailClient({
 
   // Anzeige tab state
   const [displayTheme, setDisplayTheme] = useState<string | null>(board.displayTheme);
-  const [anzeigeNameValue, setAnzeigeNameValue] = useState(board.name);
+  const [anzeigeNameValue] = useState(board.name);
   const [anzeigeTemplatetype, setAnzeigeTemplatetype] = useState(board.templateType);
   const [trainingShowLogos, setTrainingShowLogos] = useState(
     board.screen1TrainingShowLogos ?? true,

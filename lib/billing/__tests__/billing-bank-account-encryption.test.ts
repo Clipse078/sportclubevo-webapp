@@ -30,7 +30,7 @@ describe("billing bank account encryption at persistence", () => {
   });
 
   it("encrypts IBAN and QR-IBAN before persistence", async () => {
-    prismaMock.billingBankAccount.create.mockImplementation(async ({ data, select }) => {
+    prismaMock.billingBankAccount.create.mockImplementation(async ({ data }) => {
       expect(data.ibanEncrypted).toBeTruthy();
       expect(data.ibanEncrypted).not.toBe("CH9300762011623852957");
       expect(data.qrIbanEncrypted).toBeTruthy();
