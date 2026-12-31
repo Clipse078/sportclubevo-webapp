@@ -58,15 +58,6 @@ function flatItems(feed: InfoboardScreen1Feed): FlatEvent[] {
   ];
 }
 
-function pageDemand(items: DisplayItem[]): number {
-  return items.reduce((sum, item) => {
-    if (item.kind === "training-group") {
-      return sum + computeTrainingGroupDemand(item.items.length);
-    }
-    return sum + 2.2;
-  }, 0);
-}
-
 function scaledPageDemand(items: DisplayItem[]): number {
   return items.reduce((sum, item) => {
     const base =

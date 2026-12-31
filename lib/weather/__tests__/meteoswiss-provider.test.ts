@@ -83,7 +83,6 @@ function makeTimestamp(offsetMs = -5 * 60 * 1_000): string {
 }
 
 const CURRENT_DATE = makeTimestamp();
-const CURRENT_MS = Date.now();
 
 // ── Fetch mocks ───────────────────────────────────────────────────────────────
 

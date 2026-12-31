@@ -43,7 +43,7 @@ vi.mock("next/navigation", () => ({
 // Mock next-intl so components render without a provider in tests.
 // The identity function returns the key itself, allowing text-free assertions.
 vi.mock("next-intl", () => ({
-  useTranslations: (namespace: string) => (key: string, _params?: Record<string, unknown>) => `${namespace}.${key}`,
+  useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
 }));
 
 import { WorkspaceUploadControls } from "@/components/admin/workspace/WorkspaceUploadControls";

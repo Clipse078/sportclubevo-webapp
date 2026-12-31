@@ -41,7 +41,7 @@ vi.mock("next/navigation", () => ({
 // Mock next-intl so the component renders without a provider.
 vi.mock("next-intl", () => ({
   useTranslations: (namespace: string) =>
-    (key: string, _params?: Record<string, unknown>) => `${namespace}.${key}`,
+    (key: string) => `${namespace}.${key}`,
 }));
 
 import { CreateRootFolderDialog } from "@/components/admin/workspace/CreateRootFolderDialog";

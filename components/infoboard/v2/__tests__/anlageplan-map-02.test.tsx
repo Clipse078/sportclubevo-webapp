@@ -528,7 +528,7 @@ describe("AnlageplanMapScene — canonical shared scene", () => {
       version: 1 as const,
       elements: [],
     };
-    const { container } = render(
+    render(
       <div style={{ position: "relative", width: 400, height: 225 }}>
         {/* AnlageplanMapScene is not imported directly here — tested via InfoboardAnlageplan */}
         <AnlageplanConfigPreview anlageplanJson={JSON.stringify(config)} backgroundUrl={null} />
