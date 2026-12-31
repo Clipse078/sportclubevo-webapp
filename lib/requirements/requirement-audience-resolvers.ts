@@ -44,6 +44,7 @@ export async function mapTenantPersonIdsForUsers(
 export async function resolveTeamAudiencePersonIds(
   tenantId: string,
   teamIds: readonly string[],
+  roster: "ALL" | "TRAINERS" = "ALL",
 ): Promise<string[]> {
   const uniqueTeamIds = dedupePersonIds(teamIds);
   if (uniqueTeamIds.length === 0) return [];
@@ -72,7 +73,7 @@ export async function resolveTeamAudiencePersonIds(
     throw new Error("INVALID_TEAM_AUDIENCE");
   }
   return dedupePersonIds(teams.flatMap(team => team.teamSeasons.flatMap(season =>
-    [...season.playerSquadMembers, ...season.trainerTeamMembers].map(member => member.personId),
+    (roster === "TRAINERS" ? season.trainerTeamMembers : [...season.playerSquadMembers, ...season.trainerTeamMembers]).map(member => member.personId),
   )));
 }
 
