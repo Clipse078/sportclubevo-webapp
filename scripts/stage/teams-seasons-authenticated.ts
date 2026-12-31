@@ -207,14 +207,15 @@ async function main(){
       const secondaryChoice = page.getByTestId("registration-org-unit-"+unit+"-second");
       // Actual DOM inspection of the exact visible choice, never a simulated or forced click.
       // A stable field identifier must still have the correct accessible name.
-      console.log("Team creation choices", JSON.stringify(await page.evaluate(()=>Array.from(document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')).map(el=>({
+      console.log("Team creation choices", JSON.stringify(await page.getByRole("checkbox").evaluateAll(elements=>elements.filter((el): el is HTMLInputElement=>el instanceof HTMLInputElement).map(el=>({
         id:el.dataset.testid??null,label:el.getAttribute("aria-label"),checked:el.checked,
         visible:Boolean(el.getBoundingClientRect().width&&el.getBoundingClientRect().height),disabled:el.disabled
       })))));
       try {
         await primaryChoice.waitFor({state:"visible"});
-        assert.equal(await primaryChoice.getAttribute("aria-label"),"Synthetic Sporting Unit");
-        assert.match(await primaryChoice.ariaSnapshot(),/checkbox "Synthetic Sporting Unit"/);
+        // Rollover above deliberately renames this unit to verify stale source rejections.
+        assert.equal(await primaryChoice.getAttribute("aria-label"),"Synthetic Changed Unit");
+        assert.match(await primaryChoice.ariaSnapshot(),/checkbox "Synthetic Changed Unit"/);
         await primaryChoice.check();
         assert(await primaryChoice.isChecked());
         await secondaryChoice.waitFor({state:"visible"});
@@ -223,7 +224,7 @@ async function main(){
         await secondaryChoice.check();
         assert(await secondaryChoice.isChecked());
       }catch(error){
-        console.log("Creation region snapshot",await page.locator('[aria-labelledby="section-orgunit-heading"]').ariaSnapshot({timeout:1000}).catch(()=>"missing organisation region"));
+        console.log("Creation region snapshot",await page.getByRole("region",{name:/Organisationseinheiten/}).ariaSnapshot({timeout:1000}).catch(()=>"missing organisation region"));
         await shot(page,"team-create-choice-failure-"+width);
         throw error;
       }
