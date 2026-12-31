@@ -64,6 +64,12 @@ async function main(){
   await db.teamSeason.create({data:{id:inactive+"-previous",teamId:inactive,seasonId:previous,displayName:"Synthetic Inactive",status:"ACTIVE",websiteVisible:false,infoboardVisible:false}});
   await db.teamSeason.create({data:{id:futureTeam,teamId:team,seasonId:future,displayName:"Synthetic Red Future",websiteVisible:false,infoboardVisible:false}});
   await db.teamSeasonOrgUnit.create({data:{tenantId,teamSeasonId:secondary+"-current",orgUnitId:unit,isPrimary:true}});
+  // Historic and upcoming same-team occurrences verify real month queries.
+  for(const [id,title,date] of [["nov","Synthetic November Training","2026-11-03"],["jan","Synthetic January Training","2027-01-05"]]){
+    const series="programme-qa-"+id;
+    await db.trainingSeries.create({data:{id:series,tenantId,teamSeasonId:currentTeam,title,startsAt:"17:00",endsAt:"18:00",timezone:"Europe/Zurich",planningStage:"APPROVED"}});
+    await db.trainingSession.create({data:{id:series+"-session",tenantId,trainingSeriesId:series,teamSeasonId:currentTeam,date:new Date(date+"T00:00:00Z"),weekday:"TUESDAY",startAt:new Date(date+"T16:00:00Z"),endAt:new Date(date+"T17:00:00Z"),timezone:"Europe/Zurich"}});
+  }
   for(const width of [1440,390]){
     const id="team-qa-player-"+width;
     await db.person.create({data:{id,tenantId,firstName:"Synthetic",lastName:"Roster"+width,isPlayer:true,isActive:true}});
@@ -155,6 +161,31 @@ async function main(){
       else await page.getByLabel("Teambereich").selectOption("programm");
       await page.waitForURL("**/dashboard/teams/"+team+"/programm");
       await header.waitFor();await shot(page,"programme-"+width);
+      await page.getByTestId("team-programme-capabilities").waitFor();
+      await page.getByTestId("team-programme-sporting").waitFor();
+      assert(await page.getByRole("link",{name:"Sportangebot verwalten"}).isVisible());
+      assert.equal(await page.getByRole("link",{name:/Rangliste — Details/}).count(),0);
+      const programme=base+"/dashboard/teams/"+team+"/programm";
+      await page.goto(programme+"?monat=2026-11&typ=TRAINING");
+      await page.getByTestId("team-programme-workspace").getByText("Synthetic November Training",{exact:true}).first().waitFor();
+      assert.equal(await page.getByText("Synthetic January Training",{exact:true}).count(),0);
+      const filter=page.getByRole("navigation",{name:"Aktivitäten filtern"});
+      await filter.getByRole("link",{name:"Turniere"}).click();
+      await page.waitForURL(/typ=TOURNAMENT/);
+      assert.equal(await page.getByText("Synthetic November Training",{exact:true}).count(),0);
+      await page.goto(programme+"?ansicht=kalender&monat=2026-11&typ=TRAINING");
+      const day=page.getByTestId("programme-calendar-day-2026-11-03");
+      await day.waitFor();assert((await day.getAttribute("aria-label"))?.includes("1 Aktivitäten"));await day.click();
+      await page.getByText("Synthetic November Training",{exact:true}).first().waitFor();
+      for(const size of width===1440?[1920,1440,1280]:[430,390,360]){
+        await page.setViewportSize({width:size,height:900});
+        await shot(page,"programme-month-"+size);
+      }
+      await page.setViewportSize({width,height:900});
+      await page.goto(programme+"?monat=2027-01&typ=TRAINING");
+      await page.getByText("Synthetic January Training",{exact:true}).first().waitFor();
+      assert.equal(await page.getByText("Synthetic November Training",{exact:true}).count(),0);
+
       assert.equal((await page.request.patch(publication(foreign,foreign+"-current"),{data:{websiteVisible:true}})).status(),404);
       // The exact review revision rejects a changed source without registering it.
       if(width===1440){
@@ -383,6 +414,12 @@ async function main(){
     assert.equal((await restricted.request.post(base+"/api/teams/register",{data:{}})).status(),403);
     assert.equal((await restricted.request.patch(publication(),{data:{websiteVisible:true}})).status(),403);
     await restricted.goto(base+planning);assert.equal(await restricted.getByRole("button",{name:"Kader übernehmen"}).count(),0);
+    await restricted.goto(base+"/dashboard/teams/"+team+"/programm");
+    await restricted.getByTestId("team-programme-capabilities").waitFor();
+    assert.equal(await restricted.getByRole("link",{name:"Sportangebot verwalten"}).count(),0);
+    await restricted.goto(base+"/dashboard/teams/"+foreign+"/programm");
+    assert.equal(await restricted.getByTestId("team-programme-workspace").count(),0);
+
     const anon=await browser.newPage();
     assert.equal((await anon.request.get(rollover)).status(),401);
     assert.equal((await anon.request.patch(publication(),{data:{websiteVisible:true}})).status(),401);

@@ -698,6 +698,7 @@ jobs:
             lib/teams/__tests__/team-directory-analytics-reader.test.ts \
             lib/teams/__tests__/team-directory-analytics.test.ts \
             components/admin/teams/__tests__/TeamsOverviewGrid.browser.test.ts \
+            'app/(admin)/dashboard/teams/[teamId]/__tests__/tournament-only.test.tsx' \
             components/admin/teams/__tests__/TeamsOverviewGrid.test.tsx \
             lib/tasks/__tests__/my-open-tasks-personal-actions.test.ts \
             lib/tasks/__tests__/live-task-deadline-window.test.ts \
@@ -712,7 +713,7 @@ jobs:
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==13||cases.length<40||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==14||cases.length<40||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Team analytics and personal tasks: "+cases.length+" passed, no skipped cases, actual Chromium fixtures included.");
           JS
       - name: Upload synthetic screenshots
@@ -1868,7 +1869,7 @@ jobs:
   teams-seasons-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))))
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-programme-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1899,6 +1900,9 @@ jobs:
             app/api/teams/register-eligible-data/__tests__/route.test.ts \
             'app/(admin)/dashboard/teams/register/__tests__/route.test.tsx' \
             lib/teams/__tests__/team-registration-service.test.ts \
+            lib/teams/__tests__/team-programme-workspace.test.ts \
+            components/admin/teams/overview/__tests__/TeamProgrammePanels.test.tsx \
+            'app/(admin)/dashboard/teams/[teamId]/__tests__/tournament-only.test.tsx' \
             lib/teams/__tests__/team-list-query.test.ts \
             lib/teams/__tests__/team-season-publication.test.ts \
             'app/api/seasons/[seasonId]/team-rollover/__tests__/route.test.ts' \
@@ -1910,7 +1914,7 @@ jobs:
   teams-seasons-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))))
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-programme-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:

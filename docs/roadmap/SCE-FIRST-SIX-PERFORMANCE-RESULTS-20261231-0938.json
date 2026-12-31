@@ -1,0 +1,5488 @@
+{
+  "recordedAt": "2026-12-31T08:39:43.379Z",
+  "candidateSha": "019d4e64b12157dbf97120b729d520ccf588cd13",
+  "baselineSha": "76dc9a7be9038812aa563d939831500150426889",
+  "run": 52929443834,
+  "disposition": "HOLD: authenticated functional checks passed on isolated DB; every comparative performance job failed. Not final acceptance or evidence for successor commit.",
+  "measurements": [
+    {
+      "job": 163868396265,
+      "artifact": 18315963002,
+      "journey": "tariffs",
+      "functional": "PASS",
+      "dataset": {
+        "syntheticPersons": 1002,
+        "memberships": 2003,
+        "categories": 3,
+        "teams": 0,
+        "organisationUnits": 1
+      },
+      "holds": [
+        "constrained-phone cold-server-lcp: 7/10",
+        "constrained-phone cold-browser-lcp: 8/10",
+        "constrained-phone cold-server-usable: 7/10",
+        "constrained-phone cold-browser-usable: 7/10"
+      ],
+      "checks": [
+        {
+          "device": "desktop",
+          "metric": "cold-server-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2332,
+            "p75": 2336,
+            "p95": 2340,
+            "max": 2340
+          },
+          "candidate": {
+            "n": 5,
+            "median": 1252,
+            "p75": 1260,
+            "p95": 1340,
+            "max": 1340
+          },
+          "score": 10,
+          "deltaPercent": -46.06164383561644
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 512,
+            "p75": 524,
+            "p95": 536,
+            "max": 536
+          },
+          "candidate": {
+            "n": 5,
+            "median": 524,
+            "p75": 524,
+            "p95": 528,
+            "max": 528
+          },
+          "score": 10,
+          "deltaPercent": 0
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-lcp",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 372,
+            "p75": 380,
+            "p95": 392,
+            "max": 396
+          },
+          "candidate": {
+            "n": 30,
+            "median": 368,
+            "p75": 376,
+            "p95": 412,
+            "max": 412
+          },
+          "score": 10,
+          "deltaPercent": -1.0526315789473717
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-server-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2369.799186000004,
+            "p75": 2380.5766289999883,
+            "p95": 2423.5176009999996,
+            "max": 2423.5176009999996
+          },
+          "candidate": {
+            "n": 5,
+            "median": 1291.8384490000026,
+            "p75": 1310.3351070000062,
+            "p95": 1386.849979999999,
+            "max": 1386.849979999999
+          },
+          "score": 10,
+          "deltaPercent": -42.775328744146414
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 558.9835899999998,
+            "p75": 595.1173310000013,
+            "p95": 603.8920379999909,
+            "max": 603.8920379999909
+          },
+          "candidate": {
+            "n": 5,
+            "median": 537.0124749999959,
+            "p75": 563.1000729999942,
+            "p95": 591.9268400000001,
+            "max": 591.9268400000001
+          },
+          "score": 10,
+          "deltaPercent": -1.9813472023274104
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-server-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 418.63204399999995,
+            "p75": 432.8442700000014,
+            "p95": 452.5191780000023,
+            "max": 454.05074000000604
+          },
+          "candidate": {
+            "n": 30,
+            "median": 402.2568690000044,
+            "p75": 410.97251099999994,
+            "p95": 425.23747999999614,
+            "max": 443.87675999999556
+          },
+          "score": 10,
+          "deltaPercent": -6.028849013777271
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-ttfb",
+          "budget": 300,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 21.699999999953434,
+            "p75": 24.600000000093132,
+            "p95": 27.20000000006985,
+            "max": 28.400000000023283
+          },
+          "candidate": {
+            "n": 30,
+            "median": 18,
+            "p75": 21.900000000023283,
+            "p95": 26.600000000093132,
+            "max": 28.199999999953434
+          },
+          "score": 10,
+          "deltaPercent": -10.975609756339944
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "desktop",
+          "metric": "disclosure-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 94.54779000000417,
+            "p75": 97.65778900000441,
+            "p95": 200.2659499999936,
+            "max": 202.68051299999934
+          },
+          "candidate": {
+            "n": 30,
+            "median": 85.64321099998779,
+            "p75": 90.43887600000016,
+            "p95": 197.38586100000248,
+            "max": 295.5882740000088
+          },
+          "score": 10,
+          "deltaPercent": -7.392050418020347
+        },
+        {
+          "device": "desktop",
+          "metric": "preview-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 122.48668500001077,
+            "p75": 124.68515400000615,
+            "p95": 168.54040099999838,
+            "max": 224.51794399999926
+          },
+          "candidate": {
+            "n": 30,
+            "median": 121.34836899999937,
+            "p75": 122.70491799998854,
+            "p95": 125.56401100000221,
+            "max": 223.722901000001
+          },
+          "score": 10,
+          "deltaPercent": -1.5881890798462805
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-server-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 51,
+            "p75": 51,
+            "p95": 51,
+            "max": 51
+          },
+          "baseline": {
+            "n": 5,
+            "median": 45,
+            "p75": 53,
+            "p95": 73,
+            "max": 73
+          },
+          "deltaPercent": -3.7735849056603765
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 71,
+            "p75": 71,
+            "p95": 71,
+            "max": 71
+          },
+          "baseline": {
+            "n": 5,
+            "median": 45,
+            "p75": 73,
+            "p95": 73,
+            "max": 73
+          },
+          "deltaPercent": -2.73972602739726
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 71,
+            "p75": 71,
+            "p95": 71,
+            "max": 71
+          },
+          "baseline": {
+            "n": 30,
+            "median": 45,
+            "p75": 73,
+            "p95": 73,
+            "max": 73
+          },
+          "deltaPercent": -2.73972602739726
+        },
+        {
+          "device": "desktop",
+          "metric": "interaction-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 167,
+            "p75": 167,
+            "p95": 167,
+            "max": 167
+          },
+          "baseline": {
+            "n": 30,
+            "median": 55,
+            "p75": 167,
+            "p95": 167,
+            "max": 167
+          },
+          "deltaPercent": 0
+        },
+        {
+          "device": "desktop",
+          "metric": "scroll-frame",
+          "budget": 20,
+          "percentile": "p95",
+          "candidate": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000045,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          },
+          "baseline": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000045,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          }
+        },
+        {
+          "device": "desktop",
+          "metric": "event-timing-proxy",
+          "budget": 200,
+          "percentile": "p75",
+          "candidate": {
+            "n": 300,
+            "median": 24,
+            "p75": 24,
+            "p95": 24,
+            "max": 24
+          },
+          "baseline": {
+            "n": 300,
+            "median": 24,
+            "p75": 24,
+            "p95": 24,
+            "max": 32
+          }
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 4516,
+            "p75": 4556,
+            "p95": 4576,
+            "max": 4576
+          },
+          "candidate": {
+            "n": 5,
+            "median": 3368,
+            "p75": 3372,
+            "p95": 3548,
+            "max": 3548
+          },
+          "score": 7,
+          "deltaPercent": -25.987708516242314
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2800,
+            "p75": 2812,
+            "p95": 2832,
+            "max": 2832
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2724,
+            "p75": 2748,
+            "p95": 2752,
+            "max": 2752
+          },
+          "score": 8,
+          "deltaPercent": -2.275960170697011
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-lcp",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 200,
+            "p75": 212,
+            "p95": 540,
+            "max": 576
+          },
+          "candidate": {
+            "n": 30,
+            "median": 180,
+            "p75": 192,
+            "p95": 524,
+            "max": 556
+          },
+          "score": 10,
+          "deltaPercent": -9.433962264150942
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 4651.461081000016,
+            "p75": 4660.306765999994,
+            "p95": 4711.371081999969,
+            "max": 4711.371081999969
+          },
+          "candidate": {
+            "n": 5,
+            "median": 3508.4698760000174,
+            "p75": 3508.527801999997,
+            "p95": 3635.5206740000285,
+            "max": 3635.5206740000285
+          },
+          "score": 7,
+          "deltaPercent": -22.83518723690182
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2919.0381460000062,
+            "p75": 2919.6719830000075,
+            "p95": 2951.1190029999707,
+            "max": 2951.1190029999707
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2821.500659000012,
+            "p75": 2853.9845849999983,
+            "p95": 2863.5144370000053,
+            "max": 2863.5144370000053
+          },
+          "score": 7,
+          "deltaPercent": -2.968520276915665
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 559.2623630000162,
+            "p75": 572.1617210000113,
+            "p95": 616.3064020000165,
+            "max": 636.551409000007
+          },
+          "candidate": {
+            "n": 30,
+            "median": 527.7071200000064,
+            "p75": 557.3759129999962,
+            "p95": 617.4313499999698,
+            "max": 659.5857279999764
+          },
+          "score": 10,
+          "deltaPercent": 0.18253063675837122
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-ttfb",
+          "budget": 300,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 60.09999999997672,
+            "p75": 60.10000000009313,
+            "p95": 60.199999999953434,
+            "max": 60.199999999953434
+          },
+          "candidate": {
+            "n": 30,
+            "median": 60.09999999997672,
+            "p75": 60.09999999997672,
+            "p95": 60.10000000009313,
+            "max": 60.199999999953434
+          },
+          "score": 10,
+          "deltaPercent": -1.9370061110635106e-10
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "disclosure-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 199.02668500001892,
+            "p75": 276.1380909999716,
+            "p95": 324.94299499999033,
+            "max": 373.49804599999334
+          },
+          "candidate": {
+            "n": 30,
+            "median": 257.88431200000923,
+            "p75": 270.8673129999952,
+            "p95": 290.0897910000058,
+            "max": 297.9757910000044
+          },
+          "score": 10,
+          "deltaPercent": -1.9087471709858916
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "preview-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 246.82542400000966,
+            "p75": 262.0471869999892,
+            "p95": 367.42093599998043,
+            "max": 370.93176000000676
+          },
+          "candidate": {
+            "n": 30,
+            "median": 209.59112299996195,
+            "p75": 220.73143699998036,
+            "p95": 232.20807100000093,
+            "max": 284.05090999999084
+          },
+          "score": 10,
+          "deltaPercent": -15.766530628703357
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 51,
+            "p75": 51,
+            "p95": 51,
+            "max": 51
+          },
+          "baseline": {
+            "n": 5,
+            "median": 53,
+            "p75": 53,
+            "p95": 53,
+            "max": 53
+          },
+          "deltaPercent": -3.7735849056603765
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 51,
+            "p75": 51,
+            "p95": 51,
+            "max": 51
+          },
+          "baseline": {
+            "n": 5,
+            "median": 53,
+            "p75": 53,
+            "p95": 53,
+            "max": 53
+          },
+          "deltaPercent": -3.7735849056603765
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 71,
+            "p75": 71,
+            "p95": 71,
+            "max": 71
+          },
+          "baseline": {
+            "n": 30,
+            "median": 73,
+            "p75": 73,
+            "p95": 73,
+            "max": 73
+          },
+          "deltaPercent": -2.73972602739726
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "interaction-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 167,
+            "p75": 167,
+            "p95": 167,
+            "max": 167
+          },
+          "baseline": {
+            "n": 30,
+            "median": 167,
+            "p75": 167,
+            "p95": 167,
+            "max": 167
+          },
+          "deltaPercent": 0
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "scroll-frame",
+          "budget": 20,
+          "percentile": "p95",
+          "candidate": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.699999999999818,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          },
+          "baseline": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.699999999999818,
+            "p95": 16.799999999999272,
+            "max": 16.800000000000182
+          }
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "event-timing-proxy",
+          "budget": 200,
+          "percentile": "p75",
+          "candidate": {
+            "n": 270,
+            "median": 16,
+            "p75": 40,
+            "p95": 56,
+            "max": 80
+          },
+          "baseline": {
+            "n": 268,
+            "median": 16,
+            "p75": 40,
+            "p95": 64,
+            "max": 72
+          }
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2356,
+            "p75": 2356,
+            "p95": 2360,
+            "max": 2360
+          },
+          "candidate": {
+            "n": 5,
+            "median": 1284,
+            "p75": 1292,
+            "p95": 1300,
+            "max": 1300
+          },
+          "score": 10,
+          "deltaPercent": -45.16129032258065
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 540,
+            "p75": 548,
+            "p95": 556,
+            "max": 556
+          },
+          "candidate": {
+            "n": 5,
+            "median": 520,
+            "p75": 532,
+            "p95": 544,
+            "max": 544
+          },
+          "score": 10,
+          "deltaPercent": -2.9197080291970767
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-lcp",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 384,
+            "p75": 392,
+            "p95": 424,
+            "max": 424
+          },
+          "candidate": {
+            "n": 30,
+            "median": 380,
+            "p75": 388,
+            "p95": 400,
+            "max": 400
+          },
+          "score": 10,
+          "deltaPercent": -1.0204081632653073
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2403.989590000012,
+            "p75": 2413.964195999957,
+            "p95": 2420.968377000012,
+            "max": 2420.968377000012
+          },
+          "candidate": {
+            "n": 5,
+            "median": 1329.0485739999567,
+            "p75": 1331.8656429999974,
+            "p95": 1336.01757299999,
+            "max": 1336.01757299999
+          },
+          "score": 10,
+          "deltaPercent": -44.81474497178104
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 597.5424149999744,
+            "p75": 599.2402289999882,
+            "p95": 609.8072839999804,
+            "max": 609.8072839999804
+          },
+          "candidate": {
+            "n": 5,
+            "median": 561.9457650000113,
+            "p75": 569.0436460000346,
+            "p95": 573.7559089999995,
+            "max": 573.7559089999995
+          },
+          "score": 10,
+          "deltaPercent": -5.911929218605739
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 429.4109659999958,
+            "p75": 437.7784180000308,
+            "p95": 456.44196499994723,
+            "max": 463.7303340000217
+          },
+          "candidate": {
+            "n": 30,
+            "median": 403.87366199999815,
+            "p75": 411.7468869999866,
+            "p95": 418.58066200005123,
+            "max": 425.4340920000104
+          },
+          "score": 10,
+          "deltaPercent": -8.294877750756413
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-ttfb",
+          "budget": 300,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 23.099999999976717,
+            "p75": 25.600000000093132,
+            "p95": 29.300000000046566,
+            "max": 30
+          },
+          "candidate": {
+            "n": 30,
+            "median": 18.5,
+            "p75": 19.599999999976717,
+            "p95": 23.70000000006985,
+            "max": 24.699999999953434
+          },
+          "score": 10,
+          "deltaPercent": -23.437500000369482
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "ultrawide",
+          "metric": "disclosure-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 92.78856299998006,
+            "p75": 99.03983500000322,
+            "p95": 194.99532499996712,
+            "max": 200.18970299995271
+          },
+          "candidate": {
+            "n": 30,
+            "median": 86.48746799997753,
+            "p75": 92.13138099998469,
+            "p95": 188.5716470000334,
+            "max": 295.54561099997954
+          },
+          "score": 10,
+          "deltaPercent": -6.975429633963259
+        },
+        {
+          "device": "ultrawide",
+          "metric": "preview-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 124.7606149999774,
+            "p75": 128.65717999998014,
+            "p95": 132.80396699998528,
+            "max": 138.84813999995822
+          },
+          "candidate": {
+            "n": 30,
+            "median": 123.26185800001258,
+            "p75": 127.26636200002395,
+            "p95": 224.25057200004812,
+            "max": 241.68291500001214
+          },
+          "score": 10,
+          "deltaPercent": -1.0810263367784123
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 51,
+            "p75": 51,
+            "p95": 51,
+            "max": 51
+          },
+          "baseline": {
+            "n": 5,
+            "median": 66,
+            "p75": 69,
+            "p95": 73,
+            "max": 73
+          },
+          "deltaPercent": -26.086956521739136
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 71,
+            "p75": 71,
+            "p95": 71,
+            "max": 71
+          },
+          "baseline": {
+            "n": 5,
+            "median": 73,
+            "p75": 73,
+            "p95": 73,
+            "max": 73
+          },
+          "deltaPercent": -2.73972602739726
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 71,
+            "p75": 71,
+            "p95": 71,
+            "max": 71
+          },
+          "baseline": {
+            "n": 30,
+            "median": 73,
+            "p75": 73,
+            "p95": 73,
+            "max": 73
+          },
+          "deltaPercent": -2.73972602739726
+        },
+        {
+          "device": "ultrawide",
+          "metric": "interaction-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 167,
+            "p75": 167,
+            "p95": 167,
+            "max": 167
+          },
+          "baseline": {
+            "n": 30,
+            "median": 167,
+            "p75": 167,
+            "p95": 167,
+            "max": 167
+          },
+          "deltaPercent": 0
+        },
+        {
+          "device": "ultrawide",
+          "metric": "scroll-frame",
+          "budget": 20,
+          "percentile": "p95",
+          "candidate": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000045,
+            "p95": 16.799999999999727,
+            "max": 16.800000000000182
+          },
+          "baseline": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.699999999999818,
+            "p95": 16.799999999999727,
+            "max": 16.800000000000182
+          }
+        },
+        {
+          "device": "ultrawide",
+          "metric": "event-timing-proxy",
+          "budget": 200,
+          "percentile": "p75",
+          "candidate": {
+            "n": 299,
+            "median": 24,
+            "p75": 32,
+            "p95": 32,
+            "max": 40
+          },
+          "baseline": {
+            "n": 300,
+            "median": 24,
+            "p75": 32,
+            "p95": 32,
+            "max": 40
+          }
+        }
+      ],
+      "diagnostics": {
+        "desktop": {
+          "baseline": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 1800.1999999999534,
+              "p75": 1806.9000000000233,
+              "p95": 1857.1999999999534,
+              "max": 1857.1999999999534
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 709916,
+              "p75": 709917,
+              "p95": 710081,
+              "max": 710081
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 496013,
+              "p75": 496013,
+              "p95": 496013,
+              "max": 496013
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 2147.5999999999767,
+              "p75": 2172.5,
+              "p95": 2202.8000000000466,
+              "max": 2202.8000000000466
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 539976,
+              "p75": 539976,
+              "p95": 539976,
+              "max": 539976
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 27.199999999953434,
+              "p75": 31.300000000046566,
+              "p95": 31.79999999993015,
+              "max": 31.79999999993015
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 709797,
+              "p75": 709798,
+              "p95": 709798,
+              "max": 709798
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 496013,
+              "p75": 496013,
+              "p95": 496013,
+              "max": 496013
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 289.5999999999767,
+              "p75": 297.5,
+              "p95": 333,
+              "max": 333
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 539886,
+              "p75": 539886,
+              "p95": 539886,
+              "max": 539886
+            }
+          },
+          "candidate": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 734.3999999999069,
+              "p75": 739.8000000000466,
+              "p95": 760.1999999999534,
+              "max": 760.1999999999534
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 654314,
+              "p75": 654315,
+              "p95": 654316,
+              "max": 654316
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 446667,
+              "p75": 446667,
+              "p95": 446667,
+              "max": 446667
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 1066.7999999999302,
+              "p75": 1067.6999999999534,
+              "p95": 1084.8000000000466,
+              "max": 1084.8000000000466
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 380077,
+              "p75": 380077,
+              "p95": 380077,
+              "max": 380077
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 24.900000000023283,
+              "p75": 28.400000000023283,
+              "p95": 29.5,
+              "max": 29.5
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 654141,
+              "p75": 654141,
+              "p95": 654142,
+              "max": 654142
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 446667,
+              "p75": 446667,
+              "p95": 446667,
+              "max": 446667
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 276.4000000000233,
+              "p75": 290.5,
+              "p95": 318.19999999995343,
+              "max": 318.19999999995343
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 379987,
+              "p75": 379987,
+              "p95": 379987,
+              "max": 379987
+            }
+          }
+        },
+        "constrained-phone": {
+          "baseline": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 1899.4000000000233,
+              "p75": 1928,
+              "p95": 1952.4000000000233,
+              "max": 1952.4000000000233
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 543053,
+              "p75": 543053,
+              "p95": 543053,
+              "max": 543053
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 343824,
+              "p75": 343824,
+              "p95": 343824,
+              "max": 343824
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 4220.099999999977,
+              "p75": 4259.599999999977,
+              "p95": 4281.699999999953,
+              "max": 4281.699999999953
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 539976,
+              "p75": 539976,
+              "p95": 539976,
+              "max": 539976
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 60.09999999997672,
+              "p75": 60.10000000009313,
+              "p95": 60.199999999953434,
+              "max": 60.199999999953434
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 561410,
+              "p75": 561540,
+              "p95": 561792,
+              "max": 561792
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 362681,
+              "p75": 362681,
+              "p95": 362681,
+              "max": 362681
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 2383.4000000000233,
+              "p75": 2392.3000000000466,
+              "p95": 2393.5,
+              "max": 2393.5
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 539886,
+              "p75": 539886,
+              "p95": 539886,
+              "max": 539886
+            }
+          },
+          "candidate": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 724.1000000000931,
+              "p75": 726.4000000000233,
+              "p95": 771.2000000000698,
+              "max": 771.2000000000698
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 551350,
+              "p75": 595463,
+              "p95": 609503,
+              "max": 609503
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 358526,
+              "p75": 402639,
+              "p95": 416679,
+              "max": 416679
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 3047.8000000000466,
+              "p75": 3075,
+              "p95": 3125,
+              "max": 3125
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 380077,
+              "p75": 380077,
+              "p95": 380077,
+              "max": 380077
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 60.09999999997672,
+              "p75": 60.10000000009313,
+              "p95": 60.29999999993015,
+              "max": 60.29999999993015
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 595135,
+              "p75": 609330,
+              "p95": 609330,
+              "max": 609330
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 402639,
+              "p75": 416679,
+              "p95": 416679,
+              "max": 416679
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 2368.5,
+              "p75": 2382.3000000000466,
+              "p95": 2384.9000000000233,
+              "max": 2384.9000000000233
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 379987,
+              "p75": 379987,
+              "p95": 379987,
+              "max": 379987
+            }
+          }
+        },
+        "ultrawide": {
+          "baseline": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 1803,
+              "p75": 1818.3000000000466,
+              "p95": 1858.8999999999069,
+              "max": 1858.8999999999069
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 709913,
+              "p75": 709913,
+              "p95": 709916,
+              "max": 709916
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 496013,
+              "p75": 496013,
+              "p95": 496013,
+              "max": 496013
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 2191.8000000000466,
+              "p75": 2206.9000000000233,
+              "p95": 2242.100000000093,
+              "max": 2242.100000000093
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 539976,
+              "p75": 539976,
+              "p95": 539976,
+              "max": 539976
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 31.599999999976717,
+              "p75": 32.20000000006985,
+              "p95": 32.59999999997672,
+              "max": 32.59999999997672
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 709793,
+              "p75": 709795,
+              "p95": 709797,
+              "max": 709797
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 496013,
+              "p75": 496013,
+              "p95": 496013,
+              "max": 496013
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 245.69999999995343,
+              "p75": 254.59999999997672,
+              "p95": 265.19999999995343,
+              "max": 265.19999999995343
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 539886,
+              "p75": 539886,
+              "p95": 539886,
+              "max": 539886
+            }
+          },
+          "candidate": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 691.3000000000466,
+              "p75": 694.5,
+              "p95": 716.4000000000233,
+              "max": 716.4000000000233
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 654314,
+              "p75": 654317,
+              "p95": 654470,
+              "max": 654470
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 446667,
+              "p75": 446667,
+              "p95": 446667,
+              "max": 446667
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 987.7999999999302,
+              "p75": 1005.5999999999767,
+              "p95": 1013.9000000000233,
+              "max": 1013.9000000000233
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 380077,
+              "p75": 380077,
+              "p95": 380077,
+              "max": 380077
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 27.599999999976717,
+              "p75": 27.800000000046566,
+              "p95": 28.299999999813735,
+              "max": 28.299999999813735
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 653985,
+              "p75": 653986,
+              "p95": 654140,
+              "max": 654140
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 446667,
+              "p75": 446667,
+              "p95": 446667,
+              "max": 446667
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 242.09999999997672,
+              "p75": 242.5,
+              "p95": 243.70000000006985,
+              "max": 243.70000000006985
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 379987,
+              "p75": 379987,
+              "p95": 379987,
+              "max": 379987
+            }
+          }
+        }
+      },
+      "unverified": [
+        "field INP/CWV, independent visual feedback-to-paint timing and hosted cold starts",
+        "physical device/compositor and accessibility review",
+        "query-level attribution and server concurrency under physical load",
+        "30 comparable ordinary write confirmations",
+        "real target screenshot comparison and independent UI/UX/workflow/overall ratings",
+        "320px narrow and customer-theme review"
+      ]
+    },
+    {
+      "job": 163868396366,
+      "artifact": 18316471533,
+      "journey": "memberships",
+      "functional": "PASS",
+      "dataset": {
+        "syntheticPersons": 1005,
+        "memberships": 1010,
+        "categories": 6,
+        "teams": 1,
+        "organisationUnits": 2
+      },
+      "holds": [
+        "constrained-phone cold-server-lcp: 7/10",
+        "constrained-phone cold-browser-lcp: 7/10",
+        "constrained-phone warm-lcp: missing candidate samples",
+        "constrained-phone cold-server-usable: 7/10",
+        "constrained-phone cold-browser-usable: 7/10",
+        "constrained-phone search-usable: >10% comparable baseline regression; investigate",
+        "ultrawide review-filter-usable: >10% comparable baseline regression; investigate"
+      ],
+      "checks": [
+        {
+          "device": "desktop",
+          "metric": "cold-server-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2800,
+            "p75": 2808,
+            "p95": 2808,
+            "max": 2808
+          },
+          "candidate": {
+            "n": 5,
+            "median": 1304,
+            "p75": 1308,
+            "p95": 1328,
+            "max": 1328
+          },
+          "score": 10,
+          "deltaPercent": -53.41880341880342
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 232,
+            "p75": 492,
+            "p95": 508,
+            "max": 508
+          },
+          "candidate": {
+            "n": 5,
+            "median": 488,
+            "p75": 492,
+            "p95": 500,
+            "max": 500
+          },
+          "score": 10,
+          "deltaPercent": 0
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-lcp",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 364,
+            "p75": 376,
+            "p95": 380,
+            "max": 396
+          },
+          "candidate": {
+            "n": 30,
+            "median": 72,
+            "p75": 80,
+            "p95": 92,
+            "max": 144
+          },
+          "score": 10,
+          "deltaPercent": -78.72340425531915
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-server-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2831.7505519999977,
+            "p75": 2832.460809000004,
+            "p95": 2832.595379,
+            "max": 2832.595379
+          },
+          "candidate": {
+            "n": 5,
+            "median": 1327.4328260000002,
+            "p75": 1328.9577499999941,
+            "p95": 1346.7302490000002,
+            "max": 1346.7302490000002
+          },
+          "score": 10,
+          "deltaPercent": -52.45596109545866
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 272.3166920000076,
+            "p75": 513.799549000003,
+            "p95": 529.4982060000038,
+            "max": 529.4982060000038
+          },
+          "candidate": {
+            "n": 5,
+            "median": 508.9643509999987,
+            "p75": 510.505548000001,
+            "p95": 521.1546080000116,
+            "max": 521.1546080000116
+          },
+          "score": 10,
+          "deltaPercent": -1.5757556693199004
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-server-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 372.153350999999,
+            "p75": 375.724377999999,
+            "p95": 391.144819000001,
+            "max": 393.8321559999895
+          },
+          "candidate": {
+            "n": 30,
+            "median": 92.12976699999126,
+            "p75": 97.9191290000017,
+            "p95": 109.3583820000058,
+            "max": 149.29657099999895
+          },
+          "score": 10,
+          "deltaPercent": -72.04145966202724
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-ttfb",
+          "budget": 300,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 21,
+            "p75": 27.5,
+            "p95": 31.199999999953434,
+            "max": 31.29999999993015
+          },
+          "candidate": {
+            "n": 30,
+            "median": 20.300000000046566,
+            "p75": 22.5,
+            "p95": 27.400000000023283,
+            "max": 50.09999999997672
+          },
+          "score": 10,
+          "deltaPercent": -18.181818181818176
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "desktop",
+          "metric": "search-usable",
+          "budget": 500,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 12.244963000004645,
+            "p75": 13.25206099999923,
+            "p95": 14.962343000006513,
+            "max": 15.59110999999939
+          },
+          "candidate": {
+            "n": 30,
+            "median": 11.697687000007136,
+            "p75": 12.9424810000055,
+            "p95": 14.177794999995967,
+            "max": 19.99745400000029
+          },
+          "score": 10,
+          "deltaPercent": -5.243483590840048
+        },
+        {
+          "device": "desktop",
+          "metric": "review-api",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 130.33652299999812,
+            "p75": 135.1248859999996,
+            "p95": 155.50025800000003,
+            "max": 236.6434250000002
+          },
+          "candidate": {
+            "n": 30,
+            "median": 83.334219999997,
+            "p75": 126.7574139999997,
+            "p95": 158.2847519999923,
+            "max": 183.973834000004
+          },
+          "score": 10,
+          "deltaPercent": -6.192398933827725
+        },
+        {
+          "device": "desktop",
+          "metric": "review-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 136.84260099999665,
+            "p75": 144.7390910000031,
+            "p95": 163.73424000000523,
+            "max": 245.21520600000076
+          },
+          "candidate": {
+            "n": 30,
+            "median": 93.0429210000002,
+            "p75": 134.2062700000024,
+            "p95": 170.64608599999337,
+            "max": 191.10418900000514
+          },
+          "score": 10,
+          "deltaPercent": -7.277108711426461
+        },
+        {
+          "device": "desktop",
+          "metric": "review-filter-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 37.29104599999846,
+            "p75": 41.04862999999932,
+            "p95": 43.49851699999999,
+            "max": 50.53817600000002
+          },
+          "candidate": {
+            "n": 30,
+            "median": 34.425032999992254,
+            "p75": 41.84465299999283,
+            "p95": 44.6592890000029,
+            "max": 45.160980999993626
+          },
+          "score": 10,
+          "deltaPercent": 1.9392194087684
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-server-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 23,
+            "p75": 37,
+            "p95": 37,
+            "max": 37
+          },
+          "baseline": {
+            "n": 5,
+            "median": 24,
+            "p75": 52,
+            "p95": 52,
+            "max": 52
+          },
+          "deltaPercent": -28.846153846153843
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 29,
+            "p75": 37,
+            "p95": 57,
+            "max": 57
+          },
+          "baseline": {
+            "n": 5,
+            "median": 30,
+            "p75": 52,
+            "p95": 72,
+            "max": 72
+          },
+          "deltaPercent": -28.846153846153843
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 24,
+            "p75": 37,
+            "p95": 38,
+            "max": 44
+          },
+          "baseline": {
+            "n": 30,
+            "median": 30,
+            "p75": 72,
+            "p95": 72,
+            "max": 72
+          },
+          "deltaPercent": -48.611111111111114
+        },
+        {
+          "device": "desktop",
+          "metric": "interaction-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 27,
+            "p75": 55,
+            "p95": 55,
+            "max": 55
+          },
+          "baseline": {
+            "n": 30,
+            "median": 27,
+            "p75": 55,
+            "p95": 55,
+            "max": 55
+          },
+          "deltaPercent": 0
+        },
+        {
+          "device": "desktop",
+          "metric": "scroll-frame",
+          "budget": 20,
+          "percentile": "p95",
+          "candidate": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000045,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          },
+          "baseline": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000045,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          }
+        },
+        {
+          "device": "desktop",
+          "metric": "event-timing-proxy",
+          "budget": 200,
+          "percentile": "p75",
+          "candidate": {
+            "n": 123,
+            "median": 16,
+            "p75": 24,
+            "p95": 24,
+            "max": 32
+          },
+          "baseline": {
+            "n": 131,
+            "median": 16,
+            "p75": 24,
+            "p95": 24,
+            "max": 32
+          }
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 5236,
+            "p75": 5240,
+            "p95": 5264,
+            "max": 5264
+          },
+          "candidate": {
+            "n": 5,
+            "median": 3676,
+            "p75": 3684,
+            "p95": 3700,
+            "max": 3700
+          },
+          "score": 7,
+          "deltaPercent": -29.69465648854962
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2744,
+            "p75": 2760,
+            "p95": 2776,
+            "max": 2776
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2400,
+            "p75": 2768,
+            "p95": 2776,
+            "max": 2776
+          },
+          "score": 7,
+          "deltaPercent": 0.28985507246377384
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 5316.6023509999795,
+            "p75": 5329.809066999995,
+            "p95": 5343.329043999955,
+            "max": 5343.329043999955
+          },
+          "candidate": {
+            "n": 5,
+            "median": 3752.7076649999944,
+            "p75": 3756.5890650000074,
+            "p95": 3773.454463000002,
+            "max": 3773.454463000002
+          },
+          "score": 7,
+          "deltaPercent": -29.38008436449878
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2821.0817150000366,
+            "p75": 2828.6890450000064,
+            "p95": 2851.480002000011,
+            "max": 2851.480002000011
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2455.2886,
+            "p75": 2839.614426999993,
+            "p95": 2850.8448350000253,
+            "max": 2850.8448350000253
+          },
+          "score": 7,
+          "deltaPercent": -0.022274994022064565
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 521.5146030000178,
+            "p75": 553.5839529999939,
+            "p95": 566.8557719999808,
+            "max": 576.0215970000136
+          },
+          "candidate": {
+            "n": 30,
+            "median": 519.5860839999805,
+            "p75": 534.2741959999839,
+            "p95": 582.3477139999741,
+            "max": 588.5462419999822
+          },
+          "score": 10,
+          "deltaPercent": 2.7329600870666937
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-ttfb",
+          "budget": 300,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 60.09999999997672,
+            "p75": 60.10000000009313,
+            "p95": 60.20000000006985,
+            "max": 60.20000000006985
+          },
+          "candidate": {
+            "n": 30,
+            "median": 60.09999999997672,
+            "p75": 60.09999999997672,
+            "p95": 60.20000000006985,
+            "max": 60.20000000006985
+          },
+          "score": 10,
+          "deltaPercent": -1.9370061110635106e-10
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "search-usable",
+          "budget": 500,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 40.55931199999759,
+            "p75": 43.481927000015276,
+            "p95": 46.85402800003067,
+            "max": 64.5970560000278
+          },
+          "candidate": {
+            "n": 30,
+            "median": 39.247528000036255,
+            "p75": 42.254939000005834,
+            "p95": 81.67241800000193,
+            "max": 89.5040469999949
+          },
+          "score": 10,
+          "deltaPercent": 74.31247960143037
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "review-api",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 127.9631759999902,
+            "p75": 132.8901429999969,
+            "p95": 142.9187249999959,
+            "max": 152.8307199999981
+          },
+          "candidate": {
+            "n": 30,
+            "median": 127.64608999999473,
+            "p75": 134.87690699999803,
+            "p95": 158.44166000001132,
+            "max": 168.51313100001425
+          },
+          "score": 10,
+          "deltaPercent": 1.4950424125897532
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "review-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 159.28763400000753,
+            "p75": 167.99377699999604,
+            "p95": 183.7312999999849,
+            "max": 189.53291300000274
+          },
+          "candidate": {
+            "n": 30,
+            "median": 166.30266899999697,
+            "p75": 173.45635300001595,
+            "p95": 192.0301080000063,
+            "max": 203.2717249999987
+          },
+          "score": 10,
+          "deltaPercent": 3.2516537800207024
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "review-filter-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 80.17223100003321,
+            "p75": 83.6803399999626,
+            "p95": 87.1427520000143,
+            "max": 88.893041000003
+          },
+          "candidate": {
+            "n": 30,
+            "median": 82.13463699998101,
+            "p75": 85.76982899999712,
+            "p95": 90.0669619999826,
+            "max": 98.70680200000061
+          },
+          "score": 10,
+          "deltaPercent": 2.4969891375147935
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 37,
+            "p75": 37,
+            "p95": 37,
+            "max": 37
+          },
+          "baseline": {
+            "n": 5,
+            "median": 52,
+            "p75": 52,
+            "p95": 52,
+            "max": 52
+          },
+          "deltaPercent": -28.846153846153843
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 37,
+            "p75": 37,
+            "p95": 37,
+            "max": 37
+          },
+          "baseline": {
+            "n": 5,
+            "median": 52,
+            "p75": 52,
+            "p95": 52,
+            "max": 52
+          },
+          "deltaPercent": -28.846153846153843
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 57,
+            "p75": 57,
+            "p95": 57,
+            "max": 57
+          },
+          "baseline": {
+            "n": 30,
+            "median": 72,
+            "p75": 72,
+            "p95": 72,
+            "max": 72
+          },
+          "deltaPercent": -20.833333333333336
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "interaction-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 55,
+            "p75": 55,
+            "p95": 55,
+            "max": 55
+          },
+          "baseline": {
+            "n": 30,
+            "median": 55,
+            "p75": 55,
+            "p95": 55,
+            "max": 55
+          },
+          "deltaPercent": 0
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "scroll-frame",
+          "budget": 20,
+          "percentile": "p95",
+          "candidate": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.699999999999818,
+            "p95": 16.799999999999272,
+            "max": 16.800000000000182
+          },
+          "baseline": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000728,
+            "p95": 16.700000000000728,
+            "max": 16.80000000000109
+          }
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "event-timing-proxy",
+          "budget": 200,
+          "percentile": "p75",
+          "candidate": {
+            "n": 209,
+            "median": 16,
+            "p75": 32,
+            "p95": 40,
+            "max": 64
+          },
+          "baseline": {
+            "n": 184,
+            "median": 16,
+            "p75": 24,
+            "p95": 40,
+            "max": 48
+          }
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2836,
+            "p75": 2840,
+            "p95": 2844,
+            "max": 2844
+          },
+          "candidate": {
+            "n": 5,
+            "median": 1328,
+            "p75": 1332,
+            "p95": 1344,
+            "max": 1344
+          },
+          "score": 10,
+          "deltaPercent": -53.09859154929577
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 500,
+            "p75": 508,
+            "p95": 580,
+            "max": 580
+          },
+          "candidate": {
+            "n": 5,
+            "median": 500,
+            "p75": 516,
+            "p95": 536,
+            "max": 536
+          },
+          "score": 10,
+          "deltaPercent": 1.5748031496062964
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-lcp",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 380,
+            "p75": 384,
+            "p95": 404,
+            "max": 404
+          },
+          "candidate": {
+            "n": 30,
+            "median": 76,
+            "p75": 84,
+            "p95": 96,
+            "max": 392
+          },
+          "score": 10,
+          "deltaPercent": -78.125
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2872.2041749999626,
+            "p75": 2874.0543729999918,
+            "p95": 2874.160119999957,
+            "max": 2874.160119999957
+          },
+          "candidate": {
+            "n": 5,
+            "median": 1353.6695130000007,
+            "p75": 1353.812128999969,
+            "p95": 1380.7171979999985,
+            "max": 1380.7171979999985
+          },
+          "score": 10,
+          "deltaPercent": -51.961020251021395
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 529.7581939999945,
+            "p75": 531.280586000008,
+            "p95": 610.4638730000006,
+            "max": 610.4638730000006
+          },
+          "candidate": {
+            "n": 5,
+            "median": 520.9907160000294,
+            "p75": 535.1551929999841,
+            "p95": 570.6926990000065,
+            "max": 570.6926990000065
+          },
+          "score": 10,
+          "deltaPercent": -6.51491034261319
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 375.48933700000634,
+            "p75": 377.5585649999557,
+            "p95": 396.9034499999834,
+            "max": 400.1867670000065
+          },
+          "candidate": {
+            "n": 30,
+            "median": 90.50864499999443,
+            "p75": 96.80529799999204,
+            "p95": 110.17313300003298,
+            "max": 384.9288410000154
+          },
+          "score": 10,
+          "deltaPercent": -72.24183034941179
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-ttfb",
+          "budget": 300,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 26.70000000006985,
+            "p75": 28.199999999953434,
+            "p95": 31.599999999976717,
+            "max": 40
+          },
+          "candidate": {
+            "n": 30,
+            "median": 22.5,
+            "p75": 23.700000000186265,
+            "p95": 25,
+            "max": 34
+          },
+          "score": 10,
+          "deltaPercent": -15.957446807711351
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "ultrawide",
+          "metric": "search-usable",
+          "budget": 500,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 11.843215000000782,
+            "p75": 13.04612700000871,
+            "p95": 13.760764999955427,
+            "max": 17.379752999986522
+          },
+          "candidate": {
+            "n": 30,
+            "median": 11.845704000035767,
+            "p75": 12.456430999969598,
+            "p95": 13.79136600001948,
+            "max": 18.51096600003075
+          },
+          "score": 10,
+          "deltaPercent": 0.22237862549177034
+        },
+        {
+          "device": "ultrawide",
+          "metric": "review-api",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 70.16301699995529,
+            "p75": 79.9417399999802,
+            "p95": 102.8678690000088,
+            "max": 115.48770800000057
+          },
+          "candidate": {
+            "n": 30,
+            "median": 68.66281100001652,
+            "p75": 77.93167999997968,
+            "p95": 99.53597500000615,
+            "max": 117.02346500003478
+          },
+          "score": 10,
+          "deltaPercent": -2.514406116255441
+        },
+        {
+          "device": "ultrawide",
+          "metric": "review-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 78.73811699997168,
+            "p75": 88.48409799998626,
+            "p95": 110.64585699996678,
+            "max": 140.22314900002675
+          },
+          "candidate": {
+            "n": 30,
+            "median": 76.57757800002582,
+            "p75": 84.7231310000061,
+            "p95": 124.2254580000299,
+            "max": 164.76614600000903
+          },
+          "score": 10,
+          "deltaPercent": -4.2504439611067095
+        },
+        {
+          "device": "ultrawide",
+          "metric": "review-filter-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 37.067827000049874,
+            "p75": 38.792095999990124,
+            "p95": 42.72877200000221,
+            "max": 53.64832000003662
+          },
+          "candidate": {
+            "n": 30,
+            "median": 39.9371590000228,
+            "p75": 43.32759800000349,
+            "p95": 45.15010000002803,
+            "max": 49.24702599999728
+          },
+          "score": 10,
+          "deltaPercent": 11.691819900668744
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 37,
+            "p75": 37,
+            "p95": 37,
+            "max": 37
+          },
+          "baseline": {
+            "n": 5,
+            "median": 52,
+            "p75": 52,
+            "p95": 52,
+            "max": 52
+          },
+          "deltaPercent": -28.846153846153843
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 57,
+            "p75": 57,
+            "p95": 57,
+            "max": 57
+          },
+          "baseline": {
+            "n": 5,
+            "median": 72,
+            "p75": 72,
+            "p95": 72,
+            "max": 72
+          },
+          "deltaPercent": -20.833333333333336
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 37,
+            "p75": 38,
+            "p95": 38,
+            "max": 57
+          },
+          "baseline": {
+            "n": 30,
+            "median": 72,
+            "p75": 72,
+            "p95": 72,
+            "max": 72
+          },
+          "deltaPercent": -47.22222222222222
+        },
+        {
+          "device": "ultrawide",
+          "metric": "interaction-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 55,
+            "p75": 55,
+            "p95": 55,
+            "max": 55
+          },
+          "baseline": {
+            "n": 30,
+            "median": 55,
+            "p75": 55,
+            "p95": 55,
+            "max": 55
+          },
+          "deltaPercent": 0
+        },
+        {
+          "device": "ultrawide",
+          "metric": "scroll-frame",
+          "budget": 20,
+          "percentile": "p95",
+          "candidate": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.699999999999818,
+            "p95": 16.700000000000273,
+            "max": 16.800000000000182
+          },
+          "baseline": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000045,
+            "p95": 16.799999999999272,
+            "max": 16.800000000000182
+          }
+        },
+        {
+          "device": "ultrawide",
+          "metric": "event-timing-proxy",
+          "budget": 200,
+          "percentile": "p75",
+          "candidate": {
+            "n": 133,
+            "median": 16,
+            "p75": 24,
+            "p95": 24,
+            "max": 24
+          },
+          "baseline": {
+            "n": 142,
+            "median": 16,
+            "p75": 24,
+            "p95": 24,
+            "max": 32
+          }
+        }
+      ],
+      "diagnostics": {
+        "desktop": {
+          "baseline": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 2309.1999999999534,
+              "p75": 2322.5,
+              "p95": 2329.8000000000466,
+              "max": 2329.8000000000466
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 598814,
+              "p75": 599051,
+              "p95": 599052,
+              "max": 599052
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 402940,
+              "p75": 402940,
+              "p95": 402940,
+              "max": 402940
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 2494.399999999907,
+              "p75": 2496.1999999999534,
+              "p95": 2497.0999999999767,
+              "max": 2497.0999999999767
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69722,
+              "p75": 69722,
+              "p95": 69722,
+              "max": 69722
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 38.5,
+              "p75": 43.699999999953434,
+              "p95": 55.40000000002328,
+              "max": 55.40000000002328
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 598681,
+              "p75": 598682,
+              "p95": 598682,
+              "max": 598682
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 402940,
+              "p75": 402940,
+              "p95": 402940,
+              "max": 402940
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 189,
+              "p75": 196.60000000009313,
+              "p95": 213.19999999995343,
+              "max": 213.19999999995343
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69632,
+              "p75": 69632,
+              "p95": 69632,
+              "max": 69632
+            }
+          },
+          "candidate": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 830.5,
+              "p75": 838.3000000000466,
+              "p95": 864.2999999999302,
+              "max": 864.2999999999302
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 567367,
+              "p75": 567507,
+              "p95": 567510,
+              "max": 567510
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 368499,
+              "p75": 368499,
+              "p95": 368499,
+              "max": 368499
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 993.6999999999534,
+              "p75": 993.7999999999302,
+              "p95": 997.4000000000233,
+              "max": 997.4000000000233
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 64459,
+              "p75": 64459,
+              "p95": 64459,
+              "max": 64459
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 28.699999999953434,
+              "p75": 38.800000000046566,
+              "p95": 43.20000000006985,
+              "max": 43.20000000006985
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 567046,
+              "p75": 567046,
+              "p95": 567046,
+              "max": 567046
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 368499,
+              "p75": 368499,
+              "p95": 368499,
+              "max": 368499
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 182.69999999995343,
+              "p75": 190.39999999990687,
+              "p95": 201,
+              "max": 201
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 64369,
+              "p75": 64369,
+              "p95": 64369,
+              "max": 64369
+            }
+          }
+        },
+        "constrained-phone": {
+          "baseline": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 2565.4000000000233,
+              "p75": 2570.6999999999534,
+              "p95": 2588.100000000093,
+              "max": 2588.100000000093
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 586051,
+              "p75": 586052,
+              "p95": 586054,
+              "max": 586054
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 402940,
+              "p75": 402940,
+              "p95": 402940,
+              "max": 402940
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 4836.399999999907,
+              "p75": 4843.70000000007,
+              "p95": 4844.70000000007,
+              "max": 4844.70000000007
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69722,
+              "p75": 69722,
+              "p95": 69722,
+              "max": 69722
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 60.199999999953434,
+              "p75": 60.199999999953434,
+              "p95": 60.20000000006985,
+              "max": 60.20000000006985
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 584811,
+              "p75": 585920,
+              "p95": 585921,
+              "max": 585921
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 402940,
+              "p75": 402940,
+              "p95": 402940,
+              "max": 402940
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 2356.5,
+              "p75": 2371.20000000007,
+              "p95": 2382.29999999993,
+              "max": 2382.29999999993
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69632,
+              "p75": 69632,
+              "p95": 69632,
+              "max": 69632
+            },
+            "warm-lcp-missing": {
+              "n": 6,
+              "median": 1,
+              "p75": 1,
+              "p95": 1,
+              "max": 1
+            },
+            "warm-lcp-missing-fcp": {
+              "n": 6,
+              "median": 176,
+              "p75": 188,
+              "p95": 272,
+              "max": 272
+            }
+          },
+          "candidate": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 942.3000000000466,
+              "p75": 944.5,
+              "p95": 950.1000000000931,
+              "max": 950.1000000000931
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 554494,
+              "p75": 554495,
+              "p95": 554497,
+              "max": 554497
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 368499,
+              "p75": 368499,
+              "p95": 368499,
+              "max": 368499
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 3229.6999999999534,
+              "p75": 3237.5999999999767,
+              "p95": 3241.0999999999767,
+              "max": 3241.0999999999767
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 64459,
+              "p75": 64459,
+              "p95": 64459,
+              "max": 64459
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 60.199999999953434,
+              "p75": 60.20000000006985,
+              "p95": 60.5,
+              "max": 60.5
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 527561,
+              "p75": 554171,
+              "p95": 554306,
+              "max": 554306
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 343207,
+              "p75": 368499,
+              "p95": 368499,
+              "max": 368499
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 2316.70000000007,
+              "p75": 2343.100000000093,
+              "p95": 2347.79999999993,
+              "max": 2347.79999999993
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 64369,
+              "p75": 64369,
+              "p95": 64369,
+              "max": 64369
+            },
+            "warm-lcp-missing": {
+              "n": 3,
+              "median": 1,
+              "p75": 1,
+              "p95": 1,
+              "max": 1
+            },
+            "warm-lcp-missing-fcp": {
+              "n": 3,
+              "median": 188,
+              "p75": 208,
+              "p95": 208,
+              "max": 208
+            }
+          }
+        },
+        "ultrawide": {
+          "baseline": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 2355.100000000093,
+              "p75": 2356.8000000000466,
+              "p95": 2360.3000000000466,
+              "max": 2360.3000000000466
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 598810,
+              "p75": 598811,
+              "p95": 598814,
+              "max": 598814
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 402940,
+              "p75": 402940,
+              "p95": 402940,
+              "max": 402940
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 2517.600000000093,
+              "p75": 2533.3000000000466,
+              "p95": 2534.399999999907,
+              "max": 2534.399999999907
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69722,
+              "p75": 69722,
+              "p95": 69722,
+              "max": 69722
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 41,
+              "p75": 42.59999999997672,
+              "p95": 45.300000000046566,
+              "max": 45.300000000046566
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 598446,
+              "p75": 598679,
+              "p95": 598681,
+              "max": 598681
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 402940,
+              "p75": 402940,
+              "p95": 402940,
+              "max": 402940
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 195.59999999997672,
+              "p75": 196.30000000004657,
+              "p95": 271.89999999990687,
+              "max": 271.89999999990687
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69632,
+              "p75": 69632,
+              "p95": 69632,
+              "max": 69632
+            }
+          },
+          "candidate": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 859.3000000000466,
+              "p75": 871.6000000000931,
+              "p95": 878,
+              "max": 878
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 567369,
+              "p75": 567370,
+              "p95": 567371,
+              "max": 567371
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 368499,
+              "p75": 368499,
+              "p95": 368499,
+              "max": 368499
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 1012.5,
+              "p75": 1016.0999999998603,
+              "p95": 1036,
+              "max": 1036
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 64459,
+              "p75": 64459,
+              "p95": 64459,
+              "max": 64459
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 42.4000000001397,
+              "p75": 43,
+              "p95": 49.4000000001397,
+              "max": 49.4000000001397
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 567181,
+              "p75": 567184,
+              "p95": 567184,
+              "max": 567184
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 368499,
+              "p75": 368499,
+              "p95": 368499,
+              "max": 368499
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 201.5999999998603,
+              "p75": 213.10000000009313,
+              "p95": 239.4000000001397,
+              "max": 239.4000000001397
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 64369,
+              "p75": 64369,
+              "p95": 64369,
+              "max": 64369
+            }
+          }
+        }
+      },
+      "unverified": [
+        "field INP/CWV, independent visual feedback-to-paint timing and hosted cold starts",
+        "physical device/compositor and accessibility review",
+        "query-level attribution and server concurrency under physical load",
+        "30 comparable ordinary write confirmations",
+        "real target screenshot comparison and independent UI/UX/workflow/overall ratings",
+        "320px narrow and customer-theme review"
+      ]
+    },
+    {
+      "job": 163868396331,
+      "artifact": 18315998945,
+      "journey": "teams",
+      "functional": "PASS",
+      "dataset": {
+        "syntheticPersons": 3,
+        "memberships": 0,
+        "categories": 0,
+        "teams": 56,
+        "organisationUnits": 23
+      },
+      "holds": [
+        "desktop warm-lcp: missing candidate samples",
+        "desktop warm-usable: >10% comparable baseline regression; investigate",
+        "constrained-phone cold-server-lcp: 7/10",
+        "constrained-phone cold-browser-lcp: 7/10",
+        "constrained-phone cold-server-usable: 7/10",
+        "constrained-phone cold-browser-usable: 7/10",
+        "ultrawide warm-lcp: >10% comparable baseline regression; investigate",
+        "ultrawide warm-usable: >10% comparable baseline regression; investigate"
+      ],
+      "checks": [
+        {
+          "device": "desktop",
+          "metric": "cold-server-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 3236,
+            "p75": 3256,
+            "p95": 3260,
+            "max": 3260
+          },
+          "candidate": {
+            "n": 5,
+            "median": 1472,
+            "p75": 1484,
+            "p95": 1508,
+            "max": 1508
+          },
+          "score": 10,
+          "deltaPercent": -54.42260442260442
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 504,
+            "p75": 504,
+            "p95": 512,
+            "max": 512
+          },
+          "candidate": {
+            "n": 5,
+            "median": 536,
+            "p75": 536,
+            "p95": 540,
+            "max": 540
+          },
+          "score": 10,
+          "deltaPercent": 6.349206349206349
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-server-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 3569.104328000016,
+            "p75": 3569.6780810000055,
+            "p95": 3587.631570999991,
+            "max": 3587.631570999991
+          },
+          "candidate": {
+            "n": 5,
+            "median": 1525.1798169999965,
+            "p75": 1553.2384250000014,
+            "p95": 1562.3817170000111,
+            "max": 1562.3817170000111
+          },
+          "score": 10,
+          "deltaPercent": -56.4508872753474
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 635.1931349999995,
+            "p75": 636.6061040000059,
+            "p95": 638.8611890000175,
+            "max": 638.8611890000175
+          },
+          "candidate": {
+            "n": 5,
+            "median": 587.2642190000042,
+            "p75": 595.4856029999937,
+            "p95": 598.3773359999905,
+            "max": 598.3773359999905
+          },
+          "score": 10,
+          "deltaPercent": -6.336877822143916
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-server-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0.005350462962962963,
+            "p75": 0.005350462962962963,
+            "p95": 0.005350462962962963,
+            "max": 0.005350462962962963
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0.005350462962962963,
+            "p75": 0.005350462962962963,
+            "p95": 0.005350462962962963,
+            "max": 0.005350462962962963
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 197.49019899999257,
+            "p75": 200.25122099998407,
+            "p95": 223.24940400000196,
+            "max": 226.21082399999977
+          },
+          "candidate": {
+            "n": 30,
+            "median": 151.24894499999937,
+            "p75": 164.47019700000237,
+            "p95": 418.99164599999494,
+            "max": 419.67530600000464
+          },
+          "score": 10,
+          "deltaPercent": 87.67872992843076
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-ttfb",
+          "budget": 300,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 31.20000000006985,
+            "p75": 32.699999999953434,
+            "p95": 36.29999999993015,
+            "max": 37.09999999997672
+          },
+          "candidate": {
+            "n": 30,
+            "median": 27.29999999993015,
+            "p75": 31.099999999976717,
+            "p95": 33.800000000046566,
+            "max": 40.90000000002328
+          },
+          "score": 10,
+          "deltaPercent": -4.892966360792039
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 0.005350462962962963,
+            "p75": 0.005350462962962963,
+            "p95": 0.005350462962962963,
+            "max": 0.005350462962962963
+          },
+          "candidate": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "desktop",
+          "metric": "eligibility-api",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 27.69290799999726,
+            "p75": 29.72499999999127,
+            "p95": 30.962262999993982,
+            "max": 31.870379999978468
+          },
+          "candidate": {
+            "n": 30,
+            "median": 27.22829099999217,
+            "p75": 32.12578500001109,
+            "p95": 40.22644700000819,
+            "max": 53.18141500000638
+          },
+          "score": 10,
+          "deltaPercent": 8.076652649354177
+        },
+        {
+          "device": "desktop",
+          "metric": "season-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 14.808222999999998,
+            "p75": 15.827525000000605,
+            "p95": 16.951954000003752,
+            "max": 22.166465999995125
+          },
+          "candidate": {
+            "n": 30,
+            "median": 14.32288900000276,
+            "p75": 14.967523999977857,
+            "p95": 15.498306000001321,
+            "max": 16.931320999996387
+          },
+          "score": 10,
+          "deltaPercent": -5.433578528687944
+        },
+        {
+          "device": "desktop",
+          "metric": "organisation-selection",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 46.90808199999992,
+            "p75": 50.67918900001678,
+            "p95": 57.4180170000036,
+            "max": 77.12072199999238
+          },
+          "candidate": {
+            "n": 30,
+            "median": 47.24130100000184,
+            "p75": 51.779295000000275,
+            "p95": 55.379634000000806,
+            "max": 61.04606200000853
+          },
+          "score": 10,
+          "deltaPercent": 2.1707253444468666
+        },
+        {
+          "device": "desktop",
+          "metric": "publication-review-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": null,
+          "candidate": {
+            "n": 30,
+            "median": 16.19166199999745,
+            "p75": 16.76911399999517,
+            "p95": 18.79948700001114,
+            "max": 20.218301999993855
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-server-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 34,
+            "p75": 34,
+            "p95": 34,
+            "max": 34
+          },
+          "baseline": {
+            "n": 5,
+            "median": 80,
+            "p75": 80,
+            "p95": 80,
+            "max": 80
+          },
+          "deltaPercent": -57.49999999999999
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 54,
+            "p75": 54,
+            "p95": 54,
+            "max": 54
+          },
+          "baseline": {
+            "n": 5,
+            "median": 80,
+            "p75": 80,
+            "p95": 80,
+            "max": 80
+          },
+          "deltaPercent": -32.49999999999999
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 36,
+            "p75": 42,
+            "p95": 54,
+            "max": 54
+          },
+          "baseline": {
+            "n": 30,
+            "median": 80,
+            "p75": 80,
+            "p95": 80,
+            "max": 80
+          },
+          "deltaPercent": -47.5
+        },
+        {
+          "device": "desktop",
+          "metric": "interaction-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 34,
+            "p75": 34,
+            "p95": 34,
+            "max": 34
+          },
+          "baseline": {
+            "n": 30,
+            "median": 32,
+            "p75": 32,
+            "p95": 32,
+            "max": 32
+          },
+          "deltaPercent": 6.25
+        },
+        {
+          "device": "desktop",
+          "metric": "scroll-frame",
+          "budget": 20,
+          "percentile": "p95",
+          "candidate": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000045,
+            "p95": 16.799999999999272,
+            "max": 16.800000000000182
+          },
+          "baseline": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000045,
+            "p95": 16.799999999999727,
+            "max": 16.800000000000182
+          }
+        },
+        {
+          "device": "desktop",
+          "metric": "event-timing-proxy",
+          "budget": 200,
+          "percentile": "p75",
+          "candidate": {
+            "n": 45,
+            "median": 24,
+            "p75": 24,
+            "p95": 24,
+            "max": 24
+          },
+          "baseline": {
+            "n": 3,
+            "median": 24,
+            "p75": 24,
+            "p95": 24,
+            "max": 24
+          }
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 5704,
+            "p75": 5724,
+            "p95": 5812,
+            "max": 5812
+          },
+          "candidate": {
+            "n": 5,
+            "median": 3936,
+            "p75": 3952,
+            "p95": 3960,
+            "max": 3960
+          },
+          "score": 7,
+          "deltaPercent": -30.957372466806433
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2732,
+            "p75": 2744,
+            "p95": 2788,
+            "max": 2788
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2868,
+            "p75": 2872,
+            "p95": 2956,
+            "max": 2956
+          },
+          "score": 7,
+          "deltaPercent": 4.664723032069973
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-lcp",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 236,
+            "p75": 256,
+            "p95": 524,
+            "max": 532
+          },
+          "candidate": {
+            "n": 30,
+            "median": 220,
+            "p75": 224,
+            "p95": 584,
+            "max": 588
+          },
+          "score": 10,
+          "deltaPercent": -12.5
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 6626.5697999999975,
+            "p75": 6641.4591820000205,
+            "p95": 6712.449320999964,
+            "max": 6712.449320999964
+          },
+          "candidate": {
+            "n": 5,
+            "median": 4366.658066000033,
+            "p75": 4383.47159500001,
+            "p95": 4389.687340000004,
+            "max": 4389.687340000004
+          },
+          "score": 7,
+          "deltaPercent": -34.603791699896725
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 3656.1610010000295,
+            "p75": 3683.0894209999824,
+            "p95": 3720.6697099999874,
+            "max": 3720.6697099999874
+          },
+          "candidate": {
+            "n": 5,
+            "median": 3325.4070000000065,
+            "p75": 3335.320460000017,
+            "p95": 3426.3961169999966,
+            "max": 3426.3961169999966
+          },
+          "score": 7,
+          "deltaPercent": -7.90915657493263
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0.3010572366022603,
+            "p75": 0.3010572366022603,
+            "p95": 0.3010572366022603,
+            "max": 0.3010572366022603
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0.3010572366022603,
+            "p75": 0.3010572366022603,
+            "p95": 0.3010572366022603,
+            "max": 0.3010572366022603
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 632.885300999973,
+            "p75": 661.1265789999743,
+            "p95": 784.4170910000103,
+            "max": 787.6556010000058
+          },
+          "candidate": {
+            "n": 30,
+            "median": 669.2184890000499,
+            "p75": 690.3706419999944,
+            "p95": 722.0134710000129,
+            "max": 747.0556630000065
+          },
+          "score": 10,
+          "deltaPercent": -7.955413097953079
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-ttfb",
+          "budget": 300,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 60.10000000009313,
+            "p75": 60.199999999953434,
+            "p95": 60.300000000046566,
+            "max": 84.30000000004657
+          },
+          "candidate": {
+            "n": 30,
+            "median": 60.10000000009313,
+            "p75": 60.10000000009313,
+            "p95": 60.199999999953434,
+            "max": 62.200000000186265
+          },
+          "score": 10,
+          "deltaPercent": -0.16611295657870118
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0.3010572366022603,
+            "max": 0.3010572366022603
+          },
+          "candidate": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "eligibility-api",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 33.13941499998327,
+            "p75": 35.80007800000021,
+            "p95": 43.03738200000953,
+            "max": 43.981586000008974
+          },
+          "candidate": {
+            "n": 30,
+            "median": 30.09404799999902,
+            "p75": 33.90214900000137,
+            "p95": 45.035857999988366,
+            "max": 45.22930700000143
+          },
+          "score": 10,
+          "deltaPercent": -5.301466102947671
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "season-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 53.451785999990534,
+            "p75": 55.10656899999594,
+            "p95": 57.35907199999201,
+            "max": 62.68452300000354
+          },
+          "candidate": {
+            "n": 30,
+            "median": 47.7403419999755,
+            "p75": 49.08105599999544,
+            "p95": 51.527699000027496,
+            "max": 52.2246129999985
+          },
+          "score": 10,
+          "deltaPercent": -10.934291699417809
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "organisation-selection",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 118.57417999999598,
+            "p75": 125.04727799998363,
+            "p95": 143.6828749999986,
+            "max": 396.97992400001385
+          },
+          "candidate": {
+            "n": 30,
+            "median": 109.62215999999898,
+            "p75": 127.51744199998211,
+            "p95": 138.99605099999462,
+            "max": 141.21145800000522
+          },
+          "score": 10,
+          "deltaPercent": 1.9753840623374375
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "publication-review-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": null,
+          "candidate": {
+            "n": 30,
+            "median": 52.87988999998197,
+            "p75": 55.371243000001414,
+            "p95": 59.1889820000215,
+            "max": 59.24605199997313
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 54,
+            "p75": 54,
+            "p95": 54,
+            "max": 54
+          },
+          "baseline": {
+            "n": 5,
+            "median": 80,
+            "p75": 80,
+            "p95": 80,
+            "max": 80
+          },
+          "deltaPercent": -32.49999999999999
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 54,
+            "p75": 54,
+            "p95": 54,
+            "max": 54
+          },
+          "baseline": {
+            "n": 5,
+            "median": 80,
+            "p75": 80,
+            "p95": 80,
+            "max": 80
+          },
+          "deltaPercent": -32.49999999999999
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 54,
+            "p75": 54,
+            "p95": 54,
+            "max": 54
+          },
+          "baseline": {
+            "n": 30,
+            "median": 80,
+            "p75": 80,
+            "p95": 80,
+            "max": 80
+          },
+          "deltaPercent": -32.49999999999999
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "interaction-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 34,
+            "p75": 34,
+            "p95": 34,
+            "max": 34
+          },
+          "baseline": {
+            "n": 30,
+            "median": 32,
+            "p75": 32,
+            "p95": 32,
+            "max": 32
+          },
+          "deltaPercent": 6.25
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "scroll-frame",
+          "budget": 20,
+          "percentile": "p95",
+          "candidate": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.699999999999818,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          },
+          "baseline": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.699999999999818,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          }
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "event-timing-proxy",
+          "budget": 200,
+          "percentile": "p75",
+          "candidate": {
+            "n": 88,
+            "median": 24,
+            "p75": 72,
+            "p95": 72,
+            "max": 80
+          },
+          "baseline": {
+            "n": 90,
+            "median": 16,
+            "p75": 56,
+            "p95": 64,
+            "max": 296
+          }
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 3224,
+            "p75": 3232,
+            "p95": 3284,
+            "max": 3284
+          },
+          "candidate": {
+            "n": 5,
+            "median": 1480,
+            "p75": 1488,
+            "p95": 1512,
+            "max": 1512
+          },
+          "score": 10,
+          "deltaPercent": -53.960396039603964
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 500,
+            "p75": 512,
+            "p95": 516,
+            "max": 516
+          },
+          "candidate": {
+            "n": 5,
+            "median": 540,
+            "p75": 544,
+            "p95": 552,
+            "max": 552
+          },
+          "score": 10,
+          "deltaPercent": 6.25
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-lcp",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 84,
+            "p75": 92,
+            "p95": 116,
+            "max": 116
+          },
+          "candidate": {
+            "n": 30,
+            "median": 100,
+            "p75": 116,
+            "p95": 172,
+            "max": 404
+          },
+          "score": 10,
+          "deltaPercent": 26.086956521739136
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 3493.4594100000104,
+            "p75": 3563.242820000043,
+            "p95": 3612.4575659999973,
+            "max": 3612.4575659999973
+          },
+          "candidate": {
+            "n": 5,
+            "median": 1533.1182550000376,
+            "p75": 1536.8625529999845,
+            "p95": 1569.0704489999916,
+            "max": 1569.0704489999916
+          },
+          "score": 10,
+          "deltaPercent": -56.56501369682822
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 624.2265980000375,
+            "p75": 629.2078680000268,
+            "p95": 635.2202539999853,
+            "max": 635.2202539999853
+          },
+          "candidate": {
+            "n": 5,
+            "median": 595.6294700000435,
+            "p75": 597.1468879999593,
+            "p95": 600.7762999999686,
+            "max": 600.7762999999686
+          },
+          "score": 10,
+          "deltaPercent": -5.4223639411877915
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0.0010608464034613304,
+            "p75": 0.0010608464034613304,
+            "p95": 0.0010608464034613304,
+            "max": 0.0010608464034613304
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0.0010608464034613304,
+            "p75": 0.0010608464034613304,
+            "p95": 0.0010608464034613304,
+            "max": 0.0010608464034613304
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 196.14319900004193,
+            "p75": 199.39520100003574,
+            "p95": 253.86745800002245,
+            "max": 321.08044200000586
+          },
+          "candidate": {
+            "n": 30,
+            "median": 146.20476100000087,
+            "p75": 167.32872200000565,
+            "p95": 412.07667499996023,
+            "max": 484.74876500002574
+          },
+          "score": 10,
+          "deltaPercent": 62.319612858739774
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-ttfb",
+          "budget": 300,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 31.399999999906868,
+            "p75": 32.9000000001397,
+            "p95": 35.5,
+            "max": 39.0999999998603
+          },
+          "candidate": {
+            "n": 30,
+            "median": 27.5,
+            "p75": 30.299999999813735,
+            "p95": 34.60000000009313,
+            "max": 70.4000000001397
+          },
+          "score": 10,
+          "deltaPercent": -7.902735563267238
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 0.0010608464034613304,
+            "p75": 0.0010608464034613304,
+            "p95": 0.0010608464034613304,
+            "max": 0.0010608464034613304
+          },
+          "candidate": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "ultrawide",
+          "metric": "eligibility-api",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 28.264202999998815,
+            "p75": 29.314700999995694,
+            "p95": 31.269519000023138,
+            "max": 31.416932000021916
+          },
+          "candidate": {
+            "n": 30,
+            "median": 24.9772370000137,
+            "p75": 28.67707400000654,
+            "p95": 38.67287899996154,
+            "max": 39.889907000004314
+          },
+          "score": 10,
+          "deltaPercent": -2.175110024111271
+        },
+        {
+          "device": "ultrawide",
+          "metric": "season-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 14.322993999987375,
+            "p75": 15.505607000028249,
+            "p95": 20.98003699997207,
+            "max": 28.13677700003609
+          },
+          "candidate": {
+            "n": 30,
+            "median": 13.128461999935098,
+            "p75": 13.778896000003442,
+            "p95": 14.427109999989625,
+            "max": 15.124334000051022
+          },
+          "score": 10,
+          "deltaPercent": -11.136042594279994
+        },
+        {
+          "device": "ultrawide",
+          "metric": "organisation-selection",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 45.7526610000059,
+            "p75": 49.6546860000235,
+            "p95": 54.903374000045005,
+            "max": 70.41099499998381
+          },
+          "candidate": {
+            "n": 30,
+            "median": 47.69588000001386,
+            "p75": 51.65479800000321,
+            "p95": 57.37678399996366,
+            "max": 57.87985899997875
+          },
+          "score": 10,
+          "deltaPercent": 4.028042791326403
+        },
+        {
+          "device": "ultrawide",
+          "metric": "publication-review-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": null,
+          "candidate": {
+            "n": 30,
+            "median": 16.571059999987483,
+            "p75": 18.29450999997789,
+            "p95": 19.562465999973938,
+            "max": 21.673517999995966
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 34,
+            "p75": 34,
+            "p95": 34,
+            "max": 34
+          },
+          "baseline": {
+            "n": 5,
+            "median": 80,
+            "p75": 80,
+            "p95": 80,
+            "max": 80
+          },
+          "deltaPercent": -57.49999999999999
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 5,
+            "median": 54,
+            "p75": 54,
+            "p95": 54,
+            "max": 54
+          },
+          "baseline": {
+            "n": 5,
+            "median": 80,
+            "p75": 80,
+            "p95": 80,
+            "max": 80
+          },
+          "deltaPercent": -32.49999999999999
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 46,
+            "p75": 48,
+            "p95": 54,
+            "max": 54
+          },
+          "baseline": {
+            "n": 30,
+            "median": 80,
+            "p75": 80,
+            "p95": 80,
+            "max": 80
+          },
+          "deltaPercent": -40
+        },
+        {
+          "device": "ultrawide",
+          "metric": "interaction-db-statements",
+          "percentile": "p75",
+          "candidate": {
+            "n": 30,
+            "median": 34,
+            "p75": 34,
+            "p95": 34,
+            "max": 34
+          },
+          "baseline": {
+            "n": 30,
+            "median": 32,
+            "p75": 32,
+            "p95": 32,
+            "max": 32
+          },
+          "deltaPercent": 6.25
+        },
+        {
+          "device": "ultrawide",
+          "metric": "scroll-frame",
+          "budget": 20,
+          "percentile": "p95",
+          "candidate": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000045,
+            "p95": 16.799999999999727,
+            "max": 16.800000000000182
+          },
+          "baseline": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000045,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          }
+        },
+        {
+          "device": "ultrawide",
+          "metric": "event-timing-proxy",
+          "budget": 200,
+          "percentile": "p75",
+          "candidate": {
+            "n": 48,
+            "median": 24,
+            "p75": 24,
+            "p95": 32,
+            "max": 32
+          },
+          "baseline": null
+        }
+      ],
+      "diagnostics": {
+        "desktop": {
+          "baseline": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 2769.8000000000466,
+              "p75": 2771.4000000000233,
+              "p95": 2789.4000000000233,
+              "max": 2789.4000000000233
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 503083,
+              "p75": 503087,
+              "p95": 503310,
+              "max": 503310
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 298089,
+              "p75": 298089,
+              "p95": 298089,
+              "max": 298089
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 2947.0999999999767,
+              "p75": 2948,
+              "p95": 2959.4000000000233,
+              "max": 2959.4000000000233
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 60020,
+              "p75": 60020,
+              "p95": 60153,
+              "max": 60153
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 39,
+              "p75": 40.40000000002328,
+              "p95": 42.59999999997672,
+              "max": 42.59999999997672
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 503177,
+              "p75": 503177,
+              "p95": 503470,
+              "max": 503470
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 298089,
+              "p75": 298089,
+              "p95": 298089,
+              "max": 298089
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 217.5,
+              "p75": 219.59999999997672,
+              "p95": 230.09999999997672,
+              "max": 230.09999999997672
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 60063,
+              "p75": 60063,
+              "p95": 60063,
+              "max": 60063
+            }
+          },
+          "candidate": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 983.7000000000698,
+              "p75": 987.5,
+              "p95": 1013.0999999999767,
+              "max": 1013.0999999999767
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 493996,
+              "p75": 494514,
+              "p95": 494658,
+              "max": 494658
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 290636,
+              "p75": 290636,
+              "p95": 290636,
+              "max": 290636
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 1169,
+              "p75": 1181.8000000000466,
+              "p95": 1199.5,
+              "max": 1199.5
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 105985,
+              "p75": 105985,
+              "p95": 105985,
+              "max": 105985
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 48.79999999993015,
+              "p75": 49.90000000002328,
+              "p95": 50.5,
+              "max": 50.5
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 494333,
+              "p75": 494334,
+              "p95": 494335,
+              "max": 494335
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 290636,
+              "p75": 290636,
+              "p95": 290636,
+              "max": 290636
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 226.5,
+              "p75": 231.39999999990687,
+              "p95": 231.80000000004657,
+              "max": 231.80000000004657
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 105895,
+              "p75": 105895,
+              "p95": 105895,
+              "max": 105895
+            },
+            "warm-lcp-missing": {
+              "n": 21,
+              "median": 1,
+              "p75": 1,
+              "p95": 1,
+              "max": 1
+            },
+            "warm-lcp-missing-fcp": {
+              "n": 21,
+              "median": 100,
+              "p75": 100,
+              "p95": 104,
+              "max": 160
+            }
+          }
+        },
+        "constrained-phone": {
+          "baseline": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 3012,
+              "p75": 3037.3000000000466,
+              "p95": 3053.100000000093,
+              "max": 3053.100000000093
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 490325,
+              "p75": 490326,
+              "p95": 490327,
+              "max": 490327
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 298089,
+              "p75": 298089,
+              "p95": 298089,
+              "max": 298089
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 5295,
+              "p75": 5310.300000000047,
+              "p95": 5331.600000000093,
+              "max": 5331.600000000093
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 60020,
+              "p75": 60020,
+              "p95": 60020,
+              "max": 60020
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 60.199999999953434,
+              "p75": 60.199999999953434,
+              "p95": 60.5,
+              "max": 60.5
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 490031,
+              "p75": 490034,
+              "p95": 490415,
+              "max": 490415
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 298089,
+              "p75": 298089,
+              "p95": 298089,
+              "max": 298089
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 2354.5,
+              "p75": 2356.1999999999534,
+              "p95": 2367.6999999999534,
+              "max": 2367.6999999999534
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 60020,
+              "p75": 60020,
+              "p95": 60063,
+              "max": 60063
+            }
+          },
+          "candidate": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 1120,
+              "p75": 1124.1999999999534,
+              "p95": 1129.6999999999534,
+              "max": 1129.6999999999534
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 481184,
+              "p75": 481185,
+              "p95": 481188,
+              "max": 481188
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 290636,
+              "p75": 290636,
+              "p95": 290636,
+              "max": 290636
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 3401,
+              "p75": 3411,
+              "p95": 3462.5,
+              "max": 3462.5
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 105852,
+              "p75": 105852,
+              "p95": 105852,
+              "max": 105852
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 60.200000000186265,
+              "p75": 60.200000000186265,
+              "p95": 60.300000000046566,
+              "max": 60.300000000046566
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 481317,
+              "p75": 481457,
+              "p95": 481458,
+              "max": 481458
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 290636,
+              "p75": 290636,
+              "p95": 290636,
+              "max": 290636
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 2355.5,
+              "p75": 2357.2999999998137,
+              "p95": 2362.2000000001863,
+              "max": 2362.2000000001863
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 105895,
+              "p75": 105895,
+              "p95": 105895,
+              "max": 105895
+            }
+          }
+        },
+        "ultrawide": {
+          "baseline": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 2757.100000000093,
+              "p75": 2759.9000000001397,
+              "p95": 2798,
+              "max": 2798
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 503086,
+              "p75": 503087,
+              "p95": 503087,
+              "max": 503087
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 298089,
+              "p75": 298089,
+              "p95": 298089,
+              "max": 298089
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 2950.9000000001397,
+              "p75": 2954.3000000000466,
+              "p95": 2983.0999999998603,
+              "max": 2983.0999999998603
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 60020,
+              "p75": 60020,
+              "p95": 60020,
+              "max": 60020
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 40.89999999990687,
+              "p75": 41.39999999990687,
+              "p95": 42.39999999990687,
+              "max": 42.39999999990687
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 502931,
+              "p75": 503169,
+              "p95": 503173,
+              "max": 503173
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 298089,
+              "p75": 298089,
+              "p95": 298089,
+              "max": 298089
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 207.69999999995343,
+              "p75": 215.19999999995343,
+              "p95": 224.0999999998603,
+              "max": 224.0999999998603
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 60063,
+              "p75": 60063,
+              "p95": 60063,
+              "max": 60063
+            }
+          },
+          "candidate": {
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 979.0999999998603,
+              "p75": 986.0999999998603,
+              "p95": 1026.2999999998137,
+              "max": 1026.2999999998137
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 493521,
+              "p75": 494040,
+              "p95": 494063,
+              "max": 494063
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 290636,
+              "p75": 290636,
+              "p95": 290636,
+              "max": 290636
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 1164.6999999999534,
+              "p75": 1171.0999999998603,
+              "p95": 1202.2999999998137,
+              "max": 1202.2999999998137
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 105852,
+              "p75": 105899,
+              "p95": 105899,
+              "max": 105899
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 47.39999999990687,
+              "p75": 51.300000000046566,
+              "p95": 53.699999999953434,
+              "max": 53.699999999953434
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 494193,
+              "p75": 494195,
+              "p95": 494333,
+              "max": 494333
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 290636,
+              "p75": 290636,
+              "p95": 290636,
+              "max": 290636
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 229.60000000009313,
+              "p75": 233.19999999995343,
+              "p95": 233.60000000009313,
+              "max": 233.60000000009313
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 105895,
+              "p75": 105895,
+              "p95": 105895,
+              "max": 105895
+            }
+          }
+        }
+      },
+      "unverified": [
+        "field INP/CWV, independent visual feedback-to-paint timing and hosted cold starts",
+        "physical device/compositor and accessibility review",
+        "query-level attribution and server concurrency under physical load",
+        "30 comparable ordinary write confirmations",
+        "real target screenshot comparison and independent UI/UX/workflow/overall ratings",
+        "320px narrow and customer-theme review"
+      ]
+    }
+  ],
+  "followUp": "Route-owned Finance translations (canonical locale parity, no missing namespace), real client settings dialog checks, Vite browser bootstrap, two requirements DB cases, independently merged CR016 reconciled. Re-run exact new candidate against current STAGE; do not waive warm LCP sample minimum, comparable regressions or any independent acceptance."
+}
