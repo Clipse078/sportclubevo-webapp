@@ -21,7 +21,6 @@
 
 import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
 import type { ComponentPropsWithoutRef } from "react";
-import styles from "./SwitchToggle.module.css";
 
 import {
   SCE_FORM_CONTROL_MICRO_UX_FOCUS_RING_CLASS,
@@ -60,18 +59,19 @@ export function SwitchThumb({
       aria-label={ariaLabel}
       aria-describedby={ariaDescribedBy}
       data-testid={testId}
+      data-sce-switch-control="true"
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={[
-        styles.control,
+        "inline-flex size-11 shrink-0 items-center justify-center rounded-full p-0",
         SCE_FORM_CONTROL_MICRO_UX_FOCUS_RING_CLASS,
         disabled ? "cursor-not-allowed opacity-50" : "",
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      <span aria-hidden="true" data-sce-switch-track="true" className={styles.track}>
-        <span data-sce-switch-thumb="true" className={styles.thumb} />
+      <span aria-hidden="true" data-sce-switch-track="true" className="relative block h-[22px] w-10 shrink-0 rounded-full">
+        <span data-sce-switch-thumb="true" className="absolute block size-4 rounded-full" />
       </span>
     </button>
   );
