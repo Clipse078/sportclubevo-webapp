@@ -9,6 +9,10 @@ import {validOrderCart,type TeamOrderCart} from "./team-order-cart";
 import { buildSupplierDraft,demandLines,reviewedDemandLines,type Choice,type SupplierParty,type DemandLine } from "./supplier-draft";
 import type {Inventory} from "./inventory";
 import {Prisma} from "@prisma/client";
+import {canReadFinanceCommitmentPolicy} from "@/lib/finance/commitment/finance-commitment-authorization";
+import {loadFinanceCommitmentApprovalPolicyReadModel} from "@/lib/finance/services/finance-commitment-approval-policy-service";
+import {parseSupplierQuote,assessSupplierQuote,type SupplierQuoteResult} from "./supplier-quote-policy";
+import type {FinanceAuthContext} from "@/lib/finance/finance-authorization";
 async function authority(db:Prisma.TransactionClient,t:string,user:string){
   if(!await currentOperationAuthority(db,t,user,{material:true,teams:true}))return false;
   const tenant=await db.tenant.findFirst({where:{id:t,status:"ACTIVE"},select:{key:true}});
@@ -78,4 +82,34 @@ export async function previewReviewedSupplierDraft(t:string,user:string,choices:
     try{return {ok:true as const,groups:buildSupplierDraft(source.lines,source.suppliers,choices)}}catch{return {ok:false as const,message:"Bedarf, Lagerbestand oder Lieferant geändert. Bitte neu laden und prüfen."};}
   },{isolationLevel:"RepeatableRead"});
   return await canPreviewSupplierDraft(t,user)?result:{ok:false as const,message:"Berechtigung geändert."};
+}
+
+async function quoteAuthority(db:Prisma.TransactionClient,t:string,user:string):Promise<FinanceAuthContext|null>{
+  if(!await authority(db,t,user))return null;
+  const tenant=await db.tenant.findFirst({where:{id:t,status:"ACTIVE"},select:{key:true}});
+  const rights=tenant?await readFreshRecordSources(db,{tenantId:t,tenantKey:tenant.key,userId:user}):null;
+  if(!rights)return null;
+  const ctx={tenantId:t,userId:user,permissionKeys:new Set([...rights.tenant,...rights.platform]),deniedPermissionKeys:rights.denied};
+  return canReadFinanceCommitmentPolicy(ctx)?ctx:null;
+}
+/** Read-only, server-authoritative evaluation of the exact current supplier draft.
+ * No quote, approval, reservation, obligation or budget record is written. */
+export async function previewSupplierQuotePolicy(t:string,user:string,reviewed:boolean,choices:Choice[],supplierId:string,gross:string,currency:string):Promise<SupplierQuoteResult>{
+  const unavailable={ok:false as const,message:"Berechtigung, Angebot oder Bedarf prüfen. Es wurde nichts gespeichert."};
+  if(typeof reviewed!=="boolean"||typeof supplierId!=="string"||!/^[\w-]{1,110}$/.test(supplierId)||!Array.isArray(choices)||choices.length>100||!await canPreviewSupplierDraft(t,user))return unavailable;
+  let quote;
+  try{quote=parseSupplierQuote(gross,currency)}catch{return {ok:false,message:"Gültigen Brutto-Angebotsbetrag und ISO-Währung eingeben."};}
+  const result=await prisma.$transaction(async tx=>{
+    const ctx=await quoteAuthority(tx,t,user);
+    if(!ctx)return unavailable;
+    const source=await (reviewed?reviewedSnapshot:snapshot)(tx,t,user);
+    if(!source)return unavailable;
+    try{
+      const groups=buildSupplierDraft(source.lines,source.suppliers,choices);
+      if(!groups.some(g=>g.supplier.id===supplierId))return unavailable;
+      const policy=await loadFinanceCommitmentApprovalPolicyReadModel(tx,ctx);
+      return {ok:true as const,assessment:assessSupplierQuote(quote,policy)};
+    }catch{return {ok:false as const,message:"Aktuelle Finanzwährung, Richtlinie, Bedarf oder Lieferant prüfen."};}
+  },{isolationLevel:"RepeatableRead"});
+  return await canPreviewSupplierDraft(t,user)&&await quoteAuthority(prisma,t,user)?result:unavailable;
 }

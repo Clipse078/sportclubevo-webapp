@@ -1,14 +1,16 @@
 "use client";
 import {useState,useTransition} from "react";
 import type {Choice,DemandLine,SupplierParty,SupplierDraft} from "./supplier-draft";
+import {SupplierQuotePolicyPanel} from "./SupplierQuotePolicyPanel";
+import type {SupplierQuoteResult} from "./supplier-quote-policy";
 type Result={ok:true;groups:SupplierDraft}|{ok:false;message:string};
 const input="min-h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
 const key=(row:DemandLine)=>row.article+":"+row.teamSeasonId;
-export function SupplierDraftWorkspace({lines,suppliers,preview,reviewed=false}:{lines:DemandLine[];suppliers:SupplierParty[];reviewed?:boolean;preview:(choices:Choice[])=>Promise<Result>}){
+export function SupplierDraftWorkspace({lines,suppliers,preview,quotePreview,reviewed=false}:{lines:DemandLine[];suppliers:SupplierParty[];reviewed?:boolean;preview:(choices:Choice[])=>Promise<Result>;quotePreview?:(choices:Choice[],supplierId:string,gross:string,currency:string)=>Promise<SupplierQuoteResult>}){
   const [query,setQuery]=useState("");const [page,setPage]=useState(0);
   const [quantities,setQuantities]=useState<Record<string,string>>({});
   const [parties,setParties]=useState<Record<string,string>>({});
-  const [result,setResult]=useState<Result|null>(null);const [pending,startTransition]=useTransition();
+  const [result,setResult]=useState<Result|null>(null);const [previewedChoices,setPreviewedChoices]=useState<Choice[]>([]);const [pending,startTransition]=useTransition();
   const matches=lines.filter(l=>[l.title,l.team,l.season].join(" ").toLocaleLowerCase("de").includes(query.trim().toLocaleLowerCase("de")));
   const selected=lines.filter(l=>Number(quantities[key(l)]??0)>0);
   const totals=new Map<string,number>();
@@ -19,7 +21,7 @@ export function SupplierDraftWorkspace({lines,suppliers,preview,reviewed=false}:
   function submit(){
     if(!valid||pending)return;
     const choices=selected.map(l=>({article:l.article,revision:l.revision,teamSeasonId:l.teamSeasonId,quantity:Number(quantities[key(l)]),supplierId:parties[l.article],supplierVersion:suppliers.find(s=>s.id===parties[l.article])!.version,...(l.cartId?{cartId:l.cartId,cartRevision:l.cartRevision}:{})}));
-    startTransition(async()=>{try{setResult(await preview(choices))}catch{setResult({ok:false,message:"Vorschau nicht verfügbar. Bitte erneut versuchen."})}});
+    setResult(null);setPreviewedChoices(choices);startTransition(async()=>{try{setResult(await preview(choices))}catch{setResult({ok:false,message:"Vorschau nicht verfügbar. Bitte erneut versuchen."})}});
   }
   return <section className="min-w-0 space-y-4" aria-label="Lieferantenentwurf">
     <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm">{reviewed?"Planungsentwurf aus ausdrücklich geprüften Team-Fehlmengen.":"Planungsentwurf aus aktiven Kit-Zielen."} Zuerst vorhandenen Lagerbestand einplanen. Keine Budgetfreigabe, Bestellung, Reservierung oder Buchung.</p>
@@ -37,6 +39,6 @@ export function SupplierDraftWorkspace({lines,suppliers,preview,reviewed=false}:
     {matches.length>25&&<div className="flex flex-wrap items-center gap-3"><button type="button" className="fca-button-secondary min-h-11" disabled={page===0} onClick={()=>setPage(p=>p-1)}>Zurück</button><span>Seite {page+1} / {Math.ceil(matches.length/25)}</span><button type="button" className="fca-button-secondary min-h-11" disabled={(page+1)*25>=matches.length} onClick={()=>setPage(p=>p+1)}>Weiter</button></div>}
     <div className="flex flex-wrap items-center gap-3"><button type="button" className="fca-button-primary min-h-11" disabled={!valid||pending} onClick={submit}>{pending?"Wird geprüft …":"Entwurf prüfen"}</button><span>{selected.length} ausgewählt</span>{selected.length>0&&!valid&&<span role="status">Mengen und Lieferanten prüfen.</span>}</div>
     {result&&!result.ok&&<p role="alert" className="rounded-xl border border-[var(--border)] p-3" data-sce-status-tone="waiting">{result.message}</p>}
-    {result?.ok&&<section aria-label="Geprüfte Lieferantenvorschau" className="space-y-3" aria-live="polite"><h2 className="text-lg font-semibold">Geprüfte Lieferantenvorschau</h2><p className="text-sm">Nicht freigegeben · nicht versendet · keine Preis- oder Budgetzusage.</p>{result.groups.map(g=><article key={g.supplier.id} className="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 [overflow-wrap:anywhere]"><h3 className="font-semibold">{g.supplier.name}</h3><section aria-label="Artikelvorschau" className="space-y-2"><h4 className="font-medium">Artikel und Mengen</h4>{g.products.map((p,i)=><div key={i} className="flex justify-between gap-3 border-t border-[var(--border)] pt-2"><span>{p.title}</span><strong>{p.quantity}</strong></div>)}</section><details><summary className="min-h-11 cursor-pointer font-medium">Interne Bedarfszuordnung</summary>{g.lines.map(l=><p key={key(l)} className="py-1 text-sm">{l.title} · {l.team} · {l.season} · {l.quantity}</p>)}</details></article>)}</section>}
+    {result?.ok&&<section aria-label="Geprüfte Lieferantenvorschau" className="space-y-3" aria-live="polite"><h2 className="text-lg font-semibold">Geprüfte Lieferantenvorschau</h2><p className="text-sm">Nicht freigegeben · nicht versendet · keine Preis- oder Budgetzusage.</p>{result.groups.map(g=><article key={g.supplier.id} className="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 [overflow-wrap:anywhere]"><h3 className="font-semibold">{g.supplier.name}</h3><section aria-label="Artikelvorschau" className="space-y-2"><h4 className="font-medium">Artikel und Mengen</h4>{g.products.map((p,i)=><div key={i} className="flex justify-between gap-3 border-t border-[var(--border)] pt-2"><span>{p.title}</span><strong>{p.quantity}</strong></div>)}</section><details><summary className="min-h-11 cursor-pointer font-medium">Interne Bedarfszuordnung</summary>{g.lines.map(l=><p key={key(l)} className="py-1 text-sm">{l.title} · {l.team} · {l.season} · {l.quantity}</p>)}</details>{quotePreview&&<SupplierQuotePolicyPanel supplier={g.supplier.name} assess={(gross,currency)=>quotePreview(previewedChoices,g.supplier.id,gross,currency)}/>}</article>)}</section>}
   </section>;
 }
