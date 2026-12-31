@@ -7,24 +7,7 @@ import {
   useCallback,
   type FormEvent,
 } from "react";
-import {
-  Menu,
-  ChevronUp,
-  ChevronDown,
-  Eye,
-  EyeOff,
-  Pencil,
-  Trash2,
-  Plus,
-  RefreshCw,
-  Sparkles,
-  ChevronRight,
-  ExternalLink,
-  X,
-  Check,
-  AlertCircle,
-  Globe,
-} from "lucide-react";
+import { Menu, ChevronUp, ChevronDown, Eye, EyeOff, Pencil, Trash2, Plus, RefreshCw, Sparkles, ChevronRight, ExternalLink, X, Check, AlertCircle } from "lucide-react";
 import { EmptyState } from "@/components/ui/page";
 import {
   NAV_AREA,

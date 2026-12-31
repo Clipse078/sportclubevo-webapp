@@ -27,7 +27,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  * No hardcoded club names. Works for every tenant.
  */
 
-import { MapPin, Radio, Clock3, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Radio, Clock3, CheckCircle2, AlertTriangle } from "lucide-react";
 import { ClubLogo } from "@/components/admin/club-directory/ClubLogo";
 import { resolveClubIdentityLogoUrl } from "@/lib/matchcenter/club-identity";
 import { getMatchcenterResultLabel, isMatchLive } from "@/lib/matchcenter/match-lifecycle";

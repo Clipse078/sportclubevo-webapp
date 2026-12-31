@@ -60,16 +60,7 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 
 import { buildPublicCurrentWeekFeed } from "../public-feed";
-import {
-  buildPublicMatchIdentity,
-  mapMatchToPublicEvent,
-  mapTournamentToPublicEvent,
-  mapTrainingToPublicEvent,
-  matchesTeamSlug,
-  resolveMatchTeamContext,
-  resolveTrainingTeamContext,
-  resolveTournamentTeamContext,
-} from "../public-feed-mapper";
+import { buildPublicMatchIdentity, mapTournamentToPublicEvent, mapTrainingToPublicEvent, matchesTeamSlug, resolveMatchTeamContext, resolveTrainingTeamContext, resolveTournamentTeamContext } from "../public-feed-mapper";
 import { evaluatePublication } from "@/lib/publishing/policy/publication-policy";
 
 const TENANT_ID = "tenant-fca";

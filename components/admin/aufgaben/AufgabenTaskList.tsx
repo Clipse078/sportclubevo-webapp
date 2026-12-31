@@ -10,7 +10,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import type { TaskStatus } from "@prisma/client";
-import { Bell, ChevronRight, Repeat2 } from "lucide-react";
+import { ChevronRight, Repeat2 } from "lucide-react";
 import { TASK_ROW_ACTION_PRESENTATION } from "@/lib/tasks/task-row-action-presentation";
 import { cn } from "@/lib/cn";
 import type { TaskAssigneeOption } from "@/lib/tasks/queries";

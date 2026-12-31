@@ -380,15 +380,16 @@ function StandalonePlanningGroup({
   onToggleGroup: () => void;
   onToggleTask: (task: SprintPlanningTaskDto) => void;
 }) {
-  if (tasks.length === 0) return null;
+  const hasTasks = tasks.length > 0;
   const state = initiativeGroupSelectionState(tasks, selectedIds);
   const checkboxRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (checkboxRef.current) {
+    if (hasTasks && checkboxRef.current) {
       checkboxRef.current.indeterminate = state === "partial";
     }
-  }, [state]);
+  }, [state, hasTasks]);
 
+  if (!hasTasks) return null;
   return (
     <section className="rounded-lg border border-[var(--border)]" data-testid="sprint-planning-standalone">
       <div className="flex items-start gap-2 px-3 py-2">

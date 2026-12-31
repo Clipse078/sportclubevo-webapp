@@ -1,13 +1,6 @@
 import { cn } from "@/lib/cn";
 import { sceTeamNameClassName } from "@/lib/design-system/sce-team-name-typography";
-import {
-  SCE_MATCH_CARD_SHELL_CLASS,
-  SCE_MATCH_RICH_DENSITY_SCALE,
-  isSceMatchRichCardDensity,
-  sceMatchCardBoundedWidthClass,
-  type SceMatchRichCardDensity,
-  type SceMatchRichDensityScale,
-} from "./match-card-rich-density";
+import { SCE_MATCH_CARD_SHELL_CLASS, SCE_MATCH_RICH_DENSITY_SCALE, isSceMatchRichCardDensity, sceMatchCardBoundedWidthClass, type SceMatchRichCardDensity } from "./match-card-rich-density";
 import {
   SCE_ACTIVITY_TEAM_CONTEXT_FOREGROUND_CLASS,
   sceActivityLocationIconClass,

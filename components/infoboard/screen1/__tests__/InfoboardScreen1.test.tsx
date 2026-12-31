@@ -18,46 +18,10 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import {
-  InfoboardScreen1,
-  buildDisplayList,
-  computeTrainingGroupDemand,
-  computeEventDemand,
-  computeMatchDemand,
-  computeMatchContentSafeMinimum,
-  computeTournamentDemand,
-  computeTournamentParticipantDisplayRows,
-  densityTier,
-  layoutModeTier,
-  trainingGroupDensityTier,
-  resolveTrainingCohortTimePresentation,
-  LAYOUT_MODE_SPARSE_THRESHOLD,
-  paginateDisplayList,
-  CARD_DEMAND_TRAINING_BASE,
-  CARD_DEMAND_TRAINING_ROW,
-  CARD_DEMAND_MATCH,
-  CARD_DEMAND_MATCH_SUB_TEAM,
-  CARD_DEMAND_MATCH_END_TIME,
-  CARD_DEMAND_TOURNAMENT_BASE,
-  CARD_DEMAND_TOURNAMENT_PARTICIPANT,
-  CARD_DEMAND_PAGE_MAX,
-} from "@/components/infoboard/screen1/InfoboardScreen1";
+import { InfoboardScreen1, buildDisplayList, computeTrainingGroupDemand, computeEventDemand, computeMatchDemand, computeMatchContentSafeMinimum, computeTournamentDemand, computeTournamentParticipantDisplayRows, densityTier, layoutModeTier, trainingGroupDensityTier, resolveTrainingCohortTimePresentation, LAYOUT_MODE_SPARSE_THRESHOLD, paginateDisplayList, CARD_DEMAND_TRAINING_BASE, CARD_DEMAND_TRAINING_ROW, CARD_DEMAND_MATCH, CARD_DEMAND_MATCH_END_TIME, CARD_DEMAND_TOURNAMENT_BASE, CARD_DEMAND_TOURNAMENT_PARTICIPANT, CARD_DEMAND_PAGE_MAX } from "@/components/infoboard/screen1/InfoboardScreen1";
 import { FONT_SIZE_CAPACITY_SCALE } from "@/lib/infoboard/screen1-logo-settings";
 import type { DisplayItem, FlatEvent } from "@/components/infoboard/screen1/InfoboardScreen1";
-import {
-  PREVIEW_FIXTURE,
-  PREVIEW_FIXTURE_EMPTY,
-  PREVIEW_FIXTURE_EMPTY_CURRENT,
-  PREVIEW_CURRENT_TIME_ISO,
-  PREVIEW_ANNOUNCEMENT,
-  PREVIEW_FIXTURE_TOURNAMENT_4TEAM,
-  PREVIEW_TOURNAMENT_4TEAM_EXTENSIONS,
-  PREVIEW_FIXTURE_TOURNAMENT_6TEAM,
-  PREVIEW_TOURNAMENT_6TEAM_EXTENSIONS,
-  PREVIEW_FIXTURE_HIGH_DENSITY_6,
-  PREVIEW_TARGET_TOURNAMENT_EXTENSIONS,
-  PREVIEW_FIXTURE_TRAINING_GROUPS,
-} from "@/components/infoboard/screen1/screen1-preview-fixture";
+import { PREVIEW_FIXTURE, PREVIEW_FIXTURE_EMPTY, PREVIEW_CURRENT_TIME_ISO, PREVIEW_ANNOUNCEMENT, PREVIEW_FIXTURE_TOURNAMENT_4TEAM, PREVIEW_TOURNAMENT_4TEAM_EXTENSIONS, PREVIEW_FIXTURE_TOURNAMENT_6TEAM, PREVIEW_TOURNAMENT_6TEAM_EXTENSIONS, PREVIEW_FIXTURE_HIGH_DENSITY_6, PREVIEW_TARGET_TOURNAMENT_EXTENSIONS, PREVIEW_FIXTURE_TRAINING_GROUPS } from "@/components/infoboard/screen1/screen1-preview-fixture";
 import type {
   InfoboardScreen1Feed,
   InfoboardScreen1Event,

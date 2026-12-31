@@ -14,7 +14,7 @@
  *   - cleanup on unmount
  */
 
-import { renderHook, act, render, screen } from "@testing-library/react";
+import { renderHook, act, render } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   useKioskClock,

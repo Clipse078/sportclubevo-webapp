@@ -2,19 +2,9 @@
  * Match-shaped crest resolution — delegates to sce-club-visual-identity.
  */
 
-import {
-  CANONICAL_EXTERNAL_TEAM_PROVIDER_MAPPING_SELECT,
-  collectProviderClubIdsFromExternalTeams,
-  loadCanonicalClubLogoIndex,
-  resolveExternalTeamLogoWithCanonicalFallback,
-  type ProviderClubIdMappingRow,
-} from "@/lib/club-directory/canonical-logo-resolution";
+import { CANONICAL_EXTERNAL_TEAM_PROVIDER_MAPPING_SELECT, collectProviderClubIdsFromExternalTeams, loadCanonicalClubLogoIndex, resolveExternalTeamLogoWithCanonicalFallback } from "@/lib/club-directory/canonical-logo-resolution";
 import { resolveExternalClubLogoUrl } from "@/lib/club-directory/logo";
-import {
-  buildStandingsClubEnrichmentByProviderTeamId,
-  type StandingsClubEnrichment,
-  type StandingsProviderTeamRow,
-} from "@/lib/club-directory/standings-club-enrichment";
+import { buildStandingsClubEnrichmentByProviderTeamId, type StandingsClubEnrichment } from "@/lib/club-directory/standings-club-enrichment";
 import {
   collectExternalProviderTeamRowsFromEvents,
   EMPTY_SCE_CLUB_CREST_RESOLUTION_CONTEXT,

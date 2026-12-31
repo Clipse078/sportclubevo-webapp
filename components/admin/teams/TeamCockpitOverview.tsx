@@ -1,11 +1,4 @@
-import {
-  Building2,
-  Calendar,
-  Shield,
-  Trophy,
-  Users,
-  UserRound,
-} from "lucide-react";
+import { Calendar, Trophy, UserRound } from "lucide-react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import type { TeamCockpitMetrics } from "@/lib/teams/team-cockpit-metrics";
 

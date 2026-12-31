@@ -5,15 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  buildAppNavigationModelForUser,
-  isDomainHeaderSecondaryItemActive,
-  isDomainPanelSecondaryItemRouteActive,
-  isModuleLocalChildPrimaryActive,
-  resolveActiveAppNavigation,
-  resolveDomainSecondaryNavItems,
-  resolveSecondaryNavItemModuleLocalChildren,
-} from "@/lib/nav/app-navigation-model";
+import { buildAppNavigationModelForUser, isDomainHeaderSecondaryItemActive, isDomainPanelSecondaryItemRouteActive, resolveActiveAppNavigation } from "@/lib/nav/app-navigation-model";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const repoRoot = process.cwd();

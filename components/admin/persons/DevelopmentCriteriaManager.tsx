@@ -20,17 +20,7 @@ import { useId, useState } from "react";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { SCE_FORM_CONTROL_MICRO_UX_MARKERS } from "@/lib/design-system/sce-form-control-micro-ux";
 import { useRouter } from "next/navigation";
-import {
-  Plus,
-  Pencil,
-  ChevronUp,
-  ChevronDown,
-  Check,
-  X,
-  ToggleLeft,
-  ToggleRight,
-  Settings2,
-} from "lucide-react";
+import { Plus, Pencil, ChevronUp, ChevronDown, Check, X, ToggleLeft, ToggleRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { TenantCriterionAdmin } from "@/lib/people/queries";
 import {

@@ -3,7 +3,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState } from "react";
 import Link from "next/link";
-import { Globe, Loader2, Monitor } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import PlanningPublicationInheritanceBadge from "@/components/admin/shared/planning-editor/PlanningPublicationInheritanceBadge";

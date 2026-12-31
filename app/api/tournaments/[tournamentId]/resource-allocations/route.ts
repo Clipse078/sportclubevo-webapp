@@ -14,7 +14,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
-import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
   PLANNING_ALLOCATIONS_MANAGE_PERMISSIONS,
   PLANNING_ALLOCATIONS_VIEW_PERMISSIONS,

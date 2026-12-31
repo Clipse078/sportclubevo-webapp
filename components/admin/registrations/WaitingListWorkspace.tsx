@@ -13,16 +13,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Archive,
-  CheckCircle2,
-  ClipboardList,
-  Clock,
-  Filter,
-  Flag,
-  UserCheck,
-  X,
-} from "lucide-react";
+import { Archive, CheckCircle2, Clock, Filter, Flag, UserCheck, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { SceTeamName } from "@/components/design-system/typography/SceTeamName";
 import { registrationTypeLabels } from "@/lib/registrations/type-labels";

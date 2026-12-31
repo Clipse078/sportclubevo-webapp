@@ -3,7 +3,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import { Calendar, Building2, Search, X, Star } from "lucide-react";
+import { Calendar, Search, X, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui";
 import type { EligibleSeason, EligibleOrgUnit } from "./types";

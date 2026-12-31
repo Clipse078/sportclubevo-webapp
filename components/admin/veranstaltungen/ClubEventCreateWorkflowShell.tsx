@@ -19,20 +19,15 @@ type PanelProps = Record<ClubEventCreateTabId, ReactNode> & {
 
 function ClubEventCreateTabPanels({
   isDirty = false,
-  tabErrors,
   ...panels
-}: PanelProps) {
-  const config = useMemo(
-    () => buildClubEventCreateTabNavigationConfig({ tabErrors }),
-    [tabErrors],
-  );
-  const { activeTab } = useContextDetailTab(config);
-  const dirtyNav = useContextDirtyNavigation();
+}: Omit<PanelProps, "tabErrors">) {
+  const { activeTab } = useContextDetailTab<ClubEventCreateTabId>();
+  const { setDirty } = useContextDirtyNavigation();
 
   useEffect(() => {
-    dirtyNav.setDirty(isDirty);
-    return () => dirtyNav.setDirty(false);
-  }, [dirtyNav, isDirty]);
+    setDirty(isDirty);
+    return () => setDirty(false);
+  }, [setDirty, isDirty]);
 
   return (
     <div className="space-y-4" data-testid="club-event-create-tab-panels">
@@ -53,10 +48,10 @@ function ClubEventCreateTabPanels({
 
 type ShellProps = PanelProps;
 
-export default function ClubEventCreateWorkflowShell(props: ShellProps) {
+export default function ClubEventCreateWorkflowShell({tabErrors, ...props}: ShellProps) {
   const config = useMemo(
-    () => buildClubEventCreateTabNavigationConfig({ tabErrors: props.tabErrors }),
-    [props.tabErrors],
+    () => buildClubEventCreateTabNavigationConfig({ tabErrors }),
+    [tabErrors],
   );
 
   return (

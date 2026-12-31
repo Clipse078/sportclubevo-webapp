@@ -24,7 +24,6 @@ import MatchcenterReconciliationPanel from "./MatchcenterReconciliationPanel";
 import SpieleManagementToolbar from "./SpieleManagementToolbar";
 import SpieleManagementStatusStrip from "./SpieleManagementStatusStrip";
 import { SceDenseToolbar } from "@/components/sce/dense/SceDenseToolbar";
-import SpieleManagementUpcomingList from "./SpieleManagementUpcomingList";
 import SpieleManagementResultRow from "./SpieleManagementResultRow";
 import SpieleManagementHeaderMenu from "./SpieleManagementHeaderMenu";
 import SpieleManagementMonthCalendar from "./SpieleManagementMonthCalendar";

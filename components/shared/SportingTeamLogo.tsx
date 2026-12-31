@@ -2,7 +2,6 @@
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState } from "react";
-import { Shield } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export type SportingTeamLogoProps = {

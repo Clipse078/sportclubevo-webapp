@@ -5,7 +5,6 @@ import {
   useCallback,
   useContext,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -34,8 +33,6 @@ export function SceContextDirtyGuardProvider({
   confirmMessage?: string;
 }) {
   const [isDirty, setDirtyState] = useState(false);
-  const messageRef = useRef(confirmMessage);
-  messageRef.current = confirmMessage;
 
   const setDirty = useCallback((dirty: boolean) => {
     setDirtyState(dirty);
@@ -48,8 +45,8 @@ export function SceContextDirtyGuardProvider({
     if (typeof window === "undefined") {
       return true;
     }
-    return window.confirm(messageRef.current);
-  }, [isDirty]);
+    return window.confirm(confirmMessage);
+  }, [isDirty, confirmMessage]);
 
   const value = useMemo(
     () => ({

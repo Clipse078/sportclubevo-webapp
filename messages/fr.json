@@ -958,6 +958,15 @@
       "platformGovernance": "Gouvernance",
       "platformCommercial": "Commercial",
       "platformOperations": "Opérations"
+    },
+    "adaptive": {
+      "areas": "Espaces du club",
+      "expand": "Développer la navigation",
+      "collapse": "Réduire la navigation",
+      "overview": "Aperçu",
+      "personal": "Mes tâches",
+      "tasks": "Tâches",
+      "submenu": "Sous-menu"
     }
   }
 }

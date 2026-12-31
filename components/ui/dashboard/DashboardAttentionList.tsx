@@ -1,13 +1,7 @@
 import type { ComponentType } from "react";
 import Link from "next/link";
-import { PeopleSceIcon, MemberSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, WebsiteSceIcon, CommunicationSceIcon, SeasonSceIcon, FacilitySceIcon, NewsSceIcon, TasksSceIcon, NotificationsSceIcon, RequirementsSceIcon, DocumentsSceIcon } from "@/components/icons/domain-sce-icon-components";
-import {
-  Bell,
-  CalendarClock,
-  ChevronRight,
-  ClipboardList,
-  Newspaper,
-} from "lucide-react";
+import { NewsSceIcon, NotificationsSceIcon, RequirementsSceIcon } from "@/components/icons/domain-sce-icon-components";
+import { CalendarClock, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { DashboardEmptyState } from "./DashboardEmptyState";
 import type { AttentionItem } from "@/lib/dashboard/command-center";

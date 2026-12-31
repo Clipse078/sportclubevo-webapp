@@ -1,4 +1,5 @@
 // @vitest-environment node
+type BrowserFixture = Window & { show(props:Record<string,unknown>):void; paths:string[]; leave():void };
 import { tmpdir } from "node:os";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -69,8 +70,8 @@ browserTest("tournament scope, reset, search navigation and compact layout",asyn
     await page.addStyleTag({content:styles});
     await page.addScriptTag({content:bundle.outputFiles[0]!.text});
 
-    const show=(props:Record<string,unknown>={})=>page.evaluate(p=>(window as any).show(p),props);
-    const paths=()=>page.evaluate(()=>(window as any).paths.splice(0) as string[]);
+    const show=(props:Record<string,unknown>={})=>page.evaluate(p=>(window as typeof window & BrowserFixture).show(p),props);
+    const paths=()=>page.evaluate(()=>(window as typeof window & BrowserFixture).paths.splice(0) as string[]);
     const query=async()=>{
       const history=await paths();
       expect(history).toHaveLength(1);
@@ -166,7 +167,7 @@ browserTest("tournament scope, reset, search navigation and compact layout",asyn
     await page.evaluate(()=>document.getElementById("root")!.setAttribute("data-sce-theme","dark"));
     expect(await bg()).toBe("none");
     await search.fill("Cup 4");
-    await page.evaluate(()=>(window as any).leave());
+    await page.evaluate(()=>(window as typeof window & BrowserFixture).leave());
     await page.clock.fastForward(500);
     expect(await paths()).toEqual([]);
     expect(errors).toEqual([]);
@@ -198,7 +199,7 @@ browserTest("tournament scope, reset, search navigation and compact layout",asyn
       await page.goto(url);
       await page.addStyleTag({content:styles});
       await page.addScriptTag({content:bundle.outputFiles[0]!.text});
-      await page.evaluate(()=>(window as any).show({teamFilter:"a"}));
+      await page.evaluate(()=>(window as typeof window & BrowserFixture).show({teamFilter:"a"}));
       await page.locator("article").first().waitFor();
       await page.bringToFront();
       const before=await page.evaluate(()=>({w:innerWidth,dpr:devicePixelRatio}));

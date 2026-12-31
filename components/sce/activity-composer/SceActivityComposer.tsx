@@ -73,7 +73,6 @@ function ComposerTabPanels<TDraft, TTabId extends ContextTabId>({
   submitError,
   draftSaveError,
   fieldErrors,
-  tabErrors,
   idPrefix,
 }: {
   definition: SceActivityComposerProps<TDraft, unknown, TTabId>["definition"];
@@ -87,11 +86,7 @@ function ComposerTabPanels<TDraft, TTabId extends ContextTabId>({
   tabErrors?: Partial<Record<TTabId, boolean>>;
   idPrefix: string;
 }) {
-  const config = useMemo(
-    () => definition.buildTabNavigationConfig({ tabErrors }),
-    [definition, tabErrors],
-  );
-  const { activeTab } = useContextDetailTab(config);
+  const { activeTab } = useContextDetailTab<TTabId>();
 
   return (
     <>
@@ -206,7 +201,7 @@ function ComposerWorkspace<
     () => definition.buildTabNavigationConfig({ tabErrors }),
     [definition, tabErrors],
   );
-  const { activeTab, navigateToTab } = useContextDetailTab(tabConfig);
+  const { activeTab, navigateToTab } = useContextDetailTab<TTabId>();
   const tabStateMode = containerMode === "page" ? "url" : "local";
   const idPrefix = "sce-activity-composer-tab";
 

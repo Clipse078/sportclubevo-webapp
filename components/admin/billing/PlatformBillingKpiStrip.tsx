@@ -2,7 +2,7 @@ import { KpiCard } from "@/components/admin/dashboard/KpiCard";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { formatBillingMoneyMultiCurrency } from "@/lib/billing/format-billing-money";
 import type { PlatformBillingKpis } from "@/lib/billing/billing-kpi";
-import { CreditCard, Users, AlertCircle, Clock } from "lucide-react";
+import { CreditCard, AlertCircle, Clock } from "lucide-react";
 
 type PlatformBillingKpiStripProps = {
   kpis: PlatformBillingKpis;

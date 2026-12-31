@@ -53,7 +53,7 @@ async function main(){
  await db.target.create({data:{id:"club-qa-foreign-goal",tenantId:foreignTenant,title:"Private foreign goal"}});
  mkdirSync(out,{recursive:true});const browser=await chromium.launch({headless:true});
  try{
-  let names=["Synthetic strategy QA","Synthetic goal QA","Synthetic task QA"];
+  const names=["Synthetic strategy QA","Synthetic goal QA","Synthetic task QA"];
   for(const width of [1440,390]){
    const page=await browser.newPage({viewport:{width,height:900},locale:"de-CH",timezoneId:"Europe/Zurich"});
    page.setDefaultTimeout(30000);

@@ -4,7 +4,6 @@
  */
 
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { ShieldCheck } from "lucide-react";
 import ReviewStageBadge from "@/components/admin/shared/ReviewStageBadge";
 import InitiativeStageActions from "@/components/admin/initiatives/InitiativeStageActions";
 import type { ReviewWorkflowStage } from "@prisma/client";

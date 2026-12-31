@@ -173,9 +173,9 @@ export function RecordTimelineView({ rows, navigation, latest, checkMessages, ad
     </div>}
     {(rows.length>1 || view!=="all") && <div role="group" aria-label="Nachrichten dieser Seite filtern"
       className="grid min-w-0 grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
-      {views.map(([key,label]) => <button key={key} type="button" aria-pressed={key===view} aria-description={counts[key]===1?"1 Nachricht":counts[key]+" Nachrichten"}
+      {views.map(([key,label]) => <button key={key} type="button" aria-pressed={key===view} aria-describedby={addressId+"-count-"+key}
         onClick={()=>setView(key)} className={control+" [overflow-wrap:anywhere] aria-pressed:border-[var(--sce-primary)] aria-pressed:bg-[var(--surface-2)] aria-pressed:font-bold forced-colors:aria-pressed:outline"}>
-        {label} <span aria-hidden="true" className="text-xs tabular-nums">{counts[key]}</span>
+        {label} <span aria-hidden="true" className="text-xs tabular-nums">{counts[key]}</span><span className="sr-only" id={addressId+"-count-"+key}>{counts[key]===1?"1 Nachricht":counts[key]+" Nachrichten"}</span>
       </button>)}
     </div>}
     <div className="flex flex-wrap items-center justify-between gap-2">

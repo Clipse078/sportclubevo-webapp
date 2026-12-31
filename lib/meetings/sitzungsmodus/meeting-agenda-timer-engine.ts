@@ -161,7 +161,7 @@ export function selectAgendaTopic(
   nowMs: number,
   plannedDurationMin?: number | null,
 ): MeetingAgendaTimerState {
-  let next =
+  const next =
     state.activeAgendaItemId &&
     state.activeAgendaItemId !== agendaItemId &&
     (state.phase === "running" || state.phase === "paused")

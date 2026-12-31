@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FinanceDomainError } from "@/lib/finance/errors";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
   approveFinanceCommitment,

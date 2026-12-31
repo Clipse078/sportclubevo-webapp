@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import {flushSync} from "react-dom";
 import { ArrowUpRight, Search, X } from "lucide-react";
 import { isRecordResult, recordIntent, RECORD_LABELS, type RecordResult } from "@/lib/sce/global-search/records";
 import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
@@ -98,16 +99,18 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     <button type="button" ref={trigger} aria-label="Verein durchsuchen" aria-haspopup="dialog"
       aria-keyshortcuts="Control+k Meta+k" className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-2 min-[1840px]:h-10 min-[1840px]:w-64 min-[1840px]:justify-start min-[1840px]:rounded-xl min-[1840px]:border min-[1840px]:border-[var(--border)] min-[1840px]:px-3"
       onClick={() => {
-        beforeOpen();
+        // Close the More surface and release its document scroll lock before
+        // the native modal captures focus. Keep layout stable when it closes.
+        flushSync(()=>beforeOpen());
         setIndex(0);
         setRemote(null);
         setQuery("");
         setOpen(true);
         dialog.current?.showModal();
-        input.current?.focus();
+        input.current?.focus({preventScroll:true});
       }}><Search size={19} aria-hidden /><span className="hidden flex-1 truncate text-left text-sm min-[1840px]:block">Verein durchsuchen …</span><kbd className="hidden text-xs min-[1840px]:block">Ctrl K</kbd></button>
     <dialog ref={dialog} aria-label="Verein durchsuchen"
-      onClose={() => { setOpen(false); setQuery(""); setRemote(null); trigger.current?.focus(); }}
+      onClose={() => { setOpen(false); setQuery(""); setRemote(null); trigger.current?.focus({preventScroll:true}); }}
       onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
       className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] shadow-xl backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">
       <div className="flex h-full max-h-dvh flex-col pt-[env(safe-area-inset-top)] sm:max-h-[80dvh]">

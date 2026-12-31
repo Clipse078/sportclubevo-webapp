@@ -14,17 +14,12 @@ import {
 } from "../lib/billing/invoice-pdf/__tests__/invoice-pdf-fixtures";
 import { buildSwissSpcPayload } from "../lib/billing/swiss-qr/swiss-spc-payload";
 import { generateInvoicePdfFromDocumentData } from "../lib/billing/invoice-pdf/generate-invoice-pdf";
-import {
-  A4_HEIGHT_MM,
-  A4_WIDTH_MM,
-  SWISS_PAYMENT_SECTION_HEIGHT_MM,
-} from "../lib/billing/invoice-pdf/constants";
+import { SWISS_PAYMENT_SECTION_HEIGHT_MM } from "../lib/billing/invoice-pdf/constants";
 import {
   CREATIVE_AREA_HEIGHT_MM,
   HEADER_HEIGHT_MM,
   planInvoiceBodyLayoutRegions,
 } from "../lib/billing/invoice-pdf/invoice-design-geometry";
-import { mmToPt } from "../lib/billing/invoice-pdf/mm";
 
 const execFileAsync = promisify(execFile);
 const ARTIFACT_DIR = "/opt/cursor/artifacts";

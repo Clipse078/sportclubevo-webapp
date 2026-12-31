@@ -18,7 +18,7 @@
  *   - Inputs are never mutated.
  */
 
-import { CalendarDays, Dumbbell, Trophy, Volleyball, Monitor } from "lucide-react";
+import { CalendarDays, Dumbbell, Trophy, Volleyball } from "lucide-react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import type { Screen1AdminEventEntry } from "@/lib/publishing/infoboard/screen1-admin-summary";
 import type { TemporalBucket } from "@/lib/publishing/event-types";
