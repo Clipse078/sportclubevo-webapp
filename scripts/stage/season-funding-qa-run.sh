@@ -54,7 +54,7 @@ case "$SCE_FUNDING_QA_MODE" in
   photo) script=scripts/stage/material-photo-authenticated.ts ;;
   receipt) script=scripts/stage/cart-receipt-authenticated.ts ;;
   quote) script=scripts/stage/supplier-quote-policy-authenticated.ts ;;
-  receipt-bill) script=scripts/stage/receipt-bill-authenticated.ts ;;
+  receipt-bill) script=scripts/stage/receipt-bill-variance-authenticated.ts ;;
   *) script=scripts/stage/season-funding-authenticated-performance.ts ;;
 esac
 node_modules/.bin/tsx "$script" || { tail -80 /tmp/sce-funding-qa-server.log; exit 1; }
