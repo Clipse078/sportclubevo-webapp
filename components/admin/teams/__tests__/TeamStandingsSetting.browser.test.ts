@@ -168,10 +168,21 @@ browserTest("season standings setting saves explicitly and reflows on small and 
     await save.click();
     await page.getByText("Saisoneinstellungen wurden gespeichert.").waitFor();
     expect(await page.getByTestId("team-standings-empty").count()).toBe(0);
+    const reviewedBaseline = {
+      websiteVisible: false,
+      infoboardVisible: false,
+      showNextMatch: true,
+      showNextTournament: false,
+      standingsEnabled: true,
+      tournamentOnly: false,
+      squadWebsiteVisible: true,
+      trainerTeamWebsiteVisible: true,
+      trainingWebsiteVisible: true,
+    };
     expect(await page.evaluate(() => Reflect.get(window, "fixtureCalls"))).toEqual([{
       url: "/api/teams/team-fixture/team-seasons/season-fixture/publication",
       method: "PATCH",
-      changed: { standingsEnabled: false },
+      changed: { standingsEnabled: false, expected: reviewedBaseline },
     }]);
 
     const defaultDisclosure = page.getByText("Mitgliedschaftsvorschlag", { exact: true });
@@ -209,7 +220,11 @@ browserTest("season standings setting saves explicitly and reflows on small and 
     await save.click();
     await page.getByTestId("team-sporting-snapshot").waitFor({ state: "detached" });
     const modeCalls = await page.evaluate(() => Reflect.get(window, "fixtureCalls"));
-    expect(modeCalls[3]).toMatchObject({ method: "PATCH", changed: { tournamentOnly: true } });
+    expect(modeCalls[3]).toEqual({
+      url: "/api/teams/team-fixture/team-seasons/season-fixture/publication",
+      method: "PATCH",
+      changed: { tournamentOnly: true, expected: { ...reviewedBaseline, standingsEnabled: false } },
+    });
     expect(modeCalls[3].changed).not.toHaveProperty("showNextTournament");
 
     await mount(true);
