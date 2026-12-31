@@ -27,7 +27,8 @@ import { copperDelivery } from "@/lib/email/copper-delivery";
  *
  * Why Resend instead of generic SMTP/Nodemailer:
  *   - Single API key vs five SMTP env vars.
- *   - No peer-dependency conflicts (Nodemailer@9 conflicts with next-auth@beta).
+ *   - Resend is independent of Auth.js's unused older SMTP optional peer.
+ *   - Billing-only SMTP uses the separately audited sce-billing-nodemailer package.
  *   - Serverless/Vercel-native HTTP transport; no persistent SMTP connection.
  *   - Free tier covers SportClubEvo transactional volume.
  *

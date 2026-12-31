@@ -43,6 +43,37 @@ const url = assertSafeVerificationDatabase();
 assert.equal(process.env.DATABASE_URL, url);
 assert.equal(process.env.DIRECT_URL, url);
 const pool = new Pool({ connectionString: url });
+// Read only aggregates from the separate maintenance database of the same
+// guarded disposable service. This observer's queries have a different dbid.
+const statsUrl = new URL(url);
+assert.equal(statsUrl.hostname,"127.0.0.1");
+const statsDatabase=statsUrl.pathname.slice(1);
+assert.equal(statsDatabase,"sce_ds2_07g_verification");
+statsUrl.pathname="/postgres";
+const statsPool=new Pool({connectionString:statsUrl.toString(),max:1,connectionTimeoutMillis:5000});
+type SqlStats={calls:string;rows:string;execMs:number;dealloc:string;reset:string};
+async function sqlStats():Promise<SqlStats>{
+  const result=await statsPool.query<SqlStats>(`
+    SELECT COALESCE(sum(calls),0)::text AS calls,
+      COALESCE(sum(rows),0)::text AS rows,
+      COALESCE(sum(total_exec_time),0)::float8 AS "execMs",
+      (SELECT dealloc::text FROM pg_stat_statements_info) AS dealloc,
+      (SELECT stats_reset::text FROM pg_stat_statements_info) AS reset
+    FROM pg_stat_statements
+    WHERE dbid=(SELECT oid FROM pg_database WHERE datname=$1)
+      AND userid=(SELECT oid FROM pg_roles WHERE rolname=current_user)
+      AND toplevel`,[statsDatabase]);
+  assert.equal(result.rowCount,1);
+  return result.rows[0];
+}
+async function recordSql(samples:Samples,prefix:string,before:SqlStats){
+  const after=await sqlStats();
+  assert.equal(after.dealloc,before.dealloc,"Statement statistics evicted during sample");
+  assert.equal(after.reset,before.reset,"Statement statistics reset during sample");
+  record(samples,prefix+"-db-statements",Number(BigInt(after.calls)-BigInt(before.calls)));
+  record(samples,prefix+"-db-rows",Number(BigInt(after.rows)-BigInt(before.rows)));
+  record(samples,prefix+"-db-exec-ms",after.execMs-before.execMs);
+}
 const db = new PrismaClient({ adapter: new PrismaPg(pool) });
 const categoryIds: string[] = [];
 const key = "first-six-" + journey;
@@ -220,11 +251,13 @@ async function navMetrics(page: Page, samples: Samples, prefix: string) {
   for (const [metric, value] of Object.entries({ ttfb: observed.ttfb, requests: observed.requests, transfer: observed.transfer, cacheHits: observed.cacheHits, jsBytes: observed.jsBytes, documentBytes: observed.documentBytes, responseEnd: observed.responseEnd, navigationTtfb: observed.navigationTtfb, domReady: observed.domReady, decodedDocumentBytes: observed.decodedDocumentBytes })) record(samples, prefix + "-" + metric, value);
 }
 async function visit(page: Page, mode: Mode, samples: Samples, prefix: string, reload = false) {
+  const before=await sqlStats();
   await page.bringToFront();
   const start = performance.now();
   if (reload) await page.reload({ waitUntil: "domcontentloaded" }); else await page.goto(base + path, { waitUntil: "domcontentloaded" });
   await ready(page, mode);
   record(samples, prefix + "-usable", performance.now() - start);
+  await recordSql(samples,prefix,before);
   await navMetrics(page, samples, prefix);
 }
 async function press(locator: Locator, device: Device) {
@@ -334,7 +367,11 @@ async function runRound(browser: Browser, device: Device, mode: Mode, round: num
       await visit(warm.page, mode, evidence.samples, "cold-browser");
       for (let sample = 0; sample < 6; sample++) {
         await visit(warm.page, mode, evidence.samples, "warm", true);
-        try { await interaction(warm.page, mode, device, evidence.samples); }
+        try {
+          const before=await sqlStats();
+          await interaction(warm.page, mode, device, evidence.samples);
+          await recordSql(evidence.samples,"interaction",before);
+        }
         catch (error) {
           evidence.errors.push("round " + round + " sample " + sample + ": " + String(error));
           await warm.page.screenshot({ path: output + "/" + journey + "-" + mode + "-" + device.name + "-failure.png", fullPage: true }).catch(() => {});
@@ -377,6 +414,18 @@ function evaluate(results: Record<string, Record<Mode, Evidence>>) {
       if (delta !== null && delta > 10) holds.push(device + " " + metric + ": >10% comparable baseline regression; investigate");
       if ((!b || b.n < rule.minimum) && !["review-filter-usable", "publication-review-usable"].includes(metric)) holds.push(device + " " + metric + ": baseline incomplete");
     }
+    // Counts are real aggregate top-level statements in the isolated database
+    // during each ready/action window, including normal app side requests.
+    // No invented absolute threshold: missing or >10% relative count increases
+    // remain HOLD for review; concurrency and query-level attribution are separate.
+    for(const [prefix,minimum] of [["cold-server",5],["cold-browser",5],["warm",30],["interaction",30]] as const){
+      const metric=prefix+"-db-statements";
+      const c=modes.candidate.summary?.[metric],b=modes.baseline.summary?.[metric];
+      if(!c||!b||c.n<minimum||b.n<minimum){holds.push(device+" "+metric+": missing comparable SQL counts");continue;}
+      const delta=b.p75>0?(c.p75/b.p75-1)*100:null;
+      checks.push({device,metric,percentile:"p75",candidate:c,baseline:b,deltaPercent:delta});
+      if((delta!==null&&delta>10)||(b.p75===0&&c.p75>0))holds.push(device+" "+metric+": >10% comparative statement-count increase; investigate");
+    }
     const scrollFrames = modes.candidate.summary?.["scroll-frame"];
     const scrollDistance = modes.candidate.summary?.["scroll-distance"]?.max ?? 0;
     if (scrollDistance > 0) {
@@ -394,7 +443,7 @@ function evaluate(results: Record<string, Record<Mode, Evidence>>) {
     }
     for (const mode of ["baseline", "candidate"] as const) if (modes[mode].errors.length) holds.push(device + " " + mode + ": " + modes[mode].errors.length + " failed observations");
   }
-  return { checks, holds, unverified: ["field INP/CWV, independent visual feedback-to-paint timing and hosted cold starts", "physical device/compositor and accessibility review", "server query counts and concurrency", "30 comparable ordinary write confirmations", "real target screenshot comparison and independent UI/UX/workflow/overall ratings", "320px narrow and customer-theme review"] };
+  return { checks, holds, unverified: ["field INP/CWV, independent visual feedback-to-paint timing and hosted cold starts", "physical device/compositor and accessibility review", "query-level attribution and server concurrency under physical load", "30 comparable ordinary write confirmations", "real target screenshot comparison and independent UI/UX/workflow/overall ratings", "320px narrow and customer-theme review"] };
 }
 /** Separate diagnostic process, never included in acceptance timings.  The
  * CPU profile has synthetic application code only; return package/frame time
@@ -457,7 +506,7 @@ async function main() {
     const report = persist();
     const diagnostics = Object.fromEntries(Object.entries(report.results).map(([device,modes]) => [device,
       Object.fromEntries(Object.entries(modes).map(([mode,evidence]) => [mode,
-        Object.fromEntries(Object.entries(evidence.summary ?? {}).filter(([metric]) => /^(server-process-ready|cold-(server|browser)-(ttfb|navigationTtfb|transfer|jsBytes|requests|documentBytes|decodedDocumentBytes|responseEnd|domReady|cacheHits))$/.test(metric)))
+        Object.fromEntries(Object.entries(evidence.summary ?? {}).filter(([metric]) => /^(server-process-ready|cold-(server|browser)-(ttfb|navigationTtfb|transfer|jsBytes|requests|documentBytes|decodedDocumentBytes|responseEnd|domReady|cacheHits)|(cold-server|cold-browser|warm|interaction)-(db-statements|db-rows|db-exec-ms|lcp-missing|lcp-missing-hidden|lcp-missing-fcp))$/.test(metric)))
       ]))
     ]));
     console.log(JSON.stringify({ journey, dataset, checks: report.checks, holds: report.holds, unverified: report.unverified, diagnostics }));
@@ -471,4 +520,4 @@ async function main() {
     if (report.holds.length) process.exitCode = 1;
   } finally { persist(); await browser.close(); }
 }
-main().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => { await db.$disconnect(); await pool.end(); });
+main().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => { await db.$disconnect(); await pool.end(); await statsPool.end(); });

@@ -1,0 +1,223 @@
+{
+  "sourceHead": "0c1aabd78afa80c3e3b338864be36148048fccd0",
+  "run": 52918885298,
+  "job": 163833958840,
+  "verifiedHashes": {
+    "original": "74d02db25491a64b9a475be602a8a7fbda112022535b47f3b66d07eb12f9925f",
+    "candidate": "8b9512d2393f7ca18641483f7a4ad2fc19985feeb3ecafc8ab63e31ca5cdcfb3",
+    "verified": true
+  },
+  "proposal": {
+    "originalSha256": "74d02db25491a64b9a475be602a8a7fbda112022535b47f3b66d07eb12f9925f",
+    "proposalSha256": "8b9512d2393f7ca18641483f7a4ad2fc19985feeb3ecafc8ab63e31ca5cdcfb3",
+    "top": {
+      "name": "fc-allschwil-webapp",
+      "version": "0.1.0",
+      "lockfileVersion": 3,
+      "requires": true
+    },
+    "entries": 1020,
+    "changed": 206
+  },
+  "audit": {
+    "counts": {
+      "info": 0,
+      "low": 0,
+      "moderate": 2,
+      "high": 0,
+      "critical": 0,
+      "total": 2
+    },
+    "severe": []
+  },
+  "disposition": "Strict isolated proposal accepted for exact candidate implementation and regression testing; not final security acceptance. Applied candidate must pass npm ci, actual installed peer tree, native canonical SMTP audit, full runtime audit, actual compatibility/authenticated/performance/independent gates; moderate details require applicability review before release.",
+  "directChanges": [
+    {
+      "section": "dependencies",
+      "name": "@prisma/adapter-pg",
+      "before": "7.7.0",
+      "after": "7.10.1"
+    },
+    {
+      "section": "dependencies",
+      "name": "@prisma/client",
+      "before": "7.7.0",
+      "after": "7.10.1"
+    },
+    {
+      "section": "dependencies",
+      "name": "@tiptap/extension-collaboration",
+      "before": "3.27.1",
+      "after": "3.35.3"
+    },
+    {
+      "section": "dependencies",
+      "name": "@tiptap/extension-collaboration-caret",
+      "before": "3.27.1",
+      "after": "3.35.3"
+    },
+    {
+      "section": "dependencies",
+      "name": "@tiptap/extension-link",
+      "before": "3.27.1",
+      "after": "3.35.3"
+    },
+    {
+      "section": "dependencies",
+      "name": "@tiptap/extension-placeholder",
+      "before": "3.27.1",
+      "after": "3.35.3"
+    },
+    {
+      "section": "dependencies",
+      "name": "@tiptap/extension-task-item",
+      "before": "3.27.1",
+      "after": "3.35.3"
+    },
+    {
+      "section": "dependencies",
+      "name": "@tiptap/extension-task-list",
+      "before": "3.27.1",
+      "after": "3.35.3"
+    },
+    {
+      "section": "dependencies",
+      "name": "@tiptap/extension-underline",
+      "before": "3.27.1",
+      "after": "3.35.3"
+    },
+    {
+      "section": "dependencies",
+      "name": "@tiptap/pm",
+      "before": "3.27.1",
+      "after": "3.35.3"
+    },
+    {
+      "section": "dependencies",
+      "name": "@tiptap/react",
+      "before": "3.27.1",
+      "after": "3.35.3"
+    },
+    {
+      "section": "dependencies",
+      "name": "@tiptap/starter-kit",
+      "before": "3.27.1",
+      "after": "3.35.3"
+    },
+    {
+      "section": "dependencies",
+      "name": "@tiptap/y-tiptap",
+      "before": "3.3.1",
+      "after": "3.3.3"
+    },
+    {
+      "section": "dependencies",
+      "name": "fast-xml-parser",
+      "before": "5.2.5",
+      "after": "5.12.2"
+    },
+    {
+      "section": "dependencies",
+      "name": "mailparser",
+      "before": "3.9.26",
+      "after": "3.15.17"
+    },
+    {
+      "section": "dependencies",
+      "name": "next",
+      "before": "16.3.4",
+      "after": "16.5.3"
+    },
+    {
+      "section": "dependencies",
+      "name": "nodemailer",
+      "before": "7.0.13",
+      "after": null
+    },
+    {
+      "section": "dependencies",
+      "name": "papaparse",
+      "before": "5.5.3",
+      "after": "5.7.2"
+    },
+    {
+      "section": "dependencies",
+      "name": "zod",
+      "before": "4.3.6",
+      "after": "4.6.7"
+    },
+    {
+      "section": "dependencies",
+      "name": "sce-billing-nodemailer",
+      "before": null,
+      "after": "11.4.1"
+    },
+    {
+      "section": "devDependencies",
+      "name": "eslint-config-next",
+      "before": "16.3.4",
+      "after": "16.5.3"
+    },
+    {
+      "section": "devDependencies",
+      "name": "prisma",
+      "before": "7.7.0",
+      "after": "7.10.1"
+    }
+  ],
+  "overrides": {
+    "@vercel/blob": {
+      "undici": "6.29.1"
+    },
+    "cross-spawn": "7.1.2",
+    "source-map-js": "1.3.0",
+    "fast-uri": "3.1.9",
+    "prosemirror-view": "1.46.0",
+    "@prisma/config": {
+      "effect": "3.22.6"
+    },
+    "prisma": {
+      "mysql2": "3.27.0"
+    }
+  },
+  "mailRuntime": [
+    {
+      "path": "node_modules/@types/nodemailer",
+      "version": "6.4.24",
+      "integrity": "sha512-Ww4u0rT9wQNXh4JiQaIwx3QWdcOFXzOjQA2zc+jtFYNmQiT4mIUqcDin51bDFdkzKubFnQCZNK7FIHlPKQ/q9w==",
+      "resolved": "https://registry.npmjs.org/@types/nodemailer/-/nodemailer-6.4.24.tgz"
+    },
+    {
+      "path": "node_modules/mailparser/node_modules/nodemailer",
+      "version": "11.4.1",
+      "integrity": "sha512-Vfj6SpGMgdMBoWm9YD3Z90aNNc8Aln5fUYFeaBebKzcAsgTJ1oBqqW/QqtQOHVbBlyMkl+6W/1ms2B7tz7K+zg==",
+      "resolved": "https://registry.npmjs.org/nodemailer/-/nodemailer-11.4.1.tgz"
+    },
+    {
+      "path": "node_modules/sce-billing-nodemailer",
+      "version": "11.4.1",
+      "integrity": "sha512-Vfj6SpGMgdMBoWm9YD3Z90aNNc8Aln5fUYFeaBebKzcAsgTJ1oBqqW/QqtQOHVbBlyMkl+6W/1ms2B7tz7K+zg==",
+      "resolved": "https://registry.npmjs.org/nodemailer/-/nodemailer-11.4.1.tgz"
+    }
+  ],
+  "canonicalSmtpAudit": {
+    "version": "11.4.1",
+    "counts": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    }
+  },
+  "previousBaselineAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 6,
+    "high": 51,
+    "critical": 3,
+    "total": 60
+  },
+  "noNewRunner": true
+}

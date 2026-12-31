@@ -2,12 +2,14 @@
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Calendar, Building2, Search, X, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import type { EligibleSeason, EligibleOrgUnit } from "./types";
+
+const UNIT_PAGE_SIZE = 12;
 
 type Props = {
   seasons: EligibleSeason[];
@@ -37,6 +39,8 @@ export default function StepSeasonAndOrgUnit({
   loading,
 }: Props) {
   const [orgUnitSearch, setOrgUnitSearch] = useState("");
+  const [visibleLimit, setVisibleLimit] = useState(UNIT_PAGE_SIZE);
+  const nextFocus = useRef<string | null>(null);
   const searchId = useId();
   const seasonSelectId = useId();
 
@@ -49,6 +53,18 @@ export default function StepSeasonAndOrgUnit({
         ou.key.toLowerCase().includes(term),
     );
   }, [orgUnits, orgUnitSearch]);
+
+  const selectedIds = new Set(selectedOrgUnitIds);
+  // Keep selected matching rows accessible even when they were chosen through
+  // a different search or a later page. Search always covers all eligible units.
+  const visibleOrgUnits = filteredOrgUnits.filter((unit,index)=>index<visibleLimit||selectedIds.has(unit.id));
+  const nextUnit = filteredOrgUnits.find((unit,index)=>index>=visibleLimit&&!selectedIds.has(unit.id));
+  useEffect(()=>{
+    const id=nextFocus.current;
+    if(!id)return;
+    nextFocus.current=null;
+    document.getElementById(`registration-org-unit-${id}`)?.focus();
+  },[visibleLimit]);
 
   const selectedSeason = seasons.find((s) => s.id === selectedSeasonId) ?? null;
 
@@ -213,7 +229,7 @@ export default function StepSeasonAndOrgUnit({
                   id={searchId}
                   type="search"
                   value={orgUnitSearch}
-                  onChange={(e) => setOrgUnitSearch(e.target.value)}
+                  onChange={(e) => {setOrgUnitSearch(e.target.value);setVisibleLimit(UNIT_PAGE_SIZE);}}
                   placeholder="Einheiten suchen …"
                   className="fca-input w-full pl-9 text-sm"
                   aria-label="Organisationseinheiten filtern"
@@ -234,7 +250,7 @@ export default function StepSeasonAndOrgUnit({
                     Keine Einheiten gefunden.
                   </p>
                 ) : (
-                  filteredOrgUnits.map((ou) => {
+                  visibleOrgUnits.map((ou) => {
                     const isSelected = selectedOrgUnitIds.includes(ou.id);
                     const isPrimary =
                       isSelected && selectedOrgUnitIds[0] === ou.id;
@@ -302,6 +318,16 @@ export default function StepSeasonAndOrgUnit({
                   })
                 )}
               </div>
+              {nextUnit && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 text-sm">
+                  <span className="text-[var(--text-2)]">{visibleOrgUnits.length} von {filteredOrgUnits.length} Einheiten</span>
+                  <Button type="button" variant="secondary" size="sm" onClick={()=>{
+                    nextFocus.current=nextUnit.id;
+                    const nextIndex=filteredOrgUnits.indexOf(nextUnit);
+                    setVisibleLimit(Math.max(visibleLimit+UNIT_PAGE_SIZE,nextIndex+1));
+                  }}>Weitere Einheiten anzeigen</Button>
+                </div>
+              )}
             </fieldset>
 
             {/* Selected summary */}

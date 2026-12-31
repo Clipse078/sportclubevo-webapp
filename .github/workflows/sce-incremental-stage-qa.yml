@@ -161,6 +161,73 @@ jobs:
           JS
 
 
+      - name: Exact upgraded dependency runtime compatibility (no live side effects)
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/first-six-security-regression.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/billing/__tests__/billing-infomaniak-smtp-transport.test.ts \
+            lib/billing/__tests__/billing-email-transport-protected-test.test.ts \
+            lib/billing/__tests__/invoice-delivery-email-mime.test.ts \
+            lib/billing/camt054/__tests__/parse-camt054-xml.test.ts \
+            lib/billing/billing-inbound/__tests__/billing-inbound-mail-parser.test.ts \
+            lib/auth/__tests__/credentials-authorize.test.ts \
+            lib/auth/__tests__/canonical-session-db.test.ts \
+            lib/auth/__tests__/credential-safety-regression.test.ts \
+            lib/auth/__tests__/get-request-auth-session.test.ts \
+            lib/auth/__tests__/session-context.test.ts \
+            lib/auth/__tests__/auth-abuse-protection.test.ts \
+            lib/people/__tests__/member-import.test.ts \
+            lib/sce-writing/__tests__/sce-writing-engine-adoption.test.ts \
+            lib/sce-writing/__tests__/sce-writing-insert-menu-items.test.ts \
+            lib/sce-writing/__tests__/sce-writing-editor-runtime.test.ts \
+            lib/tenant-documentation/__tests__/yjs-document.test.ts \
+            lib/tenant-documentation/__tests__/page-create-boundary.test.ts
+          node - "$output" <<'JS'
+          const results=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8")).testResults;
+          const tests=results.flatMap(result=>result.assertionResults);
+          if(results.length!==17||!tests.length||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+
+      - name: Verify installed peer tree and independently audit actual SMTP package
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          npm_safe() {
+            env -i PATH="$PATH" HOME="$HOME" CI=true npm_config_userconfig=/dev/null timeout 150 npm "$@"
+          }
+          npm_safe ls --all --omit=dev --json > "$RUNNER_TEMP/first-six-installed-peer-tree.json"
+          project="$PWD"
+          proposal="$(mktemp -d "$RUNNER_TEMP/sce-smtp-canonical.XXXXXX")"
+          trap 'rm -rf "$proposal"' EXIT
+          node - "$proposal/package.json" <<'JS'
+          const fs=require("node:fs");
+          const lock=JSON.parse(fs.readFileSync("package-lock.json","utf8"));
+          const entry=lock.packages["node_modules/sce-billing-nodemailer"];
+          const installed=JSON.parse(fs.readFileSync("node_modules/sce-billing-nodemailer/package.json","utf8"));
+          if(!entry||entry.name!=="nodemailer"||installed.name!=="nodemailer"||entry.version!==installed.version||!/^\d+\.\d+\.\d+$/.test(entry.version))throw Error("Unexpected installed SMTP identity");
+          fs.writeFileSync(process.argv[2],JSON.stringify({name:"sce-canonical-smtp-audit",version:"1.0.0",private:true,dependencies:{nodemailer:entry.version}})+"\n");
+          JS
+          (
+            cd "$proposal"
+            npm_safe install --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund
+            status=0
+            npm_safe audit --omit=dev --ignore-scripts --json > audit.json || status=$?
+            test "$status" = 0 || test "$status" = 1
+          )
+          node - "$project/package-lock.json" "$proposal" <<'JS'
+          const fs=require("node:fs");
+          const read=file=>JSON.parse(fs.readFileSync(file,"utf8"));
+          const candidate=read(process.argv[2]);
+          const reference=read(process.argv[3]+"/package-lock.json").packages["node_modules/nodemailer"];
+          const audit=read(process.argv[3]+"/audit.json");
+          const smtp=Object.entries(candidate.packages).filter(([name])=>name.endsWith("/nodemailer")||name.endsWith("/sce-billing-nodemailer"));
+          if(!reference||!smtp.length||smtp.some(([,entry])=>entry.version!==reference.version||entry.integrity!==reference.integrity||entry.resolved!==reference.resolved))throw Error("SMTP runtime package differs from audited canonical package");
+          if(audit.error||!audit.metadata?.vulnerabilities||audit.metadata.vulnerabilities.critical||audit.metadata.vulnerabilities.high)throw Error("Canonical SMTP audit failed");
+          console.log("SCE_INSTALLED_SMTP_CANONICAL "+JSON.stringify({version:reference.version,paths:smtp.map(([name])=>name),counts:audit.metadata.vulnerabilities}));
+          JS
+
       - name: Runtime dependency advisory evidence for security review
         if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
         run: |
@@ -178,7 +245,7 @@ jobs:
           const severe = Object.values(report.vulnerabilities).filter(entry => ["critical","high"].includes(entry.severity));
           console.log("SCE_RUNTIME_ADVISORIES " + JSON.stringify({
             counts: report.metadata.vulnerabilities,
-            severe: severe.map(entry => ({
+            advisories: Object.values(report.vulnerabilities).map(entry => ({
               name:entry.name, severity:entry.severity, isDirect:entry.isDirect,
               range:entry.range, nodes:entry.nodes, effects:entry.effects, fixAvailable:entry.fixAvailable,
               via:entry.via.map(v => typeof v === "string" ? v : {
@@ -1735,6 +1802,7 @@ jobs:
             components/admin/teams/__tests__/TeamsOverviewGrid.test.tsx \
             components/admin/teams/__tests__/TeamCockpitVisibilityBar.test.tsx \
             components/admin/teams/__tests__/TeamCockpitNav.test.tsx \
+            components/admin/teams/registration/__tests__/StepSeasonAndOrgUnit.pagination.test.tsx \
             components/admin/seasons/__tests__/TeamRolloverPanel.selection.test.tsx \
             app/api/teams/register/__tests__/route.test.ts \
             app/api/teams/register-eligible-data/__tests__/route.test.ts \
@@ -1799,6 +1867,11 @@ jobs:
           cd .sce-perf-baseline
           bash scripts/stage/feature-build-ci.sh install
           bash scripts/stage/feature-build-ci.sh build
+      - name: Enable aggregate SQL counts in existing disposable CI service
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        env:
+          SCE_DISPOSABLE_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash scripts/stage/first-six-postgres-stats.sh
       - name: Disposable PostgreSQL rollover and authenticated team workflows
         env:
           SCE_FIRST_SIX_ENABLED: ${{ github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' }}
@@ -1934,6 +2007,11 @@ jobs:
           cd .sce-perf-baseline
           bash scripts/stage/feature-build-ci.sh install
           bash scripts/stage/feature-build-ci.sh build
+      - name: Enable aggregate SQL counts in existing disposable CI service
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        env:
+          SCE_DISPOSABLE_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash scripts/stage/first-six-postgres-stats.sh
       - name: Disposable PostgreSQL authenticated membership workflows
         env:
           SCE_FIRST_SIX_ENABLED: ${{ github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' }}
@@ -2068,6 +2146,11 @@ jobs:
           cd .sce-perf-baseline
           bash scripts/stage/feature-build-ci.sh install
           bash scripts/stage/feature-build-ci.sh build
+      - name: Enable aggregate SQL counts in existing disposable CI service
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        env:
+          SCE_DISPOSABLE_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash scripts/stage/first-six-postgres-stats.sh
       - name: Disposable PostgreSQL authenticated membership workflows
         env:
           SCE_FIRST_SIX_ENABLED: ${{ github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' }}

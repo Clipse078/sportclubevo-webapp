@@ -9,7 +9,7 @@ const createTransportMock = vi.fn(() => ({
   close: vi.fn(),
 }));
 
-vi.mock("nodemailer", () => ({
+vi.mock("sce-billing-nodemailer", () => ({
   default: {
     createTransport: createTransportMock,
   },

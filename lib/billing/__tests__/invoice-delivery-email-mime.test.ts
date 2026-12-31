@@ -101,3 +101,26 @@ describe("invoice delivery email MIME (BILLING-MAIL-02)", () => {
     expect(testRaw).not.toMatch(new RegExp(`^Bcc:.*${PLATFORM_INVOICE_EMAIL_BCC}`, "im"));
   }, 30_000);
 });
+
+describe("billing SMTP attachment isolation", () => {
+  it("rejects non-buffer attachment content before any MIME file or URL resolution", async () => {
+    const { mapMailAttachmentsForNodemailer } = await import(
+      "@/lib/billing/invoice-delivery/nodemailer-mail-attachments"
+    );
+    for (const content of ["plain string", { path: "fixture-not-read.txt" }, { href: "https://fixture.invalid/not-fetched" }]) {
+      const attachments = [{
+        filename: "fixture.txt",
+        contentType: "text/plain",
+        content: content as unknown as Buffer,
+      }];
+      expect(() => mapMailAttachmentsForNodemailer(attachments)).toThrow("Billing attachment content must be a Buffer");
+      await expect(compileInvoiceDeliveryNodemailerMessage({
+        to: "finance@example.test",
+        subject: "Fixture only",
+        html: "<p>Fixture only</p>",
+        text: "Fixture only",
+        attachments,
+      })).rejects.toThrow("Billing attachment content must be a Buffer");
+    }
+  });
+});
