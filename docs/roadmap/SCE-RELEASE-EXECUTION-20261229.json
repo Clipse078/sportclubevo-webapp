@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-31T13:11:00+01:00",
+  "asOf": "2026-12-31T13:25:00+01:00",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -3005,7 +3005,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2026-12-31T12:15:00+01:00",
+    "asOf": "2026-12-31T13:25:00+01:00",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -3162,7 +3162,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T13:11:00+01:00",
+      "asOf": "2026-12-31T13:25:00+01:00",
       "verifiedStage": "5a4e3fb18a910436703aa7919567cbb8962be8c0",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -3442,7 +3442,7 @@
           "CR041",
           "CR043"
         ],
-        "status": "HOLD_PERFORMANCE_NEW_STAGE_SUCCESSOR_PREPARED",
+        "status": "HOLD_COMPARATIVE_PHONE_PERFORMANCE_ALL_FUNCTIONAL_GREEN",
         "previousRun": 52952301377,
         "previousHead": "ea4a1f8bf1019e582916b2ce2cde299a5efa9c87",
         "ci": 52959524219,
@@ -3656,6 +3656,56 @@
               "constrained-phone cold-browser-usable: 7/10"
             ],
             "disposition": "Authenticated functional passed; comparative phone and desktop warm regression HOLD; new STAGE baseline required."
+          },
+          "latestCompletedExact": {
+            "run": 52959524219,
+            "head": "751a79a7967cc0df0079a81f6baa410956f2b68c",
+            "baseline": "7b1acf07d5eaeb0b849d8463e9463573f429f96b",
+            "report": "docs/roadmap/SCE-FIRST-SIX-PERFORMANCE-RESULTS-20261231-1325.json",
+            "allAuthenticatedFunctionalPassed": true,
+            "holds": [
+              {
+                "journey": "memberships",
+                "holds": [
+                  "desktop warm-usable: >10% comparable baseline regression; investigate",
+                  "constrained-phone cold-server-lcp: 7/10",
+                  "constrained-phone cold-browser-lcp: 9/10",
+                  "constrained-phone warm-lcp: missing candidate samples",
+                  "constrained-phone cold-server-usable: 7/10",
+                  "constrained-phone cold-browser-usable: 7/10"
+                ],
+                "phoneColdLcpP75": 3632
+              },
+              {
+                "journey": "teams",
+                "holds": [
+                  "desktop warm-lcp: >10% comparable baseline regression; investigate",
+                  "desktop warm-usable: >10% comparable baseline regression; investigate",
+                  "constrained-phone cold-server-lcp: 7/10",
+                  "constrained-phone cold-browser-lcp: 9/10",
+                  "constrained-phone warm-lcp: baseline incomplete",
+                  "constrained-phone cold-server-usable: 7/10",
+                  "constrained-phone cold-browser-usable: 7/10",
+                  "ultrawide warm-usable: >10% comparable baseline regression; investigate"
+                ],
+                "phoneColdLcpP75": 3728
+              },
+              {
+                "journey": "tariffs",
+                "holds": [
+                  "desktop cold-server-usable: 9/10",
+                  "constrained-phone cold-server-lcp: 7/10",
+                  "constrained-phone cold-browser-lcp: 8/10",
+                  "constrained-phone cold-server-usable: 7/10",
+                  "constrained-phone cold-browser-usable: 7/10",
+                  "constrained-phone warm-usable: >10% comparable baseline regression; investigate",
+                  "constrained-phone warm-db-statements: >10% comparative statement-count increase; investigate",
+                  "ultrawide cold-server-usable: 9/10"
+                ],
+                "phoneColdLcpP75": 4060
+              }
+            ],
+            "disposition": "HOLD"
           }
         },
         "followup": {
@@ -3713,14 +3763,14 @@
           {
             "name": "teams-seasons-authenticated",
             "id": 163968677322,
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "failure"
           },
           {
             "name": "tariff-review-authenticated",
             "id": 163968677338,
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "failure"
           },
           {
             "name": "tariff-review-focused",
@@ -3733,32 +3783,44 @@
           {
             "id": 52959524339,
             "name": "SCE route lifecycle governance",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 52959524139,
+            "name": "SCE pilot role preset safety",
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 52959524183,
             "name": "SCE database migration safety",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
-            "id": 52959524157,
-            "name": "SCE Design System governance",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 52959524214,
             "name": "SCE performance safeguards",
-            "status": "queued",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
-            "id": 52959524362,
-            "name": "SCE feature full build",
+            "id": 52959524281,
+            "name": "SCE STAGE lint ratchet",
             "status": "completed",
-            "conclusion": "skipped"
+            "conclusion": "success"
+          },
+          {
+            "id": 52959524447,
+            "name": "Clubcorner import verification",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 52959524157,
+            "name": "SCE Design System governance",
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 52959524466,
@@ -3767,28 +3829,16 @@
             "conclusion": "skipped"
           },
           {
-            "id": 52959524281,
-            "name": "SCE STAGE lint ratchet",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
-            "id": 52959524139,
-            "name": "SCE pilot role preset safety",
-            "status": "in_progress",
-            "conclusion": null
+            "id": 52959524362,
+            "name": "SCE feature full build",
+            "status": "completed",
+            "conclusion": "skipped"
           },
           {
             "id": 52959524219,
             "name": "SCE incremental STAGE QA",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
-            "id": 52959524447,
-            "name": "Clubcorner import verification",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "failure"
           }
         ],
         "pendingFollowup": {
@@ -4330,6 +4380,15 @@
           "status": "UNPUBLISHED_UNTESTED_LATEST_FIRST_SIX_SUCCESSOR",
           "scope": "66 paths reconciled, stock-first detailed queue and fresh permission reads, now refuses readiness when independent reviewer or canonical custody/lot ledger inconsistent; private holder identity not disclosed, exact additional fixture authored. Previous 43 local checks do not apply to this new exact commit. Supplier purchase, receipt variance, physical authentication and full acceptance HOLD.",
           "base": "4d37a20fe9b5b72d11f934e600a0cbe512945103"
+        },
+        "standaloneRelease": {
+          "head": "4b284a901b6038e695776aaec649959ebdf5c9af",
+          "tree": "5e033e1f91d781db37dc84482489c42fea738548",
+          "base": "5a4e3fb18a910436703aa7919567cbb8962be8c0",
+          "pr": 1240,
+          "run": 52964221221,
+          "status": "PUBLISHED_DRAFT_CI_ACTIVE_NOT_DEPLOYED",
+          "scope": "CR058/059/060/061/064 scoped implementation. 65 exact source/fixture blobs plus independently reconciled existing workflow; exact compare confirms 66 paths and zero behind; no touched source checkboxes; no failed first-six inherited. Existing physical PostgreSQL, isolated signed-in custody and focused funding gates preserved. Prior testing not claimed for new SHA; actual performance, final acceptance, full supplier workflow remain HOLD."
         }
       },
       "preparedAdaptiveNavigation": {
