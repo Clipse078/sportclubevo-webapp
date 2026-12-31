@@ -3,9 +3,7 @@ import { Inter, Barlow_Semi_Condensed } from "next/font/google";
 import { getTimeZone } from "next-intl/server";
 import { WorkspaceMessages } from "@/i18n/WorkspaceMessages";
 import { IconPaint } from "@/components/design-system/icons/IconPaint";
-import "./globals.css";
-import "./warm-layout.css";
-import "./status-colors.css";
+import { rootStyles } from "@/app/root-styles";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -41,6 +39,9 @@ type RootLayoutProps = {
 export default async function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="de">
+      <head>
+        {rootStyles.map(href => <link key={href} rel="stylesheet" precedence="root" href={href} />)}
+      </head>
       <body className={`${inter.variable} ${barlowSemiCondensed.variable}`}>
         <IconPaint />
         <WorkspaceMessages timeZone={await getTimeZone()}>{children}</WorkspaceMessages>
