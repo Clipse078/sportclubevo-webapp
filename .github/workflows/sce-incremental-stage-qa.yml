@@ -1019,6 +1019,8 @@ jobs:
       - name: Repository lint (no warnings)
         run: npm run lint -- --max-warnings=0
       - name: Exact route projection, auth gate and actual Chromium viewport test
+        # Run the independent suite even when repository lint fails; failed lint still blocks this job.
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"

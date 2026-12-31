@@ -47,7 +47,8 @@ async function main(){
     try{
       await login(page,email);await page.goto(base+"/dashboard");
       const side=page.getByRole("complementary",{name:"Navigation"}),club=side.getByRole("button",{name:"Verein",exact:true});
-      await club.waitFor();const main=page.getByRole("main");
+      await club.waitFor();const main=page.locator(".sce-app-main-with-mobile-nav");
+      assert.equal(await main.count(),1,"Exactly one authenticated content region");
       async function geometry(inset:number){
         await page.waitForFunction(expected=>{
           const menu=document.querySelector(".sce-adaptive-sidebar"),content=document.querySelector(".sce-app-main-with-mobile-nav");
@@ -59,7 +60,7 @@ async function main(){
       if(await club.getAttribute("aria-expanded")!=="true")await club.click();
       const people=side.getByRole("link",{name:"Personen & Teams",exact:true});
       await people.waitFor();const href=await people.getAttribute("href");assert(href&&href.startsWith("/dashboard/"));
-      await people.hover();await main.click({position:{x:5,y:5}});assert.equal(await club.getAttribute("aria-expanded"),"true");
+      await people.hover();await page.locator("#sce-workspace-main").click({position:{x:5,y:5}});assert.equal(await club.getAttribute("aria-expanded"),"true");
       const started=performance.now();await people.click();await page.waitForURL(u=>u.pathname===new URL(href,base).pathname);
       await main.waitFor();timings.push({name:"desktop people navigation",elapsedMs:performance.now()-started});
       assert.equal(await club.getAttribute("aria-expanded"),"true");
