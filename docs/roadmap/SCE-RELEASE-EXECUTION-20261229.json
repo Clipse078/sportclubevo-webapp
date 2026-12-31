@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-31T21:00:00.000Z",
+  "asOf": "2026-12-31T21:06:00.000Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -3028,7 +3028,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2026-12-31T21:00:00.000Z",
+    "asOf": "2026-12-31T21:06:00.000Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -3185,12 +3185,12 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T21:00:00.000Z",
+      "asOf": "2026-12-31T21:06:00.000Z",
       "verifiedStage": "41b49d9d60ec62273c89601c53e5957304f91f23",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
       "originalNotYetStageEvaluation": 0,
-      "additionalCR084": "Not deployed. 58a122c5 exact signed-in task useful p75 846.64/871.30ms (390/320, 5 each); 390 More 102.83ms, 390/320 search 109.55/103.84ms exceed 100ms. Paired QA blocked by actual AUTH_RATE_LIMITED in repeatedly authenticating synthetic fixture; one valid session per revision and fresh independent contexts needed (not weaken security). Native client 108+simulated screens and 73 privacy/branding/own-read checks passed on exact tree, legacy command harness 25 failed, Expo packages/device unavailable. Independent acceptance HOLD.",
+      "additionalCR084": "Not deployed. Exact 58a122c5 task p75 847/871ms pass; warm mobile More/search 103/110/104ms fail, paired rate limit. Exact successor 3c03d63f, CI 53038348434 pending; retained hidden/inert More after explicit same-route open, actual rights reprojection, single real auth per revision, strict existing 30-repeat and 5-task gates. 112 non-browser local pass; actual browser/native/independent 9.5 HOLD.",
       "candidates": [
         {
           "crs": [
@@ -3222,10 +3222,10 @@
             "CR084"
           ],
           "pr": 1237,
-          "head": "58a122c50078b8f5c9c44f575c4ac7f3d8480369",
-          "ci": 53035299160,
-          "status": "EXACT_REPEAT_TASK_PASS_FEEDBACK_AND_PAIRED_HOLD",
-          "note": "Resolved conflict between obsolete six-tab test/docs and existing owner-approved single strategy-goal-task tree (other exact tests already asserted two links). Preserved and strengthened exact authorized destinations, org scope, denied views. Added actual legacy bookmark preservation through existing actor-scoped initiative lookup; inaccessible or missing same fallback; no raw return URL or unvalidated org. Local 50/50 across 8 suites incl auth-layout, mounted navigation, legacy and role tests; scoped lint clean. Exact prior e78c051 authenticated browser passed; new exact CI active. Strict repository lint and independent 9.5 HOLD. Exact run 52880515272 completed: 42/42 seven focused/actual Chromium, actual signed-in desktop/tablet/mobile, integrated build/typecheck green. Route, performance, migration and design governance green; mandatory strict lint only failure, 247 errors/893 warnings at isolated base.\n21:45 CET: 73a3ec8 warm search repeat failure; 58a122c5 actual personal inbox and overlay fixes, local non-browser 41/41 scoped lint green, exact CI pending; no released acceptance.\n22:00 CET: exact 58a122c5 signed-in 390/320 p75 task useful 847/871ms passes; 390 More 103, 390/320 search 110/104ms fails 100ms. Paired run AUTH_RATE_LIMITED; actual meeting title search passed. Native local 108 client, screens +73 canonical read checks green; legacy harness 25 failures and no export/device. No final acceptance."
+          "head": "3c03d63f134bff54b648c06b890354b52c578198",
+          "ci": 53038348434,
+          "status": "PUBLISHED_EXACT_CI_PENDING",
+          "note": "Resolved conflict between obsolete six-tab test/docs and existing owner-approved single strategy-goal-task tree (other exact tests already asserted two links). Preserved and strengthened exact authorized destinations, org scope, denied views. Added actual legacy bookmark preservation through existing actor-scoped initiative lookup; inaccessible or missing same fallback; no raw return URL or unvalidated org. Local 50/50 across 8 suites incl auth-layout, mounted navigation, legacy and role tests; scoped lint clean. Exact prior e78c051 authenticated browser passed; new exact CI active. Strict repository lint and independent 9.5 HOLD. Exact run 52880515272 completed: 42/42 seven focused/actual Chromium, actual signed-in desktop/tablet/mobile, integrated build/typecheck green. Route, performance, migration and design governance green; mandatory strict lint only failure, 247 errors/893 warnings at isolated base.\n21:45 CET: 73a3ec8 warm search repeat failure; 58a122c5 actual personal inbox and overlay fixes, local non-browser 41/41 scoped lint green, exact CI pending; no released acceptance.\n22:00 CET: exact 58a122c5 signed-in 390/320 p75 task useful 847/871ms passes; 390 More 103, 390/320 search 110/104ms fails 100ms. Paired run AUTH_RATE_LIMITED; actual meeting title search passed. Native local 108 client, screens +73 canonical read checks green; legacy harness 25 failures and no export/device. No final acceptance.\n22:06 CET: exact 3c03d63f published with local 112 cases and zero-warning scoped lint, actual warm retention and paired auth fixes; exact CI pending. No STAGE delivery."
         },
         {
           "crs": [
@@ -6529,9 +6529,9 @@
         "nextStatus": "Concurrent exact repair fixed NativeSwitch props, design system test role and resource day memo; integrated typecheck PASS, lint ratchet PASS, strict zero-warning repository lint still fails. Build/auth/design pending. No duplicate changes. Prior e0a80eb CI recorded 2 errors and 290 warnings, 2 design test failures; no gate bypass.",
         "newRecovery": "26 changed paths including exact remaining lint code paths, canonical AGENTS toggle-only, actual touched recipient/document switches, authorized portal fixture and 14 additional existing regression suites; CI running; stage advanced after publish, reconcile before merge",
         "failure": "NativeSwitch unsupported className prop; five announcement ticker cases need await actual RAF; derived resource day memo compiler violation.",
-        "currentHead": "58a122c50078b8f5c9c44f575c4ac7f3d8480369",
-        "currentRun": 53035299160,
-        "currentStatus": "EXACT_REPEAT_TASK_BUDGET_PASS_FEEDBACK_AND_PAIRED_HOLD",
+        "currentHead": "3c03d63f134bff54b648c06b890354b52c578198",
+        "currentRun": 53038348434,
+        "currentStatus": "PUBLISHED_EXACT_CI_PENDING",
         "previousExact": "c5edb0592d73ce63ca980096e836fef6652c65ac",
         "previousExactRun": 53031709955,
         "previousActualJob": 164160054148,
@@ -7158,6 +7158,19 @@
           ],
           "paired": "AUTH_RATE_LIMITED during repeated login after multiple fresh contexts; no comparative samples. Never bypass rate limit.",
           "note": "Five mobile repeat shortcut-to-useful values at each width now pass 1000ms, p75 846.64/871.30ms. Mobile 390 More and 390/320 search fail 100ms. Separate signed-in meeting search passed. Exact current build/typecheck/11 applicable jobs green, receipt bill still running at 21:59. Candidate paired test was rate-limited after repeated successful logins; fix harness with one legitimate authenticated synthetic session copied in memory to independent fresh contexts with fresh per-context browser cache and session identity recheck, no rate-limit bypass or test suppression."
+        },
+        "nextExact": {
+          "sha": "3c03d63f134bff54b648c06b890354b52c578198",
+          "tree": "bcf45db03120132605f553895facfb915d433ed5",
+          "parent": "58a122c50078b8f5c9c44f575c4ac7f3d8480369",
+          "paths": 12,
+          "run": 53038348434,
+          "pr": 1237,
+          "base": "41b49d9d60ec62273c89601c53e5957304f91f23",
+          "state": "PUBLISHED_EXACT_CI_PENDING",
+          "comment": 8265441450,
+          "local": "112/112 non-browser (12 suites), all scoped strict lint green, YAML parsed, TS syntax clean. Exact local/remote tree match. Existing act warning and unchanged 1000-document local synthetic query signal (p95 139.49/372.21 ms, 19/8 operations) remain; no actual browser or independent 9.5 claim.",
+          "changes": "Same-route More after explicit open: hidden/inert, no warm mount, current permission projection, discard navigation/desktop, intentionally retain same-route disclosure; skip redundant known-absent underlay dismiss. Matched lab one real credentials login per revision, only chain of legitimate same-origin in-memory cookies to isolated fresh contexts, verify real identity each; no rate-limit weakening. Existing 68 documents +360 actions and 16x30 warm/5 task repeats remain, add 12 separate CDP diagnostic samples."
         }
       },
       "concurrentCR061QuotePolicy": {
