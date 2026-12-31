@@ -29,7 +29,7 @@ async function viewportEvidence(page:Page,name:string){
   await page.screenshot({path:out+"/"+name+".png",fullPage:false});
   // Expose bounded rendered evidence of isolated synthetic fixtures when binary
   // artifact retrieval is unavailable; retain the original lossless PNGs.
-  if(["desktop-expanded-1440","desktop-context","desktop-collapsed-1440","tablet-1024","tablet-768","mobile-390","mobile-more-390","mobile-personal-390","reader-390"].includes(name)){
+  if(["desktop-right","desktop-search","desktop-expanded-1440","desktop-context","desktop-collapsed-1440","tablet-1024","tablet-768","mobile-390","mobile-more-390","mobile-personal-390","reader-390"].includes(name)){
     assert.equal(new URL(page.url()).origin,base);
     let jpeg=await page.screenshot({type:"jpeg",quality:50,fullPage:false});
     if(jpeg.length>140000)jpeg=await page.screenshot({type:"jpeg",quality:30,fullPage:false});
@@ -100,7 +100,13 @@ async function main(){
       await geometry(316);
       await side.getByRole("button",{name:"Navigation nach rechts verschieben"}).click();
       await grip.press("ArrowLeft");
-      await page.waitForFunction(()=>document.querySelector(".sce-adaptive-sidebar")?.getBoundingClientRect().left===document.documentElement.clientWidth-324);
+      // The app reserves a stable scrollbar gutter. Measure against the rendered shell.
+      await page.waitForFunction(()=>document.querySelector(".sce-adaptive-sidebar")?.getBoundingClientRect().width===324);
+      const rail=await side.boundingBox(),shell=await page.locator(".sce-adaptive-header").boundingBox(),content=await main.boundingBox();
+      assert(rail&&shell&&content);
+      await viewportEvidence(page,"desktop-right");
+      assert(Math.abs(rail.x+rail.width-shell.x-shell.width)<=1,"Right rail must align with the header");
+      assert(content.x<=1&&content.x+content.width<=rail.x+1,"Right rail must not overlap the workspace");
       await side.getByRole("button",{name:"Navigation nach links verschieben"}).click();
       await grip.dblclick();await geometry(252);
       const collapseStarted=performance.now();
@@ -112,9 +118,13 @@ async function main(){
       const searchDialog=page.getByRole("dialog",{name:"Verein durchsuchen",exact:true});
       const searchInput=searchDialog.getByRole("combobox",{name:"Verein durchsuchen",exact:true});
       const field=page.getByRole("combobox",{name:"Verein durchsuchen",exact:true});
+      const searchStart=performance.now();
       await field.click();
       await page.keyboard.type("Teams");
       await page.getByRole("listbox",{name:"Suchergebnisse"}).waitFor();
+      await page.getByRole("listbox",{name:"Suchergebnisse"}).getByRole("option").first().waitFor();
+      timings.push({name:"inline Teams first result including typing",elapsedMs:performance.now()-searchStart});
+      await viewportEvidence(page,"desktop-search");
       assert.equal(await field.inputValue(),"Teams");
       assert(!await searchDialog.isVisible());
       await page.keyboard.press("Escape");
