@@ -135,3 +135,18 @@
 .fundingReview{margin-top:12px;border-top:1px solid var(--border)}
 @container(max-width:760px){.fundingFields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:480px){.fundingFields{grid-template-columns:minmax(0,1fr)}.seasonFunding .commit{width:100%}}
+
+.fundingReview{container-type:inline-size;min-width:0;overflow-wrap:anywhere;padding-top:12px}
+.fundingReview button{min-height:44px}
+.attributionTable{overflow-x:auto;margin:12px 0;max-width:100%}
+.attributionGrid{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+.attributionGrid th,.attributionGrid td{padding:8px;border-bottom:1px solid var(--border);vertical-align:top}
+.attributionGrid td{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.attributionCards{display:none}
+.attributionCard{border:1px solid var(--border);border-radius:10px;padding:12px}
+.attributionCard h4{margin:0;font-size:15px;font-weight:650}
+.attributionCard p{font-size:13px;color:var(--muted)}
+.attributionDetails{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:14px;margin:8px 0 0}
+.attributionDetails dt{font-size:12px;color:var(--muted)}
+.attributionDetails dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+@container(max-width:680px){.attributionTable{display:none}.attributionCards{display:grid;gap:8px}}

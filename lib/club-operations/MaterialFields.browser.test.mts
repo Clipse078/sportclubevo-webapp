@@ -45,6 +45,15 @@ browserTest("requester can correct stock shortages and omit material without sen
     expect(await page.locator('[name="team"]').inputValue()).toBe("blue");
     const valid=()=>page.locator("form").evaluate(f=>(f as HTMLFormElement).checkValidity());
     expect(await valid()).toBe(false);
+    await page.locator('[name="teamSeasonId"] option[value="blue-season"]').waitFor({state:"attached"});
+    const shortage=page.getByRole("switch",{name:/Fehlmenge von 2 Stück/});
+    await shortage.check();
+    expect(await valid()).toBe(true);
+    expect(await page.locator('[name="shortageExpected"]').inputValue()).toBe("2");
+    await page.getByRole("spinbutton").fill("6");
+    expect(await valid()).toBe(false);
+    expect(await page.locator('[name="shortageExpected"]').count()).toBe(0);
+    await page.getByRole("spinbutton").fill("5");
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
       await page.setViewportSize({width,height:850});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);

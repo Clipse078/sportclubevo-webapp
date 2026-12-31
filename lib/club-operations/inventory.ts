@@ -1,4 +1,4 @@
-import { available, move, type Stock } from "./workflows";
+import { available, move, physicalAvailable, type Stock } from "./workflows";
 
 export type CustodyAllocation={id:string;teamSeasonId:string;personId:string};
 export type InventoryLot={holder:string;quantity:number;due:string;custody?:CustodyAllocation};
@@ -132,7 +132,9 @@ export function stocktake(item:Inventory, counted:number, today:string, reason:s
   if(item.archived || !Number.isSafeInteger(counted) || counted<0 || counted>9999999 ||
      reason.length>300 || reason.includes("\0")) throw Error("Zählung prüfen");
   loans(item);
-  const delta=counted-available(item.stock);
+  available(item.stock);
+  // A physical count includes the units reserved in the store, not just free-to-promise units.
+  const delta=counted-physicalAvailable(item.stock);
   if(delta && !reason.trim()) throw Error("Begründung erforderlich");
   const next=delta ? book(item,delta>0?"receive":"loss",Math.abs(delta),"","",today,"",reason) :
     {...item,detail:"",movementNote:reason.trim()};
@@ -142,7 +144,7 @@ export function stocktake(item:Inventory, counted:number, today:string, reason:s
 
 export type MovementEntry={
   revision:number; action:string; when:string; instant:string; by:string;
-  holder:string; note:string; free:number; total:number; borrowed:number; repair:number;
+  holder:string; note:string; free:number; total:number; borrowed:number; reserved:number; repair:number;
   previousFree:number|null; changes:string[];
 };
 export type MovementPage={entries:MovementEntry[]; next:number|null};

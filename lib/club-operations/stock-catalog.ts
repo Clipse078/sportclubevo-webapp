@@ -1,4 +1,4 @@
-import { available } from "./workflows";
+import { available, reserved } from "./workflows";
 import { loans, type Inventory } from "./inventory";
 import { reviewerLabels } from "../reviewer-labels";
 
@@ -7,7 +7,7 @@ export const CATALOG_TEAM_LIMIT = 500;
 const LOT_LIMIT = 20000;
 export type CatalogSource = { id: string; body: Pick<Inventory, "title"|"variant"|"category"|"location"|"minimum"|"archived"|"sample"|"stock"|"lots"> };
 export type CatalogFilter = { q: string; category: string; status: "active"|"archive"|"all"; page: number; article: string };
-export type CatalogItem = { id: string; title: string; category: string; location: string; minimum: number; archived: boolean; sample: boolean; total: number; free: number; issued: number; repair: number };
+export type CatalogItem = { id: string; title: string; category: string; location: string; minimum: number; archived: boolean; sample: boolean; total: number; free: number; issued: number; reserved: number; repair: number };
 export type CatalogDistribution = { teams: { id: string; name: string; isActive: boolean; issued: number }[]; unresolved: number };
 export type CatalogView = { ok: true; items: CatalogItem[]; categories: string[]; count: number; page: number; pages: number; selected: CatalogItem | null; distribution: CatalogDistribution | null }
   | { ok: false; reason: "limit"|"integrity" };
@@ -34,10 +34,11 @@ export function buildCatalog(rows: CatalogSource[], filter: CatalogFilter): Cata
       const free = available(body.stock);
       const current = loans(body);
       lotCount += current.length;
-      const issued = body.stock.total - body.stock.repair - free;
-      if (body.archived && (issued || body.stock.repair)) throw Error("archived balance");
+      const held = reserved(body.stock);
+      const issued = body.stock.total - body.stock.repair - free - held;
+      if (body.archived && (issued || held || body.stock.repair)) throw Error("archived balance");
       return { id, title: [body.title, body.variant].filter(Boolean).join(" "), category: body.category, location: body.location,
-        minimum: body.minimum, archived: body.archived, sample: Boolean(body.sample), total: body.stock.total, free, issued, repair: body.stock.repair };
+        minimum: body.minimum, archived: body.archived, sample: Boolean(body.sample), total: body.stock.total, free, issued, reserved: held, repair: body.stock.repair };
     });
     if (lotCount > LOT_LIMIT) return { ok: false, reason: "limit" };
     const col = new Intl.Collator("de-CH");

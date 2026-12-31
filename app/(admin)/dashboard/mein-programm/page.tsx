@@ -6,6 +6,10 @@ import { withTaskReturnTo } from "@/lib/tasks/task-navigation";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
+import { OwnTeamBudgetOverview } from "@/components/admin/finance/OwnTeamBudgetOverview";
+import { ownTeamBudgetActor } from "@/lib/finance/budget/own-team-budget";
+import { ownTeamBudgetScope } from "@/lib/finance/budget/own-team-budget-authority";
+import { loadOwnTeamBudget } from "@/lib/finance/budget/season-funding-attribution-server";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -70,6 +74,11 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
     tenantContext.id,
   );
   const permissionKeys = [...platform, ...tenant];
+  const budgetActor = tenant.includes(PERMISSIONS.TEAMS_BUDGET_VIEW) ? ownTeamBudgetActor(session.user) : null;
+  const budgetScope = budgetActor ? await ownTeamBudgetScope(prisma, budgetActor) : null;
+  const budgetSelected = typeof params.teambudget === "string" ? params.teambudget : null;
+  const budgetSnapshot = budgetActor && budgetSelected && budgetScope?.options.some(option => option.id === budgetSelected)
+    ? await loadOwnTeamBudget(prisma, budgetActor, budgetSelected) : null;
 
   const filters = filtersFromMeinProgrammUrlState(urlState);
   const filtersActive = personalProgrammeFiltersActive(filters);
@@ -245,6 +254,8 @@ export default async function MeinProgrammPage({ searchParams }: PageProps) {
             }}
           />
         </div>
+
+        {budgetScope?.options.length ? <OwnTeamBudgetOverview options={budgetScope.options} selected={budgetSelected} snapshot={budgetSnapshot} view={urlState.view} /> : null}
 
         {tasksOnly && monthBundle?.supported ? (
           <p role="status" className="text-sm text-[var(--text-2)]">

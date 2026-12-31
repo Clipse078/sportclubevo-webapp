@@ -8,13 +8,15 @@ import { articleLabel, type MaterialRequest } from "./requests";
 
 // Internal helper for already authorised requests. Only an approved request
 // needs the aggregate quantity currently held by this particular team.
-export async function materialOptions(t:string,focus?:MaterialRequest,issued=false){
+export async function materialOptions(t:string,focus?:MaterialRequest,issued=false,requestId?:string){
   const [articles,teams]=await Promise.all([
-    prisma.$queryRaw<{id:string;title:string;variant?:string;location:string;free:number;held:number|null}[]>`
+    prisma.$queryRaw<{id:string;title:string;variant?:string;location:string;free:number;held:number|null;reservedForRequest:number|null}[]>`
       SELECT id,body->>'title' AS title,body->>'variant' AS variant,body->>'location' AS location,
         CASE WHEN ${issued} THEN COALESCE((body#>'{stock,loans}'->>(${"team:"+(focus?.team??"")}::text))::float8,0) END AS held,
+        CASE WHEN ${Boolean(focus?.reservationId&&focus.reservationId===requestId)} THEN COALESCE((body#>'{stock,reservations}'->>(${requestId??""}::text))::float8,0) END AS "reservedForRequest",
         ((body#>>'{stock,total}')::numeric-(body#>>'{stock,repair}')::numeric-
-        COALESCE((SELECT SUM(value::numeric) FROM jsonb_each_text(body#>'{stock,loans}')),0))::float8 AS free
+        COALESCE((SELECT SUM(value::numeric) FROM jsonb_each_text(body#>'{stock,loans}')),0)-
+        COALESCE((SELECT SUM(value::numeric) FROM jsonb_each_text(body#>'{stock,reservations}')),0))::float8 AS free
       FROM (SELECT DISTINCT ON (id) id,body FROM "ClubOperation"
         WHERE tenant=${t} AND kind='stock' AND (${!focus} OR id=${focus?.article??""})
         ORDER BY id,revision DESC) latest
@@ -22,7 +24,7 @@ export async function materialOptions(t:string,focus?:MaterialRequest,issued=fal
     prisma.team.findMany({where:{tenantId:t,isActive:true,...(focus?{id:focus.team}:{})},select:{id:true,name:true},orderBy:{name:"asc"}}),
   ]);
   const offers=articles.filter(a=>Number.isSafeInteger(a.free)&&a.free>=0)
-    .map(a=>({id:a.id,name:articleLabel(a),free:a.free}));
+    .map(a=>({id:a.id,name:articleLabel(a),free:a.free,...(focus?.reservationId&&focus.reservationId===requestId&&a.reservedForRequest!==null?{reservedForRequest:a.reservedForRequest}:{})}));
   return {articles,teams,offers};
 }
 

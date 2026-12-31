@@ -17,3 +17,11 @@ it("preserves material-only permission for all views",()=>{
   const html=renderToStaticMarkup(createElement(InventoryViewNav,{teams:false,catalog:true,showTeams:false}));
   expect(html).not.toContain("sicht=teams");expect(html).toContain("sicht=bericht");expect(html).toContain("sicht=katalog");
 });
+
+it("offers the order queue only with explicit teams and people authority; one selected view",()=>{
+  const html=renderToStaticMarkup(createElement(InventoryViewNav,{teams:false,showOrders:true,orders:true}));
+  expect(html).toContain("sicht=bestellungen");
+  expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+  expect(html.match(/<a [^>]*aria-current="page"[\s\S]*?<\/a>/)?.[0]).toContain("Bestellungen");
+  expect(renderToStaticMarkup(createElement(InventoryViewNav,{teams:true}))).not.toContain("sicht=bestellungen");
+});

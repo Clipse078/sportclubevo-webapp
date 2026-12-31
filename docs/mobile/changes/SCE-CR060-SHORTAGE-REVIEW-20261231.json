@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "module-review",
+    "membership",
+    "schedule"
+  ],
+  "impact": "shared-data",
+  "compatibility": "additive",
+  "reason": "CR060 stock-first explicit shortage review in the existing request and material JSON ledger, preserving legacy full reservations. No native endpoint, supplier order, payment, external provider or cost. Dedicated stock-first queue uses current authorized request projections; no native endpoint.",
+  "access": "Existing request owner and independent reviewer, exact tenant, active team/custodian/season, fresh material/teams/people access and serializable request plus stock revision check. Only authorized queue status projected.",
+  "verification": "Local 43 workflow/reservation/action cases passed; exact signed-in desktop/mobile, physical database, independent acceptance and integrated release checks still pending. New queue-reader/render/role/limit tests authored, not executed on reconstructed exact bytes.",
+  "backlog": "docs/roadmap/SCE-CR060-SHORTAGE-REVIEW-20261231.md"
+}

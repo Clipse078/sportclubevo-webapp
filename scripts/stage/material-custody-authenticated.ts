@@ -7,6 +7,7 @@ import { Pool } from "pg";
 import { chromium, type Page } from "playwright";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
 import type { Inventory } from "@/lib/club-operations/inventory";
+import { available } from "@/lib/club-operations/workflows";
 import { hashPassword } from "@/lib/auth/password";
 import {
   SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId,
@@ -218,7 +219,7 @@ async function main(){
     await page.goto(base+path+"?sicht=teams&team="+team+"&saison=foreign-season");
     await page.getByText("Saison nicht verfügbar. Bitte Auswahl prüfen.",{exact:true}).waitFor();
     assert.equal(await page.getByRole("button",{name:"CSV exportieren"}).count(),0);
-    // Real approval UI, two independent signed-in accounts, no stock reservation at submission.
+    // Real approval UI, two independent signed-in accounts, an exact stock reservation at submission.
     const forms="/dashboard/formulare-freigaben";
     await page.goto(base+forms);
     await page.getByText("+ Antrag erstellen",{exact:true}).click();
@@ -243,7 +244,13 @@ async function main(){
     await page.getByRole("button",{name:"Einreichen",exact:true}).click();
     await page.getByRole("heading",{name:"Synthetic season material request",exact:true}).waitFor();
     const requestId=new URL(page.url()).searchParams.get("item");assert(requestId);
-    assert.deepEqual(await stock(),moved,"Submission did not reserve or change stock");
+    const afterHold=await stock();
+    assert.deepEqual(afterHold[0],moved[0]);
+    assert.equal(afterHold[1].revision,moved[1].revision+1);
+    assert.deepEqual(afterHold[1].body.stock.reservations,{[requestId]:2});
+    assert.deepEqual(afterHold[1].body.stock.loans,moved[1].body.stock.loans);
+    assert.equal(available(afterHold[1].body.stock),available(moved[1].body.stock)-2);
+    await page.getByText("Material reserviert bis zur Entscheidung.",{exact:true}).waitFor();
     const reviewer=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH"});
     await reviewer.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
     await login(reviewer,reviewerEmail);
@@ -258,12 +265,132 @@ async function main(){
     await reviewer.getByRole("button",{name:"Entscheidung bestätigen"}).click();
     await reviewer.locator("[data-sce-status-tone]").filter({hasText:/^Genehmigt$/}).waitFor();
     const afterApproval=await stock();
-    assert.equal(afterApproval[1].revision,3);
+    assert.equal(afterApproval[1].revision,afterHold[1].revision+1);
+    assert.deepEqual(afterApproval[1].body.stock.reservations,{});
+    assert.equal(available(afterApproval[1].body.stock),available(afterHold[1].body.stock));
     assert.equal(afterApproval[1].body.stock.loans[holder],3);
-    const [request]=await db.$queryRaw<{body:{state:string;material:{allocationId:string}}}[]>`
+    const [request]=await db.$queryRaw<{body:{state:string;material:{allocationId:string;reservationId?:string}}}[]>`
       SELECT body FROM "ClubOperation" WHERE tenant=${tenantId} AND kind='request' AND id=${requestId} ORDER BY revision DESC LIMIT 1`;
     assert.equal(request.body.state,"approved");
+    assert.equal(request.body.material.reservationId,undefined);
     assert(afterApproval[1].body.lots?.some(l=>l.custody?.id===request.body.material.allocationId&&l.custody.teamSeasonId==="custody-ts2"&&l.custody.personId==="custody-person2"&&l.quantity===2));
+    // Two independently signed-in owners see the same available stock; concurrent
+    // requests for five of seven units must commit exactly one request and hold.
+    const raceTitles=["Synthetic reservation race A","Synthetic reservation race B"];
+    async function prepareRace(candidate:Page,title:string,reviewerUser:string,quantity=5){
+      await candidate.goto(base+forms);
+      await candidate.getByText("+ Antrag erstellen",{exact:true}).click();
+      await candidate.getByLabel("Betreff",{exact:true}).fill(title);
+      await candidate.getByLabel("Antrag",{exact:true}).fill("Synthetic concurrent reservation");
+      await candidate.locator('select[name="reviewer"]:visible').selectOption(reviewerUser);
+      await candidate.getByText("Material für ein Team anfordern",{exact:true}).click();
+      await candidate.locator('[name="article"]').selectOption("custody-fixture-shirt");
+      await candidate.locator('[name="team"]').selectOption(team);
+      await candidate.locator('[name="teamSeasonId"]').selectOption("custody-ts2");
+      await candidate.getByRole("combobox",{name:"Verantwortliche Person suchen"}).fill("Custodian Beta");
+      await candidate.getByRole("option",{name:"Synthetic Custodian Beta",exact:true}).click();
+      await candidate.locator('[name="quantity"]').fill(String(quantity));
+      await candidate.locator('[name="due"]').fill(due);
+    }
+    await Promise.all([prepareRace(page,raceTitles[0],reviewerId),prepareRace(reviewer,raceTitles[1],userId)]);
+    const contenders=[page,reviewer];
+    await Promise.all(contenders.map(async candidate=>{
+      const responsePromise=candidate.waitForResponse(r=>r.request().method()==="POST"&&new URL(r.url()).pathname===forms);
+      await candidate.getByRole("button",{name:"Einreichen",exact:true}).click();
+      const response=await responsePromise;
+      await response.finished();
+    }));
+    const race=await db.$queryRaw<{id:string;body:{owner:string;state:string;material:{reservationId?:string}}}[]>`
+      SELECT id,body FROM (SELECT DISTINCT ON (id) id,body FROM "ClubOperation"
+      WHERE tenant=${tenantId} AND kind='request' ORDER BY id,revision DESC) AS latest
+      WHERE body->>'title' IN (${raceTitles[0]},${raceTitles[1]})`;
+    assert.equal(race.length,1,"Only one request may win the stock race");
+    assert.equal(race[0].body.state,"submitted");
+    assert.equal(race[0].body.material.reservationId,race[0].id);
+    const afterRace=await stock();
+    assert.equal(afterRace[1].revision,afterApproval[1].revision+1);
+    assert.deepEqual(afterRace[1].body.stock.reservations,{[race[0].id]:5});
+    assert.deepEqual(afterRace[1].body.stock.loans,afterApproval[1].body.stock.loans);
+    assert.equal(available(afterRace[1].body.stock),2);
+    const winner=race[0].body.owner===userId?page:reviewer;
+    const loser=winner===page?reviewer:page;
+    await loser.getByRole("alert").filter({hasText:/Nicht gespeichert/}).waitFor();
+    await winner.getByText("Material reserviert bis zur Entscheidung.",{exact:true}).waitFor();
+    await fit(winner,390);
+    await winner.screenshot({path:".tmp/material-custody-auth/reservation-race-winner-390.png",fullPage:true});
+    await winner.getByRole("button",{name:"Zurückziehen",exact:true}).click();
+    await winner.locator("[data-sce-status-tone]").filter({hasText:/^Zurückgezogen$/}).waitFor();
+    const afterWithdraw=await stock();
+    assert.equal(afterWithdraw[1].revision,afterRace[1].revision+1);
+    assert.deepEqual(afterWithdraw[1].body.stock.reservations,{});
+    assert.equal(available(afterWithdraw[1].body.stock),7);
+    assert.deepEqual(afterWithdraw[1].body.stock.loans,afterApproval[1].body.stock.loans);
+    console.log("CR059 signed-in concurrent exact request race: single atomic reservation, isolated loser, and exact withdrawal verified.");
+    // CR060 stock-first: two explicit reviews on the same stock snapshot.
+    const shortageTitles=["Synthetic shortage race A","Synthetic shortage race B"];
+    await Promise.all([prepareRace(page,shortageTitles[0],reviewerId,9),prepareRace(reviewer,shortageTitles[1],userId,9)]);
+    await Promise.all(contenders.map(async candidate=>{
+      const toggle=candidate.getByRole("switch",{name:/Fehlmenge von 2 Stück/});
+      assert.equal(await toggle.isChecked(),false);
+      assert.equal(await candidate.locator('[name="quantity"]').evaluate(e=>(e as HTMLInputElement).validity.valid),false);
+      await toggle.check();
+      assert.equal(await candidate.locator('[name="shortageExpected"]').inputValue(),"2");
+      assert.equal(await candidate.locator('[name="quantity"]').evaluate(e=>(e as HTMLInputElement).validity.valid),true);
+      assert.equal(await candidate.getByRole("checkbox").count(),0);
+      for(const width of [390,1440]){await fit(candidate,width);await candidate.screenshot({path:".tmp/material-custody-auth/shortage-"+(candidate===page?"a":"b")+"-"+width+".png",fullPage:true});}
+    }));
+    await Promise.all(contenders.map(async candidate=>{
+      const responsePromise=candidate.waitForResponse(r=>r.request().method()==="POST"&&new URL(r.url()).pathname===forms);
+      await candidate.getByRole("button",{name:"Einreichen",exact:true}).click();
+      await (await responsePromise).finished();
+    }));
+    const shortages=await db.$queryRaw<{id:string;body:{owner:string;state:string;material:{reservationId?:string;shortage?:{reservedAtSubmission:number;missingAtSubmission:number}}}}[]>`
+      SELECT id,body FROM (SELECT DISTINCT ON (id) id,body FROM "ClubOperation"
+        WHERE tenant=${tenantId} AND kind='request' ORDER BY id,revision DESC) latest
+      WHERE body->>'title' IN (${shortageTitles[0]},${shortageTitles[1]})`;
+    assert.equal(shortages.length,1,"A stale shortage review cannot silently approve a greater shortage");
+    const shortage=shortages[0];assert.equal(shortage.body.state,"submitted");
+    assert.equal(shortage.body.material.reservationId,shortage.id);
+    assert.deepEqual(shortage.body.material.shortage,{reservedAtSubmission:7,missingAtSubmission:2});
+    const heldShortage=await stock();
+    assert.equal(heldShortage[1].revision,afterWithdraw[1].revision+1);
+    assert.deepEqual(heldShortage[1].body.stock.reservations,{[shortage.id]:7});
+    assert.deepEqual(heldShortage[1].body.stock.loans,afterWithdraw[1].body.stock.loans);
+    const shortageOwner=shortage.body.owner===userId?page:reviewer;
+    const shortageReviewer=shortageOwner===page?reviewer:page;
+    await shortageReviewer.getByRole("alert").filter({hasText:/Nicht gespeichert/}).waitFor();
+    await shortageOwner.getByRole("status").filter({hasText:/Beschaffungsprüfung.*7 bei Einreichung reserviert.*2 fehlend/}).waitFor();
+    await shortageReviewer.goto(base+path+"?sicht=bestellungen&anfrage="+encodeURIComponent(shortage.id));
+    await shortageReviewer.getByRole("region",{name:"Lager zuerst"}).waitFor();
+    await shortageReviewer.getByText("Fehlmenge 2",{exact:true}).waitFor();
+    for(const width of [320,390,768,1440,3440]){await fit(shortageReviewer,width);await shortageReviewer.screenshot({path:".tmp/material-custody-auth/order-queue-"+width+".png",fullPage:true});}
+    await shortageReviewer.getByRole("link",{name:"Freigabe prüfen",exact:true}).click();
+    await shortageReviewer.getByRole("radio",{name:"Genehmigen und ausgeben"}).waitFor();
+    assert(await shortageReviewer.getByRole("radio",{name:"Genehmigen und ausgeben"}).isDisabled());
+    await shortageReviewer.getByRole("status").filter({hasText:/7 reserviert.*Es fehlen 2 Stück/}).waitFor();
+    await prepareRace(shortageReviewer,"Synthetic zero-stock shortage",shortageOwner===page?userId:reviewerId,1);
+    await shortageReviewer.getByRole("switch",{name:/Fehlmenge von 1 Stück/}).check();
+    await shortageReviewer.getByRole("button",{name:"Einreichen",exact:true}).click();
+    await shortageReviewer.getByRole("heading",{name:"Synthetic zero-stock shortage",exact:true}).waitFor();
+    const zeroId=new URL(shortageReviewer.url()).searchParams.get("item");assert(zeroId);
+    const [zero]=await db.$queryRaw<{body:{state:string;material:{reservationId?:string;shortage?:{reservedAtSubmission:number;missingAtSubmission:number}}}}[]>`
+      SELECT body FROM "ClubOperation" WHERE tenant=${tenantId} AND kind='request' AND id=${zeroId} ORDER BY revision DESC LIMIT 1`;
+    assert.equal(zero.body.state,"submitted");assert.equal(zero.body.material.reservationId,undefined);
+    assert.deepEqual(zero.body.material.shortage,{reservedAtSubmission:0,missingAtSubmission:1});
+    assert.deepEqual(await stock(),heldShortage);
+    await shortageOwner.getByRole("button",{name:"Zurückziehen",exact:true}).click();
+    await shortageOwner.locator("[data-sce-status-tone]").filter({hasText:/^Zurückgezogen$/}).waitFor();
+    const releasedShortage=await stock();
+    assert.equal(releasedShortage[1].revision,heldShortage[1].revision+1);
+    assert.deepEqual(releasedShortage[1].body.stock.reservations,{});
+    assert.equal(available(releasedShortage[1].body.stock),7);
+    await shortageOwner.goto(base+forms+"?item="+encodeURIComponent(zeroId));
+    await shortageOwner.getByRole("radio",{name:"Genehmigen und ausgeben"}).waitFor();
+    assert(await shortageOwner.getByRole("radio",{name:"Genehmigen und ausgeben"}).isEnabled());
+    await shortageReviewer.getByRole("button",{name:"Zurückziehen",exact:true}).click();
+    await shortageReviewer.locator("[data-sce-status-tone]").filter({hasText:/^Zurückgezogen$/}).waitFor();
+    assert.deepEqual(await stock(),releasedShortage);
+    console.log("CR060 stock-first exact shortage race, partial/zero holds, private queue, premature issue denial, withdrawal verified.");
     // Dedicated cockpit: same tenant's unrelated stock is not selected by this team route.
     const otherTeam="custody-other-fixture";
     await db.team.create({data:{id:otherTeam,tenantId,slug:otherTeam,name:"Other Synthetic Team",category:"JUNIOREN",isActive:true}});
@@ -331,6 +458,10 @@ async function main(){
     await restrictedOverview.getByLabel("Teambereich").waitFor({state:"visible"});
     assert.equal(await restrictedOverview.locator('select option[value="material"]').count(),0);
     await restrictedOverview.screenshot({path:".tmp/material-custody-auth/cockpit-restricted-390.png",fullPage:true});
+    const deniedQueue=await restrictedContext.newPage();
+    await deniedQueue.goto(base+path+"?sicht=bestellungen&anfrage="+encodeURIComponent(shortage.id));
+    assert.equal(await deniedQueue.getByRole("region",{name:"Lager zuerst"}).count(),0);
+    assert.equal(await deniedQueue.getByText(/Synthetic shortage race/).count(),0);
     await restrictedContext.close();
     console.log("CR048 dedicated cockpit exact team-scoped stock, season selection, role/unknown-team denial and desktop/mobile verified.");
     console.log("Current team-season filtering, actual CSV download, unknown season denial, role denial and 1440/390 verified.");
