@@ -20,6 +20,9 @@ import { downloadInventoryReport, downloadTeamInventoryReport } from "@/lib/club
 import { readTeamInventory } from "@/lib/club-operations/team-inventory-reader";
 import { readStockCatalog } from "@/lib/club-operations/stock-catalog-reader";
 import { parseCatalogFilter } from "@/lib/club-operations/stock-catalog";
+import {readArticlePhotoViews} from "@/lib/club-operations/article-photo-reader";
+import {searchArticlePhotos,saveArticlePhoto} from "@/lib/club-operations/article-photo-actions";
+import {ArticlePhotoPanel} from "@/lib/club-operations/ArticlePhoto";
 import { StockCatalog } from "@/lib/club-operations/StockCatalog";
 import { materialCameraEvaluation } from "@/lib/security/headers";
 import { StockScanner,StockQrLabel } from "@/lib/club-operations/StockScanner";
@@ -120,13 +123,14 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   if(pick("sicht")==="katalog"&&!id&&!creating&&pick("batch")!=="1"){
     const filter=parseCatalogFilter(params);
     const view=await readStockCatalog(ctx,filter);
+    const photoViews=view.ok?await readArticlePhotoViews(ctx,view.items.map(i=>i.id)):{photos:{}};
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-3 text-sm">
         <InventoryViewNav teams={false} catalog showTeams={ctx.teams}/>
         {(ctx.people||ctx.teams)&&<a className={button} href={path+"?batch=1"}>Sammelbuchung</a>}
         <StockScanner lookup={resolveStockScan.bind(null,t,user)} cameraEnabled={materialCameraEvaluation(process.env)}/>
-        <StockCatalog view={view} filter={filter} canIssue={ctx.people||ctx.teams}/>
+        <StockCatalog view={view} filter={filter} canIssue={ctx.people||ctx.teams} photos={photoViews.photos}/>
       </div>
     </SceWorkspaceChrome>;
   }
@@ -173,6 +177,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const row=id?rows[0]:undefined;
   if(id && !row)notFound();
   const b=row?.body;
+  const photoViews=row?await readArticlePhotoViews(ctx,[row.id],true):null;
   // Native suggestions stay editable. Only use active, current labels from
   // this club. Never transfer retired locations or article notes to the form.
   const choices=creating||b&&!b.archived?await prisma.$queryRaw<{category:string;location:string}[]>`
@@ -256,7 +261,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
             {low(b)&&<span data-sce-status-tone="waiting" className="inline-block rounded-full px-2 py-1 text-xs font-semibold">Nachbestellen · Minimum {b.minimum}</span>}
           </div>
           <p>Verantwortlich · {who(b.responsible)}</p><p className="whitespace-pre-wrap">{b.note}</p>
-          {!b.archived&&<details><summary className="cursor-pointer py-3 font-semibold">Artikel bearbeiten</summary>{editor}</details>}{!b.archived&&!b.sample&&b.trackingMode!=="serialized"&&ctx.teams&&row&&<section id="order-rule" className="border-t border-[var(--border)] pt-3 space-y-3"><h3 className="font-semibold">Trainerkatalog & Bestelllimit</h3><p className="text-sm">{b.orderRule?"Katalog veröffentlicht · Limit "+b.orderRule.limit:"Nicht allgemein veröffentlicht · bestehende Kit-Ziele bleiben sichtbar"}</p><OperationForm action={saveOrderRule.bind(null,t,user,row.id,row.revision)} className="space-y-3"><OrderRuleFields key={row.revision} rule={orderRule(b)}/><button className={primary}>Bestellregel speichern</button></OperationForm></section>}
+          {row&&photoViews?.enabled&&<>{pick("photoNotice")==="saved"?<p role="status">Bildzuordnung gespeichert.</p>:["invalid","stale"].includes(pick("photoNotice"))?<p role="alert">Bildzuordnung nicht gespeichert. Bitte neu laden.</p>:null}<ArticlePhotoPanel key={row.revision} photo={photoViews.photos[row.id]} hasRef={Boolean(b.photo)} editable={!b.archived&&!b.sample} search={searchArticlePhotos.bind(null,t,user)} save={saveArticlePhoto.bind(null,t,user,row.id,row.revision)}/></>}{!b.archived&&<details><summary className="cursor-pointer py-3 font-semibold">Artikel bearbeiten</summary>{editor}</details>}{!b.archived&&!b.sample&&b.trackingMode!=="serialized"&&ctx.teams&&row&&<section id="order-rule" className="border-t border-[var(--border)] pt-3 space-y-3"><h3 className="font-semibold">Trainerkatalog & Bestelllimit</h3><p className="text-sm">{b.orderRule?"Katalog veröffentlicht · Limit "+b.orderRule.limit:"Nicht allgemein veröffentlicht · bestehende Kit-Ziele bleiben sichtbar"}</p><OperationForm action={saveOrderRule.bind(null,t,user,row.id,row.revision)} className="space-y-3"><OrderRuleFields key={row.revision} rule={orderRule(b)}/><button className={primary}>Bestellregel speichern</button></OperationForm></section>}
         </section>
         {Object.keys(b.stock.loans).length>0&&<section id="ausleihen" tabIndex={-1} className={panel+" scroll-mt-24"}>
           <h3 className="font-semibold">Offene Ausleihen</h3>

@@ -13,7 +13,7 @@ export type Inventory = {
   title: string; category: string; location: string; variant?: string; note: string;
   responsible?: string; barcode?:string; trackingMode?:TrackingMode; serialNumber?:string; kitTargets?:{teamSeasonId:string;minimum:number;target:number}[]; orderRule?:import("./order-rule").OrderRule; minimum: number; archived: boolean; stock: Stock;
   lots?: InventoryLot[];
-  detail: string; batchId?: string; lastCount?: string; movementNote?: string; sample?: boolean;
+  detail: string; photo?:import("./article-photo").ArticlePhotoRef; batchId?: string; lastCount?: string; movementNote?: string; sample?: boolean;
 };
 export const moves = {
   receive: "Zugang", issue: "Ausgabe", return: "Rückgabe", damage: "In Reparatur",
