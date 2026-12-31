@@ -55,7 +55,7 @@ it.each([
 });
 it.each(["duplicate","extra","missing","expired","partial","oversize","wrong-size","wrong-mime","wrong-name","invalid-id","too-many"])(
   "rejects %s metadata/list mismatch before reading any bytes",async kind=>{
-    let candidate:any={...params,providerList:list([{...file}])};
+    const candidate:any={...params,providerList:list([{...file}])};
     const item=candidate.providerList.data[0];
     if(kind==="duplicate"){candidate.persistedVerifiedMetadata=[metadata,metadata];candidate.providerList.data=[file,file]}
     if(kind==="extra")candidate.providerList.data.push({...file,id:otherId,download_url:cdn(otherId)});

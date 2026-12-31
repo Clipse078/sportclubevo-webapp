@@ -64,6 +64,11 @@ const MeetingContextualTaskInlineCreateCard = forwardRef<
     );
   }
 
+  return <TraktandumTaskInlineCreateCard {...props} ref={ref} />;
+});
+
+const TraktandumTaskInlineCreateCard = forwardRef<MeetingContextualTaskInlineCreateCardHandle, TraktandumProps>(
+function TraktandumTaskInlineCreateCard(props, ref) {
   const {
     expanded,
     onExpandedChange,

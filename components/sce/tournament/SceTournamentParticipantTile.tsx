@@ -66,7 +66,12 @@ export function SceTournamentParticipantTile(props: SceTournamentParticipantTile
     );
   }
 
-  const { model, onRemove, readOnly = false, footer } = props;
+  return <TournamentParticipantTile key={props.model.localId} {...props} />;
+}
+
+function TournamentParticipantTile(props: Extract<SceTournamentParticipantTileProps, { variant: "participant" }>) {
+  const { model, onRemove, readOnly = false, footer, density } = props;
+  const tilePadding = density === "spacious" ? "p-3 min-h-[8rem]" : density === "balanced" ? "p-2.5 min-h-[7rem]" : "p-2 min-h-[6.5rem]";
   const [confirmRemove, setConfirmRemove] = useState(false);
   const crestSize = crestDensityForLobby(density);
   const titleClass =

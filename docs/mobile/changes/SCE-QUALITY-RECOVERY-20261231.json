@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Web component hooks and typed test fixtures only; no native APIs, routes, schema or permissions changed.",
+  "access": "No new grants, external access or production resource changes.",
+  "verification": "Exact integrated CI and actual browser/mounted QA pending; full lint remains HOLD.",
+  "backlog": "docs/roadmap/SCE-QUALITY-RECOVERY-20261231.md"
+}
