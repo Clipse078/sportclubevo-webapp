@@ -104,7 +104,7 @@ async function main(){
         const response=await page.request.fetch(local,{method:init?.method,headers:init?.headers as Record<string,string>,data:init?.body as string|undefined});
         return {ok:response.ok(),status:response.status(),url:String(remote),json:()=>response.json()} as Response;
       }) as typeof fetch);
-      const loaded=await api.load();
+      const loaded=await api.load(undefined, undefined);
       assert.equal(loaded.user.id,player);assert.equal(loaded.events.length,2);assert.equal(loaded.readOnlyTasks.length,1);assert.equal(loaded.inbox.length,0);
       await page.close();
     }
