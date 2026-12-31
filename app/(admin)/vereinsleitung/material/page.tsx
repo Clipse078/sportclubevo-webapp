@@ -23,6 +23,8 @@ import { parseCatalogFilter } from "@/lib/club-operations/stock-catalog";
 import { StockCatalog } from "@/lib/club-operations/StockCatalog";
 import { materialCameraEvaluation } from "@/lib/security/headers";
 import { StockScanner,StockQrLabel } from "@/lib/club-operations/StockScanner";
+import { SupplierDraftWorkspace } from "@/lib/club-operations/SupplierDraftWorkspace";
+import { canPreviewSupplierDraft,loadSupplierDraft,previewSupplierDraft } from "@/lib/club-operations/supplier-draft-actions";
 import { TrackingModeFields } from "@/lib/club-operations/TrackingModeFields";
 import { trackingLabels } from "@/lib/club-operations/inventory-tracking";
 import { TeamKitTargets } from "@/lib/club-operations/TeamKitTargets";
@@ -46,6 +48,16 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const pick=(name:string)=>typeof params[name]==="string"?String(params[name]):"";
   const id=pick("item"),creating=pick("new")==="1"&&!id,notice=pick("notice");
   const teamView=pick("sicht")==="teams";
+  if(pick("sicht")==="lieferanten"&&!id&&!creating&&pick("batch")!=="1"){
+    if(!await canPreviewSupplierDraft(t,user))notFound();
+    const source=await loadSupplierDraft(t,user);
+    if(!await canPreviewSupplierDraft(t,user))notFound();
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Lieferantenentwürfe",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}>
+      <div className="space-y-4"><InventoryViewNav teams={false} showTeams={ctx.teams} supplierDraft showSupplierDraft/>
+        {source?<SupplierDraftWorkspace lines={source.lines} suppliers={source.suppliers} preview={previewSupplierDraft.bind(null,t,user)}/>:<p role="alert">Bedarf nicht verfügbar. Es werden keine unvollständigen Zahlen angezeigt.</p>}
+      </div>
+    </SceWorkspaceChrome>;
+  }
   if(pick("batch")==="1"&&!id&&!creating){
     if(!ctx.people&&!ctx.teams)notFound();
     // Resolve live rights before loading any recipient labels.
@@ -199,7 +211,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     }}
   >
     <div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="min-w-0 scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
-    {!b&&!creating&&<><InventoryViewNav teams={false} showTeams={ctx.teams}/><StockScanner lookup={resolveStockScan.bind(null,t,user)} cameraEnabled={materialCameraEvaluation(process.env)}/></>}
+    {!b&&!creating&&<><InventoryViewNav teams={false} showTeams={ctx.teams} showSupplierDraft={ctx.teams&&await canPreviewSupplierDraft(t,user)}/><StockScanner lookup={resolveStockScan.bind(null,t,user)} cameraEnabled={materialCameraEvaluation(process.env)}/></>}
     {!b&&!creating&&(ctx.people||ctx.teams)&&<a className={button} href={path+"?batch=1"}>Sammelbuchung</a>}
     {Object.hasOwn(notices,notice)&&<div role={notice==="batch"?"status":"alert"} data-sce-status-tone={notice==="batch"?"success":"waiting"} className="rounded-xl p-3">{notices[notice as keyof typeof notices]}</div>}
     {creating?<section className={panel}><h2 className="text-lg font-semibold">Artikel erfassen</h2>{editor}</section>:b?
