@@ -2969,7 +2969,7 @@ jobs:
           node-version: '24'
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
-      - run: env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 lib/finance/budget/cross-year-season-funding-preview.test.mts lib/finance/__tests__/cross-year-season-funding-db.test.ts lib/finance/__tests__/season-funding-preview.test.ts lib/finance/__tests__/season-funding-preview-db.test.ts
+      - run: env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 lib/finance/__tests__/cross-year-season-funding-preview.test.ts lib/finance/__tests__/cross-year-season-funding-db.test.ts lib/finance/__tests__/season-funding-preview.test.ts lib/finance/__tests__/season-funding-preview-db.test.ts
       - run: bash scripts/stage/feature-build-ci.sh build
       - name: Disposable signed-in two-year team-season funding planning
         run: |
