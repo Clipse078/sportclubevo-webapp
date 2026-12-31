@@ -28,7 +28,7 @@ export async function canUseTeamOrderCart(t:string,user:string,team:string,seaso
 }
 type Row={id:string;revision:number;body:TeamOrderCart};
 async function catalogue(db:Prisma.TransactionClient,t:string,team:string,season:string){
-  const rows=await db.$queryRaw<{id:string;revision:number;body:Inventory}[]>`SELECT id,revision,body FROM (SELECT DISTINCT ON (id) id,revision,body FROM "ClubOperation" WHERE tenant=${t} AND kind='stock' ORDER BY id,revision DESC) latest WHERE NOT (body @> '{"archived":true}'::jsonb) AND NOT (body @> '{"sample":true}'::jsonb) AND COALESCE(body->>'trackingMode','quantity')<>'consumable' AND body->'kitTargets' @> jsonb_build_array(jsonb_build_object('teamSeasonId',${season}::text)) LIMIT 1001`;
+  const rows=await db.$queryRaw<{id:string;revision:number;body:Inventory}[]>`SELECT id,revision,body FROM (SELECT DISTINCT ON (id) id,revision,body FROM "ClubOperation" WHERE tenant=${t} AND kind='stock' ORDER BY id,revision DESC) latest WHERE NOT (body @> '{"archived":true}'::jsonb) AND NOT (body @> '{"sample":true}'::jsonb) AND (body->'kitTargets' @> jsonb_build_array(jsonb_build_object('teamSeasonId',${season}::text)) OR body#>>'{orderRule,visible}'='true') LIMIT 1001`;
   if(rows.length>1000)return null;
   try{return cartCatalogue(rows,team,season)}catch{return null;}
 }

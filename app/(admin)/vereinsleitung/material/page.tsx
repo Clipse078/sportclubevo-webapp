@@ -28,6 +28,9 @@ import { StockScanner,StockQrLabel } from "@/lib/club-operations/StockScanner";
 import {readTeamOrderReview} from "@/lib/club-operations/team-order-review";
 import { SupplierDraftWorkspace } from "@/lib/club-operations/SupplierDraftWorkspace";
 import { canPreviewSupplierDraft,loadSupplierDraft,previewSupplierDraft } from "@/lib/club-operations/supplier-draft-actions";
+import {OrderRuleFields} from "@/lib/club-operations/OrderRuleFields";
+import {saveOrderRule} from "@/lib/club-operations/order-rule-actions";
+import {orderRule} from "@/lib/club-operations/order-rule";
 import { TrackingModeFields } from "@/lib/club-operations/TrackingModeFields";
 import { trackingLabels } from "@/lib/club-operations/inventory-tracking";
 import { TeamKitTargets } from "@/lib/club-operations/TeamKitTargets";
@@ -231,7 +234,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     <div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="min-w-0 scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
     {!b&&!creating&&<><InventoryViewNav teams={false} showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams} showSupplierDraft={ctx.teams&&await canPreviewSupplierDraft(t,user)}/><StockScanner lookup={resolveStockScan.bind(null,t,user)} cameraEnabled={materialCameraEvaluation(process.env)}/></>}
     {!b&&!creating&&(ctx.people||ctx.teams)&&<a className={button} href={path+"?batch=1"}>Sammelbuchung</a>}
-    {Object.hasOwn(notices,notice)&&<div role={notice==="batch"?"status":"alert"} data-sce-status-tone={notice==="batch"?"success":"waiting"} className="rounded-xl p-3">{notices[notice as keyof typeof notices]}</div>}
+    {Object.hasOwn(notices,notice)&&<div role={notice==="batch"||notice==="orderRuleSaved"?"status":"alert"} data-sce-status-tone={notice==="batch"||notice==="orderRuleSaved"?"success":"waiting"} className="rounded-xl p-3">{notices[notice as keyof typeof notices]}</div>}
     {creating?<section className={panel}><h2 className="text-lg font-semibold">Artikel erfassen</h2>{editor}</section>:b?
     <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
       <div className="min-w-0 space-y-4">
@@ -245,7 +248,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
             {low(b)&&<span data-sce-status-tone="waiting" className="inline-block rounded-full px-2 py-1 text-xs font-semibold">Nachbestellen · Minimum {b.minimum}</span>}
           </div>
           <p>Verantwortlich · {who(b.responsible)}</p><p className="whitespace-pre-wrap">{b.note}</p>
-          {!b.archived&&<details><summary className="cursor-pointer py-3 font-semibold">Artikel bearbeiten</summary>{editor}</details>}
+          {!b.archived&&<details><summary className="cursor-pointer py-3 font-semibold">Artikel bearbeiten</summary>{editor}</details>}{!b.archived&&!b.sample&&b.trackingMode!=="serialized"&&ctx.teams&&row&&<section id="order-rule" className="border-t border-[var(--border)] pt-3 space-y-3"><h3 className="font-semibold">Trainerkatalog & Bestelllimit</h3><p className="text-sm">{b.orderRule?"Katalog veröffentlicht · Limit "+b.orderRule.limit:"Nicht allgemein veröffentlicht · bestehende Kit-Ziele bleiben sichtbar"}</p><OperationForm action={saveOrderRule.bind(null,t,user,row.id,row.revision)} className="space-y-3"><OrderRuleFields key={row.revision} rule={orderRule(b)}/><button className={primary}>Bestellregel speichern</button></OperationForm></section>}
         </section>
         {Object.keys(b.stock.loans).length>0&&<section id="ausleihen" tabIndex={-1} className={panel+" scroll-mt-24"}>
           <h3 className="font-semibold">Offene Ausleihen</h3>

@@ -20,7 +20,8 @@ export default async function TeamMaterialPage({params,searchParams}:Props){
   if((!admin||values.sicht==="bedarf")&&order&&activeSeason){
     const data=await loadTeamOrderCart(tenantId,viewerId,team.id,activeSeason);
     if(!await canUseTeamOrderCart(tenantId,viewerId,team.id,activeSeason))notFound();
-    return <div className="space-y-4 min-w-0">{admin&&<a className="fca-button-secondary min-h-11" href={href}>Zum Teambestand</a>}<h2 className="text-lg font-semibold">Materialbedarf</h2>{data?<TeamOrderCartWorkspace key={activeSeason} articles={data.articles} own={data.own} open={data.open} submit={submitTeamOrderCart.bind(null,tenantId,viewerId,team.id,activeSeason,"cart-"+randomUUID())} withdraw={withdrawTeamOrderCart.bind(null,tenantId,viewerId,team.id,activeSeason)}/>:<p role="alert">Materialbedarf nicht verfügbar.</p>}</div>;
+    const cartToken="cart-"+randomUUID();
+    return <div className="space-y-4 min-w-0">{admin&&<a className="fca-button-secondary min-h-11" href={href}>Zum Teambestand</a>}<h2 className="text-lg font-semibold">Materialbedarf</h2>{data?<TeamOrderCartWorkspace key={activeSeason+":"+cartToken} articles={data.articles} own={data.own} open={data.open} submit={submitTeamOrderCart.bind(null,tenantId,viewerId,team.id,activeSeason,cartToken)} withdraw={withdrawTeamOrderCart.bind(null,tenantId,viewerId,team.id,activeSeason)}/>:<p role="alert">Materialbedarf nicht verfügbar.</p>}</div>;
   }
   if(!admin)notFound();
   const ctx=await inventoryContext();
