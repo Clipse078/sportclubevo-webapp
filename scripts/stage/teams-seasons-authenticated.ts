@@ -188,6 +188,13 @@ async function main(){
       assert.deepEqual(marks.map(x=>x.rosterPrimarySeasonId),[current,future]);
       assert.equal(await db.auditLog.count({where:{tenantId,actorUserId:userId,entityType:"PlayerSquadMember",metadataJson:{path:["personId"],equals:person}}}),2);
       await shot(page,"roster-published-"+width);
+      const eligible=await page.request.get(base+"/api/teams/register-eligible-data");
+      assert.equal(eligible.status(),200,await eligible.text());
+      const eligibleBody=await eligible.json();
+      assert(eligible.headers()["cache-control"]?.includes("no-store"));
+      assert(eligibleBody.orgUnits.some((entry:{id:string})=>entry.id===unit));
+      assert(eligibleBody.orgUnits.some((entry:{id:string})=>entry.id===unit+"-second"));
+      assert(!eligibleBody.orgUnits.some((entry:{id:string})=>entry.id===foreign+"-unit"));
       await page.goto(base+"/dashboard/teams/register");
       await page.getByRole("heading",{name:"Team erstellen",exact:true}).waitFor();
       const statusField=page.getByLabel("Status",{exact:true});
@@ -195,10 +202,11 @@ async function main(){
       assert.equal(await statusField.inputValue(),"draft");
       await page.getByPlaceholder("z. B. Frauen 1",{exact:true}).fill("Synthetic Draft "+width);
       await page.getByLabel("Saison auswählen").selectOption(current);
-      await page.getByRole("checkbox",{name:"Synthetic Sporting Unit",exact:false}).check();
-      await page.getByRole("checkbox",{name:"Synthetic Second Unit",exact:false}).check();
+      await shot(page,"team-create-unselected-"+width);
+      await page.getByRole("checkbox",{name:"Synthetic Sporting Unit",exact:true}).check();
+      await page.getByRole("checkbox",{name:"Synthetic Second Unit",exact:true}).check();
       await page.getByRole("button",{name:"Synthetic Second Unit als primär festlegen",exact:true}).click();
-      assert.equal(await page.getByRole("checkbox",{name:"Synthetic Private Unit",exact:false}).count(),0);
+      assert.equal(await page.getByRole("checkbox",{name:"Synthetic Private Unit",exact:true}).count(),0);
       await shot(page,"team-create-"+width);
       const draftResponse=page.waitForResponse(response=>response.url()===base+"/api/teams/register"&&response.request().method()==="POST");
       await page.getByRole("button",{name:"Entwurf speichern",exact:true}).click();
