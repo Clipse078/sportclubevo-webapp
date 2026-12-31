@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import { Pencil, ToggleLeft, ToggleRight } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -24,6 +24,10 @@ import { WorkspaceVersionScanBadge } from "./WorkspaceVersionScanBadge";
 type WorkspaceDocumentRowProps = {
   document: WorkspaceDocumentListItemDto;
   isSelected?: boolean;
+  /** Separate explicit multi-selection toggle; never changes inspector selection. */
+  bulkSelected?: boolean;
+  bulkDisabled?: boolean;
+  onToggleBulk?: (id: string) => void;
   onSelect?: (id: string) => void;
   canManageAccess?: boolean;
   folders?: WorkspaceFolderDto[];
@@ -49,6 +53,9 @@ function renameAffordanceClass(isSelected: boolean): string {
 export function WorkspaceDocumentRow({
   document,
   isSelected = false,
+  bulkSelected,
+  bulkDisabled = false,
+  onToggleBulk,
   onSelect,
   canManageAccess = false,
   folders = [],
@@ -61,6 +68,7 @@ export function WorkspaceDocumentRow({
 }: WorkspaceDocumentRowProps) {
   const ft = useTranslations("Workspace.fileTypes");
   const tActions = useTranslations("Workspace.actions");
+  const tTable = useTranslations("Workspace.table");
   const [renameOpen, setRenameOpen] = useState(false);
   const currentVersion = document.currentVersion;
   const mimeType = currentVersion?.mimeType ?? "application/octet-stream";
@@ -133,7 +141,15 @@ export function WorkspaceDocumentRow({
         onKeyDown={handleRowKeyDown}
       >
         <td className={`w-10 pl-4 pr-1 ${cellPy}`}>
-          <WorkspaceFileIcon category={fileTypeInfo.category} size="md" />
+          {bulkSelected !== undefined ? (
+            <button type="button" aria-pressed={bulkSelected} disabled={bulkDisabled}
+              aria-label={tTable("bulkSelectDocument", { name: displayName })}
+              onClick={event => { event.stopPropagation(); onToggleBulk?.(document.id); }}
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-2)] aria-pressed:border-[var(--sce-primary)] aria-pressed:text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] disabled:opacity-50"
+              data-testid="workspace-bulk-document-toggle">
+              {bulkSelected ? <ToggleRight data-icon-tone="inherit" className="size-6" aria-hidden /> : <ToggleLeft data-icon-tone="inherit" className="size-6" aria-hidden />}
+            </button>
+          ) : <WorkspaceFileIcon category={fileTypeInfo.category} size="md" />}
         </td>
 
         <td className={`min-w-0 px-2 ${cellPy}`}>
