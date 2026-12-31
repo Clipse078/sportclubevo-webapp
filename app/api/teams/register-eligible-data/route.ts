@@ -14,6 +14,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db/prisma";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getTenantFromSession } from "@/lib/tenants/queries";
@@ -40,13 +41,14 @@ export async function GET() {
     );
   }
 
-  const [seasons, orgUnits, existingTeams, unmappedFederationTeams, eligibleCompetitions] =
+  const [seasons, orgUnits, existingTeams, unmappedFederationTeams, eligibleCompetitions, tenantConfig] =
     await Promise.all([
       getRegistrationEligibleSeasons(),
       getEligibleOrgUnitsForTeamSeason(tenant.id),
       getExistingTeamsForTenant(tenant.id),
       getUnmappedFederationTeams(tenant.id),
       getEligibleCompetitions(tenant.id),
+      prisma.tenant.findFirst({ where: { id: tenant.id, status: "ACTIVE" }, select: { websiteEnabled: true, sportCategory: true } }),
     ]);
 
   return NextResponse.json({
@@ -55,5 +57,6 @@ export async function GET() {
     existingTeams,
     unmappedFederationTeams,
     eligibleCompetitions,
+    tenantConfig,
   });
 }

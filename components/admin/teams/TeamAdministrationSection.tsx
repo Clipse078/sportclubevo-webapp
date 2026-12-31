@@ -1,3 +1,4 @@
+import TeamSeasonActivateButton from "@/components/admin/teams/TeamSeasonActivateButton";
 import TeamLifecycleCard from "@/components/admin/teams/TeamLifecycleCard";
 import TeamSeasonDeleteButton from "@/components/admin/teams/TeamSeasonDeleteButton";
 import { SectionCard } from "@/components/ui/page";
@@ -5,6 +6,7 @@ import { SectionCard } from "@/components/ui/page";
 type TeamSeasonSummary = {
   id: string;
   displayName: string;
+  status?: string;
   season: { name: string };
 };
 
@@ -50,6 +52,14 @@ export default function TeamAdministrationSection({
         canDelete={canDelete}
       />
 
+      {canManage && teamSeasons.some(season => season.status === "INACTIVE") && (
+        <SectionCard title="Inaktive Team-Saisons" description="Aktivierung erfolgt intern, ohne Website- oder Infoboard-Freigabe.">
+          <div className="space-y-2">{teamSeasons.filter(season => season.status === "INACTIVE").map(season => <div key={season.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] p-3">
+            <div className="min-w-0"><p className="break-words text-sm font-medium">{season.displayName}</p><p className="text-xs text-[var(--muted)]">{season.season.name}</p></div>
+            <TeamSeasonActivateButton teamId={teamId} seasonId={season.id} displayName={season.displayName} />
+          </div>)}</div>
+        </SectionCard>
+      )}
       {canDelete && teamSeasons.length > 0 ? (
         <SectionCard title="Saisonen verwalten" description="Dauerhaftes Löschen einzelner Team-Saisons.">
           <div className="space-y-2">

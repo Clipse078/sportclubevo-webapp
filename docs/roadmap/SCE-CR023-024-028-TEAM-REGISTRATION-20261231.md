@@ -1,0 +1,10 @@
+# CR023 / CR024 / CR028 — one-page seasonal registration, organisation and publication
+
+STAGE-only evaluation candidate. No deployment or independent quality rating is claimed by this document.
+
+- CR023: single responsive registration workspace replaces the stepper at the canonical register route; explicit new/reused identity, season, organisation, sport offering, existing optional federation mapping and publication controls.
+- CR024: ordered organisation links, a mandatory primary as first entry and unique secondary assignments; same-transaction tenant, active unit, fresh permission and competition rechecks. Historical bulk season rollover retains its documented exception. Existing identities are not rewritten.
+- CR028: inactive private draft is default; channel switches disabled until active; new granular squad/trainer/training website flags default private; actual root/season/tenant website and root/season infoboard availability reflected in preview. Public opt-in requires an exact fresh review. Infoboard eligibility does not guarantee actual screens or schedules. Explicit private activation available under team administration; publication remains separate.
+- No schema migration, production changes, external delivery or new paid service. Older API calls without registrationMode retain their compatibility contract. No membership or tariff record is created by registration.
+- Target: docs/design/targets/CR023/team-settings-creation-v1.webp. Full sport-specific default configuration, membership category/fee presentation and separate settings/cockpit targets are not claimed in this increment. Independent 9.5/10 and final user visual acceptance remain open.
+- Required QA: integrated typecheck/build, lint no-new-error ratchet (legacy lint debt separately reported), design-system/mobile/migration gates, focused reviewed-write tests and isolated PostgreSQL authenticated browser registration at 1920/1440/1280/430/390/360, actual public team feed and authorization rejection. Record exact candidate and post-deployment evidence on PR.

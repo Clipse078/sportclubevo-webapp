@@ -56,6 +56,7 @@ const profile = z.object({
   status: z.enum(["ACTIVE", "INACTIVE", "ARCHIVED"]),
   websiteVisible: z.boolean().optional(),
   infoboardVisible: z.boolean().optional(),
+  activatePrivateDraft: z.literal(true).optional(),
 }).strict();
 
 const snapshot = {
@@ -81,8 +82,15 @@ export async function patchSeasonProfile(
     });
     if (!existing) return missing();
     const { team, ...beforeJson } = existing;
+    const { activatePrivateDraft, ...profileData } = parsed.data;
+    if (activatePrivateDraft) {
+      const links = await tx.teamSeasonOrgUnit.findMany({ where: { teamSeasonId, tenantId: editor.tenantId }, orderBy: { displayOrder: "asc" }, select: { isPrimary: true, orgUnit: { select: { tenantId: true, status: true } } } });
+      if (existing.status !== "INACTIVE" || profileData.status !== "ACTIVE" || profileData.websiteVisible !== false || profileData.infoboardVisible !== false || profileData.displayName !== existing.displayName || !links[0]?.isPrimary || links.filter(link => link.isPrimary).length !== 1 || links.some(link => link.orgUnit.tenantId !== editor.tenantId || link.orgUnit.status !== "ACTIVE")) {
+        return NextResponse.json({ error: "Entwurf oder Organisationszuordnung geändert. Bitte prüfen." }, { status: 409 });
+      }
+    }
     const updated = await tx.teamSeason.update({
-      where: { ...where, teamId: existing.teamId }, data: parsed.data, include: { season: true },
+      where: { ...where, teamId: existing.teamId }, data: profileData, include: { season: true },
     });
     const afterJson = Object.fromEntries(
       (Object.keys(snapshot) as (keyof typeof snapshot)[]).map(key => [key, updated[key]]),
