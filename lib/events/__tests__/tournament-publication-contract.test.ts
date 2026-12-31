@@ -19,37 +19,6 @@ vi.mock("@/lib/facilities/display-helpers", () => ({
 const { getPublicEvents } = await import("../public-event-feed");
 
 const TENANT = "tenant-fca";
-const FUTURE = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
-const BASE_ROW = {
-  id: "evt-1",
-  title: "Test Turnier",
-  description: null,
-  location: null,
-  type: "TOURNAMENT",
-  source: "MANUAL",
-  status: "SCHEDULED",
-  startAt: FUTURE,
-  endAt: null,
-  opponentName: null,
-  organizerName: null,
-  competitionLabel: null,
-  homeAway: "HOME",
-  resultLabel: null,
-  meetingTime: null,
-  websiteVisible: true,
-  infoboardVisible: true,
-  homepageVisible: true,
-  wochenplanVisible: true,
-  trainingsplanVisible: false,
-  teamPageVisible: true,
-  remarks: null,
-  pitchCode: null,
-  homeDressingRoomCode: null,
-  awayDressingRoomCode: null,
-  season: null,
-  team: null,
-};
 
 function lastWhere() {
   return mockFindMany.mock.calls[mockFindMany.mock.calls.length - 1][0].where;

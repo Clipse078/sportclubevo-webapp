@@ -1,0 +1,15 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "privacy",
+    "membership",
+    "branding",
+    "schema"
+  ],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Web goal and task detail pages inherit read-only state from a closed strategy, goal or parent task. The record status and stored links are unchanged.",
+  "access": "Existing tenant visibility and management checks still apply. Only an authorised user can reopen an independent closed item with a reason. A task returns a lock flag without exposing ancestor details. No native route or permission grants added.",
+  "verification": "Three inherited-lock regressions were reproduced on the previous draft. Recheck closure, visibility, stale documents and restoration after reopening with existing roles. Native clients must respect server denials and refresh after a change. Confirm on signed-in desktop and mobile before release."
+}

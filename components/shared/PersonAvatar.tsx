@@ -3,7 +3,7 @@ import { AccountAvatar } from "@/components/admin/shared/AccountAvatar";
 type Props = {
   name: string;
   imageUrl?: string | null;
-  size?: 20 | 24 | 28 | 32 | 36 | 40 | 44 | 48 | 56 | 64 | 80;
+  size?: 20 | 24 | 28 | 32 | 36 | 40 | 44 | 48 | 56 | 64 | 80 | 96;
 };
 
 /** Pair with a visible name or an accessible label on the enclosing control. */

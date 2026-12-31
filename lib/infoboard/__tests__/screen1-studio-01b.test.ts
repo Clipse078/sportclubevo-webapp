@@ -109,16 +109,6 @@ function paginateCards(
   });
 }
 
-function pageLabels(pages: DisplayItem[][]): string[] {
-  return pages.flatMap((page) =>
-    page.map((item) =>
-      item.kind === "training-group"
-        ? item.items.map((row) => row.event.teamDisplayName ?? "?").join("+")
-        : item.item.event.teamDisplayName ?? "?",
-    ),
-  );
-}
-
 describe("INFOBOARD-SCREEN1-STUDIO-01B pagination", () => {
   it("mandatory: expired earlier card compacts deferred card forward", () => {
     const initialMaxDemand = MATCH_DEMAND * 4;
@@ -281,7 +271,6 @@ describe("INFOBOARD-SCREEN1-STUDIO-01B card presentation", () => {
   });
 
   it("applies independent team, kabine, platz overrides", () => {
-    const item = trainingItem("2026-08-27T18:45:00.000Z", ["Team A", "Team B"]);
     const key = trainingCohortKey("2026-08-27T18:45:00.000Z");
     const studio: Screen1StudioConfig = {
       cardOverrides: {

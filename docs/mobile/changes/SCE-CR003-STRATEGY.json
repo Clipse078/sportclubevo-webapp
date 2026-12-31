@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "privacy",
+    "membership",
+    "branding"
+  ],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Preserve existing exact private links across strategy, goal and task; strategy/task picker and retrieval now require a positive clean scan. General Workspace policy and native contract unchanged. No direct upload, schema or new storage service.",
+  "access": "Require current Workspace ACL and business-resource visibility. All three private reference downloads, picker reads and web mutations enforce exact own active account membership. Recheck metadata before disclosure and membership at the mutation transaction; strategy picker requires the existing manage right. No grants, native contract, ordinary Workspace policy or storage changes.",
+  "verification": "78 focused checks and 6 migrated disposable PGlite cases passed; synthetic storage only. Verify exact integrated revision, signed-in web, native access, concurrency and actual desktop/mobile target comparison before STAGE."
+}

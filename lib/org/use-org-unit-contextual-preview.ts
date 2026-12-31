@@ -132,19 +132,24 @@ export function useOrgUnitContextualPreview(
     setOpenAnchor(anchorRectFromElement(anchorElementRef.current));
   }, [openUnitId]);
 
-  useEffect(() => {
-    if (suppressReason !== "none") {
-      dismiss();
-    }
-  }, [suppressReason, dismiss]);
+  if((openUnitId||openAnchor)&&(suppressReason!=="none"||(selectedUnitId&&openUnitId===selectedUnitId))){
+    setOpenUnitId(null);
+    setOpenAnchor(null);
+  }
 
-  useEffect(() => {
-    if (selectedUnitId && openUnitId === selectedUnitId) {
-      setOpenUnitId(null);
-      setOpenAnchor(null);
-      clearOpenTimer();
-    }
-  }, [clearOpenTimer, openUnitId, selectedUnitId]);
+  useEffect(()=>{
+    if(suppressReason==="none")return;
+    clearOpenTimer();
+    clearCloseTimer();
+    hoverUnitRef.current=null;
+    previewHoveredRef.current=false;
+    anchorElementRef.current=null;
+    pendingAnchorRef.current=null;
+  },[suppressReason,clearOpenTimer,clearCloseTimer]);
+
+  useEffect(()=>{
+    if(selectedUnitId&&hoverUnitRef.current===selectedUnitId)clearOpenTimer();
+  },[selectedUnitId,clearOpenTimer]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {

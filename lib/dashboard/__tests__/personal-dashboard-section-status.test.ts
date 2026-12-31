@@ -3,6 +3,7 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const loadProgramme = vi.fn();
 const loadWork = vi.fn();
+const loadTasks = vi.fn();
 const loadSecondary = vi.fn();
 const readModelEnabled = vi.fn(() => false);
 
@@ -10,6 +11,7 @@ vi.mock("@/lib/dashboard/personal-dashboard-section-loaders", () => ({
   personalDashboardUsesSharedReadModelCore: () => readModelEnabled(),
   loadPersonalDashboardProgrammeSection: (...args: unknown[]) => loadProgramme(...args),
   loadPersonalDashboardWorkSection: (...args: unknown[]) => loadWork(...args),
+  loadPersonalDashboardTasksSection: (...args: unknown[]) => loadTasks(...args),
   loadPersonalDashboardSecondarySection: (...args: unknown[]) => loadSecondary(...args),
 }));
 
@@ -136,10 +138,7 @@ describe("personal-dashboard section outcomes", () => {
   });
 
   it("maps tasks unauthorized to unavailable", async () => {
-    loadWork.mockResolvedValue({
-      attention: { authorized: false, items: [], totalCount: 0, viewAllHref: null },
-      tasks: { authorized: false, preview: [] },
-    });
+    loadTasks.mockResolvedValue({ authorized: false, count: null, preview: [] });
 
     const outcome = await loadPersonalDashboardTasksSectionOutcome(ctx);
     expect(outcome).toEqual({
@@ -147,6 +146,26 @@ describe("personal-dashboard section outcomes", () => {
       section: "tasks",
       reason: "not_authorized",
     });
+  });
+
+  it("reads the live task snapshot even if the persisted attention read is unavailable", async () => {
+    readModelEnabled.mockReturnValue(true);
+    loadWork.mockRejectedValue(new Error("stale projection"));
+    loadTasks.mockResolvedValue({ authorized: true, count: 6, preview: [{ id: "urgent" }] });
+    const outcome = await loadPersonalDashboardTasksSectionOutcome(ctx);
+    expect(outcome).toMatchObject({ kind: "success", isEmpty: false, data: { count: 6 } });
+    expect(loadWork).not.toHaveBeenCalled();
+  });
+
+  it("distinguishes zero from failures and does not disclose raw database errors", async () => {
+    loadTasks.mockResolvedValueOnce({ authorized: true, count: 0, preview: [] })
+      .mockRejectedValueOnce(new Error("private query payload"));
+    expect(await loadPersonalDashboardTasksSectionOutcome(ctx)).toMatchObject({
+      kind: "success", isEmpty: true,
+    });
+    const failed = await loadPersonalDashboardTasksSectionOutcome(ctx);
+    expect(failed).toMatchObject({ kind: "failed", retryable: true });
+    expect(JSON.stringify(failed)).not.toContain("private query payload");
   });
 
   it("secondary failure is isolated from quick-access composition", async () => {

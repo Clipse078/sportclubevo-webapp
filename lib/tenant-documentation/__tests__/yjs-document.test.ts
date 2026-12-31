@@ -4,6 +4,8 @@ import * as Y from "yjs";
 import {
   diffYjsState,
   mergeYjsUpdate,
+  seedFragmentFromRichText,
+  yjsStateToRichTextSnapshot,
   TENANT_DOC_YJS_FRAGMENT,
 } from "@/lib/tenant-documentation/yjs-document";
 
@@ -56,4 +58,10 @@ describe("tenant documentation yjs merge", () => {
     Y.applyUpdate(client, diff);
     expect(client.getText("t").toString()).toBe("hello");
   });
+});
+it("preserves contextual links and rich blocks in Yjs snapshots and restored versions",()=>{
+  const doc=new Y.Doc();
+  const rich={type:"doc" as const,content:[{type:"heading" as const,attrs:{level:2 as const},content:[{type:"text" as const,text:"Heading"}]},{type:"paragraph" as const,content:[{type:"text" as const,text:"Ziel öffnen",marks:[{type:"link" as const,attrs:{href:"/api/tenant-documentation/context-links?type=goal&id=g"}}]}]}]};
+  seedFragmentFromRichText(doc,rich);
+  expect(yjsStateToRichTextSnapshot(Y.encodeStateAsUpdate(doc))).toEqual(rich);
 });

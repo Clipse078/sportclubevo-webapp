@@ -22,19 +22,18 @@ function read(rel: string) {
 }
 
 describe("PKG-05 Vereinsentwicklung workspace consolidation", () => {
-  it("exposes one global hub and five permission-filtered local views plus meetings", () => {
+  it("exposes one global hub and only the tree and permission-filtered meetings", () => {
     const sections = getVisibleNavSections(Object.values(PERMISSIONS), "club", { vereinsleitungWorkspace: true });
     const clubDev = sections.flatMap((s) => s.items).find((i) => i.key === "club-entwicklung");
     expect(clubDev?.href).toBe("/vereinsleitung/club-entwicklung");
     expect(clubDev?.children ?? []).toHaveLength(0);
     const links = developmentTreeNavigation(["ziele", "uebersicht", "vorhaben", "aufgaben", "umsetzungsphasen"], true);
     expect(links.map((link) => link.label)).toEqual([
-      "Strategie & Ziele", "Übersicht", "Prioritäten", "Aufgaben", "Umsetzungsphasen", "Sitzungen",
+      "Strategie & Ziele", "Sitzungen",
     ]);
     expect(new Set(links.map((link) => link.href)).size).toBe(links.length);
     expect(developmentTreeNavigation(["ziele", "aufgaben"], false, "synthetic-org")).toEqual([
-      { label: "Strategie & Ziele", href: "/vereinsleitung/club-entwicklung?ansicht=ziele&orgEinheit=synthetic-org", current: true },
-      { label: "Aufgaben", href: "/vereinsleitung/club-entwicklung?ansicht=aufgaben&orgEinheit=synthetic-org", current: false },
+      { label: "Strategie & Ziele", href: "/vereinsleitung/club-entwicklung?orgEinheit=synthetic-org", current: true },
     ]);
     expect(getVisibleNavSections([], "club", { vereinsleitungWorkspace: false })
       .flatMap((s) => s.items).some((item) => item.key === "club-entwicklung")).toBe(false);
@@ -79,7 +78,9 @@ describe("PKG-05 Vereinsentwicklung workspace consolidation", () => {
     expect(CD_LEGACY_ROUTE_ALIASES.length).toBeGreaterThanOrEqual(5);
     const detail = read("app/(admin)/vereinsleitung/targets/[id]/page.tsx");
     expect(detail).toContain("<TargetTasksSection");
-    expect(detail).toContain("<TargetLinksPanel targetId={id}");
+    expect(detail).toContain("canReadGoalDocuments && <GoalDocumentsSection");
+    expect(detail).toContain('<ArchiveHistory kind="Target"');
+    expect(detail).not.toContain("<TargetLinksPanel");
     expect(read("app/(admin)/vereinsleitung/strategie/page.tsx")).toContain("redirect(");
   });
 });

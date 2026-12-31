@@ -1,0 +1,15 @@
+{
+  "areas": [
+    "branding",
+    "membership",
+    "module-review",
+    "schedule",
+    "schema"
+  ],
+  "impact": "follow-up",
+  "compatibility": "additive",
+  "reason": "CR080 responsive web inbox filters, persisted snooze, task follow and same-browser synchronization reuse the existing notification/task contracts. Requirement change notices attach an additive nullable recipient relation. Existing native inbox/push UI is not implemented; no mobile API is activated. Native adoption remains CR080/CR077 follow-up.",
+  "access": "All reads and writes use the existing authenticated active tenant and exact recipient. Task and requirement-change notices additionally recheck live canonical task or self/guardian responder authority before disclosure, inbox writes and queued email. Assignment email delay uses the existing worker, no new grants, paid dependency, provider or polling. Direct preferences use the current own-account gate.",
+  "verification": "Local scoped React tests, regenerated-schema database cases and real integrated migrated requirement-change tests passed; exact browser and performance release gates pending. Current installed native contract is unchanged. No native device, native push or server route acceptance claimed.",
+  "backlog": "docs/roadmap/SCE-CR080-NOTIFICATIONS.md"
+}

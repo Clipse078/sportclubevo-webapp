@@ -17,8 +17,9 @@ import { prisma } from "@/lib/db/prisma";
 import {
   accessLevelPermits,
   resolveTenantDocumentationActor,
+  resolveEffectivePageAccess,
 } from "@/lib/tenant-documentation/authorization";
-import { resolvePageEffectiveAccess } from "@/lib/tenant-documentation/page-access-service";
+import { loadPageAccessContext } from "@/lib/tenant-documentation/page-access-service";
 import { deriveTenantDocumentationPageLifecycle } from "@/lib/tenant-documentation/page-lifecycle";
 import {
   actorCanDiscoverPage,
@@ -73,7 +74,18 @@ export default async function TenantDocumentationPage({ params, searchParams }: 
     notFound();
   }
 
-  const pageAccess = await resolvePageEffectiveAccess(actor, pageId);
+  const context = await loadPageAccessContext(pageId, tenantId);
+  if (!context) notFound();
+  const pageAccess = resolveEffectivePageAccess(actor, context);
+  const spaceAccess = resolveEffectivePageAccess(actor, {
+    spaceGrants: context.spaceGrants, pageGrants: [], spaceHasExplicitGrants: context.spaceHasExplicitGrants,
+  });
+  const canViewSpace = accessLevelPermits(spaceAccess,TenantDocumentationAccessLevel.VIEW);
+  const canEdit = permissionKeys.includes(PERMISSIONS.TENANT_DOCUMENTATION_EDIT) && accessLevelPermits(pageAccess,TenantDocumentationAccessLevel.EDIT);
+  const canPublish = permissionKeys.includes(PERMISSIONS.TENANT_DOCUMENTATION_PUBLISH) && accessLevelPermits(pageAccess,TenantDocumentationAccessLevel.PUBLISH);
+  const canCreatePages = permissionKeys.includes(PERMISSIONS.TENANT_DOCUMENTATION_EDIT) && accessLevelPermits(spaceAccess,TenantDocumentationAccessLevel.EDIT);
+  const spaceTitle = canViewSpace ? page.space.title : "Dokumentation";
+  const canViewParent = page.parentId && await actorCanDiscoverPage(actor, page.parentId);
   const visibility = await resolvePublishAudienceView(pageId, tenantId);
 
   const publishedRaw = page.publishedVersion?.contentJson;
@@ -98,7 +110,7 @@ export default async function TenantDocumentationPage({ params, searchParams }: 
         ? `Version ${page.publishedVersion.versionNumber}`
         : null;
 
-  const breadcrumb = [page.space.title, page.parent?.title].filter(Boolean) as string[];
+  const breadcrumb = [spaceTitle, canViewParent ? page.parent?.title : null].filter(Boolean) as string[];
 
   const user = await prisma.user.findUnique({
     where: { id: actorUserId },
@@ -129,11 +141,11 @@ export default async function TenantDocumentationPage({ params, searchParams }: 
         pageId={page.id}
         spaceId={page.spaceId}
         pageTitle={page.title}
-        spaceTitle={page.space.title}
+        spaceTitle={spaceTitle}
         breadcrumb={breadcrumb}
         lifecycleState={lifecycleState}
         canManage={canManage}
-        canCreatePages={accessLevelPermits(pageAccess, TenantDocumentationAccessLevel.EDIT)}
+        canCreatePages={canCreatePages}
         visibilitySummary={{
           inheritedLabel: publishAudienceToLabel(visibility.inherited),
           effectiveLabel: publishAudienceToLabel(visibility.effective),
@@ -144,9 +156,9 @@ export default async function TenantDocumentationPage({ params, searchParams }: 
         }
         publishedMeta={publishedMeta}
         publishedContent={publishedContent}
-        initialEdit={(await searchParams)?.edit === "1" && page.publishedVersionId === null && lifecycleState === "ACTIVE" && accessLevelPermits(pageAccess, TenantDocumentationAccessLevel.EDIT)}
-        canEdit={accessLevelPermits(pageAccess, TenantDocumentationAccessLevel.EDIT)}
-        canPublish={accessLevelPermits(pageAccess, TenantDocumentationAccessLevel.PUBLISH)}
+        initialEdit={(await searchParams)?.edit === "1" && page.publishedVersionId === null && lifecycleState === "ACTIVE" && canEdit}
+        canEdit={canEdit}
+        canPublish={canPublish}
         displayName={displayName}
         />
       </TenantDocumentationWhiteSurface>

@@ -1,13 +1,16 @@
 "use client";
+
+import { notifyPersonalTaskChange } from "@/lib/tasks/notify-personal-task-change";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { PersonPreview } from "@/components/shared/PersonPreview";
 
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import type { TaskStatus } from "@prisma/client";
-import { Bell, ChevronRight, Repeat2 } from "lucide-react";
+import { ChevronRight, Repeat2 } from "lucide-react";
 import { TASK_ROW_ACTION_PRESENTATION } from "@/lib/tasks/task-row-action-presentation";
 import { cn } from "@/lib/cn";
 import type { TaskAssigneeOption } from "@/lib/tasks/queries";
@@ -24,7 +27,6 @@ import { formatAssigneeName } from "@/lib/tasks/management-labels";
 import {
   taskPriorityPresentation,
   taskStatusBadgeClass,
-  taskStatusPresentation,
 } from "@/lib/tasks/management-presentation";
 import TaskStatusLabel from "./TaskStatusLabel";
 
@@ -38,7 +40,7 @@ type Props = {
   showParentContext: boolean;
 };
 
-function AssigneeCompact({ assignees }: { assignees: TaskDto["assignees"] }) {
+function AssigneeCompact({ assignees, preview = true }: { assignees: TaskDto["assignees"]; preview?: boolean }) {
   if (assignees.length === 0) {
     return <span className="text-[0.8125rem] text-[var(--muted)]">—</span>;
   }
@@ -46,8 +48,10 @@ function AssigneeCompact({ assignees }: { assignees: TaskDto["assignees"] }) {
   const firstName = formatAssigneeName(first.firstName, first.lastName, first.displayName);
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-[0.8125rem] text-[var(--text-2)]">
-      <PersonAvatar name={firstName} imageUrl={first.imageUrl} size={24} />
-      <span className="truncate">{firstName}</span>
+      {preview && first.resolvedPerson ? <PersonPreview name={firstName} imageUrl={first.imageUrl} size={24} contextLabel="Verantwortlich" /> : <>
+        <PersonAvatar name={firstName} imageUrl={first.imageUrl} size={24} />
+        <span className="truncate">{firstName}</span>
+      </>}
       {assignees.length > 1 && <span className="text-[var(--muted)]">+{assignees.length - 1}</span>}
     </span>
   );
@@ -71,7 +75,8 @@ function TaskRowActions({
 
   function run(action: () => Promise<{ ok: boolean; message?: string }>) {
     startTransition(async () => {
-      await action();
+      const result = await action();
+      if (result.ok) notifyPersonalTaskChange();
       setOpen(false);
     });
   }
@@ -155,7 +160,7 @@ function TaskRowActions({
               </p>
               <details className="mx-2 mb-1 text-xs">
                 <summary className="cursor-pointer py-2" aria-label="Verantwortliche Person zuweisen">
-                  <AssigneeCompact assignees={task.assignees} />
+                  <AssigneeCompact assignees={task.assignees} preview={false} />
                 </summary>
                 <div className="max-h-56 overflow-y-auto">
                   {[null, ...assigneeOptions].map(person => {
@@ -280,7 +285,6 @@ function TaskListRow({
   });
   const reminderCount = countConfiguredReminders(task);
   const priority = taskPriorityPresentation(task.priority);
-  const status = taskStatusPresentation(task.status);
   const contextLine = item.context?.compactSecondary ?? null;
 
   return (

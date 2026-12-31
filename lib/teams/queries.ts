@@ -1,4 +1,5 @@
-﻿import { prisma } from "@/lib/db/prisma";
+﻿import type { OrgUnit } from "@prisma/client";
+import { prisma } from "@/lib/db/prisma";
 import { resolveLongTeamName, resolveCompactTeamName } from "@/lib/teams/team-naming";
 import { currentTeamSeasonWhere, pickCurrentTeamSeason } from "@/lib/teams/current-season";
 import {
@@ -33,6 +34,7 @@ export async function getAvailableTeamSeasons() {
 export async function getTeamsListData(tenantId: string, selectedSeasonKey?: string) {
   // TEAMCENTER-UX-01C: canonical current-season resolution — see
   // lib/teams/current-season.ts for why this must not be re-derived locally.
+  if (!tenantId) return [];
   const currentSeasonWhere = currentTeamSeasonWhere(selectedSeasonKey);
 
   const teams = await prisma.team.findMany({
@@ -68,7 +70,7 @@ export async function getTeamsListData(tenantId: string, selectedSeasonKey?: str
           _count: {
             select: {
               playerSquadMembers: {
-                where: { person: { tenantId }, status: { in: ["ACTIVE", "INJURED", "ABSENT"] } },
+                where: { person: { tenantId, isActive: true }, status: { in: ["ACTIVE", "INJURED", "ABSENT"] } },
               },
             },
           },
@@ -88,7 +90,7 @@ export async function getTeamsListData(tenantId: string, selectedSeasonKey?: str
           // multiple provider-imported "FC Allschwil" rows) remain
           // distinguishable without opening each team.
           competitions: {
-            where: { isPrimary: true },
+            where: { isPrimary: true, competition: { tenantId } },
             take: 1,
             select: {
               competition: {
@@ -106,6 +108,7 @@ export async function getTeamsListData(tenantId: string, selectedSeasonKey?: str
       // per season it was synced) — the most recently synced row reflects
       // current provider status.
       externalMappings: {
+        where: { tenantId },
         orderBy: { lastSyncedAt: "desc" },
         take: 1,
         select: {
@@ -227,6 +230,7 @@ export async function getTeamsListData(tenantId: string, selectedSeasonKey?: str
  * separately authorized internal function.
  */
 export async function getTeamDetailData(tenantId: string, teamId: string) {
+  if (!tenantId || !teamId) return null;
   const team = await prisma.team.findFirst({
     where: { id: teamId, tenantId },
     select: {
@@ -249,9 +253,9 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
       isActive: true,
       websiteVisible: true,
       infoboardVisible: true,
-      orgUnitId: true,
       orgUnit: {
         select: {
+          tenantId: true,
           id: true,
           name: true,
           key: true,
@@ -296,7 +300,7 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
             },
           },
           competitions: {
-            where: { isPrimary: true },
+            where: { isPrimary: true, competition: { tenantId } },
             take: 1,
             select: {
               isPrimary: true,
@@ -315,11 +319,14 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
           // TEAM-SEASON-ORGUNIT-01: canonical season-scoped OrgUnit assignment.
           orgUnits: {
             where: { isPrimary: true },
-            take: 1,
+            // A second primary makes the placement ambiguous, including foreign links.
+            take: 2,
             select: {
+              tenantId: true,
               isPrimary: true,
               orgUnit: {
                 select: {
+                  tenantId: true,
                   id: true,
                   name: true,
                   key: true,
@@ -355,8 +362,6 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
                   imageUrl: true,
                   lastName: true,
                   displayName: true,
-                  email: true,
-                  phone: true,
                   dateOfBirth: true,
                 },
               },
@@ -383,8 +388,6 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
                   imageUrl: true,
                   lastName: true,
                   displayName: true,
-                  email: true,
-                  phone: true,
                 },
               },
             },
@@ -398,6 +401,19 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
     return null;
   }
 
+  // Legacy links and seasonal placements have independent owners. Never pass
+  // raw nested rows or their tenant markers to a cockpit client component.
+  const unitLabel = (unit: Pick<OrgUnit, "id" | "name" | "key" | "type">) => ({
+    id: unit.id, name: unit.name, key: unit.key, type: unit.type,
+  });
+  const legacyUnit = team.orgUnit?.tenantId === tenantId ? unitLabel(team.orgUnit) : null;
+  const seasons = team.teamSeasons.map(entry => {
+    const primary = entry.orgUnits?.length === 1 ? entry.orgUnits[0] : null;
+    const orgUnits = primary?.tenantId === tenantId && primary.orgUnit.tenantId === tenantId
+      ? [{ isPrimary: primary.isPrimary, orgUnit: unitLabel(primary.orgUnit) }]
+      : [];
+    return { ...entry, orgUnits };
+  });
   // TEAMCENTER-UX-01C: canonical current-season resolution, shared with
   // getTeamsListData. Deliberately does NOT fall back to
   // `team.teamSeasons[0]` — a Team with no TeamSeason in the canonical
@@ -405,7 +421,7 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
   // "whatever season this Team most recently started" is exactly what
   // made the Team detail page show a different "current" season than the
   // Teams list for the same Team.
-  const activeSeasonEntry = pickCurrentTeamSeason(team.teamSeasons);
+  const activeSeasonEntry = pickCurrentTeamSeason(seasons);
   const currentSeasonSfvMapping =
     activeSeasonEntry !== null
       ? await loadCurrentSeasonSfvMapping({
@@ -459,8 +475,8 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
     isActive: team.isActive,
     websiteVisible: team.websiteVisible,
     infoboardVisible: team.infoboardVisible,
-    orgUnitId: team.orgUnitId,
-    orgUnit: team.orgUnit,
+    orgUnitId: legacyUnit?.id ?? null,
+    orgUnit: legacyUnit,
     displayName: resolveLongTeamName(namingInput),
     compactName: resolveCompactTeamName(namingInput),
     // TEAMCENTER-UX-01C: the canonical current-season TeamSeason's id (or
@@ -520,7 +536,7 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
           lastSyncedAt: currentSeasonSfvMapping.lastSyncedAt.toISOString(),
         }
       : null,
-    teamSeasons: team.teamSeasons.map((entry) => ({
+    teamSeasons: seasons.map((entry) => ({
       ...entry,
       season: {
         ...entry.season,
@@ -532,10 +548,16 @@ export async function getTeamDetailData(tenantId: string, teamId: string) {
         version: member.updatedAt?.toISOString(),
         person: {
           ...member.person,
+          // The roster does not display contact details. Keep the nullable client shape.
+          email: null,
+          phone: null,
           dateOfBirth: member.person.dateOfBirth?.toISOString() ?? null,
         },
       })),
-      trainerTeamMembers: entry.trainerTeamMembers ?? [],
+      trainerTeamMembers: (entry.trainerTeamMembers ?? []).map(member => ({
+        ...member,
+        person: { ...member.person, email: null, phone: null },
+      })),
     })),
   };
 }

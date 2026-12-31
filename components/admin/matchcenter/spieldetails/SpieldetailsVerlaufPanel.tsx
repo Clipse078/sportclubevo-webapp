@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { cn } from "@/lib/cn";
 import { withVerifiedRunningScores } from "@/lib/matchcenter/sfv-spieldetails-events";
 import type {
@@ -50,19 +50,11 @@ export default function SpieldetailsVerlaufPanel({
   onRetry,
   testId,
 }: Props) {
-  const retryStartedAtRef = useRef<number | null>(null);
   const unavailable = payload.sectionStatus.timeline === "unavailable";
   const eventsFailureCode = eventsSectionFailureCode(payload);
   const retryable = isEventsSectionRetryable(payload);
   const empty =
     !unavailable && payload.timeline.length === 0 && payload.sectionStatus.goals === "empty";
-
-  if (eventsRetryState === "loading" && retryStartedAtRef.current == null) {
-    retryStartedAtRef.current = performance.now();
-  }
-  if (eventsRetryState !== "loading") {
-    retryStartedAtRef.current = null;
-  }
 
   const timeline = useMemo(
     () =>

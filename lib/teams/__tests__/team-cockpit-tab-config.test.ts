@@ -47,6 +47,15 @@ describe("team cockpit tab config", () => {
     expect(config.resolveActiveTabFromPathname?.(`${base}/kader/extra`, visible)).toBe("kader");
   });
 
+  it("shows Material only with explicit authority and selects the dedicated route",()=>{
+    const denied=buildTeamCockpitTabNavigationConfig({teamId:TEAM_ID,showAdministration:true});
+    expect(denied.tabs.some(t=>t.key==="material")).toBe(false);
+    const allowed=buildTeamCockpitTabNavigationConfig({teamId:TEAM_ID,showAdministration:false,showMaterial:true});
+    expect(allowed.tabs.some(t=>t.key==="material")).toBe(true);
+    expect(allowed.tabRoutes?.material).toBe(`/dashboard/teams/${TEAM_ID}/material`);
+    expect(allowed.resolveActiveTabFromPathname?.(`/dashboard/teams/${TEAM_ID}/material`,allowed.tabs.map(t=>t.key))).toBe("material");
+  });
+
   it("hides administration for read-only viewers", () => {
     const config = buildTeamCockpitTabNavigationConfig({
       teamId: TEAM_ID,

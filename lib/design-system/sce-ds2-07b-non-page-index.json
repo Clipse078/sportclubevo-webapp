@@ -2011,6 +2011,24 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/mobile/club/route.ts",
+    "urlPattern": "/api/mobile/club",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/mobile/privacy/route.ts",
+    "urlPattern": "/api/mobile/privacy",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/mobile/work/route.ts",
+    "urlPattern": "/api/mobile/work",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/news/[id]/media/route.ts",
     "urlPattern": "/api/news/[id]/media",
     "audience": "API"
@@ -2037,6 +2055,12 @@
     "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/notifications/[notificationId]/read/route.ts",
     "urlPattern": "/api/notifications/[notificationId]/read",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/notifications/[notificationId]/snooze/route.ts",
+    "urlPattern": "/api/notifications/[notificationId]/snooze",
     "audience": "API"
   },
   {
@@ -2857,6 +2881,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/sce/search/route.ts",
+    "urlPattern": "/api/sce/search",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/sce/selector/discover/route.ts",
     "urlPattern": "/api/sce/selector/discover",
     "audience": "API"
@@ -3021,6 +3051,12 @@
     "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/targets/route.ts",
     "urlPattern": "/api/targets",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/tasks/[taskId]/document-references/route.ts",
+    "urlPattern": "/api/tasks/[taskId]/document-references",
     "audience": "API"
   },
   {
@@ -3459,6 +3495,12 @@
     "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/templates/route.ts",
     "urlPattern": "/api/templates",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/tenant-documentation/context-links/route.ts",
+    "urlPattern": "/api/tenant-documentation/context-links",
     "audience": "API"
   },
   {

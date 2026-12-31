@@ -1,4 +1,5 @@
-import { loans, shiftDay, type Inventory } from "./inventory";
+import { loans, shiftDay, type Inventory,type InventoryLot } from "./inventory";
+import type {CustodyChoice} from "./inventory-batch";
 import { available } from "./workflows";
 import { reviewerLabels } from "../reviewer-labels";
 
@@ -10,7 +11,7 @@ export type TeamInventorySource = { id: string; body: TeamInventoryArticle };
 export type TeamInventoryTeam = { id: string; name: string; isActive: boolean };
 export type TeamInventoryItem = {
   id: string; title: string; category: string; location: string; sample: boolean;
-  quantity: number; late: number; soon: number; undated: number; dates: [string, number][];
+  quantity: number; late: number; soon: number; undated: number; dates: [string, number][]; custody?:CustodyChoice[];legacyQuantity?:number;
 };
 export type TeamInventoryGroup = TeamInventoryTeam & {
   quantity: number; late: number; soon: number; undated: number; items: TeamInventoryItem[];
@@ -29,7 +30,7 @@ function validDay(day: string) {
  * Read-only inverse index of the existing latest stock record. Never mint
  * another loan, infer a season, or include a person ID or unknown team ID.
  */
-export function buildTeamInventory(teams: TeamInventoryTeam[], articles: TeamInventorySource[], today: string): TeamInventoryResult {
+export function buildTeamInventory(teams: TeamInventoryTeam[], articles: TeamInventorySource[], today: string,resolveCustody?:(lot:InventoryLot)=>CustodyChoice|null): TeamInventoryResult {
   if (teams.length > TEAM_INVENTORY_TEAM_LIMIT || articles.length > TEAM_INVENTORY_ARTICLE_LIMIT) return { ok: false, reason: "limit" };
   if (!validDay(today) || new Set(teams.map(t => t.id)).size !== teams.length ||
       new Set(articles.map(a => a.id)).size !== articles.length) return { ok: false, reason: "integrity" };
@@ -49,6 +50,7 @@ export function buildTeamInventory(teams: TeamInventoryTeam[], articles: TeamInv
       lotCount += current.length;
       if (lotCount > TEAM_INVENTORY_LOT_LIMIT) return { ok: false, reason: "limit" };
       const perTeam = new Map<string, Map<string, number>>();
+      const allocations=new Map<string,CustodyChoice[]>();
       for (const lot of current) {
         if (!lot.holder.startsWith("team:")) continue;
         if (body.archived) throw Error("Bestand prüfen");
@@ -65,6 +67,7 @@ export function buildTeamInventory(teams: TeamInventoryTeam[], articles: TeamInv
         const dates = perTeam.get(teamId) ?? new Map<string, number>();
         dates.set(lot.due, (dates.get(lot.due) ?? 0) + lot.quantity);
         perTeam.set(teamId, dates);
+        const allocation=resolveCustody?.(lot);if(allocation){const list=allocations.get(teamId)??[];list.push(allocation);allocations.set(teamId,list);}
       }
       for (const [teamId, dates] of perTeam) {
         const group = groups.get(teamId)!;
@@ -80,6 +83,7 @@ export function buildTeamInventory(teams: TeamInventoryTeam[], articles: TeamInv
           else if (day < today) item.late += quantity;
           else if (day <= until) item.soon += quantity;
         }
+        const custody=allocations.get(teamId);if(custody?.length){item.custody=custody;item.legacyQuantity=item.quantity-custody.reduce((sum,a)=>sum+a.quantity,0);}else if(resolveCustody)item.legacyQuantity=item.quantity;
         group.quantity += item.quantity; group.late += item.late;
         group.soon += item.soon; group.undated += item.undated;
         if (!Number.isSafeInteger(group.quantity)) throw Error("Bestand prüfen");

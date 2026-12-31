@@ -29,7 +29,6 @@ vi.mock("@/lib/audit/audit-record", () => ({
 }));
 
 const TENANT_A = "tenant-a";
-const TENANT_B = "tenant-b";
 
 describe("PLANNING-UX-05R1 operational parity", () => {
   beforeEach(() => {

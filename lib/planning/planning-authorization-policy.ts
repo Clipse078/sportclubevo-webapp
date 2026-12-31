@@ -41,7 +41,8 @@
  */
 
 import type { PrismaClient } from "@prisma/client";
-import { createOrgUnitPermissionResolver } from "@/lib/permissions/services/org-unit-permission-resolver";
+import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
+import { activeOrgUnitAncestors, createOrgUnitPermissionResolver, orgUnitChainSelect } from "@/lib/permissions/services/org-unit-permission-resolver";
 import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
@@ -92,6 +93,19 @@ function permissionForDomain(domain: PlanningDomain): string {
 // PlanningAuthorizationPolicy
 // ---------------------------------------------------------------------------
 
+// Read a second row to distinguish ambiguous ownership from a legitimate
+// missing link. Only a genuinely missing primary can use the legacy team unit.
+const primaryLinks = {
+  where: { isPrimary: true }, take: 2, select: { orgUnitId: true, tenantId: true },
+} as const;
+
+function validAllocation(
+  season: { status: string; orgUnits: { tenantId: string }[] } | undefined, tenantId: string,
+) {
+  return !season || (season.status !== "ARCHIVED" && season.orgUnits.length <= 1 &&
+    season.orgUnits.every(link => link.tenantId === tenantId));
+}
+
 export class PlanningAuthorizationPolicy {
   private readonly orgUnitResolver;
   private readonly effectiveResolver;
@@ -112,32 +126,17 @@ export class PlanningAuthorizationPolicy {
    */
   async resolveTeamOrgUnit(teamId: string, tenantId: string): Promise<string | null> {
     const team = await this.prisma.team.findFirst({
-      where: { id: teamId, tenantId },
+      where: { id: teamId, tenantId, isActive: true },
       select: {
         orgUnitId: true,
         teamSeasons: {
-          where: { season: { isActive: true } },
-          orderBy: { createdAt: "desc" },
-          take: 1,
-          select: {
-            orgUnits: {
-              where: { isPrimary: true },
-              take: 1,
-              select: { orgUnitId: true },
-            },
-          },
+          where: currentTeamSeasonWhere(), take: 2,
+          select: { status: true, orgUnits: primaryLinks },
         },
       },
     });
-
-    if (!team) return null;
-
-    // Canonical: current-season primary TeamSeasonOrgUnit
-    const currentSeasonOrgUnitId = team.teamSeasons[0]?.orgUnits[0]?.orgUnitId ?? null;
-    if (currentSeasonOrgUnitId) return currentSeasonOrgUnitId;
-
-    // Legacy fallback: Team.orgUnitId
-    return team.orgUnitId ?? null;
+    if (!team || team.teamSeasons.length > 1 || !validAllocation(team.teamSeasons[0], tenantId)) return null;
+    return team.teamSeasons[0]?.orgUnits[0]?.orgUnitId ?? team.orgUnitId ?? null;
   }
 
   /**
@@ -146,14 +145,16 @@ export class PlanningAuthorizationPolicy {
    */
   async resolveTeamSeasonOrgUnit(teamSeasonId: string, tenantId: string): Promise<{ teamId: string; orgUnitId: string | null } | null> {
     const teamSeason = await this.prisma.teamSeason.findFirst({
-      where: { id: teamSeasonId },
-      select: {
-        teamId: true,
-        orgUnits: {
-          where: { isPrimary: true },
-          take: 1,
-          select: { orgUnitId: true },
+      where: {
+        id: teamSeasonId, ...currentTeamSeasonWhere(),
+        team: {
+          tenantId, isActive: true,
+          teamSeasons: { none: { ...currentTeamSeasonWhere(), id: { not: teamSeasonId } } },
         },
+      },
+      select: {
+        teamId: true, status: true,
+        orgUnits: primaryLinks,
         team: {
           select: { orgUnitId: true, tenantId: true },
         },
@@ -161,7 +162,7 @@ export class PlanningAuthorizationPolicy {
     });
 
     // Cross-tenant safety: verify the teamSeason's team belongs to the tenant.
-    if (!teamSeason || teamSeason.team?.tenantId !== tenantId) return null;
+    if (!teamSeason || teamSeason.team?.tenantId !== tenantId || !validAllocation(teamSeason, tenantId)) return null;
 
     const orgUnitId =
       teamSeason.orgUnits[0]?.orgUnitId ??
@@ -447,117 +448,79 @@ export class PlanningAuthorizationPolicy {
     ctx: PlanningContext,
     domain: PlanningDomain,
   ): Promise<string[]> {
-    const isCoordinator = await this.isTenantWideCoordinator(ctx, domain);
-
-    if (isCoordinator) {
-      // Coordinator sees all active teams in tenant
+    const { tenantId, userId } = ctx;
+    if (!tenantId || !userId) return [];
+    const activeTeams = {
+      tenantId, isActive: true,
+      tenant: {
+        status: "ACTIVE" as const,
+        tenantMemberships: { some: { userId, isActive: true, user: { isActive: true } } },
+      },
+    };
+    if (await this.isTenantWideCoordinator(ctx, domain)) {
       const teams = await this.prisma.team.findMany({
-        where: { tenantId: ctx.tenantId },
-        select: { id: true },
-        orderBy: { sortOrder: "asc" },
+        where: activeTeams, select: { id: true }, orderBy: { sortOrder: "asc" },
       });
-      return teams.map((t) => t.id);
+      return teams.map(team => team.id);
     }
 
-    // Load the user's OrgUnit-scoped assignments for this domain
-    const permission = permissionForDomain(domain);
-
-    const scopedAssignments = await this.prisma.userRole.findMany({
+    const key = permissionForDomain(domain);
+    const assignments = await this.prisma.userRole.findMany({
       where: {
-        userId: ctx.userId,
-        tenantId: ctx.tenantId,
-        orgUnitId: { not: null },
-        scopeMode: { not: null },
+        userId, tenantId, orgUnitId: { not: null }, scopeMode: { not: null },
+        user: {
+          isActive: true,
+          userPermissionOverrides: { none: {
+            tenantId, effect: "DENY", permission: { key, scope: "TENANT", grantableByAdmin: true },
+          } },
+        },
         role: {
-          scope: "TENANT",
-          tenantId: ctx.tenantId,
-          isArchived: false,
-          rolePermissions: {
-            some: {
-              permission: { key: permission, scope: "TENANT" },
-            },
-          },
+          scope: "TENANT", tenantId, isArchived: false, isTemplate: false,
+          rolePermissions: { some: { permission: { key, scope: "TENANT" } } },
         },
       },
-      select: {
-        orgUnitId: true,
-        scopeMode: true,
-      },
+      select: { orgUnitId: true, scopeMode: true },
     });
+    if (!assignments.length) return [];
 
-    if (scopedAssignments.length === 0) return [];
+    const exact = new Set<string>();
+    const descendants = new Set<string>();
+    for (const assignment of assignments) {
+      if (!assignment.orgUnitId) continue;
+      if (assignment.scopeMode === "THIS_ORG_UNIT") exact.add(assignment.orgUnitId);
+      if (assignment.scopeMode === "THIS_ORG_UNIT_AND_DESCENDANTS") descendants.add(assignment.orgUnitId);
+    }
 
-    // Load ALL teams with their canonical OrgUnit chain
+    // Fetch chains in bulk. A corrupt primary must never fall through to a
+    // less restrictive team default, including when its unit was archived.
     const teams = await this.prisma.team.findMany({
-      where: { tenantId: ctx.tenantId },
+      where: activeTeams,
       select: {
-        id: true,
-        orgUnitId: true,
+        id: true, orgUnitId: true, orgUnit: { select: orgUnitChainSelect },
         teamSeasons: {
-          where: { season: { isActive: true } },
-          orderBy: { createdAt: "desc" },
-          take: 1,
+          where: currentTeamSeasonWhere(), take: 2,
           select: {
+            status: true,
             orgUnits: {
-              where: { isPrimary: true },
-              take: 1,
-              select: {
-                orgUnitId: true,
-                orgUnit: {
-                  select: {
-                    id: true,
-                    parentId: true,
-                    parent: {
-                      select: {
-                        id: true,
-                        parentId: true,
-                      },
-                    },
-                  },
-                },
-              },
+              ...primaryLinks,
+              select: { ...primaryLinks.select, orgUnit: { select: orgUnitChainSelect } },
             },
           },
         },
       },
       orderBy: { sortOrder: "asc" },
     });
-
     const writableTeamIds: string[] = [];
-
     for (const team of teams) {
-      const primaryLink = team.teamSeasons[0]?.orgUnits[0];
-      const teamOrgUnitId = primaryLink?.orgUnitId ?? team.orgUnitId ?? null;
-      if (!teamOrgUnitId) continue;
-
-      // Build ancestor chain for THIS_ORG_UNIT_AND_DESCENDANTS check
-      const orgUnit = primaryLink?.orgUnit;
-      const ancestorIds = new Set<string>();
-      ancestorIds.add(teamOrgUnitId);
-      if (orgUnit) {
-        if (orgUnit.parentId) ancestorIds.add(orgUnit.parentId);
-        if (orgUnit.parent?.parentId) ancestorIds.add(orgUnit.parent.parentId);
-      }
-
-      for (const assignment of scopedAssignments) {
-        if (!assignment.orgUnitId) continue;
-
-        if (assignment.scopeMode === "THIS_ORG_UNIT") {
-          if (assignment.orgUnitId === teamOrgUnitId) {
-            writableTeamIds.push(team.id);
-            break;
-          }
-        } else if (assignment.scopeMode === "THIS_ORG_UNIT_AND_DESCENDANTS") {
-          // Assignment on ancestor X covers this team's OrgUnit iff X is
-          // in the ancestor chain of this team's OrgUnit.
-          if (ancestorIds.has(assignment.orgUnitId)) {
-            writableTeamIds.push(team.id);
-            break;
-          }
-        }
+      const current = team.teamSeasons[0];
+      if (team.teamSeasons.length > 1 || !validAllocation(current, tenantId)) continue;
+      const link = current?.orgUnits[0] ?? team;
+      if (!link.orgUnitId) continue;
+      const chain = activeOrgUnitAncestors(link.orgUnit, tenantId, link.orgUnitId);
+      if (chain && (exact.has(link.orgUnitId) || [...chain].some(id => descendants.has(id)))) {
+        writableTeamIds.push(team.id);
       }
     }
-
     return writableTeamIds;
   }
 }

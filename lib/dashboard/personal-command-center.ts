@@ -309,7 +309,7 @@ async function loadPersonalCommandCenterViaLegacyAggregation(args: {
   const bootstrapPermissionKeys =
     args.permissionKeys ?? args.actor?.permissionKeys ?? undefined;
 
-  const [dashboardContext, programme, personalWork, secondary] = await Promise.all([
+  const [, programme, personalWork, secondary] = await Promise.all([
     dashboardContextPromise,
     (async () => {
       if (trace) {

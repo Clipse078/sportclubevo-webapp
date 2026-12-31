@@ -27,7 +27,7 @@ describe("01G — lock invariants", () => {
   it(
     "fully locked valid schedule is idempotent",
     () => {
-    const { fixtures, input, baseline } = baselineSchedule(3);
+    const { input, baseline } = baselineSchedule(3);
     const locks = baseline.map((a) => ({
       fixtureId: a.fixtureId,
       dimension: "TIME_AND_PITCH" as const,

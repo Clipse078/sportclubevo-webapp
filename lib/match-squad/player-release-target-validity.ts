@@ -9,7 +9,7 @@ function dateKeyFromDbDate(value: Date): string {
   return value.toISOString().slice(0, 10);
 }
 
-function dateKeyFromInstant(value: Date, _timezone: string): string {
+function dateKeyFromInstant(value: Date): string {
   return value.toISOString().slice(0, 10);
 }
 
@@ -46,7 +46,7 @@ export function isPlayerReleaseValidForTargetActivity(input: {
     return false;
   }
 
-  const activityKey = dateKeyFromInstant(input.targetActivityStartAt, input.timezone);
+  const activityKey = dateKeyFromInstant(input.targetActivityStartAt);
   const fromKey = dateKeyFromDbDate(input.release.validFrom);
   const untilKey = dateKeyFromDbDate(input.release.validUntil);
   if (activityKey < fromKey || activityKey > untilKey) {

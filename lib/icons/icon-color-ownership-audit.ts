@@ -42,9 +42,7 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-function lineOf(source: string, idx: number): number {
-  return source.slice(0, idx).split("\n").length;
-}
+
 
 export function runIconColorOwnershipAudit(root = process.cwd()): IconColorOwnershipAuditReport {
   const records: IconColorOwnershipRecord[] = [];

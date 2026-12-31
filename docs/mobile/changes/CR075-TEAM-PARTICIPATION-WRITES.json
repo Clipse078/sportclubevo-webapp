@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "schedule",
+    "privacy",
+    "module-review"
+  ],
+  "impact": "shared-data",
+  "compatibility": "unchanged",
+  "reason": "Keep manager participation saves and the corresponding audit record atomic. Preserve the existing response shape. Omitted notes remain unchanged. An explicit null or blank clears the note. Inconsistent anchors and concurrent save conflicts require a reload.",
+  "access": "Only teams.manage for the initiating active membership, club, current team season, team event and eligible player. A staff attendance grant is insufficient. Personal and invitation workflows remain separate. No new grants, upload changes or migrations.",
+  "verification": "Test synthetic authorised and denied sessions, current and former players, mixed event references, replacement membership, in-flight denial, rollback, effective actor and redacted audits. Verify signed-in web and app refresh and independent PostgreSQL concurrency before release."
+}

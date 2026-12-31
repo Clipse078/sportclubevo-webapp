@@ -1,5 +1,4 @@
 import type {
-  NotificationCategory,
   NotificationEntityType,
   NotificationType,
   Prisma,
@@ -23,6 +22,9 @@ export type CreateNotificationInput = {
   href: string;
   entityType?: NotificationEntityType;
   entityId?: string;
+  requirementNoticeRecipientId?: string;
+  assignmentTargetId?: string;
+  assignmentStrategyId?: string;
   deduplicationKey: string;
   preferences: NotificationChannelDefaults;
 };
@@ -31,15 +33,14 @@ export type CreateNotificationResult =
   | { kind: "CREATED"; notificationId: string }
   | { kind: "DEDUPLICATED"; notificationId: string };
 
-async function createDeliveries(
-  tx: Prisma.TransactionClient,
+function deliveryRows(
   input: {
     tenantId: string;
     notificationId: string;
     notificationType: NotificationType;
     preferences: NotificationChannelDefaults;
   },
-): Promise<void> {
+): Prisma.NotificationDeliveryCreateManyInput[] {
   const rows: Prisma.NotificationDeliveryCreateManyInput[] = [];
 
   if (input.preferences.inAppEnabled) {
@@ -104,7 +105,54 @@ async function createDeliveries(
     });
   }
 
-  await tx.notificationDelivery.createMany({ data: rows, skipDuplicates: true });
+  return rows;
+}
+
+function notificationData(input: CreateNotificationInput): Prisma.NotificationCreateManyInput {
+  return {
+        tenantId: input.tenantId,
+        recipientUserId: input.recipientUserId,
+        type: input.type,
+        category: notificationTypeCategory(input.type),
+        title: input.title,
+        body: input.body,
+        href: input.href,
+        entityType: input.entityType ?? null,
+        entityId: input.entityId ?? null,
+        ...(input.entityType === "TASK" && input.entityId ? { taskNoticeTaskId: input.entityId } : {}),
+        ...(input.requirementNoticeRecipientId ? { requirementNoticeRecipientId: input.requirementNoticeRecipientId } : {}),
+        ...(input.assignmentTargetId ? { assignmentTargetId: input.assignmentTargetId } : {}),
+        ...(input.assignmentStrategyId ? { assignmentStrategyId: input.assignmentStrategyId } : {}),
+        deduplicationKey: input.deduplicationKey,
+      };
+}
+
+/** Batch variant for material requirement changes to large audiences.
+ * Inserts and delivery rows remain in the caller's transaction. PostgreSQL
+ * ON CONFLICT skips existing dedup keys without aborting that transaction.
+ * Chunking bounds statement parameter count (and avoids N+1 inserts). */
+export async function createNotificationsIdempotentBatch(
+  tx: Prisma.TransactionClient, tenantId: string, inputs: CreateNotificationInput[],
+): Promise<number> {
+  const enabled = inputs.filter(input => input.preferences.inAppEnabled || input.preferences.emailEnabled ||
+    evaluatePushEnabledForNotificationType(input.type, input.preferences));
+  if (enabled.some(input => input.tenantId !== tenantId)) throw new Error("Cross-tenant notification batch");
+  let createdCount = 0;
+  for (let offset = 0; offset < enabled.length; offset += 200) {
+    const chunk = enabled.slice(offset, offset + 200);
+    const byKey = new Map(chunk.map(input => [input.deduplicationKey, input]));
+    const rows = await tx.notification.createManyAndReturn({
+      data: [...byKey.values()].map(notificationData), skipDuplicates: true,
+      select: { id: true, deduplicationKey: true },
+    });
+    const deliveries = rows.flatMap(row => {
+      const input = byKey.get(row.deduplicationKey)!;
+      return deliveryRows({ tenantId, notificationId: row.id, notificationType: input.type, preferences: input.preferences });
+    });
+    if (deliveries.length) await tx.notificationDelivery.createMany({ data: deliveries, skipDuplicates: true });
+    createdCount += rows.length;
+  }
+  return createdCount;
 }
 
 export async function createNotificationIdempotent(
@@ -119,30 +167,17 @@ export async function createNotificationIdempotent(
     return null;
   }
 
-  const category: NotificationCategory = notificationTypeCategory(input.type);
-
   try {
     const created = await tx.notification.create({
-      data: {
-        tenantId: input.tenantId,
-        recipientUserId: input.recipientUserId,
-        type: input.type,
-        category,
-        title: input.title,
-        body: input.body,
-        href: input.href,
-        entityType: input.entityType ?? null,
-        entityId: input.entityId ?? null,
-        deduplicationKey: input.deduplicationKey,
-      },
+      data: notificationData(input),
     });
 
-    await createDeliveries(tx, {
+    await tx.notificationDelivery.createMany({ data: deliveryRows({
       tenantId: input.tenantId,
       notificationId: created.id,
       notificationType: input.type,
       preferences: input.preferences,
-    });
+    }), skipDuplicates: true });
 
     console.info(`${NOTIFICATION_LOG_PREFIX} created`, {
       tenantId: input.tenantId,

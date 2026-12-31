@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "module-review",
+    "branding"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Effective membership periods and current-season role context; person card adoption for team roster staff with no new private field fetch.",
+  "access": "Existing people.view and team cockpit rights; no new grants; profile action only if existing person management authority.",
+  "verification": "Exact signed-in desktop/mobile and scoped role/privacy checks pending.",
+  "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
+}

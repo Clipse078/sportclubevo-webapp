@@ -11,6 +11,8 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { parseMembershipDay } from "@/lib/people/membership-validation";
+import { isMembershipAdapterWriteConflict } from "@/lib/people/membership-category-write-conflict";
 import { Prisma } from "@prisma/client";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -64,7 +66,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       return NextResponse.json({ error: "Austrittsdatum ist erforderlich." }, { status: 400 });
     }
     const endsAt = new Date(endsAtRaw);
-    if (isNaN(endsAt.getTime())) {
+    if (isNaN(endsAt.getTime()) || (/^\d{4}-\d{2}-\d{2}$/.test(endsAtRaw) && !parseMembershipDay(endsAtRaw))) {
       return NextResponse.json({ error: "Austrittsdatum ist ungültig." }, { status: 400 });
     }
 
@@ -79,7 +81,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
         return NextResponse.json({ membership: updated });
       } catch (error) {
         if (error instanceof MembershipCategoryAssignmentError) return NextResponse.json({ error: error.message }, { status: error.status });
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return NextResponse.json({ error: "Mitgliedschaft wurde geändert. Bitte neu laden." }, { status: 409 });
+        if (isMembershipAdapterWriteConflict(error) || (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034")) return NextResponse.json({ error: "Mitgliedschaft wurde geändert. Bitte neu laden." }, { status: 409 });
         return NextResponse.json({ error: "Mitgliedschaft konnte nicht beendet werden." }, { status: 500 });
       }
     }
@@ -134,7 +136,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   const startsAtRaw = String(body.startsAt ?? "").trim();
   if (startsAtRaw) {
     startsAt = new Date(startsAtRaw);
-    if (isNaN(startsAt.getTime())) {
+    if (isNaN(startsAt.getTime()) || (/^\d{4}-\d{2}-\d{2}$/.test(startsAtRaw) && !parseMembershipDay(startsAtRaw))) {
       return NextResponse.json({ error: "Eintrittsdatum ist ungültig." }, { status: 400 });
     }
   }
@@ -144,7 +146,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     const endsAtRaw = String(body.endsAt ?? "").trim();
     if (endsAtRaw) {
       endsAt = new Date(endsAtRaw);
-      if (isNaN(endsAt.getTime())) {
+      if (isNaN(endsAt.getTime()) || (/^\d{4}-\d{2}-\d{2}$/.test(endsAtRaw) && !parseMembershipDay(endsAtRaw))) {
         return NextResponse.json({ error: "Austrittsdatum ist ungültig." }, { status: 400 });
       }
     } else {
@@ -171,7 +173,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       return NextResponse.json({ membership: updated });
     } catch (error) {
       if (error instanceof MembershipCategoryAssignmentError) return NextResponse.json({ error: error.message }, { status: error.status });
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return NextResponse.json({ error: "Mitgliedschaft wurde geändert. Bitte neu laden." }, { status: 409 });
+        if (isMembershipAdapterWriteConflict(error) || (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034")) return NextResponse.json({ error: "Mitgliedschaft wurde geändert. Bitte neu laden." }, { status: 409 });
       return NextResponse.json({ error: "Mitgliedschaft konnte nicht gespeichert werden." }, { status: 500 });
     }
   }
@@ -205,3 +207,4 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
   return NextResponse.json({ membership: updated });
 }
+

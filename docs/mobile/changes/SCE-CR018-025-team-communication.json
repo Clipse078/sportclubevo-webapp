@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "team"
+  ],
+  "impact": "web-only",
+  "compatibility": "additive",
+  "reason": "Private web workspace drafts, account-count preview and deep links to existing team document controls; the shared list excludes unpublished drafts, never intended for native team readers.",
+  "access": "Existing team communication send scope, author ownership and separate private document access; no new native endpoint.",
+  "verification": "Focused functional/security and six-width signed-in local verification required; see docs/roadmap/SCE-CR018-025-TEAM-COMMUNICATION-20261231.md.",
+  "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
+}

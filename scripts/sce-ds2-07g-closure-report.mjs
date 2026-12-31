@@ -1,13 +1,10 @@
 /**
  * SCE-DS2-07G batch 8 — evidence-based closure queue grouped by root cause.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  deriveLegacyChannelsFromDimensions,
-  isAuthenticatedVisualClosure,
-} from "./lib/sce-ds2-07g-evidence-contract.mjs";
-import { inferPageArchetype, loadRegistryEntries } from "./lib/sce-ds2-07g-verification.mjs";
+import { isAuthenticatedVisualClosure } from "./lib/sce-ds2-07g-evidence-contract.mjs";
+import { loadRegistryEntries } from "./lib/sce-ds2-07g-verification.mjs";
 
 const ROOT = process.cwd();
 const EVIDENCE_PATH = join(ROOT, "lib/design-system/sce-ds2-07g-verification-evidence.json");

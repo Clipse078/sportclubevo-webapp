@@ -1,5 +1,63 @@
 {
   "Workspace": {
+    "table": {
+      "fileTypeLabel": "Type de fichier",
+      "nameHeader": "Nom",
+      "modifiedHeader": "Modifié",
+      "sizeHeader": "Taille",
+      "versionHeader": "Version",
+      "uploadedByHeader": "Importé par",
+      "favoriteHeader": "Favori",
+      "actionsHeader": "Actions",
+      "tableAriaLabel": "Documents",
+      "searchInFolder": "Rechercher des fichiers dans ce dossier",
+      "filterAll": "Tous les types",
+      "filterImages": "Images",
+      "filterOther": "Autres fichiers",
+      "filterUnversioned": "Sans version",
+      "sortLabel": "Trier les fichiers",
+      "sortDefault": "Par défaut",
+      "sortName": "Nom A–Z",
+      "sortNewest": "Dernière modification",
+      "filteredCount": "{count} documents sur {total}",
+      "noMatchingFiles": "Aucun fichier correspondant dans ce dossier.",
+      "clearFilters": "Réinitialiser les filtres",
+      "bulkSelection": "Sélection multiple",
+      "bulkSelectedCount": "{count, plural, one {# fichier sélectionné} other {# fichiers sélectionnés}}",
+      "bulkSelectVisible": "Tout sélectionner (visible)",
+      "bulkClear": "Effacer la sélection",
+      "bulkCopyLinks": "Copier les liens",
+      "bulkLinkHint": "Les liens internes nécessitent les droits d’accès existants.",
+      "bulkLimit": "{count} fichiers au maximum par sélection.",
+      "bulkCopied": "{count, plural, one {# lien copié} other {# liens copiés}}",
+      "bulkCopyFailed": "Impossible de copier les liens. Veuillez réessayer.",
+      "bulkSelectDocument": "Sélectionner le fichier : {name}"
+    },
+    "preview": {
+      "retryPreview": "Réessayer",
+      "previewTooLarge": "Ce fichier est trop volumineux pour l’aperçu compact.",
+      "openPreview": "Ouvrir l’aperçu"
+    },
+    "globalDiscovery": {
+      "title": "Rechercher fichiers et dossiers",
+      "placeholder": "Rechercher fichiers et dossiers…",
+      "type": "Type (espace complet)",
+      "sort": "Tri (espace complet)",
+      "all": "Tous les types",
+      "folder": "Dossier",
+      "pdf": "PDF",
+      "image": "Images",
+      "other": "Autres fichiers",
+      "name": "Nom",
+      "modified": "Dernière modification",
+      "submit": "Rechercher",
+      "clear": "Effacer la recherche",
+      "document": "Fichier",
+      "empty": "Aucun fichier ou dossier correspondant.",
+      "count": "{count} résultats",
+      "limited": "Plus de {count} résultats. Affinez votre recherche.",
+      "error": "Recherche impossible. Réessayez."
+    },
     "knowledge": {
       "label": "Connaissances et documents",
       "files": "Fichiers et dossiers",
@@ -218,7 +276,22 @@
       "emptyTitle": "Tout est fait",
       "emptyDescription": "Vous n'avez aucune tâche ouverte dans votre liste personnelle.",
       "rowAria": "{title}",
-      "rowAriaWithMeta": "{title}. {meta}"
+      "rowAriaWithMeta": "{title}. {meta}",
+      "openCount": "{count, plural, one {# ouverte} other {# ouvertes}}",
+      "showingCount": "Afficher {shown} tâches sur {count}",
+      "statusOpen": "Ouverte",
+      "statusInProgress": "En cours",
+      "noDeadline": "Sans échéance",
+      "overdue": "En retard",
+      "today": "Aujourd’hui",
+      "tomorrow": "Demain",
+      "overdueCount": "{count, plural, one {# tâche en retard} other {# tâches en retard}}",
+      "dueTodayCount": "{count, plural, one {# tâche à terminer aujourd’hui} other {# tâches à terminer aujourd’hui}}",
+      "assignedToday": "Attribuée aujourd’hui",
+      "priorityUrgent": "Urgente",
+      "priorityHigh": "Élevée",
+      "assignedTodayCount": "{count, plural, one {# tâche attribuée aujourd’hui} other {# tâches attribuées aujourd’hui}}",
+      "refreshFailed": "Impossible d’actualiser les tâches."
     }
   },
   "TrainingCenter": {
@@ -289,7 +362,10 @@
     "operational": {
       "controlsHeading": "Contrôles & visibilité",
       "zeitstandardLink": "Gérer les standards horaires",
-      "homeAway": { "home": "Domicile", "away": "Extérieur" },
+      "homeAway": {
+        "home": "Domicile",
+        "away": "Extérieur"
+      },
       "publication": {
         "heading": "Publication",
         "intro": "Contrôlez où cette entrée est publiée.",
@@ -476,7 +552,17 @@
       "incomplete": "La comparaison nécessite un budget et une prévision.",
       "largest": "Écart maximal"
     },
-    "breadcrumbs": { "dashboard": "Tableau de bord", "finance": "Finances", "settings": "Configuration", "structure": "Structure financière", "budget": "Budget", "actuals": "Réel", "forecast": "Prévision", "reporting": "Rapports", "publishing": "Publications" },
+    "breadcrumbs": {
+      "dashboard": "Tableau de bord",
+      "finance": "Finances",
+      "settings": "Configuration",
+      "structure": "Structure financière",
+      "budget": "Budget",
+      "actuals": "Réel",
+      "forecast": "Prévision",
+      "reporting": "Rapports",
+      "publishing": "Publications"
+    },
     "publishing": {
       "foundation": {
         "eyebrow": "Publication & partage",
@@ -500,9 +586,25 @@
       }
     },
     "capabilityNavAria": "Navigation des fonctions finances",
-    "workspace": { "eyebrow": "Finances", "title": "Finances", "description": "Planification et structure financière de votre organisation." },
+    "workspace": {
+      "eyebrow": "Finances",
+      "title": "Finances",
+      "description": "Planification et structure financière de votre organisation."
+    },
     "contextTabsAria": "Sections finances",
-    "nav": { "overview": "Aperçu", "income_statement": "Compte de résultat", "budget": "Budget", "actuals": "Réel", "forecast": "Prévision", "cost_centers": "Centres de coûts", "projects": "Projets", "funds": "Fonds", "structure_settings": "Configuration", "structure": "Structure", "reports": "Rapports" },
+    "nav": {
+      "overview": "Aperçu",
+      "income_statement": "Compte de résultat",
+      "budget": "Budget",
+      "actuals": "Réel",
+      "forecast": "Prévision",
+      "cost_centers": "Centres de coûts",
+      "projects": "Projets",
+      "funds": "Fonds",
+      "structure_settings": "Configuration",
+      "structure": "Structure",
+      "reports": "Rapports"
+    },
     "structure": {
       "pageTitle": "Structure financière",
       "pageDescription": "Gérer les groupes de reporting et les comptes — sans montants ni écritures.",
@@ -541,15 +643,44 @@
       "archivedBadge": "Archivé",
       "confirmDeleteGroup": "Supprimer ce groupe ? Retirez d'abord les sous-groupes et comptes.",
       "confirmDeleteAccount": "Supprimer ce compte ?",
-      "actions": { "rename": "Renommer", "move": "Déplacer", "archive": "Archiver", "reactivate": "Réactiver", "delete": "Supprimer", "moveUp": "Monter", "save": "Enregistrer", "create": "Créer", "addSubgroup": "Ajouter un sous-groupe", "addAccount": "Ajouter un compte", "cancel": "Annuler" },
-      "semantics": { "income": { "label": "Recette", "description": "Entrées d'argent." }, "expense": { "label": "Charge", "description": "Sorties d'argent." } },
+      "actions": {
+        "rename": "Renommer",
+        "move": "Déplacer",
+        "archive": "Archiver",
+        "reactivate": "Réactiver",
+        "delete": "Supprimer",
+        "moveUp": "Monter",
+        "save": "Enregistrer",
+        "create": "Créer",
+        "addSubgroup": "Ajouter un sous-groupe",
+        "addAccount": "Ajouter un compte",
+        "cancel": "Annuler"
+      },
+      "semantics": {
+        "income": {
+          "label": "Recette",
+          "description": "Entrées d'argent."
+        },
+        "expense": {
+          "label": "Charge",
+          "description": "Sorties d'argent."
+        }
+      },
       "templates": {
         "generic_income_expense_v1": {
           "name": "Recettes et charges génériques",
           "description": "Structure de démarrage simple.",
           "previewSummary": "Deux groupes avec deux comptes exemples chacun.",
-          "groups": { "income": "Recettes", "expense": "Charges" },
-          "accounts": { "membership_income": "Cotisations", "other_income": "Autres recettes", "personnel_expense": "Personnel", "operations_expense": "Exploitation" }
+          "groups": {
+            "income": "Recettes",
+            "expense": "Charges"
+          },
+          "accounts": {
+            "membership_income": "Cotisations",
+            "other_income": "Autres recettes",
+            "personnel_expense": "Personnel",
+            "operations_expense": "Exploitation"
+          }
         }
       }
     },
@@ -863,6 +994,15 @@
       "platformGovernance": "Gouvernance",
       "platformCommercial": "Commercial",
       "platformOperations": "Opérations"
+    },
+    "adaptive": {
+      "areas": "Espaces du club",
+      "expand": "Développer la navigation",
+      "collapse": "Réduire la navigation",
+      "overview": "Aperçu",
+      "personal": "Mes tâches",
+      "tasks": "Tâches",
+      "submenu": "Sous-menu"
     }
   }
 }

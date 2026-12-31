@@ -77,7 +77,7 @@ export default function SpieleMatchRecordWorkspace({
   dressingRoomOptions,
   pitchHallFacilityGroups,
   dressingRoomFacilityGroups,
-  canSubmitPlanning,
+
   canValidatePlanning,
   isProtectedSource,
   tenantLogoUrl = null,

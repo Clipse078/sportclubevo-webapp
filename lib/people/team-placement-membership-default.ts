@@ -1,5 +1,6 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
+import { isMembershipAdapterWriteConflict } from "./membership-category-write-conflict";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { prisma } from "@/lib/db/prisma";
 import { activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
@@ -130,9 +131,10 @@ export async function setTeamPlacementMembershipDefault(
       return { ok: true, overrideCategoryId: input.categoryId } as const;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2025", "P2034"].includes(error.code)) {
+    if (isMembershipAdapterWriteConflict(error) || (error instanceof Prisma.PrismaClientKnownRequestError && ["P2025", "P2034"].includes(error.code))) {
       return { ok: false, status: 409, error: "Die Teamzuordnung oder der Vorschlag wurde geändert. Bitte neu laden." } as const;
     }
     throw error;
   }
 }
+

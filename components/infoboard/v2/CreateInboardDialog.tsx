@@ -10,9 +10,9 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { X, Monitor } from "lucide-react";
+import { X } from "lucide-react";
 import { generateInfoboardSlug } from "@/lib/infoboard/slug";
-import { infoboardKioskUrl, TEMPLATE_LABELS } from "@/lib/infoboard/types";
+import { infoboardKioskUrl } from "@/lib/infoboard/types";
 
 // Only Tagesübersicht is currently rendered for dynamic [slug] boards.
 // Anlagenübersicht is deferred until its template is implemented.

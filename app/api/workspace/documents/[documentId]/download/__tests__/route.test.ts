@@ -55,7 +55,6 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { createMockWorkspaceApiActorSuccess } from "@/lib/test/mock-workspace-api-actor";
 import { GET } from "@/app/api/workspace/documents/[documentId]/download/route";
 
-const SESSION_TENANT_ID = "tenant-session";
 const ACTOR_USER_ID = "user-1";
 const TENANT_ID = "tenant-1";
 const TENANT_KEY = "fc-allschwil";
@@ -84,7 +83,7 @@ function mockAuthorizedSession(
 ) {
   const tenantId =
     overrides.tenantId === undefined
-      ? SESSION_TENANT_ID
+      ? TENANT_ID
       : overrides.tenantId;
   const userId =
     overrides.userId === undefined ? ACTOR_USER_ID : overrides.userId;
@@ -149,6 +148,7 @@ describe(
       mocks.getTenantFromSession.mockResolvedValue({
         id: TENANT_ID,
         key: TENANT_KEY,
+        status: "ACTIVE",
       });
 
       mocks.downloadWorkspaceDocument.mockResolvedValue({
@@ -214,6 +214,31 @@ describe(
         mocks.downloadWorkspaceDocument,
       ).not.toHaveBeenCalled();
     });
+
+    it.each([
+      { id: "other-club", status: "ACTIVE" },
+      { id: TENANT_ID, status: "INACTIVE" },
+      { id: TENANT_ID, status: "ARCHIVED" },
+    ])("denies download before delivery for %o", async (tenant) => {
+      mocks.getTenantFromSession.mockResolvedValueOnce(tenant);
+      const response = await GET(makeRequest(), makeParams());
+      expect(response.status).toBe(404);
+      expect(mocks.downloadWorkspaceDocument).not.toHaveBeenCalled();
+    });
+
+    it.each(["effective user", "identity", "membership", "graph"] as const)(
+      "denies a mismatched %s before delivery", async (field) => {
+        const access = createMockWorkspaceApiActorSuccess({
+          tenantId: TENANT_ID, userId: ACTOR_USER_ID, viewableDocumentIds: [DOCUMENT_ID],
+        });
+        if (field === "effective user") access.actorUserId = "other-user";
+        else access.actor[field].tenantId = "other-club";
+        mocks.requireWorkspaceApiActor.mockResolvedValueOnce(access);
+        const response = await GET(makeRequest(), makeParams());
+        expect(response.status).toBe(404);
+        expect(mocks.downloadWorkspaceDocument).not.toHaveBeenCalled();
+      },
+    );
 
     it("returns 404 when the document is unavailable", async () => {
       const { WorkspaceDocumentDownloadServiceError } = await import(
@@ -300,6 +325,13 @@ describe(
           actorUserId: ACTOR_USER_ID,
         }),
       );
+    });
+    it("does not release an opened stream when the account is revoked before delivery",async()=>{
+      const cancel=vi.fn();
+      mocks.downloadWorkspaceDocument.mockResolvedValue({stream:new ReadableStream({cancel}),filename:"file.pdf",contentType:"application/pdf",sizeBytes:16,etag:null});
+      mocks.requireWorkspaceApiActor.mockResolvedValueOnce(createMockWorkspaceApiActorSuccess({tenantId:TENANT_ID,userId:ACTOR_USER_ID,viewableDocumentIds:[DOCUMENT_ID]})).mockResolvedValueOnce({ok:false,status:403,error:"Forbidden",session:null});
+      const response=await GET(makeRequest(),makeParams());
+      expect(response.status).toBe(404);expect(cancel).toHaveBeenCalled();expect(response.headers.get("cache-control")).toBe("private, no-store");
     });
   },
 );

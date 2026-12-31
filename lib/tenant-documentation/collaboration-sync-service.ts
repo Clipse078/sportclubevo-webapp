@@ -1,16 +1,11 @@
 import {
+  type Prisma,
   TenantDocumentationAccessLevel,
   TenantDocumentationDraftSaveStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { extractMentionUserIdsFromTipTapJson } from "@/lib/collaboration/mentions/extract-mention-user-ids";
-import {
-  diffYjsState,
-  mergeYjsUpdate,
-  richTextToPlainText,
-  TENANT_DOC_YJS_FRAGMENT,
-  yjsStateToRichTextSnapshot,
-} from "@/lib/tenant-documentation/yjs-document";
+import { diffYjsState, mergeYjsUpdate, richTextToPlainText, yjsStateToRichTextSnapshot } from "@/lib/tenant-documentation/yjs-document";
 import type { RichTextValue } from "@/lib/cms/rich-text";
 import type { TenantDocumentationActorContext } from "@/lib/tenant-documentation/authorization";
 import { assertPageAccess } from "@/lib/tenant-documentation/page-access-service";
@@ -30,6 +25,7 @@ export type CollaborationSyncInput = {
   updateBase64?: string;
   stateVectorBase64?: string;
   contentJson?: unknown;
+  snapshotProtocol?: "yjs-v1";
   cursorJson?: unknown;
   displayName: string;
   markDisconnected?: boolean;
@@ -70,8 +66,8 @@ function colorForUser(userId: string): string {
   return COLLABORATION_COLORS[hash] ?? COLLABORATION_COLORS[0];
 }
 
-async function ensureDraft(pageId: string, tenantId: string) {
-  const existing = await prisma.tenantDocumentationPageDraft.findUnique({
+async function ensureDraft(tx: Prisma.TransactionClient, pageId: string, tenantId: string) {
+  const existing = await tx.tenantDocumentationPageDraft.findUnique({
     where: { pageId },
   });
   if (existing) return existing;
@@ -80,7 +76,7 @@ async function ensureDraft(pageId: string, tenantId: string) {
   const initialState = emptyYjsState();
   const contentJson = yjsStateToRichTextSnapshot(initialState);
 
-  return prisma.tenantDocumentationPageDraft.create({
+  return tx.tenantDocumentationPageDraft.create({
     data: {
       pageId,
       tenantId,
@@ -104,7 +100,7 @@ export async function synchronizePageCollaboration(
   );
 
   const page = await prisma.tenantDocumentationPage.findFirst({
-    where: { id: input.pageId, tenantId: actor.identity.tenantId },
+    where: { id: input.pageId, tenantId: actor.identity.tenantId, archivedAt:null, trashedAt:null },
     select: { publishedVersionId: true },
   });
   if (!page) {
@@ -115,7 +111,11 @@ export async function synchronizePageCollaboration(
   const clientVector = decodeBase64(input.stateVectorBase64);
 
   const result = await prisma.$transaction(async (tx) => {
-    const draft = await ensureDraft(input.pageId, actor.identity.tenantId);
+    // Serialize updates to the same page across independent editor sessions.
+    // The page lock is shared with publish, and all reads/writes use this transaction.
+    const locked=await tx.$queryRaw<{id:string}[]>`SELECT id FROM "TenantDocumentationPage" WHERE id=${input.pageId} AND "tenantId"=${actor.identity.tenantId} AND "archivedAt" IS NULL AND "trashedAt" IS NULL FOR UPDATE`;
+    if (!locked.length) throw new Error("Page not found");
+    const draft = await ensureDraft(tx,input.pageId, actor.identity.tenantId);
 
     const storedState = new Uint8Array(draft.yjsState);
     const mergedState =
@@ -141,8 +141,9 @@ export async function synchronizePageCollaboration(
     const derivedFromYjs = yjsStateToRichTextSnapshot(mergedState);
     const preserveMentionDraftJson =
       Boolean(incomingUpdate?.length) && !resolvedClientJson && draftMentionIds.length > 0;
-    const contentJson =
-      resolvedClientJson ??
+    const contentJson = input.snapshotProtocol === "yjs-v1"
+      ? (incomingUpdate?.length ? derivedFromYjs : draft.contentJson)
+      : resolvedClientJson ??
       (preserveMentionDraftJson
         ? draft.contentJson
         : incomingUpdate && incomingUpdate.length > 0

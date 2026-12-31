@@ -62,7 +62,7 @@ export function manipulationFromSchedulerDraft(
 ): PlanningResourceManipulation {
   const activityStart = draft.item.startAt;
   const activityEnd = draft.item.endAt;
-  const resourceOccupancy = draft.timeTarget === "resourceOccupancy";
+
 
   return {
     activityId: draft.itemId,

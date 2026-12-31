@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { isMembershipAdapterWriteConflict } from "@/lib/people/membership-category-write-conflict";
 import { prisma } from "@/lib/db/prisma";
 import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
 import { MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "./membership-category-access";
@@ -17,6 +18,17 @@ export async function listMembershipCategories(tenantId: string) {
     where: { tenantId }, select: categorySelect,
     orderBy: [{ archivedAt: { sort: "asc", nulls: "first" } }, { name: "asc" }, { id: "asc" }],
   });
+}
+
+/** Catalogue usage is only returned to authorized taxonomy managers by the
+ * server-rendered catalogue. Count membership records, never people or tariffs. */
+export async function listMembershipCategoryUsage(tenantId: string): Promise<Record<string, number>> {
+  const rows = await prisma.personMembership.groupBy({
+    by: ["categoryId"],
+    where: { tenantId, categoryId: { not: null } },
+    _count: { _all: true },
+  });
+  return Object.fromEntries(rows.flatMap(row => row.categoryId ? [[row.categoryId, row._count._all] as const] : []));
 }
 
 type Actor = { id?: string; activeTenantId?: string | null; effectiveUserId?: string | null; actorUserId?: string | null; isImpersonating?: boolean };
@@ -72,7 +84,7 @@ export async function mutateMembershipCategory(tenantId: string, actor: Actor, m
       return { ok: true, category };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code)) {
+    if (isMembershipAdapterWriteConflict(error) || (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code))) {
       return { ok: false, status: 409, error: "Name bereits vergeben oder gleichzeitig geändert. Bitte neu laden." };
     }
     throw error;
@@ -116,7 +128,7 @@ export async function initializeMembershipCategories(tenantId: string, actor: Ac
       return { ok: true, categories };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code)) {
+    if (isMembershipAdapterWriteConflict(error) || (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code))) {
       return { ok: false, status: 409, error: "Die Einrichtung wurde gleichzeitig geändert. Bitte neu laden." };
     }
     throw error;

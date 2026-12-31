@@ -1,5 +1,63 @@
 {
   "Workspace": {
+    "table": {
+      "fileTypeLabel": "Tipo di file",
+      "nameHeader": "Nome",
+      "modifiedHeader": "Modificato",
+      "sizeHeader": "Dimensione",
+      "versionHeader": "Versione",
+      "uploadedByHeader": "Caricato da",
+      "favoriteHeader": "Preferito",
+      "actionsHeader": "Azioni",
+      "tableAriaLabel": "Documenti",
+      "searchInFolder": "Cerca file in questa cartella",
+      "filterAll": "Tutti i tipi di file",
+      "filterImages": "Immagini",
+      "filterOther": "Altri file",
+      "filterUnversioned": "Senza versione",
+      "sortLabel": "Ordina file",
+      "sortDefault": "Predefinito",
+      "sortName": "Nome A–Z",
+      "sortNewest": "Ultima modifica",
+      "filteredCount": "{count} di {total} documenti",
+      "noMatchingFiles": "Nessun file corrispondente in questa cartella.",
+      "clearFilters": "Ripristina filtri",
+      "bulkSelection": "Selezione multipla",
+      "bulkSelectedCount": "{count, plural, one {# file selezionato} other {# file selezionati}}",
+      "bulkSelectVisible": "Seleziona tutti i visibili",
+      "bulkClear": "Cancella selezione",
+      "bulkCopyLinks": "Copia link",
+      "bulkLinkHint": "I link interni funzionano solo con i diritti di accesso esistenti.",
+      "bulkLimit": "Massimo {count} file per selezione.",
+      "bulkCopied": "{count, plural, one {# link copiato} other {# link copiati}}",
+      "bulkCopyFailed": "Impossibile copiare i link. Riprova.",
+      "bulkSelectDocument": "Seleziona file: {name}"
+    },
+    "preview": {
+      "retryPreview": "Riprova",
+      "previewTooLarge": "Questo file è troppo grande per l’anteprima compatta.",
+      "openPreview": "Apri anteprima"
+    },
+    "globalDiscovery": {
+      "title": "Cerca file e cartelle",
+      "placeholder": "Cerca file e cartelle…",
+      "type": "Tipo (intero spazio)",
+      "sort": "Ordine (intero spazio)",
+      "all": "Tutti i tipi",
+      "folder": "Cartella",
+      "pdf": "PDF",
+      "image": "Immagini",
+      "other": "Altri file",
+      "name": "Nome",
+      "modified": "Ultima modifica",
+      "submit": "Cerca",
+      "clear": "Cancella ricerca",
+      "document": "File",
+      "empty": "Nessun file o cartella corrispondente.",
+      "count": "{count} risultati",
+      "limited": "Più di {count} risultati. Affina la ricerca.",
+      "error": "Ricerca non riuscita. Riprova."
+    },
     "knowledge": {
       "label": "Conoscenze e documenti",
       "files": "File e cartelle",
@@ -218,7 +276,22 @@
       "emptyTitle": "Tutto fatto",
       "emptyDescription": "Non hai compiti aperti nella tua lista personale.",
       "rowAria": "{title}",
-      "rowAriaWithMeta": "{title}. {meta}"
+      "rowAriaWithMeta": "{title}. {meta}",
+      "openCount": "{count, plural, one {# aperta} other {# aperte}}",
+      "showingCount": "Mostra {shown} di {count} attività",
+      "statusOpen": "Aperta",
+      "statusInProgress": "In corso",
+      "noDeadline": "Senza scadenza",
+      "overdue": "Scaduta",
+      "today": "Oggi",
+      "tomorrow": "Domani",
+      "overdueCount": "{count, plural, one {# compito scaduto} other {# compiti scaduti}}",
+      "dueTodayCount": "{count, plural, one {# compito in scadenza oggi} other {# compiti in scadenza oggi}}",
+      "assignedToday": "Assegnata oggi",
+      "priorityUrgent": "Urgente",
+      "priorityHigh": "Alta",
+      "assignedTodayCount": "{count, plural, one {# compito assegnato oggi} other {# compiti assegnati oggi}}",
+      "refreshFailed": "Impossibile aggiornare le attività."
     }
   },
   "TrainingCenter": {
@@ -289,7 +362,10 @@
     "operational": {
       "controlsHeading": "Controlli & visibilità",
       "zeitstandardLink": "Gestisci standard orari",
-      "homeAway": { "home": "Casa", "away": "Trasferta" },
+      "homeAway": {
+        "home": "Casa",
+        "away": "Trasferta"
+      },
       "publication": {
         "heading": "Pubblicazione",
         "intro": "Controlla dove viene pubblicata questa voce.",
@@ -476,7 +552,17 @@
       "incomplete": "Il confronto richiede un budget e una previsione.",
       "largest": "Scostamento maggiore"
     },
-    "breadcrumbs": { "dashboard": "Dashboard", "finance": "Finanze", "settings": "Configurazione", "structure": "Struttura finanziaria", "budget": "Budget", "actuals": "Consuntivo", "forecast": "Previsione", "reporting": "Report", "publishing": "Pubblicazioni" },
+    "breadcrumbs": {
+      "dashboard": "Dashboard",
+      "finance": "Finanze",
+      "settings": "Configurazione",
+      "structure": "Struttura finanziaria",
+      "budget": "Budget",
+      "actuals": "Consuntivo",
+      "forecast": "Previsione",
+      "reporting": "Report",
+      "publishing": "Pubblicazioni"
+    },
     "publishing": {
       "foundation": {
         "eyebrow": "Pubblicazione e condivisione",
@@ -500,9 +586,25 @@
       }
     },
     "capabilityNavAria": "Navigazione funzioni finanze",
-    "workspace": { "eyebrow": "Finanze", "title": "Finanze", "description": "Pianificazione e struttura finanziaria della organizzazione." },
+    "workspace": {
+      "eyebrow": "Finanze",
+      "title": "Finanze",
+      "description": "Pianificazione e struttura finanziaria della organizzazione."
+    },
     "contextTabsAria": "Sezioni finanze",
-    "nav": { "overview": "Panoramica", "income_statement": "Conto economico", "budget": "Budget", "actuals": "Consuntivo", "forecast": "Previsione", "cost_centers": "Centri di costo", "projects": "Progetti", "funds": "Fondi", "structure_settings": "Configurazione", "structure": "Struttura", "reports": "Report" },
+    "nav": {
+      "overview": "Panoramica",
+      "income_statement": "Conto economico",
+      "budget": "Budget",
+      "actuals": "Consuntivo",
+      "forecast": "Previsione",
+      "cost_centers": "Centri di costo",
+      "projects": "Progetti",
+      "funds": "Fondi",
+      "structure_settings": "Configurazione",
+      "structure": "Struttura",
+      "reports": "Report"
+    },
     "structure": {
       "pageTitle": "Struttura finanziaria",
       "pageDescription": "Gestire gruppi di reporting e conti — senza importi o registrazioni.",
@@ -541,15 +643,44 @@
       "archivedBadge": "Archiviato",
       "confirmDeleteGroup": "Eliminare questo gruppo? Rimuovere prima sottogruppi e conti.",
       "confirmDeleteAccount": "Eliminare questo conto?",
-      "actions": { "rename": "Rinomina", "move": "Sposta", "archive": "Archivia", "reactivate": "Riattiva", "delete": "Elimina", "moveUp": "Su", "save": "Salva", "create": "Crea", "addSubgroup": "Aggiungi sottogruppo", "addAccount": "Aggiungi conto", "cancel": "Annulla" },
-      "semantics": { "income": { "label": "Entrata", "description": "Denaro in entrata." }, "expense": { "label": "Uscita", "description": "Denaro in uscita." } },
+      "actions": {
+        "rename": "Rinomina",
+        "move": "Sposta",
+        "archive": "Archivia",
+        "reactivate": "Riattiva",
+        "delete": "Elimina",
+        "moveUp": "Su",
+        "save": "Salva",
+        "create": "Crea",
+        "addSubgroup": "Aggiungi sottogruppo",
+        "addAccount": "Aggiungi conto",
+        "cancel": "Annulla"
+      },
+      "semantics": {
+        "income": {
+          "label": "Entrata",
+          "description": "Denaro in entrata."
+        },
+        "expense": {
+          "label": "Uscita",
+          "description": "Denaro in uscita."
+        }
+      },
       "templates": {
         "generic_income_expense_v1": {
           "name": "Entrate e uscite generiche",
           "description": "Struttura iniziale semplice.",
           "previewSummary": "Due gruppi con due conti di esempio ciascuno.",
-          "groups": { "income": "Entrate", "expense": "Uscite" },
-          "accounts": { "membership_income": "Quote", "other_income": "Altre entrate", "personnel_expense": "Personale", "operations_expense": "Operativo" }
+          "groups": {
+            "income": "Entrate",
+            "expense": "Uscite"
+          },
+          "accounts": {
+            "membership_income": "Quote",
+            "other_income": "Altre entrate",
+            "personnel_expense": "Personale",
+            "operations_expense": "Operativo"
+          }
         }
       }
     },
@@ -863,6 +994,15 @@
       "platformGovernance": "Governance",
       "platformCommercial": "Commercial",
       "platformOperations": "Operazioni"
+    },
+    "adaptive": {
+      "areas": "Aree del club",
+      "expand": "Espandi navigazione",
+      "collapse": "Comprimi navigazione",
+      "overview": "Panoramica",
+      "personal": "I miei compiti",
+      "tasks": "Compiti",
+      "submenu": "Sottomenu"
     }
   }
 }

@@ -171,7 +171,7 @@ describe("sponsor internal comments", () => {
     );
 
     expect(comment.id).toBe("comment-a");
-    const comments = await listInternalComments(TENANT_A, "thread-a");
+    await listInternalComments(TENANT_A, "thread-a");
     expect(mocks.internalCommentFindMany).toHaveBeenCalled();
   });
 

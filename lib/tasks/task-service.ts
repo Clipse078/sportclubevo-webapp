@@ -38,6 +38,7 @@ import {
   TaskStatusConflictError,
 } from "./errors";
 import { sortPersonalTasks } from "./personal-ordering";
+import type { LiveTaskDeadlineWindow } from "./live-task-deadline-window";
 import { assertNotSubtaskParent, hasActionableSubtasks } from "./subtask-rules";
 import { computeParentTaskProgress } from "./task-hierarchy-progress";
 import type {
@@ -82,7 +83,7 @@ import {
   snapshotTaskAccessGrantsToChild,
   validateTaskAccessGrantMutation,
 } from "./task-access-grants";
-import { listMyOpenTasksForPersonalActions } from "./my-open-tasks-personal-actions";
+import { listMyOpenTasksForPersonalActions, myOpenAssigneeTaskWhere, loadMyOpenTaskSnapshot } from "./my-open-tasks-personal-actions";
 
 const TASK_INCLUDE = TASK_AUTH_INCLUDE;
 
@@ -332,6 +333,7 @@ export async function createTask(
   const reminderSchedule = await resolveReminderScheduleForCreate(ctx.tenantId, input);
 
   const task = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${ctx.userId},true)`;
     const refs = await allocateTaskReferenceFields(tx, ctx.tenantId);
     const created = await tx.task.create({
       data: {
@@ -477,6 +479,7 @@ export async function createQuickTask(
   const orgVisibility = await resolveQuickCreateOrgVisibility(ctx, selfOnly);
 
   const task = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${ctx.userId},true)`;
     const refs = await allocateTaskReferenceFields(tx, ctx.tenantId);
     const created = await tx.task.create({
       data: {
@@ -706,6 +709,7 @@ export async function createSubtask(
   const reminderSchedule = await resolveReminderScheduleForCreate(ctx.tenantId, input);
 
   const task = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${ctx.userId},true)`;
     const refs = await allocateTaskReferenceFields(tx, ctx.tenantId);
     const created = await tx.task.create({
       data: {
@@ -890,6 +894,12 @@ export async function updateTask(
     assertCanCreate(ctx);
   }
 
+  if (existing.contextType === "TARGET" && existing.status === TaskStatusEnum.DONE) {
+    throw new TaskValidationError(
+      "Diese Aufgabe ist abgeschlossen. Bitte zuerst mit einer Begründung wieder öffnen.",
+    );
+  }
+
   let nextOrgVisibility:
     | Awaited<ReturnType<typeof validateTaskOrgVisibilityMutation>>
     | null = null;
@@ -1031,6 +1041,7 @@ export async function updateTask(
   }
 
   const updated = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${ctx.userId},true)`;
     // Compare edited fields at write time to preserve concurrent changes.
     const row = await tx.task.update({
       where: { id: existing.id, tenantId: ctx.tenantId, status: expectedStatus, title: expectedTitle },
@@ -1170,6 +1181,7 @@ export async function assignTask(
   const previousUserIds = existing.assignees.map((a) => a.userId);
 
   const updated = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${ctx.userId},true)`;
     await tx.taskAssignee.deleteMany({
       where: { taskId: existing.id, tenantId: ctx.tenantId },
     });
@@ -1252,6 +1264,7 @@ export async function completeTask(
   const transition = applyStatusTransition(existing.status, TaskStatusEnum.DONE);
 
   const updated = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${ctx.userId},true)`;
     const row = await tx.task.update({
       where: { id: existing.id },
       data: {
@@ -1300,6 +1313,7 @@ export async function cancelTask(
   }
 
   const updated = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT set_config('sce.actor',${ctx.userId},true)`;
     const row = await tx.task.update({
       where: { id: existing.id },
       data: { status: TaskStatusEnum.CANCELLED, completedAt: null },
@@ -1330,13 +1344,16 @@ export async function countMyOpenTasks(ctx: TaskServiceContext): Promise<number>
     return 0;
   }
 
-  return prisma.task.count({
-    where: {
-      tenantId: ctx.tenantId,
-      assignees: { some: { userId: ctx.userId, tenantId: ctx.tenantId } },
-      status: { in: [TaskStatusEnum.OPEN, TaskStatusEnum.IN_PROGRESS] },
-    },
-  });
+  return prisma.task.count({ where: myOpenAssigneeTaskWhere(ctx) });
+}
+
+export async function getMyOpenTaskSnapshot(
+  ctx: TaskServiceContext,
+  limit: number,
+  deadlineWindow: Pick<LiveTaskDeadlineWindow, "todayStart" | "tomorrowStart">,
+) {
+  assertCanView(ctx);
+  return loadMyOpenTaskSnapshot(ctx, limit, deadlineWindow);
 }
 
 export async function resolvePersonalTasksAvailability(

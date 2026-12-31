@@ -39,7 +39,7 @@ function mapWeekplannerMatchSide(side: WeekplannerMatchItem["homeSide"]) {
 export function weekplannerMatchToMatchcenterSummary(item: WeekplannerMatchItem): MatchcenterMatchSummary {
   const startAt = coercePlanningInstant(item.startAt, "startAt");
   const endAt = coercePlanningInstant(item.endAt, "endAt");
-  const canonicalEndAt = coercePlanningInstant(item.canonicalEndAt, "canonicalEndAt");
+  coercePlanningInstant(item.canonicalEndAt, "canonicalEndAt");
   const operationalEndAt = endAt;
 
   return {

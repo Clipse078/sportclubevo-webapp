@@ -61,7 +61,7 @@ run("goal document references with disposable PostgreSQL", () => {
       { label: "private", state: "CLEAN", readable: false, tenantId: alpha },
       { label: "foreign", state: "CLEAN", readable: true, tenantId: beta },
       { label: "archived", state: "CLEAN", readable: true, tenantId: alpha },
-      ...Array.from({ length: 24 }, (_, i) => ({ label: "active-" + i, state: "CLEAN", readable: true, tenantId: alpha })),
+      ...Array.from({ length: 24 }, (_, i) => ({ label: "active-" + i, state: "CLEAN" as const, readable: true, tenantId: alpha })),
     ] satisfies { label: string; state: WorkspaceDocumentVersionScanState | null; readable: boolean; tenantId: string }[];
     fixture.allowedIds = rows.filter(row => row.readable).map(row => prefixOf("d-" + row.label));
     await db.workspaceDocument.createMany({ data: rows.map(row => ({
@@ -104,6 +104,21 @@ run("goal document references with disposable PostgreSQL", () => {
     expect(await linkTargetDocumentVersion(scope, goal, versionId)).toBe(true);
     expect(await linkTargetDocumentVersion(scope, goal, versionId)).toBe(true);
     expect(await db.auditLog.count({ where: { tenantId: alpha, entityId: goal, action: "TARGET_DOCUMENT_LINKED" } })).toBe(1);
+    const [schema] = await db.$queryRaw<Array<{ installed: boolean }>>`
+      SELECT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'sce_dev_target'
+        AND tgrelid = '"TargetDocumentReference"'::regclass) AS installed`;
+    if (schema.installed) {
+      const entries = await db.auditLog.findMany({
+        where: {
+          tenantId: alpha, entityType: "Target", entityId: goal,
+          moduleKey: "development.lifecycle", action: "RELATION_INSERT",
+        },
+        select: { actorUserId: true, afterJson: true },
+      });
+      expect(entries).toEqual([{
+        actorUserId: actorId, afterJson: expect.objectContaining({ source: "TargetDocumentReference" }),
+      }]);
+    }
     for (const name of ["pending", "missing", "infected", "private", "archived", "foreign"]) {
       expect(await linkTargetDocumentVersion(scope, goal, prefixOf("v-" + name))).toBe(false);
     }
@@ -132,6 +147,37 @@ run("goal document references with disposable PostgreSQL", () => {
     expect((await listTargetDocuments(withoutGrant, goal, 0)).items).toHaveLength(0);
     expect(await findTargetDownloadVersion(withoutGrant, goal, items[0].id)).toBeNull();
     expect(await db.targetDocumentReference.count({ where: { tenantId: alpha, targetId: goal } })).toBe(1);
+  });
+
+  it.each(["goal", "strategy"])("keeps links readable but immutable after closing the %s", async kind => {
+    const targetId = prefixOf("archived-" + kind);
+    const strategyId = prefixOf("strategy");
+    const versionId = prefixOf("v-active-0");
+    const scope = await createTargetDocumentScope(context);
+    await db.target.create({ data: {
+      id: targetId, tenantId: alpha, title: "Closing", status: kind === "strategy" ? "CANCELLED" : "ACTIVE",
+    } });
+    if (kind === "strategy") {
+      await db.clubStrategy.create({ data: { id: strategyId, tenantId: alpha, lifecycle: "Aktiv" } });
+      await db.clubStrategyFocusTarget.create({ data: { targetId, tenantId: alpha, clubStrategyId: strategyId } });
+    }
+    expect(await linkTargetDocumentVersion(scope, targetId, versionId)).toBe(true);
+    const before = await listTargetDocuments(scope, targetId, 0);
+    expect(before.items).toHaveLength(1);
+    if (kind === "strategy") {
+      await db.clubStrategy.update({ where: { id: strategyId }, data: { lifecycle: "Abgeschlossen" } });
+    } else {
+      await db.target.update({ where: { id: targetId }, data: { status: "COMPLETED" } });
+    }
+
+    const audit = { tenantId: alpha, entityId: targetId };
+    const count = await db.auditLog.count({ where: audit });
+    expect(await linkTargetDocumentVersion(scope, targetId, versionId)).toBe(false);
+    expect(await linkTargetDocumentVersion(scope, targetId, prefixOf("v-active-1"))).toBe(false);
+    expect(await db.auditLog.count({ where: audit })).toBe(count);
+    expect(await listTargetDocuments(scope, targetId, 0)).toEqual(before);
+    expect(await findTargetDownloadVersion(scope, targetId, before.items[0].id)).toMatchObject({ id: versionId });
+    expect(await db.targetDocumentReference.count({ where: { tenantId: alpha, targetId } })).toBe(1);
   });
 
   it("rejects cross-tenant relations at the database boundary", async () => {

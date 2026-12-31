@@ -9,16 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  CARD_DEMAND_PAGE_MAX,
-  InfoboardScreen1,
-  buildDisplayList,
-  computeTrainingGroupDemand,
-  layoutModeTier,
-  paginateDisplayList,
-  type DisplayItem,
-  type FlatEvent,
-} from "@/components/infoboard/screen1/InfoboardScreen1";
+import { InfoboardScreen1, buildDisplayList, computeTrainingGroupDemand, layoutModeTier, paginateDisplayList, type DisplayItem, type FlatEvent } from "@/components/infoboard/screen1/InfoboardScreen1";
 import { KioskViewportScaler } from "@/components/infoboard/shared/KioskViewportScaler";
 import {
   buildThursday20260827Feed,
@@ -35,7 +26,7 @@ import {
   PREVIEW_FIXTURE_TOURNAMENT_4TEAM,
   PREVIEW_TOURNAMENT_4TEAM_EXTENSIONS,
 } from "@/components/infoboard/screen1/screen1-preview-fixture";
-import type { InfoboardScreen1Event, InfoboardScreen1Feed } from "@/lib/publishing/event-types";
+import type { InfoboardScreen1Feed } from "@/lib/publishing/event-types";
 import {
   DEFAULT_SCREEN1_PRESENTATION,
   resolveScreen1PageDemandMax,
@@ -65,15 +56,6 @@ function flatItems(feed: InfoboardScreen1Feed): FlatEvent[] {
     ...feed.next.map((event) => ({ event, temporal: "next" as const })),
     ...feed.later.map((event) => ({ event, temporal: "later" as const })),
   ];
-}
-
-function pageDemand(items: DisplayItem[]): number {
-  return items.reduce((sum, item) => {
-    if (item.kind === "training-group") {
-      return sum + computeTrainingGroupDemand(item.items.length);
-    }
-    return sum + 2.2;
-  }, 0);
 }
 
 function scaledPageDemand(items: DisplayItem[]): number {

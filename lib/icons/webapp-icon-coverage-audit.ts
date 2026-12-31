@@ -10,13 +10,8 @@ import { getVisibleNavSections } from "@/lib/nav/nav-config";
 import { getNavDestinationSceIconName } from "@/lib/nav/nav-destination-sce-icons";
 import { runLegacyIconInventory } from "@/lib/icons/legacy-icon-inventory";
 import { LUCIDE_UTILITY_ALLOWLIST } from "@/lib/icons/lucide-utility-allowlist";
-import { MISSING_SCE_SEMANTICS, missingSceSemanticConcepts } from "@/lib/icons/missing-sce-semantics";
-import {
-  QUESTIONABLE_UTILITY_ALLOWLIST,
-  resolveLucideSemantic,
-  type IconSemanticResolution,
-  type WebappIconSemanticCategory,
-} from "@/lib/icons/icon-semantic-resolution";
+import { MISSING_SCE_SEMANTICS } from "@/lib/icons/missing-sce-semantics";
+import { QUESTIONABLE_UTILITY_ALLOWLIST, resolveLucideSemantic, type WebappIconSemanticCategory } from "@/lib/icons/icon-semantic-resolution";
 import {
   runProductDomainIconInventory,
   type IconInventoryClassification,

@@ -35,10 +35,7 @@ import {
   resolveTournamentPublicationCacheDomains,
   updateTouchesPublicationVisibility,
 } from "@/lib/tournaments/tournament-public-cache-notification";
-import {
-  publicationPatchTouchesManagement,
-  resolveTournamentPublicationManagement,
-} from "@/lib/tournaments/public/tournament-publication-management";
+import { resolveTournamentPublicationManagement } from "@/lib/tournaments/public/tournament-publication-management";
 import {
   findTournamentEventById,
   findAllTournamentEvents,

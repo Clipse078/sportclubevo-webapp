@@ -4,6 +4,7 @@
  * Defaults are product configuration for youth sports — not legal advice.
  */
 
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 
 export type TenantCommunicationSafeguardingPolicyConfig = {
@@ -34,8 +35,9 @@ export function defaultTenantCommunicationSafeguardingPolicy(
 
 export async function loadTenantCommunicationSafeguardingPolicy(
   tenantId: string,
+  db: Pick<Prisma.TransactionClient, "tenantCommunicationSafeguardingPolicy"> = prisma,
 ): Promise<TenantCommunicationSafeguardingPolicyConfig> {
-  const row = await prisma.tenantCommunicationSafeguardingPolicy.findUnique({
+  const row = await db.tenantCommunicationSafeguardingPolicy.findUnique({
     where: { tenantId },
   });
   if (!row) {

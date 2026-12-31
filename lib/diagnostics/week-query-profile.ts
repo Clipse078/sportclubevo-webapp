@@ -121,11 +121,11 @@ export async function profileWeekQueryOperation<T>(
     return fn();
   }
 
-  const queryCountBefore = getActiveQueryCount(store);
+  const queryCountBefore = getActiveQueryCount();
   const startedAt = performance.now();
   const result = await fn();
   const wallMs = performance.now() - startedAt;
-  const queryCount = getActiveQueryCount(store) - queryCountBefore;
+  const queryCount = getActiveQueryCount() - queryCountBefore;
 
   store.operations.push({
     operation,
@@ -141,7 +141,7 @@ export async function profileWeekQueryOperation<T>(
   return result;
 }
 
-function getActiveQueryCount(_store: ProfileStore): number {
+function getActiveQueryCount(): number {
   return weekQueryProfileGlobalQueryCount;
 }
 

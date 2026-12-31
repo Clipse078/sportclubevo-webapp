@@ -2,7 +2,7 @@
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState } from "react";
-import { UserCircle, X } from "lucide-react";
+import { X } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { MediaAssetListItem } from "@/lib/media/types";
 

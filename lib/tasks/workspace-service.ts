@@ -1,3 +1,7 @@
+import { isOwnAccountMembershipActive, type OwnAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
+import { hasLockedTaskAncestor } from "@/lib/club-development/archive-scope";
+import { journal } from "@/lib/club-development/journal";
+import { canManageTask } from "./visibility";
 /**
  * AUFGABEN-03 — task workspace read model (single entry for detail UI).
  */
@@ -109,6 +113,9 @@ export type TaskWorkspaceBundle = {
   goalTaskCount?: { completed: number; total: number };
   provenance: TaskProvenance | null;
   creator: TaskWorkspaceCreator;
+  events?: Awaited<ReturnType<typeof journal>>;
+  mayReopen?: boolean;
+  ancestorLocked?: boolean;
   capabilities: TaskWorkspaceCapabilities;
   follow: TaskFollowStateDto;
   documentReferences: TaskDocumentReferenceDto[];
@@ -121,8 +128,10 @@ export async function loadTaskWorkspace(
   taskId: string,
   locale: string,
   timeZone: string,
-  options?: { canDeletePermanently?: boolean },
+  options?: { canDeletePermanently?: boolean; privateReferenceMembership?: OwnAccountMembershipScope | null },
 ): Promise<TaskWorkspaceBundle> {
+  const membership = options?.privateReferenceMembership;
+  const mayDiscloseReferences = async () => membership === undefined || Boolean(membership && membership.userId === ctx.userId && membership.tenantId === ctx.tenantId && await isOwnAccountMembershipActive(prisma, membership));
   const visibleTask = await requireVisibleTask(ctx, taskId);
   let task = mapTask(visibleTask, ctx);
 
@@ -141,6 +150,8 @@ export async function loadTaskWorkspace(
     documentReferences,
     accessGrants,
     associations,
+    ancestorLocked,
+    events,
   ] = await Promise.all([
     task.parentTaskId ? Promise.resolve([]) : loadVisibleSubtasks(ctx, task.id),
     task.parentTaskId
@@ -174,7 +185,7 @@ export async function loadTaskWorkspace(
       seriesOccurrenceKey: visibleTask.seriesOccurrenceKey,
     }),
     getTaskFollowStateForVisibleTask(ctx, visibleTask),
-    listTaskDocumentReferencesForVisibleTask(ctx, visibleTask),
+    mayDiscloseReferences().then(allowed => allowed ? listTaskDocumentReferencesForVisibleTask(ctx, visibleTask) : []),
     loadTaskAccessGrantSnapshot(ctx.tenantId, task.id),
     loadTaskWorkspaceAssociations(
       ctx,
@@ -183,6 +194,8 @@ export async function loadTaskWorkspace(
       task.contextType,
       task.contextId,
     ),
+    task.contextType === "TARGET" ? hasLockedTaskAncestor(ctx.tenantId, task.id) : false,
+    task.contextType === "TARGET" ? journal(ctx.tenantId, "Task", task.id) : undefined,
   ]);
 
   [task] = await enrichTaskDtosWithResponsibleDisplayNames(ctx.tenantId, [task]);
@@ -229,8 +242,22 @@ export async function loadTaskWorkspace(
     task.createdByUserId ? [task.createdByUserId] : [],
   );
 
+  const locked = ancestorLocked || (task.contextType === "TARGET" && task.status === "DONE");
+  const capabilities = resolveTaskWorkspaceCapabilities(ctx,task,options);
+  const mayShowReferences = await mayDiscloseReferences();
+  if (!mayShowReferences) capabilities.canLinkDocuments = false;
+  if (locked) {
+    for (const key of Object.keys(capabilities) as (keyof TaskWorkspaceCapabilities)[]) capabilities[key]=false;
+    capabilities.readOnly=true;
+  }
   return {
     task,
+    events,
+    ancestorLocked,
+    mayReopen: locked && !ancestorLocked && canManageTask(ctx,{
+      tenantId:task.tenantId,createdByUserId:task.createdByUserId,
+      assigneeUserIds:task.assignees.map(a=>a.userId),visibilityScope:task.visibilityScope,orgUnitId:task.orgUnitId,
+    }),
     parentTask: parentTask ? { id: parentTask.id, title: parentTask.title } : null,
     subtasks: enrichedSubtasks,
     progress,
@@ -255,11 +282,9 @@ export async function loadTaskWorkspace(
           ),
         }
       : null,
-    capabilities: resolveTaskWorkspaceCapabilities(ctx, task, {
-      canDeletePermanently: options?.canDeletePermanently,
-    }),
+    capabilities,
     follow,
-    documentReferences,
+    documentReferences: mayShowReferences ? documentReferences : [],
     accessGrants,
     associations,
   };

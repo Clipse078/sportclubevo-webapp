@@ -4,15 +4,17 @@ import {
   NotificationType as NotificationTypeEnum,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { loadActiveSubjectResponderContexts } from "@/lib/participation/authorization";
 import {
   buildRequirementAssignedDedupKey,
+  buildRequirementChangedDedupKey,
   buildRequirementCancelledDedupKey,
   requirementPersonalExecutionHref,
   requirementPersonalInboxHref,
 } from "./deduplication";
 import { loadEffectivePreferencesForUsers } from "./preference-service";
 import { NOTIFICATION_LOG_PREFIX } from "./constants";
-import { createNotificationIdempotent } from "./notification-service";
+import { createNotificationIdempotent, createNotificationsIdempotentBatch } from "./notification-service";
 import {
   buildRequirementAssignedCopy,
   buildRequirementCancelledCopy,
@@ -22,6 +24,7 @@ import {
   loadSubjectPersonNotificationContexts,
   resolveNotificationUserIdsForSubject,
 } from "./requirement-recipient-resolution";
+import { REQUIREMENT_CHANGE_COPY } from "./requirement-change-access";
 import { formatTaskDueLabel } from "./task-copy";
 
 export type RequirementRecipientNotificationRow = {
@@ -125,6 +128,7 @@ async function emitRequirementAssignedNotificationsInner(
       href: requirementPersonalExecutionHref(pair.recipientId),
       entityType: NotificationEntityType.REQUIREMENT,
       entityId: input.requirementId,
+      requirementNoticeRecipientId: pair.recipientId,
       deduplicationKey: buildRequirementAssignedDedupKey({
         recipientId: pair.recipientId,
         recipientUserId: pair.recipientUserId,
@@ -215,6 +219,7 @@ async function emitRequirementCancelledNotificationsInner(input: {
         href,
         entityType: NotificationEntityType.REQUIREMENT,
         entityId: input.requirementId,
+        requirementNoticeRecipientId: pair.recipientId,
         deduplicationKey: buildRequirementCancelledDedupKey({
           recipientId: pair.recipientId,
           recipientUserId: pair.recipientUserId,
@@ -223,4 +228,34 @@ async function emitRequirementCancelledNotificationsInner(input: {
       }),
     );
   }
+}
+
+/** Active material edits are committed with their change notifications. Current
+ * responder relationships are resolved in the same transaction. No draft,
+ * reminder-only, no-op or self notifications; existing answers are preserved. */
+export async function emitRequirementChangedNotifications(
+  tx: Prisma.TransactionClient,
+  input: { tenantId: string; requirementId: string; actorUserId: string; changeToken: string },
+): Promise<void> {
+  const recipients = await tx.requirementRecipient.findMany({
+    where: { tenantId: input.tenantId, requirementId: input.requirementId, removedAt: null,
+      requirement: { tenantId: input.tenantId, status: "ACTIVE" } },
+    select: { id: true, subjectPersonId: true },
+  });
+  const contexts = await loadActiveSubjectResponderContexts(input.tenantId, recipients.map(row => row.subjectPersonId), tx);
+  const pairs = recipients.flatMap(row => {
+    const context = contexts.get(row.subjectPersonId);
+    return context ? resolveNotificationUserIdsForSubject(context)
+      .filter(userId => userId !== input.actorUserId).map(userId => ({ row, userId })) : [];
+  });
+  if (!pairs.length) return;
+  const preferences = await loadEffectivePreferencesForUsers(tx, input.tenantId, pairs.map(pair => pair.userId), NotificationTypeEnum.REQUIREMENT_CHANGED);
+  await createNotificationsIdempotentBatch(tx, input.tenantId, pairs.map(({ row, userId }) => ({
+      tenantId: input.tenantId, recipientUserId: userId, type: NotificationTypeEnum.REQUIREMENT_CHANGED,
+      ...REQUIREMENT_CHANGE_COPY,
+      href: requirementPersonalExecutionHref(row.id), entityType: NotificationEntityType.REQUIREMENT,
+      entityId: input.requirementId, requirementNoticeRecipientId: row.id,
+      deduplicationKey: buildRequirementChangedDedupKey({ recipientId: row.id, recipientUserId: userId, changeToken: input.changeToken }),
+      preferences: preferences.get(userId)!,
+  })));
 }

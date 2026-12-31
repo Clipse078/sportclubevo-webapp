@@ -6,8 +6,8 @@ const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '../../..');
 const mobile = path.resolve(__dirname, '..');
 const mode = process.argv[2] || '--client';
-const serverRoot = mode === '--server' && process.argv[3] ? path.resolve(process.argv[3]) : root;
-const dependencyRoot = mode === '--server' && process.argv[4] ? path.resolve(process.argv[4]) : root;
+const serverRoot = ['--server', '--privacy'].includes(mode) && process.argv[3] ? path.resolve(process.argv[3]) : root;
+const dependencyRoot = ['--server', '--privacy'].includes(mode) && process.argv[4] ? path.resolve(process.argv[4]) : root;
 process.chdir(mobile);
 
 let failed = false;
@@ -26,6 +26,9 @@ if (mode === '--client' || mode === '--client-unit') {
   check(['--test', ...files.map(n => 'tests/' + n), '../../scripts/mobile-impact.test.cjs']);
   if (mode === '--client') check(['tests/screens.cjs', root]);
   console.log('Client-only verification; server authorization and native export are separate gates.');
+} else if (mode === '--privacy') {
+  check(['tests/privacy-integration.cjs', serverRoot, dependencyRoot]);
+  console.log('Integrated privacy route verification; collection, delivery and device release remain disabled.');
 } else if (mode === '--server') {
   for (const name of ['club', 'work', 'privacy']) {
     if (!fs.existsSync(path.join(serverRoot, 'app/api/mobile', name, 'route.ts'))) {
@@ -39,7 +42,7 @@ if (mode === '--client' || mode === '--client-unit') {
   check(['--test', 'tests/work.check.cjs'], { SCE_MOBILE_SERVER_ROOT: serverRoot });
   check(['tests/privacy-integration.cjs', serverRoot, dependencyRoot]);
 } else {
-  console.error('Use --client, --client-unit or --server [server checkout] [dependency checkout].');
+  console.error('Use --client, --client-unit, --privacy or --server [server checkout] [dependency checkout].');
   process.exit(2);
 }
 if (failed) process.exitCode = 1;

@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { ownAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
 import { prisma } from "@/lib/db/prisma";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requirePermission } from "@/lib/permissions/require-permission";
@@ -67,7 +68,7 @@ export async function loadTaskWorkspacePageData(taskId: string, searchParams: Re
 
   try {
     const [bundle, assigneeOptions, orgUnitOptions] = await Promise.all([
-      loadTaskWorkspace(ctx, taskId, locale, timeZone, { canDeletePermanently }),
+      loadTaskWorkspace(ctx, taskId, locale, timeZone, { canDeletePermanently, privateReferenceMembership: session?.user ? ownAccountMembershipScope(session.user) : null }),
       listEligibleTaskAssignees(ctx.tenantId),
       loadTaskOrgUnitMutationOptions(ctx),
     ]);

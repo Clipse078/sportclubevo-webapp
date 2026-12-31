@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "branding"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Server-rendered team inventory filters use only existing scoped counts. No native payload or database change.",
+  "access": "Existing material workspace access unchanged. No new reads or grants.",
+  "verification": "Signed-in inventory, restricted routes and keyboard checks pending.",
+  "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
+}

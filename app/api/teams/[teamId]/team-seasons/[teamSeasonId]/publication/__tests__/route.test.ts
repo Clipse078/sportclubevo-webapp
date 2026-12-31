@@ -3,22 +3,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   requireApiPermission: vi.fn(),
-  getTenantFromSession: vi.fn(),
+  tx: { $queryRaw: vi.fn() },
   updateTeamSeasonPublication: vi.fn(),
-  logAction: vi.fn(),
+  writeAuditRecord: vi.fn(),
 }));
 
 vi.mock("@/lib/permissions/require-api-permission", () => ({
   requireApiPermission: mocks.requireApiPermission,
 }));
-vi.mock("@/lib/tenants/queries", () => ({
-  getTenantFromSession: mocks.getTenantFromSession,
+vi.mock("@/lib/db/prisma", () => ({
+  prisma: { $transaction: (apply: (tx: typeof mocks.tx) => unknown) => apply(mocks.tx) },
+}));
+vi.mock("@/lib/permissions/services/effective-permission-resolver", () => ({
+  readFreshRecordSources: async () => ({ tenant: ["teams.manage"], denied: new Set() }),
 }));
 vi.mock("@/lib/teams/team-season-service", () => ({
   updateTeamSeasonPublication: mocks.updateTeamSeasonPublication,
 }));
-vi.mock("@/lib/audit/log-action", () => ({
-  logAction: mocks.logAction,
+vi.mock("@/lib/audit/audit-record", () => ({
+  writeAuditRecord: mocks.writeAuditRecord,
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
@@ -46,13 +49,10 @@ beforeEach(() => {
     status: 200,
     error: null,
     session: {
-      user: { id: "user-a", activeTenantId: "tenant-a" },
+      user: { id: "user-a", activeTenantId: "tenant-a", activeMembershipId: "membership-a" },
     },
   });
-  mocks.getTenantFromSession.mockResolvedValue({
-    id: "tenant-a",
-    key: "club-a",
-  });
+  mocks.tx.$queryRaw.mockResolvedValue([{ key: "club-a" }]);
   mocks.updateTeamSeasonPublication.mockResolvedValue({
     ok: true,
     before: {
@@ -73,11 +73,19 @@ beforeEach(() => {
 });
 
 describe("PATCH TeamSeason publication", () => {
+  it("passes the exact reviewed state and reports a stale revision as conflict", async () => {
+    const expected = { websiteVisible:true, infoboardVisible:false, showNextMatch:true, showNextTournament:false, standingsEnabled:true, tournamentOnly:false, squadWebsiteVisible:false, trainerTeamWebsiteVisible:false, trainingWebsiteVisible:false };
+    mocks.updateTeamSeasonPublication.mockResolvedValueOnce({ok:false, code:"PUBLICATION_CHANGED", message:"Neu laden"});
+    expect((await PATCH(request({ standingsEnabled:false, expected }), context)).status).toBe(409);
+    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledWith(mocks.tx, {tenantId:"tenant-a",teamId:"team-a",teamSeasonId:"season-a",standingsEnabled:false,expected});
+    expect(mocks.writeAuditRecord).not.toHaveBeenCalled();
+    expect((await PATCH(request({ standingsEnabled:false, expected:{standingsEnabled:true} }),context)).status).toBe(400);
+  });
   it("updates one seasonal channel without accepting a different tenant or an implicit second channel", async () => {
     expect((await PATCH(request({ tenantId: "another-tenant", websiteVisible: false }), context)).status).toBe(400);
     expect(mocks.updateTeamSeasonPublication).not.toHaveBeenCalled();
     expect((await PATCH(request({ infoboardVisible: false }), context)).status).toBe(200);
-    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledExactlyOnceWith({
+    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledExactlyOnceWith(mocks.tx, {
       tenantId: "tenant-a", teamId: "team-a", teamSeasonId: "season-a", infoboardVisible: false,
     });
   });
@@ -95,7 +103,7 @@ describe("PATCH TeamSeason publication", () => {
     const response = await PATCH(request({ standingsEnabled: false }), context);
 
     expect(response.status).toBe(200);
-    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledExactlyOnceWith({
+    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledExactlyOnceWith(mocks.tx, {
       tenantId: "tenant-a",
       teamId: "team-a",
       teamSeasonId: "season-a",
@@ -107,7 +115,7 @@ describe("PATCH TeamSeason publication", () => {
     const response = await PATCH(request({ tournamentOnly: true }), context);
 
     expect(response.status).toBe(200);
-    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledExactlyOnceWith({
+    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledExactlyOnceWith(mocks.tx, {
       tenantId: "tenant-a", teamId: "team-a", teamSeasonId: "season-a", tournamentOnly: true,
     });
   });
@@ -140,7 +148,7 @@ describe("PATCH TeamSeason publication", () => {
     const response = await PATCH(request({ standingsEnabled: false }), context);
 
     expect(response.status).toBe(403);
-    expect(mocks.getTenantFromSession).not.toHaveBeenCalled();
+    expect(mocks.tx.$queryRaw).not.toHaveBeenCalled();
     expect(mocks.updateTeamSeasonPublication).not.toHaveBeenCalled();
   });
   it("allows teams.manage and derives the tenant server-side", async () => {
@@ -148,7 +156,7 @@ describe("PATCH TeamSeason publication", () => {
 
     expect(response.status).toBe(200);
     expect(mocks.requireApiPermission).toHaveBeenCalledWith("teams.manage");
-    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledWith({
+    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledWith(mocks.tx, {
       tenantId: "tenant-a",
       teamId: "team-a",
       teamSeasonId: "season-a",
@@ -187,7 +195,7 @@ describe("PATCH TeamSeason publication", () => {
   it("supports changing only showNextTournament", async () => {
     await PATCH(request({ showNextTournament: true }), context);
 
-    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledWith({
+    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledWith(mocks.tx, {
       tenantId: "tenant-a",
       teamId: "team-a",
       teamSeasonId: "season-a",
@@ -204,7 +212,7 @@ describe("PATCH TeamSeason publication", () => {
       context,
     );
 
-    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledWith({
+    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledWith(mocks.tx, {
       tenantId: "tenant-a",
       teamId: "team-a",
       teamSeasonId: "season-a",
@@ -216,7 +224,7 @@ describe("PATCH TeamSeason publication", () => {
   it("supports changing trainingWebsiteVisible", async () => {
     await PATCH(request({ trainingWebsiteVisible: false }), context);
 
-    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledWith({
+    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledWith(mocks.tx, {
       tenantId: "tenant-a",
       teamId: "team-a",
       teamSeasonId: "season-a",
@@ -248,7 +256,7 @@ describe("PATCH TeamSeason publication", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledWith({
+    expect(mocks.updateTeamSeasonPublication).toHaveBeenCalledWith(mocks.tx, {
       tenantId: "tenant-a",
       teamId: "team-a",
       teamSeasonId: "season-a",

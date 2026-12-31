@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "membership"
+  ],
+  "impact": "shared-data",
+  "compatibility": "additive",
+  "reason": "Web strategy-owner assignment now uses a narrow private read and version-checked mutation. Task status and assignment acknowledgements are stricter without changing existing native contracts or creating mobile grants. Meeting attendance preserves existing roles and rejects stale edits; carry-forward and timer state are scoped to the current meeting.",
+  "access": "Existing strategy manage authority, session actor, tenant and active-person checks remain; task writes use existing canonical service and personal task invalidation. No native strategy administration screen or permission added.",
+  "verification": "Draft scope: exact synthetic role, concurrency and UI tests plus integrated CI, desktop/mobile web and independent performance verification remain required before STAGE. Native data refresh and old API compatibility to be verified separately at release.",
+  "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
+}

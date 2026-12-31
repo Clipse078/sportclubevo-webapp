@@ -31,7 +31,7 @@ it("only refetches when refreshed, using the latest parent callback", async () =
 
 it("keeps the search in place while loading and ignores a late response after refresh", async () => {
   const pending: Array<(response: Response) => void> = [];
-  const request = vi.fn((_url: string, _options: RequestInit) =>
+  const request = vi.fn<(url: string, options: RequestInit) => Promise<Response>>(() =>
     new Promise<Response>((resolve) => pending.push(resolve)));
   vi.stubGlobal("fetch", request);
   const report = vi.fn();

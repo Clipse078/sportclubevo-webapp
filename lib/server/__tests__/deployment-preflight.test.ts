@@ -206,7 +206,8 @@ describe("runDeploymentPreflight", () => {
 
   describe("missing required auth configuration", () => {
     it("fails when NEXTAUTH_SECRET is absent in deployed context", () => {
-      const { NEXTAUTH_SECRET: _, ...env } = VALID_PREVIEW_ENV;
+      const env = { ...VALID_PREVIEW_ENV };
+      Reflect.deleteProperty(env, "NEXTAUTH_SECRET");
       const result = runDeploymentPreflight(env);
 
       expect(result.pass).toBe(false);
@@ -216,7 +217,8 @@ describe("runDeploymentPreflight", () => {
     });
 
     it("fails when DATABASE_URL is absent in deployed context", () => {
-      const { DATABASE_URL: _, ...env } = VALID_PREVIEW_ENV;
+      const env = { ...VALID_PREVIEW_ENV };
+      Reflect.deleteProperty(env, "DATABASE_URL");
       const result = runDeploymentPreflight(env);
 
       expect(result.pass).toBe(false);

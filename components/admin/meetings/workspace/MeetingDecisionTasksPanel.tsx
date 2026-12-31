@@ -4,12 +4,8 @@ import Link from "next/link";
 import { buildContextualTaskCreateHref } from "@/lib/tasks/task-create-navigation";
 import { TaskContextType } from "@prisma/client";
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { Loader2, Plus } from "lucide-react";
-import {
-  workspaceGhostButtonClass,
-  workspaceInputClass,
-  workspacePrimaryButtonClass,
-} from "./meetingWorkspaceFieldClasses";
+import { Plus } from "lucide-react";
+import { workspaceGhostButtonClass, workspaceInputClass } from "./meetingWorkspaceFieldClasses";
 import { TASK_STATUS_LABELS } from "@/lib/tasks/management-labels";
 
 type TaskRow = {

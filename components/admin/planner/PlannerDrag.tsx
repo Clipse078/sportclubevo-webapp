@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { GripVertical } from "lucide-react";
 import styles from "./PlannerDrag.module.css";
@@ -12,17 +12,17 @@ export function usePlannerDrag() {
   const target = useRef<HTMLElement | null>(null);
   const swallowClick = useRef(false);
   const zone = useRef<HTMLDivElement>(null);
-  function mark(next: HTMLElement | null) {
+  const mark = useCallback((next: HTMLElement | null) => {
     if (target.current === next) return;
     target.current?.removeAttribute("data-over");
     target.current = next;
     next?.setAttribute("data-over", "true");
-  }
-  function cancel() {
+  }, []);
+  const cancel = useCallback(() => {
     active.current = null;
     mark(null);
     setOrigin(null);
-  }
+  }, [mark]);
   useEffect(() => {
     if (origin === null) return;
     function escape(e: KeyboardEvent) {
@@ -37,7 +37,7 @@ export function usePlannerDrag() {
       window.removeEventListener("keydown", escape, true);
       window.removeEventListener("blur", cancel);
     };
-  }, [origin]);
+  }, [origin, cancel]);
   function hit(e: PointerEvent) {
     const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-plan-drop]");
     return el && zone.current?.contains(el) ? el : null;

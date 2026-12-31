@@ -74,6 +74,16 @@ describe("TEAM-COCKPIT-PREMIUM-01D — requireTeamCockpitAccess", () => {
     expect(mocks.requireAnyPermission).toHaveBeenCalled();
   });
 
+  it.each([
+    ["teams.view", true], ["teams.manage", true], ["teams.delete", false],
+  ] as const)("checks attendance visibility separately for %s", async (key, visible) => {
+    mocks.getTeamDetailData.mockResolvedValue({
+      ...TEAM_FIXTURE, isActive: true, teamSeasons: [], currentSeasonPublication: { seasonStatus: "ACTIVE" },
+    });
+    mocks.hasPermission.mockImplementation((_session, permission) => permission === key);
+    expect((await requireTeamCockpitAccess(TEAM_ID)).canViewAttendance).toBe(visible);
+  });
+
   it("derives manage/delete flags from session permissions", async () => {
     mocks.hasPermission.mockImplementation((_session, permission) => {
       return permission === "teams.manage";
@@ -84,4 +94,31 @@ describe("TEAM-COCKPIT-PREMIUM-01D — requireTeamCockpitAccess", () => {
     expect(access.canManage).toBe(true);
     expect(access.canDelete).toBe(false);
   });
+});
+
+describe("cockpit roster privacy", () => {
+  it.each(["teams.view", "teams.delete", "people.manage", "teams.manage"])(
+    "only exposes internal notes with team management rights (%s)", async permission => {
+      const teamSeasons = ["current", "prior"].map(id => ({
+        id,
+        playerSquadMembers: [{ id: "player", remarks: "private player", showInMatchPlan: true }],
+        trainerTeamMembers: [{ id: "coach", roleLabel: "Trainer", remarks: "private coach" }],
+      }));
+      mocks.getTeamDetailData.mockResolvedValue({ ...TEAM_FIXTURE, teamSeasons });
+      mocks.hasPermission.mockImplementation((_session, key) => key === permission ||
+        (permission === "people.manage" && key === "teams.view"));
+      const { team } = await requireTeamCockpitAccess(TEAM_ID);
+      const manager = permission === "teams.manage";
+      expect(team.teamSeasons).toHaveLength(2);
+      for (const season of team.teamSeasons) {
+        expect(season.trainerTeamMembers[0]).toMatchObject({
+          id: "coach", roleLabel: "Trainer", remarks: manager ? "private coach" : null,
+        });
+        expect(season.playerSquadMembers[0]).toMatchObject({
+          remarks: manager ? "private player" : null, showInMatchPlan: manager,
+        });
+      }
+      expect(teamSeasons[0].trainerTeamMembers[0].remarks).toBe("private coach");
+    },
+  );
 });

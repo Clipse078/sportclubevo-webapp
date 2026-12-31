@@ -119,7 +119,14 @@ type Props = {
   children: ReactNode;
 };
 
-export function MeetingAgendaTimerProvider({ scope, canManage, agendaItems, displayOrder, children }: Props) {
+export function MeetingAgendaTimerProvider(props: Props) {
+  // A previous meeting's timer, pending reset and focus preference must never
+  // be saved under a new meeting or user while a client route is changing.
+  const { tenantId, userId, meetingId } = props.scope;
+  return <ScopedMeetingAgendaTimerProvider key={JSON.stringify([tenantId, userId, meetingId])} {...props} />;
+}
+
+function ScopedMeetingAgendaTimerProvider({ scope, canManage, agendaItems, displayOrder, children }: Props) {
   const validIds = useMemo(() => new Set(agendaItems.map((a) => a.id)), [agendaItems]);
   const [state, setState] = useState<MeetingAgendaTimerState>(() =>
     loadMeetingAgendaTimerState(scope, validIds),
@@ -158,21 +165,22 @@ export function MeetingAgendaTimerProvider({ scope, canManage, agendaItems, disp
     return map;
   }, [agendaItems]);
 
-  useEffect(() => {
-    const next = loadMeetingAgendaTimerState(scope, validIds);
-    setState(next);
-    const restoredFocus = loadMeetingSitzungsmodusFocusPresentation(scope);
-    setFocusPresentationActive(restoredFocus && next.modeActive);
-  }, [scope.meetingId, scope.tenantId, scope.userId]);
-
-  useEffect(() => {
-    if (state.modeActive) {
-      saveMeetingSitzungsmodusFocusPresentation(scope, focusPresentationActive);
-    } else if (!state.modeActive && focusPresentationActive) {
-      setFocusPresentationActive(false);
-      clearMeetingSitzungsmodusFocusPresentation(scope);
-    }
-  }, [focusPresentationActive, scope, state.modeActive]);
+  if(!state.modeActive&&focusPresentationActive)setFocusPresentationActive(false);
+  const agendaIdentity=JSON.stringify([...validIds].sort());
+  const [previousAgendaIdentity,setPreviousAgendaIdentity]=useState(agendaIdentity);
+  if(previousAgendaIdentity!==agendaIdentity){
+    setPreviousAgendaIdentity(agendaIdentity);
+    setState(s=>sanitizeTimerStateForAgendaItems(s,validIds));
+  }
+  if(!canManage&&state.modeActive)setState(s=>endSitzungsmodus(s,nowMs));
+  if(focusPresentationActive&&state.modeActive&&!state.activeAgendaItemId&&orderedItemIds.length){
+    const defaultId=pickDefaultSitzungsmodusAgendaItemId(orderedItemIds,agendaItems);
+    if(defaultId)setState(s=>selectAgendaTopic(s,defaultId,nowMs,plannedDurationById[defaultId]));
+  }
+  useEffect(()=>{
+    if(state.modeActive)saveMeetingSitzungsmodusFocusPresentation(scope,focusPresentationActive);
+    else clearMeetingSitzungsmodusFocusPresentation(scope);
+  },[focusPresentationActive,scope,state.modeActive]);
 
   useEffect(() => {
     lastAnnouncedMilestoneRef.current = null;
@@ -181,18 +189,8 @@ export function MeetingAgendaTimerProvider({ scope, canManage, agendaItems, disp
   }, [state.activeAgendaItemId]);
 
   useEffect(() => {
-    setState((s) => sanitizeTimerStateForAgendaItems(s, validIds));
-  }, [validIds]);
-
-  useEffect(() => {
     saveMeetingAgendaTimerState(state);
   }, [state]);
-
-  useEffect(() => {
-    if (!canManage) {
-      setState((s) => (s.modeActive ? endSitzungsmodus(s, Date.now()) : s));
-    }
-  }, [canManage]);
 
   useEffect(() => {
     if (!state.modeActive && state.phase !== "running") return;
@@ -252,7 +250,7 @@ export function MeetingAgendaTimerProvider({ scope, canManage, agendaItems, disp
     setState((s) =>
       cues.reduce((acc, cue) => markChimeMilestone(acc, chimeMilestoneSecondFromCue(cue)), s),
     );
-  }, [remainingSec, state.chimeEnabled, state.phase, state.activeTopicHasStarted, state.activeAgendaItemId, state.chimedMilestonesByTopicId]);
+  }, [remainingSec, state]);
 
   useEffect(() => {
     const milestone = resolveTimerLiveRegionMilestone(presentation, lifecycle, remainingSec);
@@ -284,23 +282,6 @@ export function MeetingAgendaTimerProvider({ scope, canManage, agendaItems, disp
     setState((s) => updater(s));
     setNowMs(Date.now());
   }, []);
-
-  useEffect(() => {
-    if (!focusPresentationActive || !state.modeActive) return;
-    if (state.activeAgendaItemId) return;
-    if (orderedItemIds.length === 0) return;
-    const defaultId = pickDefaultSitzungsmodusAgendaItemId(orderedItemIds, agendaItems);
-    if (!defaultId) return;
-    commit((s) => selectAgendaTopic(s, defaultId, Date.now(), plannedDurationById[defaultId]));
-  }, [
-    agendaItems,
-    commit,
-    focusPresentationActive,
-    orderedItemIds,
-    plannedDurationById,
-    state.activeAgendaItemId,
-    state.modeActive,
-  ]);
 
   const scrollToFocusCard = useCallback(() => {
     focusCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });

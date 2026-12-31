@@ -1,4 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { requireApiTenantPermissionContext } from "@/lib/permissions/require-api-tenant-context";
 import { ROUTE_PERMISSION_SETS } from "@/lib/permissions/route-permission-sets";
@@ -21,97 +22,94 @@ export async function GET(request: NextRequest) {
       return NextResponse.json([]);
     }
 
+    // Limit the number of expensive name predicates, while keeping exact
+    // phone, email, and display-name matching for existing clients.
+    if (query.length > 160) {
+      return NextResponse.json({ error: "Suchbegriff ist zu lang." }, { status: 400 });
+    }
+    const nameParts = query.split(/\s+/u);
+    const splitName: Prisma.PersonWhereInput[] =
+      nameParts.length > 1 && nameParts.length <= 8
+        ? [{ AND: nameParts.map(part => ({ OR: [
+          { firstName: { contains: part, mode: "insensitive" } },
+          { lastName: { contains: part, mode: "insensitive" } },
+          { displayName: { contains: part, mode: "insensitive" } },
+        ] })) }]
+        : [];
+
     if (!["any", "player", "trainer"].includes(mode)) {
       return NextResponse.json({ error: "Ungültiger Suchmodus." }, { status: 400 });
     }
 
-    let juniorBirthYearFilter: number[] | null = null;
-    let excludedPersonIds = new Set<string>();
-    const rosterTeamSeasonContext =
-      Boolean(teamSeasonId) && (mode === "player" || mode === "trainer");
-
-    if (teamSeasonId && mode === "player") {
+    // Filter in the database before limiting. A common surname can match
+    // more than 100 existing members or players from other birth years.
+    const eligibility: Prisma.PersonWhereInput = {};
+    if (teamSeasonId && (mode === "player" || mode === "trainer")) {
       const teamSeason = await prisma.teamSeason.findFirst({
-        where: { id: teamSeasonId, team: { tenantId } },
+        where: {
+          id: teamSeasonId,
+          status: "ACTIVE",
+          team: { tenantId, isActive: true },
+        },
         select: {
-          season: {
-            select: {
-              startDate: true,
-            },
-          },
-          team: {
-            select: {
-              ageGroup: true,
-            },
-          },
-          playerSquadMembers: {
-            where: { status: "ACTIVE" },
-            select: {
-              personId: true,
-            },
-          },
+          season: { select: { startDate: true } },
+          team: { select: { ageGroup: true } },
         },
       });
-
       if (!teamSeason) {
         return NextResponse.json({ error: "Team-Saison nicht gefunden." }, { status: 404 });
       }
 
-      const teamEligibility = resolveTeamBirthYearEligibility({
-        categoryCode: teamSeason.team.ageGroup,
-        seasonStartDate: teamSeason.season.startDate,
-      });
-
-      if (teamEligibility.mode === "JUNIOR_BIRTH_YEAR") {
-        juniorBirthYearFilter = teamEligibility.allowedBirthYears;
+      if (mode === "player") {
+        eligibility.playerSquadMembers = { none: { teamSeasonId, status: "ACTIVE" } };
+        const rule = resolveTeamBirthYearEligibility({
+          categoryCode: teamSeason.team.ageGroup,
+          seasonStartDate: teamSeason.season.startDate,
+        });
+        if (rule.mode === "JUNIOR_BIRTH_YEAR") {
+          // Missing dates stay visible for completion in the onboarding sheet.
+          eligibility.AND = {
+            OR: [
+              { dateOfBirth: null },
+              ...rule.allowedBirthYears.map(year => ({
+                dateOfBirth: {
+                  gte: new Date(Date.UTC(year, 0, 1)),
+                  lt: new Date(Date.UTC(year + 1, 0, 1)),
+                },
+              })),
+            ],
+          };
+        }
+      } else {
+        eligibility.trainerTeamMembers = { none: { teamSeasonId, status: "ACTIVE" } };
       }
-
-      excludedPersonIds = new Set(
-        teamSeason.playerSquadMembers.map((entry) => entry.personId)
-      );
-    }
-
-    if (teamSeasonId && mode === "trainer") {
-      const teamSeason = await prisma.teamSeason.findFirst({
-        where: { id: teamSeasonId, team: { tenantId } },
-        select: {
-          trainerTeamMembers: {
-            where: { status: "ACTIVE" },
-            select: {
-              personId: true,
-            },
-          },
-        },
-      });
-
-      if (!teamSeason) {
-        return NextResponse.json({ error: "Team-Saison nicht gefunden." }, { status: 404 });
-      }
-
-      excludedPersonIds = new Set(
-        teamSeason.trainerTeamMembers.map((entry) => entry.personId)
-      );
+    } else if (mode === "player") {
+      eligibility.isPlayer = true;
+      eligibility.dateOfBirth = { not: null };
+    } else if (mode === "trainer") {
+      eligibility.isTrainer = true;
     }
 
     const people = await prisma.person.findMany({
       where: {
         tenantId,
         isActive: true,
-        ...(mode === "player" && !rosterTeamSeasonContext ? { isPlayer: true } : {}),
-        ...(mode === "trainer" && !rosterTeamSeasonContext ? { isTrainer: true } : {}),
+        ...eligibility,
         OR: [
           { firstName: { contains: query, mode: "insensitive" } },
           { lastName: { contains: query, mode: "insensitive" } },
           { displayName: { contains: query, mode: "insensitive" } },
           { email: { contains: query, mode: "insensitive" } },
           { phone: { contains: query, mode: "insensitive" } },
+          ...splitName,
         ],
       },
       orderBy: [
         { lastName: "asc" },
         { firstName: "asc" },
+        { id: "asc" },
       ],
-      take: 100,
+      take: 20,
       select: {
         id: true,
         firstName: true,
@@ -127,46 +125,8 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    const filtered = people.filter((person) => {
-      if (excludedPersonIds.has(person.id)) {
-        return false;
-      }
-
-      if (mode === "player") {
-        if (rosterTeamSeasonContext) {
-          if (!juniorBirthYearFilter) {
-            return true;
-          }
-
-          if (!person.dateOfBirth) {
-            return true;
-          }
-
-          const birthYear = new Date(person.dateOfBirth).getUTCFullYear();
-          return juniorBirthYearFilter.includes(birthYear);
-        }
-
-        return Boolean(person.dateOfBirth);
-      }
-
-      if (mode === "trainer") {
-        return true;
-      }
-
-      return true;
-    });
-
-    return NextResponse.json(filtered.slice(0, 20));
-  } catch (error) {
-    console.error("Search people failed:", error);
-
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { error: "Technischer Fehler: " + error.message },
-        { status: 500 }
-      );
-    }
-
+    return NextResponse.json(people, { headers: { "Cache-Control": "private, no-store" } });
+  } catch {
     return NextResponse.json(
       { error: "Personensuche konnte nicht geladen werden." },
       { status: 500 }

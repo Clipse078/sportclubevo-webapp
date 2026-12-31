@@ -9,7 +9,9 @@ import { prisma } from "@/lib/db/prisma";
 import { scheduledMemberEventWhere } from "@/lib/events/member-event-visibility";
 import { trainingSeriesPublishedVisibilityWhere } from "@/lib/training/training-published-visibility";
 import { selfServiceParticipationRosterWhere } from "./self-service-roster-scope";
-import { structuralPlayerSquadMemberWhere } from "@/lib/teams/player-squad-structural-filter";
+import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
+import { ParticipationValidationError } from "./errors";
+import { currentSeasonRosterPlayerSquadMemberWhere } from "@/lib/teams/player-squad-structural-filter";
 import {
   getParticipationEventKindLabel,
   getParticipationResponseSourceLabel,
@@ -47,15 +49,21 @@ export async function getParticipationForEvent(
   teamSeasonId: string,
   event: ParticipationEventRef,
 ): Promise<EventParticipationData> {
+  if (event.eventKind !== "TRAINING" && event.eventKind !== "MATCH" && event.eventKind !== "TOURNAMENT") {
+    throw new ParticipationValidationError("Ungültiger Teamtermin.");
+  }
   const eventContext = await resolveParticipationEventContext(tenantId, teamSeasonId, event);
 
+  // Planning also calls this reader for an explicitly selected season.
+  // Never resolve a player through the team alone, even for historical planning.
+  const roster = currentSeasonRosterPlayerSquadMemberWhere(teamSeasonId);
+  const person = { tenantId, isActive: true, isPlayer: true };
   const [squadMembers, responses] = await Promise.all([
     prisma.playerSquadMember.findMany({
       where: {
-        ...structuralPlayerSquadMemberWhere(teamSeasonId),
-        teamSeason: {
-          team: { tenantId },
-        },
+        ...roster,
+        person,
+        teamSeason: { team: { tenantId, tenant: { status: "ACTIVE" } } },
       },
       select: {
         personId: true,
@@ -76,9 +84,9 @@ export async function getParticipationForEvent(
         tenantId,
         teamSeasonId,
         eventKind: eventContext.eventKind,
-        ...(eventContext.eventKind === "TRAINING"
-          ? { trainingSessionId: eventContext.trainingSessionId }
-          : { eventId: eventContext.eventId }),
+        person: { ...person, playerSquadMembers: { some: roster } },
+        trainingSessionId: eventContext.trainingSessionId,
+        eventId: eventContext.eventId,
       },
       select: {
         id: true,
@@ -135,6 +143,21 @@ export async function getParticipationSummary(
   return data.summary;
 }
 
+// The team cockpit always uses the current season. Explicit historical
+// planning has its own team-season lookup and still checks event ownership.
+export async function currentParticipationSeason(tenantId: string, teamSeasonId: string, teamId: string) {
+  return prisma.teamSeason.findFirst({
+    where: {
+      id: teamSeasonId,
+      teamId,
+      status: "ACTIVE",
+      ...currentTeamSeasonWhere(),
+      team: { tenantId, isActive: true, tenant: { status: "ACTIVE" } },
+    },
+    select: { seasonId: true },
+  });
+}
+
 export async function listUpcomingParticipationEvents(
   tenantId: string,
   teamSeasonId: string,
@@ -144,14 +167,7 @@ export async function listUpcomingParticipationEvents(
   const from = options?.from ?? new Date();
   const limit = options?.limit ?? 10;
 
-  const teamSeason = await prisma.teamSeason.findFirst({
-    where: {
-      id: teamSeasonId,
-      teamId,
-      team: { tenantId },
-    },
-    select: { seasonId: true },
-  });
+  const teamSeason = await currentParticipationSeason(tenantId, teamSeasonId, teamId);
 
   if (!teamSeason) {
     return [];
@@ -178,9 +194,10 @@ async function listUpcomingForVerifiedTeamSeason(
         teamSeasonId,
         status: "SCHEDULED",
         startAt: { gte: from },
-        ...(options.selfService
-          ? { trainingSeries: { tenantId, teamSeasonId, ...trainingSeriesPublishedVisibilityWhere() } }
-          : {}),
+        trainingSeries: {
+          tenantId, teamSeasonId,
+          ...(options.selfService ? trainingSeriesPublishedVisibilityWhere() : {}),
+        },
       },
       select: {
         id: true,
@@ -200,14 +217,12 @@ async function listUpcomingForVerifiedTeamSeason(
         teamId,
         type: { in: ["MATCH", "TOURNAMENT"] },
         startAt: { gte: from },
-        ...(options.selfService ? {
-          ...scheduledMemberEventWhere(),
-          OR: [
-            { type: "MATCH", seasonId, OR: [{ teamSeasonId: null }, { teamSeasonId }] },
-            // Canonical tournament ownership does not require a duplicate legacy season ID.
-            { type: "TOURNAMENT", teamSeasonId },
-          ],
-        } : { seasonId }),
+        ...(options.selfService ? scheduledMemberEventWhere() : {}),
+        OR: [
+          { type: "MATCH", seasonId, OR: [{ teamSeasonId: null }, { teamSeasonId }] },
+          // Canonical tournament ownership does not require a duplicate legacy season ID.
+          { type: "TOURNAMENT", teamSeasonId },
+        ],
       },
       select: {
         id: true,
@@ -320,6 +335,9 @@ export async function getMyUpcomingParticipationRequests(
         tenantId,
         personId: membership.personId,
         teamSeasonId: membership.teamSeasonId,
+        OR: events.map(event => event.eventKind === "TRAINING"
+          ? { eventKind: event.eventKind, trainingSessionId: event.trainingSessionId, eventId: null }
+          : { eventKind: event.eventKind, eventId: event.eventId, trainingSessionId: null }),
       },
       select: {
         status: true,

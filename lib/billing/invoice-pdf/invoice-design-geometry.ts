@@ -182,22 +182,7 @@ function innerTableWidthMm(): number {
   return A4_WIDTH_MM - PAGE_MARGIN_X_MM * 2;
 }
 
-function tableColumnRightsMm(): number[] {
-  const tableWidth = innerTableWidthMm();
-  const colDesc = tableWidth * TABLE_COL_DESC_FRACTION;
-  const colQty = tableWidth * TABLE_COL_QTY_FRACTION;
-  const colUnit = tableWidth * TABLE_COL_UNIT_FRACTION;
-  const colNet = tableWidth * TABLE_COL_NET_FRACTION;
-  const colVat = tableWidth * TABLE_COL_VAT_FRACTION;
-  const tableX = PAGE_MARGIN_X_MM;
-  return [
-    tableX + colDesc + colQty - 1,
-    tableX + colDesc + colQty + colUnit - 1,
-    tableX + colDesc + colQty + colUnit + colNet - 1,
-    tableX + colDesc + colQty + colUnit + colNet + colVat - 1,
-    tableX + tableWidth - 1,
-  ];
-}
+
 
 /** Deterministic region plan for handoff (matches renderer spacing constants). */
 export function footerBrandRowYFromTopMm(): number {

@@ -46,7 +46,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     );
     response.headers.set(
       "Cache-Control",
-      "public, s-maxage=30, stale-while-revalidate=60",
+      "private, no-store",
     );
     response.headers.set(
       "X-SCE-Cache-Tag",

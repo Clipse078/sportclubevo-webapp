@@ -99,7 +99,7 @@ export default function InitiativeForm({
   );
   const [approvalRequired, setApprovalRequired] = useState(false);
   const [approvalRule, setApprovalRule] = useState<"ALL" | "ONE" | "MAJORITY">("ALL");
-  const [approverPersonIds, setApproverPersonIds] = useState<string[]>([]);
+  const [approverPersonIds] = useState<string[]>([]);
   const [dueDate, setDueDate] = useState(defaultValues?.dueDate ?? "");
   const [visibilityScope, setVisibilityScope] = useState<VisibilityScopeValue>(
     defaultValues?.visibilityScope ?? "ORGANISATION",

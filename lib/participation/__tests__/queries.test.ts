@@ -103,8 +103,10 @@ describe("TEAM-COCKPIT-03G — listUpcomingParticipationEvents season isolation"
         where: expect.objectContaining({
           tenantId: TENANT_A,
           teamId: TEAM_ID,
-          seasonId: SEASON_CURRENT,
-          type: { in: ["MATCH", "TOURNAMENT"] },
+          OR: [
+            { type: "MATCH", seasonId: SEASON_CURRENT, OR: [{ teamSeasonId: null }, { teamSeasonId: TEAM_SEASON_ID }] },
+            { type: "TOURNAMENT", teamSeasonId: TEAM_SEASON_ID },
+          ],
         }),
       }),
     );
@@ -118,7 +120,7 @@ describe("TEAM-COCKPIT-03G — listUpcomingParticipationEvents season isolation"
     expect(prisma.event.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          seasonId: SEASON_OTHER,
+          OR: expect.arrayContaining([{ type: "TOURNAMENT", teamSeasonId: TEAM_SEASON_ID }]),
         }),
       }),
     );
@@ -131,13 +133,17 @@ describe("TEAM-COCKPIT-03G — listUpcomingParticipationEvents season isolation"
       where: {
         id: TEAM_SEASON_ID,
         teamId: TEAM_ID,
-        team: { tenantId: TENANT_A },
+        status: "ACTIVE",
+        season: { isActive: true },
+        team: { tenantId: TENANT_A, isActive: true, tenant: { status: "ACTIVE" } },
       },
       select: { seasonId: true },
     });
     expect(prisma.event.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ seasonId: SEASON_CURRENT }),
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([expect.objectContaining({ type: "MATCH", seasonId: SEASON_CURRENT })]),
+        }),
       }),
     );
   });

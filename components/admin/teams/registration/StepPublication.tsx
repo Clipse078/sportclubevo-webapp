@@ -1,7 +1,7 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { Globe, Monitor } from "lucide-react";
+
 import { cn } from "@/lib/cn";
 import type { WizardFormData } from "./types";
 

@@ -140,24 +140,32 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
   const [searchDraft, setSearchDraft] = useState(initialSearch);
   const debounceRef = useRef<number | null>(null);
 
-  const cancelSearch = useCallback(() => {
+  const [pendingSearch,setPendingSearch]=useState(false);
+  const clearSearchTimer = useCallback(() => {
     if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
     debounceRef.current = null;
   }, []);
 
+  const cancelSearch=useCallback(()=>{clearSearchTimer();setPendingSearch(false)},[clearSearchTimer]);
   const scopeHref = workspaceHref(basePath, props, { search: "" });
   useEffect(() => {
     window.addEventListener("popstate", cancelSearch);
     return () => {
-      cancelSearch();
+      clearSearchTimer();
       window.removeEventListener("popstate", cancelSearch);
     };
-  }, [scopeHref, cancelSearch]);
+  }, [scopeHref,cancelSearch,clearSearchTimer]);
 
-  // Do not discard newer typing when a previous search response commits.
-  useEffect(() => {
-    if (debounceRef.current === null) setSearchDraft(initialSearch);
-  }, [initialSearch, scopeHref]);
+  // Route/filter changes cancel old scope; a response for the last query must
+  // not erase a newer queued input in the same scope.
+  const [lastUrl,setLastUrl]=useState({scope:scopeHref,search:initialSearch});
+  if(lastUrl.scope!==scopeHref||lastUrl.search!==initialSearch){
+    if(lastUrl.scope!==scopeHref||!pendingSearch){
+      setSearchDraft(initialSearch);
+      setPendingSearch(false);
+    }
+    setLastUrl({scope:scopeHref,search:initialSearch});
+  }
 
   const workspaceState = useMemo(
     () => ({
@@ -217,8 +225,10 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
     (value: string) => {
       setSearchDraft(value);
       cancelSearch();
+      setPendingSearch(true);
       debounceRef.current = window.setTimeout(() => {
         debounceRef.current = null;
+        setPendingSearch(false);
         router.push(buildHref({ search: value }));
       }, 300);
     },

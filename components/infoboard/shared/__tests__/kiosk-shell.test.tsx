@@ -29,10 +29,7 @@ import {
   KIOSK_SHELL_FOOTER_TICKER_FONT_PX,
 } from "@/lib/infoboard/kiosk-shell-sizing";
 import { InfoboardScreen1 } from "@/components/infoboard/screen1/InfoboardScreen1";
-import {
-  PREVIEW_FIXTURE,
-  PREVIEW_CURRENT_TIME_ISO,
-} from "@/components/infoboard/screen1/screen1-preview-fixture";
+import { PREVIEW_CURRENT_TIME_ISO } from "@/components/infoboard/screen1/screen1-preview-fixture";
 import type { InfoboardScreen1Feed } from "@/lib/publishing/event-types";
 
 // ── Fixture helpers ───────────────────────────────────────────────────────────

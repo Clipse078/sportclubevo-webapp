@@ -56,7 +56,7 @@ run("tenant membership category management: create, edit custom colour, archive,
     await page.getByRole("button",{name:"Typ hinzufügen"}).click();
     await page.getByLabel("Bezeichnung").fill("Basketball U10");
     await page.getByLabel("Grundtyp").selectOption("ACTIVE_MEMBER");
-    await page.getByLabel("Farbe").fill("#123456");
+    await page.getByLabel("Hex-Farbwert").fill("#123456");
     for(const width of [320,390,768,1440,3440]){
       await page.setViewportSize({width,height:900});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
@@ -68,15 +68,19 @@ run("tenant membership category management: create, edit custom colour, archive,
     expect(mutations[0]).toMatchObject({name:"Basketball U10",colorHex:"#123456",legacyType:"ACTIVE_MEMBER"});
     await page.getByRole("button",{name:"Basketball U10 bearbeiten"}).click();
     expect(await page.getByLabel("Grundtyp").isDisabled()).toBe(true);
-    await page.getByLabel("Farbe").fill("#e3c778");
+    await page.getByLabel("Hex-Farbwert").fill("#e3c778");
     await page.getByRole("button",{name:"Speichern",exact:true}).click();
     await page.getByText("Gespeichert.").waitFor();
     expect(mutations[1]).toMatchObject({action:"edit",colorHex:"#e3c778",id:"c4"});
     await page.getByRole("button",{name:"Basketball U10 archivieren"}).click();
+    expect(mutations.length).toBe(2);
+    await page.getByRole("button",{name:"Jetzt archivieren"}).click();
     await page.getByText("3 aktive Mitgliedschaftstypen").waitFor();
     expect(await page.getByText("Basketball U10",{exact:true}).count()).toBe(0);
     await page.getByRole("switch",{name:"Archivierte anzeigen"}).click();
     await page.getByRole("button",{name:"Basketball U10 wiederherstellen"}).click();
+    expect(mutations.length).toBe(3);
+    await page.getByRole("button",{name:"Jetzt wiederherstellen"}).click();
     await page.getByText("4 aktive Mitgliedschaftstypen").waitFor();
     await load("?readonly");
     expect(await page.getByRole("button",{name:"Typ hinzufügen"}).count()).toBe(0);

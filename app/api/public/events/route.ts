@@ -30,6 +30,7 @@
  *   limit      — Max events returned (default 100).
  */
 
+import { withoutFields } from "../../../../lib/shared/without-fields";
 import { NextRequest, NextResponse } from "next/server";
 import {
   getPublicEvents,
@@ -106,8 +107,7 @@ export async function GET(request: NextRequest) {
     // Callers that need display labels should use /api/public/infoboard or call
     // getInfoboardFeed() which resolves codes → human-readable labels.
     const events = rawEvents.map(
-      ({ pitchCode: _p, homeDressingRoomCode: _h, awayDressingRoomCode: _a, ...rest }) =>
-        rest,
+      event => withoutFields(event, "pitchCode", "homeDressingRoomCode", "awayDressingRoomCode"),
     );
 
     return NextResponse.json({

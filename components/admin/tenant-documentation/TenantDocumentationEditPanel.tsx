@@ -83,6 +83,7 @@ export function TenantDocumentationEditPanel(props: Props) {
           <button
             type="button"
             className="rounded-md border border-[var(--border)] px-3 py-1.5 text-sm"
+            disabled={collaboration.saveStatus === "saving" || !collaboration.draftHydrated}
             onClick={props.onLeaveReadMode}
           >
             Lesemodus
@@ -106,6 +107,7 @@ export function TenantDocumentationEditPanel(props: Props) {
 
       {collaboration.draftHydrated ? (
         <TenantDocumentationCollabEditor
+          pageId={props.pageId}
           ydoc={collaboration.ydoc}
           fragmentName={collaboration.fragmentName}
           presences={collaboration.presences}

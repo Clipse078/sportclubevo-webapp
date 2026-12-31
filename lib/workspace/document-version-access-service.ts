@@ -89,6 +89,7 @@ export async function getWorkspaceDocumentVersionForDownload(
       currentVersion: {
         select: {
           id: true,
+          tenantId: true,
           documentId: true,
           versionNumber: true,
           filename: true,
@@ -101,10 +102,11 @@ export async function getWorkspaceDocumentVersionForDownload(
       },
       versions: requestedVersionId
         ? {
-            where: { id: requestedVersionId },
+            where: { id: requestedVersionId, tenantId },
             take: 1,
             select: {
               id: true,
+              tenantId: true,
               documentId: true,
               versionNumber: true,
               filename: true,
@@ -128,7 +130,15 @@ export async function getWorkspaceDocumentVersionForDownload(
       ? document.versions[0] ?? null
       : document.currentVersion;
 
-  if (!version || version.documentId !== document.id) {
+  // The document and its version each have an independent tenant foreign key.
+  // Never release a storage reference for a mismatched or stale relation.
+  const expectedVersionId = requestedVersionId ?? document.currentVersionId;
+  if (
+    !version ||
+    version.tenantId !== tenantId ||
+    version.documentId !== document.id ||
+    version.id !== expectedVersionId
+  ) {
     if (requestedVersionId) {
       throw new WorkspaceDocumentVersionAccessError(
         "VERSION_NOT_FOUND",

@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   userFindMany: vi.fn(),
   userFindFirst: vi.fn(),
   transaction: vi.fn(),
+  setActor: vi.fn(),
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
@@ -97,7 +98,7 @@ function taskRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function ctx(userId = AUTHOR, permissionKeys = [PERMISSIONS.TASKS_VIEW]) {
+function ctx(userId = AUTHOR, permissionKeys: string[] = [PERMISSIONS.TASKS_VIEW]) {
   return {
     tenantId: TENANT,
     userId,
@@ -130,6 +131,7 @@ beforeEach(() => {
   ]);
   mocks.transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) =>
     fn({
+      $queryRaw: mocks.setActor,
       taskComment: {
         create: mocks.taskCommentCreate,
         update: mocks.taskCommentUpdate,
@@ -147,10 +149,37 @@ beforeEach(() => {
 });
 
 describe("AUFGABEN-06A comment service", () => {
+  it.each(["create", "edit", "delete"])("sets the target task actor before comment %s", async (action) => {
+    mocks.taskFindFirst.mockResolvedValue(taskRow({ contextType: "TARGET", contextId: "goal" }));
+    mocks.taskCommentFindFirst.mockResolvedValue(commentRow());
+    if (action === "create") {
+      mocks.taskCommentCreate.mockResolvedValueOnce(commentRow());
+      await createTaskComment(ctx(), TASK, "Hallo Team");
+    }
+    if (action === "edit") await updateTaskComment(ctx(), TASK, "comment-1", "Neu");
+    if (action === "delete") await deleteTaskComment(ctx(), TASK, "comment-1");
+
+    const firstWrite = action === "create" ? mocks.taskCommentCreate
+      : action === "edit" ? mocks.mentionDeleteMany : mocks.taskCommentUpdate;
+    expect(mocks.setActor).toHaveBeenCalledExactlyOnceWith(
+      ["SELECT set_config('sce.actor', ", ", true)"], AUTHOR,
+    );
+    expect(mocks.setActor).toHaveBeenCalledBefore(firstWrite);
+  });
+
+  it("does not start a comment write if actor binding fails", async () => {
+    mocks.taskFindFirst.mockResolvedValue(taskRow({ contextType: "TARGET", contextId: "goal" }));
+    mocks.setActor.mockRejectedValueOnce(new Error("actor failed"));
+    await expect(createTaskComment(ctx(), TASK, "Text")).rejects.toThrow("actor failed");
+    expect(mocks.taskCommentCreate).not.toHaveBeenCalled();
+    expect(commentProducerMocks.emitTaskCommentNotifications).not.toHaveBeenCalled();
+  });
+
   it("B1 create comment", async () => {
     mocks.taskCommentCreate.mockResolvedValue(commentRow());
     const dto = await createTaskComment(ctx(), TASK, "  Hallo Team  ");
     expect(dto.body).toBe("Hallo Team");
+    expect(mocks.setActor).not.toHaveBeenCalled();
     expect(mocks.taskCommentCreate).toHaveBeenCalled();
     expect(mocks.taskCommentCreate.mock.calls[0]?.[0].data).toEqual(
       expect.objectContaining({

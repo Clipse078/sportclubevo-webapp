@@ -31,6 +31,7 @@ export const nextConfig: NextConfig = {
   ],
   turbopack: {
     resolveAlias: {
+      ...(process.env.SCE_ROOT_STYLES === "1" ? { "@/app/root-styles": "./generated/root-styles.ts" } : {}),
       ...(previewDriver ? { "@/lib/db/driver": "sce-preview-driver" } : {}),
       ...(previewReader || workspaceReader ? { "@/lib/db/reader-factory": "sce-meeting-reader" } : {}),
       ...(workspaceReader ? { "@/lib/db/reader-exclusions": "./generated/reader-exclusions.js" } : {}),
@@ -59,7 +60,13 @@ export const nextConfig: NextConfig = {
     ],
   },
   async headers() {
-    return buildSecurityHeaderRules(process.env);
+    return [
+      ...buildSecurityHeaderRules(process.env),
+      {
+        source: "/sce-styles/:hash([a-f0-9]{24}).css",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
   },
 };
 

@@ -1,3 +1,6 @@
+import { effectiveSportOffer } from "@/lib/tenant-runtime/sport-offer-profile";
+import {canUseTeamOrderCart} from "@/lib/club-operations/team-order-cart-actions";
+import { canViewTeamMaterial } from "@/lib/club-operations/team-material-access";
 import type { ReactNode } from "react";
 import TeamCockpitNav from "@/components/admin/teams/TeamCockpitNav";
 import TeamCockpitVisibilityBar from "@/components/admin/teams/TeamCockpitVisibilityBar";
@@ -25,10 +28,14 @@ export default async function TeamCockpitLayout({
   params,
 }: LayoutProps) {
   const { teamId } = await params;
-  const { team, canManage, canDelete } = await requireTeamCockpitAccess(teamId);
+  const { team, canManage, canDelete, canViewAttendance,tenantId,viewerId } = await requireTeamCockpitAccess(teamId);
+  const showMaterial=await canViewTeamMaterial(tenantId,viewerId)||Boolean(team.currentTeamSeasonId&&await canUseTeamOrderCart(tenantId,viewerId,team.id,team.currentTeamSeasonId));
 
   const displayTitle = buildTeamCockpitDisplayTitle(team);
-  const showMatches = team.currentSeasonPublication?.tournamentOnly !== true;
+  const seasonStatus = !team.isActive ? "Archiviert" : !team.currentTeamSeasonId ? "Nicht zugeordnet" :
+    team.currentSeasonPublication?.seasonStatus === "ACTIVE" ? "Aktiv" :
+      team.currentSeasonPublication?.seasonStatus === "ARCHIVED" ? "Archiviert" : "Inaktiv";
+  const { showMatches, showStandings } = effectiveSportOffer({ hasSeason: Boolean(team.currentTeamSeasonId), tournamentOnly: team.currentSeasonPublication?.tournamentOnly, standingsEnabled: team.currentSeasonPublication?.standingsEnabled, hasLeagueProvider: team.currentSeasonSfvMapping != null });
 
   return (
     <PageShell fullWidth>
@@ -37,10 +44,10 @@ export default async function TeamCockpitLayout({
         description={buildTeamCockpitMetaLine(team)}
         headerBadge={
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant={team.isActive ? "success" : "outline"}>
-              {team.isActive ? "Aktiv" : "Archiviert"}
+            <Badge variant={seasonStatus === "Aktiv" ? "success" : "outline"}>
+              {seasonStatus}
             </Badge>
-            {!showMatches && <Badge variant="outline">Turnierbetrieb</Badge>}
+            {team.currentSeasonPublication?.tournamentOnly === true && <Badge variant="outline">Turnierbetrieb</Badge>}
           </div>
         }
         breadcrumbs={[
@@ -65,8 +72,10 @@ export default async function TeamCockpitLayout({
             teamId={team.id}
             canManage={canManage}
             canDelete={canDelete}
+            showAttendance={canViewAttendance}
+            showMaterial={showMaterial}
             showMatches={showMatches}
-            showStandings={team.currentSeasonSfvMapping != null && team.currentSeasonPublication?.standingsEnabled !== false}
+            showStandings={showStandings}
           />
         }
       >

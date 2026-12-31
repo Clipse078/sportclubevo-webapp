@@ -45,3 +45,41 @@ describe("team inventory server presentation",()=>{
     expect(renderToStaticMarkup(createElement(TeamInventoryOverview,{result:{ok:false,reason:"limit"}}))).toContain("keine unvollständigen Zahlen");
   });
 });
+
+it("offers scoped batch issue or return only for the selected eligible team",()=>{
+  expect(render("team-0")).toContain("Sammelausgabe");
+  const inline=renderToStaticMarkup(createElement(TeamInventoryOverview,{result,selected:"team-0",bookingOpen:true}));
+  expect(inline).not.toContain("Sammelausgabe");
+  expect(inline).toContain("12 Stück ausgegeben");
+  expect(render("team-0")).not.toContain("modus=ruecknahme"); // sample stock cannot be booked
+  expect(render("foreign")).not.toContain("batch=1");
+  const groups=result.ok?result.groups:[];
+  const live={...groups[0],isActive:false,items:groups[0].items.map(item=>({...item,sample:false}))};
+  const html=renderToStaticMarkup(createElement(TeamInventoryOverview,{result:{ok:true,groups:[live],unresolvedQuantity:0},selected:live.id}));
+  expect(html).not.toContain("Sammelausgabe");
+  expect(html).toContain("batch=1&amp;team=team-0&amp;modus=ruecknahme");
+});
+
+it("keeps selected-team cockpit filters and paging inside its dedicated route",()=>{
+  const html=renderToStaticMarkup(createElement(TeamInventoryOverview,{result,selected:"team-0",today:"2026-12-30",cockpitPath:"/dashboard/teams/team-0/material"}));
+  expect(html).toContain('action="/dashboard/teams/team-0/material"');
+  expect(html).toContain("Materialverwaltung öffnen");
+  expect(html).not.toContain("← Alle Teams");
+  expect(html).not.toContain("Testteam 1");
+  expect(html).toContain("Sammelausgabe");
+});
+
+
+it("links exact verified season to scoped return and rollover and shows cleared source balance",()=>{
+  if(!result.ok)throw Error("fixture");
+  const group=result.groups[0];
+  const scoped={...group,items:group.items.map(item=>({...item,sample:false,custody:[{id:"lot",teamSeasonId:"s1",season:"Synthetic 2026/27",custodian:"Test",due:"2026-12-27",quantity:2}]}))};
+  const base={result:{ok:true as const,groups:[scoped],unresolvedQuantity:0},selected:group.id,today:"2026-12-30",canHandover:true};
+  const html=renderToStaticMarkup(createElement(TeamInventoryOverview,{...base,season:"s1"}));
+  expect(html).toContain("team=team-0&amp;saison=s1&amp;modus=ruecknahme");
+  expect(html).toContain("team=team-0&amp;saison=s1&amp;modus=uebergabe");
+  expect(html).not.toContain("Sammelausgabe");
+  const empty=renderToStaticMarkup(createElement(TeamInventoryOverview,{...base,season:"s2",verifiedSeason:{id:"s2",name:"Synthetic 2027/28"}}));
+  expect(empty).toContain("0 Artikel · 0 Stück ausgegeben");
+  expect(empty).not.toContain("modus=uebergabe");
+});

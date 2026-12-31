@@ -37,6 +37,7 @@
 import {
   useMemo,
   useEffect,
+  useEffectEvent,
   type ReactElement,
   type ReactNode,
   type CSSProperties,
@@ -2143,7 +2144,7 @@ export function InfoboardScreen1({
     )
     .join("|");
 
-  useEffect(() => {
+  const reportPagination = useEffectEvent(() => {
     previewPagination?.onPaginationStructureChange?.(
       pages.map((page) =>
         page.map((item) => ({
@@ -2155,6 +2156,9 @@ export function InfoboardScreen1({
         })),
       ),
     );
+  });
+  useEffect(() => {
+    reportPagination();
   }, [paginationContentKey, previewPagination]);
 
   const clubLogoSrc = branding?.clubLogoSrc ?? null;

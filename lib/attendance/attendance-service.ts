@@ -1,190 +1,93 @@
-/**
- * lib/attendance/attendance-service.ts
- *
- * TEAM-COCKPIT-02B — canonical attendance write path.
- */
-
-import type { AttendanceStatus, Prisma } from "@prisma/client";
+import type { AttendanceStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { logAction } from "@/lib/audit/log-action";
-import { resolveAttendanceEventContext } from "./event-reference";
-import {
-  AttendanceNotFoundError,
-  AttendanceTenantMismatchError,
-  AttendanceValidationError,
-} from "./errors";
-import { ATTENDANCE_STATUSES } from "./types";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
+import { AttendanceNotFoundError, AttendanceValidationError } from "./errors";
+import { ATTENDANCE_EVENT_KINDS, ATTENDANCE_STATUSES } from "./types";
 import type { AttendanceEventRef, AttendanceRecordInput } from "./types";
+import { lockAttendanceScope, type AttendanceActor } from "./team-write-scope";
 
-function isAttendanceStatus(value: string): value is AttendanceStatus {
-  return (ATTENDANCE_STATUSES as readonly string[]).includes(value);
-}
+export class AttendanceConflictError extends Error {}
+type Entry = Pick<AttendanceRecordInput, "personId" | "status" | "note">;
 
-async function assertPersonOnRoster(
-  tenantId: string,
-  teamSeasonId: string,
-  personId: string,
-): Promise<void> {
-  const [person, squadMember] = await Promise.all([
-    prisma.person.findFirst({
-      where: { id: personId, tenantId },
-      select: { id: true, isPlayer: true },
-    }),
-    prisma.playerSquadMember.findFirst({
-      where: { teamSeasonId, personId },
-      select: { id: true },
-    }),
-  ]);
-
-  if (!person) {
-    throw new AttendanceTenantMismatchError("Person gehört nicht zu diesem Mandanten.");
+async function saveAttendance(
+  tenantId: string, actor: AttendanceActor, teamSeasonId: string,
+  event: AttendanceEventRef, entries: Entry[],
+) {
+  if (!ATTENDANCE_EVENT_KINDS.some(kind => kind === event.eventKind) ||
+      !(event.eventKind === "TRAINING" ? event.trainingSessionId : event.eventId)?.trim()) {
+    throw new AttendanceValidationError("Ungültiger Teamtermin.");
   }
-
-  if (!person.isPlayer || !squadMember) {
-    throw new AttendanceValidationError("Person ist kein Spieler im aktuellen Kader.");
+  const people = entries.map(entry => entry.personId);
+  if (!people.length || new Set(people).size !== people.length ||
+      entries.some(row => !row.personId.trim() || !ATTENDANCE_STATUSES.some(status => status === row.status))) {
+    throw new AttendanceValidationError("Ungültige oder doppelte Anwesenheitseinträge.");
   }
+  const anchor = event.eventKind === "TRAINING"
+    ? { trainingSessionId: event.trainingSessionId, eventId: null }
+    : { trainingSessionId: null, eventId: event.eventId };
+  const shared = { tenantId, teamSeasonId, eventKind: event.eventKind, ...anchor };
+
+  return prisma.$transaction(async tx => {
+    await lockAttendanceScope(tx, tenantId, actor, teamSeasonId, event, people);
+    // The unique person/event key spans team seasons. Never silently repair
+    // or overwrite a contradictory historical row during a sheet save.
+    const records = await tx.attendanceRecord.findMany({
+      where: {
+        tenantId, personId: { in: people },
+        ...(event.eventKind === "TRAINING" ? { trainingSessionId: event.trainingSessionId } : { eventId: event.eventId }),
+      },
+      select: {
+        id: true, personId: true, status: true, note: true, teamSeasonId: true,
+        eventKind: true, eventId: true, trainingSessionId: true, updatedAt: true,
+      },
+    });
+    if (records.some(row => row.teamSeasonId !== teamSeasonId || row.eventKind !== event.eventKind ||
+        row.trainingSessionId !== anchor.trainingSessionId || row.eventId !== anchor.eventId)) {
+      throw new AttendanceConflictError();
+    }
+
+    const byPerson = new Map(records.map(row => [row.personId, row]));
+    const saved: Array<{ id: string; status: AttendanceStatus }> = [];
+    const select = { id: true, status: true } as const;
+    // Stable write order for two staff members saving overlapping sheets.
+    for (const entry of [...entries].sort((a, b) => a.personId.localeCompare(b.personId))) {
+      const { personId, status } = entry;
+      const before = byPerson.get(personId);
+      const note = entry.note === undefined ? before?.note ?? null : entry.note?.trim() || null;
+      const data = { status, note, updatedByUserId: actor.userId };
+      const row = before
+        ? await tx.attendanceRecord.update({
+            where: { id: before.id, ...shared, personId, updatedAt: before.updatedAt }, data, select,
+          })
+        : await tx.attendanceRecord.create({
+            data: { ...shared, ...data, personId, recordedByUserId: actor.userId }, select,
+          });
+      await writeAuditRecord(tx, {
+        tenantId, actorUserId: actor.actorUserId, effectiveUserId: actor.userId,
+        moduleKey: "attendance", entityType: "AttendanceRecord", entityId: row.id,
+        action: before ? "ATTENDANCE_UPDATE" : "ATTENDANCE_RECORD",
+        beforeJson: before ? { status: before.status } : undefined,
+        afterJson: { status: row.status, personId, teamSeasonId, eventKind: event.eventKind, ...anchor },
+        metadataJson: { noteChanged: (before?.note ?? null) !== note },
+      });
+      saved.push(row);
+    }
+    return saved;
+  }, { isolationLevel: "Serializable", timeout: 10_000 });
 }
 
 export async function upsertAttendanceRecord(
-  tenantId: string,
-  actorUserId: string | null,
-  input: AttendanceRecordInput,
+  tenantId: string, actor: AttendanceActor, input: AttendanceRecordInput,
 ): Promise<{ id: string; status: AttendanceStatus }> {
-  if (!isAttendanceStatus(input.status)) {
-    throw new AttendanceValidationError("Ungültiger Anwesenheitsstatus.");
-  }
-
-  const eventContext = await resolveAttendanceEventContext(
-    tenantId,
-    input.teamSeasonId,
-    input.event,
-  );
-
-  if (eventContext.teamSeasonId !== input.teamSeasonId) {
-    throw new AttendanceValidationError("Team-Saison stimmt nicht mit dem Event überein.");
-  }
-
-  await assertPersonOnRoster(tenantId, input.teamSeasonId, input.personId);
-
-  const note =
-    input.note === null || input.note === undefined ? null : String(input.note).trim() || null;
-
-  const lookupWhere: Prisma.AttendanceRecordWhereInput =
-    eventContext.eventKind === "TRAINING"
-      ? {
-          tenantId,
-          personId: input.personId,
-          trainingSessionId: eventContext.trainingSessionId,
-        }
-      : {
-          tenantId,
-          personId: input.personId,
-          eventId: eventContext.eventId,
-        };
-
-  const existing = await prisma.attendanceRecord.findFirst({
-    where: lookupWhere,
-    select: {
-      id: true,
-      status: true,
-      note: true,
-    },
-  });
-
-  if (existing) {
-    const updated = await prisma.attendanceRecord.update({
-      where: { id: existing.id },
-      data: {
-        status: input.status,
-        note,
-        updatedByUserId: actorUserId,
-      },
-      select: {
-        id: true,
-        status: true,
-      },
-    });
-
-    void logAction({
-      tenantId,
-      actorUserId,
-      moduleKey: "attendance",
-      entityType: "AttendanceRecord",
-      entityId: updated.id,
-      action: "ATTENDANCE_UPDATE",
-      beforeJson: {
-        status: existing.status,
-        note: existing.note,
-      },
-      afterJson: {
-        status: updated.status,
-        note,
-      },
-    });
-
-    return updated;
-  }
-
-  const created = await prisma.attendanceRecord.create({
-    data: {
-      tenantId,
-      personId: input.personId,
-      teamSeasonId: input.teamSeasonId,
-      eventKind: eventContext.eventKind,
-      trainingSessionId: eventContext.trainingSessionId,
-      eventId: eventContext.eventId,
-      status: input.status,
-      note,
-      recordedByUserId: actorUserId,
-      updatedByUserId: actorUserId,
-    },
-    select: {
-      id: true,
-      status: true,
-    },
-  });
-
-  void logAction({
-    tenantId,
-    actorUserId,
-    moduleKey: "attendance",
-    entityType: "AttendanceRecord",
-    entityId: created.id,
-    action: "ATTENDANCE_RECORD",
-    afterJson: {
-      status: created.status,
-      note,
-      personId: input.personId,
-      eventKind: eventContext.eventKind,
-      trainingSessionId: eventContext.trainingSessionId,
-      eventId: eventContext.eventId,
-    },
-  });
-
-  return created;
+  const [result] = await saveAttendance(tenantId, actor, input.teamSeasonId, input.event, [input]);
+  return result;
 }
 
 export async function bulkUpsertEventAttendance(
-  tenantId: string,
-  actorUserId: string | null,
-  teamSeasonId: string,
-  event: AttendanceEventRef,
-  entries: Array<{ personId: string; status: AttendanceStatus; note?: string | null }>,
+  tenantId: string, actor: AttendanceActor, teamSeasonId: string, event: AttendanceEventRef, entries: Entry[],
 ): Promise<{ updatedCount: number }> {
-  let updatedCount = 0;
-
-  for (const entry of entries) {
-    await upsertAttendanceRecord(tenantId, actorUserId, {
-      personId: entry.personId,
-      teamSeasonId,
-      event,
-      status: entry.status,
-      note: entry.note ?? null,
-    });
-    updatedCount += 1;
-  }
-
-  return { updatedCount };
+  const saved = await saveAttendance(tenantId, actor, teamSeasonId, event, entries);
+  return { updatedCount: saved.length };
 }
 
 export async function getAttendanceRecordById(tenantId: string, recordId: string) {

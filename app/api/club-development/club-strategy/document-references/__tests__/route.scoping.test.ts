@@ -9,7 +9,8 @@ vi.mock("@/lib/club-development/club-strategy-service",()=>({
 }));
 import { POST,DELETE } from "../route";
 import { GET as loadStrategy } from "../../route";
-const actor={tenantId:"tenant-a",userId:"actor-a"};
+vi.mock("@/auth",()=>({auth:async()=>({user:{id:"actor-a",activeTenantId:"tenant-a"}})}));
+const actor={tenantId:"tenant-a",userId:"actor-a",permissionKeys:["workspace.view","targets.manage"]};
 const url="http://localhost/api/club-development/club-strategy";
 function post(body:unknown){return POST(new NextRequest(url+"/document-references",{method:"POST",body:JSON.stringify(body)}))}
 describe("strategy document selection",()=>{
@@ -23,6 +24,11 @@ describe("strategy document selection",()=>{
     expect(mocks.link).not.toHaveBeenCalled();
     expect((await post({clubStrategyId:"strategy-2",documentId:"doc",kind:"SUPPORTING",workspaceDocumentVersionId:"v2"})).status).toBe(200);
     expect(mocks.link).toHaveBeenCalledWith(actor,"actor-a",{clubStrategyId:"strategy-2",documentId:"doc",kind:"SUPPORTING",workspaceDocumentVersionId:"v2"});
+  });
+  it("denies links when the actor loses Workspace access",async()=>{
+    mocks.access.mockResolvedValueOnce({ok:true,context:{actor:{...actor,permissionKeys:["targets.manage"]},actorUserId:"actor-a",tenantId:"tenant-a"}});
+    expect((await post({clubStrategyId:"strategy-2",documentId:"doc",kind:"SUPPORTING",workspaceDocumentVersionId:"v2"})).status).toBe(403);
+    expect(mocks.link).not.toHaveBeenCalled();
   });
   it("scopes unlink to this parent and blocks denied actors",async()=>{
     const req=(q:string)=>new NextRequest(url+"/document-references?"+q,{method:"DELETE"});

@@ -3,7 +3,7 @@ import {useSeason} from "./SeasonProvider";
 import {seasonSlice} from "@/lib/finance/finance-season";
 import { useId, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, ChevronDown, Check } from "lucide-react";
-import s from "./trends.module.css";
+import s from "./financePeriod.module.css";
 
 const translations:Record<string,string[]> = {
  de:["Zeitraum","Monat","Monate","Alle","Von","Bis","Übernehmen","Abbrechen","Vorheriger Zeitraum","Nächster Zeitraum","Endmonat liegt vor dem Startmonat.","Letzte","Aktueller Monat"],

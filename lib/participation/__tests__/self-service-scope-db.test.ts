@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { PrismaClient, PlayerSquadStatus, EventStatus, TrainingSessionStatus, ReviewWorkflowStage, EventSource } from "@prisma/client";
+import { logAction } from "@/lib/audit/log-action";
+import { notifyPersonalDashboardDomainMutation } from "@/lib/dashboard/read-model/invalidate";
 import { NextRequest } from "next/server";
 import { accessDatabase } from "../../../scripts/stage/access-memory.mjs";
 import { GET as requestsGet } from "@/app/api/participation/my/requests/route";
@@ -37,8 +39,8 @@ vi.mock("../queries", async importOriginal => {
 });
 vi.mock("../authorization", async importOriginal => {
   const actual = await importOriginal<typeof import("../authorization")>();
-  return { ...actual, assertActorCanRespondForPerson: async (tenantId: string, actorId: string, personId: string) => {
-    const context = await actual.assertActorCanRespondForPerson(tenantId, actorId, personId);
+  return { ...actual, assertActorCanRespondForPerson: async (...args: Parameters<typeof actual.assertActorCanRespondForPerson>) => {
+    const context = await actual.assertActorCanRespondForPerson(...args);
     await holder.afterAuthorization?.();
     return context;
   } };
@@ -802,6 +804,50 @@ it.each([
       expect((await db.participationResponse.findFirst({ where: { eventId: id, personId: "child-one", teamSeasonId: "one" } }))?.status).toBe("YES");
     } finally {
       await db.event.update({ where: { id }, data: { status: "ARCHIVED" } });
+    }
+  },
+);
+
+it.each(["create", "update", "wrong-team"] as const)(
+  "rolls back %s and suppresses side effects when the command cannot commit", async mode => {
+    signIn();
+    const db = fixture.db;
+    const eventId = "rollback-" + mode;
+    await db.event.create({ data: {
+      id: eventId, tenantId: "alpha", teamId: "team-one", seasonId: "season", teamSeasonId: "one",
+      type: "MATCH", source: "MANUAL", reviewStage: "APPROVED", status: "SCHEDULED",
+      title: eventId, startAt: new Date(Date.now() + 120_000),
+    } });
+    if (mode !== "create") {
+      await db.participationResponse.create({ data: {
+        tenantId: "alpha", personId: "child-one", teamSeasonId: mode === "wrong-team" ? "two" : "one",
+        eventKind: "MATCH", eventId, status: "NO",
+      } });
+    }
+    const read = () => db.participationResponse.findFirst({ where: { eventId } });
+    const before = await read();
+    let wrote = false;
+    holder.db = db.$extends({ query: { participationResponse: {
+      async $allOperations({ operation, args, query }) {
+        const result = await query(args);
+        if (operation === "create" || operation === "update") {
+          wrote = true;
+          throw new ParticipationUnauthorizedError();
+        }
+        return result;
+      },
+    } } }) as unknown as PrismaClient;
+    vi.mocked(logAction).mockClear();
+    vi.mocked(notifyPersonalDashboardDomainMutation).mockClear();
+    try {
+      expect((await response("child-one", "one", eventId)).status).toBe(403);
+      expect(wrote).toBe(mode !== "wrong-team");
+      expect(await read()).toEqual(before);
+      expect(logAction).not.toHaveBeenCalled();
+      expect(notifyPersonalDashboardDomainMutation).not.toHaveBeenCalled();
+    } finally {
+      holder.db = db;
+      await db.event.update({ where: { id: eventId }, data: { status: "ARCHIVED" } });
     }
   },
 );

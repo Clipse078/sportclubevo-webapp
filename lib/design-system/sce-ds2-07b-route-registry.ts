@@ -4973,6 +4973,39 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     }
   },
   {
+    "urlPattern": "/dashboard/teams/[teamId]/material",
+    "routeKey": "/dashboard/teams/[teamId]/material",
+    "sourceFile": "app/(admin)/dashboard/teams/[teamId]/material/page.tsx",
+    "inheritedLayouts": [
+      "app/(admin)/dashboard/teams/[teamId]/layout.tsx",
+      "app/(admin)/dashboard/layout.tsx",
+      "app/(admin)/layout.tsx",
+      "app/layout.tsx"
+    ],
+    "module": "teams",
+    "authenticationScope": "AUTHENTICATED",
+    "routeKind": "RENDERABLE_PAGE",
+    "intercept": false,
+    "parallelSlot": null,
+    "architecture": "CANONICAL",
+    "migrationStatus": "VERIFIED",
+    "migrationPackage": "DS2-07G",
+    "priority": "Low",
+    "visualVerificationStatus": "VERIFIED",
+    "accessibilityVerificationStatus": "VERIFIED",
+    "functionalVerificationStatus": "VERIFIED",
+    "exceptionId": null,
+    "exceptionRationale": null,
+    "redirectDestination": null,
+    "introducedAfterBaseline": true,
+    "verificationEvidence": {
+      "visual": "Playwright signed-in route at 1440 and 390: verified Material heading and visible stock, management actions, and captured actual synthetic page screenshots, artifact 18277572776 (run 52839523935). Automated smoke only; independent visual parity pending.",
+      "accessibility": "Playwright mobile labelled Teambereich and Saison controls; keyboard focus on season select then Tab to Anzeigen confirmed. Limited scripted keyboard check; independent WCAG audit pending.",
+      "functional": "Vitest 109/109 including scoped selected-team query, audit and authority. Playwright exact authorized selection, quantities, actual CSV and unrelated stock exclusion passed before final restricted overview navigation was interrupted by a forbidden redirect. Direct denied route did not render material; final candidate full denial/tab rerun mandatory.",
+      "responsive": "Playwright viewport 1440/390 with document-width overflow assertion on actual signed-in team cockpit, plus selected-season 390 screenshot, artifact 18277572776."
+    }
+  },
+  {
     "urlPattern": "/dashboard/teams/[teamId]",
     "routeKey": "/dashboard/teams/[teamId]",
     "sourceFile": "app/(admin)/dashboard/teams/[teamId]/page.tsx",
@@ -9973,16 +10006,16 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
 ];
 
 export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
-  "pageCount": 308,
-  "authenticatedRenderableCount": 240,
-  "authenticatedVisualCount": 233,
+  "pageCount": 309,
+  "authenticatedRenderableCount": 241,
+  "authenticatedVisualCount": 234,
   "authenticatedRedirectCount": 25,
   "publicRenderableCount": 42,
   "publicRedirectCount": 1,
-  "routeHandlerCount": 739,
+  "routeHandlerCount": 746,
   "frameworkFileCount": 42,
   "architecture": {
-    "CANONICAL": 233,
+    "CANONICAL": 234,
     "PARTIAL": 0,
     "LEGACY": 0,
     "NOT_APPLICABLE": 0
@@ -9991,12 +10024,12 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "NOT_STARTED": 0,
     "IN_PROGRESS": 0,
     "IMPLEMENTED": 226,
-    "VERIFIED": 7,
+    "VERIFIED": 8,
     "EXCEPTION": 75
   },
-  "verifiedAuthenticatedVisualCount": 7,
-  "verifiedAuthenticatedVisualPercent": 3,
-  "architecturalCanonicalCount": 233,
+  "verifiedAuthenticatedVisualCount": 8,
+  "verifiedAuthenticatedVisualPercent": 3.4,
+  "architecturalCanonicalCount": 234,
   "architecturalCanonicalPercent": 100,
   "unassignedCount": 0,
   "exceptionsById": {
@@ -10012,7 +10045,7 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
     "DS2-07F": 0,
     "DS2-07G": 226
   },
-  "introducedAfterBaselineCount": 6,
+  "introducedAfterBaselineCount": 7,
   "blockingCount": 0,
   "trackedDebtCount": 0
 };

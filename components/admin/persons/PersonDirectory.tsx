@@ -1,4 +1,5 @@
 "use client";
+import {MembershipPeriodPill} from "./PersonMembershipPeriodPill";
 import { MembershipCategoryPill } from "./MembershipCategoryManager";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
@@ -6,22 +7,13 @@ import { useMemo, useState, useCallback, useEffect, useRef, useId } from "react"
 import Link from "next/link";
 import IntentLink from "@/components/sce/navigation/IntentLink";
 import { useRouter } from "next/navigation";
-import {
-  Search,
-  Users,
-  ChevronRight,
-  Filter,
-  X,
-  Building2,
-  MoreHorizontal,
-  Trash2,
-  UserX,
-} from "lucide-react";
+import { Search, ChevronRight, Filter, X, MoreHorizontal, Trash2, UserX } from "lucide-react";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
+import { PersonPreview } from "@/components/shared/PersonPreview";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { EmptyState } from "@/components/ui/page";
 import { PersonRolePills } from "./PersonRolePills";
-import { PERSON_FUNCTION_GROUPS } from "@/lib/people/functions";
+import { PERSON_FUNCTION_GROUPS, getPersonFunctionLabel } from "@/lib/people/functions";
 import type { PersonDirectoryRow as DirectoryEntry } from "@/lib/people/queries";
 type PersonDirectoryRow = DirectoryEntry & { linkedChildren?: string[]; club?: import("@/lib/people/directory-labels").ClubLabels };
 import PersonDeleteButton from "./PersonDeleteButton";
@@ -33,6 +25,7 @@ type PersonDirectoryProps = {
   persons: PersonDirectoryRow[];
   orgUnits: OrgUnitOption[];
   teams: TeamOption[];
+  clubName?: string;
   canDelete?: boolean;
   onAddPerson?: () => void;
 };
@@ -114,6 +107,7 @@ export default function PersonDirectory({
   persons,
   orgUnits,
   teams,
+  clubName,
   canDelete = false,
   onAddPerson,
 }: PersonDirectoryProps) {
@@ -389,24 +383,13 @@ export default function PersonDirectory({
               ),
             ].slice(0, 2);
 
-            return (
-              <div
-                key={person.id}
-                className={`group flex items-center gap-2 px-3 py-4 sm:gap-4 sm:px-5 transition hover:bg-[var(--surface-2)] ${
-                  !isLast ? "border-b border-[var(--border)]" : ""
-                }`}
-              >
-                {/* Clickable row area (navigates to detail) */}
+            const primaryLink = (
                 <IntentLink
                   href={`/dashboard/persons/${person.id}`}
                   className="flex min-w-0 flex-1 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 sm:gap-4"
                 >
                   {/* Avatar */}
-                  <AdminAvatar
-                    name={person.name}
-                    imageSrc={person.imageUrl}
-                    size="sm"
-                  />
+                  {!person.isActive && <AdminAvatar name={person.name} imageSrc={person.imageUrl} size="sm" />}
 
                   {/* Name + functions + teams */}
                   <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
@@ -419,9 +402,12 @@ export default function PersonDirectory({
                     {functions.length ? (
                       <PersonRolePills roles={functions} />
                     ) : null}
-                    {badges(person).map(label => Object.hasOwn(person.club?.membershipColors ?? {}, label) ? <MembershipCategoryPill key={label} name={label} colorHex={person.club!.membershipColors![label]} /> : (
+                    {badges(person).filter(label=>!person.club?.membershipPeriods?.some(m=>m.label===label)).map(label => Object.hasOwn(person.club?.membershipColors ?? {}, label) ? <MembershipCategoryPill key={label} name={label} colorHex={person.club!.membershipColors![label]} /> : (
                       <span key={label} className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs font-medium text-[var(--foreground)]">{label}</span>
                     ))}
+                    {Boolean(person.club?.membershipPeriods?.length) && <div role="group" aria-label="Aktuelle Mitgliedschaften" className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {person.club!.membershipPeriods!.map((period,i)=><MembershipPeriodPill key={period.label+":"+period.startsOn+":"+i} period={period}/>)}
+                    </div>}
                     {person.linkedChildren?.length ? (
                       <p className="mt-1 text-xs font-medium text-[var(--sce-accent)]">Elternkontakt für {person.linkedChildren.join(", ")}</p>
                     ) : null}
@@ -448,6 +434,21 @@ export default function PersonDirectory({
                     </div>
                   </div>
                 </IntentLink>
+            );
+            const previewAssignments = [...new Set(activeAssignments.map(a=>[a.functionKey?getPersonFunctionLabel(a.functionKey):null,a.team?.name??a.orgUnit?.name,a.season?.name].filter(Boolean).join(" · ")).filter(Boolean))].slice(0,2);
+            const previewFunctions = [...new Set(functions.map(key => getPersonFunctionLabel(key)))].slice(0,2).join(" · ");
+            return (
+              <div
+                key={person.id}
+                className={`group flex items-center gap-2 px-3 py-4 sm:gap-4 sm:px-5 transition hover:bg-[var(--surface-2)] ${
+                  !isLast ? "border-b border-[var(--border)]" : ""
+                }`}
+              >
+                {/* Clickable row area (navigates to detail) */}
+                {person.isActive ? <PersonPreview layout="block" key={person.id} name={person.name} club={clubName} imageUrl={person.imageUrl}
+                  size={36} contextLabel={previewFunctions || undefined} assignments={previewAssignments}
+                  profileHref={`/dashboard/persons/${person.id}`} primaryAction={primaryLink} /> : primaryLink}
+
 
                 {/* Right: status + chevron + optional ••• menu */}
                 <div className="flex flex-shrink-0 items-center gap-2">
@@ -462,10 +463,11 @@ export default function PersonDirectory({
                         }}
                         className="flex h-11 w-11 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--foreground)]"
                         aria-label="Mehr Optionen"
-                        aria-description={person.name}
+                        aria-describedby={`${filterId}-menu-person-${person.id}`}
                         aria-expanded={openMenuId === person.id}
                       >
                         <MoreHorizontal className="h-4 w-4" />
+                        <span id={`${filterId}-menu-person-${person.id}`} className="sr-only">{person.name}</span>
                       </button>
                       {openMenuId === person.id && (
                         <>

@@ -37,7 +37,7 @@ function fields(action:string, values:Record<string,string> = {}) {
   return data;
 }
 const write = (data:FormData) => saveInventory("club","manager","balls",4,data);
-const issue = (holder="team:alpha") => fields("issue", {holder, quantity:"2", due:"2026-12-31"});
+const issue = (holder="person:test") => fields("issue", {holder, quantity:"2", due:"2026-12-31"});
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -71,7 +71,7 @@ test("two issues against one revision produce one redirect and one stale reply",
   for(const [parts,tenant,id,version,body,user] of db.write.mock.calls) {
     expect(parts.join("")).toContain("ON CONFLICT DO NOTHING");
     expect([tenant,id,version,user]).toEqual(["club","balls",5,"manager"]);
-    expect(JSON.parse(body).stock).toEqual({total:10,repair:1,loans:{"team:alpha":7}});
+    expect(JSON.parse(body).stock).toEqual({total:10,repair:1,loans:{"team:alpha":5,"person:test":2}});
   }
   expect(db.refresh).toHaveBeenCalledTimes(1);
   db.read.mockResolvedValueOnce([{body:stock(),revision:5}]);
@@ -80,7 +80,7 @@ test("two issues against one revision produce one redirect and one stale reply",
 });
 
 test("issue requires live tenant holders and matching permissions", async () => {
-  for(const [kind,key] of [["person","test"],["team","alpha"]] as const) {
+  for(const [kind,key] of [["person","test"]] as const) {
     db[kind].findFirst.mockResolvedValueOnce(null);
     expect(await write(issue(kind+":"+key))).toMatchObject({message:inventoryNotices.holder});
     expect(db[kind].findFirst).toHaveBeenCalledWith({
@@ -90,6 +90,8 @@ test("issue requires live tenant holders and matching permissions", async () => 
     expect(await write(issue(kind+":"+key))).toMatchObject({message:inventoryNotices.holder});
     expect(db[kind].findFirst).toHaveBeenCalledTimes(1);
   }
+  expect(await write(issue("team:alpha"))).toMatchObject({message:inventoryNotices.holder});
+  expect(db.team.findFirst).not.toHaveBeenCalled();
   expect(db.write).not.toHaveBeenCalled();
 });
 
@@ -133,7 +135,7 @@ test("a directory lookup that outlives its permission returns no people", async 
 
 test("history bounds the page, conceals raw account identifiers and rechecks directory access", async () => {
   const rows = Array.from({length:21},(_,i) => ({
-    revision:21-i,changed:new Date("2026-12-25T12:00:00Z"),total:21-i,repair:0,borrowed:0,fields:[],
+    revision:21-i,changed:new Date("2026-12-25T12:00:00Z"),total:21-i,repair:0,borrowed:0,reserved:0,fields:[],
     action:"Zugang",actor:"other-account",holder:i%2?"person:test":"team:alpha",note:null,
   }));
   db.read.mockResolvedValue(rows);
@@ -159,8 +161,8 @@ test("history bounds the page, conceals raw account identifiers and rechecks dir
 test("late loss of a material or team right and a transaction conflict do not amend stock",async()=>{
   db.authority.mockResolvedValueOnce(false);
   await expect(write(issue())).rejects.toThrow("denied");
-  expect(db.authority.mock.calls[0].slice(1)).toEqual(["club","manager",{material:true,people:false,teams:true}]);
-  db.team.findFirst.mockResolvedValueOnce({id:"alpha"}).mockResolvedValueOnce(null);
+  expect(db.authority.mock.calls[0].slice(1)).toEqual(["club","manager",{material:true,people:true,teams:false}]);
+  db.person.findFirst.mockResolvedValueOnce({id:"test"}).mockResolvedValueOnce(null);
   expect(await write(issue())).toMatchObject({stale:true});
   db.tx.mockRejectedValueOnce({code:"P2034"});
   expect(await write(issue())).toMatchObject({stale:true});

@@ -4,6 +4,7 @@ import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { ParticipationResponseStatus } from "@prisma/client";
+import { PersonPreview } from "@/components/shared/PersonPreview";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Search } from "lucide-react";
 import ActivityPlayerReleaseButton from "@/components/admin/teams/ActivityPlayerReleaseButton";
@@ -45,26 +46,32 @@ function ParticipantRow({
   roleLabel,
   statusLabel,
   releaseContext,
+  contextLabel,
 }: {
   participant: TrainingSessionParticipantDto;
   roleLabel?: string;
   statusLabel?: string;
   releaseContext?: Props["releaseContext"];
+  contextLabel: string;
 }) {
+  const label = <div className="min-w-0 flex-1">
+    <p className="[overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">{participant.displayName}</p>
+    {roleLabel ? <p className="truncate text-[10px] text-[var(--muted)]">{roleLabel}</p> : null}
+  </div>;
   return (
     <li
       className="flex min-w-0 flex-wrap items-center gap-2 py-1.5 sm:flex-nowrap"
       data-testid={`training-session-participant-row-${participant.personId}`}
     >
-      <div className="shrink-0">
-        <PersonAvatar name={participant.displayName} imageUrl={participant.avatarUrl} size={32} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="[overflow-wrap:anywhere] text-sm font-medium text-[var(--foreground)]">{participant.displayName}</p>
-        {roleLabel ? (
-          <p className="truncate text-[10px] text-[var(--muted)]">{roleLabel}</p>
-        ) : null}
-      </div>
+      {participant.canPreviewPerson === true ? (
+        <PersonPreview key={participant.personId} name={participant.displayName} imageUrl={participant.avatarUrl}
+          layout="block" size={32} contextLabel={roleLabel ?? contextLabel} attendance={statusLabel} primaryAction={label} />
+      ) : <>
+        <div className="shrink-0">
+          <PersonAvatar name={participant.displayName} imageUrl={participant.avatarUrl} size={32} />
+        </div>
+        {label}
+      </>}
       {participant.participationStatus && statusLabel ? (
         <ParticipantStatusBadge status={participant.participationStatus} label={statusLabel} />
       ) : null}
@@ -144,6 +151,7 @@ export function TrainingSessionParticipantsPanel({ participants, releaseContext 
                     key={trainer.personId}
                     participant={trainer}
                     roleLabel={trainer.trainerRoleLabel ?? t("participantsTrainerRole")}
+                    contextLabel={t("participantsHeading")}
                   />
                 ))}
               </ul>
@@ -183,6 +191,7 @@ export function TrainingSessionParticipantsPanel({ participants, releaseContext 
                     key={player.personId}
                     participant={player}
                     releaseContext={releaseContext}
+                    contextLabel={t("participantsHeading")}
                     statusLabel={
                       player.participationStatus
                         ? statusLabel(player.participationStatus)

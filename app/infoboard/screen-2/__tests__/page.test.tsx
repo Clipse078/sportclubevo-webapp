@@ -15,7 +15,7 @@
  *   - Tenant not found → notFound()
  */
 
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
@@ -215,7 +215,7 @@ describe("InfoboardScreen2Page — /infoboard/screen-2", () => {
     it("renders InfoboardScreen2 when no board exists with slug screen-2", async () => {
       mocks.getInfoboardBySlug.mockResolvedValue(null);
       const { default: Page } = await import("../page");
-      const { container } = render(await Page());
+      render(await Page());
 
       // InfoboardScreen2 has FELDBELEGUNG heading — verify via buildScreen2LivePayload
       expect(mocks.buildScreen2LivePayload).toHaveBeenCalledTimes(1);

@@ -8,19 +8,19 @@ global.window=dom.window;global.document=window.document;global.IS_REACT_ACT_ENV
 const {act}=React,root=lib('react-dom/client').createRoot(document.querySelector('main'));
 const tag=name=>({children,onPress,disabled,accessibilityRole,accessibilityState,accessibilityLabel,value,onChangeText})=>React.createElement(name,{role:accessibilityRole,'aria-selected':accessibilityState?.selected,'aria-disabled':accessibilityState?.disabled,'aria-label':accessibilityLabel,onClick:onPress,disabled,value,onChange:onChangeText?e=>onChangeText(e.target.value):undefined},children);
 const View=tag('div'),Text=tag('span'),none=()=>null;
-let state,back,dialog,privacyReads=0,writes=0,load,mode='light';
+let state,back,dialog,privacyReads=0,writes=0,load,mode='light',expectedScope;
 const failure=()=>Promise.reject(Object.assign(Error(),{code:401}));
 const event={title:'Junioren',location:'Halle 4',label:'Kind A · F2',id:'reply:TRAINING:a:p',actions:['YES','NO'],state:'OPEN',startAt:'2027-01-04T10:00:00Z',endAt:'2027-01-04T11:00:00Z'};
 const staff={...event,id:'coach:TRAINING:c',label:'U16 · Trainerteam',title:'Trainerturnier',state:undefined,actions:['REQUEST']};
 const fixture=name=>({events:[event,staff],inbox:[event,staff],count:2,theme:{bg:'#000000',fg:'#ffffff'},user:{first:'Test',club:{name,id:name},membership:name}});
 load=failure;
-const api={load:()=>load(),login:async()=>fixture('Club A'),logout:async()=>{},privacy:async user=>{privacyReads++;return {controller:user.club.name+' Office',privacyNotice:'Approved wording',authorityNotice:'Guardian',withdrawal:'Contact',approvedAt:new Date().toISOString()}},act:async()=>{writes++}};
+const api={load:(_,scope)=>{expectedScope=scope;return load(scope)},login:async()=>fixture('Club A'),logout:async()=>{},privacy:async user=>{privacyReads++;return {controller:user.club.name+' Office',privacyNotice:'Approved wording',authorityNotice:'Guardian',withdrawal:'Contact',approvedAt:new Date().toISOString()}},act:async()=>{writes++}};
 const native={View,Text,TextInput:tag('input'),ScrollView:View,Pressable:tag('button'),Modal:View,Image:none,RefreshControl:none,StatusBar:none,ActivityIndicator:none,KeyboardAvoidingView:View,Platform:{OS:'ios'},useColorScheme:()=>mode,AppState:{currentState:'active',addEventListener:(_,fn)=>{state=fn;return {remove(){}}}},BackHandler:{addEventListener:(_,fn)=>{back=fn;return {remove(){}}}},Alert:{alert:(title,body,buttons)=>dialog={title,body,buttons}}};
 function compile(file){
  const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{fileName:file+'x',compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;
  const out={};new Function('exports','require',js)(out,key=>{
  if(key==='react')return React;if(key==='react-native')return native;if(key==='react-native-safe-area-context')return {SafeAreaProvider:View,SafeAreaView:View};
- if(key==='./calendar')return require('../calendar');if(key==='./Privacy')return compile('Privacy.js');if(key==='./client')return {client:()=>api};if(key==='./conflicts')return require('../conflicts');
+ if(key==='./calendar')return require('../calendar');if(key==='./Privacy')return compile('Privacy.js');if(key==='./client')return {...require('../client'),client:()=>api};if(key==='./conflicts')return require('../conflicts');
  if(key==='@expo/vector-icons/Ionicons')return none;throw Error(key)
  });return out;
 }
@@ -112,5 +112,16 @@ async function type(index,value){
  await act(async()=>state('background'));await act(async()=>state('active'));
  load=failure;await act(async()=>finish(fixture('Expired Team')));
  assert.doesNotMatch(text(),/Expired Team|Kind A/);assert.match(text(),/Willkommen/);
- await act(async()=>second.unmount());dom.window.close();console.log('React screen flows passed')
+ await act(async()=>second.unmount());
+ const connected=lib('react-dom/client').createRoot(document.querySelector('main'));
+ const readOnlyTask={id:'task:readonly',title:'Eigene Aufgabe',label:'Meine Aufgabe',version:'v',state:'OPEN',actions:[]};
+ const connectedFixture={...fixture('Connected Club'),user:{id:'own',first:'Test',membership:'own-membership',club:{id:'own-club',key:'own',name:'Connected Club'}},events:[{...event,id:'reply:TRAINING:a:self',label:'Ich · Team',actions:[]}],inbox:[],count:0,capabilities:{guardianSchedule:false,commands:false,readOnlyTasks:true},readOnlyTasks:[readOnlyTask]};
+ load=async()=>connectedFixture;
+ await act(async()=>connected.render(React.createElement(App)));assert.match(text(),/Eigene Aufgabe/);
+ await click('Aktionen');assert.match(text(),/Nur zur Ansicht/);assert.match(text(),/Eigene Aufgabe/);
+ await click('Profil');await click('Datenschutzerklärung');await click('Fertig');
+ await act(async()=>state('background'));
+ load=async scope=>{assert.equal(scope.id,'own');assert.equal(scope.membership,'own-membership');throw Object.assign(Error(),{code:409})};
+ await act(async()=>state('active'));assert.equal(expectedScope.id,'own');assert.doesNotMatch(text(),/Connected Club|Eigene Aufgabe/);assert.match(text(),/Vereinszugang hat sich geändert/);
+ await act(async()=>connected.unmount());dom.window.close();console.log('React screen flows passed')
 })().catch(e=>{console.error(e);process.exitCode=1})

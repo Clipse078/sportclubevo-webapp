@@ -492,7 +492,7 @@ async function main() {
       },
     });
 
-    const sib3 = await prisma.orgUnit.create({
+    await prisma.orgUnit.create({
       data: {
         tenantId: tenantA.id,
         key: "sib3",

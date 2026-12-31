@@ -40,7 +40,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
-import { DEFAULT_TENANT_KEY } from "@/lib/tenants/queries";
 import { getInfoboardBySlug } from "@/lib/infoboard/queries";
 import { resolveKioskTenant } from "@/lib/infoboard/kiosk-tenant";
 import { InfoboardScreen2 } from "@/components/infoboard/screen2/InfoboardScreen2";

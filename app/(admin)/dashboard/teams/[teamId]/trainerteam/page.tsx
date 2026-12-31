@@ -1,3 +1,5 @@
+import TeamRosterStaffNav from "@/components/admin/teams/TeamRosterStaffNav";
+import { rosterActor } from "@/lib/org/roster-access";
 import TeamStaffPanel from "@/components/admin/teams/TeamStaffPanel";
 import { listStaff } from "@/lib/teams/staff-service";
 import TeamRosterOverviewCard from "@/components/admin/teams/TeamRosterOverviewCard";
@@ -25,13 +27,16 @@ export default async function TeamTrainerteamPage({ params }: Props) {
     />
   );
   const season = team.teamSeasons.find(s => s.id === team.currentTeamSeasonId);
-  if (!team.isActive || !season || season.status !== "ACTIVE") return legacy;
+  const planningSeasonId = team.isActive && season?.status === "ACTIVE" && await rosterActor(tenantId) ? season.season.id : undefined;
+  const nav = <TeamRosterStaffNav teamId={teamId} active="staff" planningSeasonId={planningSeasonId} />;
+  if (!team.isActive || !season || season.status !== "ACTIVE") return <div className="grid min-w-0 gap-4">{nav}{legacy}</div>;
   const rows = await listStaff({ tenantId, teamId, teamSeasonId: season.id });
-  if (!rows) return legacy;
+  if (!rows) return <div className="grid min-w-0 gap-4">{nav}{legacy}</div>;
   const trainers = season.trainerTeamMembers.filter(m => m.status === "ACTIVE").length;
   return (
     <div className="grid min-w-0 gap-4">
-      <TeamStaffPanel teamId={teamId} seasonId={season.id} season={season.season.name}
+      {nav}
+      <TeamStaffPanel teamId={teamId} seasonId={season.id} season={season.season.name} teamName={team.name}
         rows={canManage ? rows : rows.map(row => ({ ...row, readDocuments: false, recordAttendance: false }))}
         canManage={canManage} />
       <details className="min-w-0 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2 shadow-sm sm:px-5" open={trainers > 0}>

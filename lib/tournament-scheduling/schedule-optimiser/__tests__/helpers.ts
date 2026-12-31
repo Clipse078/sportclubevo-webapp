@@ -1,3 +1,4 @@
+import { withoutFields } from "../../../shared/without-fields";
 import type { TournamentScheduleOptimisationInput } from "../types";
 import {
   BASE_MS,
@@ -25,6 +26,5 @@ export function optimiserInput(
     ...partial,
     fixtures: partial.fixtures,
   });
-  const { mode: _mode, ...rest } = timing;
-  return rest;
+  return withoutFields(timing, "mode");
 }

@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "team"
+  ],
+  "impact": "web-only",
+  "compatibility": "additive",
+  "reason": "One-page web registration, private drafts, explicit ordered organisation placement and reviewed visibility. Existing callers without registrationMode retain compatibility.",
+  "access": "Fresh active membership and teams.manage required for new registration mode; tenant and current configuration checked transactionally.",
+  "verification": "Focused and six-width signed-in isolated verification required; see docs/roadmap/SCE-CR023-024-028-TEAM-REGISTRATION-20261231.md.",
+  "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
+}

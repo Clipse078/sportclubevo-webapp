@@ -30,6 +30,8 @@ import {
   type RegisterTeamInput,
 } from "@/lib/teams/team-registration-service";
 import { ParticipationType } from "@prisma/client";
+import { seasonEditor } from "@/lib/teams/team-season-write";
+import { validOrderedUnits } from "@/lib/teams/team-registration-review";
 
 export async function POST(request: NextRequest) {
   const access = await requireApiPermission(PERMISSIONS.TEAMS_MANAGE);
@@ -61,6 +63,10 @@ export async function POST(request: NextRequest) {
   }
 
   const b = body as Record<string, unknown>;
+  const mode = b.registrationMode;
+  if (mode !== undefined && mode !== "ACTIVE" && mode !== "DRAFT") return NextResponse.json({ error: "Ungültiger Registrierungsstatus." }, { status: 400 });
+  const editor = mode ? seasonEditor(access.session.user) : null;
+  if (mode && (!editor || editor.tenantId !== tenant.id || tenant.status !== "ACTIVE")) return NextResponse.json({ error: "Eigene Sitzung im aktiven Mandanten erforderlich." }, { status: 403 });
 
   // ── Input extraction and basic coercion ──────────────────────────────────────
 
@@ -77,6 +83,7 @@ export async function POST(request: NextRequest) {
     .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
     .map((id) => id.trim());
 
+  if (mode && (rawOrgUnitIds.length !== orgUnitIds.length || !validOrderedUnits(orgUnitIds, b.primaryOrgUnitId))) return NextResponse.json({ error: "Eine eindeutige Hauptorganisationseinheit muss zuerst stehen." }, { status: 400 });
   if (orgUnitIds.length === 0) {
     return NextResponse.json(
       { error: "Mindestens eine Organisationseinheit ist erforderlich." },
@@ -119,6 +126,8 @@ export async function POST(request: NextRequest) {
   // values must never make a new season public.
   const websiteVisible = b.websiteVisible === true;
   const infoboardVisible = b.infoboardVisible === true;
+  if (mode === "DRAFT" && (websiteVisible || infoboardVisible)) return NextResponse.json({ error: "Entwürfe bleiben intern." }, { status: 400 });
+  if (mode && (typeof b.websiteVisible !== "boolean" || typeof b.infoboardVisible !== "boolean")) return NextResponse.json({ error: "Ungültige Veröffentlichungseinstellungen." }, { status: 400 });
 
   // ── Participation type (TEAM-CREATE-02) ───────────────────────────────────
 
@@ -205,6 +214,7 @@ export async function POST(request: NextRequest) {
     tenantId: tenant.id,
     seasonId,
     orgUnitIds,
+    ...(mode && editor ? { registrationMode: mode, editor, primaryOrgUnitId: orgUnitIds[0], publicationReview: b.publicationReview } : {}),
     existingTeamId,
     team: {
       name: teamName,
@@ -230,6 +240,7 @@ export async function POST(request: NextRequest) {
       "TEAM_SEASON_ALREADY_EXISTS",
       "SLUG_CONFLICT",
       "FEDERATION_MAPPING_CONFLICT",
+      "REGISTRATION_CHANGED",
     ];
     const notFoundCodes: string[] = [
       "SEASON_NOT_FOUND",
@@ -247,7 +258,8 @@ export async function POST(request: NextRequest) {
       ? 409
       : notFoundCodes.includes(registrationResult.code)
         ? 404
-        : registrationResult.code === "TEAM_TENANT_MISMATCH" ||
+        : registrationResult.code === "REGISTRATION_FORBIDDEN" ||
+            registrationResult.code === "TEAM_TENANT_MISMATCH" ||
             registrationResult.code === "ORG_UNIT_TENANT_MISMATCH" ||
             registrationResult.code === "COMPETITION_TENANT_MISMATCH"
           ? 403
@@ -279,6 +291,7 @@ export async function POST(request: NextRequest) {
         createdTeamIdentity: registrationResult.createdTeamIdentity,
         seasonId,
         orgUnitIds,
+        ...(mode && { registrationMode: mode, primaryOrgUnitId: orgUnitIds[0] }),
         participationType,
         ...sportOffer,
         competitionId,

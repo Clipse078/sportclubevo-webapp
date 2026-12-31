@@ -2,7 +2,6 @@ import { sceStatusTone } from "@/lib/design-system/status-tone";
 import type { ReactNode } from "react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import Link from "next/link";
-import { CalendarRange } from "lucide-react";
 import TurniereTournamentRecordReadinessPill from "./TurniereTournamentRecordReadinessPill";
 import type { TournamentOperationalAssessment } from "@/lib/tournaments/operational-state";
 

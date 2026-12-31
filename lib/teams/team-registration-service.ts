@@ -37,6 +37,8 @@
  *   All entity validations are scoped to tenantId.
  */
 
+import { recommendedStandings } from "@/lib/tenant-runtime/sport-offer-profile";
+import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db/prisma";
 import type { Prisma, OrgUnitStatus } from "@prisma/client";
 import { CompetitionType, TeamSeasonStatus, ParticipationType } from "@prisma/client";
@@ -47,6 +49,9 @@ import {
   buildTeamSeasonShortName,
 } from "./team-season-rules";
 import { writeTeamSeasonInTx } from "./team-season-service";
+import { matchesRegistrationReview, validOrderedUnits, type RegistrationMode } from "./team-registration-review";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -55,6 +60,9 @@ import { writeTeamSeasonInTx } from "./team-season-service";
 export type RegisterTeamInput = {
   /** Tenant context. Originates from the authenticated session. */
   tenantId: string;
+  registrationMode?: RegistrationMode;
+  editor?: { userId: string; tenantId: string; membershipId: string };
+  publicationReview?: unknown;
   /** Season to register the team for. */
   seasonId: string;
   /**
@@ -85,6 +93,8 @@ export type RegisterTeamInput = {
    * The Team must belong to tenantId.
    */
   existingTeamId?: string | null;
+  /** Internal bulk-rollover source snapshot, never supplied by the single-team wizard. */
+  rolloverRevision?: string;
   team: {
     /** Team name. Required. Becomes the canonical Team.name (LONG NAME). */
     name: string;
@@ -166,6 +176,7 @@ export type RegisterTeamErrorCode =
   | "TEAM_NOT_FOUND"
   | "TEAM_TENANT_MISMATCH"
   | "TEAM_SEASON_ALREADY_EXISTS"
+  | "ROLLOVER_SOURCE_CHANGED"
   | "SLUG_CONFLICT"
   | "FEDERATION_MAPPING_CONFLICT"
   | "INVALID_PARTICIPATION_TYPE"
@@ -174,6 +185,9 @@ export type RegisterTeamErrorCode =
   | "COMPETITION_NOT_FOUND"
   | "COMPETITION_ARCHIVED"
   | "COMPETITION_TENANT_MISMATCH"
+  | "REGISTRATION_FORBIDDEN"
+  | "REGISTRATION_CHANGED"
+  | "INVALID_REGISTRATION_MODE"
   | "UNKNOWN_ERROR";
 
 const ACTIVE_ORG_UNIT_STATUSES: OrgUnitStatus[] = ["ACTIVE"];
@@ -227,6 +241,16 @@ export async function registerTeamSeason(
     };
   }
 
+  if (input.registrationMode !== undefined && (
+    !["DRAFT", "ACTIVE"].includes(input.registrationMode) ||
+    !validOrderedUnits(input.orgUnitIds, input.primaryOrgUnitId) ||
+    (input.registrationMode === "DRAFT" && (input.websiteVisible || input.infoboardVisible))
+  )) {
+    return { ok: false, code: "INVALID_REGISTRATION_MODE", message: "Entwurf und Organisationszuordnung prüfen." };
+  }
+  if (input.registrationMode && (!input.editor || input.editor.tenantId !== input.tenantId)) {
+    return { ok: false, code: "REGISTRATION_FORBIDDEN", message: "Keine Berechtigung für diese Registrierung." };
+  }
   const uniqueOrgUnitIds = [...new Set(input.orgUnitIds.filter(Boolean))];
   if (uniqueOrgUnitIds.length === 0 && !input.allowEmptyOrgUnits) {
     return {
@@ -407,6 +431,51 @@ export async function registerTeamSeason(
   try {
     const result = await prisma.$transaction(
       async (tx: Prisma.TransactionClient) => {
+        let effectiveStandings = input.standingsEnabled;
+        if (input.registrationMode) {
+          const editor = input.editor!;
+          const [club] = await tx.$queryRaw<{ key: string; websiteEnabled: boolean; sportCategory: string | null }[]>`
+            SELECT c.key, c."websiteEnabled", c."sportCategory" FROM "TenantMembership" m
+            JOIN "User" u ON u.id = m."userId" AND u."isActive"
+            JOIN "Tenant" c ON c.id = m."tenantId" AND c.status = 'ACTIVE'
+            WHERE m.id = ${editor.membershipId} AND m."isActive"
+              AND m."tenantId" = ${editor.tenantId} AND m."userId" = ${editor.userId}
+            FOR SHARE`;
+          const rights = club && await readFreshRecordSources(tx, { userId: editor.userId, tenantId: editor.tenantId, tenantKey: club.key });
+          if (!rights?.tenant.includes(PERMISSIONS.TEAMS_MANAGE) || rights.denied.has(PERMISSIONS.TEAMS_MANAGE)) {
+            throw new RegistrationError("REGISTRATION_FORBIDDEN", "Keine Berechtigung für diese Registrierung.");
+          }
+          effectiveStandings = input.tournamentOnly ? false : input.standingsEnabled ?? recommendedStandings(club.sportCategory, input.participationType, false);
+          const [liveSeason, liveUnits, liveTeam] = await Promise.all([
+            tx.season.findUnique({ where: { id: input.seasonId }, select: { isActive: true } }),
+            tx.orgUnit.count({ where: { tenantId: input.tenantId, id: { in: uniqueOrgUnitIds }, status: "ACTIVE" } }),
+            input.existingTeamId ? tx.team.findFirst({ where: { id: input.existingTeamId, tenantId: input.tenantId, isActive: true }, select: { websiteVisible: true, infoboardVisible: true } }) : null,
+          ]);
+          if (!liveSeason || liveUnits !== uniqueOrgUnitIds.length || (input.existingTeamId && !liveTeam)) {
+            throw new RegistrationError("REGISTRATION_CHANGED", "Saison, Team oder Organisation geändert. Bitte neu laden.");
+          }
+          if (competitionId) {
+            const competition = await tx.competition.findFirst({ where: { id: competitionId, tenantId: input.tenantId, isArchived: false }, select: { competitionType: true } });
+            if (!competition || (input.tournamentOnly && competition.competitionType !== CompetitionType.TOURNAMENT_SERIES)) {
+              throw new RegistrationError("REGISTRATION_CHANGED", "Wettkampf geändert. Bitte neu laden.");
+            }
+          } else if (input.participationType === ParticipationType.COMPETITION && !input.tournamentOnly &&
+            await tx.competition.count({ where: { tenantId: input.tenantId, isArchived: false } }) > 0) {
+            throw new RegistrationError("COMPETITION_REQUIRED", "Bitte wähle einen Wettkampf aus.");
+          }
+          if ((input.websiteVisible || input.infoboardVisible) && !matchesRegistrationReview(input.publicationReview, {
+            seasonId: input.seasonId,
+            existingTeamId: input.existingTeamId ?? null,
+            websiteVisible: input.websiteVisible,
+            infoboardVisible: input.infoboardVisible,
+            seasonIsActive: liveSeason.isActive,
+            tenantWebsiteEnabled: club.websiteEnabled,
+            rootWebsiteVisible: liveTeam?.websiteVisible ?? input.websiteVisible,
+            rootInfoboardVisible: liveTeam?.infoboardVisible ?? input.infoboardVisible,
+          })) {
+            throw new RegistrationError("REGISTRATION_CHANGED", "Veröffentlichungsvorschau fehlt oder ist veraltet. Bitte neu prüfen.");
+          }
+        }
         // 5a. Find or create Team identity
         let teamId: string;
         let createdTeamIdentity = false;
@@ -430,6 +499,16 @@ export async function registerTeamSeason(
             );
           }
 
+          if (input.rolloverRevision) {
+            const target = await tx.season.findUnique({where:{id:input.seasonId},select:{startDate:true}});
+            const live = target && await tx.team.findUnique({
+              where:{id:input.existingTeamId,tenantId:input.tenantId},
+              select:{name:true,isActive:true,teamSeasons:rolloverSourceSeason(input.tenantId,target.startDate)},
+            });
+            if (!target || !live?.isActive || rolloverRevision(input.tenantId,input.seasonId,input.existingTeamId,live.name,target.startDate,live.teamSeasons[0]) !== input.rolloverRevision) {
+              throw new RegistrationError("ROLLOVER_SOURCE_CHANGED","Ausgangsteam oder Zuordnung geändert. Bitte Auswahl neu laden.");
+            }
+          }
           teamId = input.existingTeamId;
         } else {
           // Authoritative slug uniqueness check inside transaction
@@ -491,10 +570,11 @@ export async function registerTeamSeason(
           primaryOrgUnitId: input.primaryOrgUnitId,
           displayName,
           shortName,
-          status: TeamSeasonStatus.ACTIVE,
+          status: input.registrationMode === "DRAFT" ? TeamSeasonStatus.INACTIVE : TeamSeasonStatus.ACTIVE,
+          ...(input.registrationMode && { privateContentDefaults: true }),
           participationType: input.participationType,
           tournamentOnly: input.tournamentOnly,
-          standingsEnabled: input.standingsEnabled,
+          standingsEnabled: effectiveStandings,
           websiteVisible: input.websiteVisible,
           infoboardVisible: input.infoboardVisible,
         });
@@ -582,10 +662,14 @@ export async function registerTeamSeason(
           createdTeamIdentity,
         };
       },
+      input.rolloverRevision || input.registrationMode ? {isolationLevel:"Serializable"} : undefined,
     );
 
     return { ok: true, ...result };
   } catch (err) {
+    if (input.registrationMode && err && typeof err === "object" && "code" in err && err.code === "P2034") {
+      return { ok: false, code: "REGISTRATION_CHANGED", message: "Gleichzeitige Änderung. Bitte neu laden." };
+    }
     if (err instanceof RegistrationError) {
       return { ok: false, code: err.code, message: err.message };
     }
@@ -665,11 +749,11 @@ export async function getRegistrationEligibleSeasons() {
  */
 export async function getExistingTeamsForTenant(
   tenantId: string,
-): Promise<Array<{ id: string; name: string; slug: string }>> {
+): Promise<Array<{ id: string; name: string; slug: string; websiteVisible: boolean; infoboardVisible: boolean }>> {
   return prisma.team.findMany({
     where: { tenantId, isActive: true },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, slug: true },
+    select: { id: true, name: true, slug: true, websiteVisible: true, infoboardVisible: true },
   });
 }
 
@@ -705,16 +789,25 @@ function rolloverSourceSeason(tenantId: string, targetStart: Date) {
     orderBy: [{ season: { startDate: "desc" } }, { id: "asc" }],
     take: 1,
     select: {
+      id: true,
       tournamentOnly: true,
       standingsEnabled: true,
-      season: { select: { name: true } },
+      season: { select: { id: true, name: true } },
       orgUnits: {
         where: { tenantId, orgUnit: { status: "ACTIVE", tenantId } },
         orderBy: [{ displayOrder: "asc" }, { id: "asc" }],
-        select: { orgUnitId: true, isPrimary: true },
+        select: { orgUnitId: true, isPrimary: true, orgUnit: {select:{name:true}} },
       },
     },
   } satisfies Prisma.Team$teamSeasonsArgs;
+}
+
+type RolloverSource = { id?:string; tournamentOnly?:boolean; standingsEnabled?:boolean; season?:{name:string};
+  orgUnits: {orgUnitId:string;isPrimary:boolean;orgUnit?:{name:string}}[] };
+function rolloverRevision(tenantId:string, seasonId:string, teamId:string, name:string, start:Date, source?:RolloverSource) {
+  return createHash("sha256").update(JSON.stringify([tenantId,seasonId,teamId,name,start.toISOString(),
+    source ? [source.id,source.season?.name,source.tournamentOnly,source.standingsEnabled,
+      source.orgUnits.map(unit=>[unit.orgUnitId,unit.isPrimary,unit.orgUnit?.name])] : null])).digest("hex");
 }
 
 function rolloverPrimaryUnitId(units: readonly { orgUnitId: string; isPrimary: boolean }[]): string | null {
@@ -734,6 +827,9 @@ export type BulkRolloverCandidateTeam = {
    */
   hasOrgUnitHistory: boolean;
   sourceSeasonName: string | null;
+  hasImmediateActiveSource: boolean;
+  sourceRevision: string;
+  sourceUnits: {name:string;isPrimary:boolean}[];
   needsPrimaryReview: boolean;
   sportOffer: { tournamentOnly: boolean; standingsEnabled: boolean } | null;
 };
@@ -764,6 +860,13 @@ export async function getBulkRolloverCandidateTeams(
   });
   if (!season) throw new Error("SEASON_NOT_FOUND");
 
+  // Overlapping alternative season records must not displace the last completed season.
+  const previousSeason = await prisma.season.findFirst({
+    where: { endDate: { lt: season.startDate } },
+    orderBy: [{ startDate: "desc" }, { isActive: "desc" }, { id: "asc" }],
+    select: { id: true },
+  });
+  
   const teams = await prisma.team.findMany({
     where: { tenantId, isActive: true, teamSeasons: { none: { seasonId } } },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }, { id: "asc" }],
@@ -776,6 +879,9 @@ export async function getBulkRolloverCandidateTeams(
     slug,
     hasOrgUnitHistory: Boolean(source?.orgUnits.length),
     sourceSeasonName: source?.season.name ?? null,
+    hasImmediateActiveSource: Boolean(previousSeason && source?.season.id === previousSeason.id),
+    sourceRevision: rolloverRevision(tenantId,seasonId,id,name,season.startDate,source),
+    sourceUnits: source?.orgUnits.map(unit=>({name:unit.orgUnit?.name ?? "",isPrimary:unit.isPrimary})) ?? [],
     needsPrimaryReview: Boolean(source?.orgUnits.length && rolloverPrimaryUnitId(source.orgUnits) === null),
     sportOffer: source ? { tournamentOnly: source.tournamentOnly, standingsEnabled: source.standingsEnabled } : null,
   }));
@@ -819,6 +925,8 @@ export type BulkRegisterExistingTeamsInput = {
   teamIds: string[];
   /** Copy the sport offer from each eligible previous team season when explicitly requested. */
   carrySportOffer?: boolean;
+  /** UI-reviewed revision for each team, optional for older internal callers. */
+  sourceRevisions?: Record<string,string>;
 };
 
 /**
@@ -896,6 +1004,12 @@ export async function bulkRegisterExistingTeamsForSeason(
     // (SEASON-01-C3). An empty result simply means the TeamSeason is
     // created with zero TeamSeasonOrgUnit rows.
     const source = team.teamSeasons[0];
+    const sourceRevision = rolloverRevision(input.tenantId,input.seasonId,teamId,team.name,season.startDate,source);
+    if (input.sourceRevisions && input.sourceRevisions[teamId] !== sourceRevision) {
+      outcomes.push({teamId,teamName:team.name,status:"REJECTED_ERROR",
+        message:"Ausgangsteam oder Zuordnung geändert. Bitte Auswahl neu laden."});
+      continue;
+    }
     const orgUnits = source?.orgUnits ?? [];
     const orgUnitIds = orgUnits.map(unit => unit.orgUnitId);
     const primaryOrgUnitId = rolloverPrimaryUnitId(orgUnits);
@@ -911,6 +1025,7 @@ export async function bulkRegisterExistingTeamsForSeason(
       primaryOrgUnitId,
       allowEmptyOrgUnits: true,
       existingTeamId: teamId,
+      rolloverRevision: sourceRevision,
       team: { name: team.name },
       participationType: ParticipationType.TRAINING,
       ...sportOffer,

@@ -10,7 +10,9 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 
 import { prisma } from "@/lib/db/prisma";
-import { updateTeamSeasonPublication } from "../team-season-service";
+import { updateTeamSeasonPublication as savePublication } from "../team-season-service";
+
+const updateTeamSeasonPublication = savePublication.bind(null, prisma);
 
 const findFirst = vi.mocked(prisma.teamSeason.findFirst);
 const update = vi.mocked(prisma.teamSeason.update);
@@ -52,6 +54,24 @@ beforeEach(() => {
 });
 
 describe("updateTeamSeasonPublication", () => {
+  it("rejects a stale reviewed snapshot without any write", async () => {
+    findFirst.mockResolvedValueOnce({ ...teamSeason(), standingsEnabled:true, tournamentOnly:false } as never);
+    const result = await updateTeamSeasonPublication({ tenantId:"tenant-a", teamId:"team-a", teamSeasonId:"season-a",
+      standingsEnabled:false, expected:{websiteVisible:true,infoboardVisible:true,showNextMatch:false,showNextTournament:false,standingsEnabled:true,tournamentOnly:false,squadWebsiteVisible:true,trainerTeamWebsiteVisible:true,trainingWebsiteVisible:true} });
+    expect(result).toMatchObject({ok:false, code:"PUBLICATION_CHANGED"});
+    expect(update).not.toHaveBeenCalled();
+  });
+  it("compares the reviewed snapshot atomically when another writer races the update", async () => {
+    const expected = {websiteVisible:true,infoboardVisible:true,showNextMatch:true,showNextTournament:false,standingsEnabled:true,tournamentOnly:false,squadWebsiteVisible:true,trainerTeamWebsiteVisible:true,trainingWebsiteVisible:true};
+    findFirst.mockResolvedValueOnce({ ...teamSeason(), standingsEnabled:true, tournamentOnly:false } as never);
+    update.mockRejectedValueOnce({code:"P2025"});
+    const result = await updateTeamSeasonPublication({tenantId:"tenant-a", teamId:"team-a", teamSeasonId:"season-a", standingsEnabled:false, expected});
+    expect(update).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      where: { ...expected, id:"season-a", teamId:"team-a", team:{tenantId:"tenant-a"} },
+      data: {standingsEnabled:false},
+    }));
+    expect(result).toMatchObject({ok:false,code:"PUBLICATION_CHANGED"});
+  });
   it.each(["websiteVisible", "infoboardVisible"] as const)(
     "updates only the specified seasonal %s flag",
     async (field) => {

@@ -25,7 +25,7 @@
 
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import Link from "next/link";
-import { ChevronRight, Edit, Flag, Users } from "lucide-react";
+import { ChevronRight, Edit, Flag } from "lucide-react";
 import ReviewStageBadge from "@/components/admin/shared/ReviewStageBadge";
 import VisibilityScopeBadge from "@/components/admin/shared/VisibilityScopeBadge";
 import { Badge } from "@/components/ui";

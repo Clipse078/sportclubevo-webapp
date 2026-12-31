@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
+import { ownAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { loadRosterPersonOnboardingContext } from "@/lib/teams/roster-onboarding-queries";
 
@@ -14,8 +15,8 @@ export async function GET(request: NextRequest, context: Context) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
-  const tenantId = access.session.user.activeTenantId;
-  if (!tenantId) {
+  const scope = ownAccountMembershipScope(access.session.user);
+  if (!scope) {
     return NextResponse.json({ error: "Kein Mandanten-Kontext." }, { status: 403 });
   }
 
@@ -27,15 +28,18 @@ export async function GET(request: NextRequest, context: Context) {
   const { teamId, teamSeasonId } = await context.params;
 
   const result = await loadRosterPersonOnboardingContext({
-    tenantId,
+    ...scope,
     teamId,
     teamSeasonId,
     personId,
   });
 
+  if (result === false) {
+    return NextResponse.json({ error: "Kein Zugriff." }, { status: 403 });
+  }
   if (!result) {
     return NextResponse.json({ error: "Person nicht gefunden." }, { status: 404 });
   }
 
-  return NextResponse.json(result);
+  return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
 }

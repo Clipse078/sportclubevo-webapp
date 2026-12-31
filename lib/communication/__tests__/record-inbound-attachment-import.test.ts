@@ -28,9 +28,15 @@ const input:VerifiedRecordInboundAttachmentInput={receipt,email:{
 },listReceivedAttachments:vi.fn(),download:vi.fn()};
 const args={...input,storage:{upload:mocks.upload,download:mocks.download,delete:mocks.delete}};
 
-let rows:Record<string,any>[];
-let links:Record<string,any>[];
-let audits:Record<string,any>[];
+type ImportedRow = {
+  id:string; tenantId:string; storageKey:string; sourceType:string; lifecycleStatus:string;
+  scanStatus:string; createdByUserId:string|null; checksumSha256:string;
+  ingestionMetadata:{inboundMessageId:string;providerMessageId:string};
+  _count:Record<string,number>;
+};
+let rows:ImportedRow[];
+let links:{messageId:string;tenantId:string;attachmentId:string;sortOrder:number}[];
+let audits:Record<string,unknown>[];
 let objects:Map<string,Uint8Array>;
 const tx={
   communicationAttachment:{createMany:mocks.createMany,findMany:mocks.findMany,updateMany:mocks.updateMany},

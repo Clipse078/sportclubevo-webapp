@@ -19,6 +19,11 @@ type SecurityHeaderEnvironment = {
 };
 
 const ONE_YEAR_IN_SECONDS = 31_536_000;
+const restrictivePermissions="camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), browsing-topics=()";
+/** Stage evaluation only. Actual permission is still requested by the browser. */
+export function materialCameraEvaluation(environment:SecurityHeaderEnvironment):boolean {
+  return ["local","stage"].includes(environment.APP_ENV?.trim().toLowerCase()??"");
+}
 export const CSP_REPORT_ENDPOINT = "/api/security/csp-report";
 export const ACCEPTANCE_ROBOTS_POLICY = "noindex, nofollow, noarchive";
 
@@ -101,8 +106,7 @@ export function buildSecurityHeaderRules(
     },
     {
       key: "Permissions-Policy",
-      value:
-        "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), browsing-topics=()",
+      value: restrictivePermissions,
     },
     {
       key: "Cross-Origin-Opener-Policy",
@@ -133,6 +137,12 @@ export function buildSecurityHeaderRules(
       source: "/:path*",
       headers,
     },
+    ...(materialCameraEvaluation(environment)?[{
+      // The material scanner is the only top-level route allowed to request
+      // camera permission; same origin only, no microphone or other grant.
+      source:"/vereinsleitung/material",
+      headers:[{key:"Permissions-Policy",value:restrictivePermissions.replace("camera=()","camera=(self)")}],
+    }]:[]),
     {
       // Public APIs are documented integration surfaces for tenant websites
       // and other cross-origin consumers. The later matching rule overrides

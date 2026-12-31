@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { evaluateLintRelease } from './lint-release-gate.mjs';
+const content = Buffer.from('let x=1;\n');
+const blob = createHash('sha1').update(`blob ${content.length}\0`).update(content).digest('hex');
+const m = {severity:2,ruleId:'prefer-const',message:'Use const',line:1,column:1};
+const sig = JSON.stringify([m.ruleId,m.message,1,1]);
+const baseline = {schema:1,stageBase:'a'.repeat(40),files:{'legacy.ts':{blob,errors:{[sig]:1}}}};
+const result = (messages=[m], filePath='/repo/legacy.ts') => [{filePath,messages,errorCount:messages.filter(x=>x.severity===2).length,warningCount:messages.filter(x=>x.severity===1).length}];
+const check = (data,read=()=>content) => evaluateLintRelease(data,baseline,{root:'/repo',read});
+test('allows exact inherited lint debt only in byte-identical file',()=>assert.deepEqual(check(result()),{ok:true,errors:1,warnings:0,inherited:1,violations:[]}));
+test('rejects changed legacy source, new diagnostic, and repeated error',()=>{assert.equal(check(result(),()=>Buffer.from('changed')).ok,false);assert.equal(check(result([{...m,line:2}])).ok,false);assert.equal(check(result([m,m])).ok,false);});
+test('rejects any new file error and fatal parser error',()=>{assert.equal(check(result([m],'/repo/new.ts')).ok,false);assert.equal(check(result([{...m,fatal:true}])).ok,false);});
+test('allows clean file and rejects outside-root, malformed or empty reports',()=>{assert.equal(check(result([])).ok,true);assert.throws(()=>check(result([m],'/other/legacy.ts')));assert.throws(()=>check([]));assert.throws(()=>check([{...result()[0],errorCount:0}]));});

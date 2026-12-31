@@ -2,13 +2,14 @@ import { beforeAll, afterAll, beforeEach, expect, it, vi } from "vitest";
 import { accessDatabase } from "../../scripts/stage/access-memory.mjs";
 import { readFileSync } from "node:fs";
 import type { Prisma } from "@prisma/client";
-import { readTeamInventory } from "./team-inventory-reader";
+import { readTeamInventory, readCockpitTeamInventory } from "./team-inventory-reader";
 
-const mocks=vi.hoisted(()=>({tx:vi.fn(), authority:vi.fn(), context:vi.fn()}));
+const mocks=vi.hoisted(()=>({tx:vi.fn(), authority:vi.fn(), context:vi.fn(),audit:vi.fn()}));
 vi.mock("server-only",()=>({}));
 vi.mock("next/navigation",()=>({notFound:()=>{throw Error("denied")}}));
 vi.mock("@/lib/db/prisma",()=>({prisma:{$transaction:mocks.tx}}));
 vi.mock("./access",()=>({inventoryContext:mocks.context}));
+vi.mock("@/lib/audit/audit-record",()=>({writeAuditRecord:mocks.audit}));
 vi.mock("./mutation-authority",()=>({currentOperationAuthority:mocks.authority}));
 
 const ctx={t:"inv-alpha",user:"synthetic-admin",teams:true,people:false,today:"2026-12-28",zone:"UTC"};
@@ -46,6 +47,7 @@ beforeEach(()=>{
   mocks.tx.mockReset().mockImplementation((fn:(tx:Prisma.TransactionClient)=>Promise<unknown>,opts)=>fixture.db.$transaction(fn,opts));
   mocks.authority.mockReset().mockResolvedValue(true);
   mocks.context.mockReset().mockResolvedValue(ctx);
+  mocks.audit.mockReset().mockResolvedValue(undefined);
 });
 it("reads latest same-tenant stock revisions only and never outputs person IDs, foreign names, historical notes, or extra totals",async()=>{
   const result=await readTeamInventory(ctx);
@@ -72,4 +74,29 @@ it.each([{t:"inv-beta"},{user:"other"},{teams:false},{today:"2026-12-29"}])("rej
 it("rechecks permission after query and denies revocation",async()=>{
   mocks.authority.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
   await expect(readTeamInventory(ctx)).rejects.toThrow("denied");
+});
+
+it("reads exact selected team from latest canonical stock only; no other tenant or holder information",async()=>{
+  const result=await readCockpitTeamInventory(ctx,"alpha-team");
+  expect(result).toMatchObject({ok:true,unresolvedQuantity:0,groups:[{id:"alpha-team",quantity:3,items:[{id:"balls",quantity:3}]}]});
+  expect(JSON.stringify(result)).not.toMatch(/alpha-zero|beta-team|Foreign name|PRIVATE|personal|foreign-holder/);
+  const empty=await readCockpitTeamInventory(ctx,"alpha-zero");
+  expect(empty).toMatchObject({ok:true,groups:[{id:"alpha-zero",quantity:0,items:[]}]});
+  await expect(readCockpitTeamInventory(ctx,"beta-team")).rejects.toThrow("denied");
+});
+it("denies missing and revoked authority on the selected-team route",async()=>{
+  await expect(readCockpitTeamInventory({...ctx,teams:false},"alpha-team")).rejects.toThrow("denied");
+  expect(mocks.tx).not.toHaveBeenCalled();
+  mocks.authority.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  await expect(readCockpitTeamInventory(ctx,"alpha-team")).rejects.toThrow("denied");
+});
+
+it("audits only a valid, nonempty scoped team report and rejects unauthorized export",async()=>{
+  await readCockpitTeamInventory(ctx,"alpha-team","");
+  expect(mocks.audit).toHaveBeenCalledExactlyOnceWith(expect.anything(),expect.objectContaining({tenantId:ctx.t,actorUserId:ctx.user,action:"EXPORT_PREPARED",metadataJson:{day:ctx.today,seasonFiltered:false}}));
+  mocks.audit.mockClear();
+  await readCockpitTeamInventory(ctx,"alpha-team","unknown-season");
+  expect(mocks.audit).not.toHaveBeenCalled();
+  await expect(readCockpitTeamInventory(ctx,"beta-team","")).rejects.toThrow("denied");
+  expect(mocks.audit).not.toHaveBeenCalled();
 });

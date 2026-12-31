@@ -1,3 +1,4 @@
+import { ownAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
 import { getActorContext } from "@/lib/visibility/get-actor-context";
@@ -59,7 +60,7 @@ export default async function StrategieUndZielePage({ searchParams }: PageProps)
   const [authoring, { targets }, availableMeetings, availableDecisions, allFocusTargetIds, orgUnitOptions, strategies, tenantRow] =
     await Promise.all([
       selectedStrategyId
-        ? loadClubStrategyAuthoring(actor, actorUserId, selectedStrategyId)
+        ? loadClubStrategyAuthoring(actor, actorUserId, selectedStrategyId, ownAccountMembershipScope(session.user))
         : Promise.resolve(null),
       selectedStrategyId || connectedView === "ziele" ? loadStrategyOverview(actor) : { targets: [] },
       selectedStrategyId ? getMeetingLinkOptions(actor) : [],

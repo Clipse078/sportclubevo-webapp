@@ -1,18 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { GET, POST } from "../route";
+import { GET, POST, DELETE } from "../route";
 
 const mock = vi.hoisted(() => ({
-  auth: vi.fn(), strategic: vi.fn(), goal: vi.fn(), scope: vi.fn(), list: vi.fn(), search: vi.fn(),
-  findVersion: vi.fn(), link: vi.fn(), download: vi.fn(),
+  auth: vi.fn(), membership: vi.fn(), strategic: vi.fn(), goal: vi.fn(), editable: vi.fn(), scope: vi.fn(), list: vi.fn(), search: vi.fn(),
+  findVersion: vi.fn(), link: vi.fn(), unlink: vi.fn(), download: vi.fn(),
 }));
 vi.mock("@/auth", () => ({ auth: mock.auth }));
+vi.mock("@/lib/db/prisma", () => ({ prisma: { tenantMembership: { findFirst: mock.membership } } }));
 vi.mock("@/lib/permissions/require-strategic-api-context", () => ({ requireStrategicApiContext: mock.strategic }));
 vi.mock("@/lib/visibility/visibility-guards", () => ({ requireTargetAccess: mock.goal }));
 vi.mock("@/lib/targets/target-document-references", () => ({
-  createTargetDocumentScope: mock.scope, listTargetDocuments: mock.list,
+  canLinkTargetDocuments: mock.editable, createTargetDocumentScope: mock.scope, listTargetDocuments: mock.list,
   searchTargetDocumentOptions: mock.search, findTargetDownloadVersion: mock.findVersion,
-  linkTargetDocumentVersion: mock.link,
+  linkTargetDocumentVersion: mock.link, unlinkTargetDocumentReference: mock.unlink,
 }));
 vi.mock("@/lib/workspace/document-download-service", () => ({
   downloadWorkspaceDocument: mock.download,
@@ -22,7 +23,7 @@ import { WorkspaceDocumentDownloadServiceError } from "@/lib/workspace/document-
 
 const context = {
   tenantId: "club-a", actorUserId: "operator",
-  actor: { permissionKeys: [PERMISSIONS.TARGETS_MANAGE, PERMISSIONS.WORKSPACE_VIEW] },
+  actor: { userId: "operator", tenantId: "club-a", permissionKeys: [PERMISSIONS.TARGETS_MANAGE, PERMISSIONS.WORKSPACE_VIEW] },
 };
 const scope = { tenantId: "club-a", actorUserId: "operator", documentWhere: {} };
 const page = { params: Promise.resolve({ id: "goal-a" }) };
@@ -34,9 +35,11 @@ const write = (body: unknown, type = "application/json") => new Request(request(
 describe("private goal document routes", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    mock.auth.mockResolvedValue({ user: { id: "operator", activeTenantId: "club-a" } });
+    mock.auth.mockResolvedValue({ user: { id: "operator", activeTenantId: "club-a", activeMembershipId: "member-a" } });
+    mock.membership.mockResolvedValue({ id: "member-a" });
     mock.strategic.mockResolvedValue({ ok: true, context });
     mock.goal.mockResolvedValue({ ok: true, entity: {} });
+    mock.editable.mockResolvedValue(true);
     mock.scope.mockResolvedValue(scope);
     mock.list.mockResolvedValue({ items: [], more: false });
   });
@@ -64,6 +67,22 @@ describe("private goal document routes", () => {
     expect(mock.download).not.toHaveBeenCalled();
   });
 
+  it("refuses picker and link changes on closed records without blocking reads", async () => {
+    mock.editable.mockResolvedValue(false);
+    mock.search.mockResolvedValue({ items: [], more: false });
+    mock.link.mockResolvedValue(true);
+    for (const response of [await GET(request("?q=plan"), page), await POST(write({ versionId: "v1" }), page)]) {
+      expect(response.status).toBe(409);
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+    }
+    expect(mock.scope).not.toHaveBeenCalled();
+    expect(mock.search).not.toHaveBeenCalled();
+    expect(mock.link).not.toHaveBeenCalled();
+    expect((await GET(request(), page)).status).toBe(200);
+    expect(mock.list).toHaveBeenCalledOnce();
+    expect(mock.editable).toHaveBeenCalledTimes(2);
+  });
+
   it("generates a picker for managers and refuses unauthorised or unrelated parameters", async () => {
     mock.search.mockResolvedValue({ items: [{ id: "v1", title: "Local example", version: 2 }], more: false });
     expect((await GET(request("?q=plan"), page)).status).toBe(200);
@@ -87,6 +106,36 @@ describe("private goal document routes", () => {
     expect(mock.link).not.toHaveBeenCalled();
   });
 
+  it("denies every private goal path if membership has been replaced or removed", async () => {
+    mock.membership.mockResolvedValue(null);
+    for (const response of [await GET(request(), page), await GET(request("?q=plan"), page),
+      await GET(request("?reference=ref-a"), page), await POST(write({ versionId: "v1" }), page)]) {
+      expect(response.status).toBe(403);
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+    }
+    expect(mock.scope).not.toHaveBeenCalled();
+    expect(mock.link).not.toHaveBeenCalled();
+    expect(mock.download).not.toHaveBeenCalled();
+  });
+
+  it("masks list metadata if membership is revoked while reading", async () => {
+    mock.membership.mockResolvedValueOnce({ id: "member-a" }).mockResolvedValue(null);
+    mock.list.mockResolvedValue({ items: [{ id: "ref-a", title: "Private fixture" }], more: false });
+    const response = await GET(request(), page);
+    expect(response.status).toBe(403);
+    expect(await response.text()).not.toContain("Private fixture");
+  });
+
+  it("rechecks membership before opening content or saving a link", async () => {
+    mock.findVersion.mockResolvedValue({id:"v1",documentId:"doc-a"});
+    mock.membership.mockResolvedValueOnce({ id: "member-a" }).mockResolvedValue(null);
+    expect((await GET(request("?reference=ref-a"),page)).status).toBe(404);
+    expect(mock.download).not.toHaveBeenCalled();
+    mock.membership.mockResolvedValueOnce({ id: "member-a" }).mockResolvedValue(null);
+    expect((await POST(write({ versionId: "v1" }),page)).status).toBe(403);
+    expect(mock.link).not.toHaveBeenCalled();
+  });
+
   it("rejects a copied tenant or document identity and requires JSON", async () => {
     expect((await POST(write({ versionId: "v1", tenantId: "club-b" }), page)).status).toBe(400);
     expect((await POST(write({ versionId: "v1", documentId: "doc-b" }), page)).status).toBe(400);
@@ -97,8 +146,22 @@ describe("private goal document routes", () => {
   it("delegates only the authorised target and exact selected version to the link writer", async () => {
     mock.link.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     expect((await POST(write({ versionId: "v1" }), page)).status).toBe(200);
-    expect(mock.link).toHaveBeenLastCalledWith(scope, "goal-a", "v1");
+    expect(mock.link).toHaveBeenLastCalledWith(scope, "goal-a", "v1", { userId: "operator", tenantId: "club-a", membershipId: "member-a" });
     expect((await POST(write({ versionId: "unscanned" }), page)).status).toBe(404);
+  });
+
+  it("unlinks only a parent-bound reference for a live own-account manager", async () => {
+    const remove = (suffix = "?reference=ref-a") => DELETE(new Request(request(suffix), { method: "DELETE" }), page);
+    mock.unlink.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    expect((await remove()).status).toBe(200);
+    expect(mock.unlink).toHaveBeenCalledWith(scope, "goal-a", "ref-a", { userId: "operator", tenantId: "club-a", membershipId: "member-a" });
+    expect((await remove("?reference=other")).status).toBe(404);
+    expect((await remove("?reference=ref-a&tenantId=club-b")).status).toBe(400);
+    mock.editable.mockResolvedValueOnce(false);
+    expect((await remove()).status).toBe(409);
+    mock.membership.mockResolvedValueOnce(null);
+    expect((await remove()).status).toBe(403);
+    expect(mock.unlink).toHaveBeenCalledTimes(2);
   });
 
   it("withholds an unavailable reference before storage and rechecks the exact clean version at download", async () => {

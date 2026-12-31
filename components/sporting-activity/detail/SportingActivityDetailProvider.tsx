@@ -11,7 +11,6 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Sheet } from "@/components/ui/Sheet";
 import type { SportingActivityDetail } from "@/lib/sporting-activity-detail/types";
 import {
   buildSportingActivityDetailHrefFromResourceKey,
@@ -21,6 +20,8 @@ import type { TenantFormatConfig } from "@/lib/tenant-runtime/formatters";
 import dynamic from "next/dynamic";
 import { SportingActivityDetailSkeleton } from "./SportingActivityDetailSkeleton";
 
+const loadSheet = () => import("@/components/ui/Sheet").then(m => m.Sheet);
+const Sheet = dynamic(loadSheet, {ssr:false});
 const loadContent = () => import("./SportingActivityDetailContent").then(m => m.SportingActivityDetailContent);
 const SportingActivityDetailContent = dynamic(loadContent, { loading: SportingActivityDetailSkeleton });
 
@@ -114,7 +115,7 @@ export function SportingActivityDetailProvider({
       // Fetch the detail UI alongside its data only when the sheet is requested.
       const [response] = await Promise.all([
         fetch(fetchUrl, { signal: controller.signal }),
-        loadContent(),
+        Promise.all([loadSheet(), loadContent()]),
       ]);
       if (controller.signal.aborted) return;
       if (!response.ok) {
@@ -185,7 +186,7 @@ export function SportingActivityDetailProvider({
   return (
     <SportingActivityDetailContext.Provider value={ctx}>
       {children}
-      <Sheet
+      {open && <Sheet
         open={open}
         onClose={close}
         title={sheetTitle}
@@ -205,7 +206,7 @@ export function SportingActivityDetailProvider({
             layout="sheet"
           />
         ) : null}
-      </Sheet>
+      </Sheet>}
     </SportingActivityDetailContext.Provider>
   );
 }

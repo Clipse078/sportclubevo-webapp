@@ -45,6 +45,7 @@
 
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { activeTenantMembershipWhere } from "@/lib/auth/active-tenant-membership";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { prisma } from "@/lib/db/prisma";
 import { recordSceHotfixLogin01DuplicateProbe } from "@/lib/incident/sce-hotfix-login-01-trace";
@@ -79,17 +80,22 @@ export async function requireActiveTenantId(): Promise<string> {
 }
 
 /**
- * Resolve both identifiers from one trusted session, even in route handlers
- * without a React request cache. The database still verifies ACTIVE status.
- * This identifies a recipient only and grants no additional permissions.
+ * Resolve the effective recipient from one trusted session and confirm its
+ * exact live membership. A recently revoked membership must not disclose the
+ * inbox, even while the authorization snapshot is still valid.
+ * One narrow lookup replaces loading the full tenant context.
  */
 export async function getActiveTenantUserIds(): Promise<{ tenantId: string; userId: string } | null> {
   const session = await getRequestAuthSession();
   const userId = session?.user?.id;
   const tenantId = session?.user?.activeTenantId;
-  if (!userId || !tenantId) return null;
-  const tenant = await getCurrentTenantContextByIdCached(tenantId);
-  return tenant?.id === tenantId ? { tenantId, userId } : null;
+  const membershipId = session?.user?.activeMembershipId;
+  if (!userId || !tenantId || !membershipId) return null;
+  const membership = await prisma.tenantMembership.findFirst({
+    where: { ...activeTenantMembershipWhere(userId, tenantId), id: membershipId },
+    select: { id: true },
+  });
+  return membership?.id === membershipId ? { tenantId, userId } : null;
 }
 
 /** Returns the full TenantContext for the session's active tenant, or null. */

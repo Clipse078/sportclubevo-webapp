@@ -264,3 +264,67 @@ it("finds accent-free queries and clears just the requested filter", () => {
   expect(screen.getByText("1 von 2 Teams")).toBeVisible();
   expect(screen.getByTestId("team-directory-row-team-1")).toBeVisible();
 });
+
+describe("season organisation analysis",()=>{
+  const teams=[makeTeam({id:"a",name:"Active juniors",websiteVisible:true}),makeTeam({id:"b",name:"Active seniors",category:"SENIOREN",websiteVisible:false})];
+  const analytics={ok:true as const,teams:[{teamId:"a",unitId:"jun",roster:12,staff:2,trainerAccess:1,website:true,infoboard:true},
+    {teamId:"b",unitId:null,roster:4,staff:1,trainerAccess:0,website:false,infoboard:true}],
+    groups:[{id:"jun",name:"Juniorenabteilung",teams:1,roster:12,staff:2}],unassigned:{teams:1,roster:4,staff:1},
+    totals:{teams:2,roster:16,staff:3,trainerAccess:1,website:1,infoboard:2}};
+  it("filters by actual organisation assignment; shows real roster and staff quantities",()=>{
+    render(<TeamsOverviewGrid teams={teams} analytics={analytics} selectedSeasonName="2027/28"/>);
+    expect(screen.getByText("Staff 2")).toBeTruthy();
+    const group=screen.getByRole("button",{name:/Juniorenabteilung/});
+    fireEvent.click(group);
+    expect(group.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("team-directory-row-a")).toBeTruthy();
+    expect(screen.queryByTestId("team-directory-row-b")).toBeNull();
+    fireEvent.click(screen.getByRole("button",{name:/Haupteinheit prüfen/}));
+    expect(screen.queryByTestId("team-directory-row-a")).toBeNull();
+    expect(screen.getByTestId("team-directory-row-b")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button",{name:"Alle"}));
+    expect(screen.getByTestId("team-directory-row-a")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button",{name:/Website sichtbar/}));
+    expect(screen.queryByTestId("team-directory-row-b")).toBeNull();
+  });
+  it("does not show organisation analytics for users who have no analytics payload",()=>{
+    render(<TeamsOverviewGrid teams={teams}/>);
+    expect(screen.queryByRole("complementary",{name:"Saisonanalyse"})).toBeNull();
+    expect(screen.queryByText("Staff 2")).toBeNull();
+  });
+});
+
+it("distinguishes inactive and archived seasonal placements from active and unassigned teams", () => {
+  const base = makeTeam();
+  render(<TeamsOverviewGrid selectedSeasonName="Test" teams={[
+    base,
+    makeTeam({id:"inactive",activeSeason:{...base.activeSeason!,status:"INACTIVE"},websiteVisible:false,infoboardVisible:false}),
+    makeTeam({id:"archived",activeSeason:{...base.activeSeason!,status:"ARCHIVED"},websiteVisible:false,infoboardVisible:false}),
+    makeTeam({id:"closed",isActive:false,websiteVisible:false,infoboardVisible:false}),
+    makeTeam({id:"missing",activeSeason:null,websiteVisible:false,infoboardVisible:false}),
+  ]}/>);
+  expect(screen.getByTestId("team-directory-row-inactive")).toHaveTextContent("Inaktiv");
+  expect(screen.getByTestId("team-directory-row-missing")).toHaveTextContent("Nicht zugeordnet");
+  expect(screen.getByTestId("team-directory-row-archived")).toHaveTextContent("Archiviert");
+  const choose = (value:string) => fireEvent.change(screen.getByLabelText("Teamstatus"),{target:{value}});
+  choose("active");
+  expect(screen.getByText("1 von 5 Teams")).toBeVisible();
+  choose("inactive");
+  expect(screen.getByTestId("team-directory-row-inactive")).toBeVisible();
+  expect(screen.getByText("1 von 5 Teams")).toBeVisible();
+  choose("archived");
+  expect(screen.getByText("2 von 5 Teams")).toBeVisible();
+  choose("unassigned");
+  expect(screen.getByTestId("team-directory-row-missing")).toBeVisible();
+  choose("");
+  fireEvent.change(screen.getByLabelText("Sichtbarkeit"),{target:{value:"internal"}});
+  expect(screen.getByText("Keine passenden Teams gefunden.")).toBeVisible();
+});
+
+it("makes the current-cockpit destination explicit when viewing another season", () => {
+  render(<TeamsOverviewGrid teams={[makeTeam()]} selectedSeasonKey="previous" seasons={[
+    {key:"previous",name:"2025/26",isActive:false},{key:"current",name:"2026/27",isActive:true}
+  ]}/>);
+  expect(screen.getByText(/Team-Cockpit öffnet die aktuelle Saison/)).toBeVisible();
+  expect(screen.getByTestId("team-directory-row-team-1")).toHaveAttribute("href","/dashboard/teams/team-1");
+});

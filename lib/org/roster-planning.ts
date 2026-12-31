@@ -9,8 +9,18 @@ export type PlanningRow = PlanningPerson & {
   upcomingPrimary?: string | null;
 };
 export type PlanningSeason = { id: string; name: string; start: number; end: number; active: boolean };
-export type RosterProposal = { personId: string; teamSeasonId: string };
+export const PLANNED_ROSTER_STATUSES = ["ACTIVE", "INJURED", "ABSENT"] as const;
+export type PlannedRosterStatus = typeof PLANNED_ROSTER_STATUSES[number];
+export const PLANNED_ROSTER_STATUS_LABELS: Record<PlannedRosterStatus, string> = {
+  ACTIVE: "Aktiv", INJURED: "Verletzt", ABSENT: "Abwesend",
+};
+export function isPlannedRosterStatus(value: unknown): value is PlannedRosterStatus {
+  return typeof value === "string" && (PLANNED_ROSTER_STATUSES as readonly string[]).includes(value);
+}
+export type RosterProposal = { personId: string; teamSeasonId: string; secondaryTeamSeasonId?: string; status?: PlannedRosterStatus };
 export type RosterDraft = { revision: number; proposals: RosterProposal[]; hiddenCount?: number };
+export const ROSTER_PUBLISH_BATCH = 25;
+export type PublishRosterDraftResult = { ok: true; revision: number; published: RosterProposal[] } | { ok: false; message: string };
 export type SaveRosterDraftResult = { ok: true; revision: number } | { ok: false; message: string };
 
 export function planningSeasons(seasons: readonly PlanningSeason[], from?: string, to?: string) {
@@ -41,7 +51,7 @@ export function proposalConflict(row: PlanningRow, team: PlanningTeam) {
   return "";
 }
 
-export function projectRoster(rows: readonly PlanningRow[], teams: readonly PlanningTeam[], proposals: ReadonlyMap<string, string>) {
+export function projectRoster(rows: readonly PlanningRow[], teams: readonly PlanningTeam[], proposals: ReadonlyMap<string, string>, secondary: ReadonlyMap<string, string> = new Map()) {
   const targets = new Map(teams.map(team => [team.id, team]));
   const counts = new Map(teams.map(team => [team.id, { current: 0, proposed: 0 }]));
   for (const row of rows) {
@@ -50,7 +60,11 @@ export function projectRoster(rows: readonly PlanningRow[], teams: readonly Plan
       if (total) total.current++;
     }
     const target = targets.get(proposals.get(row.id) ?? "");
-    if (target && !proposalConflict(row, target)) counts.get(target.id)!.proposed++;
+    if (target && !proposalConflict(row, target)) {
+      counts.get(target.id)!.proposed++;
+      const additional = targets.get(secondary.get(row.id) ?? "");
+      if (additional && additional.id !== target.id && !proposalConflict(row, additional)) counts.get(additional.id)!.proposed++;
+    }
   }
   return counts;
 }

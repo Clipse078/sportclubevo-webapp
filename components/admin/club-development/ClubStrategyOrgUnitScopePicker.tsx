@@ -4,13 +4,7 @@ import { useMemo } from "react";
 import { X } from "lucide-react";
 import type { TaskOrgUnitPickerOption } from "@/lib/tasks/task-org-options";
 import TaskOrgUnitMultiPicker from "@/components/admin/aufgaben/TaskOrgUnitMultiPicker";
-import {
-  CD_CLUB_STRATEGY_ORG_SCOPE_REQUIRED_MESSAGE,
-  CD_CLUB_STRATEGY_SCOPE_GESAMTVEREIN,
-  isGesamtvereinScopeToken,
-  mergeOrgUnitPickerSelection,
-  selectGesamtvereinScope,
-} from "@/lib/club-development/club-strategy-org-scope";
+import { CD_CLUB_STRATEGY_ORG_SCOPE_REQUIRED_MESSAGE, isGesamtvereinScopeToken, mergeOrgUnitPickerSelection, selectGesamtvereinScope } from "@/lib/club-development/club-strategy-org-scope";
 
 const GESAMTVEREIN_LABEL = "Gesamtverein";
 

@@ -101,8 +101,8 @@ browserTest("keeps sponsor billing, private comments and external review indepen
     await compose.press("Enter");
     const editor=panel.getByRole("textbox",{name:"Nachricht",exact:true});
     await editor.fill("Danke für die Unterlagen.");
-    await panel.getByRole("checkbox").first().press("Space");
-    await panel.getByRole("checkbox").last().press("Space");
+    await panel.getByRole("switch").first().press("Space");
+    await panel.getByRole("switch").last().press("Space");
     await panel.getByRole("button",{name:"Nachricht prüfen"}).press("Enter");
     await panel.getByRole("region",{name:"Geprüfte Nachricht"}).waitFor();
     expect(await page.evaluate("window.reviews")).toEqual([expect.objectContaining({selectedEmails:["main@example.invalid","contact0@example.invalid"],bodyText:"Danke für die Unterlagen."})]);
@@ -130,7 +130,7 @@ browserTest("keeps sponsor billing, private comments and external review indepen
     for(const role of ["archived","reader"]){
       await page.evaluate(role==="archived"?"window.renderRole(true,false)":"window.renderRole(false,true)");
       await editor.waitFor({state:"detached"});
-      expect(await panel.getByRole("checkbox").count()).toBe(0);
+      expect(await panel.getByRole("switch").count()).toBe(0);
       expect(await compose.count()).toBe(0);
       expect(await periods.count()).toBe(0);
       await panel.getByRole("article").waitFor();
@@ -183,7 +183,7 @@ async function checkNativeZoom(html:string,styles:string,script:string) {
       await panel.getByRole("button",{name:"Nachricht verfassen"}).press("Enter");
       const editor=panel.getByRole("textbox",{name:"Nachricht",exact:true});
       await editor.fill("Rückmeldung zum Vertrag");
-      await panel.getByRole("checkbox").first().press("Space");
+      await panel.getByRole("switch").first().press("Space");
       await page.bringToFront();
       const before=await page.evaluate(()=>({width:innerWidth,dpr:devicePixelRatio}));
       const zoom=await worker.evaluate(`(async()=>{

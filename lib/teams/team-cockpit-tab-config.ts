@@ -9,6 +9,7 @@ export type TeamCockpitTabId =
   | "trainerteam"
   | "kommunikation"
   | "dokumente"
+  | "material"
   | "administration"
   | "spiele"
   | "anwesenheit"
@@ -19,9 +20,10 @@ const TEAM_COCKPIT_SEGMENT_ORDER: Array<{ key: TeamCockpitTabId; suffix: string 
   { key: "resultate", suffix: "/resultate" },
   { key: "rangliste", suffix: "/rangliste" },
   { key: "kader", suffix: "/kader" },
-  { key: "trainerteam", suffix: "/trainerteam" },
+  { key: "kader", suffix: "/trainerteam" },
   { key: "kommunikation", suffix: "/kommunikation" },
   { key: "dokumente", suffix: "/dokumente" },
+  { key: "material", suffix: "/material" },
   { key: "administration", suffix: "/administration" },
   { key: "spiele", suffix: "/spiele" },
   { key: "anwesenheit", suffix: "/anwesenheit" },
@@ -43,6 +45,7 @@ function buildTeamTabRoutes(teamId: string): Record<TeamCockpitTabId, string> {
     trainerteam: `${base}/trainerteam`,
     kommunikation: `${base}/kommunikation`,
     dokumente: `${base}/dokumente`,
+    material: `${base}/material`,
     administration: `${base}/administration`,
     spiele: `${base}/spiele`,
     anwesenheit: `${base}/anwesenheit`,
@@ -56,6 +59,8 @@ export function buildTeamCockpitTabNavigationConfig(input: {
   showAdministration: boolean;
   showStandings?: boolean;
   showMatches?: boolean;
+  showAttendance?: boolean;
+  showMaterial?: boolean;
 }): ContextTabNavigationConfig<TeamCockpitTabId> {
   const tabRoutes = buildTeamTabRoutes(input.teamId);
   const teamBase = buildTeamBasePath(input.teamId);
@@ -65,8 +70,7 @@ export function buildTeamCockpitTabNavigationConfig(input: {
     { key: "programm", label: "Programm", placement: "primary" },
     { key: "resultate", label: "Resultate", placement: "primary" },
     { key: "rangliste", label: "Rangliste", placement: "primary" },
-    { key: "kader", label: "Kader", placement: "primary" },
-    { key: "trainerteam", label: "Staff", placement: "primary" },
+    { key: "kader", label: "Kader & Staff", placement: "primary" },
     { key: "kommunikation", label: "Kommunikation", placement: "primary" },
     { key: "dokumente", label: "Dokumente", placement: "primary" },
   ];
@@ -76,6 +80,8 @@ export function buildTeamCockpitTabNavigationConfig(input: {
     if (tab.key === "resultate") return input.showMatches !== false;
     return true;
   });
+
+  if (input.showMaterial === true) tabs.push({key:"material",label:"Material",placement:"primary"});
 
   if (input.showAdministration) {
     tabs.push({
@@ -88,10 +94,10 @@ export function buildTeamCockpitTabNavigationConfig(input: {
   if (input.showMatches !== false) {
     tabs.push({ key: "spiele", label: "Nächste Spiele", placement: "overflow" });
   }
-  tabs.push(
-    { key: "anwesenheit", label: "Anwesenheit", placement: "overflow" },
-    { key: "teilnahmen", label: "Teilnahmen", placement: "overflow" },
-  );
+  if (input.showAttendance !== false) {
+    tabs.push({ key: "anwesenheit", label: "Anwesenheit", placement: "overflow" });
+    tabs.push({ key: "teilnahmen", label: "Teilnahmen", placement: "overflow" });
+  }
 
   return {
     contextKind: "TEAM_COCKPIT",

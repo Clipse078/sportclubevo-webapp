@@ -8,7 +8,7 @@ export function computeEffectivePlayableCapacityMinutes(
   input: TournamentTimingInput,
   config: FeasibilitySchedulingConfig,
 ): number {
-  const normalized = normalizeTimingConfig(config);
+  normalizeTimingConfig(config);
   const blocked = buildBlockedIntervalsByPitchId({
     breaks: input.breaks,
     pitches: input.tournamentPitches.map((p) => ({ ...p, playableIntervals: [] })),

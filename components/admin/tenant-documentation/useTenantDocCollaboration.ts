@@ -31,14 +31,6 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function fromBase64(value: string): Uint8Array {
-  const binary = atob(value);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
-}
 
 export function useTenantDocCollaboration(input: {
   pageId: string;
@@ -54,43 +46,49 @@ export function useTenantDocCollaboration(input: {
   const [revision, setRevision] = useState<string>("0");
   const [draftHydrated, setDraftHydrated] = useState(false);
   const dirtyRef = useRef(false);
+  const changeGeneration = useRef(0);
   const syncingRef = useRef(false);
   const lastSyncedStateVectorRef = useRef<Uint8Array | null>(null);
 
   const pushLocalUpdate = useCallback(() => {
     if (!input.enabled || !input.canEdit) return;
     dirtyRef.current = true;
+    changeGeneration.current += 1;
     setSaveStatus("saving");
   }, [input.canEdit, input.enabled]);
 
+  const { canEdit, clientId, displayName, enabled, getContentJson, pageId } = input;
   const sync = useCallback(
     async (markDisconnected?: boolean) => {
-      if (!input.enabled) return;
+      if (!enabled) return;
       if (syncingRef.current) return;
       syncingRef.current = true;
 
       try {
+        const sentGeneration = changeGeneration.current;
+        const sentVector = Y.encodeStateVector(ydoc);
         const update =
-          dirtyRef.current && input.canEdit
+          dirtyRef.current && canEdit
             ? toBase64(
                 lastSyncedStateVectorRef.current
                   ? Y.encodeStateAsUpdate(ydoc, lastSyncedStateVectorRef.current)
                   : Y.encodeStateAsUpdate(ydoc),
               )
             : undefined;
-        const stateVector = toBase64(Y.encodeStateVector(ydoc));
+        const stateVector = toBase64(sentVector);
 
         const response = await fetch(
-          `/api/tenant-documentation/pages/${input.pageId}/collaboration`,
+          `/api/tenant-documentation/pages/${pageId}/collaboration`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              clientId: input.clientId,
-              displayName: input.displayName,
+              clientId: clientId,
+              displayName: displayName,
               updateBase64: update,
               stateVectorBase64: stateVector,
-              contentJson: dirtyRef.current ? input.getContentJson?.() : undefined,
+              contentJson: dirtyRef.current ? getContentJson?.() : undefined,
+              snapshotProtocol: "yjs-v1",
               markDisconnected: markDisconnected === true,
             }),
           },
@@ -111,28 +109,33 @@ export function useTenantDocCollaboration(input: {
         if (payload.updateBase64) {
           applyYjsUpdateToDoc(ydoc, payload.updateBase64);
         }
-        lastSyncedStateVectorRef.current = Y.encodeStateVector(ydoc);
+        // Edits made while a request is in flight were not acknowledged. Never
+        // advance the delta baseline past those local edits.
+        const changedDuringSync = changeGeneration.current !== sentGeneration;
+        lastSyncedStateVectorRef.current = changedDuringSync ? sentVector : Y.encodeStateVector(ydoc);
         setDraftHydrated(true);
 
         setPresences(payload.presences);
         setRevision(payload.revision);
-        dirtyRef.current = false;
+        dirtyRef.current = changedDuringSync;
         setSaveStatus(
           markDisconnected || payload.saveStatus === "DISCONNECTED"
             ? "disconnected"
-            : "saved",
+            : changedDuringSync ? "saving" : "saved",
         );
+      } catch {
+        setSaveStatus("disconnected");
       } finally {
         syncingRef.current = false;
       }
     },
     [
-      input.canEdit,
-      input.clientId,
-      input.displayName,
-      input.enabled,
-      input.getContentJson,
-      input.pageId,
+      canEdit,
+      clientId,
+      displayName,
+      enabled,
+      getContentJson,
+      pageId,
       ydoc,
     ],
   );

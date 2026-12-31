@@ -79,12 +79,10 @@ import { TournamentNotFoundError } from "@/lib/tournaments/errors";
 const TENANT_A = "tenant-a";
 const TENANT_B = "tenant-b";
 const TOURNAMENT_ID = "tournament-01";
-const OTHER_TOURNAMENT = "tournament-02";
 const PARTICIPANT_A = "participant-a";
 const PARTICIPANT_B = "participant-b";
 const FIXTURE_ID = "fixture-01";
 const VERSION_ID = "version-01";
-const VERSION_ID_2 = "version-02";
 const ASSIGNMENT_ID = "assignment-01";
 const PITCH_ID = "tournament-pitch-1";
 

@@ -26,7 +26,6 @@ type Props = {
 
 function ErgebnisRowContent({
   row,
-  testIdPrefix,
   nested,
 }: {
   row: AgendaErgebnisRow;

@@ -74,3 +74,35 @@ it("combines function, organisation, team, status and email on minimal rows", ()
   fireEvent.change(view.getByLabelText("Status"), { target: { value: "inactive" } });
   expect(view.queryByRole("link")).toBeNull();
 });
+
+it("keeps the authorized directory link and previews only current public-in-context fields", async () => {
+  const team = { id: "t", name: "Testteam", shortName: null };
+  const view = render(<PersonDirectory persons={[
+    { id: "active-person", name: "Fixture Active", isActive: true, imageUrl: null,
+      email: "private@example.invalid", linkedChildren: ["Private child"],
+      assignments: [
+        { id: "a", functionKey: "TRAINER", status: "ACTIVE", team, orgUnit: null },
+        { id: "b", functionKey: "CARE", status: "INACTIVE", team: { ...team, name: "Old team" }, orgUnit: null },
+      ] },
+    { id: "inactive-person", name: "Fixture Inactive", isActive: false, imageUrl: null, email: null, assignments: [] },
+  ]} orgUnits={[]} teams={[team]} />);
+  expect(view.getByRole("link", {name: /Fixture Active/})).toHaveAttribute("href", "/dashboard/persons/active-person");
+  expect(view.queryByRole("button", {name: "Personenkarte für Fixture Inactive"})).toBeNull();
+  fireEvent.click(view.getByRole("button", {name: "Personenkarte für Fixture Active"}));
+  const card = await view.findByRole("dialog", {name: "Fixture Active"});
+  expect(card.textContent).toContain("Testteam");
+  expect(card.textContent).toContain("Trainer");
+  for (const privateText of ["private@example.invalid", "Private child", "Old team"]) {
+    expect(card.textContent).not.toContain(privateText);
+  }
+  expect(view.getByRole("link", {name: "Profil öffnen"})).toHaveAttribute("href", "/dashboard/persons/active-person");
+});
+
+it("separates effective memberships from roles and shows each inclusive calendar date only once",()=>{
+ const row={id:"period",name:"Period Fixture",email:null,imageUrl:null,isActive:true,assignments:[{id:"role",functionKey:"TRAINER",status:"ACTIVE" as const,team:null,orgUnit:null,season:{name:"Current season"}}],club:{player:false,external:[],functions:[],memberships:["Active A","Active B"],membershipColors:{"Active A":"#123456"},membershipPeriods:[{label:"Active A",colorHex:"#123456",startsOn:"2026-01-01",endsOn:"2026-12-31"},{label:"Active B",colorHex:null,startsOn:"2026-07-01",endsOn:null}],account:false}};
+ const view=render(<PersonDirectory persons={[row]} orgUnits={[]} teams={[]}/>);
+ const group=view.getByRole("group",{name:"Aktuelle Mitgliedschaften"});
+ expect(group).toHaveTextContent("01.01.2026");expect(group).toHaveTextContent("31.12.2026");expect(group).toHaveTextContent("01.07.2026");expect(group).toHaveTextContent("unbefristet");
+ expect(view.getAllByText("Active A")).toHaveLength(1);expect(view.getByRole("group",{name:"Aktive Rollen"})).toHaveTextContent("Trainer");
+ fireEvent.click(view.getByRole("button",{name:"Mitglieder"}));expect(view.getByRole("link",{name:/Period Fixture/})).toBeVisible();
+});

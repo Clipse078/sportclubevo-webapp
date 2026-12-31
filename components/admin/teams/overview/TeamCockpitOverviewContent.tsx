@@ -77,8 +77,10 @@ type Props = {
   standings: TeamCockpitStandings | null;
   showStandings?: boolean;
   showMatches?: boolean;
+  sportCategory?: string | null;
+  hasLeagueProvider?: boolean;
   trainingSchedule: TeamTrainingScheduleEntry[];
-  composition?: Pick<React.ComponentProps<typeof TeamCompositionSummary>, 'players' | 'coaches' | 'seasonLabel'>;
+  composition?: Pick<React.ComponentProps<typeof TeamCompositionSummary>, 'players' | 'coaches' | 'seasonLabel' | 'showAttendance'>;
   playerCount: number;
   trainerCount: number;
   formatConfig: TenantFormatConfig;
@@ -100,6 +102,8 @@ export default function TeamCockpitOverviewContent({
   standings,
   showStandings,
   showMatches = true,
+  sportCategory,
+  hasLeagueProvider,
   trainingSchedule,
   composition,
   playerCount,
@@ -154,6 +158,8 @@ export default function TeamCockpitOverviewContent({
             <TeamOverviewSettingsSection
               initialTeam={team}
               canManage={canManage}
+              sportCategory={sportCategory}
+              hasLeagueProvider={hasLeagueProvider}
               availableOrgUnits={availableOrgUnits}
               availableCompetitions={availableCompetitions}
             />

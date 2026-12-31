@@ -1,7 +1,7 @@
 "use client";
 
 import SceClubDevelopmentContextualCreateCollapsibleShell from "@/components/sce/club-development/SceClubDevelopmentContextualCreateCollapsibleShell";
-import { Download, Paperclip } from "lucide-react";
+import { Download, Paperclip, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 type DocumentItem = { id: string; title: string; version: number };
@@ -11,13 +11,20 @@ const secondaryAction = "fca-button-secondary min-h-11 w-fit";
 const primaryAction = "fca-button-primary min-h-11 w-fit";
 const pageSize = 20;
 
+class ReadOnlyGoal extends Error {}
+
 async function loadResults(url: string, signal: AbortSignal): Promise<DocumentResults> {
   const response = await fetch(url, { cache: "no-store", signal });
+  if (response.status === 409) throw new ReadOnlyGoal();
   if (!response.ok) throw new Error("Unavailable");
   return response.json();
 }
 
-function DocumentPicker({ endpoint, onLinked }: { endpoint: string; onLinked: () => void }) {
+function DocumentPicker({ endpoint, onLinked, onLocked }: {
+  endpoint: string;
+  onLinked: () => void;
+  onLocked: () => void;
+}) {
   const fieldId = useId();
   const searchRequest = useRef<AbortController | null>(null);
   const saving = useRef(false);
@@ -26,7 +33,6 @@ function DocumentPicker({ endpoint, onLinked }: { endpoint: string; onLinked: ()
   const [selected, setSelected] = useState<string | null>(null);
   const [phase, setPhase] = useState<"idle" | "searching" | "saving">("idle");
   const [error, setError] = useState("");
-  const [confirmation, setConfirmation] = useState(false);
 
   useEffect(() => () => searchRequest.current?.abort(), []);
 
@@ -41,12 +47,13 @@ function DocumentPicker({ endpoint, onLinked }: { endpoint: string; onLinked: ()
     setResult(null);
     setSelected(null);
     setError("");
-    setConfirmation(false);
     try {
       const matches = await loadResults(endpoint + "?" + new URLSearchParams({ q: term }), request.signal);
       if (!request.signal.aborted) setResult(matches);
-    } catch {
-      if (!request.signal.aborted) setError("Suche fehlgeschlagen. Bitte erneut versuchen.");
+    } catch (error) {
+      if (request.signal.aborted) return;
+      if (error instanceof ReadOnlyGoal) onLocked();
+      else setError("Suche fehlgeschlagen. Bitte erneut versuchen.");
     } finally {
       if (!request.signal.aborted) setPhase("idle");
     }
@@ -57,15 +64,14 @@ function DocumentPicker({ endpoint, onLinked }: { endpoint: string; onLinked: ()
     saving.current = true;
     setPhase("saving");
     setError("");
-    setConfirmation(false);
     try {
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ versionId: selected }),
       });
+      if (response.status === 409) return onLocked();
       if (!response.ok) throw new Error("Unavailable");
-      setConfirmation(true);
       setSelected(null);
       onLinked();
     } catch {
@@ -90,7 +96,6 @@ function DocumentPicker({ endpoint, onLinked }: { endpoint: string; onLinked: ()
               setSelected(null);
               setError("");
               setPhase("idle");
-              setConfirmation(false);
             }} />
           <button type="submit" className={secondaryAction} disabled={query.trim().length < 2 || phase !== "idle"}>
             Suchen
@@ -99,7 +104,6 @@ function DocumentPicker({ endpoint, onLinked }: { endpoint: string; onLinked: ()
       </form>
       {phase === "searching" && <p role="status" className="text-sm">Suche läuft …</p>}
       {error && <p role="alert" className="text-sm">{error}</p>}
-      {confirmation && <p role="status" className="text-sm">Dokument verknüpft.</p>}
       {result && (result.items.length === 0
         ? <p role="status" className="text-sm text-[var(--text-2)]">Keine freigegebene Version gefunden.</p>
         : <fieldset className="grid min-w-0 gap-1" disabled={phase === "saving"}>
@@ -107,7 +111,7 @@ function DocumentPicker({ endpoint, onLinked }: { endpoint: string; onLinked: ()
           {result.items.map(item => (
             <label key={item.id} className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg border border-[var(--border)] px-3 py-2">
               <input type="radio" className="size-4 shrink-0" name={fieldId} value={item.id}
-                checked={selected === item.id} onChange={() => { setSelected(item.id); setError(""); setConfirmation(false); }} />
+                checked={selected === item.id} onChange={() => { setSelected(item.id); setError(""); }} />
               <span className="min-w-0 text-sm [overflow-wrap:anywhere]">{item.title} · Version {item.version}</span>
             </label>
           ))}
@@ -121,23 +125,32 @@ function DocumentPicker({ endpoint, onLinked }: { endpoint: string; onLinked: ()
   );
 }
 
-export default function GoalDocumentsSection({ targetId, canManage }: { targetId: string; canManage: boolean }) {
+type GoalDocumentProps = { targetId: string; canManage: boolean };
+
+export default function GoalDocumentsSection(props: GoalDocumentProps) {
+  // Never reuse protected rows or pending picker state after a scope change.
+  return <GoalDocumentPanel key={JSON.stringify([props.targetId, props.canManage])} {...props} />;
+}
+
+function GoalDocumentPanel({ targetId, canManage }: GoalDocumentProps) {
+  const [outcome, setOutcome] = useState<"idle" | "linked" | "unlinked" | "locked">("idle");
+  const mounted = useRef(false);
   const endpoint = "/api/targets/" + encodeURIComponent(targetId) + "/documents";
   const panelId = useId();
   const requestRef = useRef<AbortController | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [list, setList] = useState<DocumentResults | null>(null);
   const [offset, setOffset] = useState(0);
-  const [status, setStatus] = useState<"idle" | "loading" | "failed">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "failed">("loading");
+  const [unlinking, setUnlinking] = useState<string | null>(null);
+  const pendingUnlink = useRef(false);
+  const [unlinkError, setUnlinkError] = useState("");
 
-  const load = useCallback(async (nextOffset = 0) => {
+  const load = useCallback((nextOffset = 0) => {
     requestRef.current?.abort();
     const request = new AbortController();
     requestRef.current = request;
-    setStatus("loading");
-    if (!nextOffset) setList(null);
-    try {
-      const result = await loadResults(endpoint + "?offset=" + nextOffset, request.signal);
+    void loadResults(endpoint + "?offset=" + nextOffset, request.signal).then(result => {
       if (request.signal.aborted) return;
       setList(current => {
         if (!nextOffset || !current) return result;
@@ -146,24 +159,52 @@ export default function GoalDocumentsSection({ targetId, canManage }: { targetId
       });
       setOffset(nextOffset);
       setStatus("idle");
-    } catch {
+    }).catch(() => {
       if (request.signal.aborted) return;
       setList(null);
       setStatus("failed");
-    }
+    });
   }, [endpoint]);
 
+  function reload(nextOffset = 0) {
+    setStatus("loading");
+    if (!nextOffset) setList(null);
+    load(nextOffset);
+  }
+
+  async function unlink(referenceId: string) {
+    if (!canManage || outcome === "locked" || pendingUnlink.current) return;
+    pendingUnlink.current = true;
+    setUnlinking(referenceId);setUnlinkError("");setOutcome("idle");
+    try {
+      const response = await fetch(endpoint + "?" + new URLSearchParams({ reference: referenceId }), { method: "DELETE" });
+      if (!mounted.current) return;
+      if (response.status === 409) { setExpanded(false);setOutcome("locked");return; }
+      if (!response.ok) throw new Error("Unavailable");
+      setOutcome("unlinked");reload();
+    } catch {
+      if (mounted.current) setUnlinkError("Verknüpfung konnte nicht entfernt werden. Bitte erneut versuchen.");
+    } finally {
+      pendingUnlink.current = false;
+      if (mounted.current) setUnlinking(null);
+    }
+  }
+
   useEffect(() => {
-    void load();
-    return () => requestRef.current?.abort();
+    mounted.current = true;
+    load();
+    return () => {
+      mounted.current = false;
+      requestRef.current?.abort();
+    };
   }, [load]);
 
   return <div data-testid="goal-documents" className="mt-4 grid min-w-0 gap-2 border-t border-[var(--border)] pt-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h4 className="flex items-center gap-2 text-sm font-semibold"><Paperclip size={16} aria-hidden/> Dokumente {list && <span className="font-normal">{list.items.length}{list.more ? "+" : ""}</span>}</h4>
-      {canManage && <button type="button" aria-expanded={expanded} aria-controls={panelId}
+      {canManage && outcome !== "locked" && <button type="button" aria-expanded={expanded} aria-controls={panelId}
         className="min-h-11 text-sm text-[var(--sce-primary)] hover:underline"
-        data-testid="goal-documents-toggle" onClick={() => setExpanded(value => !value)}>
+        data-testid="goal-documents-toggle" onClick={() => { setOutcome("idle"); setExpanded(value => !value); }}>
         {expanded ? "Schliessen" : "+ Dokument verknüpfen"}
       </button>}
     </div>
@@ -171,29 +212,41 @@ export default function GoalDocumentsSection({ targetId, canManage }: { targetId
       actionLabel="Dokument verknüpfen" hideToggle expanded={expanded}
       onExpandedChange={setExpanded} panelDomId={panelId}
       cardTestId="goal-document-picker" collapseToggleTestId="goal-document-picker-toggle">
-      {expanded && canManage && <DocumentPicker endpoint={endpoint} onLinked={() => { setExpanded(false); void load(); }} />}
+      {expanded && canManage && <DocumentPicker endpoint={endpoint}
+        onLocked={() => { setExpanded(false); setOutcome("locked"); }}
+        onLinked={() => {
+          if (!mounted.current) return;
+          setExpanded(false);
+          setOutcome("linked");
+          reload();
+        }} />}
     </SceClubDevelopmentContextualCreateCollapsibleShell>
+      {outcome === "linked" && <p role="status" className="text-sm">Dokument verknüpft.</p>}
+      {outcome === "unlinked" && <p role="status" className="text-sm">Verknüpfung entfernt.</p>}
+      {unlinkError && <p role="alert" className="text-sm">{unlinkError}</p>}
+      {outcome === "locked" && <p role="alert" className="text-sm">Ziel oder Strategie ist abgeschlossen. Dokumente sind schreibgeschützt.</p>}
       {status === "loading" && <p role="status" className="text-sm">Dokumente werden geladen …</p>}
       {status === "failed" && <div className="grid gap-2">
         <p role="alert" className="text-sm">Dokumente konnten nicht geladen werden.</p>
-        <button type="button" className={secondaryAction} onClick={() => void load()}>Erneut laden</button>
+        <button type="button" className={secondaryAction} onClick={() => reload()}>Erneut laden</button>
       </div>}
       {list && (list.items.length === 0
         ? <p className="text-sm text-[var(--text-2)]">Keine freigegebenen Dokumente verknüpft.</p>
         : <ul className="divide-y divide-[var(--border)]">
           {list.items.map(item => (
-            <li key={item.id}>
-              <a className="flex min-h-11 min-w-0 items-center gap-2 py-2 text-sm font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline focus-visible:outline-2"
+            <li key={item.id} className="flex min-w-0 items-center gap-2">
+              <a className="flex min-h-11 min-w-0 flex-1 items-center gap-2 py-2 text-sm font-medium text-[var(--sce-primary)] underline-offset-2 hover:underline focus-visible:outline-2"
                 href={endpoint + "?" + new URLSearchParams({ reference: item.id })}
                 aria-label={item.title + " · Version " + item.version + " herunterladen"}>
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item.title}</span>
                 <span className="shrink-0 text-xs text-[var(--text-2)]">Version {item.version}</span>
                 <Download size={16} aria-hidden="true" className="shrink-0" />
               </a>
+              {canManage && outcome !== "locked" && <button type="button" className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-2" aria-label={"Verknüpfung entfernen: " + item.title} title="Nur Verknüpfung entfernen" disabled={unlinking !== null} onClick={() => void unlink(item.id)}><X size={16} aria-hidden="true" /></button>}
             </li>
           ))}
         </ul>)}
       {list?.more && <button type="button" className={secondaryAction} disabled={status === "loading"}
-        onClick={() => void load(offset + pageSize)}>Weitere Dokumente</button>}
+        onClick={() => reload(offset + pageSize)}>Weitere Dokumente</button>}
   </div>;
 }

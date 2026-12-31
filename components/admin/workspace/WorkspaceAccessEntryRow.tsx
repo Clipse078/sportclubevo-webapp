@@ -19,22 +19,9 @@ type WorkspaceAccessEntryRowProps = {
   inheritedBadgeLabel: string;
 };
 
-function audienceIcon(kind: WorkspaceEffectiveAccessEntryDto["audienceKind"]) {
-  switch (kind) {
-    case "ORGANISATION":
-      return Building2;
-    case "ORG_UNIT":
-      return Users;
-    case "TEAM":
-      return UserSquare2;
-    case "ROLE":
-      return Shield;
-    case "PERSON":
-      return User;
-    default:
-      return User;
-  }
-}
+const AUDIENCE_ICONS = {
+  ORGANISATION: Building2, ORG_UNIT: Users, TEAM: UserSquare2, ROLE: Shield, PERSON: User,
+} satisfies Partial<Record<WorkspaceEffectiveAccessEntryDto["audienceKind"], typeof User>>;
 
 export function WorkspaceAccessEntryRow({
   entry,
@@ -43,7 +30,7 @@ export function WorkspaceAccessEntryRow({
   effectiveLevelLabel,
   inheritedBadgeLabel,
 }: WorkspaceAccessEntryRowProps) {
-  const Icon = audienceIcon(entry.audienceKind);
+  const Icon = AUDIENCE_ICONS[entry.audienceKind as keyof typeof AUDIENCE_ICONS] ?? User;
   const kindLabel = audienceKindLabelDe(entry.audienceKind);
 
   return (

@@ -14,7 +14,6 @@ import { isRecurringBillingCronAutoDeliverEnabled } from "../recurring-billing-c
 
 const FCA_START = parseBillingDateOnly("2026-09-01");
 const SEP = computeMonthlyBillingPeriod(FCA_START, 0);
-const OCT = computeMonthlyBillingPeriod(FCA_START, 1);
 
 function isSeptemberInvoiced(periodStart: Date, periodEnd: Date): boolean {
   return (

@@ -1,3 +1,4 @@
+import { effectiveSportOffer } from "@/lib/tenant-runtime/sport-offer-profile";
 import { listStaff } from "@/lib/teams/staff-service";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 ﻿import TeamCockpitOverviewContent from "@/components/admin/teams/overview/TeamCockpitOverviewContent";
@@ -24,7 +25,7 @@ type Props = {
 
 export default async function TeamOverviewPage({ params }: Props) {
   const { teamId } = await params;
-  const { tenantId, tenantKey, tenant, team, canManage } =
+  const { tenantId, tenantKey, tenant, team, canManage, canViewAttendance } =
     await requireTeamCockpitAccess(teamId);
 
   const session = await auth();
@@ -32,6 +33,7 @@ export default async function TeamOverviewPage({ params }: Props) {
     session?.user?.id != null
       ? await resolveTeamDocumentAccess({
           userId: session.user.id,
+          membershipId: session.user.activeMembershipId,
           tenantId,
           tenantKey,
           teamId,
@@ -59,8 +61,9 @@ export default async function TeamOverviewPage({ params }: Props) {
     ));
   }
 
-  const showMatches = activeSeason?.tournamentOnly !== true;
-  const showStandings = showMatches && team.currentSeasonSfvMapping != null && activeSeason?.standingsEnabled !== false;
+  const { showMatches, showStandings } = effectiveSportOffer({ hasSeason: activeSeason !== null,
+    tournamentOnly: activeSeason?.tournamentOnly, standingsEnabled: activeSeason?.standingsEnabled,
+    hasLeagueProvider: team.currentSeasonSfvMapping != null });
   const tenantClubCrestUrlPromise = showMatches && activeSeason
     ? getTenantClubCrestUrlCached(tenantId)
     : Promise.resolve(null);
@@ -116,8 +119,11 @@ export default async function TeamOverviewPage({ params }: Props) {
       standings={sportingData?.standings ?? null}
       showStandings={showStandings}
       showMatches={showMatches}
+      sportCategory={tenant.sportCategory}
+      hasLeagueProvider={team.currentSeasonSfvMapping != null}
       trainingSchedule={trainingSchedule}
       composition={{
+        showAttendance: canViewAttendance,
         seasonLabel: cockpitMetrics.seasonLabel,
         players: portraits(activeSeason?.playerSquadMembers ?? []),
         coaches: Array.from(staff.entries()).slice(0, 3).map(([id, person]) => (

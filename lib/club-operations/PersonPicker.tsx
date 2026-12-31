@@ -4,18 +4,18 @@ import {useEffect,useId,useRef,useState} from "react";
 
 type Option={id:string;name:string};
 const selectHint="Bitte eine Person aus der Liste auswählen.";
-export function PersonPicker({lookup,staff=false}:{lookup:(term:string)=>Promise<Option[]>;staff?:boolean}){
+export function PersonPicker({lookup,staff=false,onChoice,initialChoice,fieldName,fieldLabel}:{lookup:(term:string)=>Promise<Option[]>;staff?:boolean;onChoice?:(id:string)=>void;initialChoice?:Option;fieldName?:string;fieldLabel?:string}){
   const [term,setTerm]=useState("");
   const [results,setResults]=useState<Option[]>([]);
   const [status,setStatus]=useState("");
-  const [choice,setChoice]=useState<Option|null>(null);
+  const [choice,setChoice]=useState<Option|null>(initialChoice??null);
   const [active,highlight]=useState(-1);
   const input=useRef<HTMLInputElement>(null);
   const change=useRef<HTMLButtonElement>(null);
   const focusOnChange=useRef(false);
   const list=useId();
-  const label=staff?"Verantwortung ändern":"Person suchen";
-  const name=staff?"responsible":"holder";
+  const label=fieldLabel??(staff?"Verantwortung ändern":"Person suchen");
+  const name=fieldName??(staff?"responsible":"holder");
   useEffect(()=>{
     if(term.trim().length<2||choice)return;
     let ignore=false;
@@ -50,6 +50,7 @@ export function PersonPicker({lookup,staff=false}:{lookup:(term:string)=>Promise
     focusOnChange.current=true;
     update("");
     setChoice(option);
+    onChoice?.(option?.id??"");
   }
   if(choice)return <div className="flex min-w-0 flex-wrap items-center gap-2">
     <input type="hidden" name={name} value={choice.id}/>
@@ -88,3 +89,4 @@ export function PersonPicker({lookup,staff=false}:{lookup:(term:string)=>Promise
     {staff&&<button type="button" className="min-h-11 underline" onClick={()=>select({id:"",name:"Nicht zugewiesen"})}>Zuweisung entfernen</button>}
   </div>;
 }
+

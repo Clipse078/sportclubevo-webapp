@@ -143,3 +143,13 @@ it("does not publish partial starter results or internal error details", async (
   mocks.initialize.mockResolvedValueOnce({ ok: false, status: 409, error: "Changed" });
   expect((await POST(req("POST", payload))).status).toBe(409);
 });
+
+it("validates date-scoped suggestion refresh and rejects foreign/ambiguous input", async () => {
+  const get=(query:string)=>GET(new NextRequest("http://fixture.local/api/membership-categories?"+query));
+  mocks.suggest.mockResolvedValue({categoryId:"category-a",orgUnitName:"Junioren",source:"team"});
+  expect((await get("suggestFor=person-fixture&onDate=2027-06-30")).status).toBe(200);
+  expect(mocks.suggest).toHaveBeenCalledExactlyOnceWith("tenant-a","person-fixture","2027-06-30");
+  expect((await get("suggestFor=person-fixture&onDate=2027-02-30")).status).toBe(400);
+  expect((await get("suggestFor=person-fixture&onDate=2027-06-30&tenantId=tenant-b")).status).toBe(400);
+  expect(mocks.suggest).toHaveBeenCalledTimes(1);
+});

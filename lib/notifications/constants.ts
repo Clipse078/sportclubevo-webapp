@@ -4,6 +4,9 @@ export const NOTIFICATION_CENTER_PAGE_SIZE = 20;
 
 export const NOTIFICATION_EMAIL_DELIVERY_BATCH_SIZE = 25;
 
+/** Assignment mail is a fallback; wait for the in-app workflow first. */
+export const TASK_ASSIGNMENT_EMAIL_DELAY_MS = 30 * 60 * 1000;
+
 export const NOTIFICATION_EMAIL_MAX_ATTEMPTS = 3;
 
 /** Stale PROCESSING deliveries become retryable after this lease (ms). */

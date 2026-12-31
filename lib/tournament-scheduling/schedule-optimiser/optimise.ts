@@ -12,7 +12,6 @@ import {
 import { validateFeasibilityFixtureSet } from "../feasibility/fixture-validation";
 import { buildFeasibilityMetrics } from "../feasibility/metrics";
 import { buildTournamentPitchAvailability } from "../feasibility/pitch-availability";
-import type { FeasibilityCandidateSlot, TournamentFeasibilityInput } from "../feasibility/types";
 import {
   buildFeasibilityParticipants,
   buildTournamentFeasibilityInput,
@@ -42,9 +41,7 @@ import {
 } from "./regeneration-context";
 import { computeRegenerationChangeMetrics } from "../partial-regeneration/disruption-metrics";
 
-function ms(minutes: number): number {
-  return minutes * 60_000;
-}
+
 
 function mapAssignmentsFromState(
   state: ReturnType<typeof createFeasibilitySearchState>,

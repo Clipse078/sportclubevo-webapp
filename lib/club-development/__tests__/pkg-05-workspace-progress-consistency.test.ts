@@ -27,13 +27,14 @@ describe("PKG-05 consolidated workspace delivery progress consistency", () => {
     );
   });
 
-  it("refreshes strategy supporting counts without router refresh on association save", () => {
+  it("keeps document references current without bringing the old association panel back", () => {
     const assoc = read("components/admin/club-development/StrategyAssociationLinkEditor.tsx");
     const panel = read("components/admin/club-development/StrategyAuthoringPanel.tsx");
     expect(assoc).toContain("onAssociationsSaved");
     expect(assoc).not.toContain("router.refresh()");
-    expect(panel).toContain("strategySupportingMaterialCounts");
-    expect(panel).toContain("handleAssociationsSaved");
+    expect(panel).toContain("references={documentReferences}");
+    expect(panel).toContain("setDocumentReferences(refs)");
+    expect(panel).not.toContain("<StrategyAssociationLinkEditor");
     expect(panel).toContain("handleDocumentReferencesChanged");
   });
 });

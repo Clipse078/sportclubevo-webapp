@@ -133,9 +133,20 @@ function parentChain(chain: ResourceAccessChain): ResourceAccessChain | null {
   };
 }
 
+function hasEmptyExplicitPolicy(node: WorkspaceResourceAccessNode): boolean {
+  return node.accessInheritanceMode === WorkspaceAccessInheritanceMode.EXPLICIT &&
+    node.grants.length === 0;
+}
+
 export function computeEffectiveAccessPaths(
   chain: ResourceAccessChain,
 ): EffectiveAccessPath[] {
+  // Removing the last grant must not create an implicit organisation VIEW.
+  // A narrower rule below a closed folder cannot reopen that folder.
+  if (hasEmptyExplicitPolicy(chain.resource) || chain.ancestors.some(hasEmptyExplicitPolicy)) {
+    return [];
+  }
+
   const ancestorReq = ancestorAudienceRequirements(chain);
   const ancestorCaps = ancestorLevelCaps(chain);
   const resource = chain.resource;
@@ -193,14 +204,6 @@ export function computeEffectiveAccessPaths(
       requiredAudiences,
       effectiveLevel,
       segments: [segment],
-    });
-  }
-
-  if (paths.length === 0) {
-    paths.push({
-      requiredAudiences: [...ancestorReq],
-      effectiveLevel: capLevelAlongChain(ancestorCaps, "VIEW"),
-      segments: [],
     });
   }
 

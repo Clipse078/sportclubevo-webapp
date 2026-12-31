@@ -1,5 +1,63 @@
 {
   "Workspace": {
+    "table": {
+      "fileTypeLabel": "File type",
+      "nameHeader": "Name",
+      "modifiedHeader": "Modified",
+      "sizeHeader": "Size",
+      "versionHeader": "Version",
+      "uploadedByHeader": "Uploaded by",
+      "favoriteHeader": "Favourite",
+      "actionsHeader": "Actions",
+      "tableAriaLabel": "Documents",
+      "searchInFolder": "Search files in this folder",
+      "filterAll": "All file types",
+      "filterImages": "Images",
+      "filterOther": "Other files",
+      "filterUnversioned": "No version",
+      "sortLabel": "Sort files",
+      "sortDefault": "Default",
+      "sortName": "Name A–Z",
+      "sortNewest": "Last modified",
+      "filteredCount": "{count} of {total} documents",
+      "noMatchingFiles": "No matching files in this folder.",
+      "clearFilters": "Reset filters",
+      "bulkSelection": "Select multiple",
+      "bulkSelectedCount": "{count, plural, one {# file selected} other {# files selected}}",
+      "bulkSelectVisible": "Select all visible",
+      "bulkClear": "Clear selection",
+      "bulkCopyLinks": "Copy links",
+      "bulkLinkHint": "Internal links only work with existing access rights.",
+      "bulkLimit": "Up to {count} files per selection.",
+      "bulkCopied": "{count, plural, one {# link copied} other {# links copied}}",
+      "bulkCopyFailed": "Links could not be copied. Please try again.",
+      "bulkSelectDocument": "Select file: {name}"
+    },
+    "preview": {
+      "retryPreview": "Try again",
+      "previewTooLarge": "This file is too large for the compact preview.",
+      "openPreview": "Open preview"
+    },
+    "globalDiscovery": {
+      "title": "Search files and folders",
+      "placeholder": "Search files and folders…",
+      "type": "File type (whole workspace)",
+      "sort": "Sort (whole workspace)",
+      "all": "All types",
+      "folder": "Folder",
+      "pdf": "PDF",
+      "image": "Images",
+      "other": "Other files",
+      "name": "Name",
+      "modified": "Last modified",
+      "submit": "Search",
+      "clear": "Clear search",
+      "document": "File",
+      "empty": "No matching files or folders.",
+      "count": "{count} results",
+      "limited": "More than {count} results. Refine your search.",
+      "error": "Search failed. Please try again."
+    },
     "knowledge": {
       "label": "Knowledge & files",
       "files": "Files & folders",
@@ -232,7 +290,22 @@
       "emptyTitle": "All done",
       "emptyDescription": "You have no open tasks in your personal list.",
       "rowAria": "{title}",
-      "rowAriaWithMeta": "{title}. {meta}"
+      "rowAriaWithMeta": "{title}. {meta}",
+      "openCount": "{count, plural, one {# open} other {# open}}",
+      "showingCount": "View {shown} of {count} tasks",
+      "statusOpen": "Open",
+      "statusInProgress": "In progress",
+      "noDeadline": "No deadline",
+      "overdue": "Overdue",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "overdueCount": "{count, plural, one {# overdue task} other {# overdue tasks}}",
+      "dueTodayCount": "{count, plural, one {# task due today} other {# tasks due today}}",
+      "assignedToday": "Assigned today",
+      "priorityUrgent": "Urgent",
+      "priorityHigh": "High",
+      "assignedTodayCount": "{count, plural, one {# task assigned today} other {# tasks assigned today}}",
+      "refreshFailed": "Tasks could not be refreshed."
     }
   },
   "TrainingCenter": {
@@ -303,7 +376,10 @@
     "operational": {
       "controlsHeading": "Controls & visibility",
       "zeitstandardLink": "Manage time standards",
-      "homeAway": { "home": "Home", "away": "Away" },
+      "homeAway": {
+        "home": "Home",
+        "away": "Away"
+      },
       "publication": {
         "heading": "Publication",
         "intro": "Control where this entry is published.",
@@ -1955,6 +2031,15 @@
       "platformGovernance": "Governance",
       "platformCommercial": "Commercial",
       "platformOperations": "Operations"
+    },
+    "adaptive": {
+      "areas": "Club areas",
+      "expand": "Expand navigation",
+      "collapse": "Collapse navigation",
+      "overview": "Overview",
+      "personal": "My tasks",
+      "tasks": "Tasks",
+      "submenu": "Submenu"
     }
   }
 }

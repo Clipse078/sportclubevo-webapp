@@ -130,26 +130,23 @@ describe("AnnouncementTicker — short message (fits)", () => {
 
   it("renders the text", async () => {
     mockBoundingRects({ viewportWidth: 800, textWidth: 200 });
-    await act(async () => {
-      render(<AnnouncementTicker text="Kurze Meldung" />);
-    });
+    render(<AnnouncementTicker text="Kurze Meldung" />);
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
     expect(screen.getByTestId("announcement-ticker-text").textContent).toBe("Kurze Meldung");
   });
 
   it("does NOT activate ticker (data-scrolling=false) when text fits", async () => {
     mockBoundingRects({ viewportWidth: 800, textWidth: 200 });
-    await act(async () => {
-      render(<AnnouncementTicker text="Kurze Meldung" />);
-    });
+    render(<AnnouncementTicker text="Kurze Meldung" />);
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
     const track = screen.getByTestId("announcement-ticker-track");
     expect(track.getAttribute("data-scrolling")).toBe("false");
   });
 
   it("does not render a clone copy when text fits", async () => {
     mockBoundingRects({ viewportWidth: 800, textWidth: 200 });
-    await act(async () => {
-      render(<AnnouncementTicker text="Kurze Meldung" />);
-    });
+    render(<AnnouncementTicker text="Kurze Meldung" />);
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
     expect(screen.queryByTestId("announcement-ticker-clone")).toBeNull();
   });
 });
@@ -165,22 +162,20 @@ describe("AnnouncementTicker — overflowing message", () => {
 
   it("activates ticker (data-scrolling=true) when text overflows", async () => {
     mockBoundingRects({ viewportWidth: 300, textWidth: 900 });
-    await act(async () => {
-      render(
+    render(
         <AnnouncementTicker text="Sehr langer Ankündigungstext der nicht in die Bar passt und gescrollt werden muss" />
       );
-    });
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
     const track = screen.getByTestId("announcement-ticker-track");
     expect(track.getAttribute("data-scrolling")).toBe("true");
   });
 
   it("renders a second (aria-hidden) clone copy when overflowing", async () => {
     mockBoundingRects({ viewportWidth: 300, textWidth: 900 });
-    await act(async () => {
-      render(
+    render(
         <AnnouncementTicker text="Sehr langer Ankündigungstext der nicht in die Bar passt" />
       );
-    });
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
     const clone = screen.getByTestId("announcement-ticker-clone");
     expect(clone).toBeTruthy();
     expect(clone.getAttribute("aria-hidden")).toBe("true");
@@ -188,9 +183,8 @@ describe("AnnouncementTicker — overflowing message", () => {
 
   it("sets CSS custom properties for the animation distance and duration", async () => {
     mockBoundingRects({ viewportWidth: 300, textWidth: 900 });
-    await act(async () => {
-      render(<AnnouncementTicker text="Langer Text für den Ticker" />);
-    });
+    render(<AnnouncementTicker text="Langer Text für den Ticker" />);
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
     const track = screen.getByTestId("announcement-ticker-track");
     const style = track.getAttribute("style") ?? "";
     expect(style).toContain("--ticker-dist");
@@ -206,11 +200,10 @@ describe("AnnouncementTicker — prefers-reduced-motion", () => {
   it("does NOT activate ticker when reduced motion is preferred, even if text overflows", async () => {
     mockMatchMedia(true);
     mockBoundingRects({ viewportWidth: 300, textWidth: 900 });
-    await act(async () => {
-      render(
+    render(
         <AnnouncementTicker text="Sehr langer Text der normalerweise scrollen würde" />
       );
-    });
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
     const track = screen.getByTestId("announcement-ticker-track");
     expect(track.getAttribute("data-scrolling")).toBe("false");
   });
@@ -218,18 +211,16 @@ describe("AnnouncementTicker — prefers-reduced-motion", () => {
   it("text remains readable (first copy visible) under reduced motion", async () => {
     mockMatchMedia(true);
     mockBoundingRects({ viewportWidth: 300, textWidth: 900 });
-    await act(async () => {
-      render(<AnnouncementTicker text="Lesbare Meldung" />);
-    });
+    render(<AnnouncementTicker text="Lesbare Meldung" />);
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
     expect(screen.getByTestId("announcement-ticker-text").textContent).toBe("Lesbare Meldung");
   });
 
   it("viewport is in reduced-motion mode (data-reduced-motion=true) when motion is reduced", async () => {
     mockMatchMedia(true);
     mockBoundingRects({ viewportWidth: 300, textWidth: 900 });
-    await act(async () => {
-      render(<AnnouncementTicker text="Langer überquellender Text" />);
-    });
+    render(<AnnouncementTicker text="Langer überquellender Text" />);
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
     const viewport = screen.getByTestId("announcement-ticker-viewport");
     expect(viewport.getAttribute("data-reduced-motion")).toBe("true");
   });
@@ -237,9 +228,8 @@ describe("AnnouncementTicker — prefers-reduced-motion", () => {
   it("does not render a clone copy in reduced-motion mode", async () => {
     mockMatchMedia(true);
     mockBoundingRects({ viewportWidth: 300, textWidth: 900 });
-    await act(async () => {
-      render(<AnnouncementTicker text="Langer überquellender Text" />);
-    });
+    render(<AnnouncementTicker text="Langer überquellender Text" />);
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
     expect(screen.queryByTestId("announcement-ticker-clone")).toBeNull();
   });
 });
@@ -317,9 +307,8 @@ describe("AnnouncementTicker — ResizeObserver", () => {
     );
 
     // Initial render: text fits
-    await act(async () => {
-      render(<AnnouncementTicker text="Test Meldung" />);
-    });
+    render(<AnnouncementTicker text="Test Meldung" />);
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
     expect(
       screen.getByTestId("announcement-ticker-track").getAttribute("data-scrolling"),
     ).toBe("false");
@@ -361,9 +350,8 @@ describe("AnnouncementTicker — ResizeObserver", () => {
     );
 
     // Initial render: text overflows → ticker active
-    await act(async () => {
-      render(<AnnouncementTicker text="Sehr langer Text" />);
-    });
+    render(<AnnouncementTicker text="Sehr langer Text" />);
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
     expect(
       screen.getByTestId("announcement-ticker-track").getAttribute("data-scrolling"),
     ).toBe("true");

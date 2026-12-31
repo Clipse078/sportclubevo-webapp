@@ -33,7 +33,7 @@ import type { WeekplannerActivityType } from "@/lib/weekplanner/plan-types";
 const VALID_GROUPS: readonly AvailabilityResourceGroup[] = ["PITCH_HALL", "DRESSING_ROOM", "OTHER"];
 const ACTIVITY_TYPES: readonly WeekplannerActivityType[] = ["TRAINING", "MATCH", "TOURNAMENT"];
 
-function parseNonNegativeInt(raw: string | null, label: string): number | "invalid" {
+function parseNonNegativeInt(raw: string | null): number | "invalid" {
   if (raw == null || raw === "") return 0;
   const parsed = Number(raw);
   if (!Number.isInteger(parsed) || parsed < 0) return "invalid";
@@ -60,8 +60,8 @@ export async function GET(request: NextRequest) {
   const weekplannerPlanId = searchParams.get("weekplannerPlanId") ?? undefined;
   const excludeWeekplannerActivityId = searchParams.get("excludeWeekplannerActivityId") ?? undefined;
   const excludeWeekplannerActivityTypeRaw = searchParams.get("excludeWeekplannerActivityType");
-  const occupancyBeforeRaw = parseNonNegativeInt(searchParams.get("occupancyBeforeMinutes"), "occupancyBeforeMinutes");
-  const occupancyAfterRaw = parseNonNegativeInt(searchParams.get("occupancyAfterMinutes"), "occupancyAfterMinutes");
+  const occupancyBeforeRaw = parseNonNegativeInt(searchParams.get("occupancyBeforeMinutes"));
+  const occupancyAfterRaw = parseNonNegativeInt(searchParams.get("occupancyAfterMinutes"));
 
   if (!startAtRaw || Number.isNaN(new Date(startAtRaw).getTime())) {
     return NextResponse.json({ error: "startAt is required and must be a valid date." }, { status: 400 });

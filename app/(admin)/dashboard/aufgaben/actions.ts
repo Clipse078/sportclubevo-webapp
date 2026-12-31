@@ -11,6 +11,8 @@ import { TaskVisibilityScope as TaskVisibilityScopeEnum } from "@prisma/client";
 import { isSupportedTaskContextType } from "@/lib/tasks/context-registry";
 import { createTaskWithContextDefaults } from "@/lib/tasks/contextual-task-create";
 import { getTaskServiceContext } from "@/lib/tasks/server-context";
+import { getTaskReferenceSession } from "@/lib/tasks/task-reference-session";
+import { isOwnAccountMembershipActive } from "@/lib/auth/active-tenant-membership";
 import {
   assignTask,
   cancelTask,
@@ -84,7 +86,7 @@ import {
 import type { WorkspaceDocumentPickerOption } from "@/lib/workspace/document-access";
 
 export type AufgabenActionResult =
-  | { ok: true; taskId?: string; publicReference?: string | null }
+  | { ok: true; taskId?: string; publicReference?: string | null; title?: string }
   | { ok: false; message: string };
 
 export type TaskTimelineActionResult =
@@ -698,12 +700,12 @@ export async function updateAufgabeTitleAction(
     if (typeof taskId !== "string" || !taskId.trim()) {
       return { ok: false, message: "Aufgabe fehlt." };
     }
-    await updateTask(ctx, taskId.trim(), {
+    const saved=await updateTask(ctx, taskId.trim(), {
       title: typeof title === "string" ? title : "",
       ...(typeof before === "string" && { expectedTitle: before }),
     });
     revalidateTaskPaths(taskId.trim());
-    return { ok: true };
+    return { ok: true, taskId:saved.id, title:saved.title };
   } catch (error) {
     return failure(error);
   }
@@ -1330,16 +1332,19 @@ export async function searchTaskDocumentLinkCandidatesAction(
   query: string,
   limit?: number,
 ): Promise<TaskDocumentSearchActionResult> {
-  const ctx = await getTaskServiceContext();
-  if (!ctx) return { ok: false, message: "Nicht angemeldet." };
-
   try {
+    const session = await getTaskReferenceSession();
+    if (!session) return { ok: false, message: "Keine Berechtigung für diese Aktion." };
+    const { ctx } = session;
     const options = await searchWorkspaceDocumentsForTaskReferenceLink(
       ctx,
       taskId,
       query,
       limit,
     );
+    if (!await isOwnAccountMembershipActive(prisma, session.membership)) {
+      return { ok: false, message: "Keine Berechtigung für diese Aktion." };
+    }
     return { ok: true, options };
   } catch (error) {
     return { ok: false, message: actionErrorMessage(error) };
@@ -1350,11 +1355,11 @@ export async function linkTaskDocumentAction(
   taskId: string,
   input: LinkTaskDocumentVersionInput,
 ): Promise<TaskDocumentReferenceActionResult> {
-  const ctx = await getTaskServiceContext();
-  if (!ctx) return { ok: false, message: "Nicht angemeldet." };
-
   try {
-    await linkTaskDocument(ctx, taskId, input);
+    const session = await getTaskReferenceSession();
+    if (!session) return { ok: false, message: "Keine Berechtigung für diese Aktion." };
+    const { ctx } = session;
+    await linkTaskDocument(ctx, taskId, input, session.membership);
     revalidateTaskPaths(taskId);
     return { ok: true };
   } catch (error) {
@@ -1373,25 +1378,28 @@ export async function listTaskDocumentVersionsForLinkAction(
     }
   | { ok: false; message: string }
 > {
-  const ctx = await getTaskServiceContext();
-  if (!ctx) return { ok: false, message: "Nicht angemeldet." };
-
-  const result = await listWorkspaceDocumentVersionsForTaskReferenceLink(ctx, taskId, documentId);
-  if (!result.ok) {
-    return { ok: false, message: "Versionen nicht verfügbar." };
+  try {
+    const session = await getTaskReferenceSession();
+    if (!session) return { ok: false, message: "Keine Berechtigung für diese Aktion." };
+    const result = await listWorkspaceDocumentVersionsForTaskReferenceLink(session.ctx, taskId, documentId);
+    if (!result.ok || !await isOwnAccountMembershipActive(prisma, session.membership)) {
+      return { ok: false, message: "Versionen nicht verfügbar." };
+    }
+    return result;
+  } catch (error) {
+    return { ok: false, message: actionErrorMessage(error) };
   }
-  return result;
 }
 
 export async function unlinkTaskDocumentReferenceAction(
   taskId: string,
   referenceId: string,
 ): Promise<TaskDocumentReferenceActionResult> {
-  const ctx = await getTaskServiceContext();
-  if (!ctx) return { ok: false, message: "Nicht angemeldet." };
-
   try {
-    await unlinkTaskDocumentReference(ctx, taskId, referenceId);
+    const session = await getTaskReferenceSession();
+    if (!session) return { ok: false, message: "Keine Berechtigung für diese Aktion." };
+    const { ctx } = session;
+    await unlinkTaskDocumentReference(ctx, taskId, referenceId, session.membership);
     revalidateTaskPaths(taskId);
     return { ok: true };
   } catch (error) {
@@ -1404,11 +1412,11 @@ export async function unlinkTaskDocumentAction(
   taskId: string,
   documentId: string,
 ): Promise<TaskDocumentReferenceActionResult> {
-  const ctx = await getTaskServiceContext();
-  if (!ctx) return { ok: false, message: "Nicht angemeldet." };
-
   try {
-    await unlinkTaskDocument(ctx, taskId, documentId);
+    const session = await getTaskReferenceSession();
+    if (!session) return { ok: false, message: "Keine Berechtigung für diese Aktion." };
+    const { ctx } = session;
+    await unlinkTaskDocument(ctx, taskId, documentId, session.membership);
     revalidateTaskPaths(taskId);
     return { ok: true };
   } catch (error) {

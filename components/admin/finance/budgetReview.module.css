@@ -12,7 +12,7 @@
 .track span{display:block;height:100%;border-radius:inherit;background:#197a66}
 .outlook dl>div+div{margin-top:18px}
 .outlook dl>div+div span{background:linear-gradient(90deg,#aa4919,#e98e4c)}
-.outlook a,.plan button{min-height:44px;border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;justify-content:center}
+.outlook a,.plan button:not([role="switch"]){min-height:44px;border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;justify-content:center}
 .outlook a{background:var(--sce-action-fill, #a3501a);color:var(--sce-action-ink, #ffffff)}
 .outlook a:hover{background:var(--sce-action-hover, #813c12)}
 @media(max-width:900px){.outlook{grid-template-columns:1fr 1fr}.outlook a{grid-column:1/-1}}
@@ -135,3 +135,32 @@
 .fundingReview{margin-top:12px;border-top:1px solid var(--border)}
 @container(max-width:760px){.fundingFields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:480px){.fundingFields{grid-template-columns:minmax(0,1fr)}.seasonFunding .commit{width:100%}}
+
+.fundingReview{container-type:inline-size;min-width:0;overflow-wrap:anywhere;padding-top:12px}
+.fundingReview button:not([role="switch"]){min-height:44px}
+.attributionTable{overflow-x:auto;margin:12px 0;max-width:100%}
+.attributionGrid{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+.attributionGrid th,.attributionGrid td{padding:8px;border-bottom:1px solid var(--border);vertical-align:top}
+.attributionGrid td{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.attributionCards{display:none}
+.attributionCard{border:1px solid var(--border);border-radius:10px;padding:12px}
+.attributionCard h4{margin:0;font-size:15px;font-weight:650}
+.attributionCard p{font-size:13px;color:var(--muted)}
+.attributionDetails{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:14px;margin:8px 0 0}
+.attributionDetails dt{font-size:12px;color:var(--muted)}
+.attributionDetails dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+@container(max-width:680px){.attributionTable{display:none}.attributionCards{display:grid;gap:8px}}
+
+/* CR058 approved plan overview; only complete scoped attribution data. */
+.fundingOverview{display:grid;gap:10px;margin:12px 0 16px;min-width:0}
+.fundingMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+.fundingMetric{border:1px solid var(--border);border-radius:10px;padding:12px;min-width:0;background:var(--surface)}
+.fundingMetric dt{font-size:12px;color:var(--muted);line-height:1.3}
+.fundingMetric dd{margin:4px 0 0;font-weight:700;font-size:clamp(16px,2vw,22px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fundingUtilization{display:grid;gap:8px;border:1px solid var(--border);border-radius:10px;padding:12px;min-width:0}
+.fundingMeter{height:10px;border-radius:8px;display:flex;overflow:hidden;background:var(--surface-2);border:1px solid var(--border)}
+.fundingMeterBooked{background:var(--sce-primary);height:100%}
+.fundingMeterCommitted{background:var(--text-2);height:100%}
+.fundingFilter{display:grid;gap:4px;max-width:28rem;min-width:0;font-size:13px;color:var(--muted)}
+.fundingFilter select{min-width:0;width:100%;min-height:44px;border:1px solid var(--border-strong);border-radius:8px;padding:6px 8px;background:var(--surface);color:var(--foreground)}
+@container(max-width:680px){.fundingMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

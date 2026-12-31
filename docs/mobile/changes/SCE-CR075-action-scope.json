@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "native",
+    "membership",
+    "privacy",
+    "branding"
+  ],
+  "impact": "native-change",
+  "compatibility": "unchanged",
+  "reason": "Bind native commands, work and club branding to the active account. A conflicting confirmation must not trigger another submission. Preserve legacy responses that omit optional scope fields. Add a read-only source for member branding without activating any endpoint. Malformed optional assets fall back without blocking access to the work list.",
+  "access": "A single read projects the active club name, key, logo, colours and identity fields for the exact active membership of the signed-in account. It grants no access to work, teams or personal data. Public colour and command confirmations must agree with the session when scope is supplied. No route activation, new grant, schema or write.",
+  "verification": "29 December 2026, local only. Five additional failures reproduced before the fix. Passed 20 disposable Prisma checks, including mixed clubs, impersonation, revocation and unchanged stored branding. Passed 91 client checks and simulated React screens on this branch, 105 checks and simulated screens combined with #1186 b742c07. Before release test integrated routes, revocation and the oldest and current native clients against signed-in STAGE. No device claims."
+}

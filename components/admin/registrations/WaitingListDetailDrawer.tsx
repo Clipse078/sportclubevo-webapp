@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import type { AdmissionReview } from "@/lib/registrations/waiting-list-placement-types";
 import type { WaitingListEntryItem } from "@/lib/registrations/waiting-list-queries";
 import type { WaitingListTimelineEntry } from "@/lib/registrations/waiting-list-timeline";
 import type { AssignableUser, TeamSeasonOption } from "@/lib/registrations/workflow-types";
@@ -131,6 +132,8 @@ export function WaitingListDetailDrawer({
   const [emailToast, setEmailToast] = useState<string | null>(null);
   const [showPlacePanel, setShowPlacePanel] = useState(false);
   const [placeTeamSeasonId, setPlaceTeamSeasonId] = useState("");
+  const [review, setReview] = useState<AdmissionReview | null>(null);
+  const [placedDestination, setPlacedDestination] = useState<AdmissionReview["destination"]>(null);
   const [teamSeasonOptions, setTeamSeasonOptions] = useState<TeamSeasonOption[]>([]);
   const [teamSeasonOptionsLoading, setTeamSeasonOptionsLoading] = useState(false);
   const [deleteConfirming, setDeleteConfirming] = useState(false);
@@ -139,6 +142,9 @@ export function WaitingListDetailDrawer({
   const [timelineLoading, setTimelineLoading] = useState(false);
 
   const terminal = isTerminalWaitingListStatus(entry.status);
+  const isPlayerAdmission = ["PROBETRAINING", "SPIELERANMELDUNG"].includes(entry.registration.type);
+  const targetId = isPlayerAdmission ? (entry.scopeType === "TEAM_SEASON" ? entry.teamSeasonId : placeTeamSeasonId || null) : null;
+  const validReview = review?.entryId === entry.id && (review.destination?.teamSeasonId ?? null) === targetId ? review : null;
 
   useEffect(() => {
     if (!showPlacePanel) return;
@@ -219,8 +225,10 @@ export function WaitingListDetailDrawer({
     }
   };
 
-  const handlePlace = async () => {
-    setBusy("place");
+  const handlePlace = async (action: "preview" | "place") => {
+    if (action === "place" && !validReview) return;
+    setBusy(action === "preview" ? "preview" : "place");
+    if (action === "preview") setReview(null);
     setError(null);
     try {
       const res = await fetch(
@@ -228,14 +236,21 @@ export function WaitingListDetailDrawer({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ teamSeasonId: placeTeamSeasonId || null }),
+          body: JSON.stringify({ action, teamSeasonId: targetId, ...(action === "place" ? { revision: validReview?.revision } : {}) }),
         },
       );
       const payload = await res.json();
       if (!res.ok) throw new Error(payload.error ?? "Platzierung fehlgeschlagen.");
-      onUpdate(payload.entry as WaitingListEntryItem);
-      setShowPlacePanel(false);
+      if (action === "preview") {
+        setReview(payload.review as AdmissionReview);
+      } else {
+        setPlacedDestination(payload.placement ?? null);
+        setReview(null);
+        onUpdate(payload.entry as WaitingListEntryItem);
+        setShowPlacePanel(false);
+      }
     } catch (err) {
+      setReview(null);
       setError(err instanceof Error ? err.message : "Platzierung fehlgeschlagen.");
     } finally {
       setBusy(null);
@@ -632,17 +647,17 @@ export function WaitingListDetailDrawer({
                       ) : null}
                     </div>
                   </div>
-                ) : entry.person ? (
+                ) : (entry.person || entry.registration.personId) ? (
                   <div className="space-y-3">
                     <p className="text-xs text-[var(--muted)]">
                       Person{" "}
                       <strong>
-                        {entry.person.displayName || `${entry.person.firstName} ${entry.person.lastName}`}
+                        {personName}
                       </strong>{" "}
                       ist verknüpft.
                       {entry.scopeType === "TEAM_SEASON" && entry.teamSeason
                         ? ` Ziel: ${entry.teamSeason.team.name} — ${entry.teamSeason.displayName}.`
-                        : " Bitte Team / Saison für Platzierung wählen."}
+                        : isPlayerAdmission ? " Bitte Team / Saison für Platzierung wählen." : " Die Aufnahme erfolgt ohne Kadereintrag."}
                     </p>
                     {!showPlacePanel ? (
                       <button
@@ -655,7 +670,7 @@ export function WaitingListDetailDrawer({
                       </button>
                     ) : (
                       <div className="space-y-2">
-                        {entry.scopeType !== "TEAM_SEASON" ? (
+                        {isPlayerAdmission && entry.scopeType !== "TEAM_SEASON" ? (
                           <div>
                             <label className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-wider text-[var(--muted)]">
                               Team / Saison
@@ -669,29 +684,49 @@ export function WaitingListDetailDrawer({
                               <TeamSeasonScopePicker
                                 teamSeasons={teamSeasonOptions}
                                 value={placeTeamSeasonId}
-                                onChange={setPlaceTeamSeasonId}
+                                onChange={(value) => { setPlaceTeamSeasonId(value); setReview(null); }}
                                 placeholder="— Team / Saison wählen —"
                               />
                             )}
                           </div>
                         ) : null}
-                        <div className="flex gap-2">
+                        {validReview && (
+                          <div data-testid="admission-review" className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm">
+                            <p className="font-semibold text-[var(--foreground)]">Aufnahmeprüfung · {validReview.personName}</p>
+                            {validReview.destination ? (
+                              <div className="space-y-1">
+                                <p className="font-medium">{validReview.destination.teamName} · {validReview.destination.seasonName}</p>
+                                <p className="text-xs text-[var(--muted)]">{validReview.destination.orgUnitName ?? "Keine eindeutige primäre Organisationseinheit"}</p>
+                                <p className="text-xs">Aktiver Spieler · Jahrgang {validReview.birthYear ?? "nicht erfasst"}{validReview.allowedBirthYears.length ? " · zulässig: " + validReview.allowedBirthYears.join(", ") : ""}</p>
+                                <p className="text-xs text-emerald-700">Kadereintrag wird privat erstellt (keine Website-Freigabe).</p>
+                              </div>
+                            ) : <p>Aufnahme ohne Kadereintrag.</p>}
+                            {validReview.guardianCount !== null && <p className="text-xs">Verknüpfte aktive Erziehungsberechtigte: {validReview.guardianCount}</p>}
+                            <div className="border-t border-[var(--border)] pt-2">
+                              <p className="text-xs font-semibold">Mitgliedschaft & Finanzen</p>
+                              <p className="text-xs">{validReview.category ? validReview.category.name + " · Vorschlag aus " + (validReview.category.source === "team" ? "Team" : "Organisation") : "Kein freigegebener Mitgliedschaftsvorschlag."}</p>
+                              {validReview.tariffLinks !== null && <p className="text-xs">Aktuelle Tarifverknüpfungen: {validReview.tariffLinks}</p>}
+                              <p className="text-xs text-[var(--muted)]">Keine automatische Mitgliedschaft, Gebühr, Rechnung oder Zugriffsfreigabe. Separat prüfen.</p>
+                            </div>
+                          </div>
+                        )}
+                        <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
-                            disabled={!!busy || (entry.scopeType !== "TEAM_SEASON" && !placeTeamSeasonId)}
-                            onClick={handlePlace}
+                            disabled={!!busy || (isPlayerAdmission && !targetId)}
+                            onClick={() => void handlePlace(validReview ? "place" : "preview")}
                             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
                           >
-                            {busy === "place" ? (
+                            {busy === "place" || busy === "preview" ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
                             ) : (
                               <UserCheck className="h-3.5 w-3.5" aria-hidden />
                             )}
-                            Platzierung bestätigen
+                            {validReview ? "Geprüfte Aufnahme bestätigen" : "Aufnahme prüfen"}
                           </button>
                           <button
                             type="button"
-                            onClick={() => setShowPlacePanel(false)}
+                            onClick={() => { setShowPlacePanel(false); setReview(null); }}
                             className="inline-flex h-8 items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)]"
                           >
                             Abbrechen
@@ -716,6 +751,7 @@ export function WaitingListDetailDrawer({
                   <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-emerald-600" aria-hidden />
                   <div>
                     <p className="text-sm font-semibold text-emerald-800">Erfolgreich platziert</p>
+                    {placedDestination && <p className="text-xs">{placedDestination.teamName} · {placedDestination.seasonName}</p>}
                     {entry.resolvedAt ? (
                       <p className="text-xs text-[var(--muted)]">Am {formatWaitingListDateTime(entry.resolvedAt, timezone)}</p>
                     ) : null}

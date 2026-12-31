@@ -33,7 +33,7 @@ function Screen(){
   if(value.trim())drafts.current.set(key,value);else drafts.current.delete(key);
   setNote(value);
  }
- const epoch=useRef(0);
+ const epoch=useRef(0),currentScope=useRef(null);
  const pending=useRef(false),signed=useRef(false),resumeQueued=useRef(false),background=useRef(AppState.currentState!=='active');
  const dark=useColorScheme()==='dark',paper=dark?'#101723':'#ffffff',ink=dark?'#f3f6fb':'#111a28',sub=dark?'#bac6da':'#566073',soft=dark?'#202c3b':'#f1f4f8';
  const theme=data?.theme||{bg:'#183d72',fg:'white'};
@@ -41,21 +41,22 @@ function Screen(){
  function navigate(n){epoch.current++;setFilter('');setPage(n);setDetail(null);setQuery('');setNote('');setMessage('')}
  async function run(mode,operation){
   if(pending.current)return;
+  const initiatingScope=operation?.[0]??(mode==='in'||mode==='out'?undefined:currentScope.current??undefined);
   epoch.current++;pending.current=true;setBusy(true);setError('');setRecover(false);setPassword('');setDetail(null);setNote('');setMessage('');if(mode==='resume'||mode==='action'||mode==='refresh')setData(null);
-  if(mode==='out'||mode==='in')drafts.current.clear();
+  if(mode==='out'||mode==='in'){drafts.current.clear();currentScope.current=null;}
   if(mode==='out'){signed.current=false;setData(null);setLocked(true);setEmail('')}
   try{
    if(mode==='out'){await api.logout();setLocked(false);return}
    let failed=false;
    if(operation){try{await api.act(...operation);drafts.current.delete(draftKey(operation[0],operation[1]))}catch{failed=true}}
-   const next=mode==='in'?await api.login(email,password):await api.load();
+   const next=mode==='in'?await api.login(email,password):await api.load(undefined,initiatingScope);
    const allowed=new Set(next.inbox.map(item=>draftKey(next.user,item)));
    for(const key of drafts.current.keys())if(!allowed.has(key))drafts.current.delete(key);
-   setEmail('');setBadLogo(false);setData(next);signed.current=true;setLocked(false);
+   setEmail('');setBadLogo(false);setData(next);currentScope.current=next.user;signed.current=true;setLocked(false);
    setFilter('');if(mode!=='refresh'||data?.user.membership!==next.user.membership)navigate(0);
-   if(operation)setMessage(failed?'Keine Bestätigung. Aktuellen Stand prüfen.':'Gespeichert · '+operation[1].label);
+   if(operation)setMessage(failed?'Keine Bestätigung. Aktuellen Stand prüfen.':'Gespeichert');
   }catch(e){
-   if([401,403,409,426].includes(e.code))drafts.current.clear();
+   if([401,403,409,426].includes(e.code)){drafts.current.clear();currentScope.current=null;}
    signed.current=false;setData(null);navigate(0);
    if(mode==='out'){setError('Abmeldung noch nicht bestätigt. Verbindung prüfen und erneut versuchen.');return}
    if(mode==='boot'&&e.code===401)return;
@@ -104,6 +105,8 @@ function Screen(){
  const events=data?.events||[],first=events.find(e=>e.state!=='NO')||events[0],filtered=visible(events,filter,query);
  const related=require('./conflicts').otherInvitations(detail?.item,events);
  const queue=visible(data?.inbox||[],filter,'');
+ const readOnlyTasks=data?.readOnlyTasks||[];
+ const readOnly=data?.capabilities?.commands===false;
  function filters(items){
   const options=choices(items);
   if(options.length<2)return null;
@@ -153,6 +156,7 @@ function Screen(){
  </View>}
  {detail.item.actions.includes('COMMENT')?<TextInput accessibilityLabel="Kommentar" maxLength={500} style={field} placeholder="Übergabe oder fehlendes Material" placeholderTextColor={sub} value={note} onChangeText={editNote}/>:null}
  {note.trim()?<Pressable accessibilityRole="button" onPress={()=>editNote('')} style={{paddingVertical:13}}>{label('Entwurf verwerfen',15,sub)}</Pressable>:null}
+ {readOnly&&label('Nur zur Ansicht. Bearbeitungen sind in dieser mobilen Version noch nicht freigegeben.',14,sub)}
  {detail.item.actions.map(key=><View key={key}>{button(actions[key],()=>confirm(detail.item,key),busy||key==='COMMENT'&&!note.trim())}</View>)}</>:
  page===0?<>{title('Hallo '+data.user.first)}{label(clock.today(),15,sub)}
  {first?<Pressable accessibilityRole="button" onPress={()=>setDetail({item:first,event:true})} style={{backgroundColor:theme.bg,padding:23,borderRadius:26,gap:10,overflow:'hidden'}}>
@@ -160,10 +164,10 @@ function Screen(){
  {label('DEIN NÄCHSTER TERMIN',12,theme.fg,'700')}<View style={{height:29}}/>{label(first.title,26,theme.fg,'700')}{label(date(first),16,theme.fg)}
  {label(first.label,14,theme.fg)}{first.location?label(first.location,14,theme.fg):null}<View style={{...line,marginTop:10}}>{label('Details',15,theme.fg,'700')}<Ionicons accessible={false} name="arrow-forward" size={18} color={theme.fg}/></View></Pressable>:empty}
  {events.length>1&&<>{heading('Demnächst',1)}<View>{events.filter(e=>e.id!==first.id).slice(0,3).map(e=>row(e,true))}</View></>}
- {heading('Aktionen',2)}{data.inbox.length?row(data.inbox[0],false):label(data.newer?'Keine weiteren unterstützten Aktionen.':'Alles erledigt.',15,sub)}</>:
+ {heading(readOnly?'Meine Aufgaben':'Aktionen',2)}{readOnly?readOnlyTasks.length?row(readOnlyTasks[0],false):label('Keine zugewiesenen Aufgaben in dieser Ansicht.',15,sub):data.inbox.length?row(data.inbox[0],false):label(data.newer?'Keine weiteren unterstützten Aktionen.':'Alles erledigt.',15,sub)}</>:
  page===1?<>{title('Meine Termine')}{label('Zeitzone · '+clock.timeZone,13,sub)}{filters(events)}<TextInput style={field} accessibilityLabel="Termine suchen" placeholder="Name, Team, Ort oder Termin" placeholderTextColor={sub} value={query} onChangeText={setQuery}/><View>{filtered.length?filtered.map(e=>row(e,true)):empty}</View></>:
- page===2?<>{title('Aktionen')}{label(queue.length+' offen',14,sub)}{filters(data.inbox)}<View>{queue.length?queue.map(m=>row(m,false)):label(data.newer?'Keine weiteren unterstützten Aktionen.':'Alles erledigt.',15,sub)}</View></>:
- <>{title('Mein Profil')}<View style={{padding:20,borderRadius:20,backgroundColor:soft,gap:9}}>{label(data.user.first,21,ink,'700')}{label(club.name,16,sub)}</View>{privacy}{button('Abmelden',()=>run('out'),busy)}{label('SportClubEvo · STAGE',13,sub)}</>}
+ page===2?<>{title(readOnly?'Meine Aufgaben':'Aktionen')}{readOnly?<>{label('Nur zur Ansicht · '+readOnlyTasks.length+' zugewiesen',14,sub)}<View>{readOnlyTasks.length?readOnlyTasks.map(m=>row(m,false)):label('Keine zugewiesenen Aufgaben in dieser Ansicht.',15,sub)}</View></>:<>{label(queue.length+' offen',14,sub)}{filters(data.inbox)}<View>{queue.length?queue.map(m=>row(m,false)):label(data.newer?'Keine weiteren unterstützten Aktionen.':'Alles erledigt.',15,sub)}</View></>}</>:
+ <>{title('Mein Profil')}<View style={{padding:20,borderRadius:20,backgroundColor:soft,gap:9}}>{label(data.user.first,21,ink,'700')}{label(club.name,16,sub)}</View>{privacy}{button('Abmelden',()=>run('out'),busy)}{readOnly&&label('Eigene Termine und zugewiesene Aufgaben · Familienzugriff und mobile Bearbeitungen noch nicht freigegeben.',14,sub)}{label('SportClubEvo · STAGE',13,sub)}</>}
  </ScrollView>
  <View style={{...line,gap:0,borderTopWidth:1,borderTopColor:soft}}>{pages.map((n,i)=><Pressable key={n} accessibilityRole="tab" accessibilityLabel={n} accessibilityState={{selected:i===page}} onPress={()=>navigate(i)} style={{flex:1,alignItems:'center',gap:5,paddingVertical:12}}>
  <View style={{paddingHorizontal:15,paddingVertical:5,borderRadius:20,backgroundColor:i===page?theme.bg:paper}}><Ionicons accessible={false} name={symbols[i]} size={21} color={i===page?theme.fg:sub}/></View>{label(n,12,i===page?ink:sub,i===page?'700':'500')}</Pressable>)}</View>

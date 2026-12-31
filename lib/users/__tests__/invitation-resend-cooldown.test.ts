@@ -29,7 +29,7 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 vi.mock("@/lib/audit/log-action", () => ({ logAction: vi.fn() }));
 
-import { resendTenantInvitation, InvitationDomainError } from "../mutations";
+import { resendTenantInvitation } from "../mutations";
 
 const TENANT_ID = "tenant-001";
 const USER_ID = "user-001";

@@ -3,16 +3,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  CalendarDays,
-  CheckCircle2,
-  Circle,
-  Loader2,
-  Monitor,
-  Trophy,
-  Volleyball,
-  Dumbbell,
-} from "lucide-react";
+import { CalendarDays, CheckCircle2, Circle, Loader2, Trophy, Volleyball, Dumbbell } from "lucide-react";
 
 type InfoboardEventItem = {
   id: string;

@@ -163,6 +163,17 @@ export async function downloadWorkspaceDocument(
     );
   }
 
+  // The scan state or tenant policy can change while storage opens the object.
+  try {
+    await assertWorkspaceVersionSafeForDelivery(prisma, {
+      tenantId, workspaceDocumentVersionId:document.versionId, documentId:document.documentId,
+      operation:"DOWNLOAD", actorUserId, ...(input.requireCleanScan ? {requireCleanScan:true} : {}),
+    });
+  } catch(error) {
+    void downloadResult.stream.cancel().catch(() => {});
+    if (error instanceof WorkspaceContentDeliveryBlockedError) throw new WorkspaceDocumentDownloadServiceError("CONTENT_DELIVERY_BLOCKED", "Dateiinhalt ist derzeit nicht verfügbar.");
+    throw error;
+  }
   return {
     stream: downloadResult.stream,
     filename: downloadResult.filename,

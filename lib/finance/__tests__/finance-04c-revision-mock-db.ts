@@ -579,7 +579,6 @@ export function makeRevisionDb(store: RevisionStore, queryCounts?: RevisionDbQue
     },
     financeConfiguration: {
       findUnique: async ({
-        select,
       }: {
         where: { tenantId: string };
         select?: { baseCurrency?: boolean };

@@ -1,3 +1,5 @@
+import ArchiveHistory from "@/components/admin/club-development/ArchiveHistory";
+import { journal } from "@/lib/club-development/journal";
 import DevelopmentSummaryFields from "@/components/admin/club-development/DevelopmentSummaryFields";
 import { DetailPagePattern } from "@/components/ui/patterns";
 import DevelopmentPriority from "@/components/admin/club-development/DevelopmentPriority";
@@ -93,13 +95,16 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
     canManageTarget = actor.permissionKeys.includes(PERMISSIONS.TARGETS_MANAGE) && !session.user.isImpersonating;
   }
 
+  const locked = target.strategyLocked || target.status === "COMPLETED";
+  const mayReopen = canManageTarget && !target.strategyLocked;
+  if (locked) { canManageTarget=false; canDelete=false; }
   const categoryLabel = TARGET_CATEGORY_LABELS[target.category] ?? target.category;
   const periodDisplay = formatTargetPeriodLabel(target.period, target.periodLabel);
   const orgUnitId = parseOrgEinheitQuery(qp);
   const detailReturnTo = buildZielDetailHref(id, orgUnitId);
   const canReadGoalDocuments = actor.permissionKeys.some(key => key === PERMISSIONS.WORKSPACE_VIEW || key === PERMISSIONS.WORKSPACE_MANAGE);
   const canReadTargetTasks = actor.permissionKeys.some(key => key === PERMISSIONS.TASKS_VIEW || key === PERMISSIONS.TASKS_MANAGE);
-  const canCreateTargetTasks =
+  const canCreateTargetTasks = !locked &&
     actor.permissionKeys.includes(PERMISSIONS.TARGETS_VIEW) &&
     actor.permissionKeys.includes(PERMISSIONS.TASKS_MANAGE) && !session.user.isImpersonating;
   const [{connectedTasks, targetDelivery}, creatorDisplayName, strategies, tenantRow] =
@@ -107,7 +112,12 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
     loadTargetTaskOverview(actor, id, detailReturnTo),
     tenantId ? resolveTargetCreatorDisplayName(tenantId, target.createdByUserId) : Promise.resolve(null),
     tenantId ? prisma.clubStrategy.findMany({
-      where: { tenantId, ...(!canManageTarget ? { focusTargets: { some: { tenantId, targetId: id } } } : {}) },
+      where: {
+        tenantId,
+        ...(canManageTarget
+          ? { OR: [{ lifecycle: null }, { lifecycle: { not: "Abgeschlossen" } }] }
+          : { focusTargets: { some: { tenantId, targetId: id } } }),
+      },
       select: {
         id: true, title: true, scopeType: true, scePublicNumber: true, tenantPublicNumber: true,
         orgUnitAssignments: { select: { orgUnit: { select: { name: true } } } },
@@ -163,6 +173,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
               <div>
                 <dt>Status</dt>
                 <dd>
+                  {canManageTarget && canReadTargetTasks && targetDelivery.totalCount>0 && targetDelivery.completedCount===targetDelivery.totalCount && <p className="mb-2 text-sm">Alle Aufgaben erledigt. Du kannst das Ziel jetzt abschliessen.</p>}
                   <GoalStatus id={id} title={target.title} status={target.status} editable={canManageTarget && !session.user.isImpersonating}/>
                 </dd>
               </div>
@@ -237,13 +248,13 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
                 </div>
               ) : null}
 
-              <div>
+              {!locked && <div>
                 <p className="text-xs text-slate-400 mb-2">Statuswechsel</p>
                 <TargetStageActions
                   targetId={id}
                   currentStage={target.reviewStage}
                 />
-              </div>
+              </div>}
             </div>
           </details>
           </details>
@@ -280,7 +291,7 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
             deliveryProgressPercent={targetDeliveryPercent}
             deliveryProgressCount={ {completed:targetDelivery.completedCount,total:targetDelivery.totalCount} }
           />}
-          {tenantId && <Section title="Aktivität"><DevelopmentHistory tenantId={tenantId} id={id}/></Section>}
+          {tenantId && <Section title="Aktivität"><ArchiveHistory kind="Target" id={id} locked={locked} ancestorLocked={target.strategyLocked} allowed={mayReopen} entries={await journal(tenantId,"Target",id)}/><DevelopmentHistory tenantId={tenantId} id={id}/></Section>}
           <details className="rounded-xl border border-[var(--border)] p-4">
             <summary className="cursor-pointer text-sm font-semibold">Kennzahlen</summary>
           <section className={VEREINSLEITUNG_PANEL_CLASS}>
@@ -324,13 +335,13 @@ export default async function TargetDetailPage({ params, searchParams }: PagePro
                     ) : null}
 
                     <div className="mt-3">
-                      <TargetDataPointForm
+                      {!locked && <TargetDataPointForm
                         targetId={id}
                         metricId={metric.id}
                         metricLabel={metric.label}
                         metricType={metric.type}
                         unit={metric.unit}
-                      />
+                      />}
                     </div>
 
                     {metric.dataPoints.length > 0 ? (

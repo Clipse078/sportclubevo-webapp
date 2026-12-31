@@ -15,13 +15,13 @@ Authenticated browser coverage for this package: **none**.
 
 | Classification | Count |
 | --- | ---: |
-| Page entries | 308 |
-| Authenticated renderable pages | 240 |
-| Authenticated visual pages (completion denominator) | 233 |
+| Page entries | 309 |
+| Authenticated renderable pages | 241 |
+| Authenticated visual pages (completion denominator) | 234 |
 | Authenticated redirect aliases | 25 |
 | Public renderable pages | 42 |
 | Public redirect aliases | 1 |
-| Route handlers | 739 |
+| Route handlers | 746 |
 | Special Next.js framework files | 42 |
 
 Redirect aliases reference a destination and are excluded from visual completion. Public pages keep public design-system rules and are not forced into authenticated workspace chrome. Print documents are an approved semantic exception.
@@ -32,12 +32,12 @@ Counts below are authenticated renderable pages excluding approved exceptions. T
 
 | Architecture | Count |
 | --- | ---: |
-| CANONICAL | 233 |
+| CANONICAL | 234 |
 | PARTIAL | 0 |
 | LEGACY | 0 |
 | NOT_APPLICABLE | 0 |
 
-Architectural canonical adoption: **233 / 233 (100%)**.
+Architectural canonical adoption: **234 / 234 (100%)**.
 
 ## Verification
 
@@ -46,10 +46,10 @@ Architectural canonical adoption: **233 / 233 (100%)**.
 | NOT_STARTED | 0 |
 | IN_PROGRESS | 0 |
 | IMPLEMENTED | 226 |
-| VERIFIED | 7 |
+| VERIFIED | 8 |
 | EXCEPTION | 75 |
 
-Verified authenticated visual pages: **7 / 233 (3%)**.
+Verified authenticated visual pages: **8 / 234 (3.4%)**.
 
 `IMPLEMENTED` means canonical workspace architecture is present. `VERIFIED` additionally requires recorded visual, accessibility, functional, and responsive evidence.
 
@@ -358,12 +358,13 @@ None.
 
 ## Changes since the baseline
 
-New routes introduced since the previous baseline: **6**.
+New routes introduced since the previous baseline: **7**.
 
 - `app/(admin)/dashboard/finance/banking/page.tsx` (`/dashboard/finance/banking`)
 - `app/(admin)/dashboard/finance/invoices/page.tsx` (`/dashboard/finance/invoices`)
 - `app/(admin)/dashboard/finance/planning/page.tsx` (`/dashboard/finance/planning`)
 - `app/(admin)/dashboard/spielbetrieb/anfragen/page.tsx` (`/dashboard/spielbetrieb/anfragen`)
+- `app/(admin)/dashboard/teams/[teamId]/material/page.tsx` (`/dashboard/teams/[teamId]/material`)
 - `app/public/consent/[tenantId]/page.tsx` (`/public/consent/[tenantId]`)
 - `app/sce-preview/consent/page.tsx` (`/sce-preview/consent`)
 

@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "privacy",
+    "membership"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Non-binding supplier quote threshold comparison using canonical existing approval policy.",
+  "access": "Material/Teams plus Finance VIEW/ADMIN and commitment-policy read capability; explicit source denial and stale supplier guarded; no mutations.",
+  "verification": "Focused and actual signed-in exact boundary, currency mismatch, current policy, explicit denial, stale supplier, unchanged ledger, desktop/mobile."
+}

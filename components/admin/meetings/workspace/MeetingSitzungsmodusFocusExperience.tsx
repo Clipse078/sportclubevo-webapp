@@ -112,11 +112,9 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
     }).length;
   }, [
     activeItem,
-    activePosition,
     props.actions,
     props.agendaLinkedTasks,
     props.decisions,
-    props.meeting.id,
     props.meetingSlug,
   ]);
 
@@ -171,15 +169,10 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
   const tenantCrestAlt = displayClubName ? `${displayClubName} Logo` : "Club logo";
 
   function scrollTopicHeadingIntoView() {
-    const reduceMotion =
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     requestAnimationFrame(() => {
-      topicHeadingRef.current?.scrollIntoView({
-        behavior: reduceMotion ? "auto" : "auto",
-        block: "start",
-      });
+      const heading = topicHeadingRef.current;
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ behavior: "auto", block: "start" });
     });
   }
 
@@ -371,6 +364,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
             {activeItem ? (
               <div
                 ref={topicHeadingRef}
+                tabIndex={-1}
                 className="sce-sitzungsmodus-topic-heading space-y-1"
                 data-testid="meeting-sitzungsmodus-topic-heading"
               >
@@ -571,7 +565,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                       className="fca-button-secondary text-sm"
                       hidden={isFinalTopic}
                     disabled={notesBlocked || discussedPending || isFinalTopic}
-                      onClick={() => timer.nextTopic()}
+                      onClick={() => { timer.nextTopic(); scrollTopicHeadingIntoView(); }}
                       data-testid="meeting-sitzungsmodus-continue-without-outcome"
                     >
                       Offen lassen
@@ -586,7 +580,7 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
                         try {
                           if (activeItem.status !== "DISCUSSED") await props.onMarkAgendaDiscussed?.(activeItem.id);
                       if (isFinalTopic) timer.exitFocusPresentation();
-                      else timer.nextTopic();
+                      else { timer.nextTopic(); scrollTopicHeadingIntoView(); }
                         } catch (error) {
                           setDiscussedError(error instanceof Error ? error.message : "Speichern fehlgeschlagen.");
                         } finally {

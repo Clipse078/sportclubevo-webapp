@@ -12,7 +12,7 @@ import {
   countStatuses,
   formatAttendancePercentage,
 } from "./statistics";
-import { resolveAttendanceEventContext } from "./event-reference";
+import { attendanceRoster, attendanceSeason, teamAttendanceRecords, teamSheetEvent } from "./team-read-scope";
 import type {
   AttendanceEventRef,
   EventAttendanceSheetData,
@@ -38,12 +38,7 @@ export async function getTeamAttendanceOverview(
   teamSeasonId: string,
 ): Promise<TeamAttendanceOverview> {
   const squadMembers = await prisma.playerSquadMember.findMany({
-    where: {
-      teamSeasonId,
-      teamSeason: {
-        team: { tenantId },
-      },
-    },
+    where: attendanceRoster(tenantId, teamSeasonId),
     select: {
       personId: true,
       shirtNumber: true,
@@ -60,10 +55,7 @@ export async function getTeamAttendanceOverview(
   });
 
   const records = await prisma.attendanceRecord.findMany({
-    where: {
-      tenantId,
-      teamSeasonId,
-    },
+    where: teamAttendanceRecords(tenantId, teamSeasonId),
     select: {
       personId: true,
       status: true,
@@ -105,17 +97,7 @@ export async function getPlayerAttendanceHistory(
   personId: string,
 ): Promise<PlayerAttendanceHistoryEntry[]> {
   const records = await prisma.attendanceRecord.findMany({
-    where: {
-      tenantId,
-      teamSeasonId,
-      personId,
-      teamSeason: {
-        team: { tenantId },
-      },
-      person: {
-        tenantId,
-      },
-    },
+    where: { ...teamAttendanceRecords(tenantId, teamSeasonId), personId },
     select: {
       id: true,
       status: true,
@@ -172,16 +154,11 @@ export async function getEventAttendanceSheet(
   teamSeasonId: string,
   event: AttendanceEventRef,
 ): Promise<EventAttendanceSheetData> {
-  const eventContext = await resolveAttendanceEventContext(tenantId, teamSeasonId, event);
+  const eventContext = await teamSheetEvent(tenantId, teamSeasonId, event);
 
   const [squadMembers, records] = await Promise.all([
     prisma.playerSquadMember.findMany({
-      where: {
-        teamSeasonId,
-        teamSeason: {
-          team: { tenantId },
-        },
-      },
+      where: attendanceRoster(tenantId, teamSeasonId),
       select: {
         personId: true,
         shirtNumber: true,
@@ -197,14 +174,7 @@ export async function getEventAttendanceSheet(
       orderBy: [{ sortOrder: "asc" }, { shirtNumber: "asc" }],
     }),
     prisma.attendanceRecord.findMany({
-      where: {
-        tenantId,
-        teamSeasonId,
-        eventKind: eventContext.eventKind,
-        ...(eventContext.eventKind === "TRAINING"
-          ? { trainingSessionId: eventContext.trainingSessionId }
-          : { eventId: eventContext.eventId }),
-      },
+      where: teamAttendanceRecords(tenantId, teamSeasonId, event),
       select: {
         id: true,
         personId: true,
@@ -221,7 +191,7 @@ export async function getEventAttendanceSheet(
       ...event,
       title: eventContext.title,
       date: formatDateKey(eventContext.date),
-      eventKindLabel: getAttendanceEventKindLabel(eventContext.eventKind),
+      eventKindLabel: getAttendanceEventKindLabel(event.eventKind),
     },
     entries: squadMembers.map((member) => {
       const record = recordByPerson.get(member.personId);
@@ -255,7 +225,7 @@ export async function listAttendanceEventOptions(
     where: {
       id: teamSeasonId,
       teamId,
-      team: { tenantId },
+      ...attendanceSeason(tenantId),
     },
     select: { seasonId: true },
   });
@@ -270,6 +240,7 @@ export async function listAttendanceEventOptions(
         tenantId,
         teamSeasonId,
         status: "SCHEDULED",
+        trainingSeries: { tenantId, teamSeasonId },
       },
       select: {
         id: true,
@@ -287,8 +258,10 @@ export async function listAttendanceEventOptions(
       where: {
         tenantId,
         teamId,
-        seasonId: teamSeason.seasonId,
-        type: { in: ["MATCH", "TOURNAMENT"] },
+        OR: [
+          { type: "MATCH", seasonId: teamSeason.seasonId, OR: [{ teamSeasonId: null }, { teamSeasonId }] },
+          { type: "TOURNAMENT", teamSeasonId },
+        ],
       },
       select: {
         id: true,

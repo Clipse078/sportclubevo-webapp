@@ -1,19 +1,9 @@
 "use client";
 
 import type { ComponentType } from "react";
-import { CommunicationSceIcon, DocumentsSceIcon, FacilitySceIcon, MemberSceIcon, NewsSceIcon, NotificationsSceIcon, OrgUnitSceIcon, PaymentSceIcon, PeopleSceIcon, RequirementsSceIcon, RolesAccessSceIcon, SeasonSceIcon, TasksSceIcon, WebsiteSceIcon } from "@/components/icons/domain-sce-icon-components";
+import { OrgUnitSceIcon, PaymentSceIcon, PeopleSceIcon } from "@/components/icons/domain-sce-icon-components";
 
-import {
-  AlertCircle,
-  Building2,
-  Check,
-  ChevronRight,
-  FileText,
-  Minus,
-  Plus,
-  User,
-  Users,
-  X } from "lucide-react";
+import { AlertCircle, Check, ChevronRight, FileText, Minus, Plus, User, X } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";

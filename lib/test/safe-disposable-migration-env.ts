@@ -135,11 +135,9 @@ export function buildDisposablePrismaMigrateProcessEnv(
   disposableUrl?: string,
 ): NodeJS.ProcessEnv {
   const safeDisposable = assertSafeTestDatabase(disposableUrl);
-  const {
-    STAGE_DB_URL: _stageDb,
-    STAGE_DIRECT_URL: _stageDirect,
-    ...rest
-  } = baseEnv;
+  const rest = { ...baseEnv };
+  delete rest.STAGE_DB_URL;
+  delete rest.STAGE_DIRECT_URL;
 
   const candidate: NodeJS.ProcessEnv = {
     ...rest,

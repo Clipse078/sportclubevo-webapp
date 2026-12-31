@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "module-review",
+    "schedule",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "The four web creation pages bind draft resume to one active club membership. The shared menu filters each composer before loading and again before serialization.",
+  "access": "Existing management and view routes remain distinct. Hidden composers do not receive private form data. No native contract, migration, upload or document-link changes.",
+  "verification": "Exercise training, match, tournament and club-event draft resume with valid effective accounts, replacement memberships, wrong tenants and revoked permissions. Test partial grants in the shared menu."
+}

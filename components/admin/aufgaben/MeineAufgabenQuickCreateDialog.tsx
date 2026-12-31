@@ -1,5 +1,7 @@
 "use client";
 
+import { notifyPersonalTaskChange } from "@/lib/tasks/notify-personal-task-change";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -125,6 +127,7 @@ export default function MeineAufgabenQuickCreateDialog({
     startTransition(async () => {
       const result = await createQuickAufgabeAction(formData);
       if (result.ok) {
+        notifyPersonalTaskChange();
         clearDraft();
         setExpanded(false);
         router.refresh();
@@ -250,7 +253,7 @@ export default function MeineAufgabenQuickCreateDialog({
               </label>
             </div>
 
-            <TaskDescriptionFormField compact inputId="meine-aufgaben-create-description" />
+            <TaskDescriptionFormField deferEditorMount compact inputId="meine-aufgaben-create-description" />
 
             <TaskReminderFields
               timeZone={timeZone}

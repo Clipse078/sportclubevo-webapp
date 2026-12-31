@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, cleanup } from "@testing-library/react";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
-import AccessRefresh, { notifyAccessChange } from "../AccessRefresh";
+import AccessRefresh, { notifyAccessChange, requestAccessRefresh } from "../AccessRefresh";
 
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
@@ -23,6 +23,7 @@ it("does not poll or refresh on startup and combines resume signals", () => {
   document.dispatchEvent(new Event("visibilitychange"));
   window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
   window.dispatchEvent(new Event("online"));
+  window.dispatchEvent(new Event("focus"));
   tick();
   expect(refresh).toHaveBeenCalledOnce();
 });
@@ -91,4 +92,29 @@ it("replaces a stale timer and defers an expired hidden view until it becomes vi
   view.unmount();
   vi.advanceTimersByTime(3000);
   expect(refresh).toHaveBeenCalledOnce();
+});
+
+it("revalidates an already visible dashboard when its browser window regains focus", () => {
+  render(<AccessRefresh />);
+  window.dispatchEvent(new Event("focus"));
+  tick();
+  expect(refresh).toHaveBeenCalledOnce();
+});
+
+
+it("coalesces inbox invalidation with an already scheduled global resume refresh", () => {
+  expect(requestAccessRefresh()).toBe(false);
+  const view = render(<AccessRefresh />);
+  window.dispatchEvent(new Event("focus"));
+  vi.advanceTimersByTime(100);
+  expect(requestAccessRefresh()).toBe(true);
+  vi.advanceTimersByTime(50);
+  expect(refresh).toHaveBeenCalledOnce();
+  tick();
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(requestAccessRefresh()).toBe(true);
+  tick();
+  expect(refresh).toHaveBeenCalledTimes(2);
+  view.unmount();
+  expect(requestAccessRefresh()).toBe(false);
 });

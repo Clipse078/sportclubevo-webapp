@@ -5,6 +5,9 @@
 import { TaskContextType, TaskDocumentReferenceVersionBinding } from "@prisma/client";
 import { writeAuditRecord } from "@/lib/audit/audit-record";
 import { prisma } from "@/lib/db/prisma";
+import { isOwnAccountMembershipActive, type OwnAccountMembershipScope } from "@/lib/auth/active-tenant-membership";
+import type { Prisma } from "@prisma/client";
+import { withTaskHistoryActor } from "./task-history-actor";
 import {
   searchWorkspaceDocumentsForTaskLink,
   WORKSPACE_DOCUMENT_LINKABLE_ERROR,
@@ -119,7 +122,7 @@ export async function listTaskDocumentReferencesForVisibleTask(
   if (references.length === 0) return [];
 
   const { dtos, rows } = mapReferenceRows(references);
-  const presentations = await resolveTaskDocumentReferencePresentations(ctx, rows);
+  const presentations = await resolveTaskDocumentReferencePresentations(ctx, rows, { requireCleanScan: true });
 
   return dtos.map((dto) => ({
     ...dto,
@@ -137,6 +140,18 @@ export async function listTaskDocumentReferences(
   return listTaskDocumentReferencesForVisibleTask(ctx, visibleTask);
 }
 
+// Session-bound commands revalidate the exact membership at the transactional
+// write boundary. Trusted domain callers without a browser session keep their
+// existing task/Workspace authorization contract.
+async function requireTaskReferenceMutationMembership(
+  tx: Prisma.TransactionClient,
+  ctx: TaskServiceContext,
+  membership?: OwnAccountMembershipScope,
+) {
+  if (membership && (membership.userId !== ctx.userId || membership.tenantId !== ctx.tenantId ||
+      !await isOwnAccountMembershipActive(tx, membership))) throw new TaskForbiddenError();
+}
+
 export type LinkTaskDocumentVersionInput = {
   documentId: string;
   workspaceDocumentVersionId?: string | null;
@@ -146,6 +161,7 @@ export async function linkTaskDocument(
   ctx: TaskServiceContext,
   taskId: string,
   input: LinkTaskDocumentVersionInput | string,
+  membership?: OwnAccountMembershipScope,
 ): Promise<void> {
   const linkInput: LinkTaskDocumentVersionInput =
     typeof input === "string" ? { documentId: input } : input;
@@ -165,7 +181,7 @@ export async function linkTaskDocument(
     resolved = await resolveWorkspaceDocumentVersionForLink(ctx, {
       documentId: normalizedDocumentId,
       workspaceDocumentVersionId: linkInput.workspaceDocumentVersionId,
-    });
+    }, { requireCleanScan: true });
   } catch (error) {
     if (error instanceof WorkspaceVersionLinkValidationError) {
       throw new TaskValidationError(WORKSPACE_DOCUMENT_LINKABLE_ERROR);
@@ -173,7 +189,8 @@ export async function linkTaskDocument(
     throw error;
   }
 
-  await prisma.$transaction(async (tx) => {
+  await withTaskHistoryActor(ctx, task, async (tx) => {
+    await requireTaskReferenceMutationMembership(tx, ctx, membership);
     await tx.$executeRaw`
       SELECT "id" FROM "WorkspaceDocument"
       WHERE "id" = ${resolved.documentId} AND "tenantId" = ${ctx.tenantId}
@@ -215,6 +232,7 @@ export async function unlinkTaskDocumentReference(
   ctx: TaskServiceContext,
   taskId: string,
   referenceId: string,
+  membership?: OwnAccountMembershipScope,
 ): Promise<void> {
   const normalizedReferenceId = referenceId.trim();
   if (!normalizedReferenceId) {
@@ -224,41 +242,45 @@ export async function unlinkTaskDocumentReference(
   const task = await requireVisibleTask(ctx, taskId);
   assertCanEditTaskDocumentReferences(ctx, taskAuthorizationFromRow(task));
 
-  const existing = await prisma.taskDocumentReference.findFirst({
-    where: {
-      id: normalizedReferenceId,
+  await withTaskHistoryActor(ctx, task, async (tx) => {
+    await requireTaskReferenceMutationMembership(tx, ctx, membership);
+    const existing = await tx.taskDocumentReference.findFirst({
+      where: {
+        id: normalizedReferenceId,
+        tenantId: ctx.tenantId,
+        taskId,
+      },
+      select: {
+        id: true,
+        documentId: true,
+        workspaceDocumentVersionId: true,
+      },
+    });
+
+    if (!existing) return;
+
+    const deleted = await tx.taskDocumentReference.deleteMany({
+      where: {
+        tenantId: ctx.tenantId,
+        taskId,
+        id: normalizedReferenceId,
+      },
+    });
+
+    if (!deleted.count) return;
+    await writeAuditRecord(tx, {
       tenantId: ctx.tenantId,
-      taskId,
-    },
-    select: {
-      id: true,
-      documentId: true,
-      workspaceDocumentVersionId: true,
-    },
-  });
-
-  if (!existing) return;
-
-  await prisma.taskDocumentReference.deleteMany({
-    where: {
-      tenantId: ctx.tenantId,
-      taskId,
-      id: normalizedReferenceId,
-    },
-  });
-
-  await writeAuditRecord(prisma, {
-    tenantId: ctx.tenantId,
-    actorUserId: ctx.userId,
-    moduleKey: "tasks",
-    entityType: "Task",
-    entityId: taskId,
-    action: "TASK_DOCUMENT_UNLINKED",
-    afterJson: {
-      referenceId: normalizedReferenceId,
-      documentId: existing.documentId,
-      workspaceDocumentVersionId: existing.workspaceDocumentVersionId,
-    },
+      actorUserId: ctx.userId,
+      moduleKey: "tasks",
+      entityType: "Task",
+      entityId: taskId,
+      action: "TASK_DOCUMENT_UNLINKED",
+      afterJson: {
+        referenceId: normalizedReferenceId,
+        documentId: existing.documentId,
+        workspaceDocumentVersionId: existing.workspaceDocumentVersionId,
+      },
+    });
   });
 }
 
@@ -267,6 +289,7 @@ export async function unlinkTaskDocument(
   ctx: TaskServiceContext,
   taskId: string,
   documentIdOrReferenceId: string,
+  membership?: OwnAccountMembershipScope,
 ): Promise<void> {
   const key = documentIdOrReferenceId.trim();
   if (!key) {
@@ -278,24 +301,26 @@ export async function unlinkTaskDocument(
     select: { id: true },
   });
   if (byReference) {
-    await unlinkTaskDocumentReference(ctx, taskId, key);
+    await unlinkTaskDocumentReference(ctx, taskId, key, membership);
     return;
   }
 
   const task = await requireVisibleTask(ctx, taskId);
   assertCanEditTaskDocumentReferences(ctx, taskAuthorizationFromRow(task));
 
-  const deleted = await prisma.taskDocumentReference.deleteMany({
-    where: {
-      tenantId: ctx.tenantId,
-      taskId,
-      documentId: key,
-      workspaceDocumentVersionId: null,
-    },
-  });
+  await withTaskHistoryActor(ctx, task, async (tx) => {
+    await requireTaskReferenceMutationMembership(tx, ctx, membership);
+    const deleted = await tx.taskDocumentReference.deleteMany({
+      where: {
+        tenantId: ctx.tenantId,
+        taskId,
+        documentId: key,
+        workspaceDocumentVersionId: null,
+      },
+    });
 
-  if (deleted.count > 0) {
-    await writeAuditRecord(prisma, {
+    if (!deleted.count) return;
+    await writeAuditRecord(tx, {
       tenantId: ctx.tenantId,
       actorUserId: ctx.userId,
       moduleKey: "tasks",
@@ -304,7 +329,7 @@ export async function unlinkTaskDocument(
       action: "TASK_DOCUMENT_UNLINKED",
       afterJson: { documentId: key },
     });
-  }
+  });
 }
 
 export async function searchWorkspaceDocumentsForTaskReferenceLink(
@@ -315,7 +340,7 @@ export async function searchWorkspaceDocumentsForTaskReferenceLink(
 ): Promise<WorkspaceDocumentPickerOption[]> {
   const task = await requireVisibleTask(ctx, taskId);
   assertCanEditTaskDocumentReferences(ctx, taskAuthorizationFromRow(task));
-  return searchWorkspaceDocumentsForTaskLink(ctx, query, limit);
+  return searchWorkspaceDocumentsForTaskLink(ctx, query, limit, { requireCleanScan: true });
 }
 
 export async function listWorkspaceDocumentVersionsForTaskReferenceLink(
@@ -333,5 +358,29 @@ export async function listWorkspaceDocumentVersionsForTaskReferenceLink(
   const task = await requireVisibleTask(ctx, taskId);
   assertCanEditTaskDocumentReferences(ctx, taskAuthorizationFromRow(task));
 
-  return listAuthorizedWorkspaceDocumentVersions(ctx, documentId);
+  return listAuthorizedWorkspaceDocumentVersions(ctx, documentId, { requireCleanScan: true });
+}
+
+/** Resolve the exact business reference, not a document/version provided by the
+ * browser. No role or task visibility permits bypassing Workspace ACL or scan.
+ */
+export async function findTaskDocumentReferenceForDownload(
+  ctx: TaskServiceContext,
+  taskId: string,
+  referenceId: string,
+): Promise<{ documentId: string; versionId: string } | null> {
+  await requireVisibleTask(ctx, taskId);
+  const row = await prisma.taskDocumentReference.findFirst({
+    where: { tenantId: ctx.tenantId, taskId, id: referenceId },
+    select: { id: true, documentId: true, workspaceDocumentVersionId: true, versionBinding: true },
+  });
+  if (!row) return null;
+  const map = await resolveTaskDocumentReferencePresentations(ctx, [{
+    referenceId: row.id, documentId: row.documentId,
+    workspaceDocumentVersionId: row.workspaceDocumentVersionId, versionBinding: row.versionBinding,
+  }], { requireCleanScan: true });
+  const presentation = map.get(referenceId);
+  return presentation?.accessible === true
+    ? { documentId: presentation.documentId, versionId: presentation.versionId }
+    : null;
 }

@@ -1,3 +1,6 @@
+import { WorkspaceDirectDocumentPanel } from "@/components/admin/workspace/WorkspaceDirectDocumentPanel";
+import { WorkspaceSearchPanel } from "@/components/admin/workspace/WorkspaceSearchPanel";
+import { parseWorkspaceSearch, searchWorkspace } from "@/lib/workspace/search-workspace";
 import { KnowledgeWorkspaceNav } from "@/components/admin/knowledge/KnowledgeWorkspaceNav";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -26,7 +29,6 @@ import { WorkspaceActiveBrowseLayout } from "@/components/admin/workspace/Worksp
 import { WorkspaceNoFolderSelectedPanel } from "@/components/admin/workspace/WorkspaceNoFolderSelectedPanel";
 import { WorkspaceEmptyInspectorPanel } from "@/components/admin/workspace/WorkspaceEmptyInspectorPanel";
 import { WorkspaceLifecycleManagementPanel } from "@/components/admin/workspace/WorkspaceLifecycleManagementPanel";
-import { hasPermission } from "@/lib/permissions/has-permission";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
@@ -59,6 +61,9 @@ type WorkspacePageProps = {
     version?: string;
     view?: string;
     hub?: string;
+    q?: string;
+    type?: string;
+    sort?: string;
   }>;
 };
 
@@ -94,22 +99,35 @@ export default async function WorkspacePage({
     rawLifecycleView === "archived" || rawLifecycleView === "trash"
       ? rawLifecycleView
       : "active";
-  const canManage = hasPermission(session, PERMISSIONS.WORKSPACE_MANAGE);
-  const canDelete = hasPermission(session, PERMISSIONS.WORKSPACE_DELETE);
 
-  const userId = session.user?.id;
-  if (!userId) notFound();
+  const sessionUserId = session.user?.id;
+  const userId = session.user?.effectiveUserId ?? sessionUserId;
+  if (!sessionUserId || !userId) notFound();
 
   const { platform, tenant: tenantPerms } = await getRequestEffectivePermissions(
     userId,
     tenantId,
   );
+  const permissionKeys = [...platform, ...tenantPerms];
+  const canManage = permissionKeys.includes(PERMISSIONS.WORKSPACE_MANAGE);
+  const canDelete = permissionKeys.includes(PERMISSIONS.WORKSPACE_DELETE);
+  if (!canManage && !permissionKeys.includes(PERMISSIONS.WORKSPACE_VIEW)) notFound();
   const workspaceActor = await resolveWorkspaceActor({
     tenantId,
     userId,
-    permissionKeys: [...platform, ...tenantPerms],
+    permissionKeys,
   });
   const readWhere = await buildWorkspaceReadWhere(workspaceActor);
+  const search = parseWorkspaceSearch(params);
+  if (search.q && lifecycleView === "active" && hubView === "browse") {
+    let result: Awaited<ReturnType<typeof searchWorkspace>> | undefined;
+    let failed = false;
+    try { result = await searchWorkspace(search, tenantId, readWhere); }
+    catch { failed = true; }
+    return <PageShell fullWidth><SceWorkspaceChrome breadcrumbs={[{label:"Dashboard",href:"/dashboard"},{label:t("page.title")}]} contextTabs={await KnowledgeWorkspaceNav({active:"files",permissionKeys})} header={{title:t("page.title")}}>
+      <WorkspaceSearchPanel input={search} result={result} failed={failed}/>
+    </SceWorkspaceChrome></PageShell>;
+  }
 
   let selectedFolderId = folderParam;
   let initialSelectedDocumentId: string | null = null;
@@ -118,7 +136,7 @@ export default async function WorkspacePage({
   const documentAccessCtx = {
     tenantId,
     userId,
-    permissionKeys: [...platform, ...tenantPerms],
+    permissionKeys,
   };
 
   if (documentParam) {
@@ -138,9 +156,7 @@ export default async function WorkspacePage({
     }
 
     directLinkLifecycle = linkAccess.lifecycle;
-    if (linkAccess.folderId) {
-      selectedFolderId = linkAccess.folderId;
-    }
+    selectedFolderId = linkAccess.folderId;
     initialSelectedDocumentId = linkAccess.documentId;
   }
 
@@ -162,13 +178,23 @@ export default async function WorkspacePage({
       lifecycleView === "trash" ? getTrashedWorkspaceDocuments(tenantId, readWhere.documentIds) : [],
     ]);
 
+  if (folderParam && !documentParam && !selectedFolder) notFound();
+  const rootDocuments = !selectedFolder && !initialSelectedDocumentId && lifecycleView === "active" && hubView === "browse"
+    ? (await listWorkspaceDocuments({tenantId, folderId: null, authorizedDocumentIds: readWhere.documentIds})).map(doc => ({
+        id: doc.id, name: doc.name, updatedAt: doc.updatedAt.toISOString(),
+        mimeType: doc.currentVersion?.mimeType ?? "", sizeBytes: doc.currentVersion?.sizeBytes ?? null,
+      }))
+    : [];
+
   const documentsRaw = selectedFolder
     ? await listWorkspaceDocuments({
         tenantId,
         folderId: selectedFolder.id,
         authorizedDocumentIds: readWhere.documentIds,
       })
-    : [];
+    : initialSelectedDocumentId && directLinkLifecycle === "ACTIVE" && readWhere.documentIds.includes(initialSelectedDocumentId)
+      ? await listWorkspaceDocuments({tenantId,folderId:selectedFolderId,authorizedDocumentIds:[initialSelectedDocumentId]})
+      : [];
 
   const documentsWithScan = await enrichWorkspaceDocumentListWithCurrentVersionScan(
     tenantId,
@@ -283,12 +309,15 @@ export default async function WorkspacePage({
           { label: "Dashboard", href: "/dashboard" },
           { label: t("page.title") },
         ]}
-        contextTabs={await KnowledgeWorkspaceNav({ active: "files", permissionKeys: session.user.permissionKeys ?? [] })}
+        contextTabs={await KnowledgeWorkspaceNav({ active: "files", permissionKeys })}
         header={{
           title: t("page.title"),
         }}
       >
-      <WorkspaceCollaborationProvider>
+      {lifecycleView === "active" && hubView === "browse" && <WorkspaceSearchPanel input={search}/>}
+      <WorkspaceCollaborationProvider
+        key={JSON.stringify([tenantId, sessionUserId, userId])}
+        scope={{ tenantId, actorUserId: userId }} activeTab={hubView}>
 
       {directLinkLifecycle && directLinkLifecycle !== "ACTIVE" ? (
         <p className="mb-3 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-4 py-2 text-sm text-[var(--text-2)]">
@@ -371,6 +400,8 @@ export default async function WorkspacePage({
               ) : undefined
             }
           />
+        ) : inspectorDocument && directLinkLifecycle === "ACTIVE" ? (
+          <WorkspaceDirectDocumentPanel tenantId={tenantId} document={inspectorDocument} locale={workspaceLocale} timeZone={workspaceTimeZone}/>
         ) : (
           <WorkspaceActiveBrowseLayout
             nav={
@@ -385,6 +416,7 @@ export default async function WorkspacePage({
             main={
               <WorkspaceNoFolderSelectedPanel
                 folders={folders}
+                documents={rootDocuments}
                 canManage={canManage}
               />
             }
@@ -443,3 +475,4 @@ export default async function WorkspacePage({
     </PageShell>
   );
 }
+

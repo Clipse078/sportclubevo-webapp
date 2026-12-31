@@ -4,7 +4,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { Plus, X } from "lucide-react";
 import {
   DEFAULT_MEMBERSHIP_COLOR, LEGACY_MEMBERSHIP_CLASSES, MAX_MEMBERSHIP_STARTER_TYPES,
-  MEMBERSHIP_STARTER_TYPES, membershipCategoryPaint, parseMembershipStarterTypes, type MembershipCategoryDraft,
+  MEMBERSHIP_STARTER_TYPES, MEMBERSHIP_COLOR_PATTERN, membershipCategoryContrast, membershipCategoryPaint, parseMembershipStarterTypes, parseCategoryInput, type MembershipCategoryDraft,
   type LegacyMembershipClass,
 } from "@/lib/people/membership-category-policy";
 import type { CategoryRow } from "./MembershipCategoryManager";
@@ -24,6 +24,12 @@ export function MembershipCategoryStarterSet({ onSaved, onCancel, onDenied }: {
   const [error, setError] = useState("");
   const payload = draft.map(({ name, colorHex, legacyType }) => ({ name, colorHex, legacyType }));
   const valid = parseMembershipStarterTypes(payload);
+  const parsed = payload.map(row => parseCategoryInput(row));
+  const rowErrors = payload.map((row, index) => !MEMBERSHIP_COLOR_PATTERN.test(row.colorHex)
+    ? "Hex-Farbwert prüfen."
+    : !parsed[index] ? "Eine gültige Bezeichnung erfassen."
+    : parsed.some((other, otherIndex) => otherIndex !== index && other?.normalizedName === parsed[index]?.normalizedName)
+      ? "Diese Bezeichnung ist bereits im Entwurf vorhanden." : null);
 
   function edit(key: number, patch: Partial<MembershipCategoryDraft>) {
     setDraft(rows => rows.map(row => row.key === key ? { ...row, ...patch } : row));
@@ -69,7 +75,7 @@ export function MembershipCategoryStarterSet({ onSaved, onCancel, onDenied }: {
       {draft.map((row, index) => <div key={row.key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-b border-[var(--border)] pb-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,12rem)_auto]">
         <label className="col-span-2 grid min-w-0 gap-1 text-xs font-medium sm:col-span-1">
           Bezeichnung {index + 1}
-          <input required maxLength={80} className={control} value={row.name} onChange={event => edit(row.key, { name: event.target.value })} />
+          <input aria-invalid={Boolean(rowErrors[index])} required maxLength={80} className={control} value={row.name} onChange={event => edit(row.key, { name: event.target.value })} />
         </label>
         <label className="col-span-2 grid min-w-0 gap-1 text-xs font-medium sm:col-span-1">
           Grundtyp {index + 1}
@@ -80,12 +86,16 @@ export function MembershipCategoryStarterSet({ onSaved, onCancel, onDenied }: {
         <label className="grid min-w-0 gap-1 text-xs font-medium">
           Farbe {index + 1}
           <span className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] px-2">
-            <input type="color" aria-label={`Farbe ${index + 1}`} className="size-9 shrink-0 cursor-pointer" value={row.colorHex} onChange={event => edit(row.key, { colorHex: event.target.value.toUpperCase() })} />
+            <input type="color" aria-label={`Farbe ${index + 1}`} className="size-9 shrink-0 cursor-pointer" value={membershipCategoryPaint(row.colorHex).backgroundColor} onChange={event => edit(row.key, { colorHex: event.target.value.toUpperCase() })} />
             <span className="min-w-0 break-all rounded-full px-2 py-1 text-xs font-semibold" style={membershipCategoryPaint(row.colorHex)}>{row.name.trim() || "Typ"}</span>
           </span>
+          <input aria-label={`Hex-Farbwert ${index + 1}`} className={control} maxLength={7} value={row.colorHex}
+            onChange={event => edit(row.key, { colorHex: event.target.value.toUpperCase() })} />
+          <span className="text-xs text-[var(--muted)]">Kontrast {membershipCategoryContrast(row.colorHex).toFixed(1)}:1</span>
         </label>
         <button type="button" className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-[var(--surface-2)] focus-visible:outline-2"
           aria-label={`Typ ${index + 1} aus Entwurf entfernen`} onClick={() => { setDraft(rows => rows.filter(item => item.key !== row.key)); setError(""); }}><X size={17} aria-hidden /></button>
+        {rowErrors[index] && <p className="col-span-full text-xs text-[var(--sce-danger)]" role="alert">{rowErrors[index]}</p>}
       </div>)}
       <button type="button" className="fca-button-secondary min-h-11 gap-2" disabled={draft.length >= MAX_MEMBERSHIP_STARTER_TYPES}
         onClick={() => { const key = nextKey.current++; setDraft(rows => [...rows, { key, name: "", colorHex: DEFAULT_MEMBERSHIP_COLOR, legacyType: "OTHER" }]); setError(""); }}>

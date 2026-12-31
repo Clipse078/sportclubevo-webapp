@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { bindDevelopmentActor } from "@/lib/club-development/history-actor";
 import { prisma } from "@/lib/db/prisma";
 import { TargetCategory, TargetStatus, TargetPeriod, VisibilityScope } from "@prisma/client";
 import { getTargets } from "@/lib/targets/queries";
@@ -73,6 +74,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({error: "Enddatum liegt vor dem Start."}, {status: 400});
     }
     const created = await prisma.$transaction(async (tx) => {
+      await bindDevelopmentActor(tx, access.context.actorUserId);
       const refs = await allocateSceRecordReferenceFields(tx, tenantId);
       const row = await tx.target.create({
       data: {

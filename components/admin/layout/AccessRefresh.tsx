@@ -4,6 +4,12 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 const channel = "sce-access-refresh-v1";
+const localRefreshEvent = "sce:request-access-refresh";
+
+/** Coalesce an inbox invalidation with the shell\'s existing resume refresh.\n * Returns false when this route has no mounted shell listener. */
+export function requestAccessRefresh(): boolean {
+  return !window.dispatchEvent(new Event(localRefreshEvent, { cancelable: true }));
+}
 
 // Send an invalidation signal only. Never put user IDs, tenant IDs or rights
 // in browser storage. The server determines the receiving tab's live access.
@@ -33,6 +39,10 @@ export default function AccessRefresh({ expiresInMs }: { expiresInMs?: number | 
         router.refresh();
       }, 150);
     }
+    function onLocalRefresh(event: Event) {
+      event.preventDefault();
+      schedule();
+    }
     function resume() {
       if (document.visibilityState === "visible") schedule();
     }
@@ -51,6 +61,8 @@ export default function AccessRefresh({ expiresInMs }: { expiresInMs?: number | 
     document.addEventListener("visibilitychange", resume);
     window.addEventListener("pageshow", restore);
     window.addEventListener("online", schedule);
+    window.addEventListener("focus", resume);
+    window.addEventListener(localRefreshEvent, onLocalRefresh);
     return () => {
       clearTimeout(timer);
       clearTimeout(expiry);
@@ -58,6 +70,8 @@ export default function AccessRefresh({ expiresInMs }: { expiresInMs?: number | 
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("pageshow", restore);
       window.removeEventListener("online", schedule);
+      window.removeEventListener("focus", resume);
+      window.removeEventListener(localRefreshEvent, onLocalRefresh);
     };
   }, [router, expiresInMs]);
   return null;

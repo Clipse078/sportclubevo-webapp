@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from "react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/vereinsleitung/meetings/demo-meeting",
@@ -214,17 +214,14 @@ describe("Meeting workspace section navigation (runtime)", () => {
     expect(screen.getByTestId("pendenzen-lazy-content")).toBeInTheDocument();
   });
 
-  it("opens section from hash deep link", () => {
+  it("opens section from hash deep link", async () => {
     window.history.replaceState(
       null,
       "",
       "/vereinsleitung/meetings/demo-meeting#meeting-workspace-section-pendenzen",
     );
     render(<SectionNavigationHarness />);
-    expect(screen.getByTestId("meeting-workspace-section-pendenzen")).toHaveAttribute(
-      "data-expanded",
-      "true",
-    );
+    await waitFor(()=>expect(screen.getByTestId("meeting-workspace-section-pendenzen")).toHaveAttribute("data-expanded","true"));
     expect(screen.getByTestId("meeting-workspace-section-traktanden")).toHaveAttribute(
       "data-expanded",
       "false",

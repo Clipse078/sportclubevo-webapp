@@ -9,6 +9,7 @@ import { trendWindow, type Trends } from "@/lib/finance/reporting/overview-trend
 
 import { formatFinanceManagementMoneyMinor } from "@/lib/finance/presentation/finance-money-presentation";
 import s from "./trends.module.css";
+import periodStyles from "./financePeriod.module.css";
 
 type Props = {
   data: Trends;
@@ -97,9 +98,9 @@ export function FinanceTrends({ data, currency, locale, year, cutoff }: Props) {
   if (!selected && !rows.length) return null;
   return (
     <div className={s.charts}>
-      {keys.length>1 && <div className={s.period} role="group" aria-label={words[3]}>
+      {keys.length>1 && <div className={periodStyles.period} role="group" aria-label={words[3]}>
         <FinancePeriod {...{keys,start,end,locale,cutoff,update}}/>
-        <div className={s.net} aria-live="polite"><small>{t("net")} · {words[3]}</small>
+        <div className={periodStyles.net} aria-live="polite"><small>{t("net")} · {words[3]}</small>
           <strong data-change={changeTone(result,false)} key={start+end}>{values.length?money(result):"—"}</strong>
         </div>
       </div>}

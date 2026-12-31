@@ -99,7 +99,6 @@ export function ScePrimaryNavigation({
       <div className="sce-global-primary-nav-track flex min-w-0 items-center gap-0.5">
         {inlineDomains.map((domain) => {
           const hasPanel = domainHasNavigationPanel(domain);
-          const isActive = isDomainActive(domain);
           const isOpen = openDomainPanelId === domain.id;
           const label = domainLabel(domain);
           const visualState = resolvePrimaryL1VisualState(

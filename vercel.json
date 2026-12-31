@@ -1,12 +1,20 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["fra1"],
+  "regions": [
+    "fra1"
+  ],
   "installCommand": "npm install",
   "buildCommand": "npm run build",
   "outputDirectory": ".next",
   "crons": [
-    { "path": "/api/cron/consent-dispatch", "schedule": "* * * * *" },
-    { "path": "/api/cron/club-bank-sync", "schedule": "*/15 * * * *" },
+    {
+      "path": "/api/cron/consent-dispatch",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/club-bank-sync",
+      "schedule": "*/15 * * * *"
+    },
     {
       "path": "/api/cron/club-invoice-runs",
       "schedule": "* * * * *"
@@ -75,5 +83,15 @@
       "path": "/api/cron/workspace-background-jobs",
       "schedule": "*/2 * * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "codex/stage-release-material-roster-20261230": false,
+      "codex/stage-release-teams-productivity-20261230": false,
+      "codex/stage-release-material-custody-20261230": false,
+      "codex/stage-release-knowledge-discovery-20261230": false,
+      "codex/stage-release-five-crs-20261230": false,
+      "codex/stage-release-final-five-20261231": false
+    }
+  }
 }

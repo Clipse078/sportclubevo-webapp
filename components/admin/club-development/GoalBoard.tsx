@@ -53,7 +53,7 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
   function clearDrag(){ setDrag(null); setOver(null); }
   async function move(task:TargetConnectedTaskRow,next:TargetConnectedTaskRow["status"]) {
     clearDrag();
-    if(!editTasks || reconciling || creating || createdId || moving || next===task.status || task.status==="CANCELLED" || next==="CANCELLED") return;
+    if(!editTasks || reconciling || creating || createdId || moving || next===task.status || (task.status==="CANCELLED" || task.status==="DONE") || next==="CANCELLED") return;
     const previous = tasks;
     setRecentTask(task.id);
     setMoving(task.id);
@@ -62,11 +62,11 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
     setNotice("Status wird gespeichert …");
     try {
       const response=await fetch("/api/club-development/tasks/"+encodeURIComponent(task.id)+"/status",{
-        method:"PATCH",headers:{"Content-Type":"application/json"},
+        method:"PATCH",redirect:"error",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({status:next,currentStatus:task.status}),
       });
       const data=await response.json().catch(()=>null);
-      if(!response.ok || data?.task?.status !== next) {
+      if(!response.ok || response.redirected || data?.task?.id !== task.id || data?.task?.status !== next) {
         setNotice("");
         setTasks(previous);
         setMessage(data?.error || "Status konnte nicht bestätigt werden.");
@@ -235,22 +235,23 @@ export default function GoalBoard({ goal, manage, editTasks, showTasks, detailHr
               {!cards.length && <p className="text-sm py-3 text-center">{filter?"Keine Aufgaben mit diesem Status.":"Noch keine Aufgaben."}</p>}
             </>}
             {visible.map(task=><article key={task.id} id={"goal-card-" + task.id}
-              data-status={task.status} data-dragging={drag===task.id} draggable={task.status!=="CANCELLED" && !compact && !reconciling && editTasks && !moving && !creating && !createdId} aria-busy={moving===task.id}
+              data-status={task.status} data-dragging={drag===task.id} draggable={task.status!=="CANCELLED" && task.status!=="DONE" && !compact && !reconciling && editTasks && !moving && !creating && !createdId} aria-busy={moving===task.id}
               onDragStart={event=>{
-                if(!editTasks || moving || (event.target as HTMLElement).closest("select")) {event.preventDefault();return;}
+                if(!editTasks || task.status==="DONE" || task.status==="CANCELLED" || moving || (event.target as HTMLElement).closest("select")) {event.preventDefault();return;}
                 event.dataTransfer.effectAllowed="move";
                 event.dataTransfer.setData("application/x-sce-task",task.id);
                 setDrag(task.id);
               }} onDragEnd={clearDrag}>
-              {editTasks && !moving && !creating && !createdId && !reconciling && <TaskMoveHandle title={task.title} status={task.status} compact={compact} onMove={next=>void move(task,next)}/> }
+              {editTasks && task.status!=="DONE" && task.status!=="CANCELLED" && !moving && !creating && !createdId && !reconciling && <TaskMoveHandle title={task.title} status={task.status} compact={compact} onMove={next=>void move(task,next)}/> }
               <Link draggable={false} href={task.href} prefetch={false}>{task.title}</Link>
               {task.people?.length ? task.people.map((person,i)=>
                 <div key={i} className="flex items-center gap-2 text-xs">
                   <PersonAvatar name={person.name} imageUrl={person.imageUrl} size={24} />{person.name}
                 </div>) : <span className="text-xs">Nicht zugewiesen</span>}
-              <StatusControl taskId={task.id} status={task.status} canEdit={editTasks}
+              <StatusControl taskId={task.id} status={task.status} canEdit={editTasks && task.status!=="DONE"}
                 fieldLabel={"Status · " + task.title} disabled={Boolean(reconciling || moving || creating || createdId)}
                 onRequest={next=>void move(task,next)} />
+              {task.status==="DONE" && editTasks && <Link className="text-xs font-medium text-[var(--sce-primary)] underline" href={task.href} prefetch={false}>Wieder öffnen · {task.title}</Link>}
             </article>)}
             {visible.length < cards.length && (
               <button type="button" className="mt-2 min-h-11 w-full rounded-xl border bg-white px-2 text-sm"

@@ -1,5 +1,25 @@
 {
   "Workspace": {
+    "globalDiscovery": {
+      "title": "Dateien und Ordner suchen",
+      "placeholder": "Dateien und Ordner suchen …",
+      "type": "Dateityp (gesamter Workspace)",
+      "sort": "Sortierung (gesamter Workspace)",
+      "all": "Alle Typen",
+      "folder": "Ordner",
+      "pdf": "PDF",
+      "image": "Bilder",
+      "other": "Andere Dateien",
+      "name": "Name",
+      "modified": "Zuletzt geändert",
+      "submit": "Suchen",
+      "clear": "Suche löschen",
+      "document": "Datei",
+      "empty": "Keine passenden Dateien oder Ordner.",
+      "count": "{count} Ergebnisse",
+      "limited": "Mehr als {count} Ergebnisse. Bitte suche genauer.",
+      "error": "Suche fehlgeschlagen. Bitte erneut suchen."
+    },
     "knowledge": {
       "label": "Wissen & Unterlagen",
       "files": "Dateien & Ordner",
@@ -16,7 +36,6 @@
       "title": "Workspace",
       "description": "Sichere interne Dokumentenverwaltung für Ihre Organisation."
     },
-
     "navigation": {
       "workSection": "Arbeit",
       "workSectionAria": "Tägliche Workspace-Navigation",
@@ -26,7 +45,6 @@
       "maintenanceSection": "Verwaltung",
       "maintenanceSectionAria": "Archiv und Papierkorb"
     },
-
     "viewOptions": {
       "triggerLabel": "Ansicht",
       "menuAriaLabel": "Listenansicht anpassen",
@@ -39,8 +57,14 @@
       "columnVersion": "Version",
       "columnUploadedBy": "Hochgeladen von"
     },
-
     "folders": {
+      "searchFolders": "Ordner suchen",
+      "sortFolders": "Ordner sortieren",
+      "sortDefault": "Standard",
+      "sortName": "Name A–Z",
+      "matchingFolders": "{count, plural, one {# passender Ordner} other {# passende Ordner}}",
+      "clearSearch": "Suche löschen",
+      "noMatchingFolders": "Keine passenden Ordner.",
       "panelTitle": "Ordner",
       "workspaceNavTitle": "Workspace",
       "noFoldersTitle": "Noch keine Ordner",
@@ -52,11 +76,9 @@
       "noPermissionNote": "Ein Workspace-Manager muss den ersten Ordner erstellen.",
       "cannotArchiveNote": "Ordner mit aktiven Unterordnern können nicht archiviert werden."
     },
-
     "breadcrumbs": {
       "rootLabel": "Workspace"
     },
-
     "createFolder": {
       "buttonLabel": "Ordner erstellen",
       "menuItemLabel": "Ordner erstellen",
@@ -71,14 +93,12 @@
       "errorConflict": "Ein Ordner mit diesem Namen existiert bereits. Bitte wählen Sie einen anderen Namen.",
       "errorGeneric": "Der Ordner konnte nicht erstellt werden."
     },
-
     "lifecycle": {
       "navAriaLabel": "Workspace-Ansicht",
       "active": "Aktiv",
       "archived": "Archiviert",
       "trash": "Papierkorb"
     },
-
     "discovery": {
       "navAriaLabel": "Workspace-Schnellzugriff",
       "browseTab": "Durchsuchen",
@@ -99,12 +119,10 @@
       "lifecycleArchived": "Archiviert",
       "lifecycleTrashed": "Papierkorb"
     },
-
     "favorites": {
       "add": "Zu Favoriten",
       "remove": "Aus Favoriten entfernen"
     },
-
     "layout": {
       "openNavDrawer": "Ordnernavigation öffnen",
       "openInspector": "Detailbereich öffnen",
@@ -118,7 +136,6 @@
       "resizeInspector": "Detailbereich vergrössern oder verkleinern",
       "resizeHandleValue": "Breite anpassbar"
     },
-
     "commandBar": {
       "toolbarAriaLabel": "Workspace-Aktionen",
       "newMenu": "+ Neu",
@@ -131,7 +148,6 @@
       "lifecycleReadOnlyHint": "Upload und Erstellung sind in dieser Ansicht nicht verfügbar.",
       "noEditPermissionHint": "Keine Bearbeitungsberechtigung für diesen Ordner (Upload und Ordner erstellen erfordern Bearbeiten)."
     },
-
     "folderManagement": {
       "folderActionsLabel": "Ordneraktionen",
       "folderActionsAria": "Ordneraktionen anzeigen",
@@ -140,7 +156,6 @@
       "destructiveSectionHint": "Selten genutzte Aktionen — bitte mit Vorsicht verwenden.",
       "archiveNote": "Ordner mit aktiven Unterordnern können nicht archiviert werden."
     },
-
     "createSubfolder": {
       "fieldLabel": "Ordnername",
       "fieldPlaceholder": "Neuer Unterordner",
@@ -150,7 +165,6 @@
       "errorConflict": "Ein Ordner mit diesem Namen existiert bereits. Bitte wählen Sie einen anderen Namen.",
       "errorGeneric": "Der Ordner konnte nicht erstellt werden."
     },
-
     "renameFolder": {
       "fieldAriaLabel": "Ordnername",
       "submitButton": "Ordner umbenennen",
@@ -158,7 +172,6 @@
       "errorConflict": "Ein Ordner mit diesem Namen existiert bereits. Bitte wählen Sie einen anderen Namen.",
       "errorGeneric": "Der Ordner konnte nicht umbenannt werden."
     },
-
     "moveFolder": {
       "fieldLabel": "Zielordner",
       "rootOption": "Workspace-Stammordner",
@@ -166,7 +179,6 @@
       "submittingLabel": "Wird verschoben …",
       "errorGeneric": "Der Ordner konnte nicht verschoben werden."
     },
-
     "renameDocument": {
       "title": "Dokument umbenennen",
       "description": "Der Dateiname in der Workspace-Liste wird geändert. Versionen und Verknüpfungen bleiben unverändert.",
@@ -175,7 +187,6 @@
       "cancel": "Abbrechen",
       "errorGeneric": "Das Dokument konnte nicht umbenannt werden."
     },
-
     "moveDocument": {
       "title": "«{name}» verschieben",
       "description": "Der effektive Zugriff kann sich durch die neue Ordnerposition ändern.",
@@ -188,7 +199,6 @@
       "moveDeniedAccess": "Verschieben nicht möglich (Berechtigungen würden erweitert).",
       "errorGeneric": "Das Dokument konnte nicht verschoben werden."
     },
-
     "trashFolder": {
       "buttonLabel": "In Papierkorb",
       "pendingLabel": "Wird verschoben …",
@@ -196,21 +206,18 @@
       "asyncMessage": "Der Ordner wird im Hintergrund in den Papierkorb verschoben …",
       "errorGeneric": "Der Ordner konnte nicht in den Papierkorb verschoben werden."
     },
-
     "archiveFolder": {
       "buttonLabel": "Ordner archivieren",
       "archivingLabel": "Wird archiviert …",
       "confirmMessage": "«{name}» archivieren? Dieser Ordner wird aus der aktiven Workspace-Struktur entfernt.",
       "errorGeneric": "Der Ordner konnte nicht archiviert werden."
     },
-
     "restoreFolder": {
       "buttonLabel": "Wiederherstellen",
       "restoringLabel": "Wird wiederhergestellt …",
       "confirmMessage": "«{name}» in die aktive Workspace-Struktur wiederherstellen?",
       "errorGeneric": "Der Ordner konnte nicht wiederhergestellt werden."
     },
-
     "deleteFolder": {
       "buttonLabel": "Ordner endgültig löschen",
       "deletingLabel": "Wird gelöscht …",
@@ -227,18 +234,15 @@
       "errorGeneric": "Der Ordner konnte nicht gelöscht werden.",
       "asyncScheduled": "Die Löschung wurde geplant und wird im Hintergrund verarbeitet. Der Ordner bleibt sichtbar, bis die Verarbeitung abgeschlossen ist."
     },
-
     "archivedFolders": {
       "sectionTitle": "Archivierte Ordner",
       "sectionDescription": "Stellen Sie archivierte Ordner wieder her, um sie in die aktive Struktur zurückzuführen.",
       "archivedAtLabel": "Archiviert {date}"
     },
-
     "documents": {
       "countSingular": "1 Dokument",
       "countPlural": "{count} Dokumente"
     },
-
     "table": {
       "fileTypeLabel": "Dateityp",
       "nameHeader": "Name",
@@ -248,16 +252,36 @@
       "uploadedByHeader": "Hochgeladen von",
       "favoriteHeader": "Favorit",
       "actionsHeader": "Aktionen",
-      "tableAriaLabel": "Dokumente"
+      "tableAriaLabel": "Dokumente",
+      "searchInFolder": "Dateien in diesem Ordner suchen",
+      "bulkSelection": "Mehrfachauswahl",
+      "bulkSelectedCount": "{count, plural, one {# Datei ausgewählt} other {# Dateien ausgewählt}}",
+      "bulkSelectVisible": "Alle sichtbaren auswählen",
+      "bulkClear": "Auswahl leeren",
+      "bulkCopyLinks": "Links kopieren",
+      "bulkLinkHint": "Interne Links funktionieren nur mit bestehenden Zugriffsrechten.",
+      "bulkLimit": "Maximal {count} Dateien pro Auswahl.",
+      "bulkCopied": "{count, plural, one {# Link kopiert} other {# Links kopiert}}",
+      "bulkCopyFailed": "Links konnten nicht kopiert werden. Bitte erneut versuchen.",
+      "bulkSelectDocument": "Datei auswählen: {name}",
+      "filterAll": "Alle Dateitypen",
+      "filterImages": "Bilder",
+      "filterOther": "Weitere Dateien",
+      "filterUnversioned": "Ohne Version",
+      "sortLabel": "Dateien sortieren",
+      "sortDefault": "Standard",
+      "sortName": "Name A–Z",
+      "sortNewest": "Zuletzt geändert",
+      "filteredCount": "{count} von {total} Dokumenten",
+      "noMatchingFiles": "Keine passenden Dateien in diesem Ordner.",
+      "clearFilters": "Filter zurücksetzen"
     },
-
     "emptyState": {
       "title": "Dieser Ordner ist leer.",
       "description": "Ziehen Sie Dateien hierher oder nutzen Sie «Hochladen» in der Aktionsleiste.",
       "dropHint": "Dateien nach «{folder}» ablegen oder Hochladen verwenden.",
       "uploadButton": "Datei hochladen"
     },
-
     "upload": {
       "buttonLabel": "Datei hochladen",
       "buttonLabelWithIcon": "+ Datei hochladen",
@@ -288,7 +312,6 @@
       "errorGeneric": "Die Datei konnte nicht hochgeladen werden.",
       "newVersionFileInputAriaLabel": "Neue Dokumentversion hochladen"
     },
-
     "access": {
       "summaryTitle": "Zugriff",
       "summaryLoading": "Zugriff wird geladen …",
@@ -339,7 +362,6 @@
       "roleScopeOptional": "Optional — leer lassen für organisationweit",
       "manageAccessLost": "Sie haben keine Berechtigung mehr, den Zugriff auf dieser Ressource zu verwalten."
     },
-
     "actions": {
       "menuAriaLabel": "Aktionen für {name}",
       "download": "Herunterladen",
@@ -357,7 +379,6 @@
       "actionFailed": "Aktion fehlgeschlagen.",
       "comingSoon": "Demnächst"
     },
-
     "inspector": {
       "tabs": {
         "preview": "Vorschau",
@@ -370,13 +391,11 @@
         "requirementsWithCount": "Anforderungen {count}"
       }
     },
-
     "lifecycleBanner": {
       "label": "Lebenszyklus: {state}",
       "archived": "Archiviert",
       "trashed": "Papierkorb"
     },
-
     "scan": {
       "beingChecked": "Wird geprüft",
       "blocked": "Blockiert",
@@ -387,7 +406,6 @@
       "previewBlockedCheckFailed": "Die Vorschau ist vorübergehend nicht verfügbar (Sicherheitsprüfung fehlgeschlagen).",
       "previewBlockedGeneric": "Die Vorschau ist derzeit nicht verfügbar."
     },
-
     "preview": {
       "panelTitle": "Vorschau",
       "loadingPreview": "Vorschau wird geladen …",
@@ -405,9 +423,11 @@
       "metaFileType": "Dateityp",
       "metaName": "Name",
       "metaCreated": "Erstellt",
-      "expandPreview": "Vorschau vergrössern"
+      "expandPreview": "Vorschau vergrössern",
+      "retryPreview": "Erneut versuchen",
+      "previewTooLarge": "Diese Datei ist zu gross für die kompakte Vorschau.",
+      "openPreview": "Vorschau öffnen"
     },
-
     "folderDetails": {
       "panelTitle": "Details",
       "nameLabelTitle": "Name",
@@ -418,7 +438,6 @@
       "noDescription": "Keine Beschreibung vorhanden.",
       "noItemSelected": "Kein Element ausgewählt."
     },
-
     "versionHistory": {
       "dialogTitle": "Versionsverlauf",
       "loadingAriaLabel": "Versionsverlauf wird geladen",
@@ -444,7 +463,6 @@
       "restoreError": "Wiederherstellung fehlgeschlagen.",
       "restoredFromLabel": "Wiederhergestellt von Version"
     },
-
     "detailsDialog": {
       "dialogTitle": "Dokumentdetails",
       "closeButton": "Schliessen",
@@ -458,7 +476,6 @@
       "labelVersion": "Version",
       "notAvailable": "Nicht verfügbar"
     },
-
     "fileTypes": {
       "pdf": "PDF-Dokument",
       "word": "Word-Dokument",
@@ -655,7 +672,22 @@
       "emptyTitle": "Alles erledigt",
       "emptyDescription": "Aktuell gibt es keine offenen Aufgaben in deiner persönlichen Liste.",
       "rowAria": "{title}",
-      "rowAriaWithMeta": "{title}. {meta}"
+      "rowAriaWithMeta": "{title}. {meta}",
+      "openCount": "{count, plural, one {# offen} other {# offen}}",
+      "showingCount": "{shown} von {count} Aufgaben anzeigen",
+      "statusOpen": "Offen",
+      "statusInProgress": "In Bearbeitung",
+      "noDeadline": "Ohne Termin",
+      "overdue": "Überfällig",
+      "today": "Heute",
+      "tomorrow": "Morgen",
+      "overdueCount": "{count, plural, one {# überfällige Aufgabe} other {# überfällige Aufgaben}}",
+      "dueTodayCount": "{count, plural, one {# heute fällige Aufgabe} other {# heute fällige Aufgaben}}",
+      "assignedToday": "Heute zugewiesen",
+      "priorityUrgent": "Dringend",
+      "priorityHigh": "Hoch",
+      "assignedTodayCount": "{count, plural, one {# heute zugewiesene Aufgabe} other {# heute zugewiesene Aufgaben}}",
+      "refreshFailed": "Aufgaben konnten nicht aktualisiert werden."
     }
   },
   "TrainingCenter": {
@@ -920,7 +952,6 @@
       "fieldBody": "Inhalt"
     }
   },
-
   "Finance": {
     "financeHub": {
       "customers": "Debitoren",
@@ -2460,6 +2491,15 @@
       "platformGovernance": "Governance",
       "platformCommercial": "Commercial",
       "platformOperations": "Operations"
+    },
+    "adaptive": {
+      "areas": "Vereinsbereiche",
+      "expand": "Navigation ausklappen",
+      "collapse": "Navigation einklappen",
+      "overview": "Übersicht",
+      "personal": "Meine Aufgaben",
+      "tasks": "Aufgaben",
+      "submenu": "Untermenü"
     }
   },
   "sce": {

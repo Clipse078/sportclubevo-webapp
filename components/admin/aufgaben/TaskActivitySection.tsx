@@ -244,10 +244,11 @@ function TaskActivitySectionBody({
     }
   }, [taskId]);
 
+  const invalidateTimeline = useCallback(() => { request.current++; }, []);
   useEffect(() => {
     void refreshTimeline(parseTaskCommentAnchorFromHash(window.location.hash));
-    return () => { request.current++; };
-  }, [refreshTimeline]);
+    return invalidateTimeline;
+  }, [refreshTimeline, invalidateTimeline]);
 
   async function loadOlder() {
     if (!nextCursor || loadingMore || loading) return;

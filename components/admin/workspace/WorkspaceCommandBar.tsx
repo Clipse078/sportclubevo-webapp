@@ -1,5 +1,6 @@
 "use client";
 
+import { downloadWorkspaceDocument } from "./download-workspace-document";
 import { 
   ChevronDown,
   Download,
@@ -80,9 +81,7 @@ export function WorkspaceCommandBar({
 
   function downloadSelected() {
     if (!selectedDocument?.currentVersion) return;
-    window.location.assign(
-      `/api/workspace/documents/${encodeURIComponent(selectedDocument.id)}/download`,
-    );
+    downloadWorkspaceDocument(selectedDocument.id);
   }
 
   async function copyDocumentLink() {
