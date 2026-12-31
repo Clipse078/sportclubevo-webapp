@@ -57,6 +57,17 @@ async function main(){
   mkdirSync(out,{recursive:true});
   const browser=await chromium.launch({headless:true});
   const timings:{name:string;elapsedMs:number}[]=[];
+  const repeats:{name:string;sample:number;elapsedMs:number}[]=[];
+  const repeatSummaries:{name:string;samples:number;median:number;p75:number;worst:number;budget:number;labScore:number}[]=[];
+  function record(name:string,sample:number,start:number){repeats.push({name,sample,elapsedMs:performance.now()-start});}
+  function summary(name:string,budget:number){
+    const values=repeats.filter(row=>row.name===name).map(row=>row.elapsedMs).sort((a,b)=>a-b);
+    assert.equal(values.length,30,"Exactly thirty warm interaction samples: "+name);
+    const quantile=(p:number)=>values[Math.ceil(values.length*p)-1];
+    const p75=quantile(.75),ratio=p75/budget;
+    const labScore=ratio<=.8?10:ratio<=.9?9.5:ratio<=1?9:ratio<=1.1?8:7;
+    repeatSummaries.push({name,samples:values.length,median:quantile(.5),p75,worst:values.at(-1)!,budget,labScore});
+  }
   try{
     const page=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH",timezoneId:"Europe/Zurich"});
     page.setDefaultTimeout(30000);
@@ -77,7 +88,7 @@ async function main(){
         assert(await side.isVisible());
       }
       await geometry(252);await viewportEvidence(page,"desktop-expanded");
-      for(const width of [1280,1920,1440]){
+      for(const width of [1280,1920,3440,5120,1440]){
         await page.setViewportSize({width,height:900});
         await geometry(252);await viewportEvidence(page,"desktop-expanded-"+width);
       }
@@ -99,10 +110,12 @@ async function main(){
       // The new intent-loaded search must be independently usable from the collapsed rail.
       const searchTrigger=page.getByRole("button",{name:"Verein durchsuchen",exact:true});
       await searchTrigger.waitFor();await searchTrigger.focus();
+      const firstSearchStarted=performance.now();
       await page.keyboard.press("Control+k");
       const searchDialog=page.getByRole("dialog",{name:"Verein durchsuchen",exact:true});
       const searchInput=searchDialog.getByRole("combobox",{name:"Verein durchsuchen",exact:true});
       await searchInput.waitFor();
+      timings.push({name:"desktop first intent search useful",elapsedMs:performance.now()-firstSearchStarted});
       await searchInput.evaluate(el=>el.scrollIntoView({block:"nearest"}));
       await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox");
       await page.keyboard.press("Escape");
@@ -110,7 +123,7 @@ async function main(){
       assert(await searchTrigger.evaluate(el=>el===document.activeElement),"Search must return focus to its trigger");
       await geometry(72);
 
-      for(const width of [1920,1440,1280]){
+      for(const width of [1920,3440,5120,1440,1280]){
         await page.setViewportSize({width,height:900});await geometry(72);
         const brand=await page.getByTestId("sce-tenant-home-link").boundingBox();
         const opener=await page.getByTestId("sce-adaptive-header-expand").boundingBox();
@@ -125,8 +138,29 @@ async function main(){
       await headerExpand.focus();await page.keyboard.press("Enter");await geometry(252);
       await headerExpand.waitFor({state:"detached"});
       await page.waitForFunction(()=>document.activeElement?.getAttribute("aria-label")==="Navigation einklappen");
+      // Measure actual warm controls separately from document-load, field INP and real-user timings.
+      for(const width of [1440,3440]){
+        await page.setViewportSize({width,height:900});await geometry(252);
+        for(let sample=1;sample<=30;sample++){
+          let started=performance.now();await side.getByRole("button",{name:"Navigation einklappen"}).click();await geometry(72);
+          record("desktop "+width+" collapse",sample,started);
+          started=performance.now();await headerExpand.click();await geometry(252);
+          record("desktop "+width+" expand",sample,started);
+          started=performance.now();await searchTrigger.click();await searchInput.waitFor();
+          await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox");
+          record("desktop "+width+" search open",sample,started);
+          started=performance.now();await page.keyboard.press("Escape");await searchDialog.waitFor({state:"hidden"});
+          assert(await searchTrigger.evaluate(el=>el===document.activeElement));
+          record("desktop "+width+" search close",sample,started);
+        }
+        for(const action of ["collapse","expand","search open","search close"])summary("desktop "+width+" "+action,100);
+      }
+      const mobileCdp=await page.context().newCDPSession(page);
       for(const width of [390,320,360,430]){
         await page.setViewportSize({width,height:844});
+        const constrained=width===390||width===320;
+        await mobileCdp.send("Emulation.setCPUThrottlingRate",{rate:constrained?4:1});
+        await mobileCdp.send("Network.emulateNetworkConditions",{offline:false,latency:constrained?150:0,downloadThroughput:constrained?1600000/8:-1,uploadThroughput:constrained?750000/8:-1});
         const mobile=page.getByRole("navigation",{name:"Mobile Hauptnavigation"});
         const more=mobile.getByRole("button",{name:"Mehr"});await more.waitFor();
         assert.equal(await side.isVisible(),false);
@@ -158,6 +192,22 @@ async function main(){
         const closeStarted=performance.now();await page.keyboard.press("Escape");
         await drawer.waitFor({state:"detached"});assert(await more.evaluate(el=>document.activeElement===el));
         timings.push({name:"mobile "+width+" More dismissed and focus restored",elapsedMs:performance.now()-closeStarted});
+        if(constrained){
+          for(let sample=1;sample<=30;sample++){
+            let started=performance.now();await more.click();await drawer.waitFor();
+            record("mobile "+width+" More open",sample,started);
+            started=performance.now();await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
+            assert(await more.evaluate(el=>document.activeElement===el));
+            record("mobile "+width+" More close",sample,started);
+            started=performance.now();await searchTrigger.click();await searchInput.waitFor();
+            await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox");
+            record("mobile "+width+" search open",sample,started);
+            started=performance.now();await page.keyboard.press("Escape");await searchDialog.waitFor({state:"hidden"});
+            assert(await searchTrigger.evaluate(el=>el===document.activeElement));
+            record("mobile "+width+" search close",sample,started);
+          }
+          for(const action of ["More open","More close","search open","search close"])summary("mobile "+width+" "+action,100);
+        }
         const personal=mobile.getByRole("link",{name:"Aufgaben",exact:true});
         const personalStarted=performance.now();
         await personal.click();await page.waitForURL(u=>u.pathname==="/dashboard/aufgaben"&&u.searchParams.get("bereich")==="meine");
@@ -166,6 +216,7 @@ async function main(){
         assert.equal(await personal.getAttribute("aria-current"),"page");
         await viewportEvidence(page,"mobile-personal-"+width);
       }
+      await mobileCdp.detach();
       assert.deepEqual(trace.filter(item=>item.event==="pageerror"),[],"Browser exceptions during navigation");
     }catch(error){
       const state=await page.evaluate(()=>{
@@ -195,8 +246,11 @@ async function main(){
       }catch(error){await page.screenshot({path:out+"/reader-"+width+"-failure.png"}).catch(()=>{});throw error}
       finally{await page.close()}
     }
-    writeFileSync(out+"/timings.json",JSON.stringify(timings,null,2)+"\n");
+    writeFileSync(out+"/timings.json",JSON.stringify({timings,repeats,repeatSummaries,note:"Warm scripted click-to-visible/focus latency, desktop unthrottled, 390/320 4x CPU 150ms Fast 4G; not field INP, comparative baseline or real-user task-time proof."},null,2)+"\n");
     console.log("SCE_NAV_TIMINGS",JSON.stringify(timings));
+    console.log("SCE_NAV_REPEAT_LAB",JSON.stringify(repeatSummaries));
+    assert.equal(repeatSummaries.length,16,"All desktop and constrained mobile interaction sets required");
+    assert.deepEqual(repeatSummaries.filter(metric=>metric.p75>metric.budget).map(metric=>metric.name),[],"Hard feedback budgets must pass; 9.5 score below 90% remains a separate gate.");
   }finally{await browser.close()}
 }
 main().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{await db.$disconnect();await pool.end()});
