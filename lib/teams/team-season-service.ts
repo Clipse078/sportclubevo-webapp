@@ -687,6 +687,7 @@ export type UpdateTeamSeasonPublicationInput = {
   teamId: string;
   /** Seasonal configuration record to update. */
   teamSeasonId: string;
+  expected?: TeamSeasonPublicationSettings;
   websiteVisible?: boolean;
   infoboardVisible?: boolean;
   showNextMatch?: boolean;
@@ -722,6 +723,7 @@ export type UpdateTeamSeasonPublicationResult =
         | "TEAM_SEASON_NOT_FOUND"
         | "TEAM_SEASON_TENANT_MISMATCH"
         | "NO_FIELDS_SUPPLIED"
+        | "PUBLICATION_CHANGED"
         | "UNKNOWN_ERROR";
       message: string;
     };
@@ -766,6 +768,9 @@ export async function updateTeamSeasonPublication(
     };
   }
 
+  if (input.expected && Object.entries(input.expected).some(([key, value]) => teamSeason[key as keyof TeamSeasonPublicationSettings] !== value)) {
+    return { ok: false, code: "PUBLICATION_CHANGED", message: "Die Saisoneinstellungen wurden geändert. Bitte neu laden und erneut prüfen." };
+  }
   const data: Partial<TeamSeasonPublicationSettings> = {};
 
   if (input.websiteVisible !== undefined) {

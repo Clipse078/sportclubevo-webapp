@@ -71,6 +71,8 @@ type Team = {
 type Props = {
   initialTeam: Team;
   canManage: boolean;
+  sportCategory?: string | null;
+  hasLeagueProvider?: boolean;
   availableOrgUnits: OrgUnitOption[];
   availableCompetitions: CompetitionOption[];
 };
@@ -82,6 +84,8 @@ type Props = {
 export default function TeamOverviewSettingsSection({
   initialTeam,
   canManage,
+  sportCategory,
+  hasLeagueProvider,
   availableOrgUnits,
   availableCompetitions,
 }: Props) {
@@ -210,6 +214,8 @@ export default function TeamOverviewSettingsSection({
             currentSeasonOrgUnit={team.currentSeasonOrgUnit ?? null}
             currentSeasonPublication={team.currentSeasonPublication ?? null}
             canManage={canManage}
+            sportCategory={sportCategory}
+            hasLeagueProvider={hasLeagueProvider}
             onSaved={handleTeamSaved}
             onPublicationSaved={handlePublicationSaved}
             onCancelEdit={() => setIsEditingSettings(false)}

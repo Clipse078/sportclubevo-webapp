@@ -18,8 +18,8 @@ export default async function BrandingPage() {
   const ctx = await getActiveTenant();
   if (!ctx) notFound();
   const actor = ownSportProfileActor(session.user);
-  const canManageSportProfile = actor?.tenantId === ctx.id &&
-    (await getRequestEffectivePermissions(actor.userId, actor.tenantId)).tenant.includes(PERMISSIONS.USERS_MANAGE);
+  const tenantPermissions = actor?.tenantId === ctx.id ? (await getRequestEffectivePermissions(actor.userId, actor.tenantId)).tenant : [];
+  const canManageSportProfile = tenantPermissions.includes(PERMISSIONS.USERS_MANAGE);
 
   return (
     <PageShell>
@@ -43,7 +43,7 @@ export default async function BrandingPage() {
             }}
           />
           {canManageSportProfile && (
-            <SportProfileSettingsForm key={JSON.stringify([ctx.id, ctx.sportCategory])} initialSport={ctx.sportCategory} />
+            <SportProfileSettingsForm key={JSON.stringify([ctx.id, ctx.sportCategory])} initialSport={ctx.sportCategory} canRegisterTeam={tenantPermissions.includes(PERMISSIONS.TEAMS_MANAGE)} />
           )}
         </div>
       </FormPagePattern>

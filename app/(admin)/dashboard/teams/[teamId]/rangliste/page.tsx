@@ -1,3 +1,4 @@
+import { effectiveSportOffer } from "@/lib/tenant-runtime/sport-offer-profile";
 import TeamStandingsView from "@/components/admin/teams/standings/TeamStandingsView";
 import { requireTeamCockpitAccess } from "@/lib/teams/team-cockpit-layout";
 import { getTeamCockpitSportingData } from "@/lib/teams/team-cockpit-sporting-data";
@@ -14,7 +15,7 @@ export default async function TeamRanglistePage({ params }: Props) {
   const activeSeason =
     team.teamSeasons.find((entry) => entry.id === team.currentTeamSeasonId) ?? null;
   const hasProviderMapping = team.currentSeasonSfvMapping != null;
-  if (!activeSeason || activeSeason.tournamentOnly || activeSeason.standingsEnabled === false || !hasProviderMapping) {
+  if (!effectiveSportOffer({ hasSeason: activeSeason != null, tournamentOnly: activeSeason?.tournamentOnly, standingsEnabled: activeSeason?.standingsEnabled, hasLeagueProvider: hasProviderMapping }).showStandings) {
     return <TeamStandingsView standings={null} hasProviderMapping={false} />;
   }
 

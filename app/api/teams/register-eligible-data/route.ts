@@ -24,6 +24,9 @@ import {
   getExistingTeamsForTenant,
   getUnmappedFederationTeams,
 } from "@/lib/teams/team-registration-service";
+import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
+import { ownAccountMembershipScope, isOwnAccountMembershipActive } from "@/lib/auth/active-tenant-membership";
+import { activeRootedOrgUnitWhere } from "@/lib/org/active-unit-tree";
 import { getEligibleCompetitions } from "@/lib/competitions/queries";
 
 export async function GET() {
@@ -51,6 +54,16 @@ export async function GET() {
       prisma.tenant.findFirst({ where: { id: tenant.id, status: "ACTIVE" }, select: { websiteEnabled: true, sportCategory: true } }),
     ]);
 
+  const ownScope = ownAccountMembershipScope(access.session.user);
+  let organisationDefaults: Record<string, string | null> | null = null;
+  if (ownScope?.tenantId === tenant.id && await isOwnAccountMembershipActive(prisma, ownScope)) {
+    const rights = await readFreshRecordSources(prisma, { tenantId: tenant.id, tenantKey: tenant.key, userId: ownScope.userId });
+    if (rights?.tenant.includes(PERMISSIONS.PEOPLE_VIEW) && !rights.denied.has(PERMISSIONS.PEOPLE_VIEW)) {
+      const rows = await prisma.orgUnit.findMany({ where: { ...activeRootedOrgUnitWhere(tenant.id), id: { in: orgUnits.map(unit => unit.id) } },
+        select: { id: true, defaultMembershipCategory: { select: { name: true, archivedAt: true } } } });
+      organisationDefaults = Object.fromEntries(rows.map(row => [row.id, row.defaultMembershipCategory?.archivedAt === null ? row.defaultMembershipCategory.name : null]));
+    }
+  }
   return NextResponse.json({
     seasons,
     orgUnits,
@@ -58,5 +71,6 @@ export async function GET() {
     unmappedFederationTeams,
     eligibleCompetitions,
     tenantConfig,
+    organisationDefaults,
   });
 }

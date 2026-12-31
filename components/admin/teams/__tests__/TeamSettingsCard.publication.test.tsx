@@ -50,6 +50,8 @@ const publication = {
   trainingWebsiteVisible: true,
 };
 
+const expectedBaseline = { websiteVisible:false, infoboardVisible:false, showNextMatch:true, showNextTournament:false, standingsEnabled:true, tournamentOnly:false, squadWebsiteVisible:true, trainerTeamWebsiteVisible:true, trainingWebsiteVisible:true };
+
 function publicationPatchCalls() {
   return fetchMock.mock.calls.filter(([url]) =>
     String(url).includes("/publication"),
@@ -164,7 +166,7 @@ describe("TeamSettingsCard seasonal next-event controls", () => {
     await userEvent.click(saveButtons()[0]);
     await screen.findByText("Saisoneinstellungen wurden gespeichert.");
     expect(publicationPatchCalls()).toHaveLength(1);
-    expect(JSON.parse(publicationPatchCalls()[0][1].body)).toEqual({ tournamentOnly: true });
+    expect(JSON.parse(publicationPatchCalls()[0][1].body)).toEqual({ tournamentOnly: true, expected: expectedBaseline });
   });
   it("saves a standings-only opt-out and keeps other publication choices untouched", async () => {
     renderCard();
@@ -178,7 +180,7 @@ describe("TeamSettingsCard seasonal next-event controls", () => {
     await waitFor(() => expect(publicationPatchCalls()).toHaveLength(1));
     const [url, init] = publicationPatchCalls()[0];
     expect(url).toBe("/api/teams/team-a/team-seasons/season-a/publication");
-    expect(JSON.parse(init.body)).toEqual({ standingsEnabled: false });
+    expect(JSON.parse(init.body)).toEqual({ standingsEnabled: false, expected: expectedBaseline });
     await screen.findByText("Saisoneinstellungen wurden gespeichert.");
     expect(toggle).toHaveAttribute("aria-checked", "false");
     expect(saveButtons()[0]).toBeDisabled();
@@ -196,6 +198,16 @@ describe("TeamSettingsCard seasonal next-event controls", () => {
     await screen.findByText("Die Ranglisten-Einstellung wurde nicht bestätigt. Bitte erneut versuchen.");
     expect(saveButtons()[0]).toBeEnabled();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("exposes the sport default and applies it only to the draft", async () => {
+    renderCard();
+    const effective = screen.getByTestId("effective-sport-offer");
+    expect(effective).toHaveTextContent("gültige Liga-Datenquelle fehlt");
+    await userEvent.click(screen.getByRole("button", {name:"Sportprofil-Vorschlag übernehmen"}));
+    expect(screen.getByRole("switch", {name:"Rangliste zulassen"})).not.toBeChecked();
+    expect(publicationPatchCalls()).toHaveLength(0);
+    expect(effective).toHaveTextContent("Rangliste in dieser Saison deaktiviert");
   });
 
   it("renders persisted state associated with the current season", () => {
@@ -795,7 +807,7 @@ describe("Team channel permissions", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     const [[url, init]] = publicationPatchCalls();
     expect(url).toBe("/api/teams/team-a/team-seasons/season-a/publication");
-    expect(JSON.parse(init.body)).toEqual({ websiteVisible: true });
+    expect(JSON.parse(init.body)).toEqual({ websiteVisible: true, expected: expectedBaseline });
   });
 
   it("only saves an explicitly changed master channel", async () => {

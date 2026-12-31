@@ -54,6 +54,13 @@ beforeEach(() => {
 });
 
 describe("updateTeamSeasonPublication", () => {
+  it("rejects a stale reviewed snapshot without any write", async () => {
+    findFirst.mockResolvedValueOnce({ ...teamSeason(), standingsEnabled:true, tournamentOnly:false } as never);
+    const result = await updateTeamSeasonPublication({ tenantId:"tenant-a", teamId:"team-a", teamSeasonId:"season-a",
+      standingsEnabled:false, expected:{websiteVisible:true,infoboardVisible:true,showNextMatch:false,showNextTournament:false,standingsEnabled:true,tournamentOnly:false,squadWebsiteVisible:true,trainerTeamWebsiteVisible:true,trainingWebsiteVisible:true} });
+    expect(result).toMatchObject({ok:false, code:"PUBLICATION_CHANGED"});
+    expect(update).not.toHaveBeenCalled();
+  });
   it.each(["websiteVisible", "infoboardVisible"] as const)(
     "updates only the specified seasonal %s flag",
     async (field) => {
