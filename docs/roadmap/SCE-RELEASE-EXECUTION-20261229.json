@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-31T15:15:42.092Z",
+  "asOf": "2026-12-31T15:49:52.852Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -3183,7 +3183,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T15:46:45.381Z",
+      "asOf": "2026-12-31T15:49:52.852Z",
       "verifiedStage": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -3325,17 +3325,17 @@
       "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.\n14:39 CET: #1252 concurrent CR001/052 evaluation exact STAGE 9667f946, 68/82 original deployed, 14 original + CR084 not deployed. PROD verified unchanged at 37713ee. #1240 candidate previously exact CI green, now 24 incoming paths incl 11 overlaps must reconcile before republishing. New actual signed-in financial QA and matched lab authored; not yet published or executed.\n14:45 CET: #1240 draft reconciled/published at 89a313126256c980167f8cbfbf4a21b776cf4d39 directly on latest STAGE 9667f946069b9399777b5b32fa290eb687b687eb (215 paths, zero behind). New source/test and comparative QA gates must pass exact CI. 68/82 deployed evaluation (14 original + CR084 remain); no change to PROD, no final acceptance claim.\n14:49 CET: #1240 exact successor CI 52975566834 running; 167/167 custody + 49 route regressions already green. CR062 next successor d6b092a62b550037e2d1549d80388d244a3abab5 prepared, not published or tested; nearest release stays first.\n14:55 CET: #1253 concurrently delivered CR062 evaluation to STAGE ab220220fdd97c2969f60260d0347e198afd8e64; alias verified READY/health/ACCEPTANCE identity, PROD unchanged. 69/82 original deployed evaluation, 13 original plus CR084 not deployed. Existing #1240 exact build/typecheck/funding/custody/kits and ancillary green; signed-in extended job still running. New concurrent CR062 takes precedence over unpublished local duplicate; reconcile three overlaps, do not duplicate feature.",
       "currentGitStage": "c06a0a0ac5181931cb5549e51147fe9f2f50b69e",
       "currentStageAlias": {
-        "deployment": "dpl_3v6E8WZRJVpe2ugnfsTuZRJNGuA1",
+        "deployment": "dpl_6DJ1gaUChqUxutvM6GauTHhdnATF",
         "state": "READY",
-        "sha": "c01e9b5beb5e5106674b70c22ed9724e8d5ca45b",
+        "sha": "c06a0a0ac5181931cb5549e51147fe9f2f50b69e",
         "alias": "stage.sportclubevo.com",
         "signedInHosted": "UNVERIFIED",
         "health": "200 ok",
         "diag": "200 exact STAGE acceptance identity PASS; isolated DB fingerprint f2b339b5eb5271d1, dry-run invitations",
-        "probeAt": "2026-12-31T15:34:46.576Z"
+        "probeAt": "2026-12-31T15:47:15.828Z"
       },
-      "deployedOriginalStageEvaluation": 75,
-      "originalNotYetDeployed": 7,
+      "deployedOriginalStageEvaluation": 76,
+      "originalNotYetDeployed": 6,
       "qualityRecovery": {
         "pr": 1239,
         "head": "84d15d14d3647245b503cc448aa6e6257c9266cd",
@@ -5243,12 +5243,11 @@
         "note": "Old #1213 source mostly already in STAGE, never merge stale branch. Prepared team-cockpit embedded active team/season-focused planning with existing global private draft, scoped clear/review/publish preserving unrelated proposals, separately scoped staff summary and existing authority, rollover NativeSwitch conversion, focused regressions and existing signed-in desktop/mobile suite including unrelated draft preservation and staff no-change assertions. Exact workflow selectors prepared to reuse registered existing jobs; source not published pending nearest release reconciliation. No acceptance or run claim."
       },
       "scopeReconciliation": {
-        "asOf": "2026-12-31T15:46:45.381Z",
+        "asOf": "2026-12-31T15:47:15.828Z",
         "method": "75 unique original CRs with confirmed merged scope in exact READY STAGE ancestry through #1257; #1257 extends already counted CR060/062, no extra count; not final independent acceptance.",
         "previousCheckpointCount": 74,
-        "distinctMergedScopeCount": 75,
+        "distinctMergedScopeCount": 76,
         "originalUnreleasedScopeIds": [
-          "CR045",
           "CR058",
           "CR059",
           "CR061",
@@ -5615,7 +5614,7 @@
             },
             {
               "pr": 1257,
-              "merge": "c06a0a0ac5181931cb5549e51147fe9f2f50b69e"
+              "merge": "c01e9b5beb5e5106674b70c22ed9724e8d5ca45b"
             }
           ],
           "CR067": [
@@ -5745,6 +5744,12 @@
             },
             {
               "pr": 1257,
+              "merge": "c01e9b5beb5e5106674b70c22ed9724e8d5ca45b"
+            }
+          ],
+          "CR045": [
+            {
+              "pr": 1258,
               "merge": "c06a0a0ac5181931cb5549e51147fe9f2f50b69e"
             }
           ]
@@ -5776,7 +5781,7 @@
           "head": "b29eb91120d154c8c76be94c5d7fd1deadc78fd0",
           "tree": "7e2133c964684c3100dd1f9efee3258f0e81d8ab",
           "base": "38a957f65045608a245981d400f3dc990c1a35f9",
-          "status": "UNPUBLISHED_UNTESTED_RECONCILIATION_REQUIRED",
+          "status": "SUPERSEDED_BY_MERGED_PR_1258_DO_NOT_PUBLISH",
           "scope": "CR045 existing positively clean private Workspace raster reference (2MB), recheck current tenant/material/Workspace ACL and file revision/scan, bounded verified read, no public URL or direct upload; toggle replace/remove; synthetic browser fixture authored. Combined durable supplier draft CR063 still requires #1257 reconciliation and exact gates."
         }
       },
@@ -5795,9 +5800,10 @@
           "CR066"
         ],
         "additional": "CR084",
-        "stage": "c06a0a0ac5181931cb5549e51147fe9f2f50b69e",
+        "stage": "c01e9b5beb5e5106674b70c22ed9724e8d5ca45b",
         "prod": "37713ee237691d704203c840f2fc1fa5850a32bf",
-        "releaseFocus": "#1240 exact 8acecab4 in CI: build and finance focused green, 225/227 material cases and integrated regression failed solely on shared switch CSS-module imports into existing isolated esbuild fixtures. CSS marker-scoped app stylesheet fix d38506fb prepared, not pushed while prior actual signed-in/dual performance job runs. #1237 exact standalone 1e6b07c3 typecheck green, 46/46 executed navigation cases, expected 47 floor missing one; zero-warning lint failed 247 errors/335 warnings; 79-path successor 53899162 prepared with exact prior quality fixes and new management-only navigation test; no deployment or final acceptance. CR063 source-aware durable planning integration in progress; CR045 direct upload security hold remains."
+        "releaseFocus": "#1240 exact 8acecab4 in CI: build and finance focused green, 225/227 material cases and integrated regression failed solely on shared switch CSS-module imports into existing isolated esbuild fixtures. CSS marker-scoped app stylesheet fix d38506fb prepared, not pushed while prior actual signed-in/dual performance job runs. #1237 exact standalone 1e6b07c3 typecheck green, 46/46 executed navigation cases, expected 47 floor missing one; zero-warning lint failed 247 errors/335 warnings; 79-path successor 53899162 prepared with exact prior quality fixes and new management-only navigation test; no deployment or final acceptance. CR063 source-aware durable planning integration in progress; CR045 direct upload security hold remains.",
+        "correction": "16:45 historical alias was c01e9b5b; Git stage had advanced to c06a0a0a before alias verified. 16:47 exact alias c06a0a0a confirmed, 76 original evaluation scope. CR060/062 #1257 exact merge corrected."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -5818,6 +5824,16 @@
         "state": "READY",
         "note": "Independent merge observed, explicitly reviewed stock-first shortage routing to supplier preview. No additional original scope count. Reconcile into #1240; previous CR065 reservation-aware demand must not be lost. Runtime alias exact SHA, health and identity PASS; no extra distinct CR or new final acceptance.",
         "probeAt": "2026-12-31T15:34:46.576Z"
+      },
+      "concurrentCR045": {
+        "pr": 1258,
+        "head": "571f14374f2fad6de95b6d6c6d099452cb3a9c73",
+        "merge": "c06a0a0ac5181931cb5549e51147fe9f2f50b69e",
+        "deployment": "dpl_6DJ1gaUChqUxutvM6GauTHhdnATF",
+        "state": "READY",
+        "status": "CONCURRENT_EVALUATION_DEPLOYMENT_VERIFIED_NO_FINAL_ACCEPTANCE",
+        "probeAt": "2026-12-31T15:47:15.828Z",
+        "scope": "Existing positively CLEAN pinned private JPEG/PNG/WebP <=512 KiB; replacement, detachment, preview with ordinary Workspace ACL; no new grant or upload activation. Direct upload remains HOLD; independent 9.5 and hosted signed-in QA remain unverified."
       }
     }
   }
