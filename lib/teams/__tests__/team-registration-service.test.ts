@@ -957,35 +957,3 @@ describe("registerTeamSeason — required field validation", () => {
     }
   });
 });
-
-
-describe("inactive draft registration", () => {
-  it("rejects public drafts before database writes", async () => {
-    expect(await registerTeamSeason({...baseInput, draft: true})).toMatchObject({ok: false, code:"DRAFT_PUBLICATION_FORBIDDEN"});
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-  });
-  it("writes inactive private season and explicit primary atomically", async () => {
-    vi.mocked(prisma.orgUnit.findMany).mockResolvedValue([
-      {id: ORG_UNIT_ID_1, tenantId: TENANT_A, status:"ACTIVE", name:"First"},
-      {id: ORG_UNIT_ID_2, tenantId: TENANT_A, status:"ACTIVE", name:"Second"},
-    ] as never);
-    const createTeam = vi.fn().mockResolvedValue({id: TEAM_ID});
-    const createSeason = vi.fn().mockResolvedValue({id: TEAM_SEASON_ID});
-    const createUnits = vi.fn().mockResolvedValue({count:2});
-    vi.mocked(prisma.$transaction).mockImplementation(async write => {
-      if (typeof write !== "function") throw new Error("Expected transaction");
-      return write({team:{findUnique:vi.fn().mockResolvedValue(null),create:createTeam},
-        teamSeason:{findUnique:vi.fn().mockResolvedValue(null),create:createSeason},
-        teamSeasonOrgUnit:{createMany:createUnits}} as never);
-    });
-    const result = await registerTeamSeason({...baseInput, orgUnitIds:[ORG_UNIT_ID_1,ORG_UNIT_ID_2],primaryOrgUnitId:ORG_UNIT_ID_2,
-      draft:true,websiteVisible:false,infoboardVisible:false});
-    expect(result.ok).toBe(true);
-    expect(createTeam).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({websiteVisible:false,infoboardVisible:false})}));
-    expect(createSeason).toHaveBeenCalledWith(expect.objectContaining({data:expect.objectContaining({status:"INACTIVE",websiteVisible:false,infoboardVisible:false})}));
-    expect(createUnits).toHaveBeenCalledWith({data:expect.arrayContaining([
-      expect.objectContaining({orgUnitId:ORG_UNIT_ID_1,isPrimary:false}),
-      expect.objectContaining({orgUnitId:ORG_UNIT_ID_2,isPrimary:true}),
-    ])});
-  });
-});

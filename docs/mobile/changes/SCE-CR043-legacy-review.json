@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "module-review",
+    "branding"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Web catalogue aggregate review only. Existing authenticated review and category projection. No new native contract, person identifiers or mutations.",
+  "access": "No role, permission, tenant or lookup changes.",
+  "verification": "30 Dec predecessor 32e0fc68: 145 focused tests, exact build/typecheck, authenticated six-width tenant/role QA passed in CI 52859305412. Integrated with newer STAGE 2d61d65 on 31 Dec; four mounted cases and scoped ESLint passed locally. Exact new-head CI, hosted smoke, visual and independent quality acceptance remain HOLD.",
+  "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
+}

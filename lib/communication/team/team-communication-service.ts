@@ -124,7 +124,8 @@ export async function listTeamCommunications(input: {
     where: {
       tenantId: input.tenantId,
       conversationId: conversation.id,
-      status: { in: ["PUBLISHED", "DRAFT", "ARCHIVED"] },
+      // Private workspace drafts are never part of the shared team feed.
+      status: { in: ["PUBLISHED", "ARCHIVED"] },
     },
     orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
     take: limit,
@@ -220,6 +221,8 @@ export async function publishTeamCommunication(input: {
   audiencePreset?: TeamAudiencePreset;
   /** SCE-COMM-10 — keep prepared explicit/event audiences on publish. */
   preservePreparedAudience?: boolean;
+  /** Private editable team workspace drafts need exact author, revision and count confirmation. */
+  expectedWorkspaceDraft?: { revision: string; expectedAccounts: number };
 }): Promise<{ id: string; recipientCount: number }> {
   assertCommunicationPublicationAllowed();
   const row = await prisma.platformCommunication.findFirst({
@@ -231,6 +234,14 @@ export async function publishTeamCommunication(input: {
   if (!row) throw new TeamCommunicationNotFoundError();
   if (row.conversation.teamId !== input.teamId) {
     throw new TeamCommunicationTenantMismatchError();
+  }
+  const meta = row.orchestrationMetaJson;
+  const workspaceDraft = !!meta && typeof meta === "object" && !Array.isArray(meta) && meta.teamWorkspaceDraft === true;
+  if (workspaceDraft || input.expectedWorkspaceDraft) {
+    if (!workspaceDraft || !input.expectedWorkspaceDraft || row.createdByUserId !== input.senderUserId ||
+        row.status !== "DRAFT" || row.updatedAt.toISOString() !== input.expectedWorkspaceDraft.revision) {
+      throw new TeamCommunicationValidationError("Entwurf nicht verfügbar oder geändert. Bitte neu laden.");
+    }
   }
   if (!canTransitionCommunicationStatus(row.status, "PUBLISHED")) {
     throw new TeamCommunicationValidationError("invalid status transition");
@@ -279,6 +290,9 @@ export async function publishTeamCommunication(input: {
     throw new TeamCommunicationValidationError("no eligible recipients for dispatch");
   }
 
+  if (input.expectedWorkspaceDraft && new Set(snapshotRows.map(snap => snap.deliveryUserId)).size !== input.expectedWorkspaceDraft.expectedAccounts) {
+    throw new TeamCommunicationValidationError("Die Empfängerzahl hat sich geändert. Bitte erneut prüfen.");
+  }
   const publishedAt = new Date();
 
   await prisma.$transaction(async (tx) => {
@@ -346,6 +360,10 @@ export async function archiveTeamCommunication(input: {
     include: { conversation: { select: { teamId: true } } },
   });
   if (!row) throw new TeamCommunicationNotFoundError();
+  const meta = row.orchestrationMetaJson;
+  if (row.status === "DRAFT" && meta && typeof meta === "object" && !Array.isArray(meta) && meta.teamWorkspaceDraft === true) {
+    throw new TeamCommunicationValidationError("Private Entwürfe können hier nicht archiviert werden.");
+  }
   if (!canTransitionCommunicationStatus(row.status, "ARCHIVED")) {
     throw new TeamCommunicationValidationError("invalid status transition");
   }
@@ -373,7 +391,7 @@ export async function getTeamCommunicationById(input: {
   communicationId: string;
 }): Promise<TeamCommunicationListItem | null> {
   const row = await prisma.platformCommunication.findFirst({
-    where: { id: input.communicationId, tenantId: input.tenantId },
+    where: { id: input.communicationId, tenantId: input.tenantId, status: { not: "DRAFT" } },
     include: COMMUNICATION_LIST_INCLUDE,
   });
   if (!row) return null;

@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useId, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { SwitchToggle } from "@/components/ui/SwitchToggle";
@@ -27,7 +27,11 @@ function actionError(reason: string) {
 
 export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: string; defaultDay: string }) {
   const formId = useId();
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const optionsRequested = useRef(false);
+  const optionsLoading = useRef(false);
   const [options, setOptions] = useState<MembershipTariffOptions>();
+  const [conflictsOnly, setConflictsOnly] = useState(false);
   const [result, setResult] = useState<MembershipTariffResult>();
   const [error, setError] = useState<string>();
   const [phase, setPhase] = useState<"idle" | "loading" | "preview" | "saved">("idle");
@@ -63,7 +67,10 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
     setShowSettings(false);
   }
 
-  async function loadOptions() {
+  const loadOptions = useCallback(async () => {
+    if (optionsLoading.current) return;
+    optionsRequested.current = true;
+    optionsLoading.current = true;
     setPhase("loading");
     setNotice("");
     setError(undefined);
@@ -86,9 +93,23 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
     } catch {
       setError("unavailable");
     } finally {
+      optionsLoading.current = false;
       setPhase("idle");
     }
-  }
+  }, [tenantId, clearDenied]);
+
+  // A server-rendered native disclosure can be opened before React hydrates.
+  // Its toggle event may have already fired; load once if it is still open.
+  // Defer to the mounted event loop, and share the same request guard with onToggle.
+  useEffect(() => {
+    const details = detailsRef.current;
+    if (!details?.open || optionsRequested.current) return;
+    queueMicrotask(() => {
+      if (detailsRef.current === details && details.open && !optionsRequested.current) {
+        void loadOptions();
+      }
+    });
+  }, [loadOptions]);
 
   async function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -100,6 +121,7 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
     try {
       const response = await previewMembershipTariffs(tenantId, { revision: options.revision, day, mappings, includeFamily });
       if (response.ok) {
+        setConflictsOnly(false);
         setResult(response.data);
       } else {
         if (response.reason === "denied") clearDenied();
@@ -145,6 +167,7 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
 
   return (
     <details
+      ref={detailsRef}
       className="mb-4 rounded-xl border border-[var(--border)]"
       onToggle={(event) => {
         if (event.currentTarget.open && !options && !error && phase === "idle") void loadOptions();
@@ -247,11 +270,33 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
               {result.multiMembershipPeople} mit mehreren Mitgliedschaftstypen
               {result.duplicateMatchPeople > 0 && ` · ${result.duplicateMatchPeople} mit mehrfach passendem Tarif (einmal gezählt)`}
             </div>}
-            <ul className="mt-2 divide-y divide-[var(--border)]">
-              {result.rows.map((row) => (
+            {result.conflicts > 0 && <button type="button" aria-pressed={conflictsOnly}
+              className="mt-3 min-h-11 rounded-xl border border-[var(--border)] px-3 text-sm font-medium focus-visible:outline-2 aria-pressed:bg-[var(--surface-2)]"
+              onClick={() => setConflictsOnly(current => !current)}>Nur Tarife mit Überschneidungen</button>}
+            <ul aria-label="Tarife und zugehörige Mitgliedschaftstypen" className="mt-2 divide-y divide-[var(--border)]">
+              {result.rows.filter(row => !conflictsOnly || row.conflicts > 0).map((row) => (
                 <li key={row.name} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
-                  <span className="min-w-0 break-words"><strong>{row.name}</strong> · {row.kind} · {row.period}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]"><strong>{row.name}</strong> · {row.kind} · {row.period}</span>
                   <span>{row.matches} {row.matches === 1 ? "Zuordnung" : "Zuordnungen"}{row.conflicts > 0 && ` · ${row.conflicts} prüfen`}</span>
+                  <details className="w-full min-w-0">
+                    <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium focus-visible:outline-2 [overflow-wrap:anywhere]">
+                      Zuordnungen für {row.name} prüfen
+                    </summary>
+                    <ul className="space-y-1">
+                      {mappings.map((mapping,index) => {
+                        if (mapping.tariffName !== row.name) return null;
+                        const category = options?.categories.find(c => c.id === mapping.categoryId);
+                        if (!category) return null;
+                        return <li key={index}>
+                          <button type="button" className="min-h-11 max-w-full rounded-lg px-2 text-left underline underline-offset-4 focus-visible:outline-2 [overflow-wrap:anywhere]"
+                            onClick={() => document.getElementById(formId + "-tariff-" + index)?.focus()}>
+                            {category.name} · Zuordnung {index + 1} ansehen
+                          </button>
+                        </li>;
+                      })}
+                    </ul>
+                    <p className="pb-2 text-xs text-[var(--muted)]">Pro Person zählt derselbe Tarif nur einmal. Mehrere Grund- oder Befreiungstarife bitte einzeln prüfen.</p>
+                  </details>
                 </li>
               ))}
             </ul>

@@ -37,6 +37,7 @@
  *   All entity validations are scoped to tenantId.
  */
 
+import { recommendedStandings } from "@/lib/tenant-runtime/sport-offer-profile";
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db/prisma";
 import type { Prisma, OrgUnitStatus } from "@prisma/client";
@@ -48,9 +49,10 @@ import {
   buildTeamSeasonShortName,
 } from "./team-season-rules";
 import { writeTeamSeasonInTx } from "./team-season-service";
-import { writeAuditRecord } from "@/lib/audit/audit-record";
-import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
+import { matchesRegistrationReview, validOrderedUnits, type RegistrationMode } from "./team-registration-review";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -59,6 +61,11 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 export type RegisterTeamInput = {
   /** Tenant context. Originates from the authenticated session. */
   tenantId: string;
+  registrationMode?: RegistrationMode;
+  editor?: { userId: string; tenantId: string; membershipId: string };
+  publicationReview?: unknown;
+  /** Trusted legacy HTTP adapter only: preserve omitted sport-offer defaults, never authorization. */
+  legacyHttpSportDefaults?: boolean;
   /** Season to register the team for. */
   seasonId: string;
   /**
@@ -67,11 +74,7 @@ export type RegisterTeamInput = {
    * First ID becomes the primary OrgUnit.
    */
   orgUnitIds: string[];
-  /** Private inactive season, never public. Older internal callers retain active status. */
-  draft?: boolean;
-  /** Trusted own-session editor; mandatory on the HTTP registration path. */
-  editor?: { userId: string; tenantId: string; membershipId: string };
-  /** Optional explicit primary for registration or rollover. Null retains an unassigned primary for rollover. */
+  /** Optional explicit primary for rollover. Null retains an unassigned primary. */
   primaryOrgUnitId?: string | null;
   /**
    * SEASON-01-C3: when true, permits registering the TeamSeason with zero
@@ -185,9 +188,9 @@ export type RegisterTeamErrorCode =
   | "COMPETITION_NOT_FOUND"
   | "COMPETITION_ARCHIVED"
   | "COMPETITION_TENANT_MISMATCH"
-  | "FORBIDDEN"
-  | "CONCURRENT_CHANGE"
-  | "DRAFT_PUBLICATION_FORBIDDEN"
+  | "REGISTRATION_FORBIDDEN"
+  | "REGISTRATION_CHANGED"
+  | "INVALID_REGISTRATION_MODE"
   | "UNKNOWN_ERROR";
 
 const ACTIVE_ORG_UNIT_STATUSES: OrgUnitStatus[] = ["ACTIVE"];
@@ -217,12 +220,6 @@ const DEFAULT_LEGACY_CATEGORY = "AKTIVE" as const;
 export async function registerTeamSeason(
   input: RegisterTeamInput,
 ): Promise<RegisterTeamResult> {
-  if (input.draft && (input.websiteVisible || input.infoboardVisible)) {
-    return { ok: false, code: "DRAFT_PUBLICATION_FORBIDDEN", message: "Ein Entwurf darf nicht veröffentlicht werden." };
-  }
-  if (input.editor && input.editor.tenantId !== input.tenantId) {
-    return { ok: false, code: "FORBIDDEN", message: "Keine Berechtigung für diese Änderung." };
-  }
   // 1. Normalise input values
   const teamName = normalizeTeamName(input.team.name);
   const teamSlug = normalizeTeamSlug(
@@ -247,6 +244,16 @@ export async function registerTeamSeason(
     };
   }
 
+  if (input.registrationMode !== undefined && (
+    !["DRAFT", "ACTIVE"].includes(input.registrationMode) ||
+    !validOrderedUnits(input.orgUnitIds, input.primaryOrgUnitId) ||
+    (input.registrationMode === "DRAFT" && (input.websiteVisible || input.infoboardVisible))
+  )) {
+    return { ok: false, code: "INVALID_REGISTRATION_MODE", message: "Entwurf und Organisationszuordnung prüfen." };
+  }
+  if (input.registrationMode && (!input.editor || input.editor.tenantId !== input.tenantId)) {
+    return { ok: false, code: "REGISTRATION_FORBIDDEN", message: "Keine Berechtigung für diese Registrierung." };
+  }
   const uniqueOrgUnitIds = [...new Set(input.orgUnitIds.filter(Boolean))];
   if (uniqueOrgUnitIds.length === 0 && !input.allowEmptyOrgUnits) {
     return {
@@ -427,37 +434,49 @@ export async function registerTeamSeason(
   try {
     const result = await prisma.$transaction(
       async (tx: Prisma.TransactionClient) => {
-        if (input.editor) {
-          const { userId, tenantId, membershipId } = input.editor;
-          const [club] = await tx.$queryRaw<{ key: string }[]>`
-            SELECT c.key FROM "TenantMembership" m
+        let effectiveStandings = input.standingsEnabled;
+        if (input.registrationMode) {
+          const editor = input.editor!;
+          const [club] = await tx.$queryRaw<{ key: string; websiteEnabled: boolean; sportCategory: string | null }[]>`
+            SELECT c.key, c."websiteEnabled", c."sportCategory" FROM "TenantMembership" m
             JOIN "User" u ON u.id = m."userId" AND u."isActive"
             JOIN "Tenant" c ON c.id = m."tenantId" AND c.status = 'ACTIVE'
-            WHERE m.id = ${membershipId} AND m."isActive"
-              AND m."tenantId" = ${tenantId} AND m."userId" = ${userId}
+            WHERE m.id = ${editor.membershipId} AND m."isActive"
+              AND m."tenantId" = ${editor.tenantId} AND m."userId" = ${editor.userId}
             FOR SHARE`;
-          const rights = club && await readFreshRecordSources(tx, { userId, tenantId, tenantKey: club.key });
-          if (!rights || !rights.tenant.includes(PERMISSIONS.TEAMS_MANAGE) || rights.denied.has(PERMISSIONS.TEAMS_MANAGE)) {
-            throw new RegistrationError("FORBIDDEN", "Keine Berechtigung für diese Änderung.");
+          const rights = club && await readFreshRecordSources(tx, { userId: editor.userId, tenantId: editor.tenantId, tenantKey: club.key });
+          if (!rights?.tenant.includes(PERMISSIONS.TEAMS_MANAGE) || rights.denied.has(PERMISSIONS.TEAMS_MANAGE)) {
+            throw new RegistrationError("REGISTRATION_FORBIDDEN", "Keine Berechtigung für diese Registrierung.");
           }
-          const units = await tx.orgUnit.findMany({ where: { id: { in: uniqueOrgUnitIds }, tenantId, status: "ACTIVE" }, select: { id: true } });
-          if (units.length !== uniqueOrgUnitIds.length) {
-            throw new RegistrationError("CONCURRENT_CHANGE", "Organisationseinheiten geändert. Bitte Auswahl neu laden.");
+          effectiveStandings = input.tournamentOnly ? false : input.standingsEnabled ?? (input.legacyHttpSportDefaults ? undefined : recommendedStandings(club.sportCategory, input.participationType, false));
+          const [liveSeason, liveUnits, liveTeam] = await Promise.all([
+            tx.season.findUnique({ where: { id: input.seasonId }, select: { isActive: true } }),
+            tx.orgUnit.count({ where: { tenantId: input.tenantId, id: { in: uniqueOrgUnitIds }, status: "ACTIVE" } }),
+            input.existingTeamId ? tx.team.findFirst({ where: { id: input.existingTeamId, tenantId: input.tenantId, isActive: true }, select: { websiteVisible: true, infoboardVisible: true } }) : null,
+          ]);
+          if (!liveSeason || liveUnits !== uniqueOrgUnitIds.length || (input.existingTeamId && !liveTeam)) {
+            throw new RegistrationError("REGISTRATION_CHANGED", "Saison, Team oder Organisation geändert. Bitte neu laden.");
           }
-          if (input.existingTeamId && !await tx.team.findUnique({
-            where: { id: input.existingTeamId, tenantId, isActive: true }, select: { id: true },
+          if (competitionId) {
+            const competition = await tx.competition.findFirst({ where: { id: competitionId, tenantId: input.tenantId, isArchived: false }, select: { competitionType: true } });
+            if (!competition || (input.tournamentOnly && competition.competitionType !== CompetitionType.TOURNAMENT_SERIES)) {
+              throw new RegistrationError("REGISTRATION_CHANGED", "Wettkampf geändert. Bitte neu laden.");
+            }
+          } else if (input.participationType === ParticipationType.COMPETITION && !input.tournamentOnly &&
+            await tx.competition.count({ where: { tenantId: input.tenantId, isArchived: false } }) > 0) {
+            throw new RegistrationError("COMPETITION_REQUIRED", "Bitte wähle einen Wettkampf aus.");
+          }
+          if ((input.websiteVisible || input.infoboardVisible) && !matchesRegistrationReview(input.publicationReview, {
+            seasonId: input.seasonId,
+            existingTeamId: input.existingTeamId ?? null,
+            websiteVisible: input.websiteVisible,
+            infoboardVisible: input.infoboardVisible,
+            seasonIsActive: liveSeason.isActive,
+            tenantWebsiteEnabled: club.websiteEnabled,
+            rootWebsiteVisible: liveTeam?.websiteVisible ?? input.websiteVisible,
+            rootInfoboardVisible: liveTeam?.infoboardVisible ?? input.infoboardVisible,
           })) {
-            throw new RegistrationError("CONCURRENT_CHANGE", "Team geändert. Bitte Auswahl neu laden.");
-          }
-          if (competitionId && !await tx.competition.findFirst({
-            where: { id: competitionId, tenantId, isArchived: false, ...(input.tournamentOnly ? { competitionType: CompetitionType.TOURNAMENT_SERIES } : {}) },
-            select: { id: true },
-          })) {
-            throw new RegistrationError("CONCURRENT_CHANGE", "Wettkampf geändert. Bitte Auswahl neu laden.");
-          }
-          if (!competitionId && input.participationType === ParticipationType.COMPETITION && !input.tournamentOnly &&
-             await tx.competition.count({ where: { tenantId, isArchived: false } })) {
-            throw new RegistrationError("COMPETITION_REQUIRED", "Bitte wähle einen Wettkampf.");
+            throw new RegistrationError("REGISTRATION_CHANGED", "Veröffentlichungsvorschau fehlt oder ist veraltet. Bitte neu prüfen.");
           }
         }
         // 5a. Find or create Team identity
@@ -554,10 +573,11 @@ export async function registerTeamSeason(
           primaryOrgUnitId: input.primaryOrgUnitId,
           displayName,
           shortName,
-          status: input.draft ? TeamSeasonStatus.INACTIVE : TeamSeasonStatus.ACTIVE,
+          status: input.registrationMode === "DRAFT" ? TeamSeasonStatus.INACTIVE : TeamSeasonStatus.ACTIVE,
+          ...(input.registrationMode && { privateContentDefaults: true }),
           participationType: input.participationType,
           tournamentOnly: input.tournamentOnly,
-          standingsEnabled: input.standingsEnabled,
+          standingsEnabled: effectiveStandings,
           websiteVisible: input.websiteVisible,
           infoboardVisible: input.infoboardVisible,
         });
@@ -638,37 +658,43 @@ export async function registerTeamSeason(
           }
         }
 
-        if (input.editor) {
+        if (input.registrationMode && input.editor) {
+          // The successful HTTP registration and its canonical audit must commit
+          // or roll back together, including all identity and season associations.
           await writeAuditRecord(tx, {
-            actorUserId: input.editor.userId, tenantId: input.tenantId,
+            tenantId: input.tenantId, actorUserId: input.editor.userId,
             moduleKey: "teams", entityType: createdTeamIdentity ? "Team" : "TeamSeason",
             entityId: createdTeamIdentity ? teamId : teamSeasonId, action: "CREATE",
             afterJson: {
-              teamId, teamSeasonId, slug: teamSlug, createdTeamIdentity,
-              seasonId: input.seasonId, orgUnitIds: uniqueOrgUnitIds,
-              primaryOrgUnitId: input.primaryOrgUnitId ?? uniqueOrgUnitIds[0] ?? null,
-              participationType: input.participationType,
+              tenantId: input.tenantId, teamId, teamSeasonId, slug: teamSlug, createdTeamIdentity,
+              seasonId: input.seasonId, orgUnitIds: uniqueOrgUnitIds, primaryOrgUnitId: input.primaryOrgUnitId,
+              registrationMode: input.registrationMode, participationType: input.participationType,
               ...(input.tournamentOnly !== undefined && { tournamentOnly: input.tournamentOnly }),
-              ...(input.standingsEnabled !== undefined && { standingsEnabled: input.standingsEnabled }),
+              ...(effectiveStandings !== undefined && { standingsEnabled: effectiveStandings }),
               competitionId, websiteVisible: input.websiteVisible, infoboardVisible: input.infoboardVisible,
-              draft: input.draft === true, hasFederationMapping: Boolean(input.federationMapping),
+              hasFederationMapping: Boolean(input.federationMapping),
             },
           });
         }
-        return { teamId, teamSeasonId, slug: teamSlug, createdTeamIdentity };
+        return {
+          teamId,
+          teamSeasonId,
+          slug: teamSlug,
+          createdTeamIdentity,
+        };
       },
-      input.rolloverRevision || input.editor ? {isolationLevel:"Serializable"} : undefined,
+      input.rolloverRevision || input.registrationMode ? {isolationLevel:"Serializable"} : undefined,
     );
 
     return { ok: true, ...result };
   } catch (err) {
+    if (input.registrationMode && err && typeof err === "object" && "code" in err && err.code === "P2034") {
+      return { ok: false, code: "REGISTRATION_CHANGED", message: "Gleichzeitige Änderung. Bitte neu laden." };
+    }
     if (err instanceof RegistrationError) {
       return { ok: false, code: err.code, message: err.message };
     }
 
-    if (err && typeof err === "object" && "code" in err && err.code === "P2034") {
-      return { ok: false, code: "CONCURRENT_CHANGE", message: "Gleichzeitige Änderung. Bitte neu laden." };
-    }
     if (err instanceof Error && err.message.includes("Unique constraint")) {
       return {
         ok: false,
@@ -744,11 +770,11 @@ export async function getRegistrationEligibleSeasons() {
  */
 export async function getExistingTeamsForTenant(
   tenantId: string,
-): Promise<Array<{ id: string; name: string; slug: string }>> {
+): Promise<Array<{ id: string; name: string; slug: string; websiteVisible: boolean; infoboardVisible: boolean }>> {
   return prisma.team.findMany({
     where: { tenantId, isActive: true },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, slug: true },
+    select: { id: true, name: true, slug: true, websiteVisible: true, infoboardVisible: true },
   });
 }
 

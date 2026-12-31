@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "privacy",
+    "membership"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Non-binding cross-year planning preview using current exact canonical annual baselines; no persistent allocation.",
+  "access": "Existing Finance budget-view and explicit denial; only same-tenant eligible team season and organisation unit; fresh identity and baseline recheck.",
+  "verification": "Focused cap, overlap, currency, missing-share, tenant and stale tests; authenticated disposable desktop/mobile and unchanged financial records."
+}

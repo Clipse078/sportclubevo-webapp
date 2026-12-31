@@ -151,7 +151,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--surface-2)]">
               {row.record ? <CopperGlyph name={row.kind === "strategies" ? "initiative" : row.kind === "goals" ? "goal" :
                 row.kind === "folders" ? "documents" : row.kind === "documents" ? "document" : row.kind === "people" ? "member" :
-                row.kind === "teams" ? "team" : row.kind === "orgUnits" ? "organisation" : "tasks"} size={16}/> : <Search size={15} aria-hidden />}
+                row.kind === "teams" ? "team" : row.kind === "orgUnits" ? "organisation" : row.kind === "meetings" ? "committee-board" : "tasks"} size={16}/> : <Search size={15} aria-hidden />}
             </span>
             <div className="min-w-0 flex-1 break-words text-sm"><strong>{row.title}</strong>
               <div className="text-xs text-[var(--text-2)]">{row.path}{row.record && row.reference ? " · " + row.reference : ""}</div>
@@ -168,7 +168,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
           </div>
         )}
         <div className="shrink-0 border-t border-[var(--border)] px-5 py-3 text-xs text-[var(--text-2)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <span>Datensätze und Seiten · Workspace: «Dokument …» / «Ordner …»</span>
+          <span>Datensätze und Seiten · «Dokument …» / «Ordner …»{permissionKeys.some(key => key === "meetings.view" || key === "meetings.manage") && domains.some(domain => domain.destinations.some(item => item.href.startsWith("/vereinsleitung/meetings"))) ? " / «Sitzung …»" : ""}</span>
           <span className="hidden sm:float-right sm:inline">↑ ↓ Auswählen · Enter Öffnen · Esc Schliessen</span>
         </div>
       </div>

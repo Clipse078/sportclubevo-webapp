@@ -1,13 +1,14 @@
 import { available } from "./workflows";
 import { loans, type Inventory } from "./inventory";
+import {assertTracking,type TrackingMode} from "./inventory-tracking";
 import { reviewerLabels } from "../reviewer-labels";
 
 export const CATALOG_LIMIT = 1000;
 export const CATALOG_TEAM_LIMIT = 500;
 const LOT_LIMIT = 20000;
-export type CatalogSource = { id: string; body: Pick<Inventory, "title"|"variant"|"category"|"location"|"minimum"|"archived"|"sample"|"stock"|"lots"> };
+export type CatalogSource = { id: string; body: Pick<Inventory, "title"|"variant"|"category"|"location"|"minimum"|"archived"|"sample"|"stock"|"lots"|"trackingMode"|"serialNumber"> };
 export type CatalogFilter = { q: string; category: string; status: "active"|"archive"|"all"; page: number; article: string };
-export type CatalogItem = { id: string; title: string; category: string; location: string; minimum: number; archived: boolean; sample: boolean; total: number; free: number; issued: number; repair: number };
+export type CatalogItem = { trackingMode?:TrackingMode;serialNumber?:string;id: string; title: string; category: string; location: string; minimum: number; archived: boolean; sample: boolean; total: number; free: number; issued: number; repair: number };
 export type CatalogDistribution = { teams: { id: string; name: string; isActive: boolean; issued: number }[]; unresolved: number };
 export type CatalogView = { ok: true; items: CatalogItem[]; categories: string[]; count: number; page: number; pages: number; selected: CatalogItem | null; distribution: CatalogDistribution | null }
   | { ok: false; reason: "limit"|"integrity" };
@@ -31,13 +32,14 @@ export function buildCatalog(rows: CatalogSource[], filter: CatalogFilter): Cata
       if (typeof body.title !== "string" || !body.title.trim() || typeof body.category !== "string" || typeof body.location !== "string" ||
           (body.variant !== undefined && body.variant !== null && typeof body.variant !== "string") ||
           !Number.isSafeInteger(body.minimum) || body.minimum < 0 || typeof body.archived !== "boolean") throw Error("invalid article");
+      const trackingMode=assertTracking(body);
       const free = available(body.stock);
       const current = loans(body);
       lotCount += current.length;
       const issued = body.stock.total - body.stock.repair - free;
       if (body.archived && (issued || body.stock.repair)) throw Error("archived balance");
       return { id, title: [body.title, body.variant].filter(Boolean).join(" "), category: body.category, location: body.location,
-        minimum: body.minimum, archived: body.archived, sample: Boolean(body.sample), total: body.stock.total, free, issued, repair: body.stock.repair };
+        minimum: body.minimum, archived: body.archived, sample: Boolean(body.sample), total: body.stock.total, free, issued, repair: body.stock.repair,...(trackingMode!=="quantity"?{trackingMode}:{}),...(body.serialNumber?{serialNumber:body.serialNumber}:{}) };
     });
     if (lotCount > LOT_LIMIT) return { ok: false, reason: "limit" };
     const col = new Intl.Collator("de-CH");
@@ -45,7 +47,7 @@ export function buildCatalog(rows: CatalogSource[], filter: CatalogFilter): Cata
     const categories = [...new Set(statusRows.map(item => item.category))].filter(Boolean).sort(col.compare);
     const terms = filter.q.toLocaleLowerCase("de-CH").split(/\s+/).filter(Boolean);
     const matches = statusRows.filter(item => (!filter.category || item.category === filter.category) &&
-      terms.every(term => [item.title, item.category, item.location].join(" ").toLocaleLowerCase("de-CH").includes(term)))
+      terms.every(term => [item.title, item.category, item.location, item.serialNumber].join(" ").toLocaleLowerCase("de-CH").includes(term)))
       .sort((a,b) => col.compare(a.title,b.title) || a.id.localeCompare(b.id));
     const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
     const page = Math.min(Math.max(1, filter.page), pages);

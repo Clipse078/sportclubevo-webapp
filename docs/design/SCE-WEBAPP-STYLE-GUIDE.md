@@ -67,10 +67,9 @@ Use the configured tenant logo in its original colours and proportions. Keep a v
 
 The product owner requires **toggles, never checkboxes** across SportClubEvo, including independent multi-selection rows and approval/consent review. Use canonical labelled `SwitchToggle` or inline `SwitchThumb`; for native form semantics, use `NativeSwitch` (visually a toggle with accessible switch role). No raw checkbox, direct `SceCheckbox`, checkbox visual or user-facing checkbox role in new or revised UI. Existing legacy checkboxes must be migrated as the corresponding workflows are changed.
 
-- Use clear on/off or selected/unselected labels; preserve independent and bulk selection, clear/reset, keyboard, focus, disabled and required behaviour. No selection based on visual colour alone.
-- For consequential actions (publication, consent, review, finance), default confirmation off, disclose the effect and require a separate explicit commit action. Changing reviewed inputs invalidates confirmation.
-- Check desktop, phone, touch and keyboard, native form submission/validation if applicable, accessible names and switch state, focus, long labels and tenant themes. Report actual workflow evidence. Do not weaken tests, grant permissions, auto-confirm or mutate stored values during migration.
-- Historic DS checkbox allowlists exist only for legacy migration tracking. The stronger rule in AGENTS.md is authoritative for changed and new product UI.
+- Preserve independent and bulk selection, clear/reset, accessible naming, keyboard, focus, disabled and required behaviour. No selection based on colour alone.
+- Consequential review starts off, requires a separate explicit commit and resets on a change to reviewed inputs.
+- Verify desktop/phone, keyboard, current permissions and tenant scope without weakening tests or automatically confirming or changing stored values. Governance baseline allowlists are migration debt only.
 
 ## Layout and interactions
 

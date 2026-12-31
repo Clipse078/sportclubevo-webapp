@@ -326,5 +326,12 @@ describe(
         }),
       );
     });
+    it("does not release an opened stream when the account is revoked before delivery",async()=>{
+      const cancel=vi.fn();
+      mocks.downloadWorkspaceDocument.mockResolvedValue({stream:new ReadableStream({cancel}),filename:"file.pdf",contentType:"application/pdf",sizeBytes:16,etag:null});
+      mocks.requireWorkspaceApiActor.mockResolvedValueOnce(createMockWorkspaceApiActorSuccess({tenantId:TENANT_ID,userId:ACTOR_USER_ID,viewableDocumentIds:[DOCUMENT_ID]})).mockResolvedValueOnce({ok:false,status:403,error:"Forbidden",session:null});
+      const response=await GET(makeRequest(),makeParams());
+      expect(response.status).toBe(404);expect(cancel).toHaveBeenCalled();expect(response.headers.get("cache-control")).toBe("private, no-store");
+    });
   },
 );

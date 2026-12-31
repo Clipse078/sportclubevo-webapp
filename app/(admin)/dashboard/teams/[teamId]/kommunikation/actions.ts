@@ -34,7 +34,9 @@ import {
   sendRequestNonResponderSmartReminder,
   sendRequestOpenCapacitySmartReminder,
 } from "@/lib/communication/smart-reminders/request-reminder-service";
-import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-communication-errors";
+import { TeamCommunicationForbiddenError, TeamCommunicationValidationError } from "@/lib/communication/team/team-communication-errors";
+import { saveTeamWorkspaceDraft, previewTeamWorkspaceAudience, publishTeamWorkspaceDraft } from "@/lib/communication/team/team-workspace-draft-service";
+import type { TeamWorkspaceDraftInput } from "@/lib/communication/team/team-workspace-draft-types";
 
 type ActionResult = { ok: true } | { ok: false; message: string };
 
@@ -607,4 +609,34 @@ export async function searchTeamChatMentionCandidatesAction(
       message: error instanceof Error ? error.message : "Suche fehlgeschlagen.",
     };
   }
+}
+
+function workspaceError(error: unknown) {
+  return { ok: false as const, message: error instanceof TeamCommunicationValidationError
+    ? error.message : "Aktion nicht verfügbar. Berechtigung und Team prüfen." };
+}
+
+export async function saveTeamWorkspaceDraftAction(teamId: string, input: TeamWorkspaceDraftInput) {
+  try {
+    const actor = await requireTeamCommunicationSendAccess(teamId);
+    const draft = await saveTeamWorkspaceDraft(actor, input);
+    revalidatePath(`/dashboard/teams/${teamId}/kommunikation`);
+    return { ok: true as const, draft };
+  } catch (error) { return workspaceError(error); }
+}
+
+export async function previewTeamWorkspaceAudienceAction(teamId: string, preset: string) {
+  try {
+    const actor = await requireTeamCommunicationSendAccess(teamId);
+    return { ok: true as const, counts: await previewTeamWorkspaceAudience(actor, preset) };
+  } catch (error) { return workspaceError(error); }
+}
+
+export async function publishTeamWorkspaceDraftAction(teamId: string, input: { id: string; revision: string; expectedAccounts: number }) {
+  try {
+    const actor = await requireTeamCommunicationSendAccess(teamId);
+    await publishTeamWorkspaceDraft(actor, input);
+    revalidatePath(`/dashboard/teams/${teamId}/kommunikation`);
+    return { ok: true as const };
+  } catch (error) { return workspaceError(error); }
 }

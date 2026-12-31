@@ -19,7 +19,7 @@ function ScopedPrivacy({api,user,club,ink,sub,paper,soft}){
  const [result,setResult]=useState(null),[retry,setRetry]=useState(0);
  useEffect(()=>{
   let active=true;
-  if(visible&&user)api.privacy(user).then(notice=>{if(active)setResult({notice,user,retry})}).catch(()=>{if(active)setResult({error:true,user,retry})});
+  if(visible&&user)api.privacy(user).then(notice=>{if(active)setResult({notice,user,retry})}).catch(error=>{if(active)setResult({error:error?.code!==404,user,retry})});
   return ()=>{active=false};
  },[visible,user,api,retry]);
  const dismiss=()=>{setResult(null);show(false)};
@@ -44,13 +44,14 @@ function ScopedPrivacy({api,user,club,ink,sub,paper,soft}){
  {block('Datenschutz im Verein',n.privacyNotice)}
  {n.authorityNotice!==n.privacyNotice&&block('Erklärungsberechtigung',n.authorityNotice)}
  {block('Widerruf',n.withdrawal)}
- <Text style={{color:sub}}>Stand · {approvalLabel(n.approvedAt)}</Text>
+ <Text style={{color:sub}}>Freigegebener Stand · {approvalLabel(n.approvedAt)}</Text>
+ <Text style={{color:sub}}>Das Lesen dieser Hinweise erteilt keine Einwilligung.</Text>
  </>:<View style={{gap:8}}><Text style={{color:sub}}>{current.error?'Vereinshinweise konnten nicht geladen werden.':'Derzeit ist keine eindeutige, freigegebene Vereinsfassung verfügbar.'}</Text>
- <Pressable accessibilityRole="button" style={{paddingVertical:14}} onPress={()=>setRetry(v=>v+1)}><Text style={{color:ink}}>Erneut laden</Text></Pressable></View>):<Text style={{color:sub}}>Die Hinweise deines Vereins erscheinen nach der Anmeldung.</Text>}
+ <Pressable accessibilityRole="button" style={{paddingVertical:14}} onPress={()=>setRetry(v=>v+1)}><Text style={{color:ink}}>Erneut laden</Text></Pressable></View>):<Text style={{color:sub}}>Freigegebene Vereinshinweise können nach der Anmeldung geladen werden. Ohne Vereinszuordnung wird keine fremde Fassung angezeigt.</Text>}
  <Text accessibilityRole="header" style={{color:ink,fontSize:21,fontWeight:'700'}}>Nutzung der App</Text>
  <Text style={{color:sub,fontSize:15,lineHeight:22}}>Die App verwendet dein Vereinskonto, um dir deine Termine zu zeigen und deine Antworten an den Verein zu übermitteln.</Text>
  {sections.map(([title,body])=><View key={title} style={{gap:6,borderTopWidth:1,borderColor:soft,paddingTop:14}}>
  <Text accessibilityRole="header" style={{color:ink,fontSize:17,fontWeight:'600'}}>{title}</Text><Text style={{color:sub,fontSize:15,lineHeight:23}}>{body}</Text></View>)}
- <Text style={{backgroundColor:soft,color:sub,padding:15,borderRadius:14,lineHeight:20}}>App-Hinweise · Entwurf für STAGE. Angaben zu Dienstleistern, Datenstandorten und Aufbewahrung sind vor dem Livebetrieb zu ergänzen.</Text>
+ <Text style={{backgroundColor:soft,color:sub,padding:15,borderRadius:14,lineHeight:20}}>App-Hinweise · vorläufige Information für STAGE, keine freigegebene rechtliche Datenschutzerklärung. Die verbindliche Vereinsfassung wird separat angezeigt, sofern sie freigegeben ist.</Text>
  </ScrollView></SafeAreaView></SafeAreaProvider></Modal>}</>
 }

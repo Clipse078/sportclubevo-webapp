@@ -1,5 +1,10 @@
 {
   "Workspace": {
+    "preview": {
+      "retryPreview": "Riprova",
+      "previewTooLarge": "Questo file è troppo grande per l’anteprima compatta.",
+      "openPreview": "Apri anteprima"
+    },
     "globalDiscovery": {
       "title": "Cerca file e cartelle",
       "placeholder": "Cerca file e cartelle…",

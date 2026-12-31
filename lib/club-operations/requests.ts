@@ -28,7 +28,7 @@ export function decideRequest(record:Application, actor:string, target:RequestSt
   // Submission checks availability but does not reserve or issue stock.
   return state==="approved"?{request:{...request,material:{...m,allocationId}},issued}:{request};
 }
-export const articleLabel=(item:Pick<Inventory,"title"|"variant"|"location">)=>[item.title,item.variant,item.location].filter(Boolean).join(" · ");
+export const articleLabel=(item:Pick<Inventory,"title"|"variant"|"location"|"serialNumber">)=>[item.title,item.variant,item.serialNumber,item.location].filter(Boolean).join(" · ");
 
 export function reviewChoice(data:FormData) {
   const decisions=data.getAll("decision");
@@ -97,7 +97,7 @@ export function changedFields(previous:Application|undefined,current:Application
 // A return is posted against a holder and a date, not an individual request.
 // Never infer that the units from this approval were returned or lost.
 export function inventoryHandoff(m:MaterialRequest,
-  item:{id:string;title:string;variant?:string;location:string;held:number|null}|undefined,
+  item:{id:string;title:string;variant?:string;serialNumber?:string;location:string;held:number|null}|undefined,
   team:{id:string;name:string}|undefined) {
   if(!item || !team || !m.article || item.id!==m.article || articleLabel(item)!==m.title ||
     !m.team || team.id!==m.team || team.name!==m.teamName || item.held===null ||

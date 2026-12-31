@@ -6,6 +6,7 @@ import { OperationForm, type OperationAction } from "./OperationForm";
 import { useMemo, useRef, useState } from "react";
 import { moves, requiresReason, stockFilters as filters, type StockFilter as Filter } from "./inventory";
 import type { MovementPage } from "./inventory";
+import {trackingLabels,type TrackingMode} from "./inventory-tracking";
 
 const field="min-h-11 block mt-1 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
 const button="fca-button-secondary min-h-11";
@@ -15,22 +16,23 @@ type MovementProps={
   loan?:{holder:string;quantity:number;dates?:[string,number][]};
   free:number;
   repairs:number;
+  trackingMode?:TrackingMode;total?:number;
 };
 
-export function StockMovement({action,loan,free,repairs}:MovementProps){
-  const [kind,setKind]=useState<Movement>(loan?"return":"receive");
+export function StockMovement({action,loan,free,repairs,trackingMode="quantity",total=free+repairs}:MovementProps){
+  const [kind,setKind]=useState<Movement>(loan?"return":trackingMode==="serialized"&&total>=1?(free>0?"damage":repairs>0?"repair":"loss"):"receive");
   const [target,selectDate]=useState("");
   const dates=loan?.dates??[];
   const group=target?dates.find(([date])=>(date||"undated")===target):undefined;
-  const limit=group?.[1] ?? loan?.quantity ?? (kind==="receive"?9999999:kind==="repair"||kind==="discard"?repairs:free);
-  const options:Movement[]=loan?["return","broken","missing"]:["receive","damage","repair","loss","discard"];
+  const limit=group?.[1] ?? loan?.quantity ?? (kind==="receive"?(trackingMode==="serialized"?1-total:9999999):kind==="repair"||kind==="discard"?repairs:free);
+  const options:Movement[]=loan?["return","broken","missing"]:trackingMode==="consumable"?["receive","consume","loss"]:["receive","damage","repair","loss","discard"];
   const reason=requiresReason(kind);
   return <OperationForm action={action} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_auto] sm:items-end">
     {loan&&<input type="hidden" name="holder" value={loan.holder}/>}
     <label className="min-w-0">Bewegung
-      <select className={field} name="action" value={kind} onChange={e=>setKind(e.target.value as Movement)}>
+      <select aria-label="Bewegung" className={field} name="action" value={kind} onChange={e=>setKind(e.target.value as Movement)}>
         {options.map(k=><option key={k} value={k}
-          disabled={k==="repair"||k==="discard"?!repairs:k==="damage"||k==="loss"?!free:false}>{moves[k]}</option>)}
+          disabled={k==="receive"&&trackingMode==="serialized"?total>=1:k==="repair"||k==="discard"?!repairs:k==="damage"||k==="loss"||k==="consume"?!free:false}>{moves[k]}</option>)}
       </select>
     </label>
     <label className="min-w-0">Menge<input className={field} type="number" name="quantity" min={1} max={limit} defaultValue={1} required/></label>
@@ -47,13 +49,14 @@ export function StockMovement({action,loan,free,repairs}:MovementProps){
       <input className={field} required maxLength={300} name="movementNote" placeholder="Kurzer Sachverhalt ohne Personendaten"/>
     </label>}
     <button className={(loan?"fca-button-primary min-h-11":button)+(reason||dates.length>1?" sm:col-span-full sm:justify-self-start":" sm:row-start-1 sm:col-start-3")}>
-      {kind==="return"?"Zurücknehmen":kind==="broken"?"In Reparatur übernehmen":kind==="loss"||kind==="missing"||kind==="discard"?"Ausbuchung bestätigen":"Buchen"}
+      {kind==="consume"?"Verbrauch bestätigen":kind==="return"?"Zurücknehmen":kind==="broken"?"In Reparatur übernehmen":kind==="loss"||kind==="missing"||kind==="discard"?"Ausbuchung bestätigen":"Buchen"}
     </button>
   </OperationForm>;
 }
 
 export type StockSummary={
   id:string; title:string; category:string; location:string; responsible:string; sample:boolean;
+  trackingMode?:TrackingMode;serialNumber?:string;
   free:number; total:number; repair:number; late:number; soon:number; firstLate:string; firstSoon:string; borrowed:number; low:boolean; archive:boolean;
 };
 const match=(x:StockSummary,key:Filter)=>key==="archive"?x.archive:!x.archive&&
@@ -75,7 +78,7 @@ export function StockList({items, initialFilter="all", canIssue=false}:{
   const [offset,setOffset]=useState(0);
   const keys=Object.keys(filters) as Filter[];
   const terms=q.trim().toLocaleLowerCase("de").split(/\s+/);
-  const index=useMemo(()=>items.map(x=>({x,text:[x.title,x.category,x.location,x.responsible].join(" ").toLocaleLowerCase("de")})),[items]);
+  const index=useMemo(()=>items.map(x=>({x,text:[x.title,x.category,x.location,x.responsible,x.serialNumber].join(" ").toLocaleLowerCase("de")})),[items]);
   // Prefix the exact values to keep a missing category or location selectable.
   const results=index.filter(({x,text})=>(!category||category==="="+x.category)
     &&(!location||location==="="+x.location)&&terms.every(word=>text.includes(word))).map(({x})=>x);
@@ -135,11 +138,11 @@ export function StockList({items, initialFilter="all", canIssue=false}:{
           ?{label:"Reparaturen",anchor:"#bestand-aendern"}
           :x.borrowed>0&&(filter==="out"||x.late>0||x.soon>0)
             ?{label:"Ausleihen",anchor:"#ausleihen"}
-            :canIssue&&x.free>0?{label:"Ausgeben",anchor:"#ausgeben"}:null;
+            :x.trackingMode==="consumable"&&x.free>0?{label:"Verbrauch",anchor:"#bestand-aendern"}:canIssue&&x.free>0?{label:"Ausgeben",anchor:"#ausgeben"}:null;
         return <div key={x.id} className="grid items-center border-t border-[var(--border)] lg:grid-cols-[minmax(0,1fr)_8rem] lg:gap-x-2 lg:pr-4">
         <a href={href+"#inventory"}
           className="relative grid grid-cols-2 items-start gap-x-3 gap-y-1.5 px-4 py-3 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:-outline-offset-2 lg:grid-cols-[1.4fr_1fr_1.2fr_1.3fr] lg:items-center lg:gap-x-4 lg:pr-0">
-        <div><strong>{x.title}</strong><p className="text-[color:var(--text-2)]">{[x.sample&&"Testartikel",x.category].filter(Boolean).join(" · ")}</p></div>
+        <div><strong>{x.title}</strong><p className="text-[color:var(--text-2)]">{[x.sample&&"Testartikel",x.category,x.trackingMode&&x.trackingMode!=="quantity"&&trackingLabels[x.trackingMode],x.serialNumber].filter(Boolean).join(" · ")}</p></div>
         <div className="pr-4 text-xs lg:pr-0 lg:text-sm">{x.location}<p className="text-[color:var(--text-2)]">{x.responsible}</p></div>
         <div className="tabular-nums">
           <strong>{x.free} / {x.total} verfügbar</strong>

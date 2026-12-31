@@ -88,7 +88,7 @@ function mapAuditLog(entry: {
     case "WAITING_LIST_PLACED":
       return {
         id: entry.id,
-        label: `Abgeschlossen: ${WAITING_LIST_STATUS_LABELS.PLACED}`,
+        label: `Abgeschlossen: ${WAITING_LIST_STATUS_LABELS.PLACED}` + (typeof after.teamName === "string" && typeof after.seasonName === "string" ? ` · ${after.teamName} · ${after.seasonName}` : ""),
         actorName: actor,
         occurredAt,
       };

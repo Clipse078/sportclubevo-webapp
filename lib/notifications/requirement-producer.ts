@@ -128,6 +128,7 @@ async function emitRequirementAssignedNotificationsInner(
       href: requirementPersonalExecutionHref(pair.recipientId),
       entityType: NotificationEntityType.REQUIREMENT,
       entityId: input.requirementId,
+      requirementNoticeRecipientId: pair.recipientId,
       deduplicationKey: buildRequirementAssignedDedupKey({
         recipientId: pair.recipientId,
         recipientUserId: pair.recipientUserId,
@@ -218,6 +219,7 @@ async function emitRequirementCancelledNotificationsInner(input: {
         href,
         entityType: NotificationEntityType.REQUIREMENT,
         entityId: input.requirementId,
+        requirementNoticeRecipientId: pair.recipientId,
         deduplicationKey: buildRequirementCancelledDedupKey({
           recipientId: pair.recipientId,
           recipientUserId: pair.recipientUserId,

@@ -31,11 +31,11 @@ export function teamAudienceSpecForPreset(
       return defaultTeamOperationalAudience(trimmedTeamId);
     case "TRAINERS_STAFF":
       return {
-        composition: "INTERSECTION",
+        composition: "UNION",
         components: [
           {
             label: "Team trainers/staff",
-            structural: { teamIds: [trimmedTeamId], roleKeys: ["trainer"] },
+            structural: { teamTrainerIds: [trimmedTeamId] },
           },
         ],
       };
@@ -62,5 +62,6 @@ export function structuralExclusionForTeamAudiencePreset(
   preset: TeamAudiencePreset,
 ): StructuralAudienceSelectors | undefined {
   if (preset !== "PLAYERS") return undefined;
-  return { roleKeys: ["trainer"], teamIds: [teamId.trim()] };
+  // Exclude actual current-team staff, not the union of the team and a tenant-wide role.
+  return { teamTrainerIds: [teamId.trim()] };
 }

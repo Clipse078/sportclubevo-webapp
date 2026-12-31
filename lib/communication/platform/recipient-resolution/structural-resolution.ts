@@ -63,6 +63,9 @@ export async function resolveStructuralAudiencePersonIds(input: {
   if ((selectors.teamIds?.length ?? 0) > 0) {
     parts.push(await resolveTeamAudiencePersonIds(tenantId, selectors.teamIds!));
   }
+  if ((selectors.teamTrainerIds?.length ?? 0) > 0) {
+    parts.push(await resolveTeamAudiencePersonIds(tenantId, selectors.teamTrainerIds!, "TRAINERS"));
+  }
   if ((selectors.roleIds?.length ?? 0) > 0) {
     parts.push(await resolveRoleAudiencePersonIds(tenantId, selectors.roleIds!));
   }

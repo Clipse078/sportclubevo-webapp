@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { teamAudienceSpecForPreset, structuralExclusionForTeamAudiencePreset } from "@/lib/communication/team/team-audience-presets";
 import { computeAudienceFingerprint } from "@/lib/communication/platform/recipient-resolution/audience-fingerprint";
 import {
   differenceSortedSets,
@@ -171,6 +172,20 @@ describe("SCE-COMM-03 recipient resolution", () => {
     expect(result.candidatePersonIds).toContain("p-trainer");
     expect(result.candidatePersonIds).toContain("p-extra");
     expect(result.candidatePersonIds).not.toContain("p-ou");
+  });
+
+  it("separates current team players and staff using allocations, not the union of team and global trainer role", async () => {
+    const teamId = "team-1";
+    const players = await resolveAudienceCandidates({ tenantId: "tenant-a", audience: teamAudienceSpecForPreset(teamId, "PLAYERS"),
+      structuralExclusionSelectors: structuralExclusionForTeamAudiencePreset(teamId, "PLAYERS") });
+    const staff = await resolveAudienceCandidates({ tenantId: "tenant-a", audience: teamAudienceSpecForPreset(teamId, "TRAINERS_STAFF") });
+    const all = await resolveAudienceCandidates({ tenantId: "tenant-a", audience: teamAudienceSpecForPreset(teamId, "ALL") });
+    expect(players.candidatePersonIds).toEqual(["p-player"]);
+    expect(staff.candidatePersonIds).toEqual(["p-trainer"]);
+    expect(all.candidatePersonIds).toEqual(["p-player", "p-trainer"]);
+    expect(mocks.role.findMany).not.toHaveBeenCalled();
+    mocks.team.findMany.mockResolvedValueOnce([]);
+    await expect(resolveAudienceCandidates({ tenantId: "tenant-a", audience: teamAudienceSpecForPreset("foreign", "TRAINERS_STAFF") })).rejects.toThrow("INVALID_TEAM_AUDIENCE");
   });
 
   it("intersection composition via dynamic rule", async () => {

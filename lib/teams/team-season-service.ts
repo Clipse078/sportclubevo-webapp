@@ -273,6 +273,7 @@ export type WriteTeamSeasonInTxInput = {
   standingsEnabled?: boolean;
   websiteVisible: boolean;
   infoboardVisible: boolean;
+  privateContentDefaults?: boolean;
 };
 
 /**
@@ -312,6 +313,7 @@ export async function writeTeamSeasonInTx(
       ...(input.standingsEnabled !== undefined && { standingsEnabled: input.standingsEnabled }),
       websiteVisible: input.websiteVisible,
       infoboardVisible: input.infoboardVisible,
+      ...(input.privateContentDefaults && { squadWebsiteVisible: false, trainerTeamWebsiteVisible: false, trainingWebsiteVisible: false }),
     },
     select: { id: true },
   });
@@ -685,6 +687,7 @@ export type UpdateTeamSeasonPublicationInput = {
   teamId: string;
   /** Seasonal configuration record to update. */
   teamSeasonId: string;
+  expected?: TeamSeasonPublicationSettings;
   websiteVisible?: boolean;
   infoboardVisible?: boolean;
   showNextMatch?: boolean;
@@ -720,6 +723,7 @@ export type UpdateTeamSeasonPublicationResult =
         | "TEAM_SEASON_NOT_FOUND"
         | "TEAM_SEASON_TENANT_MISMATCH"
         | "NO_FIELDS_SUPPLIED"
+        | "PUBLICATION_CHANGED"
         | "UNKNOWN_ERROR";
       message: string;
     };
@@ -764,6 +768,9 @@ export async function updateTeamSeasonPublication(
     };
   }
 
+  if (input.expected && Object.entries(input.expected).some(([key, value]) => teamSeason[key as keyof TeamSeasonPublicationSettings] !== value)) {
+    return { ok: false, code: "PUBLICATION_CHANGED", message: "Die Saisoneinstellungen wurden geändert. Bitte neu laden und erneut prüfen." };
+  }
   const data: Partial<TeamSeasonPublicationSettings> = {};
 
   if (input.websiteVisible !== undefined) {
@@ -802,25 +809,34 @@ export async function updateTeamSeasonPublication(
     };
   }
 
-  const publication = await tx.teamSeason.update({
-    where: {
-      id: input.teamSeasonId,
-      teamId: input.teamId,
-      team: { tenantId: input.tenantId },
-    },
-    data,
-    select: {
-      websiteVisible: true,
-      infoboardVisible: true,
-      showNextMatch: true,
-      showNextTournament: true,
-      standingsEnabled: true,
-      tournamentOnly: true,
-      squadWebsiteVisible: true,
-      trainerTeamWebsiteVisible: true,
-      trainingWebsiteVisible: true,
-    },
-  });
+  let publication: TeamSeasonPublicationSettings;
+  try {
+    publication = await tx.teamSeason.update({
+      where: {
+        ...input.expected,
+        id: input.teamSeasonId,
+        teamId: input.teamId,
+        team: { tenantId: input.tenantId },
+      },
+      data,
+      select: {
+        websiteVisible: true,
+        infoboardVisible: true,
+        showNextMatch: true,
+        showNextTournament: true,
+        standingsEnabled: true,
+        tournamentOnly: true,
+        squadWebsiteVisible: true,
+        trainerTeamWebsiteVisible: true,
+        trainingWebsiteVisible: true,
+      },
+    });
+  } catch (error) {
+    if (input.expected && typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
+      return { ok: false, code: "PUBLICATION_CHANGED", message: "Die Saisoneinstellungen wurden geändert. Bitte neu laden und erneut prüfen." };
+    }
+    throw error;
+  }
 
   return {
     ok: true,

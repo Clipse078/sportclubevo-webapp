@@ -17,6 +17,8 @@ export type TrainingSessionParticipantDto = {
   personId: string;
   displayName: string;
   avatarUrl: string | null;
+  /** Current active person identity; omitted/false is a plain historical label. */
+  canPreviewPerson?: boolean;
   role: TrainingSessionParticipantRole;
   /** Set only when a ParticipationResponse row exists for this person + session. */
   participationStatus?: ParticipationResponseStatus;
@@ -88,6 +90,7 @@ export async function getTrainingSessionParticipantRoster(
             lastName: true,
             displayName: true,
             imageUrl: true,
+            isActive: true,
           },
         },
       },
@@ -108,6 +111,7 @@ export async function getTrainingSessionParticipantRoster(
             lastName: true,
             displayName: true,
             imageUrl: true,
+            isActive: true,
           },
         },
       },
@@ -132,6 +136,7 @@ export async function getTrainingSessionParticipantRoster(
     personId: row.person.id,
     displayName: formatPersonName(row.person),
     avatarUrl: row.person.imageUrl,
+    canPreviewPerson: row.person.isActive === true,
     role: "TRAINER",
     trainerRoleLabel: row.roleLabel,
   }));
@@ -142,6 +147,7 @@ export async function getTrainingSessionParticipantRoster(
       personId: row.person.id,
       displayName: formatPersonName(row.person),
       avatarUrl: row.person.imageUrl,
+      canPreviewPerson: row.person.isActive === true,
       role: "PLAYER",
       ...(status !== undefined ? { participationStatus: status } : {}),
     };

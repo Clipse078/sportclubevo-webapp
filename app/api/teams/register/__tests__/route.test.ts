@@ -8,7 +8,7 @@
  *   - Input validation (400)
  *   - Domain errors forwarded from registerTeamSeason
  *   - Successful registration (201)
- *   - Audit log invocation
+ *   - Fresh canonical transaction and atomic audit handoff
  */
 
 import { NextRequest } from "next/server";
@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   requireApiPermission: vi.fn(),
   getTenantFromSession: vi.fn(),
   registerTeamSeason: vi.fn(),
+  logAction: vi.fn(),
 }));
 
 vi.mock("@/lib/permissions/require-api-permission", () => ({
@@ -34,8 +35,8 @@ vi.mock("@/lib/teams/team-registration-service", () => ({
   registerTeamSeason: mocks.registerTeamSeason,
 }));
 
-vi.mock("@/lib/teams/team-season-write", () => ({
-  seasonEditor: (user: { id?: string; activeTenantId?: string; activeMembershipId?: string; isImpersonating?: boolean }) => user.id && user.activeTenantId && user.activeMembershipId && !user.isImpersonating ? { userId: user.id, tenantId: user.activeTenantId, membershipId: user.activeMembershipId } : null,
+vi.mock("@/lib/audit/log-action", () => ({
+  logAction: mocks.logAction,
 }));
 
 import { POST } from "../route";
@@ -51,8 +52,8 @@ const VALID_BODY = {
   orgUnitIds: ["org-unit-01"],
   team: { name: "Frauen 1" },
   participationType: "TRAINING",
-  websiteVisible: true,
-  infoboardVisible: true,
+  websiteVisible: false,
+  infoboardVisible: false,
 };
 
 function makeRequest(body: unknown): NextRequest {
@@ -69,7 +70,7 @@ function makeSessionOk(overrides: Record<string, unknown> = {}) {
     status: 200,
     error: null,
     session: {
-      user: { id: "user-01", activeTenantId: "tenant-a", activeMembershipId: "membership-a", ...overrides },
+      user: { id: "user-01", activeTenantId: "tenant-a", activeMembershipId: "membership-01", ...overrides },
     },
   };
 }
@@ -88,6 +89,7 @@ beforeEach(() => {
     slug: "frauen-1",
     createdTeamIdentity: true,
   });
+  mocks.logAction.mockResolvedValue(undefined);
 });
 
 // ── Authentication ─────────────────────────────────────────────────────────────
@@ -225,7 +227,10 @@ describe("POST /api/teams/register — seasonal sport offer", () => {
     };
     expect(result.status).toBe(201);
     expect(mocks.registerTeamSeason).toHaveBeenCalledWith(expect.objectContaining(settings));
-    expect(mocks.registerTeamSeason).toHaveBeenCalledWith(expect.objectContaining({ editor: {userId: "user-01", tenantId: "tenant-a", membershipId: "membership-a"} }));
+    expect(mocks.registerTeamSeason).toHaveBeenCalledWith(expect.objectContaining({
+      registrationMode: "ACTIVE", editor: { userId: "user-01", tenantId: "tenant-a", membershipId: "membership-01" },
+    }));
+    expect(mocks.logAction).not.toHaveBeenCalled(); // The service owns the same-transaction audit.
   });
 
   it("keeps sport options absent for older callers", async () => {
@@ -239,6 +244,7 @@ describe("POST /api/teams/register — seasonal sport offer", () => {
     async (settings) => {
       expect((await POST(makeRequest({ ...VALID_BODY, ...settings }))).status).toBe(400);
       expect(mocks.registerTeamSeason).not.toHaveBeenCalled();
+      expect(mocks.logAction).not.toHaveBeenCalled();
     },
   );
 
@@ -453,9 +459,41 @@ describe("POST /api/teams/register — success", () => {
     expect(body.createdTeamIdentity).toBe(true);
   });
 
-  it("passes the exact own-session editor for the transactional audit", async () => {
-    await POST(makeRequest(VALID_BODY));
-    expect(mocks.registerTeamSeason).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({editor: {userId: "user-01", tenantId: "tenant-a", membershipId: "membership-a"}}));
+  it("uses the canonical transactional service even for mode-less private clients, without a duplicate route audit", async () => {
+    expect((await POST(makeRequest(VALID_BODY))).status).toBe(201);
+    expect(mocks.registerTeamSeason).toHaveBeenCalledWith(expect.objectContaining({
+      registrationMode: "ACTIVE", primaryOrgUnitId: "org-unit-01",
+      editor: { userId: "user-01", tenantId: "tenant-a", membershipId: "membership-01" },
+      websiteVisible: false, infoboardVisible: false,
+    }));
+    expect(mocks.logAction).not.toHaveBeenCalled();
+  });
+
+  it("routes mode-less public opt-in through the same fresh review and preserves the domain rejection", async () => {
+    mocks.registerTeamSeason.mockResolvedValue({ ok: false, code: "REGISTRATION_CHANGED", message: "Vorschau fehlt" });
+    const response = await POST(makeRequest({ ...VALID_BODY, websiteVisible: true }));
+    expect(response.status).toBe(409);
+    expect(mocks.registerTeamSeason).toHaveBeenCalledWith(expect.objectContaining({
+      registrationMode: "ACTIVE", websiteVisible: true, publicationReview: undefined,
+      editor: { userId: "user-01", tenantId: "tenant-a", membershipId: "membership-01" },
+    }));
+    expect(mocks.logAction).not.toHaveBeenCalled();
+  });
+
+  it.each([{ activeMembershipId: null }, { isImpersonating: true }, { actorUserId: "different" }, { effectiveUserId: "different" }])(
+    "rejects an invalid own-session editor even without registration mode %j", async session => {
+      mocks.requireApiPermission.mockResolvedValue(makeSessionOk(session));
+      expect((await POST(makeRequest(VALID_BODY))).status).toBe(403);
+      expect(mocks.registerTeamSeason).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not expose storage details if the atomic registration fails", async () => {
+    mocks.registerTeamSeason.mockResolvedValue({ ok: false, code: "UNKNOWN_ERROR", message: "internal database error" });
+    const response = await POST(makeRequest(VALID_BODY));
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "Team konnte nicht registriert werden.", code: "UNKNOWN_ERROR" });
+    expect(mocks.logAction).not.toHaveBeenCalled();
   });
 
   it("accepts optional federation mapping", async () => {
@@ -515,27 +553,5 @@ describe("POST /api/teams/register — success", () => {
         infoboardVisible: false,
       }),
     );
-  });
-});
-
-
-describe("private draft creation", () => {
-  it("passes explicit primary organisation and private draft status", async () => {
-    const result = await POST(makeRequest({...VALID_BODY, orgUnitIds: ["secondary","primary"], primaryOrgUnitId: "primary",
-      draft: true, websiteVisible: false, infoboardVisible: false}));
-    expect(result.status).toBe(201);
-    expect(mocks.registerTeamSeason).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-      orgUnitIds: ["secondary","primary"], primaryOrgUnitId: "primary", draft: true, websiteVisible: false, infoboardVisible: false,
-    }));
-  });
-  it.each([{primaryOrgUnitId: "foreign"}, {primaryOrgUnitId: null}, {orgUnitIds: ["org-unit-01","org-unit-01"]},
-    {draft: true}, {draft: "true"}])("rejects unsafe or invalid creation %j", async (changes) => {
-    expect((await POST(makeRequest({...VALID_BODY, ...changes}))).status).toBe(400);
-    expect(mocks.registerTeamSeason).not.toHaveBeenCalled();
-  });
-  it("rejects missing active membership before any write", async () => {
-    mocks.requireApiPermission.mockResolvedValue(makeSessionOk({activeMembershipId: null}));
-    expect((await POST(makeRequest(VALID_BODY))).status).toBe(403);
-    expect(mocks.registerTeamSeason).not.toHaveBeenCalled();
   });
 });

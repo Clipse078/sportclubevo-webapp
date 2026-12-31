@@ -1,6 +1,6 @@
 import { parseSearch } from "./query";
 
-export type RecordKind = "strategies" | "goals" | "tasks" | "people" | "teams" | "orgUnits" | "documents" | "folders";
+export type RecordKind = "strategies" | "goals" | "tasks" | "people" | "teams" | "orgUnits" | "documents" | "folders" | "meetings";
 export type RecordResult = {
   kind: RecordKind;
   title: string;
@@ -10,18 +10,19 @@ export type RecordResult = {
 };
 
 export const RECORD_LABELS: Record<RecordKind, string> = {
-  strategies: "Strategie", goals: "Ziel", tasks: "Aufgabe", people: "Person", teams: "Team", orgUnits: "Organisationseinheit", documents: "Dokument", folders: "Ordner",
+  strategies: "Strategie", goals: "Ziel", tasks: "Aufgabe", people: "Person", teams: "Team", orgUnits: "Organisationseinheit", documents: "Dokument", folders: "Ordner", meetings: "Sitzung",
 };
 
 // Only supported filters are executed; unsupported filters are never silently dropped.
 export function recordIntent(raw: string) {
   const intent = parseSearch(raw);
   const scope = intent.scope;
-  const directory = scope === "people" || scope === "teams" || scope === "orgUnits" || scope === "documents" || scope === "folders";
+  const directory = scope === "people" || scope === "teams" || scope === "orgUnits" || scope === "documents" || scope === "folders" || scope === "meetings";
   const unsupported = intent.action || !!intent.team || !!intent.when ||
     (scope != null && !Object.hasOwn(RECORD_LABELS, scope)) ||
     /(?:^|\s)[\p{L}]+:/u.test(intent.text) ||
     (directory && (!!intent.owner || !!intent.status)) ||
+    (scope === "meetings" && (!!intent.reference || intent.text.trim().length < 2)) ||
     intent.status === "backlog" ||
     (intent.status === "offen" && scope !== "tasks") ||
     (intent.status === "aktiv" && (!scope || scope === "tasks"));
@@ -47,6 +48,7 @@ export function isRecordResult(raw: unknown): raw is RecordResult {
     teams: new RegExp("^/dashboard/teams/" + id + "$"),
     orgUnits: new RegExp("^/dashboard/org-units/" + id + "$"),
     documents: new RegExp("^/dashboard/workspace\\?document=" + id + "$"),
+    meetings: new RegExp("^/vereinsleitung/meetings/" + id + "$"),
     folders: new RegExp("^/dashboard/workspace\\?folder=" + id + "$"),
   };
   return routes[r.kind].test(r.href);

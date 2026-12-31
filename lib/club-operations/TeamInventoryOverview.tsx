@@ -12,14 +12,16 @@ const day = (value: string) => value ? value.split("-").reverse().join(".") : "O
 const pageSize = 25;
 function href(params: Record<string, string>) { return path + "?" + new URLSearchParams({ sicht: "teams", ...params }); }
 
-export function InventoryViewNav({ teams, catalog = false, report = false, showTeams = true }: { teams: boolean; catalog?: boolean; report?: boolean; showTeams?: boolean }) {
+export function InventoryViewNav({ teams, catalog = false, report = false, showTeams = true, supplierDraft = false, showSupplierDraft = false, teamDemand = false, showTeamDemand = false }: { teams: boolean; catalog?: boolean; report?: boolean; showTeams?: boolean; supplierDraft?:boolean; showSupplierDraft?:boolean; teamDemand?:boolean; showTeamDemand?:boolean }) {
   const selected = "bg-[var(--sce-color-surface-selected)] font-semibold text-[var(--sce-primary)] ring-1 ring-[var(--sce-primary)]";
   const base = "inline-flex min-h-11 items-center gap-2 rounded-xl px-4 focus-visible:outline-2";
   return <nav aria-label="Materialansichten" className="flex flex-wrap gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-1">
     <a href={path+"?sicht=katalog"} aria-current={catalog ? "page" : undefined} className={base + (catalog ? " " + selected : "")}><Package size={17} aria-hidden/>Katalog</a>
-    <a href={path} aria-current={!teams&&!catalog&&!report ? "page" : undefined} className={base + (!teams&&!catalog&&!report ? " " + selected : "")}><Boxes size={17} aria-hidden/>Bestände</a>
+    <a href={path} aria-current={!teams&&!catalog&&!report&&!supplierDraft&&!teamDemand ? "page" : undefined} className={base + (!teams&&!catalog&&!report&&!supplierDraft&&!teamDemand ? " " + selected : "")}><Boxes size={17} aria-hidden/>Bestände</a>
     {showTeams&&<a href={href({})} aria-current={teams ? "page" : undefined} className={base + (teams ? " " + selected : "")}><Users size={17} aria-hidden/>Teams</a>}
     <a href={path + "?sicht=bericht"} aria-current={report ? "page" : undefined} className={base + (report ? " " + selected : "")}><ClipboardList size={17} aria-hidden/>Berichte</a>
+    {showTeamDemand&&<a href={path+"?sicht=teambedarf"} aria-current={teamDemand?"page":undefined} className={base+(teamDemand?" "+selected:"")}>Teambedarf</a>}
+    {showSupplierDraft&&<a href={path+"?sicht=lieferanten"} aria-current={supplierDraft?"page":undefined} className={base+(supplierDraft?" "+selected:"")}>Bestellungen</a>}
   </nav>;
 }
 
@@ -31,8 +33,8 @@ function Urgency({ late, soon, undated }: Pick<TeamInventoryGroup, "late" | "soo
   </div>;
 }
 
-export function TeamInventoryOverview({ result, selected = "", query = "", status = "", page = 1, bookingOpen = false,canHandover=false,season="",today="",load,cockpitPath }: {
-  result: TeamInventoryResult; selected?: string; query?: string; status?: string; page?: number; bookingOpen?: boolean;canHandover?:boolean; season?:string;today?:string;cockpitPath?:string;load?:ComponentProps<typeof InventoryReportDownload>["load"];
+export function TeamInventoryOverview({ result, selected = "", query = "", status = "", page = 1, bookingOpen = false,canHandover=false,season="",today="",load,cockpitPath,verifiedSeason,eligibleSeasons=[] }: {
+  result: TeamInventoryResult; selected?: string; query?: string; status?: string; page?: number; bookingOpen?: boolean;canHandover?:boolean; season?:string;today?:string;cockpitPath?:string;verifiedSeason?:{id:string;name:string};eligibleSeasons?:{id:string;name:string}[];load?:ComponentProps<typeof InventoryReportDownload>["load"];
 }) {
   const viewHref=(params:Record<string,string>)=>{
     if(!cockpitPath)return href(params);
@@ -48,12 +50,16 @@ export function TeamInventoryOverview({ result, selected = "", query = "", statu
     <a className={button + " mt-3"} href={path}>Zum Artikelbestand</a>
   </section>;
   const fullGroup = selected ? result.groups.find(t => t.id === selected) : undefined;
-  const group = fullGroup ? selectTeamInventorySeason(fullGroup,season,today) : undefined;
+  const group = fullGroup ? selectTeamInventorySeason(fullGroup,season,today,verifiedSeason?.id) : undefined;
   if (selected && !fullGroup) return <section className="rounded-2xl border border-[var(--border)] p-4" role="alert">
     <h2 className="font-semibold">Team nicht verfügbar</h2><a className={button + " mt-3"} href={viewHref({})}>{cockpitPath?"Neu laden":"Alle Teams"}</a>
   </section>;
   if (fullGroup && !group) return <section role="alert" className="space-y-3"><p>Saison nicht verfügbar. Bitte Auswahl prüfen.</p><a href={viewHref({team:fullGroup.id})} className={button}>Alle Saisons</a></section>;
   const seasons=fullGroup?teamInventorySeasons(fullGroup):[];
+  if(fullGroup)for(const s of eligibleSeasons)if(!seasons.some(([id])=>id===s.id))seasons.push([s.id,s.name]);
+  if(verifiedSeason&&season===verifiedSeason.id&&!seasons.some(([id])=>id===season))seasons.push([verifiedSeason.id,verifiedSeason.name]);
+  const sourceSeason=season&&season!==UNASSIGNED_SEASON?season:"";
+  const batchParams:Record<string,string>=group?{batch:"1",team:group.id,...(sourceSeason?{saison:sourceSeason}:{})}:{};
   const statusOptions = [
     ["out", "Mit Material"], ["empty", "Ohne Material"], ["late", "Überfällig"],
     ["soon", "Bald fällig"], ["undated", "Ohne Frist"],
@@ -83,8 +89,8 @@ export function TeamInventoryOverview({ result, selected = "", query = "", statu
         <Urgency {...group}/></div>
       <div className="flex flex-wrap gap-2">
         {!bookingOpen&&!season&&group.isActive&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id})} className={button}>Sammelausgabe</a>}
-        {!bookingOpen&&!season&&group.items.some(item=>!item.sample&&item.quantity>0)&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id,modus:"ruecknahme"})} className={button}>Rücknahme / Abgleich</a>}
-        {!bookingOpen&&!season&&canHandover&&group.isActive&&group.items.some(item=>!item.sample&&item.quantity>0)&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id,modus:"uebergabe"})} className={button}>Übergabe / Saisonwechsel</a>}
+        {!bookingOpen&&(!season||sourceSeason)&&group.items.some(item=>!item.sample&&item.quantity>0)&&<a href={path+"?"+new URLSearchParams({...batchParams,modus:"ruecknahme"})} className={button}>Rücknahme / Abgleich</a>}
+        {!bookingOpen&&(!season||sourceSeason)&&canHandover&&group.isActive&&group.items.some(item=>!item.sample&&item.quantity>0)&&<a href={path+"?"+new URLSearchParams({...batchParams,modus:"uebergabe"})} className={button}>Übergabe / Saisonwechsel</a>}
         <a href={cockpitPath?href({team:group.id}):path} className={button}>{cockpitPath?"Materialverwaltung öffnen":"Zum Artikelbestand"}</a>
       </div>
     </div> : <div className="flex flex-wrap items-center justify-between gap-2">

@@ -1,15 +1,13 @@
 /**
  * SwitchToggle — SCE-standard boolean toggle switch.
  *
- * PRODUCT OWNER STANDARD (31 December 2026): always use switches for
- * independent Boolean settings, list/row multi-selection and review/consent.
- * Existing user-facing checkbox controls are migration debt, not exceptions.
+ * All user-facing binary states and individual selection controls → Switch.
+ * This also covers multi-selection rows. Native checkbox input is only an
+ * implementation primitive for NativeSwitch with an accessible switch role.
  *
  * Use switches for: Ganztägig, Website sichtbar, Aktiv, Benachrichtigungen,
- * feature enabled/disabled, selected/unselected and explicit review states.
- * Do NOT use checkboxes for these controls — this applies to every user-facing
- * Boolean control, without exception. NativeSwitch provides a switch
- * appearance and role while retaining required native form semantics.
+ * feature enabled/disabled, and similar ON/OFF application states.
+ * Do NOT use checkboxes for these controls.
  *
  * Accessibility:
  *   - Uses role="switch" with aria-checked

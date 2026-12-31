@@ -97,12 +97,17 @@ function client(transport=fetch){
   if(work?.tenantId!==club.id||work.userId!==user.id||work.membership!==user.membership||!Array.isArray(work.items))throw apiError(409);
   if(work.items.some(row=>conflicts(row,'tenantId',club.id)))throw apiError(409);
   const {items,newer}=readWork(work);
+  const capabilities=work.capabilities;
+  if(capabilities!==undefined&&(!capabilities||typeof capabilities.commands!=='boolean'||typeof capabilities.guardianSchedule!=='boolean'||typeof capabilities.readOnlyTasks!=='boolean'))throw apiError(502);
+  if(capabilities?.commands===false&&items.some(x=>x.actions.length))throw apiError(502);
+  if(capabilities?.guardianSchedule===false&&items.some(x=>x.id.startsWith('reply:')&&!x.id.endsWith(':self')))throw apiError(409);
   const last=identity(await session());
   assertScope(last,user);
   if(pinned){assertScope(last,pinned);assertScope(last,expected)}
   const theme=palette(brand.primaryColor);
   const accent=validColor(brand.secondaryColor)?brand.secondaryColor:theme.bg;
-  return {user,newer,timezone:work.timezone,logo:clubLogo(brand.logoUrl),theme,accent,
+  return {user,newer,timezone:work.timezone,logo:clubLogo(brand.logoUrl),theme,accent,capabilities,
+   readOnlyTasks:capabilities?.readOnlyTasks===true?items.filter(x=>x.id.startsWith('task:')&&!x.actions.length):[],
    events:items.filter(x=>x.startAt&&!x.id.startsWith('move:')).sort((a,b)=>Date.parse(a.startAt)-Date.parse(b.startAt)),
    inbox:items.filter(x=>x.actions.length&&(x.state==null||x.state==='OPEN')).sort((a,b)=>(a.due||a.startAt||'z').localeCompare(b.due||b.startAt||'z')),
    count:items.filter(x=>x.actions.length&&(!x.state||x.state==='OPEN')).length};

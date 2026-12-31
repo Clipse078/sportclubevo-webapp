@@ -24,12 +24,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getTenantFromSession } from "@/lib/tenants/queries";
-import { seasonEditor } from "@/lib/teams/team-season-write";
 import {
   registerTeamSeason,
   type RegisterTeamInput,
 } from "@/lib/teams/team-registration-service";
 import { ParticipationType } from "@prisma/client";
+import { seasonEditor } from "@/lib/teams/team-season-write";
+import { validOrderedUnits } from "@/lib/teams/team-registration-review";
 
 export async function POST(request: NextRequest) {
   const access = await requireApiPermission(PERMISSIONS.TEAMS_MANAGE);
@@ -38,18 +39,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
-  const editor = seasonEditor(access.session.user);
-  if (!editor) return NextResponse.json({ error: "Eigene aktive Mitgliedschaft erforderlich." }, { status: 403 });
-  const tenant = await getTenantFromSession(editor.tenantId);
+  const tenant = await getTenantFromSession(access.session.user?.activeTenantId);
   if (!tenant) {
     return NextResponse.json(
       { error: "Mandant nicht gefunden. Bitte melde dich erneut an." },
       { status: 400 },
     );
-  }
-
-  if (tenant.id !== editor.tenantId || tenant.status !== "ACTIVE") {
-    return NextResponse.json({ error: "Aktiver Mandant erforderlich." }, { status: 403 });
   }
 
   let body: unknown;
@@ -67,6 +62,13 @@ export async function POST(request: NextRequest) {
   }
 
   const b = body as Record<string, unknown>;
+  const requestedMode = b.registrationMode;
+  if (requestedMode !== undefined && requestedMode !== "ACTIVE" && requestedMode !== "DRAFT") return NextResponse.json({ error: "Ungültiger Registrierungsstatus." }, { status: 400 });
+  // Older HTTP clients still create active private teams, but cannot bypass
+  // the same fresh own-session and publication-review transaction.
+  const mode = requestedMode ?? "ACTIVE";
+  const editor = seasonEditor(access.session.user);
+  if (!editor || editor.tenantId !== tenant.id || tenant.status !== "ACTIVE") return NextResponse.json({ error: "Eigene Sitzung im aktiven Mandanten erforderlich." }, { status: 403 });
 
   // ── Input extraction and basic coercion ──────────────────────────────────────
 
@@ -78,29 +80,21 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!Array.isArray(b.orgUnitIds) || b.orgUnitIds.length > 50 || b.orgUnitIds.some(id => typeof id !== "string" || !id.trim())) {
-    return NextResponse.json({ error: "Ungültige Organisationseinheiten." }, { status: 400 });
-  }
-  const rawOrgUnitIds = b.orgUnitIds;
-  const orgUnitIds = rawOrgUnitIds
+  const rawOrgUnitIds = Array.isArray(b.orgUnitIds) ? b.orgUnitIds : [];
+  const normalizedOrgUnitIds = rawOrgUnitIds
     .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
     .map((id) => id.trim());
+  // Legacy private clients did not supply the explicit primary and may have
+  // repeated an identifier. Preserve first-occurrence order, never a new grant.
+  const orgUnitIds = requestedMode === undefined ? [...new Set(normalizedOrgUnitIds)] : normalizedOrgUnitIds;
 
+  if (requestedMode !== undefined && (rawOrgUnitIds.length !== orgUnitIds.length || !validOrderedUnits(orgUnitIds, b.primaryOrgUnitId))) return NextResponse.json({ error: "Eine eindeutige Hauptorganisationseinheit muss zuerst stehen." }, { status: 400 });
   if (orgUnitIds.length === 0) {
     return NextResponse.json(
       { error: "Mindestens eine Organisationseinheit ist erforderlich." },
       { status: 400 },
     );
   }
-
-  const primaryOrgUnitId = b.primaryOrgUnitId === undefined ? orgUnitIds[0] : b.primaryOrgUnitId;
-  if (typeof primaryOrgUnitId !== "string" || !orgUnitIds.includes(primaryOrgUnitId) || new Set(orgUnitIds).size !== orgUnitIds.length) {
-    return NextResponse.json({ error: "Wähle genau eine zugeordnete Hauptorganisationseinheit." }, { status: 400 });
-  }
-  if (b.draft !== undefined && typeof b.draft !== "boolean") {
-    return NextResponse.json({ error: "Ungültiger Teamstatus." }, { status: 400 });
-  }
-  const draft = b.draft === true;
 
   const teamObj = b.team && typeof b.team === "object" ? (b.team as Record<string, unknown>) : {};
   const teamName = typeof teamObj.name === "string" ? teamObj.name.trim() : "";
@@ -137,10 +131,8 @@ export async function POST(request: NextRequest) {
   // values must never make a new season public.
   const websiteVisible = b.websiteVisible === true;
   const infoboardVisible = b.infoboardVisible === true;
-
-  if (draft && (websiteVisible || infoboardVisible)) {
-    return NextResponse.json({ error: "Ein Entwurf darf nicht veröffentlicht werden." }, { status: 400 });
-  }
+  if (mode === "DRAFT" && (websiteVisible || infoboardVisible)) return NextResponse.json({ error: "Entwürfe bleiben intern." }, { status: 400 });
+  if (requestedMode !== undefined && (typeof b.websiteVisible !== "boolean" || typeof b.infoboardVisible !== "boolean")) return NextResponse.json({ error: "Ungültige Veröffentlichungseinstellungen." }, { status: 400 });
 
   // ── Participation type (TEAM-CREATE-02) ───────────────────────────────────
 
@@ -227,9 +219,8 @@ export async function POST(request: NextRequest) {
     tenantId: tenant.id,
     seasonId,
     orgUnitIds,
-    primaryOrgUnitId,
-    draft,
-    editor,
+    registrationMode: mode, editor, primaryOrgUnitId: orgUnitIds[0], publicationReview: b.publicationReview,
+    ...(requestedMode === undefined && { legacyHttpSportDefaults: true }),
     existingTeamId,
     team: {
       name: teamName,
@@ -255,7 +246,7 @@ export async function POST(request: NextRequest) {
       "TEAM_SEASON_ALREADY_EXISTS",
       "SLUG_CONFLICT",
       "FEDERATION_MAPPING_CONFLICT",
-      "CONCURRENT_CHANGE",
+      "REGISTRATION_CHANGED",
     ];
     const notFoundCodes: string[] = [
       "SEASON_NOT_FOUND",
@@ -273,20 +264,24 @@ export async function POST(request: NextRequest) {
       ? 409
       : notFoundCodes.includes(registrationResult.code)
         ? 404
-        : registrationResult.code === "FORBIDDEN" ||
+        : registrationResult.code === "REGISTRATION_FORBIDDEN" ||
             registrationResult.code === "TEAM_TENANT_MISMATCH" ||
             registrationResult.code === "ORG_UNIT_TENANT_MISMATCH" ||
             registrationResult.code === "COMPETITION_TENANT_MISMATCH"
           ? 403
-          : validationCodes.includes(registrationResult.code)
-            ? 400
-            : 400;
+          : registrationResult.code === "UNKNOWN_ERROR"
+            ? 500
+            : validationCodes.includes(registrationResult.code)
+              ? 400
+              : 400;
 
     return NextResponse.json(
-      { error: registrationResult.message, code: registrationResult.code },
+      { error: status === 500 ? "Team konnte nicht registriert werden." : registrationResult.message, code: registrationResult.code },
       { status },
     );
   }
+
+  // The authenticated registration service already committed the audit record atomically.
 
   return NextResponse.json(
     {

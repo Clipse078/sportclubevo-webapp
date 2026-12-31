@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SectionCard } from "@/components/ui/page";
+import { effectiveSportOffer, recommendedStandings, sportProfileLabel, STANDINGS_REASON_LABELS } from "@/lib/tenant-runtime/sport-offer-profile";
 import { SwitchToggle } from "@/components/ui/SwitchToggle";
 import TeamSeasonAudiencePreview from "./TeamSeasonAudiencePreview";
 import TeamPlacementMembershipDefaultControl from "./TeamPlacementMembershipDefaultControl";
@@ -93,6 +94,8 @@ type Props = {
     trainingWebsiteVisible: boolean;
   } | null;
   canManage: boolean;
+  sportCategory?: string | null;
+  hasLeagueProvider?: boolean;
   onSaved?: (team: Team) => void;
   onPublicationSaved?: (publication: PublicationValues) => void;
   onCancelEdit?: () => void;
@@ -227,6 +230,8 @@ export default function TeamSettingsCard({
   currentSeasonOrgUnit,
   currentSeasonPublication,
   canManage,
+  sportCategory,
+  hasLeagueProvider = false,
   onSaved,
   onPublicationSaved,
   onCancelEdit,
@@ -439,6 +444,7 @@ export default function TeamSettingsCard({
     setMessage(null);
     setError(null);
 
+    let rootSaved = false;
     try {
       if (isTeamDirty) {
         const response = await fetch("/api/teams/" + form.id, {
@@ -481,6 +487,7 @@ export default function TeamSettingsCard({
           ...updatedTeam,
         }));
 
+        rootSaved = true;
         onSaved?.(updatedTeam);
       }
 
@@ -530,12 +537,13 @@ export default function TeamSettingsCard({
           {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(publicationBody),
+            body: JSON.stringify({ ...publicationBody, expected: publicationBaseline }),
           },
         );
         const publicationData = await publicationResponse.json().catch(() => null);
 
         if (!publicationResponse.ok) {
+          if (publicationResponse.status === 409) router.refresh();
           throw new Error(
             publicationData?.error ??
               "Website-Veröffentlichung konnte nicht gespeichert werden.",
@@ -555,18 +563,10 @@ export default function TeamSettingsCard({
         if (isStandingsDirty && confirmedPublication?.standingsEnabled !== publicationDraft.standingsEnabled) {
           throw new Error("Die Ranglisten-Einstellung wurde nicht bestätigt. Bitte erneut versuchen.");
         }
-        const savedPublication: PublicationValues =
-          confirmedPublication ?? {
-            websiteVisible: publicationDraft.websiteVisible,
-            infoboardVisible: publicationDraft.infoboardVisible,
-            showNextMatch: publicationDraft.showNextMatch,
-            showNextTournament: publicationDraft.showNextTournament,
-            standingsEnabled: publicationDraft.standingsEnabled,
-            tournamentOnly: publicationDraft.tournamentOnly,
-            squadWebsiteVisible: publicationDraft.squadWebsiteVisible,
-            trainerTeamWebsiteVisible: publicationDraft.trainerTeamWebsiteVisible,
-            trainingWebsiteVisible: publicationDraft.trainingWebsiteVisible,
-          };
+        if (!confirmedPublication || Object.entries(publicationBody).some(([key, value]) => confirmedPublication[key as keyof PublicationValues] !== value)) {
+          throw new Error("Saisoneinstellungen wurden nicht vollständig bestätigt. Bitte neu laden.");
+        }
+        const savedPublication: PublicationValues = confirmedPublication;
         setPublicationBaseline(savedPublication);
         setPublicationDraft(savedPublication);
         onPublicationSaved?.(savedPublication);
@@ -582,7 +582,7 @@ export default function TeamSettingsCard({
       );
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Ein Fehler ist aufgetreten."
+        (rootSaved ? "Teamdaten gespeichert. Saisoneinstellungen nicht bestätigt: " : "") + (err instanceof Error ? err.message : "Ein Fehler ist aufgetreten.")
       );
     } finally {
       setSubmitting(false);
@@ -603,6 +603,8 @@ export default function TeamSettingsCard({
     form.infoboardVisible !== team.infoboardVisible ||
     form.sortOrder !== team.sortOrder;
 
+  const suggestion = recommendedStandings(sportCategory, currentParticipationType, publicationDraft.tournamentOnly);
+  const effectivePreview = effectiveSportOffer({ hasSeason: Boolean(currentTeamSeasonId), tournamentOnly: publicationDraft.tournamentOnly, standingsEnabled: publicationDraft.standingsEnabled, hasLeagueProvider });
   const isStandingsDirty = publicationDraft.standingsEnabled !== publicationBaseline.standingsEnabled;
   const isTournamentModeDirty = publicationDraft.tournamentOnly !== publicationBaseline.tournamentOnly;
   const isWebsiteVisibilityDirty = publicationDraft.websiteVisible !== publicationBaseline.websiteVisible;
@@ -977,6 +979,15 @@ export default function TeamSettingsCard({
         {currentSeasonPublication && (
           <FormSection title="Sportangebot" description={currentSeasonPublication.seasonName}>
             <div className="space-y-2 md:col-span-2">
+              <div data-testid="effective-sport-offer" className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3 space-y-1.5">
+                <p className="text-sm font-semibold">Wirksames Sportangebot · {sportProfileLabel(sportCategory)}</p>
+                <p className="text-sm">{STANDINGS_REASON_LABELS[effectivePreview.standingsReason]}</p>
+                <p className="text-xs text-[var(--muted)]">Sportprofil-Vorschlag: Rangliste {suggestion ? "Ein" : "Aus"} · {suggestion === publicationDraft.standingsEnabled ? "Übernommen" : "Individuelle Einstellung"}</p>
+                {canManage && suggestion !== publicationDraft.standingsEnabled && (
+                  <button type="button" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold" disabled={submitting}
+                    onClick={() => updatePublicationField("standingsEnabled", suggestion)}>Sportprofil-Vorschlag übernehmen</button>
+                )}
+              </div>
               <SwitchToggle
                 id="tournament-only"
                 label="Turniere statt Einzelspiele"

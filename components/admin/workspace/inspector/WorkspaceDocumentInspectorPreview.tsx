@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Maximize2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -15,6 +15,8 @@ import {
   workspaceScanBlocksContentDelivery,
 } from "@/components/admin/workspace/WorkspaceVersionScanBadge";
 import { Dialog } from "@/components/ui/Dialog";
+import { isWorkspaceInlinePreviewSupported } from "@/lib/workspace/storage/preview-policy";
+import { readWorkspacePreview, workspacePinnedPreviewUrl, WORKSPACE_INSPECTOR_PREVIEW_LIMIT } from "@/lib/workspace/preview-client";
 
 type Props = {
   document: WorkspaceDocumentInspectorDocumentDto;
@@ -46,100 +48,59 @@ function PreviewBlockedNotice({
   );
 }
 
-function CompactImagePreview({
-  documentId,
-  altText,
-  expandedTitle,
-}: {
-  documentId: string;
-  altText: string;
-  expandedTitle: string;
-}) {
-  const t = useTranslations("Workspace.preview");
-  const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
-  const [expanded, setExpanded] = useState(false);
-  const previewUrl = `/api/workspace/documents/${encodeURIComponent(documentId)}/preview`;
+type PreviewProps = {documentId:string;versionId:string;mimeType:string;sizeBytes:number;name:string;category:"image"|"pdf"};
 
-  return (
-    <>
-      <div className="relative flex max-h-40 min-h-[7rem] items-center justify-center overflow-hidden rounded-xl bg-[var(--surface-2)]">
-        <button
-          type="button"
-          className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)]/90 text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
-          aria-label={t("expandPreview")}
-          data-testid="workspace-inspector-preview-expand"
-          onClick={() => setExpanded(true)}
-        >
-          <Maximize2 className="h-4 w-4" aria-hidden="true" />
-        </button>
-        {status === "loading" ? (
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--blue)]" />
-        ) : null}
-        {status === "error" ? (
-          <p className="px-3 text-xs text-[var(--muted)]">{t("previewNotAvailable")}</p>
-        ) : null}
-        <img
-          src={previewUrl}
-          alt={altText}
-          className={`max-h-40 w-full object-contain ${status === "loaded" ? "opacity-100" : "opacity-0"}`}
-          onLoad={() => setStatus("loaded")}
-          onError={() => setStatus("error")}
-        />
-      </div>
-      <Dialog
-        open={expanded}
-        onClose={() => setExpanded(false)}
-        title={expandedTitle}
-        size="lg"
-      >
-        <div className="flex max-h-[70vh] items-center justify-center overflow-auto bg-[var(--surface-2)] p-4">
-          <img src={previewUrl} alt={altText} className="max-h-[65vh] max-w-full object-contain" />
-        </div>
-      </Dialog>
-    </>
-  );
+function LoadedPreview({documentId,versionId,mimeType,sizeBytes,name,category,onRetry}:PreviewProps & {onRetry:()=>void}) {
+  const t=useTranslations("Workspace.preview");
+  const [result,setResult]=useState<{kind:"loading"}|{kind:"error"}|{kind:"ready";url:string}>({kind:"loading"});
+  const [expanded,setExpanded]=useState(false);
+  useEffect(()=>{
+    let active=true, url:string|undefined;
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),20000);
+    readWorkspacePreview({documentId,versionId,mimeType,sizeBytes,signal:controller.signal}).then(blob=>{
+      if (!active || controller.signal.aborted) return;
+      url=URL.createObjectURL(blob);
+      setResult({kind:"ready",url});
+    }).catch(()=>{if(active)setResult({kind:"error"})}).finally(()=>clearTimeout(timer));
+    return ()=>{active=false;clearTimeout(timer);controller.abort();if(url)URL.revokeObjectURL(url)};
+  },[documentId,versionId,mimeType,sizeBytes]);
+
+  if(result.kind==="loading")return <div role="status" className="flex min-h-28 items-center justify-center gap-2 rounded-xl bg-[var(--surface-2)] p-3 text-xs text-[var(--muted)]">
+    <div aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--blue)]"/>
+    {t("loadingPreview")}
+  </div>;
+  if(result.kind==="error")return <div role="status" data-testid="workspace-inspector-preview-error" className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-center">
+    <WorkspaceFileIcon category={category} size="lg"/>
+    <p className="text-xs text-[var(--muted)]">{t("previewNotAvailable")}</p>
+    <button type="button" onClick={onRetry} className="fca-button-secondary min-h-11" data-testid="workspace-inspector-preview-retry">{t("retryPreview")}</button>
+  </div>;
+  function content(large:boolean) {
+    return category==="image"
+      ? <img src={result.kind==="ready"?result.url:undefined} alt={name} className={large?"max-h-[65vh] max-w-full object-contain":"max-h-40 w-full object-contain"} onError={()=>setResult({kind:"error"})}/>
+      : <iframe title={name} src={result.kind==="ready"?result.url:undefined} className={large?"h-[70vh] w-full border-0 bg-white":"h-40 w-full border-0 bg-white"} onError={()=>setResult({kind:"error"})}/>;
+  }
+  return <>
+    <div data-testid="workspace-inspector-preview-ready" className="relative flex min-h-28 items-center justify-center overflow-hidden rounded-xl bg-[var(--surface-2)]">
+      <button type="button" className="absolute right-2 top-2 z-10 inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)]/90 text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]" aria-label={t("expandPreview")} data-testid="workspace-inspector-preview-expand" onClick={()=>setExpanded(true)}>
+        <Maximize2 className="h-4 w-4" aria-hidden="true"/>
+      </button>
+      {content(false)}
+    </div>
+    <Dialog open={expanded} onClose={()=>setExpanded(false)} title={name} size={category==="pdf"?"workspace":"lg"}>
+      {expanded?<div className="flex max-h-[70vh] items-center justify-center overflow-auto bg-[var(--surface-2)] p-2">{content(true)}</div>:null}
+    </Dialog>
+  </>;
 }
 
-function CompactPdfPreview({ documentId, expandedTitle }: { documentId: string; expandedTitle: string }) {
-  const t = useTranslations("Workspace.preview");
-  const [status, setStatus] = useState<"checking" | "available" | "unavailable">("checking");
-  const [expanded, setExpanded] = useState(false);
-  const previewUrl = `/api/workspace/documents/${encodeURIComponent(documentId)}/preview`;
-
-  return (
-    <>
-      <div className="relative overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-2)]">
-        {status !== "unavailable" ? (
-          <button
-            type="button"
-            className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)]/90 text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
-            aria-label={t("expandPreview")}
-            data-testid="workspace-inspector-preview-expand"
-            onClick={() => setExpanded(true)}
-          >
-            <Maximize2 className="h-4 w-4" aria-hidden="true" />
-          </button>
-        ) : null}
-        {status === "unavailable" ? (
-          <div className="flex min-h-[7rem] flex-col items-center justify-center gap-2 p-4 text-center">
-            <WorkspaceFileIcon category="pdf" size="lg" />
-            <p className="text-xs text-[var(--muted)]">{t("previewNotAvailableHint")}</p>
-          </div>
-        ) : (
-          <iframe
-            title="PDF Vorschau"
-            src={previewUrl}
-            className="h-40 w-full border-0 bg-white"
-            onLoad={() => setStatus("available")}
-            onError={() => setStatus("unavailable")}
-          />
-        )}
-      </div>
-      <Dialog open={expanded} onClose={() => setExpanded(false)} title={expandedTitle} size="workspace">
-        <iframe title="PDF Vorschau" src={previewUrl} className="h-[70vh] w-full border-0 bg-white" />
-      </Dialog>
-    </>
-  );
+function CompactVersionPreview(props:PreviewProps) {
+  const t=useTranslations("Workspace.preview");
+  const [retry,setRetry]=useState(0);
+  if(props.sizeBytes>WORKSPACE_INSPECTOR_PREVIEW_LIMIT)return <div className="flex flex-col gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-xs text-[var(--text-2)]">
+    <p>{t("previewTooLarge")}</p>
+    <a className="fca-button-secondary min-h-11" href={workspacePinnedPreviewUrl(props.documentId,props.versionId)} target="_blank" rel="noopener noreferrer">{t("openPreview")}</a>
+  </div>;
+  return <LoadedPreview key={retry} {...props} onRetry={()=>setRetry(a=>a+1)}/>;
 }
 
 function CompactFallbackPreview({
@@ -199,11 +160,9 @@ export function WorkspaceDocumentInspectorPreview({ document }: Props) {
     return <PreviewBlockedNotice scan={scan} reasonKey={reason} />;
   }
 
-  if (fileTypeInfo.category === "image") {
-    return <CompactImagePreview documentId={document.id} altText={document.name} expandedTitle={document.name} />;
-  }
-  if (fileTypeInfo.category === "pdf") {
-    return <CompactPdfPreview documentId={document.id} expandedTitle={document.name} />;
+  if (currentVersion && document.currentVersionId===currentVersion.id && document.availableActions.preview &&
+      isWorkspaceInlinePreviewSupported(mimeType) && (fileTypeInfo.category==="image" || fileTypeInfo.category==="pdf")) {
+    return <CompactVersionPreview key={document.id+":"+currentVersion.id} documentId={document.id} versionId={currentVersion.id} mimeType={mimeType} sizeBytes={currentVersion.sizeBytes} name={document.name} category={fileTypeInfo.category}/>;
   }
   return <CompactFallbackPreview category={fileTypeInfo.category} label={label} />;
 }

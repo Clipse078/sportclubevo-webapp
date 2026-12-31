@@ -60,6 +60,19 @@ async function main(){
    {tenantId,personId:person,categoryId:future.id,membershipType:future.legacyType,status:"ACTIVE",startsAt:date(60)},
    {tenantId,personId:person,categoryId:ended.id,membershipType:ended.legacyType,status:"ENDED",startsAt:date(-730),endsAt:date(-400)}
  ]});
+ const inactive="context-inactive-player",inactiveName="Context Inactive";
+ await db.person.create({data:{id:inactive,tenantId,firstName:"Context",lastName:"Inactive",isActive:false}});
+ await db.playerSquadMember.create({data:{teamSeasonId:teamSeason,personId:inactive,status:"ACTIVE",isWebsiteVisible:false}});
+ const series="context-training-series",training="context-training-session";
+ await db.trainingSeries.create({data:{id:series,tenantId,teamSeasonId:teamSeason,title:"Synthetic Context Training",startsAt:"18:00",endsAt:"19:30",timezone:"Europe/Zurich",planningStage:"APPROVED"}});
+ await db.trainingSession.create({data:{id:training,tenantId,trainingSeriesId:series,teamSeasonId:teamSeason,date:new Date("2027-01-04T00:00:00Z"),weekday:"MONDAY",startAt:new Date("2027-01-04T17:00:00Z"),endAt:new Date("2027-01-04T18:30:00Z"),timezone:"Europe/Zurich"}});
+ await db.participationResponse.create({data:{tenantId,personId:person,teamSeasonId:teamSeason,eventKind:"TRAINING",trainingSessionId:training,status:"YES",note:"Synthetic private response note"}});
+ const trainingPath="/dashboard/training/sessions/"+training+"/edit";
+ async function openTraining(page:Page){
+   await page.goto(base+trainingPath);
+   await page.getByTestId("training-activity-nav").getByRole("tab",{name:"Teilnahme",exact:true}).click();
+   await page.getByTestId("training-session-participants-panel").waitFor();
+ }
  const reader="context-reader",readerEmail=reader+"@example.test";
  const role=await db.role.create({data:{key:reader,name:"Synthetic Context Reader",scope:"TENANT",tenantId}});
  for(const key of ["workspace.view","teams.view"]){const perm=await db.permission.findUniqueOrThrow({where:{key}});await db.rolePermission.create({data:{roleId:role.id,permissionId:perm.id}})}
@@ -100,13 +113,44 @@ async function main(){
    const staffCard=page.getByRole("dialog",{name:staffName,exact:true});await staffCard.waitFor();assert((await staffCard.innerText()).includes("Context Active Season"));assert((await staffCard.innerText()).includes("Synthetic Context Team"));await shot(page,"staff-card-"+width);
    await staffCard.getByRole("button",{name:"Personenkarte schliessen"}).click();
    if(await staffTrigger.count()>1){await staffTrigger.last().click();await staffCard.waitFor();await shot(page,"trainer-card-"+width)}
+   if(width===1440||width===390){
+    await openTraining(page);
+    const trainingPanel=page.getByTestId("training-session-participants-panel");
+    await trainingPanel.getByText(inactiveName,{exact:true}).waitFor();
+    assert.equal(await trainingPanel.getByRole("button",{name:"Personenkarte für "+inactiveName}).count(),0);
+    const trainingTrigger=trainingPanel.getByRole("button",{name:"Personenkarte für "+name,exact:true});
+    if(width===1440)await trainingTrigger.hover();else await trainingTrigger.click();
+    const trainingCard=page.getByRole("dialog",{name,exact:true});await trainingCard.waitFor();
+    assert.equal(await trainingCard.getByRole("link",{name:"Profil öffnen"}).count(),0);
+    assert((await trainingCard.innerText()).includes("Dabei"));
+    assert(!/private-context@example.test|0791112233|Synthetic private response note/.test(await trainingCard.innerText()));
+    await shot(page,"training-card-"+width);
+    await page.keyboard.press("Escape");await trainingCard.waitFor({state:"hidden"});
+    await trainingPanel.getByRole("button",{name:"Personenkarte für "+staffName,exact:true}).click();
+    const coachCard=page.getByRole("dialog",{name:staffName,exact:true});await coachCard.waitFor();
+    assert((await coachCard.innerText()).includes("Synthetic trainer"));
+    await shot(page,"training-coach-card-"+width);
+   }
    await page.close();
   }
   const restricted=await browser.newPage({viewport:{width:390,height:900}});await restricted.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());await login(restricted,readerEmail);
   await restricted.goto(base+"/dashboard/teams/"+team+"/kader");await restricted.getByRole("button",{name:"Personenkarte für "+name,exact:true}).click();
   const box=restricted.getByRole("dialog",{name,exact:true});await box.waitFor();assert.equal(await box.getByRole("link",{name:"Profil öffnen"}).count(),0);assert(!(await box.innerText()).includes("private-context@example.test"));
+  await restricted.goto(base+trainingPath);
+  assert.equal(await restricted.getByTestId("training-session-participants-panel").count(),0);
+  const trainingPermission=await db.permission.findUniqueOrThrow({where:{key:"trainings.view"}});
+  await db.rolePermission.create({data:{roleId:role.id,permissionId:trainingPermission.id}});
+  await login(restricted,readerEmail);
+  await openTraining(restricted);
+  const viewerPanel=restricted.getByTestId("training-session-participants-panel");
+  await viewerPanel.getByRole("button",{name:"Personenkarte für "+name,exact:true}).click();
+  const viewerCard=restricted.getByRole("dialog",{name,exact:true});await viewerCard.waitFor();
+  assert.equal(await viewerCard.getByRole("link",{name:"Profil öffnen"}).count(),0);
+  assert((await viewerCard.innerText()).includes("Dabei"));
+  assert(!/private-context@example.test|0791112233|Synthetic private response note/.test(await viewerCard.innerText()));
+  await shot(restricted,"training-reader-390");
   await restricted.close();
-  console.log("Signed-in effective dates, current/foreign role separation, directory and roster cards, and restricted action denial PASS");
+  console.log("Signed-in effective dates, current/foreign role separation, directory, team and training roster cards, inactive fallback, private note exclusion and restricted action denial PASS");
  }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{await db.$disconnect();await pool.end()});

@@ -14,6 +14,8 @@
 export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
+import {isArticlePhotoMime} from "@/lib/club-operations/article-photo";
+import {cleanDevelopmentReferenceVersionWhere} from "@/lib/workspace/reference/clean-reference-version";
 
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { matchesWorkspaceDeliveryTenant } from "@/lib/workspace/access/document-delivery-scope";
@@ -25,14 +27,19 @@ import {
   getWorkspaceDocumentVersionForDownload,
   WorkspaceDocumentVersionAccessError,
 } from "@/lib/workspace/document-version-access-service";
-import { isWorkspaceInlinePreviewSupported } from "@/lib/workspace/storage/preview-policy";
+import { isWorkspaceInlinePreviewSupported, matchesWorkspaceInlinePreviewMime, workspaceInlinePreviewMime } from "@/lib/workspace/storage/preview-policy";
 import {
   assertWorkspaceVersionSafeForDelivery,
   WorkspaceContentDeliveryBlockedError,
 } from "@/lib/workspace/malware-scan/content-delivery-gate";
+import { cancelWorkspaceContentStream, revalidateWorkspaceContentDelivery } from "@/lib/workspace/access/revalidate-content-delivery";
 import { prisma } from "@/lib/db/prisma";
 import { getWorkspaceStorageProvider } from "@/lib/workspace/upload-storage";
 import { resolveWorkspaceVersionIdQuery } from "@/lib/workspace/version/version-query";
+
+function privateJson(body: object, init: {status:number}) {
+  return NextResponse.json(body, { ...init, headers: { "Cache-Control":"private, no-store", "X-Content-Type-Options":"nosniff" } });
+}
 
 function safeFilename(raw: string): string {
   return raw.replace(/[^\w.\-]/g, "_").slice(0, 200);
@@ -53,7 +60,7 @@ export async function GET(
   );
 
   if (!access.ok) {
-    return NextResponse.json(
+    return privateJson(
       { error: access.error },
       { status: access.status },
     );
@@ -64,19 +71,21 @@ export async function GET(
   const tenant = await getTenantFromSession(sessionTenantId);
 
   if (!tenant || !matchesWorkspaceDeliveryTenant(access, tenant)) {
-    return NextResponse.json(
+    return privateJson(
       { error: "Tenant nicht gefunden." },
       { status: 404 },
     );
   }
 
   const { documentId } = await params;
-  const versionQuery = resolveWorkspaceVersionIdQuery(
-    new URL(request.url).searchParams,
-  );
+  const query=new URL(request.url).searchParams;
+  const photoValues=query.getAll("materialPhoto");
+  const strictPhoto=photoValues.length===1&&photoValues[0]==="1";
+  const versionQuery = resolveWorkspaceVersionIdQuery(query);
+  if(photoValues.length&&(!strictPhoto||versionQuery.mode!=="historical"))return privateJson({error:"Vorschau ist derzeit nicht verfügbar."},{status:404});
 
   if (versionQuery.mode === "invalid") {
-    return NextResponse.json(
+    return privateJson(
       { error: "Dokument nicht gefunden." },
       { status: 404 },
     );
@@ -90,11 +99,11 @@ export async function GET(
       actor: access.actor,
       documentId,
       operation: "PREVIEW",
-      breakGlass: "allowed",
+      breakGlass: strictPhoto?"disallowed":"allowed",
     });
   } catch (error) {
     if (error instanceof WorkspaceAuthorizationError) {
-      return NextResponse.json(
+      return privateJson(
         { error: "Dokument nicht gefunden." },
         { status: 404 },
       );
@@ -114,7 +123,7 @@ export async function GET(
       });
     } catch (error) {
       if (error instanceof WorkspaceDocumentVersionAccessError) {
-        return NextResponse.json(
+        return privateJson(
           { error: "Dokument nicht gefunden." },
           { status: 404 },
         );
@@ -123,12 +132,15 @@ export async function GET(
     }
 
     if (!document) {
-      return NextResponse.json(
+      return privateJson(
         { error: "Dokument nicht gefunden." },
         { status: 404 },
       );
     }
 
+    const pinnedVersionId=document.versionId;
+    const photoActive=async()=>!strictPhoto||Boolean(await prisma.workspaceDocumentVersion.findFirst({where:{...cleanDevelopmentReferenceVersionWhere(tenant.id),id:pinnedVersionId,documentId},select:{id:true}}));
+    if(strictPhoto&&(!isArticlePhotoMime(document.mimeType,document.sizeBytes)||!await photoActive()))return privateJson({error:"Vorschau ist derzeit nicht verfügbar."},{status:404});
     try {
       await assertWorkspaceVersionSafeForDelivery(prisma, {
         tenantId: tenant.id,
@@ -136,10 +148,11 @@ export async function GET(
         documentId: document.documentId,
         operation: "PREVIEW",
         actorUserId: access.actorUserId,
+        ...(strictPhoto?{requireCleanScan:true as const}:{}),
       });
     } catch (error) {
       if (error instanceof WorkspaceContentDeliveryBlockedError) {
-        return NextResponse.json(
+        return privateJson(
           { error: "Vorschau ist derzeit nicht verfügbar." },
           { status: 403 },
         );
@@ -151,9 +164,9 @@ export async function GET(
       const downloadUrl = versionId
         ? `/api/workspace/documents/${encodeURIComponent(documentId)}/download?versionId=${encodeURIComponent(versionId)}`
         : `/api/workspace/documents/${encodeURIComponent(documentId)}/download`;
-      return NextResponse.redirect(
-        new URL(downloadUrl, request.url),
-      );
+      const redirect = NextResponse.redirect(new URL(downloadUrl, request.url));
+      redirect.headers.set("Cache-Control", "private, no-store");
+      return redirect;
     }
 
     const versionStorageProvider = getWorkspaceStorageProvider(
@@ -167,16 +180,37 @@ export async function GET(
     });
 
     if (!downloadResult.ok) {
-      return NextResponse.json(
+      return privateJson(
         { error: downloadResult.error },
         { status: downloadResult.status },
       );
     }
 
+    // Reject storage MIME drift before any inline bytes can reach the browser.
+    if (!matchesWorkspaceInlinePreviewMime(document.mimeType, downloadResult.contentType)||strictPhoto&&downloadResult.sizeBytes!==document.sizeBytes) {
+      cancelWorkspaceContentStream(downloadResult.stream);
+      return privateJson({error:"Vorschau ist derzeit nicht verfügbar."},{status:415});
+    }
+    try {
+      if (!await revalidateWorkspaceContentDelivery(access,tenant,documentId,"PREVIEW",strictPhoto)||!await photoActive()) {
+        cancelWorkspaceContentStream(downloadResult.stream);
+        return privateJson({error:"Dokument nicht gefunden."},{status:404});
+      }
+      await assertWorkspaceVersionSafeForDelivery(prisma, {
+        tenantId:tenant.id,workspaceDocumentVersionId:document.versionId,documentId:document.documentId,
+        operation:"PREVIEW", actorUserId:access.actorUserId,...(strictPhoto?{requireCleanScan:true as const}:{}),
+      });
+    } catch(error) {
+      cancelWorkspaceContentStream(downloadResult.stream);
+      if (error instanceof WorkspaceContentDeliveryBlockedError) return privateJson({error:"Vorschau ist derzeit nicht verfügbar."},{status:403});
+      throw error;
+    }
     const headers = new Headers({
       "Cache-Control": "private, no-store",
       "Content-Disposition": `inline; filename="${safeFilename(document.filename)}"`,
-      "Content-Type": downloadResult.contentType,
+      "Content-Type": workspaceInlinePreviewMime(document.mimeType)!,
+      "Cross-Origin-Resource-Policy": "same-origin",
+      "Content-Security-Policy": "frame-ancestors 'self'",
       "X-Content-Type-Options": "nosniff",
     });
 
@@ -200,7 +234,7 @@ export async function GET(
       error,
     );
 
-    return NextResponse.json(
+    return privateJson(
       { error: "Vorschau konnte nicht geladen werden." },
       { status: 500 },
     );

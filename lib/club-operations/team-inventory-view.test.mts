@@ -68,3 +68,18 @@ it("keeps selected-team cockpit filters and paging inside its dedicated route",(
   expect(html).not.toContain("Testteam 1");
   expect(html).toContain("Sammelausgabe");
 });
+
+
+it("links exact verified season to scoped return and rollover and shows cleared source balance",()=>{
+  if(!result.ok)throw Error("fixture");
+  const group=result.groups[0];
+  const scoped={...group,items:group.items.map(item=>({...item,sample:false,custody:[{id:"lot",teamSeasonId:"s1",season:"Synthetic 2026/27",custodian:"Test",due:"2026-12-27",quantity:2}]}))};
+  const base={result:{ok:true as const,groups:[scoped],unresolvedQuantity:0},selected:group.id,today:"2026-12-30",canHandover:true};
+  const html=renderToStaticMarkup(createElement(TeamInventoryOverview,{...base,season:"s1"}));
+  expect(html).toContain("team=team-0&amp;saison=s1&amp;modus=ruecknahme");
+  expect(html).toContain("team=team-0&amp;saison=s1&amp;modus=uebergabe");
+  expect(html).not.toContain("Sammelausgabe");
+  const empty=renderToStaticMarkup(createElement(TeamInventoryOverview,{...base,season:"s2",verifiedSeason:{id:"s2",name:"Synthetic 2027/28"}}));
+  expect(empty).toContain("0 Artikel · 0 Stück ausgegeben");
+  expect(empty).not.toContain("modus=uebergabe");
+});

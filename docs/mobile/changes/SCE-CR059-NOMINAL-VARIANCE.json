@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "privacy",
+    "membership"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Read-only canonical supplier bill versus commitment nominal variance, no attribution or reservation.",
+  "access": "Current Material/Teams/People, Finance VIEW/ADMIN and commitment VIEW; source denial, void, foreign tenant and ineligible commitments fail closed.",
+  "verification": "Focused integer arithmetic and signed-in desktop/mobile above/equal/below/mismatch, fresh source changes, void/foreign/denial, unchanged financial/physical/evidence records."
+}

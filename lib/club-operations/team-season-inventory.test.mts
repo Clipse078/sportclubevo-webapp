@@ -9,6 +9,8 @@ it("separates verified seasons, invalid and legacy allocations without inventing
   expect(selectTeamInventorySeason(group,"s2",day)).toMatchObject({quantity:2,late:0,soon:2});
   expect(selectTeamInventorySeason(group,"unassigned",day)).toMatchObject({quantity:5,late:2,undated:3});
   expect(selectTeamInventorySeason(group,"foreign",day)).toBeNull();
+  expect(selectTeamInventorySeason(group,"new-but-verified",day,"new-but-verified")).toMatchObject({quantity:0,items:[],late:0,soon:0,undated:0});
+  expect(selectTeamInventorySeason(group,"foreign",day,"different")).toBeNull();
 });
 it("exports only selected units, escapes formulas, excludes people and allocation IDs",()=>{
   const csv=exportTeamSeasonCsv(group,"s1",day);

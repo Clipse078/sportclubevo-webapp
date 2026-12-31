@@ -1229,3 +1229,71 @@ Existing meeting participant, strategy/goal owner, task and backlog assignee, an
 ## CR048 · Team cockpit Material · 30 December 2026
 
 New contextual tab (not a global navigation grant or new permission). Requires the existing own-account operator, active tenant membership, tenant-wide inherited teams.view, Material/Vereinsleitung gate and fresh current authority. Direct page independently binds current tenant/account/team, scoped stock query before projecting; only separate people authority permits custodian labels. Existing booking and report actions remain authoritative and recheck authorization. No new role grants, board reconciliation, native capability or PROD operation. Ordinary team reader/coach/guardian without Material authority: no tab, direct route denied. Exact unit and authenticated isolated desktop/mobile role and selected-team scope checks added; results pending. Evidence [CR048](SCE-TRIAL-CR048-20261230.md).
+
+## Connected native member read (CR075/076/077, 2026-12-31)
+
+GET /api/mobile/club and GET /api/mobile/work require canonical exact active own membership. Work projects only owned current player roster or allocated trainer with fresh explicit tenant-wide team/training permission plus primary active same-tenant organisation, and standalone own assigned private tasks with tasks.view. No general guardian authority from family links, no cross-tenant or org-scoped permission expansion, no command mutation (POST 405). Private no-store; scope query and cross-site requests rejected. Native privacy approval and runtime enablement remain independently controlled; no new grant.
+
+## CR073/074 private content delivery recheck (31 December 2026)
+
+Existing preview and download routes retain live Workspace permission, tenant scope and resource ACL; after storage opens, re-resolve fresh account, membership, permissions, same actor, resource graph and scoped break-glass before releasing the stream. Exact version malware/content-delivery policy checked again; inline MIME must match stored browser-safe type. No new grant, no policy or upload activation; denied/canceled streams are not disclosed. Already delivered bytes cannot be recalled; real hosted storage/scanner and independent acceptance remain open.
+
+## CR057 · Own-team planning cart (31 December 2026)
+
+Existing Team Cockpit Material tab is extended only for a current exact TeamSeason trainer allocation with own active account membership and fresh existing teams.view/manage permission. This does **not** confer the old admin-only inventory view, custodian labels, exports, stock bookings, generic approval or Finance rights. Direct page and every read/submit/withdraw recheck the actor, tenant, active canonical season, exact trainer assignment and live permission. Cart catalogue only exposes explicitly configured current-season kit items and safe product/availability fields. A submitted planning cart is a disjoint request type (orderOwner, not generic owner/reviewer), one open cart per team-season; actor-only withdrawal under exact revision. Separate material admin review requires existing Material + teams authority before/after read, returns only team/season and safe lines (not trainer identity). Team reader without current assignment, other team, stale/inactive assignment, impersonation and inactive account/membership denied; no role grants, no new native/API capability. See [CR057 delivery record](SCE-CR057-TEAM-MATERIAL-CART-20261231.md). Exact integrated/isolated QA and hosted/independent acceptance tracked in the release PR.
+
+## CR065 · Explicit trainer catalogue publication and order limits (31 December 2026)
+
+No new destination or permission. Current own-account Material and teams authority controls an exact article revision for explicit publication, limit change and disable; existing legacy items remain unpublished. Serial articles remain restricted to own configured kits. Only quantity/consumable items explicitly opted in are exposed across exact current allocated trainer contexts within the tenant. The safe projection shows product title/variant/category, free quantity and maximum; no location, notes, individual holders, finances or other team's kit allocations. Exact own membership, trainer assignment, canonical season and permissions remain checked on every cart read/submit, with latest article revision/limit revalidated. The setting and cart do not reserve, pay, issue or order. No new grants or native API. [Delivery record](SCE-CR065-TRAINER-CATALOGUE-RULES-20261231.md).
+
+## CR060 · Stock-first team cart fulfilment (31 December 2026)
+Existing Material and teams authorities can see exact tenant cart quantities and current stock snapshot. Only independently current people authority permits the exact submitting trainer's custodian label and issuance. The latest exact cart and stock revisions, canonical active team-season, active own account membership/person and trainer allocation are rechecked inside a serializable transaction. Issue only eligible loan stock, bound to the precise team season and current custodian; consumables remain separate. Both stock and cart append revisions commit or roll back together. Partially fulfilled cart remains open and cannot be withdrawn by its owner; no generic approval, reservation, purchase, budget or new grant. Native/API unchanged. [Delivery record](SCE-CR060-CART-STOCK-FIRST-20261231.md).
+
+## CR060/062 · Explicit reviewed cart shortage planning (31 December 2026)
+No new permission or route. Existing material, teams and people authority confirms only current exact quantity SKU shortage with no available issuable stock, exact cart and stock revisions and current trainer allocation. The reviewed planning quantity is appended to the cart only, never to stock or Finance. A separate supplier preview source requires existing Material + teams + Finance view/admin; normal kit plans and reviewed carts are not combined, avoiding double-counted demand. Current active trainer allocation and article eligibility are rechecked, free stock counted once per SKU across reviewed carts; exact cart, stock and active Finance supplier versions checked. Only product titles and quantities in supplier-facing preview; no recipient/send or commitment. [Delivery record](SCE-CR060-062-REVIEWED-SHORTAGES-20261231.md).
+
+## CR045 · Private article photo (31 December 2026)
+Existing Material authority and independent current Workspace view/ordinary active document ACL are required to search/select or render the exact approved image version. The picker exposes only the current clean same-tenant JPEG/PNG/WebP <=512 KiB. Association writes append exact stock article revisions, never change stock or modify Workspace files. The strict image-only Workspace preview mode pins a version and rejects break-glass, inactive document, non-CLEAN verdict, unsafe MIME, mismatched byte length or revoked live ACL; private no-store. No public media, new route, grant, upload/storage activation or native capability. [Delivery record](SCE-CR045-PRIVATE-ARTICLE-PHOTO-20261231.md).
+
+## CR063 · Physical receipt evidence and explicit team handoff (31 December 2026)
+Existing Material + teams + people authorities can assign actual already-recorded canonical quantity stock receipts, after a pinned explicit shortage review, to the exact current trainer cart without booking stock again. Exact current cart revision and historical receipt delta are validated; cumulative attribution of a receipt across latest carts is bounded by its actual physical quantity in the serializable transaction, and one cart line cannot repeat the same movement. Existing explicit stock issue is separate; assigned receipt evidence remains in the append-only cart history. No supplier commitment, invoice, budget, order submission or new stock movement via the evidence action. [Delivery record](SCE-CR063-PHYSICAL-RECEIPT-EVIDENCE-20261231.md).
+
+### CR061 · supplier quote approval preview
+
+Material+Teams and existing Finance VIEW/ADMIN plus canonical commitment-policy read authorization, with explicit commitment source DENY respected. Exact current stock-first grouped choices and supplier version rechecked at evaluation; no new financial permission, approval, reservation, commitment, stock or persisted quotation.
+
+### CR064 · Documentary receipt-to-approved-bill matching
+
+Current Material+Teams+People and Finance VIEW/ADMIN are required, including live tenant-level denial and non-impersonated session. A distinct namespaced documentary subtype in the existing ClubOperation request history has no owner/reviewer/cartState, is excluded from trainer cart and generic form workflows, and is written once for the exact historical receipt attribution. The canonical bill must be independently approved or paid in the same tenant; lock and recheck exact approval timestamp and status, and validate the physical receipt delta and latest cart. Read current bill status, retaining void history. No financial amount stored in the link, new permission, stock revision, invoice update, commitment, actual, payment, or allocation. The finance allocation target remains open.
+
+### CR059 · Nominal receipt bill / commitment comparison
+
+Material+Teams+People and Finance VIEW/ADMIN plus exact commitment VIEW (canonical `canViewFinanceCommitments`), current own active tenant, no impersonation, fresh source DENY respected before/after the read transaction. The exact existing documentary receipt reference must still point to independently approved or paid same-tenant bill; only existing same-tenant active/fulfilled approved or approval-not-required commitments. No access to actuals or automatic role grant. Pure whole-document nominal comparison; no economic evidence/commitment/actual/stock/cart write, no reservation, automatic matching, tax allocation or financial posting.
+
+### CR058 · Non-binding cross-year team-season funding planning
+
+Existing Finance budget-view authorization (including explicit source DENY), current tenant/user recheck and exact approved baseline identity; both annual contexts read in one RepeatableRead transaction. Only own active canonical TeamSeason and same primary organisation unit, active own expense lines; no role grant, cross-tenant disclosure, persistent plan or spending authorization. No native API or schema change. [Delivery record](SCE-CR058-CROSS-YEAR-FUNDING-20261231.md).
+
+### CR066 · Procurement handoff filters
+
+The authorized Material team-demand review model is unchanged. Current stock-first, team-season and custody responsibility state is classified into next-step filters and position counts, not financial totals. Direct existing supplier preview and receipt/documentary invoice links are rendered only after their current separate finance-source checks; no new permission, route action, mutation, allocation, or data disclosure. Trainer/finance source denial and stale/race safeguards remain existing server-side checks. [Delivery record](SCE-CR066-PROCUREMENT-HANDOFF-20261231.md).
+
+The existing Finance receipt-documentary permission gate also governs the filtered reference queue: missing/current/invalid statuses are derived from the current authorized register; no new identity or financial data query, no new mutation, no grant. Search uses only existing displayed reference facts.
+
+Both queues paginate only the previously authorized bounded presentation rows (25 per page); no change to the existing bounded database queries or permission enforcement. Counts remain across the complete filtered result.
+
+### CR048 · Trainer's own current team-season equipment
+
+Read-only minimized custody projection under the existing current trainer/active own tenant-account and Teams authority inside the existing cart snapshot, with fresh post-read recheck. No admin-equivalent role, personal identifiers, other team/season or legacy stock, private location/notes, finance information or writes. Fails closed on invalid ledger and over-limit reads. [Delivery record](SCE-CR048-TRAINER-EQUIPMENT-20261231.md).
+
+### CR080 · Current requirement notification scope
+
+All five requirement events now share canonical self/guardian responder authority and exact tenant/recipient/requirement identity before count/page/read/snooze or queued email. Existing relation for new events, strictly validated server-key legacy fallback, no migration or new grants. Generic external copies avoid names and details; cancellation, current due, unread status and effective preferences rechecked. [Scope and limits](SCE-CR080-REQUIREMENT-NOTICE-ACCESS-20261231.md).
+
+### CR081 · Meeting title search
+
+Fresh active own tenant context and current Vereinsleitung workspace plus meetings.view/manage; actor permissions/role keys are intersected with current API authority. Exact canonical creator/user/organisation/restricted role/org/group predicate before bounded PostgreSQL candidates and canonical canSeeEntity after read. No protocol, description, participants, location or attachment data, no new permission or write; explicit source only. [Delivery record](SCE-CR081-MEETING-SEARCH-20261231.md).
+
+### CR082 · Training participant person cards
+
+Existing TRAININGS_VIEW/MANAGE and canonical tenant/team-season roster reads remain the authority. Active stable Person ID enables the shared card for already displayed name/avatar/trainer role or participation label only; inactive/legacy rows remain plain. No new profile link or lookup, permission/grant, contact data, write, migration or external provider. [Delivery record](SCE-CR082-TRAINING-PERSON-PREVIEW-20261231.md).

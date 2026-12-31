@@ -1,3 +1,5 @@
+import { effectiveSportOffer } from "@/lib/tenant-runtime/sport-offer-profile";
+import {canUseTeamOrderCart} from "@/lib/club-operations/team-order-cart-actions";
 import { canViewTeamMaterial } from "@/lib/club-operations/team-material-access";
 import type { ReactNode } from "react";
 import TeamCockpitNav from "@/components/admin/teams/TeamCockpitNav";
@@ -27,13 +29,13 @@ export default async function TeamCockpitLayout({
 }: LayoutProps) {
   const { teamId } = await params;
   const { team, canManage, canDelete, canViewAttendance,tenantId,viewerId } = await requireTeamCockpitAccess(teamId);
-  const showMaterial=await canViewTeamMaterial(tenantId,viewerId);
+  const showMaterial=await canViewTeamMaterial(tenantId,viewerId)||Boolean(team.currentTeamSeasonId&&await canUseTeamOrderCart(tenantId,viewerId,team.id,team.currentTeamSeasonId));
 
   const displayTitle = buildTeamCockpitDisplayTitle(team);
   const seasonStatus = !team.isActive ? "Archiviert" : !team.currentTeamSeasonId ? "Nicht zugeordnet" :
     team.currentSeasonPublication?.seasonStatus === "ACTIVE" ? "Aktiv" :
       team.currentSeasonPublication?.seasonStatus === "ARCHIVED" ? "Archiviert" : "Inaktiv";
-  const showMatches = team.currentSeasonPublication?.tournamentOnly !== true;
+  const { showMatches, showStandings } = effectiveSportOffer({ hasSeason: Boolean(team.currentTeamSeasonId), tournamentOnly: team.currentSeasonPublication?.tournamentOnly, standingsEnabled: team.currentSeasonPublication?.standingsEnabled, hasLeagueProvider: team.currentSeasonSfvMapping != null });
 
   return (
     <PageShell fullWidth>
@@ -45,7 +47,7 @@ export default async function TeamCockpitLayout({
             <Badge variant={seasonStatus === "Aktiv" ? "success" : "outline"}>
               {seasonStatus}
             </Badge>
-            {!showMatches && <Badge variant="outline">Turnierbetrieb</Badge>}
+            {team.currentSeasonPublication?.tournamentOnly === true && <Badge variant="outline">Turnierbetrieb</Badge>}
           </div>
         }
         breadcrumbs={[
@@ -73,7 +75,7 @@ export default async function TeamCockpitLayout({
             showAttendance={canViewAttendance}
             showMaterial={showMaterial}
             showMatches={showMatches}
-            showStandings={team.currentSeasonSfvMapping != null && team.currentSeasonPublication?.standingsEnabled !== false}
+            showStandings={showStandings}
           />
         }
       >

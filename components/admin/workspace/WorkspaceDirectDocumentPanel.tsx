@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { loadWorkspaceDocumentInspectorPayload } from "@/lib/workspace/document-inspector/load-workspace-document-inspector";
 import type { WorkspaceDocumentListItemDto } from "@/lib/workspace/document-dto";
+import { workspacePinnedDownloadUrl } from "@/lib/workspace/preview-client";
 import { WorkspaceDocumentInspectorPreview } from "./inspector/WorkspaceDocumentInspectorPreview";
 import { WorkspaceVersionScanBadge } from "./WorkspaceVersionScanBadge";
 import { formatWorkspaceFileSize } from "./workspace-document-formatters";
@@ -15,6 +16,6 @@ export async function WorkspaceDirectDocumentPanel({tenantId, document, locale, 
     <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{doc.name}</h2>
     {doc.currentVersion && <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--text-2)]">v{doc.currentVersion.versionNumber} · {formatWorkspaceFileSize(doc.currentVersion.sizeBytes)} <WorkspaceVersionScanBadge scan={doc.currentVersion.scan}/></div>}
     <WorkspaceDocumentInspectorPreview document={doc}/>
-    {doc.availableActions.download && <a className="fca-button-primary inline-flex min-h-11 items-center" href={"/api/workspace/documents/"+encodeURIComponent(doc.id)+"/download"}>{t("downloadButton")}</a>}
+    {doc.availableActions.download && doc.currentVersion && doc.currentVersion.id===doc.currentVersionId && <a className="fca-button-primary inline-flex min-h-11 items-center" href={workspacePinnedDownloadUrl(doc.id,doc.currentVersion.id)}>{t("downloadButton")}</a>}
   </section>;
 }

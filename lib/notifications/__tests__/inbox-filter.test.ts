@@ -60,7 +60,7 @@ describe("notification inbox filters", () => {
       tenantId: "club-a", recipientUserId: "user-a",
       deliveries: { some: { channel: "IN_APP", status: "SENT" } },
       ...notificationFilterWhere(filter, now),
-      AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { entityType: null }, { type: { not: "REQUIREMENT_CHANGED" } }],
+      AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { entityType: null }, { AND: [{ type: { notIn: ["REQUIREMENT_ASSIGNED", "REQUIREMENT_REMINDER", "REQUIREMENT_OVERDUE", "REQUIREMENT_CHANGED", "REQUIREMENT_CANCELLED"] } }, { OR: [{ entityType: null }, { entityType: { not: "REQUIREMENT" } }] }] }],
     };
     expect(mocks.readable).toHaveBeenCalledWith("club-a", "user-a", expect.objectContaining(notificationFilterWhere(filter, now)));
     expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({ where, skip: 20, take: 20 }));
@@ -73,7 +73,7 @@ describe("notification inbox filters", () => {
     expect(mocks.count.mock.calls[0][0].where.OR).toEqual([{ snoozedUntil: null }, { snoozedUntil: { lte: now } }]);
     await setNotificationSnooze("club-a", "user-a", "notice", "hour");
     expect(mocks.updateMany).toHaveBeenCalledWith({
-      where: { id: "notice", tenantId: "club-a", recipientUserId: "user-a", deliveries: { some: { channel: "IN_APP", status: "SENT" } }, AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { entityType: null }, { type: { not: "REQUIREMENT_CHANGED" } }] },
+      where: { id: "notice", tenantId: "club-a", recipientUserId: "user-a", deliveries: { some: { channel: "IN_APP", status: "SENT" } }, AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { entityType: null }, { AND: [{ type: { notIn: ["REQUIREMENT_ASSIGNED", "REQUIREMENT_REMINDER", "REQUIREMENT_OVERDUE", "REQUIREMENT_CHANGED", "REQUIREMENT_CANCELLED"] } }, { OR: [{ entityType: null }, { entityType: { not: "REQUIREMENT" } }] }] }] },
       data: { snoozedUntil: new Date("2026-12-30T12:00:00Z") },
     });
     await setNotificationSnooze("club-a", "user-a", "notice", "clear");

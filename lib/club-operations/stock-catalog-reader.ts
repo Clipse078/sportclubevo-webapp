@@ -12,7 +12,7 @@ export async function readStockCatalog(ctx: Awaited<ReturnType<typeof inventoryC
     const rows = await tx.$queryRaw<CatalogSource[]>`
       SELECT id, jsonb_build_object('title',body->'title','variant',body->'variant','category',body->'category',
         'location',body->'location','minimum',body->'minimum','archived',body->'archived','sample',body->'sample',
-        'stock',body->'stock','lots',body->'lots') AS body
+        'stock',body->'stock','lots',body->'lots','trackingMode',body->'trackingMode','serialNumber',body->'serialNumber') AS body
       FROM (SELECT DISTINCT ON (id) id,body FROM "ClubOperation"
         WHERE tenant=${ctx.t} AND kind='stock' ORDER BY id,revision DESC) latest
       ORDER BY id LIMIT ${CATALOG_LIMIT + 1}`;
@@ -20,6 +20,8 @@ export async function readStockCatalog(ctx: Awaited<ReturnType<typeof inventoryC
     for (const {body} of rows) {
       if (body.lots === null) delete body.lots;
       if (body.variant === null) delete body.variant;
+      if(body.trackingMode===null)delete body.trackingMode;
+      if(body.serialNumber===null)delete body.serialNumber;
     }
     const view = buildCatalog(rows, filter);
     if (!view.ok || !view.selected || !ctx.teams) return view;

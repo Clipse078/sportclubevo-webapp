@@ -156,14 +156,35 @@ async function main(){
       await page.getByRole("button",{name:"Synthetic Players wiederherstellen"}).click();
       await page.getByRole("button",{name:"Jetzt wiederherstellen"}).click();
       await page.getByText("4 aktive Mitgliedschaftstypen",{exact:true}).waitFor();
+      const legacyId="legacy-review-"+width;
+      await db.person.create({data:{id:legacyId,tenantId,firstName:"Legacy",lastName:"Review",isActive:true}});
+      const legacy=await db.personMembership.create({data:{tenantId,personId:legacyId,membershipType:"PASSIVE_MEMBER",status:"ACTIVE",startsAt:new Date("2020-01-01")}});
+      const review=page.getByRole("region",{name:"Mitgliedschaftsbestand prüfen"});
+      await review.getByRole("button",{name:"Bestand prüfen"}).press("Enter");
+      const missing=review.getByRole("button",{name:/Ohne Typ · [1-9]/});
+      await missing.press("Space");
+      assert.equal(await missing.getAttribute("aria-pressed"),"true");
+      await review.getByText("Passivmitglied",{exact:true}).first().waitFor();
+      assert(!(await review.innerText()).includes("Private Foreign Category"));
+      for(const size of (width===1440?[1280,1440,1920]:[360,390,430])){
+        await page.setViewportSize({width:size,height:900});
+        await shot(page,"legacy-review-"+size);
+      }
+      await review.getByRole("button",{name:/Typ archiviert ·/}).click();
+      await review.getByRole("button",{name:"Erneut prüfen"}).click();
+      await review.getByRole("button",{name:/Alle aktiven ·/,pressed:true}).waitFor();
+      assert.deepEqual(await db.personMembership.findUniqueOrThrow({where:{id:legacy.id}}),legacy);
       await page.close();
     }
     const restricted=await browser.newPage();await login(restricted,readerEmail);
     assert.equal((await restricted.request.get(catalog+"?suggestFor=membership-qa-person-1440")).status(),403);
     assert.equal((await restricted.request.post(catalog,{data:{name:"Unauthorized",colorHex:"#123456",legacyType:"OTHER"}})).status(),403);
+    assert.equal((await restricted.request.get(catalog+"?review=legacy")).status(),403);
     await restricted.goto(cataloguePage);
     assert.equal(await restricted.getByRole("button",{name:"Typ hinzufügen"}).count(),0);
+    assert.equal(await restricted.getByRole("button",{name:"Bestand prüfen"}).count(),0);
     const anon=await browser.newPage();
+    assert.equal((await anon.request.get(catalog+"?review=legacy")).status(),401);
     assert.equal((await anon.request.get(catalog+"?suggestFor=membership-qa-person-1440")).status(),401);
     console.log("Authenticated desktop/mobile catalogue, setup, dated defaults, independent periods, renewal and tenant isolation passed.");
   }finally{await browser.close();}

@@ -34,6 +34,4 @@ export async function currentOperationAuthority(db: Db, tenantId:string, userId:
   return true;
 }
 
-export function concurrentOperation(error:unknown){
-  return typeof error==="object"&&error!==null&&"code" in error&&error.code==="P2034";
-}
+export { concurrentOperation } from "./mutation-conflict";

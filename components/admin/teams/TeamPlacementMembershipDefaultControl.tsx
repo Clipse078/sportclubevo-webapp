@@ -66,6 +66,8 @@ function PlacementEditor({ endpoint }: { endpoint: string }) {
     return () => controller.abort();
   }, [endpoint, requestVersion]);
 
+  const override = settings?.categories.find(category => category.id === settings.overrideCategoryId);
+  const effectiveName = settings?.overrideCategoryId ? (override && !override.archived ? override.name : null) : settings?.inheritedCategoryName;
   const changed = settings !== null && (categoryId || null) !== settings.overrideCategoryId;
 
   function reload() {
@@ -123,6 +125,10 @@ function PlacementEditor({ endpoint }: { endpoint: string }) {
       {notice && <p role="status" className="text-sm text-[var(--muted)]">{notice}</p>}
       {settings && (
         <>
+          <div data-testid="effective-membership-default" className="rounded-lg bg-[var(--surface-2)] p-3 text-sm">
+            <p className="font-semibold">{effectiveName ?? "Kein wirksamer Vorschlag"}</p>
+            <p className="text-xs text-[var(--muted)]">{settings.overrideCategoryId ? override?.archived ? "Team-Override archiviert · kein automatischer Rückfall" : "Team-Override" : "Standard der primären Organisationseinheit"}{changed ? " · ungespeicherte Auswahl unten" : ""}</p>
+          </div>
           <label htmlFor={fieldId} className="block text-sm font-semibold">
             <span className="sr-only">Mitgliedschaftstyp für </span>{settings.orgUnitName}
           </label>

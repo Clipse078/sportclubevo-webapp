@@ -12,8 +12,11 @@ import { saveSeasonChange, seasonEditor } from "@/lib/teams/team-season-write";
 
 type Context = { params: Promise<{ teamId: string; teamSeasonId: string }> };
 
+const publicationSnapshot = z.object({ websiteVisible: z.boolean(), infoboardVisible: z.boolean(), showNextMatch: z.boolean(), showNextTournament: z.boolean(), standingsEnabled: z.boolean(), tournamentOnly: z.boolean(), squadWebsiteVisible: z.boolean(), trainerTeamWebsiteVisible: z.boolean(), trainingWebsiteVisible: z.boolean() }).strict();
+
 const publicationUpdateSchema = z
   .object({
+    expected: publicationSnapshot.optional(),
     websiteVisible: z.boolean().optional(),
     infoboardVisible: z.boolean().optional(),
     showNextMatch: z.boolean().optional(),
@@ -46,6 +49,7 @@ const ERROR_STATUS: Record<
   TEAM_SEASON_NOT_FOUND: 404,
   TEAM_SEASON_TENANT_MISMATCH: 403,
   NO_FIELDS_SUPPLIED: 400,
+  PUBLICATION_CHANGED: 409,
   UNKNOWN_ERROR: 500,
 };
 
@@ -94,7 +98,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
       tenantId: editor.tenantId, actorUserId: editor.userId,
       moduleKey: "teams", entityType: "TeamSeason", entityId: teamSeasonId, action: "UPDATE",
       beforeJson: result.before, afterJson: result.publication,
-      metadataJson: { teamId, fields: Object.keys(parsed.data) },
+      metadataJson: { teamId, fields: Object.keys(parsed.data).filter(field => field !== "expected") },
     });
 
     return NextResponse.json({

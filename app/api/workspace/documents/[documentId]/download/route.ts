@@ -12,8 +12,13 @@ import {
   downloadWorkspaceDocument,
   WorkspaceDocumentDownloadServiceError,
 } from "@/lib/workspace/document-download-service";
+import { cancelWorkspaceContentStream, revalidateWorkspaceContentDelivery } from "@/lib/workspace/access/revalidate-content-delivery";
 import { getWorkspaceAttachmentContentDisposition } from "@/lib/workspace/upload-types";
 import { resolveWorkspaceVersionIdQuery } from "@/lib/workspace/version/version-query";
+
+function privateJson(body: object, init: {status:number}) {
+  return NextResponse.json(body, { ...init, headers: {"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"} });
+}
 
 type Params = {
   params: Promise<{
@@ -30,7 +35,7 @@ export async function GET(
   );
 
   if (!access.ok) {
-    return NextResponse.json(
+    return privateJson(
       {
         error: access.error,
       },
@@ -45,7 +50,7 @@ export async function GET(
   const tenant = await getTenantFromSession(sessionTenantId);
 
   if (!tenant || !matchesWorkspaceDeliveryTenant(access, tenant)) {
-    return NextResponse.json(
+    return privateJson(
       {
         error: "Tenant nicht gefunden.",
       },
@@ -61,7 +66,7 @@ export async function GET(
   );
 
   if (versionQuery.mode === "invalid") {
-    return NextResponse.json(
+    return privateJson(
       {
         error: "Dokument nicht gefunden.",
         code: "DOCUMENT_NOT_FOUND",
@@ -82,7 +87,7 @@ export async function GET(
     });
   } catch (error) {
     if (error instanceof WorkspaceAuthorizationError) {
-      return NextResponse.json(
+      return privateJson(
         { error: "Dokument nicht gefunden." },
         { status: 404 },
       );
@@ -98,6 +103,15 @@ export async function GET(
       versionId,
     });
 
+    try {
+      if (!await revalidateWorkspaceContentDelivery(access,tenant,documentId,"DOWNLOAD")) {
+        cancelWorkspaceContentStream(downloadResult.stream);
+        return privateJson({error:"Dokument nicht gefunden.",code:"DOCUMENT_NOT_FOUND"},{status:404});
+      }
+    } catch(error) {
+      cancelWorkspaceContentStream(downloadResult.stream);
+      throw error;
+    }
     const headers = new Headers({
       "Cache-Control": "private, no-store",
       "Content-Disposition": getWorkspaceAttachmentContentDisposition(
@@ -135,7 +149,7 @@ export async function GET(
             ? 403
             : 400;
 
-      return NextResponse.json(
+      return privateJson(
         {
           error: error.message,
           code: error.code,
@@ -151,7 +165,7 @@ export async function GET(
       error,
     );
 
-    return NextResponse.json(
+    return privateJson(
       {
         error: "Das Dokument konnte nicht heruntergeladen werden.",
       },
