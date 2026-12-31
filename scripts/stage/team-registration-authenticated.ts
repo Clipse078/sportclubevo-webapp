@@ -80,8 +80,13 @@ async function main() {
     assert.deepEqual(draft.orgUnits.map(row=>[row.orgUnitId,row.isPrimary,row.displayOrder]),[[units[1],true,0],[units[0],false,1],[units[2],false,2]]);
     const feedUrl=base+"/api/public/"+tenantKey+"/website/teams?seasonKey="+season;
     const privateFeed=await page.request.get(feedUrl); assert(privateFeed.ok()); assert(!(await privateFeed.text()).includes(draftTeam.slug));
-    await page.getByRole("button",{name:"Privat aktivieren"}).click();
-    await page.getByRole("button",{name:"Privat aktivieren"}).waitFor({state:"detached"});
+    const activationPath="/api/teams/"+draftTeam.id+"/team-seasons/"+draft.id;
+    const [activation]=await Promise.all([
+      page.waitForResponse(response=>new URL(response.url()).pathname===activationPath && response.request().method()==="PATCH"),
+      page.getByRole("button",{name:"Privat aktivieren"}).click(),
+    ]);
+    assert(activation.ok(), "Private activation failed: "+await activation.text());
+    await page.getByRole("heading",{name:"Inaktive Team-Saisons"}).waitFor({state:"detached"});
     const activated=await db.teamSeason.findUniqueOrThrow({where:{id:draft.id}});
     assert.equal(activated.status,"ACTIVE"); assert(!activated.websiteVisible && !activated.infoboardVisible);
     await page.goto(base+path);
