@@ -674,6 +674,9 @@
       "overdueCount": "{count, plural, one {# überfällige Aufgabe} other {# überfällige Aufgaben}}",
       "dueTodayCount": "{count, plural, one {# heute fällige Aufgabe} other {# heute fällige Aufgaben}}",
       "assignedToday": "Heute zugewiesen",
+      "priorityUrgent": "Dringend",
+      "priorityHigh": "Hoch",
+      "assignedTodayCount": "{count, plural, one {# heute zugewiesene Aufgabe} other {# heute zugewiesene Aufgaben}}",
       "refreshFailed": "Aufgaben konnten nicht aktualisiert werden."
     }
   },
