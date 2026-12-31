@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        revision: ['84f5ae895eb19484ef34bdf33675dc7015ce31e9']
+        revision: ['1b0b6861f510b443960143e87bacd00d8021202b', '84f5ae895eb19484ef34bdf33675dc7015ce31e9']
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:

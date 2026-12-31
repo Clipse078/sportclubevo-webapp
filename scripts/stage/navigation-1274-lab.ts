@@ -32,7 +32,7 @@ async function main(){
   await db.teamSeason.createMany({data:teams.flatMap(t=>seasons.map(season=>({teamId:t.id,seasonId:season.id,displayName:t.name,status:"ACTIVE"})))});
   const browser=await chromium.launch({headless:true});
   try{
-    for(const width of [390,1440,320,3440]){
+    for(const width of [320,3440,1440,390]){
       const mobile=width<768;
       const samples:Record<string,number[]>={};
       function record(key:string,value:number){(samples[key]??=[]).push(Math.round(value*1000)/1000);}
