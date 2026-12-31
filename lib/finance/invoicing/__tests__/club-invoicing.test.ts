@@ -393,11 +393,14 @@ it(
           review: [{ key: member.key, family: true, lines: reviewed.lines }],
         },
       };
-      expect(await issue(db, authorized, enhanced)).toHaveLength(1);
-      expect(await issue(db, authorized, enhanced)).toHaveLength(0);
+      await expect(issue(db, authorized, enhanced)).rejects.toThrow(/Familienbeziehungen/);
+      const familyReviewer = { ...authorized, permissionKeys: new Set([...authorized.permissionKeys, "people.contact.view"]) };
+      await expect(issue(db, { ...familyReviewer, deniedPermissionKeys: new Set(["people.contact.view"]) }, enhanced)).rejects.toThrow(/Familienbeziehungen/);
+      expect(await issue(db, familyReviewer, enhanced)).toHaveLength(1);
+      expect(await issue(db, familyReviewer, enhanced)).toHaveLength(0);
       expect((await ledger(db, ctx))[0].amountMinor).toBe(19000);
       reviewed.lines[0].amountMinor = 1;
-      await expect(issue(db, authorized, enhanced)).rejects.toThrow(/Preis/);
+      await expect(issue(db, familyReviewer, enhanced)).rejects.toThrow(/Preis/);
       const [third] = await issue(db, ctx, {
         ...run,
         terms: { ...terms, batch: "second" },

@@ -1,8 +1,4 @@
-import { EngagementDesk } from "@/components/admin/sponsoring/EngagementDesk";
-import { readFinanceDeals } from "@/lib/sponsoring/engagements/read";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
-import { PartyRegister } from "./PartyRegister";
-import { registerData } from "@/lib/finance/invoicing/register";
 import { listRuns } from "@/lib/finance/invoicing/runs";
 import { invoiceAppearance } from "@/lib/finance/invoicing/appearance";
 import { catalog, productList } from "@/lib/finance/invoicing/pricing";
@@ -16,6 +12,7 @@ import { storedIssuerSchema, today } from "@/lib/finance/invoicing/model";
 import { InvoiceWorkspace } from "./InvoiceWorkspace";
 import { MembershipTariffPreview } from "./MembershipTariffPreview";
 import { hasFinancePermission } from "@/lib/finance/finance-authorization";
+import { canReviewMembershipFamily } from "@/lib/finance/invoicing/family-access";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { membershipDayForTenant } from "@/lib/people/membership-validation";
 
@@ -27,6 +24,7 @@ export async function ClubInvoicesPage({inline=false, header, memberSeason, SceW
   const mode=register==="customers"||register==="suppliers" ? register : null;
 
   if (mode) {
+    const [{ PartyRegister }, { registerData }] = await Promise.all([import("./PartyRegister"), import("@/lib/finance/invoicing/register")]);
     const [profile, people, rows, initial] = await Promise.all([
       prisma.clubInvoiceProfile.findUnique({ where: { tenantId: ctx.tenantId }, select: {tenantId: true} }),
       contacts(prisma, ctx),
@@ -51,10 +49,11 @@ export async function ClubInvoicesPage({inline=false, header, memberSeason, SceW
     ledger(prisma, ctx),
     invoiceAppearance(tenant),
     listRuns(prisma, ctx),
-    showHandoff ? readFinanceDeals(ctx) : null,
+    showHandoff ? import("@/lib/sponsoring/engagements/read").then(({ readFinanceDeals }) => readFinanceDeals(ctx)) : null,
   ]);
+  const EngagementDesk = showHandoff && deals?.length ? (await import("@/components/admin/sponsoring/EngagementDesk")).EngagementDesk : null;
   const content = <>
-      {showHandoff && (deals!==null ? !!deals.length && <EngagementDesk finance deals={deals} day={today()} debtors={people.filter(p=>p.key.startsWith("sponsor:"))} /> :
+      {showHandoff && (deals!==null ? !!deals.length && EngagementDesk && <EngagementDesk finance deals={deals} day={today()} debtors={people.filter(p=>p.key.startsWith("sponsor:"))} /> :
         <section id="sponsor-invoice-requests" className="mb-5 rounded-2xl border border-[var(--border)] p-4"><h2 className="font-semibold">Rechnungsanforderungen</h2><p role="alert" className="text-sm">Sponsoring-Abrechnung derzeit nicht verfügbar.</p></section>)}
       {memberSeason && hasFinancePermission(ctx, PERMISSIONS.PEOPLE_VIEW) && (
         <MembershipTariffPreview key={ctx.tenantId} tenantId={ctx.tenantId} defaultDay={membershipDayForTenant(new Date(), tenant.timezone)} />
@@ -62,9 +61,10 @@ export async function ClubInvoicesPage({inline=false, header, memberSeason, SceW
       <InvoiceWorkspace
         unified={inline}
         memberSeason={memberSeason}
+        canReviewFamily={canReviewMembershipFamily(ctx)}
         createInvoice={compose==="invoice"}
         recipient={people.find(p=>p.key===recipient)}
-        key={JSON.stringify([ctx.tenantId,recipient,memberSeason,compose==="invoice"])}
+        key={JSON.stringify([ctx.tenantId,recipient,memberSeason,compose==="invoice",canReviewMembershipFamily(ctx)])}
         tenantId={ctx.tenantId}
         name={tenant.name}
         products={productList.parse(profile?.products ?? [])}

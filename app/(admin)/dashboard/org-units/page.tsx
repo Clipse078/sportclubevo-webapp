@@ -1,29 +1,14 @@
-import { auth } from "@/auth";
+import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
 import { listMembershipCategories, listMembershipCategoryUsage, MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "@/lib/people/membership-category-service";
-import MembershipCategoryManager from "@/components/admin/persons/MembershipCategoryManager";
 import Link from "next/link";
-import { OrganisationRosterPlanning, OrganisationTeamRoster } from "@/lib/org/OrganisationRosterView";
-import { rosterActor } from "@/lib/org/roster-access";
-import { orgSeasons,loadSeasonCounts,assignmentRows } from "@/lib/org/season-source";
-import { SeasonAssignments } from "@/lib/org/SeasonAssignments";
-import { activeRootedOrgUnits } from "@/lib/org/active-unit-tree";
-import { seasonFor,seasonSummary } from "@/lib/org/season-summary";
-import { AudiencePreview } from "@/lib/org/AudiencePreview";
-import { previewActor,previewForSeason } from "@/lib/org/audience-preview";
-import { reviewAccess,staffAccess } from "@/lib/org/website-review";
-import { WebsiteReviewPanel } from "@/lib/org/WebsiteReviewPanel";
-import { buildClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
 import { notFound } from "next/navigation";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { getOrgUnits, getArchivedOrgUnits } from "@/lib/org/queries";
-import { loadOrgUnitBuilderEnrichment } from "@/lib/org/org-unit-builder-enrichment";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { prisma } from "@/lib/db/prisma";
-import OrgUnitBuilderWorkspace from "@/components/admin/org/OrgUnitBuilderWorkspace";
 import { ListPagePattern } from "@/components/ui/patterns";
 import { PageShell } from "@/components/ui/page";
 
@@ -35,16 +20,17 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
   if (!tenant) notFound();
 
   const { view,season,stale,from,to,team,focusTeam } = await searchParams;
-  if (view === "kaderplanung") return <OrganisationRosterPlanning tenantId={tenant.id} from={from} to={to} focusTeam={typeof focusTeam === "string" && focusTeam.length <= 120 ? focusTeam : undefined} />;
+  if (view === "kaderplanung") {
+    const { OrganisationRosterPlanning } = await import("@/lib/org/OrganisationRosterView");
+    return <OrganisationRosterPlanning tenantId={tenant.id} from={from} to={to} focusTeam={typeof focusTeam === "string" && focusTeam.length <= 120 ? focusTeam : undefined} />;
+  }
   if (view === "kader") {
     if (typeof season !== "string" || typeof team !== "string" || !season || !team || season.length > 120 || team.length > 120) notFound();
+    const { OrganisationTeamRoster } = await import("@/lib/org/OrganisationRosterView");
     return <OrganisationTeamRoster tenantId={tenant.id} seasonId={season} teamSeasonId={team} />;
   }
-  const canManage = (await resolveRequestAnyPermission([PERMISSIONS.ORG_MANAGE], tenant.id)).kind === "granted";
-  const showArchived = canManage && view === "archived";
-
   if (view === "mitgliedschaftstypen") {
-    const session = await auth();
+    const session = await getRequestAuthSession();
     const user = session?.user;
     const userId = user?.id;
     const rights = userId && user.activeTenantId === tenant.id && !user.isImpersonating &&
@@ -52,8 +38,9 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
       ? await readFreshRecordPermissions(prisma, { tenantId: tenant.id, tenantKey: tenant.key, userId })
       : null;
     const canManageCategories = !!rights && MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS.every(permission => rights.tenant.includes(permission));
-    const [categories, usage] = await Promise.all([listMembershipCategories(tenant.id),
-      canManageCategories ? listMembershipCategoryUsage(tenant.id) : Promise.resolve(undefined)]);
+    const [categories, usage, { default: MembershipCategoryManager }] = await Promise.all([listMembershipCategories(tenant.id),
+      canManageCategories ? listMembershipCategoryUsage(tenant.id) : Promise.resolve(undefined),
+      import("@/components/admin/persons/MembershipCategoryManager")]);
     return <PageShell fullWidth><ListPagePattern title="Mitgliedschaftstypen"
       breadcrumbs={[{label:"Dashboard",href:"/dashboard"},{label:"Vereinsorganisation",href:"/dashboard/org-units"},{label:"Mitgliedschaftstypen"}]}>
       <MembershipCategoryManager key={JSON.stringify([tenant.id, userId, canManageCategories])} canManage={canManageCategories} initialUsage={usage} initialCategories={categories.map(row => ({
@@ -63,12 +50,31 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
   }
 
   if(view==="website"){
+    const { WebsiteReviewPanel } = await import("@/lib/org/WebsiteReviewPanel");
     return <PageShell fullWidth><ListPagePattern title="Website & Teams" eyebrow="Vereinsorganisation"
       description="Organigramm und Teamnavigation nach Saison vorbereiten."
       breadcrumbs={[{label:"Dashboard",href:"/dashboard"},{label:"Vereinsorganisation",href:"/dashboard/org-units"},{label:"Website & Teams"}]}>
       <WebsiteReviewPanel season={typeof season==="string"?season:""} stale={stale==="1"}/>
     </ListPagePattern></PageShell>;
   }
+
+  const canManage = (await resolveRequestAnyPermission([PERMISSIONS.ORG_MANAGE], tenant.id)).kind === "granted";
+  const showArchived = canManage && view === "archived";
+  // Only the tree/list workspace requires those modules. Catalogue and roster
+  // routes must not initialise the unrelated builder, seasonal or preview graph.
+  const [
+    { rosterActor }, { orgSeasons, loadSeasonCounts, assignmentRows },
+    { SeasonAssignments }, { activeRootedOrgUnits }, { seasonFor, seasonSummary },
+    { AudiencePreview }, { previewActor, previewForSeason }, { reviewAccess, staffAccess },
+    { buildClubIdentity }, { getOrgUnits, getArchivedOrgUnits },
+    { loadOrgUnitBuilderEnrichment }, { default: OrgUnitBuilderWorkspace },
+  ] = await Promise.all([
+    import("@/lib/org/roster-access"), import("@/lib/org/season-source"),
+    import("@/lib/org/SeasonAssignments"), import("@/lib/org/active-unit-tree"), import("@/lib/org/season-summary"),
+    import("@/lib/org/AudiencePreview"), import("@/lib/org/audience-preview"), import("@/lib/org/website-review"),
+    import("@/lib/sporting-activity-design/club-identity"), import("@/lib/org/queries"),
+    import("@/lib/org/org-unit-builder-enrichment"), import("@/components/admin/org/OrgUnitBuilderWorkspace"),
+  ]);
 
   const [orgUnits, archivedOrgUnits, logoUrl, mayReview, staffActor, audienceActor, seasons, rosterViewer] = await Promise.all([
     getOrgUnits(tenant.id),

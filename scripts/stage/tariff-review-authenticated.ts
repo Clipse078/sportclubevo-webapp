@@ -24,9 +24,10 @@ async function login(page:Page,loginEmail=email){
 }
 async function shot(page:Page,name:string){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Overflow "+name);
+  await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:out+"/"+name+".png",fullPage:true});
   // Only guarded synthetic fixture screenshots; never use hosted or customer data.
-  if(process.env.SCE_FIRST_SIX_ENABLED==="true" && /^(legacy-detail-(320|390|1440|3440)|catalog-(390|1440)|tariff-(390|1440)|team-create-(390|1440)|roster-review-(390|1440))$/.test(name)){
+  if(process.env.SCE_FIRST_SIX_ENABLED==="true" && /^(legacy-detail-(320|390|1440|3440)|catalog-(390|1440)|tariff-(390|1440)|family-preview-(320|390|1440|3440)|team-create-(390|1440)|roster-review-(390|1440))$/.test(name)){
     const encoded=(await page.screenshot({type:"jpeg",quality:50,fullPage:true,scale:"css"})).toString("base64");
     const chunks=encoded.match(/.{1,8000}/g)??[];
     chunks.forEach((chunk,index)=>console.log("SCE_VISUAL_EVIDENCE "+name+" "+(index+1)+"/"+chunks.length+" "+chunk));
@@ -108,10 +109,88 @@ async function main(){
     await panel.getByRole("button",{name:"Vorschau berechnen"}).click();
     await preview.getByText(/mehrfach passendem Tarif/).waitFor();
     assert.equal(await filter.count(),0);
+    assert.equal(await page.getByRole("button",{name:"Familienrechnung",exact:true}).count(),0,"No family payer access without contact permission");
     const anon=await browser.newPage();
     await anon.goto(route);
     assert.equal(await anon.getByText("Mitgliedschaftstypen und Tarife prüfen",{exact:true}).count(),0);
-    console.log("Signed-in tariff conflicts, keyboard return, deduplication and contact restrictions passed");
+    // Actual family contribution preview with an independently authorized payer reviewer.
+    // Keep original reader fixture intact for the comparable tariff benchmark.
+    const familyUser="membership-qa-family", familyEmail=familyUser+"@example.test";
+    const familyRole=await db.role.create({data:{key:familyUser,name:"Synthetic Family Reviewer",scope:"TENANT",tenantId}});
+    for(const key of ["workspace.view","people.view","people.contact.view","org.view","finance.view","finance.admin"]){
+      const permission=await db.permission.findUniqueOrThrow({where:{key}});
+      await db.rolePermission.create({data:{roleId:familyRole.id,permissionId:permission.id}});
+    }
+    await db.user.create({data:{id:familyUser,tenantId,email:familyEmail,firstName:"Synthetic",lastName:"Family Reviewer",passwordHash:await hashPassword(password!)}});
+    await db.tenantMembership.create({data:{tenantId,userId:familyUser,isActive:true}});
+    await db.userRole.create({data:{tenantId,userId:familyUser,roleId:familyRole.id}});
+    const familyIds=["tariff-family-adult","tariff-family-child-a","tariff-family-child-b"];
+    for(const [index,id] of familyIds.entries()){
+      await db.person.create({data:{id,tenantId,firstName:"Synthetic Family",lastName:["Adult","Child A","Child B"][index],
+        isActive:true,dateOfBirth:new Date(index===0?"1980-01-01":"2015-01-01"),street:"Fixtureweg",houseNumber:"1",postalCode:"4000",city:"Basel",country:"CH"}});
+      await db.personMembership.create({data:{tenantId,personId:id,categoryId:ids[index===0?0:1],status:"ACTIVE",membershipType:"ACTIVE_MEMBER",startsAt:new Date("2026-07-01")}});
+      if(index>0) await db.guardianRelationship.create({data:{tenantId,childPersonId:id,guardianPersonId:familyIds[0],isPrimary:true}});
+    }
+    // The first child holds a second membership of the same legacy class.
+    await db.personMembership.create({data:{tenantId,personId:familyIds[1],categoryId:ids[0],status:"ACTIVE",membershipType:"ACTIVE_MEMBER",startsAt:new Date("2026-07-01")}});
+    const familyPage=await browser.newPage({locale:"de-CH",viewport:{width:1440,height:900}});
+    await familyPage.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+    await login(familyPage,familyEmail);
+    await familyPage.goto(route);
+    const familySummary=familyPage.locator("details > summary").filter({hasText:/^Mitgliedschaftstypen und Tarife prüfen$/});
+    await familySummary.click();
+    const familyPanel=familySummary.locator("..");
+    await familyPanel.getByLabel("Stichtag",{exact:true}).fill("2026-12-30");
+    await familyPanel.getByRole("combobox").nth(0).selectOption(ids[0]);
+    await familyPanel.getByRole("combobox").nth(1).selectOption(tariffs[0].name);
+    await familyPanel.getByRole("button",{name:"Zuordnung hinzufügen"}).click();
+    await familyPanel.getByRole("combobox").nth(2).selectOption(ids[1]);
+    await familyPanel.getByRole("combobox").nth(3).selectOption(tariffs[1].name);
+    await familyPanel.getByRole("switch",{name:"Familienbeziehungen prüfen"}).click();
+    await familyPanel.getByRole("button",{name:"Vorschau berechnen"}).click();
+    const aggregate=familyPanel.getByRole("region",{name:"Tarifvorschau"});
+    await aggregate.getByText("4 Personen in der Auswahl",{exact:true}).waitFor();
+    const linked=aggregate.locator('[aria-label="Familienprüfung"]');
+    await linked.getByText("Familienbeziehungen",{exact:true}).waitFor();
+    assert((await linked.innerText()).includes("Gemeinsame Bezugspersonen"));
+    assert(!(await aggregate.innerText()).includes("Synthetic Family"),"Aggregate review must not disclose family names");
+    await familyPage.getByRole("button",{name:"Familienrechnung",exact:true}).click();
+    const family=familyPage.getByRole("region",{name:"Familienbeitragsvorschau"});
+    for(const name of ["Adult","Child A","Child B"]){
+      await family.getByLabel("Mitglieder suchen").fill("Synthetic Family "+name);
+      await family.getByRole("button",{name:new RegExp("Synthetic Family "+name)}).click();
+    }
+    assert.equal(await family.getByLabel("Beitragsklasse").count(),3);
+    for(let i=0;i<3;i++){
+      await family.getByLabel("Beitragsklasse").nth(i).selectOption(i===0?"Beitrag A":"Beitrag B");
+      await family.getByLabel("Familienrabatt",{exact:true}).nth(i).selectOption(i===0?"count":"discount");
+    }
+    await family.getByRole("button",{name:"Bezugspersonen prüfen"}).click();
+    await family.getByLabel("Familie verknüpft über").selectOption(familyIds[0]);
+    await family.getByText(/^Beitragsregeln ·/).click();
+    await family.getByLabel("Fixbetrag (CHF)").fill("5");
+    const before=await db.clubInvoice.count({where:{tenantId}});
+    await family.getByRole("button",{name:"Vorschau prüfen"}).click();
+    await family.getByText("Vorschau: Noch keine Rechnung erstellt oder versendet.",{exact:true}).waitFor();
+    const sums=family.locator('dl[aria-label="Beitragsübersicht"]');
+    assert.match(await sums.locator("dd").nth(0).innerText(),/60[.,]00/);
+    assert.match(await sums.locator("dd").nth(1).innerText(),/10[.,]00/);
+    assert.match(await sums.locator("dd").nth(2).innerText(),/50[.,]00/);
+    assert.equal(await family.getByText(/Synthetic Family Child A · Beitrag B/).count(),1);
+    assert.equal(await family.getByRole("checkbox").count(),0);
+    for(const width of [320,390,1440,3440]){
+      await familyPage.setViewportSize({width,height:900});
+      await familyPage.evaluate(()=>window.scrollTo(0,0));
+      await shot(familyPage,"family-preview-"+width);
+    }
+    assert.equal(await db.clubInvoice.count({where:{tenantId}}),before);
+    await familyPage.close();
+    // Keep the existing 1001-distinct-person comparative lab population exact.
+    // Remove only this extra named synthetic fixture after its completed QA.
+    await db.guardianRelationship.deleteMany({where:{tenantId,guardianPersonId:familyIds[0],childPersonId:{in:familyIds.slice(1)}}});
+    await db.personMembership.deleteMany({where:{tenantId,personId:{in:familyIds}}});
+    await db.person.deleteMany({where:{tenantId,id:{in:familyIds}}});
+    console.log("Signed-in tariff conflicts, keyboard return, deduplication and contact restrictions and independent family preview passed");
   }finally{await browser.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{await db.$disconnect();await pool.end()});

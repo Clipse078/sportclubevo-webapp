@@ -67,7 +67,7 @@ export function FamilyFees({seed=[],tenantId,people,rules,season,due,done,canSav
  const recipients=calc?.invoices.map((bill,i)=>payers.find(p=>p.id===(draft.recipients?.[i]||draft.guardian)&&bill.items.every(r=>p.eligible.includes(r.key))))??[];
  const valid=!!calc?.net&&payer&&recipients.every(p=>p&&debtorSchema.safeParse(p.debtor).success)&&calc.invoices.every(i=>i.items.length<=5);
  return <fieldset className={styles.household} disabled={busy}>
- <section className={styles.card}>
+ <section className={styles.card} aria-label="Familienbeitragsvorschau">
  <div className={styles.bar}><h2>{review?"Vorschau":"Familie"} · {season}</h2><strong>{calc?money(calc.net):draft.members.length+" ausgewählt"}</strong></div>
  {!review&&<>
 
@@ -113,7 +113,7 @@ export function FamilyFees({seed=[],tenantId,people,rules,season,due,done,canSav
  <strong>QR-Rechnung {i+1}</strong>
  {payer&&!review&&<label>Rechnung an<select value={recipients[i]?.id??""} onChange={e=>{const list=recipients.map(r=>r?.id??"");list[i]=e.target.value;patch({recipients:list})}}>{payers.filter(p=>bill.items.every(r=>p.eligible.includes(r.key))).map(p=><option key={p.id} value={p.id}>{p.debtor.name} · {p.debtor.city}</option>)}</select></label>}
  {recipients[i]&&<p>{[recipients[i]?.debtor.name,recipients[i]?.debtor.street,recipients[i]?.debtor.houseNumber,recipients[i]?.debtor.postalCode,recipients[i]?.debtor.city,recipients[i]?.debtor.email||"Nur PDF"].join(" ")}</p>}{bill.items.map(r=><div key={r.key} className={styles.bar}><span>{r.name} · {r.tariff}{r.gross>r.net&&<small> (Rabatt {money(r.gross-r.net)})</small>}</span><span>{money(r.net)}</span></div>)}<strong>{money(bill.amount)}</strong></article>)}</div>
- {calc.rows.filter(r=>r.net===0).map(r=><p key={r.key}>{r.name} · beitragsfrei</p>)}<p aria-live="polite">{money(calc.gross)} · Rabatt {money(calc.gross-calc.net)} · <strong>{money(calc.net)}</strong></p></>}
+ {calc.rows.filter(r=>r.net===0).map(r=><p key={r.key}>{r.name} · beitragsfrei</p>)}<dl aria-label="Beitragsübersicht" aria-live="polite" className="mt-3 divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] px-3 text-sm tabular-nums"><div className="flex justify-between gap-2 py-2"><dt>Zwischensumme</dt><dd>{money(calc.gross)}</dd></div><div className="flex justify-between gap-2 py-2"><dt>Familienrabatt</dt><dd>− {money(calc.gross-calc.net)}</dd></div><div className="flex justify-between gap-2 py-2 font-semibold"><dt>Vorschau gesamt</dt><dd>{money(calc.net)}</dd></div></dl><p className="mt-2 text-sm text-[var(--muted)]">Vorschau: Noch keine Rechnung erstellt oder versendet.</p></>}
  {payer&&!valid&&<p role="alert">Tarife, Adresse und Beträge prüfen. Maximal fünf Personen pro Beleg.</p>}
  {error&&<p role="alert">{error}</p>}
  {(payer||review)&&<div className={styles.actions}>{review?<><button onClick={()=>check(false)}>Bearbeiten</button><button className={styles.primary} disabled={!valid} onClick={create}>Geprüft · {calc?.invoices.length} QR-Rechnung(en) erstellen</button></>:<button className={styles.primary} disabled={!valid} onClick={()=>check(true)}>Vorschau prüfen</button>}</div>}

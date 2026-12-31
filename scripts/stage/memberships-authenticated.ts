@@ -25,6 +25,7 @@ async function login(page:Page,loginEmail=email){
 }
 async function shot(page:Page,name:string){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Overflow "+name);
+  await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:out+"/"+name+".png",fullPage:true});
   // Only guarded synthetic fixture screenshots; never use hosted or customer data.
   if(process.env.SCE_FIRST_SIX_ENABLED==="true" && /^(legacy-detail-(320|390|1440|3440)|catalog-(390|1440)|tariff-(390|1440)|team-create-(390|1440)|roster-review-(390|1440))$/.test(name)){

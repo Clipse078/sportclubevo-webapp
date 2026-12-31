@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { Plus, Trash2 } from "lucide-react";
 import {
   kinds, cycles,
@@ -132,7 +132,7 @@ export function Tariffs({
                   {Array.from(new Set([...teams.keys(), ...assigned])).map(
                     (id) => (
                       <label className={styles.person} key={id}>
-                        <SceCheckbox
+                        <NativeSwitch
                           checked={assigned.includes(id)}
                           onChange={() => {
                             const next = assigned.includes(id)

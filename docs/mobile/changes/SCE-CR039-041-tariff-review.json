@@ -6,8 +6,8 @@
   ],
   "impact": "web-only",
   "compatibility": "unchanged",
-  "reason": "Web-only tariff preview controls. No change to pricing, permissions, family records, invoice issuance or API.",
-  "access": "No role, permission, tenant or lookup changes.",
-  "verification": "Mounted pre-hydration regression reproduces predecessor failure, fixed five mounted cases pass; exact signed-in desktop/mobile and scoped role/privacy checks pending. See docs/roadmap/SCE-CR039-041-TARIFF-REVIEW-20261231.md.",
+  "reason": "Web tariff review and explicit canonical family contribution preview. Reuses existing calculator; subtotal, discount, net and no-issued-invoice state, canonical switch controls. No native API or listener changes.",
+  "access": "Existing separate contact-view/manage grant with explicit view denial wins for aggregate relationships, fee desk enrichment and named payer. Fresh own finance identity; named lookup rechecked before disclosure and confirmation rechecked within serializable transaction. Without contact authority, automatic fee selection holds where payer relationship cannot be determined; manual invoice remains available. No live invoice/payment action.",
+  "verification": "Exact 30294661 CI 52898202610 tariff focused and signed-in conflict/filter/dedup/keyboard/aggregate privacy functional workflow passed. Cold performance HOLD. New family contact authority, named family preview, switch migration and physical test pending exact CI and independent acceptance.",
   "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
 }

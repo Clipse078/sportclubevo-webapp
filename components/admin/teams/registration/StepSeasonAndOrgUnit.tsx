@@ -222,10 +222,10 @@ export default function StepSeasonAndOrgUnit({
             )}
 
             {/* OrgUnit list */}
-            <fieldset>
+            <fieldset className="min-w-0 w-full">
               <legend className="sr-only">Organisationseinheiten auswählen</legend>
               <div
-                className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface)]"
+                className="min-w-0 w-full divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface)]"
                 role="group"
                 aria-labelledby="section-orgunit-heading"
               >
@@ -243,14 +243,14 @@ export default function StepSeasonAndOrgUnit({
                       <div
                         key={ou.id}
                         className={cn(
-                          "flex items-center gap-3 px-4 py-3",
+                          "flex min-w-0 flex-col items-stretch gap-2 px-3 py-3 sm:flex-row sm:items-center sm:gap-3 sm:px-4",
                           "transition-colors hover:bg-[var(--surface-2)]",
                           "first:rounded-t-xl last:rounded-b-xl",
                           isSelected &&
                             "bg-[color-mix(in_srgb,var(--sce-primary)_5%,transparent)]",
                         )}
                       >
-                        <label htmlFor={`registration-org-unit-${ou.id}`} className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
+                        <label htmlFor={`registration-org-unit-${ou.id}`} className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-start gap-3 sm:items-center">
                         <SwitchThumb
                           id={`registration-org-unit-${ou.id}`}
                           aria-label={ou.name}
@@ -259,12 +259,12 @@ export default function StepSeasonAndOrgUnit({
                           aria-describedby={isPrimary ? `primary-${ou.id}` : undefined}
                         />
 
-                        <span className="flex min-w-0 flex-1 items-center gap-2">
-                          <span className="truncate text-sm font-medium text-[var(--foreground)]">
+                        <span className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
+                          <span className="min-w-0 max-w-full break-words text-sm font-medium text-[var(--foreground)] [overflow-wrap:anywhere]">
                             {ou.name}
                           </span>
                           {ou.key && (
-                            <span className="shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-3)] ring-1 ring-[var(--border)]">
+                            <span className="min-w-0 max-w-full break-all rounded px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-3)] ring-1 ring-[var(--border)]">
                               {ou.key}
                             </span>
                           )}
@@ -292,7 +292,7 @@ export default function StepSeasonAndOrgUnit({
                               onPrimaryChange(ou.id);
                             }}
                             aria-label={`${ou.name} als primär festlegen`}
-                            className="shrink-0 text-xs"
+                            className="min-h-11 shrink-0 self-end text-xs sm:self-auto"
                           >
                             Als primär
                           </Button>
@@ -322,7 +322,7 @@ export default function StepSeasonAndOrgUnit({
                       <span
                         key={id}
                         className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
+                          "inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
                           index === 0
                             ? "border-[var(--sce-primary)] bg-[color-mix(in_srgb,var(--sce-primary)_10%,transparent)] text-[var(--sce-primary)]"
                             : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)]",
@@ -331,12 +331,12 @@ export default function StepSeasonAndOrgUnit({
                         {index === 0 && (
                           <Star className="h-2.5 w-2.5" aria-hidden="true" />
                         )}
-                        {ou.name}
+                        <span className="min-w-0 break-words [overflow-wrap:anywhere]">{ou.name}</span>
                         <button
                           type="button"
                           onClick={() => onOrgUnitToggle(id)}
                           aria-label={`${ou.name} entfernen`}
-                          className="ml-0.5 rounded-full hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+                          className="ml-0.5 shrink-0 rounded-full hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
                         >
                           <X className="h-3 w-3" aria-hidden="true" />
                         </button>

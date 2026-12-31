@@ -6,7 +6,8 @@ import { sponsorInvoiceRecipient } from "@/lib/sponsoring/engagements/recipient"
 import type { Appearance } from "./theme";
 import { ageOn, catalog, pricingSchema, quote } from "./pricing";
 import { randomUUID } from "node:crypto";
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
+import { canReviewMembershipFamily } from "./family-access";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import {
   requireFinanceAdmin,
@@ -32,7 +33,6 @@ import {
   type Row,
   type Operation,
 } from "./model";
-import { renderClubInvoice } from "./pdf";
 
 export class InvoiceError extends Error {}
 function assert(value: unknown, message: string): asserts value {
@@ -132,7 +132,7 @@ export async function saveIssuer(
   );
 }
 export async function contacts(
-  db: PrismaClient,
+  db: PrismaClient | Prisma.TransactionClient,
   ctx: FinanceAuthContext,
   keys?: string[],
   households=false,
@@ -243,7 +243,7 @@ export async function contacts(
     }
   }
   const related=new Map<string,Set<string>>();
-  if(households&&people.length&&permissionKeys.has(PERMISSIONS.PEOPLE_VIEW)){
+  if(households&&people.length&&canReviewMembershipFamily(ctx)){
     const ids=people.map(p=>p.id),members=new Set(ids);
     const links=await db.guardianRelationship.findMany({
       where:{tenantId,childPersonId:{in:ids},childPerson:{tenantId,isActive:true},guardianPerson:{tenantId,isActive:true}},
@@ -378,6 +378,7 @@ export async function issue(
   assert(terms.rate === "none" || issuer.vatId, "MWST-Nummer fehlt.");
   const pricing =
     input.pricing === undefined ? null : pricingSchema.parse(input.pricing);
+  if (pricing?.review.some(row => row.family)) assert(canReviewMembershipFamily(ctx), "Familienbeziehungen dürfen nicht geprüft werden.");
   const allowed = new Map(
     (
       await contacts(
@@ -389,6 +390,9 @@ export async function issue(
   );
   const batch = terms.batch.toLowerCase().replace(/\s+/g, " ");
   const year = issuedOn.slice(0, 4);
+  // The PDF renderer is needed only for an explicit issue operation, never for contact or ledger reads.
+  // Load it before holding any write locks.
+  const { renderClubInvoice } = await import("./pdf");
   return db.$transaction(
     async (tx) => {
       if (sponsorRequest) {

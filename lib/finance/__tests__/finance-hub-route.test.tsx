@@ -11,6 +11,7 @@ const mock=vi.hoisted(()=>({
   invoice:vi.fn(),
   actuals:vi.fn(),
   commitments:vi.fn(),
+  loaded:new Set<string>(),
 }));
 vi.mock("next-intl/server",()=>({getTranslations:async()=> (key:string)=>key}));
 vi.mock("next/link",()=>({default:({children,href,...props}:React.AnchorHTMLAttributes<HTMLAnchorElement> & {prefetch?:boolean})=>{
@@ -28,13 +29,13 @@ vi.mock("@/components/admin/finance/FinanceDesk",()=>({default:()=>null}));
 vi.mock("@/app/(admin)/dashboard/finance/InvoiceChoices",()=>({
   default:()=>null, invoiceLabels:()=>({fees:"Mitgliederbeiträge",create:"Rechnung erstellen",other:"Weitere Rechnungen",title:"Rechnungen"}),
 }));
-vi.mock("@/app/(admin)/dashboard/finance/invoices/WorkspaceView",()=>({ClubInvoicesPage:(props:unknown)=>{mock.invoice(props);return <div data-testid="invoice-view"/>;}}));
-vi.mock("@/app/(admin)/dashboard/finance/actuals/WorkspaceView",()=>({FinanceActualsPage:(props:unknown)=>{mock.actuals(props);return <div data-testid="actuals-view"/>;}}));
-vi.mock("@/app/(admin)/dashboard/finance/commitments/WorkspaceView",()=>({FinanceCommitmentsPage:(props:unknown)=>{mock.commitments(props);return <div data-testid="commitments-view"/>;}}));
-vi.mock("@/app/(admin)/dashboard/finance/banking/WorkspaceView",()=>({BankingPage:()=>null}));
-vi.mock("@/app/(admin)/dashboard/finance/budget/WorkspaceView",()=>({FinanceBudgetPage:()=>null}));
-vi.mock("@/app/(admin)/dashboard/finance/forecast/WorkspaceView",()=>({FinanceForecastPage:()=>null}));
-vi.mock("@/app/(admin)/dashboard/finance/planning/WorkspaceView",()=>({PlanningPage:()=>null}));
+vi.mock("@/app/(admin)/dashboard/finance/invoices/WorkspaceView",()=>{mock.loaded.add("invoice");return {ClubInvoicesPage:(props:unknown)=>{mock.invoice(props);return <div data-testid="invoice-view"/>;}};});
+vi.mock("@/app/(admin)/dashboard/finance/actuals/WorkspaceView",()=>{mock.loaded.add("actuals");return {FinanceActualsPage:(props:unknown)=>{mock.actuals(props);return <div data-testid="actuals-view"/>;}};});
+vi.mock("@/app/(admin)/dashboard/finance/commitments/WorkspaceView",()=>{mock.loaded.add("commitments");return {FinanceCommitmentsPage:(props:unknown)=>{mock.commitments(props);return <div data-testid="commitments-view"/>;}};});
+vi.mock("@/app/(admin)/dashboard/finance/banking/WorkspaceView",()=>{mock.loaded.add("banking");return {BankingPage:()=>null};});
+vi.mock("@/app/(admin)/dashboard/finance/budget/WorkspaceView",()=>{mock.loaded.add("budget");return {FinanceBudgetPage:()=>null};});
+vi.mock("@/app/(admin)/dashboard/finance/forecast/WorkspaceView",()=>{mock.loaded.add("forecast");return {FinanceForecastPage:()=>null};});
+vi.mock("@/app/(admin)/dashboard/finance/planning/WorkspaceView",()=>{mock.loaded.add("planning");return {PlanningPage:()=>null};});
 
 import FinanceOverviewPage from "@/app/(admin)/dashboard/finance/page";
 
@@ -74,10 +75,13 @@ describe("Finance hub route authority and URL continuity",()=>{
     expect(mock.decision).toHaveBeenCalledWith(expect.anything(),expect.anything(),expect.objectContaining({financeYearId:"requested-year"}));
     expect(mock.invoice).not.toHaveBeenCalled();
     expect(mock.year).not.toHaveBeenCalled();
+    expect(mock.loaded.size).toBe(0);
   });
   it("only mounts the allowed actuals editor and forwards its whole period",async()=>{
     await mount({work:"actuals",yearId:"y",mode:"month",periodStart:"1",periodEnd:"3"});
     expect(screen.getByTestId("actuals-view")).toBeInTheDocument();
+    expect(mock.loaded.has("actuals")).toBe(true);
+    expect(mock.loaded.has("banking")).toBe(false);
     await expect(mock.actuals.mock.calls[0][0].searchParams).resolves.toMatchObject({yearId:"y",mode:"month",periodStart:"1",periodEnd:"3"});
     expect(mock.decision).not.toHaveBeenCalled();
     expect(mock.year).not.toHaveBeenCalled();

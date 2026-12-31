@@ -185,17 +185,22 @@ async function ready(page: Page, mode: Mode) {
 }
 async function navMetrics(page: Page, samples: Samples, prefix: string) {
   await page.waitForTimeout(600);
+  // Observe a genuine buffered paint if the browser has not reported one yet.
+  // Absent samples remain missing/HOLD; never synthesize a timing.
+  await page.waitForFunction(() => ((window as PerfWindow).__firstSixVitals?.lcp ?? 0) > 0, undefined, { timeout: 1500 }).catch(() => undefined);
   const observed = await page.evaluate(() => {
     const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
     const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
     return { vitals: (window as PerfWindow).__firstSixVitals, ttfb: nav.responseStart - nav.requestStart,
       requests: 1 + resources.length, transfer: nav.transferSize + resources.reduce((sum, entry) => sum + entry.transferSize, 0),
+      documentBytes: nav.transferSize, responseEnd: nav.responseEnd, navigationTtfb: nav.responseStart,
+      domReady: nav.domContentLoadedEventEnd, decodedDocumentBytes: nav.decodedBodySize,
       cacheHits: resources.filter(entry => entry.transferSize === 0 && entry.decodedBodySize > 0).length,
       jsBytes: resources.filter(entry => entry.initiatorType === "script" || /\.js(\?|$)/.test(entry.name)).reduce((sum, entry) => sum + entry.transferSize, 0) };
   });
   if (observed.vitals?.lcp) record(samples, prefix + "-lcp", observed.vitals.lcp);
   if (observed.vitals) record(samples, prefix + "-cls", observed.vitals.cls);
-  for (const [metric, value] of Object.entries({ ttfb: observed.ttfb, requests: observed.requests, transfer: observed.transfer, cacheHits: observed.cacheHits, jsBytes: observed.jsBytes })) record(samples, prefix + "-" + metric, value);
+  for (const [metric, value] of Object.entries({ ttfb: observed.ttfb, requests: observed.requests, transfer: observed.transfer, cacheHits: observed.cacheHits, jsBytes: observed.jsBytes, documentBytes: observed.documentBytes, responseEnd: observed.responseEnd, navigationTtfb: observed.navigationTtfb, domReady: observed.domReady, decodedDocumentBytes: observed.decodedDocumentBytes })) record(samples, prefix + "-" + metric, value);
 }
 async function visit(page: Page, mode: Mode, samples: Samples, prefix: string, reload = false) {
   const start = performance.now();
@@ -398,7 +403,12 @@ async function main() {
       }
     }
     const report = persist();
-    console.log(JSON.stringify({ journey, dataset, checks: report.checks, holds: report.holds, unverified: report.unverified }));
+    const diagnostics = Object.fromEntries(Object.entries(report.results).map(([device,modes]) => [device,
+      Object.fromEntries(Object.entries(modes).map(([mode,evidence]) => [mode,
+        Object.fromEntries(Object.entries(evidence.summary ?? {}).filter(([metric]) => /^(server-process-ready|cold-(server|browser)-(ttfb|navigationTtfb|transfer|jsBytes|requests|documentBytes|decodedDocumentBytes|responseEnd|domReady|cacheHits))$/.test(metric)))
+      ]))
+    ]));
+    console.log(JSON.stringify({ journey, dataset, checks: report.checks, holds: report.holds, unverified: report.unverified, diagnostics }));
     // A lab completion cannot waive missing business, visual or independent
     // quality evidence. Required measured failures block the release CI.
     if (report.holds.length) process.exitCode = 1;

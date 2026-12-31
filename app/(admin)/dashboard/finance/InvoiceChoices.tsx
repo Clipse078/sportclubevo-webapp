@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
-import { pendingSponsorInvoiceCount } from "@/lib/sponsoring/engagements/read";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import s from "./invoice-choices.module.css";
 
@@ -19,6 +18,7 @@ export function invoiceLabels(locale:string){
 
 export default async function InvoiceChoices({locale,ctx,season}:{locale:string;ctx:FinanceAuthContext;season:string}){
   const t=invoiceLabels(locale);
+  const { pendingSponsorInvoiceCount } = await import("@/lib/sponsoring/engagements/read");
   const pending=await pendingSponsorInvoiceCount(ctx);
   const tenantId=ctx.tenantId;
   const otherFirst=(process.env.SCE_OTHER_INVOICE_FIRST_TENANTS??"").split(",").some(id=>id.trim()===tenantId);

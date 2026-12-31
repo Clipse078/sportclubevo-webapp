@@ -35,7 +35,7 @@ async function shot(page:Page,name:string){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Overflow "+name);
   await page.screenshot({path:out+"/"+name+".png",fullPage:true});
   // Only guarded synthetic fixture screenshots; never use hosted or customer data.
-  if(process.env.SCE_FIRST_SIX_ENABLED==="true" && /^(legacy-detail-(320|390|1440|3440)|catalog-(390|1440)|tariff-(390|1440)|team-create-(390|1440)|roster-review-(390|1440))$/.test(name)){
+  if(process.env.SCE_FIRST_SIX_ENABLED==="true" && /^(legacy-detail-(320|390|1440|3440)|catalog-(390|1440)|tariff-(390|1440)|team-create-(320|390|1440|3440)|roster-review-(390|1440))$/.test(name)){
     const encoded=(await page.screenshot({type:"jpeg",quality:50,fullPage:true,scale:"css"})).toString("base64");
     const chunks=encoded.match(/.{1,8000}/g)??[];
     chunks.forEach((chunk,index)=>console.log("SCE_VISUAL_EVIDENCE "+name+" "+(index+1)+"/"+chunks.length+" "+chunk));
@@ -258,7 +258,20 @@ async function main(){
       await statusField.selectOption("active");
       assert.equal(await confirm.getAttribute("aria-checked"),"false");
       await statusField.selectOption("draft");
-      await shot(page,"team-create-"+width);
+      const orgGroup=page.getByRole("group",{name:/Organisationseinheiten/}).first();
+      for(const size of (width===1440?[1440,3440]:[320,390])){
+        await page.setViewportSize({width:size,height:900});
+        assert(await orgGroup.evaluate(el=>{
+          const bounds=el.getBoundingClientRect();
+          return el.scrollWidth<=el.clientWidth+1 && [...el.querySelectorAll("button,label")].every(control=>{
+            const box=control.getBoundingClientRect();
+            return box.left>=bounds.left-1 && box.right<=bounds.right+1;
+          });
+        }),"Clipped organisation switch/primary action at "+size);
+        await page.evaluate(()=>window.scrollTo(0,0));
+        await shot(page,"team-create-"+size);
+      }
+      await page.setViewportSize({width,height:900});
       const draftResponse=page.waitForResponse(response=>response.url()===base+"/api/teams/register"&&response.request().method()==="POST");
       await page.getByRole("button",{name:"Entwurf speichern",exact:true}).click();
       const response=await draftResponse;

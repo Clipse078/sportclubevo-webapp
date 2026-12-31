@@ -50,6 +50,8 @@ it("keeps the active membership gate and tenant isolation when adding recipient 
         ('inactive','inactive','a','ACTIVE','2000-01-01',null,'ACTIVE_MEMBER',null),
         ('foreign','foreign','a','ACTIVE','2000-01-01',null,'ACTIVE_MEMBER',null),
         ('wrong-tenant-membership','wrong-tenant-membership','b','ACTIVE','2000-01-01',null,'ACTIVE_MEMBER',null);
+      CREATE TABLE "GuardianRelationship" (id text primary key, "tenantId" text, "childPersonId" text, "guardianPersonId" text);
+      INSERT INTO "GuardianRelationship" VALUES ('valid-home','a','valid','manual'),('foreign-home','a','valid','foreign'),('inactive-home','a','valid','inactive'),('foreign-link','b','manual','valid');
       INSERT INTO "Team" VALUES
         ('j','a','U17','JUNIOREN',true),('inactive-team','a','Inactive','SENIOREN',false),
         ('old-team','a','Old','AKTIVE',true),('foreign-team','b','Other','FRAUEN',true);
@@ -82,6 +84,16 @@ it("keeps the active membership gate and tenant isolation when adding recipient 
     ])).toEqual([enriched[0]]);
     expect(await contacts(db, { ...ctx, permissionKeys: new Set([...finance, "teams.view"]) })).toEqual([]);
     expect(await contacts(db, { ...ctx, tenantId: "b" })).toEqual([]);
+    const deniedFamily = await contacts(db, ctx, undefined, true);
+    expect(deniedFamily.every(row => row.relatedKeys === undefined)).toBe(true);
+    const reviewer = { ...ctx, permissionKeys: new Set([...ctx.permissionKeys,"people.contact.view"]) };
+    const authorizedFamily = await contacts(db, reviewer, undefined, true);
+    expect(authorizedFamily.map(row=>[row.key,[...(row.relatedKeys??[])].sort()])).toEqual([
+      ["member:valid",["member:manual","member:valid"]],
+      ["member:manual",["member:manual","member:valid"]],
+    ]);
+    const denied = await contacts(db, { ...reviewer, deniedPermissionKeys:new Set(["people.contact.view"]) }, undefined,true);
+    expect(denied.every(row=>row.relatedKeys===undefined)).toBe(true);
     await expect(contacts(db, { ...ctx, permissionKeys: new Set(["people.view"]) })).rejects.toThrow();
   } finally {
     await db?.$disconnect();

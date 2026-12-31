@@ -20,7 +20,7 @@ async function styles() {
   ).join("\n");
   const compiler = await compile(base);
   const sources = [
-    resolve(folder, "GroupPicker.tsx"), resolve("components/sce/forms/SceCheckbox.tsx"),
+    resolve(folder, "GroupPicker.tsx"), resolve("components/ui/SwitchToggle.tsx"), resolve("components/sce/forms/SceCheckbox.tsx"),
     resolve("components/admin/shared/AccountAvatar.tsx"),
   ].map(path => readFileSync(path, "utf8")).join(" ");
   return compiler.build(sources.split(/[\s"'<>`]+/));
@@ -92,10 +92,11 @@ browserTest("invoice recipient scopes fit narrow screens and preserve hidden rec
         await page.setViewportSize({ width, height: 900 });
         const metrics = await page.evaluate(() => ({
           fits: document.documentElement.scrollWidth <= innerWidth,
-          mounted: document.querySelectorAll('input[type="checkbox"]').length,
+          mounted: document.querySelectorAll('input[role="switch"]').length,
           buttons: [...document.querySelectorAll("button,select,input[type=search]")].every(el =>
             el.getBoundingClientRect().height >= 44 && el.scrollWidth <= el.clientWidth + 1),
-          rows: [...document.querySelectorAll('input[type="checkbox"]')].every(el => {
+          checkboxes: document.querySelectorAll('input[type="checkbox"]:not([role="switch"])').length,
+          rows: [...document.querySelectorAll('input[role="switch"]')].every(el => {
             const row = el.closest("label");
             return !!row && row.scrollWidth <= row.clientWidth + 1 && row.getBoundingClientRect().height >= 44;
           }),
@@ -104,7 +105,7 @@ browserTest("invoice recipient scopes fit narrow screens and preserve hidden rec
           await page.evaluate(() => window.scrollTo(0, 0));
           await page.screenshot({ path: `test-results/sce-list-selection/invoice-${count}-${width}.png`, fullPage: true, animations: "disabled" });
         }
-        expect(metrics, String(width)).toEqual({ fits: true, mounted: count, buttons: true, rows: true });
+        expect(metrics, String(width)).toEqual({ fits: true, mounted: count, buttons: true, checkboxes: 0, rows: true });
       }
     };
     await search.waitFor();
@@ -121,7 +122,7 @@ browserTest("invoice recipient scopes fit narrow screens and preserve hidden rec
     const secondPage = page.getByRole("region", { name: "Treffer · 26–28 von 28" });
     await secondPage.waitFor();
     expect(await secondPage.evaluate((element) => document.activeElement === element)).toBe(true);
-    expect(await secondPage.getByRole("checkbox").count()).toBe(3);
+    expect(await secondPage.getByRole("switch").count()).toBe(3);
     expect(await ids()).toBe("member:1000");
     await button(/^Seite auswählen \(3\)/).waitFor();
     await button(/^Seite auswählen \(3\)/).tap();
@@ -133,7 +134,7 @@ browserTest("invoice recipient scopes fit narrow screens and preserve hidden rec
     expect(await ids()).toBe("member:1000");
     await button(/^Filter zurücksetzen$/).tap();
     await page.getByRole("combobox", { name: /^Ansicht/ }).selectOption("billed");
-    expect(await page.getByRole("checkbox").count()).toBe(1);
+    expect(await page.getByRole("switch").count()).toBe(1);
     await page.getByText(/Im Lauf erfasst/).waitFor();
     await page.getByRole("combobox", { name: /^Ansicht/ }).selectOption("problem");
     await page.getByText(/Prüfen/).waitFor();

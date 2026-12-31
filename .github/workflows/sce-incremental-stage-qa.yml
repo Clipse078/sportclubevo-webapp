@@ -1643,6 +1643,7 @@ jobs:
           test -x "$chromium"
           env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" node_modules/.bin/vitest run --maxWorkers=1 \
             lib/people/__tests__/membership-category-*.test.ts \
+            'app/(admin)/dashboard/org-units/__tests__/membership-catalogue-load.test.tsx' \
             lib/people/__tests__/team-placement-membership-default.test.ts \
             components/admin/persons/__tests__/MembershipCategory*.test.* \
             components/admin/persons/__tests__/person-ux-04-membership.test.tsx \
@@ -1766,6 +1767,15 @@ jobs:
           test -x "$chromium"
           env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" node_modules/.bin/vitest run --maxWorkers=1 \
             lib/finance/invoicing/__tests__/membership-tariff-*.test.ts \
+            lib/finance/__tests__/finance-hub-route.test.tsx \
+            'app/(admin)/dashboard/finance/__tests__/finance-route-contract.test.ts' \
+            lib/finance/invoicing/__tests__/club-invoicing.test.ts \
+            lib/finance/invoicing/__tests__/contacts-scope.test.ts \
+            lib/finance/invoicing/__tests__/household.test.ts \
+            lib/finance/invoicing/__tests__/family-access.test.ts \
+            'app/(admin)/dashboard/finance/invoices/__tests__/family-payer-access.test.ts' \
+            'app/(admin)/dashboard/finance/invoices/__tests__/GroupPicker.browser.test.ts' \
+            'app/(admin)/dashboard/finance/invoices/__tests__/GroupPicker.scope.test.tsx' \
             'app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-family.test.tsx' \
             'app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-links.browser.test.ts' \
             'app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-link-actions.test.ts'
