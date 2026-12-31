@@ -165,6 +165,7 @@ export async function processRequirementDeadlineNotifications(
             href: requirementPersonalExecutionHref(pair.row.id),
             entityType: NotificationEntityType.REQUIREMENT,
             entityId: pair.row.requirement.id,
+            requirementNoticeRecipientId: pair.row.id,
             deduplicationKey: buildRequirementReminderDedupKey({
               recipientId: pair.row.id,
               recipientUserId: pair.recipientUserId,
@@ -264,6 +265,7 @@ export async function processRequirementDeadlineNotifications(
             href: requirementPersonalExecutionHref(pair.row.id),
             entityType: NotificationEntityType.REQUIREMENT,
             entityId: pair.row.requirement.id,
+            requirementNoticeRecipientId: pair.row.id,
             deduplicationKey: buildRequirementOverdueDedupKey({
               recipientId: pair.row.id,
               recipientUserId: pair.recipientUserId,
