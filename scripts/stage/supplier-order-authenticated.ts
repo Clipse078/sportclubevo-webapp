@@ -36,8 +36,10 @@ async function login(page:Page, account:string){
   const body=await session.json();
   assert(body?.user?.email===account,"Expected real signed-in fixture account");
 }
+const reviewWidths=[1280,1440,1920,360,430,390] as const;
 async function fit(page:Page,width:number){
   await page.setViewportSize({width,height:900});
+  await page.evaluate(async()=>{await document.fonts.ready;await new Promise<void>(done=>requestAnimationFrame(()=>done()));});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Horizontal overflow at "+width);
 }
 
@@ -88,7 +90,7 @@ async function main(){
     assert.equal(await page.getByText("Private store",{exact:true}).count(),0);
     await page.getByLabel("Menge Synthetic Ball",{exact:true}).fill("4");
     await page.getByLabel("Menge Synthetic Bib",{exact:true}).fill("3");
-    for(const width of [1440,390]){await fit(page,width);await page.screenshot({path:".tmp/supplier-order-auth/cart-"+width+".png",fullPage:true});}
+    for(const width of reviewWidths){await fit(page,width);await page.screenshot({path:".tmp/supplier-order-auth/cart-"+width+".png",fullPage:true});}
     await page.getByRole("button",{name:"Materialbedarf einreichen"}).click();
     await page.getByRole("region",{name:"Eingereichter Materialbedarf"}).waitFor();
     const rows=await read();assert.equal(rows.length,1);assert.equal(rows[0].body.orderOwner,trainerId);assert.equal(rows[0].body.cartState,"submitted");assert(!("owner" in rows[0].body)&&!("reviewer" in rows[0].body));assert.equal((rows[0].body.lines as unknown[]).length,2);
@@ -102,7 +104,7 @@ async function main(){
     await admin.getByText("Verantwortlich: Synthetic Trainer",{exact:true}).waitFor();
     const ball=admin.getByRole("region",{name:"Synthetic Ball",exact:true});
     await ball.getByText("Lager frei 2 · 2 Bedarf ausser Lager").waitFor();
-    for(const width of [1440,390]){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/manager-"+width+".png",fullPage:true});}
+    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/manager-"+width+".png",fullPage:true});}
     const stale=await browser.newPage({viewport:{width:1440,height:900}});
     await stale.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
     await login(stale,email);await stale.goto(base+path+"?sicht=teambedarf");
@@ -159,7 +161,7 @@ async function main(){
     assert(await capture.getByRole("button",{name:"Externe Bestellung zuordnen"}).isDisabled());
     await capture.getByLabel("Synthetic Ball Steuer",{exact:true}).fill("8");
     await capture.getByRole("switch",{name:"Bereits extern ausgelöste Bestellung und Angebot geprüft"}).click();
-    for(const width of [1440,390]){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/order-"+width+".png",fullPage:true});}
+    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/order-"+width+".png",fullPage:true});}
     const orderBefore=await db.$queryRaw`SELECT id,revision,body FROM "ClubOperation" WHERE tenant=${tenantId} ORDER BY id,revision`;
     const commitmentBefore=await db.financeCommitment.findUniqueOrThrow({where:{id:"external-cart-commitment"}});
     const managerPerm=await db.permission.findUniqueOrThrow({where:{key:"finance.commitment.manage"}});
@@ -202,7 +204,7 @@ async function main(){
     await login(another,email);await another.goto(base+otherLink);
     await another.getByText("1 gebucht · 0 bereits zugeordnet · maximal 1 für diesen Bedarf",{exact:true}).waitFor();
     const physicalBefore=await db.$queryRaw`SELECT id,revision,body FROM "ClubOperation" WHERE tenant=${tenantId} AND kind='stock' ORDER BY id,revision`;
-    for(const width of [1440,390]){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/receipt-"+width+".png",fullPage:true});}
+    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/receipt-"+width+".png",fullPage:true});}
     await Promise.all([admin,another].map(p=>p.getByRole("button",{name:"Wareneingang zuordnen",exact:true}).click()));
     await Promise.all([admin,another].map(p=>p.getByText(/Wareneingang zugeordnet\.|Wareneingang geändert|Zuordnung nicht gespeichert/).first().waitFor()));
     const feedback=await Promise.all([admin,another].map(async p=>({success:await p.getByText("Wareneingang zugeordnet.",{exact:true}).count(),stale:await p.getByText(/Wareneingang geändert|Zuordnung nicht gespeichert/).count()})));
@@ -273,7 +275,7 @@ async function main(){
       await p.getByLabel("Freigegebene Lieferantenrechnung").selectOption({label:"BILL-APPROVED · Synthetic Cart Supplier · 2026-12-30 · Freigegeben"});
       await p.getByLabel("Geprüfte Lieferscheinreferenz").fill("LS-APPROVED");
     }
-    for(const width of [1440,390]){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/link-"+width+".png",fullPage:true});}
+    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/link-"+width+".png",fullPage:true});}
     await Promise.all([admin,another].map(p=>p.getByRole("button",{name:"Rechnung als Beleg verknüpfen"}).click()));
     await Promise.all([admin,another].map(p=>p.getByText(/Rechnungsreferenz gespeichert\.|Rechnung oder Wareneingang geändert|Referenz nicht gespeichert/).first().waitFor()));
     const counts=await Promise.all([admin,another].map(p=>p.getByText("Rechnungsreferenz gespeichert.",{exact:true}).count()));
@@ -282,7 +284,7 @@ async function main(){
     assert.deepEqual(evidence[0].body,{cartId:winner.id,articleId:"cart-ball",stockRevision:3,type:"team-material-receipt-bill-v1",billId:"receipt-approved",approvedAt:approvedAt.toISOString(),statusAtMatch:"APPROVED",deliveryReference:"LS-APPROVED"});
     assert.deepEqual(await ledger(),before,"Receipt reference changes no canonical finance, cart or stock data");
     await admin.goto(base+selected);await admin.getByText("Lieferreferenz: LS-APPROVED",{exact:true}).waitFor();
-    for(const width of [1440,390]){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/saved-"+width+".png",fullPage:true});}
+    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/saved-"+width+".png",fullPage:true});}
     await page.goto(base+selected);assert.equal(await page.getByText("BILL-APPROVED",{exact:false}).count(),0);
     await page.goto(base+teamPath);assert.equal(await page.getByText("LS-APPROVED",{exact:false}).count(),0);
     await db.userPermissionOverride.upsert({where:{tenantId_userId_permissionId:{tenantId,userId:adminActor.id,permissionId:financeView.id}},create:{tenantId,userId:adminActor.id,permissionId:financeView.id,effect:"DENY"},update:{effect:"DENY"}});
@@ -294,13 +296,21 @@ async function main(){
     await orderCard.getByRole("switch",{name:/Synthetic Ball · 1 Stück · Zugang 3/}).click();
     await orderCard.getByLabel("Lieferscheinreferenz").fill("LS-APPROVED");
     await orderCard.getByRole("switch",{name:"Lieferschein und physische Zuordnung geprüft"}).click();
+    const assign=orderCard.getByRole("button",{name:"Wareneingang zur Bestellung zuordnen"});
+    assert(await assign.isEnabled());
+    await orderCard.getByLabel("Lieferscheinreferenz").fill(" LS-APPROVED");
+    assert(await assign.isDisabled());
+    await orderCard.getByText("Bitte Leerzeichen am Anfang oder Ende entfernen.",{exact:true}).waitFor();
+    await orderCard.getByLabel("Lieferscheinreferenz").fill("LS-APPROVED");
+    assert(await assign.isDisabled(),"A corrected reference requires fresh confirmation");
+    await orderCard.getByRole("switch",{name:"Lieferschein und physische Zuordnung geprüft"}).click();
     const receiptBefore=await ledger();
     await orderCard.getByRole("button",{name:"Wareneingang zur Bestellung zuordnen"}).click();
     await orderCard.getByText("Offen 3",{exact:true}).waitFor();
     await orderCard.getByRole("link",{name:"Rechnung BILL-APPROVED"}).waitFor();
     assert.equal(await db.materialSupplierReceiptClaim.count({where:{tenantId,orderId:captured.id}}),1);
     assert.deepEqual(await ledger(),receiptBefore);
-    for(const width of [1440,390]){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/backorder-"+width+".png",fullPage:true});}
+    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/backorder-"+width+".png",fullPage:true});}
     await db.clubSupplierBill.update({where:{tenantId_id:{tenantId,id:"receipt-approved"}},data:{status:"VOID",closedAt:new Date(),closedBy:adminActor.id}});
     await admin.goto(base+selected);await admin.getByText("Die ursprüngliche Freigabe ist nicht mehr bestätigt. Referenz bleibt als Historie erhalten.").waitFor();
     assert.deepEqual(await references(),evidence);

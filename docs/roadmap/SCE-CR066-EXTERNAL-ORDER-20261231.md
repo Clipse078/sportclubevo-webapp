@@ -7,3 +7,7 @@
 - Intended evaluation scope: bounded register of 100 orders and 500 candidate commitments, strict fail-closed. Production-scale archival/pagination, explicit independent 9.5/10, exact green build/typecheck/lint, migration guard, signed-in role and tenant checks, and actual STAGE SHA/health are still required before final acceptance. No deployment or migration is implied by this candidate.
 
 Target wireframes: [desktop](../design/targets/CR066/external-order-desktop-v1.svg), [mobile](../design/targets/CR066/external-order-mobile-v1.svg). These are candidate target designs, not screenshots or independent acceptance evidence.
+
+### 31 December — delivery reference and responsive review
+
+Block an already recorded delivery reference or surrounding whitespace before confirmation. Link the error to the input, require fresh confirmation after any edit and verify that all selected physical receipt identities are still available. Server-side validation, serializable writes, scope checks and audit remain authoritative. No grants, tenant or team boundary, schema, payments, native API or inventory posting change. The same synthetic signed-in workflow now checks 1280/1440/1920 and 360/390/430 with final font layout and exercises correction before saving. Pending exact CI, independent visual/performance review and authenticated STAGE acceptance. HOLD.

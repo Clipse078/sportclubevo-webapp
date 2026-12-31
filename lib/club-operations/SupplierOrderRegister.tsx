@@ -14,7 +14,9 @@ function OrderCard({order,record}:{order:OrderSummary;record:RecordDelivery}){
  const [confirmed,setConfirmed]=useState(false);
  const [message,setMessage]=useState("");
  const [pending,startTransition]=useTransition();
- const valid=selected.length>0&&reference.trim()===reference&&reference.length>0&&reference.length<=160;
+ const referenceError=reference.trim()!==reference?"Bitte Leerzeichen am Anfang oder Ende entfernen.":
+   order.deliveryReferences.includes(reference)?"Dieser Lieferschein wurde der Bestellung bereits zugeordnet.":"";
+ const valid=selected.length>0&&selected.every(id=>order.receipts.some(r=>key(r)===id))&&!referenceError&&reference.length>0&&reference.length<=160;
  function submit(){
   if(!valid||!confirmed||pending)return;
   const selections=order.receipts.filter(r=>selected.includes(key(r))).map(({cartId,article,stockRevision})=>({cartId,article,stockRevision}));
@@ -32,7 +34,8 @@ function OrderCard({order,record}:{order:OrderSummary;record:RecordDelivery}){
    {order.receipts.length===0?<p className="text-sm">Noch kein passender, bereits gebuchter und dem Team zugeordneter Wareneingang.</p>:<>
     <p className="text-sm">Nur bereits physisch gebuchte, dem Team zugeordnete Eingänge übernehmen. Es wird kein Lagerzugang wiederholt.</p>
     {order.receipts.map(r=><SwitchToggle key={key(r)} id={"claim-"+order.id+"-"+key(r)} label={r.title+" · "+r.quantity+" Stück · Zugang "+r.stockRevision+" · Teamauftrag "+r.cartId} checked={selected.includes(key(r))} disabled={pending} onChange={on=>{setSelected(s=>on?[...s,key(r)]:s.filter(k=>k!==key(r)));setConfirmed(false);}}/>)}
-    <label className="block">Lieferscheinreferenz<input className="mt-1 min-h-11 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3" value={reference} maxLength={160} disabled={pending} onChange={e=>{setReference(e.target.value);setConfirmed(false)}}/></label>
+    <label className="block">Lieferscheinreferenz<input className="mt-1 min-h-11 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3" aria-invalid={!!referenceError} aria-describedby={referenceError?"delivery-error-"+order.id:undefined} value={reference} maxLength={160} disabled={pending} onChange={e=>{setReference(e.target.value);setConfirmed(false);setMessage("")}}/></label>
+    {referenceError&&<p id={"delivery-error-"+order.id} role="alert" className="text-sm">{referenceError}</p>}
     <SwitchToggle id={"delivery-confirm-"+order.id} checked={confirmed} disabled={!valid||pending} onChange={setConfirmed} label="Lieferschein und physische Zuordnung geprüft"/>
     <button type="button" className="fca-button-primary min-h-11" disabled={!valid||!confirmed||pending} onClick={submit}>Wareneingang zur Bestellung zuordnen</button>
    </>}
