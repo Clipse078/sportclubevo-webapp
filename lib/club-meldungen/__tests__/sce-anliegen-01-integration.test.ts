@@ -4,7 +4,6 @@
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "@prisma/client";
-import { ClubMeldungServiceError } from "@/lib/club-meldungen/meldung-service";
 import {
   assignClubMeldung,
   createClubMeldung,
@@ -12,11 +11,7 @@ import {
   postClubMeldungMessage,
   updateClubMeldungStatus,
 } from "@/lib/club-meldungen/meldung-service";
-import {
-  canMutateMeldungInternal,
-  canViewMeldung,
-  canViewMeldungInternal,
-} from "@/lib/club-meldungen/access";
+import { canMutateMeldungInternal, canViewMeldungInternal } from "@/lib/club-meldungen/access";
 import { authorizeClubMeldungAttachmentDownload } from "@/lib/club-meldungen/attachment-access";
 import { allocateClubMeldungCaseNumber } from "@/lib/club-meldungen/case-number";
 import { listClubMeldungReporterTimeline, listClubMeldungen } from "@/lib/club-meldungen/queries";

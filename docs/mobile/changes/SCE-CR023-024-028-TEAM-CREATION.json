@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Responsive web admin team creation; existing active creation requests retain their status and explicit channel opt-ins; new draft option is additive. Own active membership mandatory for this admin write. Server-rendered live eligibility and target-aligned responsive preview are web changes only; same API contract.",
+  "access": "Existing TEAMS_MANAGE; no new grants, schema or provider. Canonical serializable own-membership and audit check for registration. Shared SSR/API eligibility now rechecks the exact own active membership before any catalogue disclosure.",
+  "verification": "HOLD: new exact build, full lint, focused SSR/API, authenticated hydrated form and independent measured visual/performance acceptance required.",
+  "backlog": "docs/roadmap/SCE-CR023-024-028-TEAM-CREATION.md"
+}

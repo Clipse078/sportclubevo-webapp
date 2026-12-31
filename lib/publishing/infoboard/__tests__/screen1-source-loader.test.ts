@@ -30,7 +30,38 @@
  *   - Inputs not mutated
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+/**
+ * lib/publishing/infoboard/__tests__/screen1-source-loader.test.ts
+ *
+ * Unit tests for createScreen1SourceLoader.
+ *
+ * Verifies:
+ *   - Database contract (tenantId always present in where clause)
+ *   - Date filter forwarding
+ *   - SeasonKey / teamSlug filter forwarding
+ *   - Deterministic ordering
+ *   - Required policy fields mapped (infoboardVisible, websiteVisible,
+ *     trainingsplanVisible, homeAway, type, status, tenantId)
+ *   - Team.name mapped
+ *   - Matching TeamSeason displayName and shortName mapped
+ *   - Wrong-season TeamSeason not used
+ *   - Raw Event.opponentName preserved as opponentFallbackName
+ *   - Opponent is null (no opponentId on Event)
+ *   - Pitch code resolved via static registry (label)
+ *   - Pitch code resolved via DB FacilityResource name
+ *   - Pitch raw code retained when resource missing
+ *   - Home dressing-room code resolved via static registry
+ *   - Away dressing-room code resolved via static registry
+ *   - DB FacilityResource name used when present
+ *   - Wrong-tenant resource never returned (enforced by DB interface contract)
+ *   - No resource fabricated when code is null
+ *   - facilityResource.findMany called with correct tenantId and codes
+ *   - No N+1: facilityResource.findMany called exactly once per loader invocation
+ *   - Empty result when no events
+ *   - Database error propagates
+ *   - Inputs not mutated
+ */
+import { describe, it, expect, vi } from "vitest";
 import {
   createScreen1SourceLoader,
   type Screen1SourceDatabase,

@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
+import { canReviewMembershipFamily } from "./family-access";
 import { authorize, issue, InvoiceError } from "./service";
 import { debtorSchema, issuerSchema, termsSchema, today } from "./model";
 import { pricingSchema } from "./pricing";
@@ -54,6 +55,8 @@ export async function queueRun(
   authorize(ctx);
   const input = inputSchema.parse(raw);
   const { terms, issuer, debtors, pricing } = input;
+  if ((pricing.desk || pricing.review.some(row=>row.family)) && !canReviewMembershipFamily(ctx))
+    throw new InvoiceError("Familienbeziehungen dürfen nicht geprüft werden.");
   const activeKey = terms.batch.toLowerCase().replace(/\s+/g, " ");
   if (
     appearance.unavailable ||
@@ -119,7 +122,7 @@ export async function controlRun(
     throw new InvoiceError("Status geändert. Bitte aktualisieren.");
 }
 
-type Permissions = (tenantId: string, userId: string) => Promise<Set<string>>;
+type Permissions = (tenantId: string, userId: string) => Promise<Set<string> | Pick<FinanceAuthContext,"permissionKeys"|"deniedPermissionKeys">>;
 // A compare-and-swap inside the invoice transaction fences overlapping cron calls.
 // A crash rolls back both the invoices and the checkpoint, leaving the run queued.
 export async function processNext(db: PrismaClient, permissions: Permissions) {
@@ -136,11 +139,8 @@ export async function processNext(db: PrismaClient, permissions: Permissions) {
   };
   const end = Math.min(processed + 10, run.total);
   try {
-    const ctx = {
-      tenantId,
-      userId,
-      permissionKeys: await permissions(tenantId, userId),
-    };
+    const current = await permissions(tenantId,userId);
+    const ctx:FinanceAuthContext = {tenantId,userId,...(current instanceof Set ? {permissionKeys:current} : current)};
     authorize(ctx);
     await issue(
       db,

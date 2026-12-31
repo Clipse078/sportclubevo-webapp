@@ -48,6 +48,7 @@ export default function StepParticipation({
         Teilnahme und Sportangebot
       </p>
 
+      <div className="grid min-w-0 gap-2 sm:grid-cols-2">
       {PARTICIPATION_TYPES.map((type) => {
         const isSelected = participationType === type.value;
         const Icon = TYPE_ICONS[type.value];
@@ -57,7 +58,7 @@ export default function StepParticipation({
             key={type.value}
             htmlFor={`participation-${type.value}`}
             className={cn(
-              "flex cursor-pointer items-start gap-4 rounded-xl border px-5 py-4",
+              "flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border p-3 focus-within:ring-2 focus-within:ring-[var(--sce-primary)] focus-within:ring-offset-2",
               "transition-colors hover:bg-[var(--surface-2)]",
               isSelected
                 ? "border-[var(--sce-primary)] bg-[color-mix(in_srgb,var(--sce-primary)_4%,transparent)]"
@@ -122,6 +123,7 @@ export default function StepParticipation({
           </label>
         );
       })}
+      </div>
       <fieldset className="mt-5 min-w-0 space-y-2 rounded-xl border border-[var(--border)] px-4 pb-4 pt-2">
         <legend className="px-1 text-sm font-semibold">Sportangebot</legend>
         <SwitchToggle

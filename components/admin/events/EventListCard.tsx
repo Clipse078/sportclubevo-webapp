@@ -1,5 +1,5 @@
 import { sceStatusTone } from "@/lib/design-system/status-tone";
-import { CalendarDays, MapPin, Swords, User } from "lucide-react";
+import { CalendarDays, Swords, User } from "lucide-react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 type EventListCardProps = {

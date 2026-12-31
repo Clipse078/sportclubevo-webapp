@@ -10,8 +10,6 @@ import {
   SCE_CREATE_FLOW_DS10_VALID_EXCEPTIONS,
 } from "@/lib/design-system/sce-create-flow-foundation";
 import { SCE_DENSITY_BORDER_SYSTEM_LOCKS } from "@/lib/design-system/sce-density-border-foundation";
-import { countDs10R2UnresolvedMigrationDebt } from "@/lib/design-system/sce-design-system-10r2-migration-debt";
-import { SCE_DESIGN_SYSTEM_10R2_PO } from "@/lib/design-system/sce-design-system-10r2-meta";
 import { SCE_DESIGN_SYSTEM_10R3_PO } from "@/lib/design-system/sce-design-system-10r3-po-correction-meta";
 import { SCE_DESIGN_SYSTEM_10_PO_CLOSURE } from "@/lib/design-system/sce-design-system-10-closure-meta";
 import { SCE_DESIGN_SYSTEM_10_R4_CLOSURE_COUNTERS } from "@/lib/design-system/sce-design-system-10-r4-product-wide-meta";

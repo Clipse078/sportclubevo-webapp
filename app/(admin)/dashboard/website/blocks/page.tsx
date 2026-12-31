@@ -19,18 +19,7 @@ import {
   ResultsSceIcon,
 } from "@/components/icons/domain-sce-icon-components";
 import Link from "next/link";
-import {
-  LayoutTemplate,
-  Newspaper,
-  Calendar,
-  Users,
-  CalendarDays,
-  MousePointerClick,
-  SlidersHorizontal,
-  ArrowLeft,
-  CheckCircle2,
-  Clock,
-  Wrench } from "lucide-react";
+import { LayoutTemplate, Calendar, CalendarDays, MousePointerClick, SlidersHorizontal, ArrowLeft, CheckCircle2, Clock, Wrench } from "lucide-react";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { CMS_ROUTES } from "@/lib/cms/routes";

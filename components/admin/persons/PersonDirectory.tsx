@@ -7,17 +7,7 @@ import { useMemo, useState, useCallback, useEffect, useRef, useId } from "react"
 import Link from "next/link";
 import IntentLink from "@/components/sce/navigation/IntentLink";
 import { useRouter } from "next/navigation";
-import {
-  Search,
-  Users,
-  ChevronRight,
-  Filter,
-  X,
-  Building2,
-  MoreHorizontal,
-  Trash2,
-  UserX,
-} from "lucide-react";
+import { Search, ChevronRight, Filter, X, MoreHorizontal, Trash2, UserX } from "lucide-react";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import { PersonPreview } from "@/components/shared/PersonPreview";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";

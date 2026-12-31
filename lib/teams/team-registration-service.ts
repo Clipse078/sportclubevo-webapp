@@ -50,6 +50,8 @@ import {
 } from "./team-season-rules";
 import { writeTeamSeasonInTx } from "./team-season-service";
 import { matchesRegistrationReview, validOrderedUnits, type RegistrationMode } from "./team-registration-review";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
+export { getRegistrationEligibleSeasons, getExistingTeamsForTenant, getUnmappedFederationTeams } from "./team-registration-eligibility";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 
@@ -61,6 +63,8 @@ export type RegisterTeamInput = {
   /** Tenant context. Originates from the authenticated session. */
   tenantId: string;
   registrationMode?: RegistrationMode;
+  /** Legacy private draft request; the canonical workspace uses registrationMode. */
+  draft?: boolean;
   editor?: { userId: string; tenantId: string; membershipId: string };
   publicationReview?: unknown;
   /** Season to register the team for. */
@@ -188,6 +192,9 @@ export type RegisterTeamErrorCode =
   | "REGISTRATION_FORBIDDEN"
   | "REGISTRATION_CHANGED"
   | "INVALID_REGISTRATION_MODE"
+  | "FORBIDDEN"
+  | "CONCURRENT_CHANGE"
+  | "DRAFT_PUBLICATION_FORBIDDEN"
   | "UNKNOWN_ERROR";
 
 const ACTIVE_ORG_UNIT_STATUSES: OrgUnitStatus[] = ["ACTIVE"];
@@ -248,7 +255,10 @@ export async function registerTeamSeason(
   )) {
     return { ok: false, code: "INVALID_REGISTRATION_MODE", message: "Entwurf und Organisationszuordnung prüfen." };
   }
-  if (input.registrationMode && (!input.editor || input.editor.tenantId !== input.tenantId)) {
+  if (input.draft && (input.websiteVisible || input.infoboardVisible || input.registrationMode === "ACTIVE")) {
+    return { ok: false, code: "DRAFT_PUBLICATION_FORBIDDEN", message: "Ein Entwurf darf nicht veröffentlicht werden." };
+  }
+  if ((input.registrationMode && !input.editor) || (input.editor && input.editor.tenantId !== input.tenantId)) {
     return { ok: false, code: "REGISTRATION_FORBIDDEN", message: "Keine Berechtigung für diese Registrierung." };
   }
   const uniqueOrgUnitIds = [...new Set(input.orgUnitIds.filter(Boolean))];
@@ -432,8 +442,8 @@ export async function registerTeamSeason(
     const result = await prisma.$transaction(
       async (tx: Prisma.TransactionClient) => {
         let effectiveStandings = input.standingsEnabled;
-        if (input.registrationMode) {
-          const editor = input.editor!;
+        if (input.editor) {
+          const editor = input.editor;
           const [club] = await tx.$queryRaw<{ key: string; websiteEnabled: boolean; sportCategory: string | null }[]>`
             SELECT c.key, c."websiteEnabled", c."sportCategory" FROM "TenantMembership" m
             JOIN "User" u ON u.id = m."userId" AND u."isActive"
@@ -463,7 +473,7 @@ export async function registerTeamSeason(
             await tx.competition.count({ where: { tenantId: input.tenantId, isArchived: false } }) > 0) {
             throw new RegistrationError("COMPETITION_REQUIRED", "Bitte wähle einen Wettkampf aus.");
           }
-          if ((input.websiteVisible || input.infoboardVisible) && !matchesRegistrationReview(input.publicationReview, {
+          if (input.registrationMode === "ACTIVE" && !matchesRegistrationReview(input.publicationReview, {
             seasonId: input.seasonId,
             existingTeamId: input.existingTeamId ?? null,
             websiteVisible: input.websiteVisible,
@@ -570,8 +580,8 @@ export async function registerTeamSeason(
           primaryOrgUnitId: input.primaryOrgUnitId,
           displayName,
           shortName,
-          status: input.registrationMode === "DRAFT" ? TeamSeasonStatus.INACTIVE : TeamSeasonStatus.ACTIVE,
-          ...(input.registrationMode && { privateContentDefaults: true }),
+          status: input.registrationMode === "DRAFT" || input.draft ? TeamSeasonStatus.INACTIVE : TeamSeasonStatus.ACTIVE,
+          ...((input.registrationMode || input.draft) && { privateContentDefaults: true }),
           participationType: input.participationType,
           tournamentOnly: input.tournamentOnly,
           standingsEnabled: effectiveStandings,
@@ -655,19 +665,31 @@ export async function registerTeamSeason(
           }
         }
 
-        return {
-          teamId,
-          teamSeasonId,
-          slug: teamSlug,
-          createdTeamIdentity,
-        };
+        if (input.editor) {
+          await writeAuditRecord(tx, {
+            actorUserId: input.editor.userId, tenantId: input.tenantId,
+            moduleKey: "teams", entityType: createdTeamIdentity ? "Team" : "TeamSeason",
+            entityId: createdTeamIdentity ? teamId : teamSeasonId, action: "CREATE",
+            afterJson: {
+              teamId, teamSeasonId, slug: teamSlug, createdTeamIdentity,
+              seasonId: input.seasonId, orgUnitIds: uniqueOrgUnitIds,
+              primaryOrgUnitId: input.primaryOrgUnitId ?? uniqueOrgUnitIds[0] ?? null,
+              participationType: input.participationType,
+              ...(input.tournamentOnly !== undefined && { tournamentOnly: input.tournamentOnly }),
+              ...(input.standingsEnabled !== undefined && { standingsEnabled: input.standingsEnabled }),
+              competitionId, websiteVisible: input.websiteVisible, infoboardVisible: input.infoboardVisible,
+              registrationMode: input.registrationMode ?? null, draft: input.registrationMode === "DRAFT" || input.draft === true, hasFederationMapping: Boolean(input.federationMapping),
+            },
+          });
+        }
+        return { teamId, teamSeasonId, slug: teamSlug, createdTeamIdentity };
       },
-      input.rolloverRevision || input.registrationMode ? {isolationLevel:"Serializable"} : undefined,
+      input.rolloverRevision || input.editor ? {isolationLevel:"Serializable"} : undefined,
     );
 
     return { ok: true, ...result };
   } catch (err) {
-    if (input.registrationMode && err && typeof err === "object" && "code" in err && err.code === "P2034") {
+    if ((input.editor || input.rolloverRevision) && err && typeof err === "object" && "code" in err && err.code === "P2034") {
       return { ok: false, code: "REGISTRATION_CHANGED", message: "Gleichzeitige Änderung. Bitte neu laden." };
     }
     if (err instanceof RegistrationError) {
@@ -702,59 +724,6 @@ class RegistrationError extends Error {
     super(message);
     this.name = "RegistrationError";
   }
-}
-
-// ---------------------------------------------------------------------------
-// Eligible data queries — used by the registration wizard
-// ---------------------------------------------------------------------------
-
-/**
- * Returns seasons available for Team registration.
- * All seasons are returned with lifecycle status, ordered most-recent first.
- */
-export async function getRegistrationEligibleSeasons() {
-  const { getSeasonLifecycleStatus } = await import("@/lib/seasons/season-logic");
-  const { getSeasonLifecycleStatusLabel } = await import("@/lib/seasons/status");
-
-  const seasons = await prisma.season.findMany({
-    orderBy: [{ startDate: "desc" }],
-    select: {
-      id: true,
-      key: true,
-      name: true,
-      isActive: true,
-      startDate: true,
-      endDate: true,
-    },
-  });
-
-  return seasons.map((season) => {
-    const lifecycleStatus =
-      getSeasonLifecycleStatus({
-        startDate: season.startDate,
-        endDate: season.endDate,
-      }) ?? "PLANNING";
-
-    return {
-      ...season,
-      lifecycleStatus,
-      lifecycleStatusLabel: getSeasonLifecycleStatusLabel(lifecycleStatus),
-    };
-  });
-}
-
-/**
- * Returns existing active Teams for a tenant.
- * Used for the "reuse existing Team identity" feature in the wizard.
- */
-export async function getExistingTeamsForTenant(
-  tenantId: string,
-): Promise<Array<{ id: string; name: string; slug: string; websiteVisible: boolean; infoboardVisible: boolean }>> {
-  return prisma.team.findMany({
-    where: { tenantId, isActive: true },
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, slug: true, websiteVisible: true, infoboardVisible: true },
-  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1075,35 +1044,4 @@ export async function bulkRegisterExistingTeamsForSeason(
   };
 }
 
-/**
- * Returns unmapped federation teams available for the Verband step.
- * Only returns TeamExternalMapping rows where teamSeasonId IS NULL (unclaimed).
- */
-export async function getUnmappedFederationTeams(tenantId: string): Promise<
-  Array<{
-    id: string;
-    provider: string;
-    externalTeamId: number;
-    externalSeasonId: number;
-    providerTeamName: string | null;
-    providerLeagueName: string | null;
-    providerIsActive: boolean;
-  }>
-> {
-  return prisma.teamExternalMapping.findMany({
-    where: {
-      tenantId,
-      teamSeasonId: null,
-    },
-    orderBy: [{ providerTeamName: "asc" }],
-    select: {
-      id: true,
-      provider: true,
-      externalTeamId: true,
-      externalSeasonId: true,
-      providerTeamName: true,
-      providerLeagueName: true,
-      providerIsActive: true,
-    },
-  });
-}
+

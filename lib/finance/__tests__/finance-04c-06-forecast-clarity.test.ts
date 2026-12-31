@@ -9,10 +9,6 @@ import {
   buildForecastHistoryExpandedEntryLine,
 } from "@/lib/finance/forecast/forecast-revision-presentation";
 import {
-  FORECAST_REVISION_REASONS,
-  FORECAST_REVISION_REASON_PRESENTATION,
-} from "@/lib/finance/forecast/forecast-revision-reason";
-import {
   parseFormalReforecastRevisionReasonInput,
   validateFormalReforecastRevisionContext,
 } from "@/lib/finance/forecast/forecast-revision-metadata-validation";

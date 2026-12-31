@@ -97,11 +97,13 @@ async function main() {
     await page.getByRole("switch",{name:"Website sichtbar"}).click();
     const submit=page.getByRole("button",{name:"Team registrieren",exact:true});
     assert(await submit.isDisabled());
-    await page.getByRole("button",{name:"Vorschau bestätigen"}).click();
-    assert(await submit.isEnabled());
+    const reviewToggle=page.getByRole("switch",{name:"Vorschau bestätigen"});
+    assert(!await reviewToggle.isChecked());
+    await reviewToggle.focus(); await page.keyboard.press("Space");
+    assert(await reviewToggle.isChecked()); assert(await submit.isEnabled());
     await page.getByRole("switch",{name:"Infoboard freigeben"}).click();
-    assert(await submit.isDisabled());
-    await page.getByRole("button",{name:"Vorschau bestätigen"}).click();
+    assert(await submit.isDisabled()); assert(!await reviewToggle.isChecked());
+    await reviewToggle.click(); assert(await reviewToggle.isChecked());
     await submit.click();
     await page.waitForURL("**/dashboard/teams/*/administration");
     const publicTeam=await db.team.findUniqueOrThrow({where:{tenantId_slug:{tenantId,slug:"synthetic-registration-public"}}});
@@ -118,6 +120,7 @@ async function main() {
       [{orgUnitIds:[foreign],primaryOrgUnitId:foreign},403],
       [{websiteVisible:true},400],
       [{registrationMode:"ACTIVE",websiteVisible:true},409],
+      [{registrationMode:"ACTIVE"},409],
       [{registrationMode:"ACTIVE",websiteVisible:true,publicationReview:{seasonId:season,existingTeamId:null,websiteVisible:true,infoboardVisible:false,seasonIsActive:false,tenantWebsiteEnabled:true,rootWebsiteVisible:true,rootInfoboardVisible:false}},409],
     ] as const){
       const response=await page.request.post(api,{data:{...body,...changed}});assert.equal(response.status(),status,await response.text());

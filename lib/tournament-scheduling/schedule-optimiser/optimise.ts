@@ -12,7 +12,6 @@ import {
 import { validateFeasibilityFixtureSet } from "../feasibility/fixture-validation";
 import { buildFeasibilityMetrics } from "../feasibility/metrics";
 import { buildTournamentPitchAvailability } from "../feasibility/pitch-availability";
-import type { FeasibilityCandidateSlot, TournamentFeasibilityInput } from "../feasibility/types";
 import {
   buildFeasibilityParticipants,
   buildTournamentFeasibilityInput,

@@ -1,5 +1,5 @@
 "use client";
-import {useState,useMemo} from "react";
+import {useState,useMemo,useEffect,useRef} from "react";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
 import {type Contact,money,debtorSchema} from "@/lib/finance/invoicing/model";
 import type {Tariff} from "@/lib/finance/invoicing/pricing";
@@ -11,6 +11,12 @@ import styles from "./invoices.module.css";
 export function FamilyFees({seed=[],tenantId,people,rules,season,due,done,canSave,onSaved}:{seed?:Contact[];canSave:boolean;onSaved:(v:Tariff[])=>void;tenantId:string;people:Contact[];rules:Tariff[];season:string;due:string;done:()=>void}){
  const defaults=rules.find(t=>t.familyDefaults?.season===season)?.familyDefaults;
  const [notice,tell]=useState("");
+ const headingRef=useRef<HTMLHeadingElement>(null);
+ useEffect(()=>{
+  // The launch button is removed when this lazy workspace opens. Recover
+  // keyboard focus only if the user has not already moved it elsewhere.
+  if(document.activeElement===document.body)headingRef.current?.focus();
+ },[]);
  const [roles,assign]=useState(()=>new Map<string,Household["members"][number]["role"]>(rules.map(r=>[r.name,r.familyDefaults?.season===season?r.familyDefaults.role:"normal"] as const)));
  const [draft,set]=useState<Household>({season,due,guardian:"",members:seed.map(p=>{
  const ts=choices(p,rules);
@@ -67,8 +73,8 @@ export function FamilyFees({seed=[],tenantId,people,rules,season,due,done,canSav
  const recipients=calc?.invoices.map((bill,i)=>payers.find(p=>p.id===(draft.recipients?.[i]||draft.guardian)&&bill.items.every(r=>p.eligible.includes(r.key))))??[];
  const valid=!!calc?.net&&payer&&recipients.every(p=>p&&debtorSchema.safeParse(p.debtor).success)&&calc.invoices.every(i=>i.items.length<=5);
  return <fieldset className={styles.household} disabled={busy}>
- <section className={styles.card}>
- <div className={styles.bar}><h2>{review?"Vorschau":"Familie"} · {season}</h2><strong>{calc?money(calc.net):draft.members.length+" ausgewählt"}</strong></div>
+ <section className={styles.card} aria-label="Familienbeitragsvorschau">
+ <div className={styles.bar}><h2 ref={headingRef} tabIndex={-1} className="scroll-mt-24">{review?"Vorschau":"Familie"} · {season}</h2><strong>{calc?money(calc.net):draft.members.length+" ausgewählt"}</strong></div>
  {!review&&<>
 
  <label>Mitglieder suchen<input type="search" value={q} onChange={e=>search(e.target.value)} placeholder="Elternteil oder Kind hinzufügen"/></label>
@@ -83,12 +89,12 @@ export function FamilyFees({seed=[],tenantId,people,rules,season,due,done,canSav
  const update=(v:Partial<typeof m>)=>patch({members:draft.members.map(a=>a.key===m.key?{...a,...v}:a)});
  return <div key={m.key} className={styles.memberLine}>
  <span className="flex items-center gap-2"><PersonAvatar name={p.name} imageUrl={p.imageUrl} size={32}/>{p.name}</span>
- <label>Beitragsklasse<select value={m.tariff} onChange={e=>update({tariff:e.target.value,role:roles.get(e.target.value)??"normal"})}><option value="">{ts.length?"Tarif wählen":"Kein passender Tarif"}</option>{ts.map(t=><option key={t.name} value={t.name}>{t.name} · {money(t.amountMinor)}</option>)}</select></label>
- <label>Familienrabatt<select value={m.role} onChange={e=>update({role:e.target.value as typeof m.role})}><option value="normal">Ohne Rabatt</option><option value="count">Nur mitzählen</option><option value="discount">Rabattberechtigt</option></select></label>
+ <label>Beitragsklasse<select aria-label={"Beitragsklasse für "+p.name} value={m.tariff} onChange={e=>update({tariff:e.target.value,role:roles.get(e.target.value)??"normal"})}><option value="">{ts.length?"Tarif wählen":"Kein passender Tarif"}</option>{ts.map(t=><option key={t.name} value={t.name}>{t.name} · {money(t.amountMinor)}</option>)}</select></label>
+ <label>Familienrabatt<select aria-label={"Familienrabatt für "+p.name} value={m.role} onChange={e=>update({role:e.target.value as typeof m.role})}><option value="normal">Ohne Rabatt</option><option value="count">Nur mitzählen</option><option value="discount">Rabattberechtigt</option></select></label>
  <button aria-label={p.name+" entfernen"} onClick={()=>selection(draft.members.filter((_,j)=>j!==i))}>Entfernen</button></div>
  })}
  {!!draft.members.length&&!common.length&&<button className={styles.primary} onClick={find}>{busy?"Prüfung läuft …":"Bezugspersonen prüfen"}</button>}
- {!!common.length&&<label>Familie verknüpft über<select value={draft.guardian} onChange={e=>patch({guardian:e.target.value})}><option value="">Bezugsperson wählen</option>{common.map(p=><option key={p.id} value={p.id}>{p.debtor.name} · {p.debtor.city}</option>)}</select></label>}
+ {!!common.length&&<label>Familie verknüpft über<select aria-label="Familie verknüpft über" value={draft.guardian} onChange={e=>patch({guardian:e.target.value})}><option value="">Bezugsperson wählen</option>{common.map(p=><option key={p.id} value={p.id}>{p.debtor.name} · {p.debtor.city}</option>)}</select></label>}
  <details className="my-4 rounded-xl bg-[var(--surface-2)] p-4"><summary>Beitragsregeln · {draft.fixed?money(draft.fixed):draft.percent+" %"} ab Platz {draft.from}</summary>
  <p>Höchster Beitrag zuerst. Der Fixbetrag ersetzt die Prozente. Die Obergrenze gilt für die ganze Familie.</p>
  <div className={styles.grid}>{([["from","Ab Platz"],["percent","Rabatt (%)"],["later","Weitere Plätze (%)"],["fixed","Fixbetrag (CHF)"],["cap","Obergrenze (CHF)"]] as const).map(([key,label])=>{
@@ -113,7 +119,7 @@ export function FamilyFees({seed=[],tenantId,people,rules,season,due,done,canSav
  <strong>QR-Rechnung {i+1}</strong>
  {payer&&!review&&<label>Rechnung an<select value={recipients[i]?.id??""} onChange={e=>{const list=recipients.map(r=>r?.id??"");list[i]=e.target.value;patch({recipients:list})}}>{payers.filter(p=>bill.items.every(r=>p.eligible.includes(r.key))).map(p=><option key={p.id} value={p.id}>{p.debtor.name} · {p.debtor.city}</option>)}</select></label>}
  {recipients[i]&&<p>{[recipients[i]?.debtor.name,recipients[i]?.debtor.street,recipients[i]?.debtor.houseNumber,recipients[i]?.debtor.postalCode,recipients[i]?.debtor.city,recipients[i]?.debtor.email||"Nur PDF"].join(" ")}</p>}{bill.items.map(r=><div key={r.key} className={styles.bar}><span>{r.name} · {r.tariff}{r.gross>r.net&&<small> (Rabatt {money(r.gross-r.net)})</small>}</span><span>{money(r.net)}</span></div>)}<strong>{money(bill.amount)}</strong></article>)}</div>
- {calc.rows.filter(r=>r.net===0).map(r=><p key={r.key}>{r.name} · beitragsfrei</p>)}<p aria-live="polite">{money(calc.gross)} · Rabatt {money(calc.gross-calc.net)} · <strong>{money(calc.net)}</strong></p></>}
+ {calc.rows.filter(r=>r.net===0).map(r=><p key={r.key}>{r.name} · beitragsfrei</p>)}<dl aria-label="Beitragsübersicht" aria-live="polite" className="mt-3 divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] px-3 text-sm tabular-nums"><div className="flex justify-between gap-2 py-2"><dt>Zwischensumme</dt><dd>{money(calc.gross)}</dd></div><div className="flex justify-between gap-2 py-2"><dt>Familienrabatt</dt><dd>− {money(calc.gross-calc.net)}</dd></div><div className="flex justify-between gap-2 py-2 font-semibold"><dt>Vorschau gesamt</dt><dd>{money(calc.net)}</dd></div></dl><p className="mt-2 text-sm text-[var(--muted)]">Vorschau: Noch keine Rechnung erstellt oder versendet.</p></>}
  {payer&&!valid&&<p role="alert">Tarife, Adresse und Beträge prüfen. Maximal fünf Personen pro Beleg.</p>}
  {error&&<p role="alert">{error}</p>}
  {(payer||review)&&<div className={styles.actions}>{review?<><button onClick={()=>check(false)}>Bearbeiten</button><button className={styles.primary} disabled={!valid} onClick={create}>Geprüft · {calc?.invoices.length} QR-Rechnung(en) erstellen</button></>:<button className={styles.primary} disabled={!valid} onClick={()=>check(true)}>Vorschau prüfen</button>}</div>}

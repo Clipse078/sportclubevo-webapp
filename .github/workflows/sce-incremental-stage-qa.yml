@@ -33,6 +33,518 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}
+      - name: Full repository lint (mandatory)
+        if: (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))) && matrix.check == 'typecheck'
+        run: npm run lint
+      - name: Check web runtime source discovery boundary
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck'
+        run: |
+          set -euo pipefail
+          # Server-only scripts, native app and audit snapshots are excluded
+          # from Tailwind discovery; ensure no web runtime import crosses it.
+          if git grep -l -E "(from[[:space:]]*['\"]|import\(['\"])(@/|(\.\./)+)(scripts/|prisma/|apps/mobile/|audit-packages/)" -- app components lib hooks i18n ':!**/__tests__/**' ':!**/*.test.mts'; then
+            echo "HOLD: verify the imported source before excluding it from web utility discovery"
+            exit 1
+          else
+            test "$?" = 1
+          fi
+      - name: Inventory client message namespaces for initial bundle reduction
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          node <<'JS'
+          const {spawnSync}=require("node:child_process");
+          const result=spawnSync("git",["grep","-n","-E","useTranslations\\(|useMessages\\(","--","app","components","lib","hooks","i18n"],{encoding:"utf8",maxBuffer:8*1024*1024});
+          if(result.status!==0&&result.status!==1)throw Error("Client catalog source inventory unavailable");
+          const namespaces=new Map(),dynamic=new Set();
+          for(const line of result.stdout.split("\n")){
+            const match=line.match(/^(.+?):\d+:(.*)$/);
+            if(!match)continue;
+            const [,file,code]=match;
+            if(/(?:\.test\.|\/__tests__\/)/.test(file))continue;
+            const staticMatches=[...code.matchAll(/useTranslations\(\s*["']([^"']+)["']/g)];
+            for(const m of staticMatches){
+              const namespace=m[1].split(".")[0];
+              if(!namespaces.has(namespace))namespaces.set(namespace,new Set());
+              namespaces.get(namespace).add(file);
+            }
+            if(/useMessages\(/.test(code)||/useTranslations\(/.test(code)&&staticMatches.length===0)dynamic.add(file);
+          }
+          console.log("SCE_CLIENT_CATALOG_INVENTORY "+JSON.stringify({namespaces:Object.fromEntries([...namespaces].sort(([a],[b])=>a.localeCompare(b)).map(([key,files])=>[key,[...files].sort()])),dynamic:[...dynamic].sort()}));
+          JS
+
+      - name: Resolve exact Finance translation route ownership
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          node scripts/stage/finance-message-boundary.mjs --assert
+          node scripts/stage/split-workspace-messages.mjs --check
+          output="$RUNNER_TEMP/workspace-message-boundary-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" i18n/__tests__/workspace-message-boundary.test.tsx
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=data.testResults.flatMap(result=>result.assertionResults);
+          if(data.testResults.length!==1||tests.length!==2||tests.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          JS
+
+      - name: Install existing Chromium verification dependency
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))) && matrix.check == 'typecheck' }}
+        run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Exact hook transitions and typed browser fixture regression
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))) && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          output="$RUNNER_TEMP/quality-recovery-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" NEWS_NATIVE_ZOOM=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            components/__tests__/react-hook-stability.test.tsx \
+            components/admin/communication/shared/__tests__/RecordMessageComposer.browser.test.ts \
+            lib/design-system/__tests__/website-news-directory.browser.test.ts \
+            components/admin/publishing/__tests__/PublishingCenter.browser.test.ts
+          node - "$output" <<'JS'
+          const result=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=result.testResults.flatMap(item=>item.assertionResults);
+          if(result.testResults.length!==4||tests.length!==7||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+      - name: Shared state, local navigation and private attendance history regression
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))) && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/quality-recovery-state-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            components/sce/context-tabs/__tests__/SceContextTabs.test.tsx \
+            components/sce/activity-composer/__tests__/SceActivityComposer.test.tsx \
+            components/admin/teams/__tests__/TeamAttendancePlayerDrawer.test.tsx \
+            components/admin/teams/__tests__/TeamAttendanceSection.test.tsx \
+            components/admin/club-development/__tests__/SprintClosePanel.test.tsx \
+            components/admin/club-development/__tests__/change-priority.test.ts \
+            components/admin/aufgaben/__tests__/TaskOrgVisibilityFields.selection.test.tsx \
+            components/admin/shared/__tests__/TeamSearchablePicker.input-padding.test.tsx \
+            components/admin/shared/__tests__/TeamSeasonSearchablePicker.test.tsx \
+            components/admin/shared/__tests__/TeamSeasonSearchablePicker.input-padding.test.tsx \
+            components/admin/matchcenter/__tests__/MatchCreateForm.test.tsx \
+            components/admin/matchcenter/__tests__/MatchCreateForm.guided-r2.test.tsx \
+            components/admin/tournamentcenter/__tests__/TournamentCreateForm.test.tsx \
+            components/__tests__/react-hook-stability.test.tsx
+          node - "$output" <<'JS'
+          const result=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=result.testResults.flatMap(item=>item.assertionResults);
+          if(result.testResults.length!==14||tests.length<77||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+
+      - name: Exact connected mobile compatibility on the first-six integrated head
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 \
+            lib/consent/__tests__/member-privacy-notice-db.test.ts \
+            lib/tenant-runtime/__tests__/member-club-branding-db.test.ts \
+            lib/consent/__tests__/member-privacy-migrated-db.test.ts \
+            lib/mobile/__tests__/member-work.test.ts
+          node apps/mobile/scripts/checkpoint.cjs --client
+
+      - name: Match data isolation and display rotation regression
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231')) && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/train-shared-state-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            components/admin/matchcenter/__tests__/SfvSpieldetailsDisclosure.test.tsx \
+            components/infoboard/screen2/__tests__/sce-infoboard-r21-screen2-rotation.test.tsx \
+            components/__tests__/react-hook-stability.test.tsx
+          node - "$output" <<'JS'
+          const result=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=result.testResults.flatMap(item=>item.assertionResults);
+          if(result.testResults.length!==3||tests.length!==26||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+
+      - name: Core release recovery and tenant-scoped regression
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231') && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          output="$RUNNER_TEMP/core-recovery-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            hooks/__tests__/use-facility-availability.test.tsx \
+            components/admin/planner/__tests__/WeekPlannerWorkspace.facility-groups-sync.test.tsx \
+            components/admin/planner/__tests__/WeekPlannerWorkspace.empty-state.test.tsx \
+            lib/communication/__tests__/sponsor-record-roundtrip.test.ts \
+            components/admin/communication/shared/__tests__/ContextEmailHistoryPanel.browser.test.ts \
+            lib/design-system/__tests__/sponsor-combined-workspace.browser.test.ts \
+            lib/ui/__tests__/use-scoped-url-search.test.tsx \
+            components/admin/club-meldungen/__tests__/ClubMeldungReporterForm.test.tsx \
+            components/admin/tournamentcenter/__tests__/TournamentCreateForm.02d-r6-flow.test.tsx \
+            components/admin/tournamentcenter/__tests__/TournamentCreateForm.02d-r7-real-flow.test.tsx \
+            components/admin/tournamentcenter/__tests__/TournamentCreateForm.02d-r8-stage-fca.test.tsx \
+            lib/tournaments/composer/__tests__/tournament-composer-ds06-r3-schedule-recommendation.test.ts \
+            lib/tournaments/composer/__tests__/tournament-composer-02d-r8-real-runtime.test.ts \
+            components/sce/club-team-selector/__tests__/SceClubTeamSelectorDialog.test.tsx \
+            components/sce/list-selector/__tests__/SceListSelectorPanel.test.tsx \
+            components/sce/list-selector/__tests__/SceChipMultiSelectorField.scope.test.tsx \
+            components/sce/list-selector/__tests__/InlinePeople.scope.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubCalendarClippedDetail.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubResourcePitchGroups.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubResourcePitchGroupsR3.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubVisibleTimeRangeControl.test.tsx \
+            lib/planning-hub/__tests__/weekplanner-visible-time-range.test.ts \
+            components/infoboard/v2/__tests__/InboardDesignerCanvas.test.tsx \
+            components/infoboard/screen1/__tests__/AnnouncementTicker.test.tsx \
+            lib/org/__tests__/use-org-unit-contextual-preview.test.ts \
+            components/admin/meetings/workspace/__tests__/MeetingAgendaTimerProvider.chime.test.tsx \
+            components/admin/meetings/workspace/__tests__/MeetingWorkspaceSectionNavigation.test.tsx \
+            lib/training/__tests__/sce-activity-create-01d.test.ts \
+            lib/training/__tests__/sce-activity-create-01d-r1.test.ts \
+            lib/training/__tests__/sce-activity-create-01d-r2.test.ts \
+            lib/sce/activity-composer/__tests__/sce-activity-create-01e-r6.test.tsx \
+            components/ui/__tests__/SceModalOverlay.architecture-recovery.test.tsx \
+            components/ui/__tests__/SceModalOverlay.sidebar-preservation.test.tsx \
+            components/ui/__tests__/SceModalOverlay.backdrop.test.tsx \
+            components/ui/__tests__/SceModalOverlay.portal-contract.test.tsx \
+            components/admin/planning-hub/__tests__/AggregatedActivityInspectionDialog.test.tsx \
+            lib/planning-hub/__tests__/planning-navigation-access.test.ts
+          node - "$output" <<'JS'
+          const result=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=result.testResults.flatMap(item=>item.assertionResults);
+          if(result.testResults.length!==37||tests.length===0||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+
+
+      - name: Exact upgraded dependency runtime compatibility (no live side effects)
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/first-six-security-regression.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/billing/__tests__/billing-infomaniak-smtp-transport.test.ts \
+            lib/billing/__tests__/billing-email-transport-protected-test.test.ts \
+            lib/billing/__tests__/invoice-delivery-email-mime.test.ts \
+            lib/billing/camt054/__tests__/parse-camt054-xml.test.ts \
+            lib/billing/billing-inbound/__tests__/billing-inbound-mail-parser.test.ts \
+            lib/auth/__tests__/credentials-authorize.test.ts \
+            lib/auth/__tests__/credential-safety-regression.test.ts \
+            lib/auth/__tests__/get-request-auth-session.test.ts \
+            lib/auth/__tests__/session-context.test.ts \
+            lib/auth/__tests__/auth-abuse-protection.test.ts \
+            lib/people/__tests__/member-import.test.ts \
+            lib/sce-writing/__tests__/sce-writing-engine-adoption.test.ts \
+            lib/sce-writing/__tests__/sce-writing-insert-menu-items.test.ts \
+            lib/sce-writing/__tests__/sce-writing-editor-runtime.test.ts \
+            lib/tenant-documentation/__tests__/yjs-document.test.ts \
+            lib/tenant-documentation/__tests__/page-create-boundary.test.ts
+          node - "$output" <<'JS'
+          const results=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8")).testResults;
+          const tests=results.flatMap(result=>result.assertionResults);
+          if(results.length!==16||!tests.length||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+
+      - name: Verify installed peer tree and independently audit actual SMTP package
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          npm_safe() {
+            env -i PATH="$PATH" HOME="$HOME" CI=true npm_config_userconfig=/dev/null timeout 150 npm "$@"
+          }
+          npm_safe ls --all --omit=dev --json > "$RUNNER_TEMP/first-six-installed-peer-tree.json"
+          project="$PWD"
+          proposal="$(mktemp -d "$RUNNER_TEMP/sce-smtp-canonical.XXXXXX")"
+          trap 'rm -rf "$proposal"' EXIT
+          node - "$proposal/package.json" <<'JS'
+          const fs=require("node:fs");
+          const lock=JSON.parse(fs.readFileSync("package-lock.json","utf8"));
+          const entry=lock.packages["node_modules/sce-billing-nodemailer"];
+          const installed=JSON.parse(fs.readFileSync("node_modules/sce-billing-nodemailer/package.json","utf8"));
+          if(!entry||entry.name!=="nodemailer"||installed.name!=="nodemailer"||entry.version!==installed.version||!/^\d+\.\d+\.\d+$/.test(entry.version))throw Error("Unexpected installed SMTP identity");
+          fs.writeFileSync(process.argv[2],JSON.stringify({name:"sce-canonical-smtp-audit",version:"1.0.0",private:true,dependencies:{nodemailer:entry.version}})+"\n");
+          JS
+          (
+            cd "$proposal"
+            # Use a fresh cache: the installed project may have cached alias metadata.
+            env -i PATH="$PATH" HOME="$HOME" CI=true npm_config_userconfig=/dev/null npm_config_cache="$proposal/cache" timeout 150 npm install --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund
+            status=0
+            npm_safe audit --omit=dev --ignore-scripts --json > audit.json || status=$?
+            test "$status" = 0 || test "$status" = 1
+          )
+          node - "$project/package-lock.json" "$proposal" <<'JS'
+          const fs=require("node:fs");
+          const read=file=>JSON.parse(fs.readFileSync(file,"utf8"));
+          const candidate=read(process.argv[2]);
+          const reference=read(process.argv[3]+"/package-lock.json").packages["node_modules/nodemailer"];
+          const audit=read(process.argv[3]+"/audit.json");
+          // Match actual node_modules package boundaries, including aliases and
+          // nested copies. @types/nodemailer is a declaration package, not SMTP.
+          const smtp=Object.entries(candidate.packages).filter(([name,entry])=>/(?:^|\/)node_modules\/(?:nodemailer|sce-billing-nodemailer)$/.test(name)||entry.name==="nodemailer");
+          const root=require("node:path").dirname(process.argv[2]);
+          const installed=smtp.map(([path])=>({path,...read(require("node:path").join(root,path,"package.json"))}));
+          const identity=entry=>({version:entry?.version,integrity:entry?.integrity,resolved:entry?.resolved});
+          console.log("SCE_SMTP_IDENTITY "+JSON.stringify({reference:identity(reference),locked:smtp.map(([path,entry])=>({path,...identity(entry)}))}));
+          if(!reference?.integrity||!reference.resolved||!smtp.some(([path])=>path==="node_modules/sce-billing-nodemailer")||!smtp.some(([path])=>/(?:^|\/)node_modules\/nodemailer$/.test(path))||smtp.some(([,entry])=>entry.version!==reference.version||entry.integrity!==reference.integrity||entry.resolved!==reference.resolved)||installed.some(entry=>entry.name!=="nodemailer"||entry.version!==reference.version))throw Error("SMTP runtime package differs from audited canonical package");
+          if(audit.error||!audit.metadata?.vulnerabilities||audit.metadata.vulnerabilities.critical||audit.metadata.vulnerabilities.high)throw Error("Canonical SMTP audit failed");
+          console.log("SCE_INSTALLED_SMTP_CANONICAL "+JSON.stringify({version:reference.version,paths:smtp.map(([name])=>name),counts:audit.metadata.vulnerabilities}));
+          JS
+
+      - name: Runtime dependency advisory evidence for security review
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/first-six-runtime-advisories.json"
+          audit_status=0
+          env -i PATH="$PATH" HOME="$HOME" CI=true npm audit --omit=dev --ignore-scripts --json > "$output" || audit_status=$?
+          node - "$output" "$audit_status" <<'JS'
+          const fs = require("node:fs");
+          const report = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const code = Number(process.argv[3]);
+          if (report.error || !report.metadata?.vulnerabilities || !report.vulnerabilities || ![0,1].includes(code)) {
+            throw new Error("Runtime dependency advisory evidence unavailable");
+          }
+          const severe = Object.values(report.vulnerabilities).filter(entry => ["critical","high"].includes(entry.severity));
+          console.log("SCE_RUNTIME_ADVISORIES " + JSON.stringify({
+            counts: report.metadata.vulnerabilities,
+            advisories: Object.values(report.vulnerabilities).map(entry => ({
+              name:entry.name, severity:entry.severity, isDirect:entry.isDirect,
+              range:entry.range, nodes:entry.nodes, effects:entry.effects, fixAvailable:entry.fixAvailable,
+              via:entry.via.map(v => typeof v === "string" ? v : {
+                source:v.source, title:v.title, severity:v.severity, range:v.range, url:v.url
+              })
+            }))
+          }));
+          if (severe.length) {
+            console.error("HOLD: high/critical runtime dependency findings require applicability review and remediation or documented owner-approved disposition");
+            process.exitCode=1;
+          }
+          JS
+
+      - name: Prepare isolated remaining advisory patch for exact review
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          current="$RUNNER_TEMP/first-six-runtime-advisories.json"
+          test -s "$current"
+          node - "$current" <<'JS'
+          const report=require(process.argv[2]);
+          if(report.error||!report.metadata?.vulnerabilities)process.exit(1);
+          JS
+          count="$(node -e 'const a=require(process.argv[1]);process.stdout.write(String(a.metadata.vulnerabilities.moderate))' "$current")"
+          if [ "$count" = 0 ]; then exit 0; fi
+          work="$(mktemp -d "$RUNNER_TEMP/sce-moderate-advisories.XXXXXX")"
+          trap 'rm -rf "$work"' EXIT
+          cp package.json package-lock.json "$work/"
+          cp package-lock.json "$work/original-lock.json"
+          cp package.json "$work/original-manifest.json"
+          (
+            cd "$work"
+            npm_safe() {
+              env -i PATH="$PATH" HOME="$HOME" CI=true npm_config_userconfig=/dev/null timeout 150 npm "$@"
+            }
+            npm_safe update baseline-browser-mapping ip-address --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund
+            cmp package.json original-manifest.json
+            npm_safe ls --package-lock-only --all --omit=dev --json > peer-tree.json
+            status=0
+            npm_safe audit --omit=dev --ignore-scripts --json > audit.json || status=$?
+            test "$status" = 0 || test "$status" = 1
+            node <<'JS'
+          const fs=require("node:fs"),crypto=require("node:crypto");
+          const hash=x=>crypto.createHash("sha256").update(x).digest("hex");
+          const originalText=fs.readFileSync("original-lock.json","utf8"),candidateText=fs.readFileSync("package-lock.json","utf8");
+          const original=JSON.parse(originalText),candidate=JSON.parse(candidateText),audit=JSON.parse(fs.readFileSync("audit.json","utf8"));
+          if(audit.error||!audit.metadata?.vulnerabilities||!audit.vulnerabilities)throw Error("Unverified remaining advisory proposal");
+          const {packages,...top}=candidate,keys=Object.keys(packages);
+          const changes=keys.filter(k=>JSON.stringify(packages[k])!==JSON.stringify(original.packages[k]));
+          const removed=Object.keys(original.packages).filter(k=>!packages[k]);
+          console.log("SCE_MODERATE_PROPOSAL_AUDIT "+JSON.stringify({counts:audit.metadata.vulnerabilities,remaining:Object.keys(audit.vulnerabilities)}));
+          console.log("SCE_MODERATE_PROPOSAL_HEADER "+JSON.stringify({originalSha256:hash(originalText),proposalSha256:hash(candidateText),top,entries:keys.length,changed:changes.length,removed}));
+          for(let i=0;i<keys.length;i+=60)console.log("SCE_MODERATE_PROPOSAL_ORDER "+JSON.stringify(keys.slice(i,i+60)));
+          for(const k of changes)console.log("SCE_MODERATE_PROPOSAL_ENTRY "+JSON.stringify([k,packages[k]]));
+          console.log("SCE_MODERATE_PROPOSAL_END "+hash(candidateText));
+          JS
+          )
+
+      - name: Prepare uncommitted compatible security update for review
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/first-six-runtime-advisories.json"
+          test -s "$report"
+          count="$(node -e 'const r=require(process.argv[1]);process.stdout.write(String((r.metadata?.vulnerabilities?.critical||0)+(r.metadata?.vulnerabilities?.high||0)))' "$report")"
+          if [ "$count" = 0 ]; then exit 0; fi
+          # Static applicability inventory, restricted to tracked source paths.
+          # Only filenames are printed (not source text or config values).
+          for pattern in 'next-auth/providers/' 'nodemailer' 'mailparser' 'fast-xml-parser' 'next/og' 'dangerouslyAllowSVG' 'use cache' 'papaparse' 'prosemirror-view' 'undici'; do
+            printf 'SCE_SECURITY_SOURCE %s\n' "$pattern"
+            git grep -l -F "$pattern" -- app lib components scripts auth.ts next.config.ts next.config.mjs || test "$?" = 1
+          done
+          direct_mail=used
+          if git grep -l -F 'nodemailer' -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs'; then
+            direct_mail=used
+          else
+            grep_status=$?
+            test "$grep_status" = 1
+            direct_mail=no-tracked-source-reference
+          fi
+          echo "SCE_DIRECT_MAIL_SOURCE $direct_mail"
+          # This is an uncommitted resolution proposal, not the tested candidate.
+          # Run in an isolated temp directory with no repository credentials,
+          # no package lifecycle scripts, no forced or major audit upgrades,
+          # no deployed app, no database, and no writes to the checkout.
+          proposal="$(mktemp -d "$RUNNER_TEMP/sce-lock-proposal.XXXXXX")"
+          trap 'rm -rf "$proposal"' EXIT
+          cp package.json package-lock.json "$proposal/"
+          cp package-lock.json "$proposal/original-lock.json"
+          cd "$proposal"
+          npm_safe() {
+            env -i PATH="$PATH" HOME="$HOME" CI=true npm_config_userconfig=/dev/null timeout 150 npm "$@"
+          }
+          npm_safe view next-auth@beta version peerDependencies --json
+          npm_safe view @auth/core@latest version peerDependencies --json
+          npm_safe view mailparser@3.15.17 version dependencies --json
+          npm_safe view 'effect@^3.22.1' version --json > effect-versions.json || echo '[]' > effect-versions.json
+          npm_safe view 'mysql2@^3.24.7' version --json > mysql-versions.json || echo '[]' > mysql-versions.json
+          # This is a proposal only. Keep all same-family Tiptap and Prisma
+          # direct dependencies aligned. The first audit-fix-only proposal
+          # left incompatible Tiptap peers; no lockfile from it was adopted.
+          node <<'JS'
+          const fs=require("node:fs");
+          const p=JSON.parse(fs.readFileSync("package.json","utf8"));
+          const latestStable=(file)=> {
+            const value=JSON.parse(fs.readFileSync(file,"utf8"));
+            return (Array.isArray(value)?value:[value]).filter(v=>typeof v==="string"&&/^\d+\.\d+\.\d+$/.test(v)).sort((a,b)=>{
+              const x=a.split(".").map(Number), y=b.split(".").map(Number);
+              return x[0]-y[0]||x[1]-y[1]||x[2]-y[2];
+            }).at(-1);
+          };
+          Object.assign(p.dependencies, {
+            next:"16.5.3", "fast-xml-parser":"5.12.2", papaparse:"5.7.2", zod:"4.6.7",
+            mailparser:"3.15.17", "@prisma/client":"7.10.1", "@prisma/adapter-pg":"7.10.1",
+          });
+          for(const name of Object.keys(p.dependencies))if(name.startsWith("@tiptap/")&&name!=="@tiptap/y-tiptap")p.dependencies[name]="3.35.3";
+          Object.assign(p.devDependencies, {"eslint-config-next":"16.5.3",prisma:"7.10.1"});
+          Object.assign(p.overrides, {
+            "@vercel/blob":{undici:"6.29.1"},
+            "cross-spawn":"7.1.2","source-map-js":"1.3.0","fast-uri":"3.1.9","prosemirror-view":"1.46.0",
+          });
+          const effect=latestStable("effect-versions.json"), mysql=latestStable("mysql-versions.json");
+          if(effect)p.overrides["@prisma/config"]={effect};if(mysql)p.overrides.prisma={mysql2:mysql};
+          console.log("SCE_SECURITY_PATCHED_PRISMA_TRANSITIVES "+JSON.stringify({effect:effect??null,mysql:mysql??null}));
+          // Isolate the real upgraded SMTP library from Auth.js's unused,
+          // old optional SMTP peer; no forced peer override, no auth rewrite.
+          // The current application imports are NOT modified in this diagnostic.
+          delete p.dependencies.nodemailer;
+          p.dependencies["sce-billing-nodemailer"]="npm:nodemailer@11.4.1";
+          fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n");
+          JS
+          # npm's strict resolver rejected stale lock entries from the earlier
+          # exact-pinned Tiptap family. In this temporary proposal only, remove
+          # entries for the changed dependency families before resolving them
+          # together; preserve unrelated existing locks for the first attempt.
+          cp package.json proposed-manifest.json
+          node <<'JS'
+          const fs=require("node:fs");
+          const lock=JSON.parse(fs.readFileSync("package-lock.json","utf8"));
+          const p=JSON.parse(fs.readFileSync("package.json","utf8"));
+          const original=lock.packages[""];
+          const changed=new Set();
+          for(const section of ["dependencies","devDependencies"]){
+            for(const name of new Set([...Object.keys(original[section]||{}),...Object.keys(p[section]||{})])){
+              if(original[section]?.[name]!==p[section]?.[name])changed.add(name);
+            }
+            original[section]=p[section];
+          }
+          const affected=key=>{
+            const names=key.split(/(?:^|\/)node_modules\//).filter(Boolean);
+            return names.some(name=>changed.has(name)||name.startsWith("@tiptap/")||name.startsWith("@prisma/")||name.startsWith("@next/")||["nodemailer","mailparser","cross-spawn","source-map-js","fast-uri","prosemirror-view","undici","effect","mysql2"].includes(name));
+          };
+          const removed=[];
+          for(const key of Object.keys(lock.packages))if(key&&affected(key)){removed.push(key);delete lock.packages[key];}
+          console.log("SCE_SECURITY_PROPOSAL_PRUNED_STALE_FAMILY "+JSON.stringify(removed));
+          fs.writeFileSync("package-lock.json",JSON.stringify(lock,null,2)+"\n");
+          JS
+          if ! npm_safe install --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund; then
+            # Fall back to a fresh strict lock proposal only, holding unchanged
+            # root direct packages at the exact original resolution. Restore
+            # the original manifest ranges before the final strict resolution.
+            echo "SCE_SECURITY_PROPOSAL_RELOCK_REQUIRED"
+            rm -f package-lock.json
+            node <<'JS'
+          const fs=require("node:fs");
+          const lock=JSON.parse(fs.readFileSync("original-lock.json","utf8"));
+          const original=lock.packages[""];
+          const p=JSON.parse(fs.readFileSync("proposed-manifest.json","utf8"));
+          for(const section of ["dependencies","devDependencies"]){
+            for(const [name,spec] of Object.entries(p[section]||{})){
+              if(original[section]?.[name]!==spec)continue;
+              const exact=lock.packages["node_modules/"+name]?.version;
+              if(exact&&/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(exact))p[section][name]=exact;
+            }
+          }
+          fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n");
+          JS
+            npm_safe install --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund
+            cp proposed-manifest.json package.json
+            npm_safe install --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund
+          fi
+          npm_safe ls --package-lock-only --all --omit=dev --json > peer-tree.json
+          node <<'JS'
+          const fs=require("node:fs");
+          const lock=JSON.parse(fs.readFileSync("package-lock.json","utf8"));
+          const p=JSON.parse(fs.readFileSync("package.json","utf8"));
+          const original=JSON.parse(fs.readFileSync("original-lock.json","utf8")).packages;
+          const root=lock.packages[""];
+          for(const section of ["dependencies","devDependencies"]){
+            if(JSON.stringify(Object.entries(root[section]).sort())!==JSON.stringify(Object.entries(p[section]).sort()))throw Error("Lockfile root manifest mismatch");
+          }
+          const direct=[];
+          for(const section of ["dependencies","devDependencies"]){
+            for(const name of Object.keys(p[section])){
+              const now=lock.packages["node_modules/"+name]?.version, before=original["node_modules/"+name]?.version;
+              if(now!==before)direct.push({name,before,now});
+            }
+          }
+          console.log("SCE_SECURITY_PROPOSAL_DIRECT_CHANGES "+JSON.stringify(direct));
+          JS
+          # Independently audit the actual upstream package by its native name.
+          # Compare version/registry URL/integrity against the alias, ensuring
+          # aliasing cannot hide a vulnerable mail version from review.
+          mkdir canonical-smtp
+          printf '%s\n' '{"name":"sce-smtp-audit","version":"1.0.0","private":true,"dependencies":{"nodemailer":"11.4.1"}}' > canonical-smtp/package.json
+          (
+            cd canonical-smtp
+            npm_safe install --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund
+            status=0
+            npm_safe audit --omit=dev --ignore-scripts --json > audit.json || status=$?
+            test "$status" = 0 || test "$status" = 1
+          )
+          node <<'JS'
+          const fs=require("node:fs");
+          const read=file=>JSON.parse(fs.readFileSync(file,"utf8"));
+          const canonical=read("canonical-smtp/package-lock.json").packages["node_modules/nodemailer"];
+          const alias=read("package-lock.json").packages["node_modules/sce-billing-nodemailer"];
+          const audit=read("canonical-smtp/audit.json");
+          if(!alias||!canonical||alias.version!=="11.4.1"||canonical.version!==alias.version||canonical.integrity!==alias.integrity||canonical.resolved!==alias.resolved)throw Error("SMTP package identity mismatch");
+          if(audit.error||!audit.metadata?.vulnerabilities||audit.metadata.vulnerabilities.high||audit.metadata.vulnerabilities.critical)throw Error("Actual upstream SMTP package not independently clear");
+          console.log("SCE_SECURITY_SMTP_PACKAGE_VERIFIED "+JSON.stringify({version:canonical.version,integrity:canonical.integrity,counts:audit.metadata.vulnerabilities}));
+          JS
+          status=0
+          npm_safe audit --omit=dev --ignore-scripts --json > proposal-audit.json || status=$?
+          test "$status" = 0 || test "$status" = 1
+          node <<'JS'
+          const fs=require("node:fs"), crypto=require("node:crypto");
+          const sha=data=>crypto.createHash("sha256").update(data).digest("hex");
+          const originalText=fs.readFileSync("original-lock.json","utf8");
+          const original=JSON.parse(originalText);
+          const lockText=fs.readFileSync("package-lock.json","utf8");
+          const lock=JSON.parse(lockText);
+          const manifest=JSON.parse(fs.readFileSync("package.json","utf8"));
+          const audit=JSON.parse(fs.readFileSync("proposal-audit.json","utf8"));
+          if(audit.error||!audit.metadata?.vulnerabilities||!audit.vulnerabilities)throw Error("Unverified proposal audit");
+          console.log("SCE_SECURITY_PROPOSAL_AUDIT "+JSON.stringify({ counts:audit.metadata.vulnerabilities, severe:Object.values(audit.vulnerabilities).filter(x=>["critical","high"].includes(x.severity)).map(x=>({name:x.name,range:x.range,fixAvailable:x.fixAvailable})) }));
+          const {packages,...top}=lock;
+          const keys=Object.keys(packages);
+          const changed=keys.filter(k=>JSON.stringify(packages[k])!==JSON.stringify(original.packages[k]));
+          console.log("SCE_SECURITY_PROPOSAL_MANIFEST "+JSON.stringify({dependencies:manifest.dependencies,devDependencies:manifest.devDependencies,overrides:manifest.overrides}));
+          console.log("SCE_SECURITY_PROPOSAL_HEADER "+JSON.stringify({originalSha256:sha(originalText),proposalSha256:sha(lockText),top,entries:keys.length,changed:changed.length}));
+          for(let i=0;i<keys.length;i+=60)console.log("SCE_SECURITY_PROPOSAL_ORDER "+JSON.stringify(keys.slice(i,i+60)));
+          for(const key of changed)console.log("SCE_SECURITY_PROPOSAL_ENTRY "+JSON.stringify([key,packages[key]]));
+          console.log("SCE_SECURITY_PROPOSAL_END "+sha(lockText));
+          JS
+
   documentation-authoring-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -57,6 +569,7 @@ jobs:
             lib/tenant-documentation/__tests__/yjs-document.test.ts \
             'app/(admin)/dashboard/dokumentation/__tests__/initial-page-action.test.ts' \
             components/admin/tenant-documentation/__tests__/TenantDocumentationWorkspaceClient.test.tsx
+
   material-catalog:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -92,6 +605,7 @@ jobs:
           if(results.length!==4||cases.length!==10||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Material catalogue: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
           JS
+
   roster-workspace:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -128,6 +642,7 @@ jobs:
           if(results.length!==5||cases.length!==19||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Roster workspace: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
           JS
+
   inventory-report:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -165,6 +680,7 @@ jobs:
           if(results.length!==6||cases.length!==21||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Inventory report: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
           JS
+
   teams-productivity:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -207,7 +723,7 @@ jobs:
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==13||cases.length<40||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==14||cases.length<40||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Team analytics and personal tasks: "+cases.length+" passed, no skipped cases, actual Chromium fixtures included.");
           JS
       - name: Upload synthetic screenshots
@@ -219,6 +735,7 @@ jobs:
             .tmp/cr083-visual/*.png
             test-results/sce-list-selection/*.png
           if-no-files-found: warn
+
   teams-productivity-governance:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -236,6 +753,7 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: env -i PATH="$PATH" HOME="$HOME" CI=true npm run test:route-governance
       - run: env -i PATH="$PATH" HOME="$HOME" CI=true npm run test:performance
+
   teams-productivity-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -297,6 +815,7 @@ jobs:
           name: signed-in-teams-productivity
           path: .tmp/teams-productivity-auth/*.png
           if-no-files-found: warn
+
   material-custody:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -344,6 +863,7 @@ jobs:
           console.log("Stock custody: "+cases.length+" passed, no skips, actual Chromium included.");
           JS
       - run: env -i PATH="$PATH" HOME="$HOME" CI=true npm run test:route-governance
+
   material-custody-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -405,6 +925,7 @@ jobs:
           name: signed-in-material-custody
           path: .tmp/material-custody-auth/*.png
           if-no-files-found: warn
+
   knowledge-discovery:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -443,6 +964,7 @@ jobs:
           if(results.length!==7||cases.length!==56||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Knowledge discovery: "+cases.length+" passed, no skips, actual Chromium included.");
           JS
+
   knowledge-discovery-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -528,6 +1050,7 @@ jobs:
             'app/(admin)/dashboard/dokumentation/__tests__/hub-page.test.tsx' \
             'app/(admin)/dashboard/dokumentation/p/[pageId]/__tests__/detail-page.test.tsx' \
             lib/tenant-documentation/__tests__/page-tree-batch.test.ts
+
   knowledge-workspace-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -751,7 +1274,6 @@ jobs:
             .tmp/notification-inbox-perf/*-failure.png
           if-no-files-found: warn
 
-
   notification-inbox-performance-baseline:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -825,6 +1347,7 @@ jobs:
             .tmp/notification-inbox-perf/baseline.json
             .tmp/notification-inbox-perf/*-failure.png
           if-no-files-found: warn
+
   private-reference-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -849,6 +1372,7 @@ jobs:
             components/admin/targets/__tests__/GoalDocumentsSection.test.tsx \
             lib/tasks/__tests__/aufgaben-06d-a1-acceptance.test.ts \
             lib/workspace/__tests__/cr003-private-reference-parity-db.test.ts
+
   private-reference-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -938,6 +1462,7 @@ jobs:
             lib/sce/global-search/__tests__/query.test.ts \
             components/sce/navigation/__tests__/NavigationSearch.test.tsx \
             app/api/sce/search/__tests__/records.integration.test.ts
+
   global-search-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -1024,6 +1549,7 @@ jobs:
             components/admin/persons/__tests__/person-ux-04-membership.test.tsx \
             components/shared/__tests__/PersonPreview.test.tsx \
             lib/people/__tests__/sce-people-team-onboarding-01b-r1-person-overview-projection.test.ts
+
   person-context-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -1107,6 +1633,7 @@ jobs:
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 \
             components/admin/club-development/__tests__/DevelopmentTree.test.tsx \
             components/admin/club-development/__tests__/DevelopmentRowTitle.test.tsx
+
   club-hierarchy-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -1201,6 +1728,7 @@ jobs:
             'app/api/meetings/[id]/participants/[participantId]/__tests__/attendance-edit.test.ts' \
             components/admin/meetings/workspace/__tests__/meeting-sitzungsmodus-focus-experience.test.tsx \
             components/admin/meetings/workspace/__tests__/MeetingCarryForwardPanel.test.tsx
+
   club-workspace-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -1347,10 +1875,11 @@ jobs:
           path: |
             .tmp/club-workspace-perf/baseline.json
           if-no-files-found: warn
+
   teams-seasons-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-programme-20261231')
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-programme-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1362,17 +1891,45 @@ jobs:
         with:
           node-version: '24'
       - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Full repository lint (mandatory)
+        run: npm run lint
       - name: Focused directory, cockpit, publication, rollover and draft QA
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 \
+            components/sce/navigation/__tests__/NavigationSearch.test.tsx \
+            lib/sce/global-search/__tests__/query.test.ts \
             components/admin/teams/__tests__/TeamsOverviewGrid.test.tsx \
             components/admin/teams/__tests__/TeamCockpitVisibilityBar.test.tsx \
             components/admin/teams/__tests__/TeamCockpitNav.test.tsx \
+            components/admin/teams/registration/__tests__/StepSeasonAndOrgUnit.pagination.test.tsx \
+            components/admin/teams/registration/__tests__/TeamRegistrationWizard.optional-data.test.tsx \
             components/admin/seasons/__tests__/TeamRolloverPanel.selection.test.tsx \
+            app/api/teams/register/__tests__/route.test.ts \
+            app/api/teams/register-eligible-data/__tests__/route.test.ts \
+            'app/(admin)/dashboard/teams/register/__tests__/route.test.tsx' \
             lib/teams/__tests__/team-registration-service.test.ts \
+            lib/teams/__tests__/team-registration-review.test.ts \
+            lib/tenant-runtime/__tests__/sport-offer-profile.test.ts \
+            lib/teams/__tests__/team-season-publication.test.ts \
+            lib/teams/__tests__/team-registration-participation.test.ts \
+            'app/api/teams/[teamId]/team-seasons/[teamSeasonId]/publication/__tests__/route.test.ts' \
+            components/admin/teams/__tests__/TeamSettingsCard.publication.test.tsx \
+            components/admin/branding/__tests__/SportProfileSettingsForm.test.tsx \
+            app/api/branding/sport-profile/__tests__/route.test.ts \
+            lib/nav/__tests__/route-prefetch-policy.test.ts \
+            components/admin/notifications/__tests__/NotificationReadState.test.tsx \
+            components/admin/notifications/__tests__/NotificationRefresh.test.ts \
+            components/admin/notifications/__tests__/notification-refresh.test.ts \
+            lib/registrations/__tests__/waiting-list-service.test.ts \
+            lib/registrations/__tests__/waiting-list-timeline.test.ts \
+            lib/registrations/__tests__/waiting-list-scope-options.test.ts \
+            lib/registrations/__tests__/waiting-list-ui.test.ts \
+            components/admin/teams/registration/__tests__/TeamRegistrationWorkspace.scope.test.tsx \
             lib/teams/__tests__/team-programme-workspace.test.ts \
             components/admin/teams/overview/__tests__/TeamProgrammePanels.test.tsx \
+            'app/(admin)/dashboard/teams/[teamId]/__tests__/tournament-only.test.tsx' \
             lib/teams/__tests__/team-list-query.test.ts \
             lib/teams/__tests__/team-season-publication.test.ts \
             'app/api/seasons/[seasonId]/team-rollover/__tests__/route.test.ts' \
@@ -1380,10 +1937,11 @@ jobs:
             'app/api/public/[tenant]/website/weekplan/__tests__/season-scope.test.ts' \
             'app/api/public/[tenant]/website/weekplan/__tests__/security-disclosure.test.ts'
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --config vitest.planned-primary.config.ts scripts/stage/roster-planned-primary.offline.test.mjs
+
   teams-seasons-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-programme-20261231')
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-programme-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -1411,9 +1969,38 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
       - run: bash scripts/stage/feature-build-ci.sh build
-      - name: Disposable PostgreSQL rollover and authenticated team workflows
+      - uses: actions/checkout@v4
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          path: .sce-perf-baseline
+      - name: Build exact STAGE baseline for comparable release performance
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        env:
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 bash -euo pipefail <<'SH'
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git -C .sce-perf-baseline rev-parse HEAD)" = "$EXPECTED_BASE"
+          cmp prisma/schema.prisma .sce-perf-baseline/prisma/schema.prisma
+          diff -qr prisma/migrations .sce-perf-baseline/prisma/migrations
+          cd .sce-perf-baseline
+          bash scripts/stage/feature-build-ci.sh install
+          bash scripts/stage/feature-build-ci.sh build
+      - name: Enable aggregate SQL counts in existing disposable CI service
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        env:
+          SCE_DISPOSABLE_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash scripts/stage/first-six-postgres-stats.sh
+      - name: Disposable PostgreSQL rollover and authenticated team workflows
+        env:
+          SCE_FIRST_SIX_ENABLED: ${{ github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' }}
+          SCE_FIRST_SIX_BASELINE_SHA: ${{ github.event.pull_request.base.sha }}
+          SCE_FIRST_SIX_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_FIRST_SIX_ENABLED="$SCE_FIRST_SIX_ENABLED" SCE_FIRST_SIX_BASELINE_SHA="$SCE_FIRST_SIX_BASELINE_SHA" SCE_FIRST_SIX_CANDIDATE_SHA="$SCE_FIRST_SIX_CANDIDATE_SHA" bash -euo pipefail <<'SH'
           export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
           export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
           export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION
@@ -1425,13 +2012,36 @@ jobs:
           npm run ds2-07g:provision-verification-db
           export TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION"
           output="$(mktemp /tmp/sce-rollover-results.XXXXXX.json)"
-          node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+          node_modules/.bin/vitest run --exclude '**/.sce-perf-baseline/**' --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
             lib/teams/__tests__/season-01-c1-team-rollover.test.ts lib/teams/__tests__/season-01-c2-bulk-team-rollover.test.ts
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const cases=data.testResults.flatMap(result=>result.assertionResults);
           if(data.testResults.length!==2||cases.length<7||cases.some(test=>test.status!=="passed"))process.exit(1);
           JS
+          if [ "$SCE_FIRST_SIX_ENABLED" = true ]; then
+            # The same mandatory canonical session suite needs an explicitly guarded real database.
+            auth_output="$(mktemp /tmp/sce-canonical-session-results.XXXXXX.json)"
+            node_modules/.bin/vitest run --exclude '**/.sce-perf-baseline/**' --maxWorkers=1 --reporter=default --reporter=json --outputFile="$auth_output" lib/auth/__tests__/canonical-session-db.test.ts
+            node - "$auth_output" <<'JS'
+          const results=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8")).testResults;
+          const tests=results.flatMap(result=>result.assertionResults);
+          if(results.length!==1||tests.length!==3||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+            rm -f "$auth_output"
+            # The design-system job has no DB. Exercise its two otherwise skipped
+            # real-Prisma requirements cases on this existing loopback service,
+            # and fail if any of the six cases is skipped or does not pass.
+            requirements_output="$(mktemp /tmp/sce-requirements-results.XXXXXX.json)"
+            node_modules/.bin/vitest run --exclude '**/.sce-perf-baseline/**' --maxWorkers=1 --reporter=default --reporter=json --outputFile="$requirements_output" lib/design-system/__tests__/sce-design-system-10-r4-4-anforderungen-runtime-load.test.ts
+            node - "$requirements_output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=data.testResults.flatMap(result=>result.assertionResults);
+          if(data.testResults.length!==1||tests.length!==6||tests.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          console.log("Requirements management: 6 exact cases passed, including real-Prisma load and tenant denial.");
+          JS
+            rm -f "$requirements_output"
+          fi
           unset TEST_DATABASE_URL
           npm run ds2-07g:seed-verification-fixtures
           node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-auth-server.log 2>&1 &
@@ -1444,6 +2054,14 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
           node_modules/.bin/tsx scripts/stage/teams-seasons-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          if [ "$SCE_FIRST_SIX_ENABLED" = true ]; then
+            node_modules/.bin/tsx scripts/stage/team-registration-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+            node_modules/.bin/tsx scripts/stage/sport-team-settings-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+            kill "$server"
+            wait "$server" || true
+            trap - EXIT
+            SCE_FIRST_SIX_JOURNEY=teams SCE_FIRST_SIX_BASELINE_DIR=.sce-perf-baseline node_modules/.bin/tsx scripts/stage/first-six-performance.ts
+          fi
           SH
       - uses: actions/upload-artifact@v4
         if: always()
@@ -1451,12 +2069,146 @@ jobs:
           name: signed-in-teams-seasons
           path: |
             .tmp/teams-seasons-auth/*.png
+            .tmp/first-six-performance/*.json
+            .tmp/first-six-performance/*.png
             .tmp/teams-seasons-auth/timings.json
+            .tmp/team-registration-auth/*.png
+            .tmp/sport-team-settings-auth/*.png
           if-no-files-found: warn
+
+  memberships-focused:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-membership-review-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Membership catalogue, assignments, setup, defaults and accessibility
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" node_modules/.bin/vitest run --maxWorkers=1 \
+            lib/people/__tests__/membership-category-*.test.ts \
+            'app/(admin)/dashboard/org-units/__tests__/membership-catalogue-load.test.tsx' \
+            lib/people/__tests__/team-placement-membership-default.test.ts \
+            components/admin/persons/__tests__/MembershipCategory*.test.* \
+            components/admin/persons/__tests__/person-ux-04-membership.test.tsx \
+            app/api/membership-categories/__tests__/route.test.ts
+
+  memberships-authenticated:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-membership-review-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fca
+          POSTGRES_PASSWORD: fca_dev
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fca -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: node_modules/.bin/playwright install --with-deps chromium
+      - run: bash scripts/stage/feature-build-ci.sh build
+      - uses: actions/checkout@v4
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          path: .sce-perf-baseline
+      - name: Build exact STAGE baseline for comparable release performance
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        env:
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git -C .sce-perf-baseline rev-parse HEAD)" = "$EXPECTED_BASE"
+          cmp prisma/schema.prisma .sce-perf-baseline/prisma/schema.prisma
+          diff -qr prisma/migrations .sce-perf-baseline/prisma/migrations
+          cd .sce-perf-baseline
+          bash scripts/stage/feature-build-ci.sh install
+          bash scripts/stage/feature-build-ci.sh build
+      - name: Enable aggregate SQL counts in existing disposable CI service
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        env:
+          SCE_DISPOSABLE_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash scripts/stage/first-six-postgres-stats.sh
+      - name: Disposable PostgreSQL authenticated membership workflows
+        env:
+          SCE_FIRST_SIX_ENABLED: ${{ github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' }}
+          SCE_FIRST_SIX_BASELINE_SHA: ${{ github.event.pull_request.base.sha }}
+          SCE_FIRST_SIX_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_FIRST_SIX_ENABLED="$SCE_FIRST_SIX_ENABLED" SCE_FIRST_SIX_BASELINE_SHA="$SCE_FIRST_SIX_BASELINE_SHA" SCE_FIRST_SIX_CANDIDATE_SHA="$SCE_FIRST_SIX_CANDIDATE_SHA" bash -euo pipefail <<'SH'
+          export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
+          export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
+          export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION
+          export SCE_OPERATION_AUTHORIZATION=sce-ds2-07g-verification:local
+          export SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD="$(openssl rand -hex 24)"
+          export AUTH_SECRET="$(openssl rand -hex 32)" NEXTAUTH_URL=http://127.0.0.1:3000 AUTH_TRUST_HOST=true
+          export NEXTAUTH_SECRET="$AUTH_SECRET" APP_BASE_URL=http://127.0.0.1:3000
+          export SCE_CLUBCORNER_LIVE_ENABLED=false SCE_CONSENT_LIVE_ENABLED=false SCE_CONSENT_LIVE_DELIVERY_ENABLED=false SCE_CONSENT_INVITATION_SEND_ENABLED=false SCE_CONSENT_REMINDER_SEND_ENABLED=false
+          npm run ds2-07g:provision-verification-db
+          npm run ds2-07g:seed-verification-fixtures
+          node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-auth-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then break; fi
+            kill -0 "$server" || exit 1
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
+          node_modules/.bin/tsx scripts/stage/memberships-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          if [ "$SCE_FIRST_SIX_ENABLED" = true ]; then
+            kill "$server"
+            wait "$server" || true
+            trap - EXIT
+            SCE_FIRST_SIX_JOURNEY=memberships SCE_FIRST_SIX_BASELINE_DIR=.sce-perf-baseline node_modules/.bin/tsx scripts/stage/first-six-performance.ts
+          fi
+          SH
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-in-memberships
+          path: |
+            .tmp/memberships-auth/*.png
+            .tmp/first-six-performance/*.json
+            .tmp/first-six-performance/*.png
+          if-no-files-found: warn
+
   team-communications-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-team-communication-20261231'
+      (github.event.pull_request.head.ref == 'codex/stage-release-team-communication-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1489,7 +2241,7 @@ jobs:
   team-communications-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-team-communication-20261231'
+      (github.event.pull_request.head.ref == 'codex/stage-release-team-communication-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -1552,7 +2304,7 @@ jobs:
   tariff-review-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-tariff-review-20261231'
+      (github.event.pull_request.head.ref == 'codex/stage-release-tariff-review-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231')))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1572,13 +2324,27 @@ jobs:
           test -x "$chromium"
           env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" node_modules/.bin/vitest run --maxWorkers=1 \
             lib/finance/invoicing/__tests__/membership-tariff-*.test.ts \
+            lib/finance/__tests__/finance-hub-route.test.tsx \
+            'app/(admin)/dashboard/finance/__tests__/finance-route-contract.test.ts' \
+            lib/finance/invoicing/__tests__/club-invoicing.test.ts \
+            lib/finance/invoicing/__tests__/contacts-scope.test.ts \
+            lib/finance/invoicing/__tests__/household.test.ts \
+            lib/finance/invoicing/__tests__/family-access.test.ts \
+            app/api/cron/club-invoice-runs/__tests__/route.test.ts \
+            'app/(admin)/dashboard/finance/invoices/__tests__/family-payer-access.test.ts' \
+            'app/(admin)/dashboard/finance/invoices/__tests__/GroupPicker.browser.test.ts' \
+            'app/(admin)/dashboard/finance/invoices/__tests__/GroupPicker.scope.test.tsx' \
             'app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-family.test.tsx' \
+            'app/(admin)/dashboard/finance/invoices/__tests__/fee-desk-disclosure.test.tsx' \
+            'app/(admin)/dashboard/finance/invoices/__tests__/bank-setup-legacy.test.tsx' \
+            'app/(admin)/dashboard/finance/invoices/__tests__/tariff-save-identity.test.tsx' \
             'app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-links.browser.test.ts' \
             'app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-link-actions.test.ts'
+
   tariff-review-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-tariff-review-20261231'
+      (github.event.pull_request.head.ref == 'codex/stage-release-tariff-review-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231')))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -1606,9 +2372,38 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
       - run: bash scripts/stage/feature-build-ci.sh build
-      - name: Disposable PostgreSQL authenticated membership workflows
+      - uses: actions/checkout@v4
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          path: .sce-perf-baseline
+      - name: Build exact STAGE baseline for comparable release performance
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        env:
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 bash -euo pipefail <<'SH'
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git -C .sce-perf-baseline rev-parse HEAD)" = "$EXPECTED_BASE"
+          cmp prisma/schema.prisma .sce-perf-baseline/prisma/schema.prisma
+          diff -qr prisma/migrations .sce-perf-baseline/prisma/migrations
+          cd .sce-perf-baseline
+          bash scripts/stage/feature-build-ci.sh install
+          bash scripts/stage/feature-build-ci.sh build
+      - name: Enable aggregate SQL counts in existing disposable CI service
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        env:
+          SCE_DISPOSABLE_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash scripts/stage/first-six-postgres-stats.sh
+      - name: Disposable PostgreSQL authenticated membership workflows
+        env:
+          SCE_FIRST_SIX_ENABLED: ${{ github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' }}
+          SCE_FIRST_SIX_BASELINE_SHA: ${{ github.event.pull_request.base.sha }}
+          SCE_FIRST_SIX_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_FIRST_SIX_ENABLED="$SCE_FIRST_SIX_ENABLED" SCE_FIRST_SIX_BASELINE_SHA="$SCE_FIRST_SIX_BASELINE_SHA" SCE_FIRST_SIX_CANDIDATE_SHA="$SCE_FIRST_SIX_CANDIDATE_SHA" bash -euo pipefail <<'SH'
           export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
           export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
           export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION
@@ -1629,6 +2424,12 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
           node_modules/.bin/tsx scripts/stage/tariff-review-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          if [ "$SCE_FIRST_SIX_ENABLED" = true ]; then
+            kill "$server"
+            wait "$server" || true
+            trap - EXIT
+            SCE_FIRST_SIX_JOURNEY=tariffs SCE_FIRST_SIX_BASELINE_DIR=.sce-perf-baseline node_modules/.bin/tsx scripts/stage/first-six-performance.ts
+          fi
           SH
       - uses: actions/upload-artifact@v4
         if: always()
@@ -1636,14 +2437,14 @@ jobs:
           name: signed-in-tariff-review
           path: |
             .tmp/tariff-review-auth/*.png
+            .tmp/first-six-performance/*.json
+            .tmp/first-six-performance/*.png
           if-no-files-found: warn
 
-
-
-  memberships-focused:
+  adaptive-navigation-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-membership-review-20261231')
+      (github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1656,21 +2457,37 @@ jobs:
           node-version: '24'
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
-      - name: Membership catalogue, assignments, setup, defaults and accessibility
+      - name: Repository lint (no warnings)
+        run: npm run lint -- --max-warnings=0
+      - name: Exact route projection, auth gate and actual Chromium viewport test
+        # Run the independent suite even when repository lint fails; failed lint still blocks this job.
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
           test -x "$chromium"
-          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" node_modules/.bin/vitest run --maxWorkers=1 \
-            lib/people/__tests__/membership-category-*.test.ts \
-            lib/people/__tests__/team-placement-membership-default.test.ts \
-            components/admin/persons/__tests__/MembershipCategory*.test.* \
-            components/admin/persons/__tests__/person-ux-04-membership.test.tsx \
-            app/api/membership-categories/__tests__/route.test.ts
-  memberships-authenticated:
+          output="$RUNNER_TEMP/adaptive-navigation-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" \
+            node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/nav/__tests__/adaptive-club-navigation.test.ts \
+            lib/nav/__tests__/sce-club-verein-l2-order.test.ts \
+            lib/club-development/__tests__/resolve-development-hub-legacy-entry.test.ts \
+            'app/(admin)/__tests__/admin-layout-auth-gate.test.ts' \
+            components/sce/navigation/__tests__/adaptive-navigation-surface.test.tsx \
+            components/sce/navigation/__tests__/adaptive-navigation.browser.test.mts \
+            components/sce/navigation/__tests__/NavigationSearch.test.tsx
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results=data.testResults??[];
+          const cases=results.flatMap(result=>result.assertionResults??[]);
+          if(results.length!==7||cases.length!==42||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          console.log("Adaptive navigation: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
+          JS
+
+  adaptive-navigation-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-membership-review-20261231')
+      (github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -1698,7 +2515,7 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
       - run: bash scripts/stage/feature-build-ci.sh build
-      - name: Disposable PostgreSQL authenticated membership workflows
+      - name: Disposable signed-in persistent navigation workflows
         run: |
           env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 bash -euo pipefail <<'SH'
           export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
@@ -1720,16 +2537,64 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
-          node_modules/.bin/tsx scripts/stage/memberships-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          node_modules/.bin/tsx scripts/stage/adaptive-navigation-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
           SH
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: signed-in-memberships
+          name: signed-in-adaptive-navigation
           path: |
-            .tmp/memberships-auth/*.png
+            .tmp/adaptive-navigation-auth/*.png
+            .tmp/adaptive-navigation-auth/timings.json
           if-no-files-found: warn
 
+  season-funding-procurement-focused:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-core-20261231'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact candidate
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Mandatory repository lint
+        run: npm run lint
+      - name: Install actual browser
+        if: ${{ !cancelled() }}
+        run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Migrated disposable seasonal funding, canonical finance and actual Chromium review
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          output="$RUNNER_TEMP/funding-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" \
+            node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/finance/__tests__/season-funding-preview.test.ts \
+            lib/finance/__tests__/season-funding-preview-db.test.ts \
+            lib/finance/__tests__/season-funding-persistence-db.test.ts \
+            components/admin/finance/__tests__/SeasonFundingPreview.browser.test.ts \
+            lib/finance/__tests__/finance-07b-commitment-workspace.test.ts \
+            lib/finance/__tests__/finance-07d-approval-policy.test.ts \
+            lib/finance/__tests__/finance-07e-supplier-bill-evidence.test.ts
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results=data.testResults??[];
+          const cases=results.flatMap(result=>result.assertionResults??[]);
+          if(results.length!==7||cases.length<30||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          console.log("Reviewed funding and commitment: "+cases.length+" passed, no skipped cases, disposable migration and actual Chromium included.");
+          JS
 
 
   team-registration-focused:

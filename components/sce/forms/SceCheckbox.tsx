@@ -6,8 +6,10 @@ import { cn } from "@/lib/cn";
 export type SceCheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type">;
 
 /**
- * Canonical checkbox for legitimate multi-selection, row selection, and consent —
- * **not** for binary ON/OFF settings (use SwitchToggle).
+ * @deprecated for direct product UI use. Product-owner standard (31 December 2026):
+ * use SwitchToggle / SwitchThumb for every Boolean choice including selection and consent.
+ * NativeSwitch uses this low-level primitive with switch styling and role; legacy direct
+ * callers are migration debt and should be replaced when their journeys are changed.
  */
 export const SceCheckbox = forwardRef<HTMLInputElement, SceCheckboxProps>(
   function SceCheckbox({ className, ...props }, ref) {

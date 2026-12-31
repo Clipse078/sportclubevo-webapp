@@ -5,6 +5,7 @@ import { usePermissionAwareRoutePrefetch } from "@/lib/nav/use-permission-aware-
 import { buildAppNavigationModelForUser } from "@/lib/nav/app-navigation-model";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import IntentLink from "../IntentLink";
+import { SceBreadcrumbs } from "../SceBreadcrumbs";
 
 const router = vi.hoisted(() => ({ prefetch: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -102,4 +103,21 @@ it("rechecks data saver before the scheduled warmup", () => {
   vi.stubGlobal("navigator", {connection:{saveData:true}});
   vi.advanceTimersByTime(160);
   expect(router.prefetch).not.toHaveBeenCalled();
+});
+
+it("keeps both responsive ancestor trails idle until the user chooses a link", () => {
+  const {container, getByRole} = render(<SceBreadcrumbs items={[
+    {label:"Übersicht",href:"/dashboard"},
+    {label:"Mitglieder",href:"/dashboard/persons"},
+    {label:"Kategorien"},
+  ]}/>);
+  const links = container.querySelectorAll("a");
+  expect(links).toHaveLength(3);
+  expect(container.querySelectorAll('[data-warm="true"]')).toHaveLength(0);
+  const home = getByRole("link",{name:"Übersicht"});
+  fireEvent.focus(home);
+  expect(home).toHaveAttribute("href","/dashboard");
+  expect(home).toHaveAttribute("data-warm","true");
+  expect(container.querySelectorAll('[data-warm="true"]')).toHaveLength(1);
+  expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(2);
 });

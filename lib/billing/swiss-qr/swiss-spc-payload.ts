@@ -1,5 +1,3 @@
-import type { BillingReferenceStrategy } from "@prisma/client";
-import type { SwissStructuredAddress } from "./swiss-structured-address";
 import {
   serializeCanonicalSwissQrPayload,
   type CanonicalSwissQrPayloadInput,

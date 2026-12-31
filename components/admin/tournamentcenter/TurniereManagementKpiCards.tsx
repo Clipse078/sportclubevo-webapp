@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FacilitySceIcon, HistorySceIcon } from "@/components/icons/domain-sce-icon-components";
-import { CalendarClock, MapPin } from "lucide-react";
+import { CalendarClock } from "lucide-react";
 import { TournamentSceIcon } from "@/components/icons/domain-sce-icon-components";
 import type { TurniereManagementKpis } from "@/lib/tournaments/management-view";
 import { cn } from "@/lib/cn";

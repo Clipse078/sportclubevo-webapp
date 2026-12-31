@@ -8,15 +8,7 @@ import {
   planInvoiceBodyLayoutRegions,
 } from "../invoice-design-geometry";
 import { TULIP_DIGITAL_LOGO_VISIBLE_CONTENT_BOUNDS_PX } from "../tulip-logo-visible-bounds.constants";
-import {
-  computeTulipVisibleDrawSizeMm,
-  loadTulipVisibleArtworkPngBytes,
-  readTulipVisibleContentBoundsPx,
-  TULIP_VISIBLE_MAX_HEIGHT_MM,
-  TULIP_VISIBLE_MIN_HEIGHT_MM,
-  TULIP_VISIBLE_TARGET_HEIGHT_MM,
-  tulipVisiblePaddingDetected,
-} from "../tulip-logo-visible-bounds";
+import { computeTulipVisibleDrawSizeMm, loadTulipVisibleArtworkPngBytes, readTulipVisibleContentBoundsPx, TULIP_VISIBLE_MAX_HEIGHT_MM, TULIP_VISIBLE_MIN_HEIGHT_MM, TULIP_VISIBLE_TARGET_HEIGHT_MM } from "../tulip-logo-visible-bounds";
 import { TULIP_DIGITAL_LOGO_PATH } from "../constants";
 
 describe("Tulip footer visible-content sizing (SWISS-01E4C3)", () => {

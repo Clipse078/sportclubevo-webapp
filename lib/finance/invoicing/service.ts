@@ -6,7 +6,8 @@ import { sponsorInvoiceRecipient } from "@/lib/sponsoring/engagements/recipient"
 import type { Appearance } from "./theme";
 import { ageOn, catalog, pricingSchema, quote } from "./pricing";
 import { randomUUID } from "node:crypto";
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
+import { canReviewMembershipFamily } from "./family-access";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import {
   requireFinanceAdmin,
@@ -32,7 +33,6 @@ import {
   type Row,
   type Operation,
 } from "./model";
-import { renderClubInvoice } from "./pdf";
 
 export class InvoiceError extends Error {}
 function assert(value: unknown, message: string): asserts value {
@@ -132,7 +132,7 @@ export async function saveIssuer(
   );
 }
 export async function contacts(
-  db: PrismaClient,
+  db: PrismaClient | Prisma.TransactionClient,
   ctx: FinanceAuthContext,
   keys?: string[],
   households=false,
@@ -243,7 +243,7 @@ export async function contacts(
     }
   }
   const related=new Map<string,Set<string>>();
-  if(households&&people.length&&permissionKeys.has(PERMISSIONS.PEOPLE_VIEW)){
+  if(households&&people.length&&canReviewMembershipFamily(ctx)){
     const ids=people.map(p=>p.id),members=new Set(ids);
     const links=await db.guardianRelationship.findMany({
       where:{tenantId,childPersonId:{in:ids},childPerson:{tenantId,isActive:true},guardianPerson:{tenantId,isActive:true}},
@@ -378,6 +378,7 @@ export async function issue(
   assert(terms.rate === "none" || issuer.vatId, "MWST-Nummer fehlt.");
   const pricing =
     input.pricing === undefined ? null : pricingSchema.parse(input.pricing);
+  if (pricing?.desk || pricing?.review.some(row => row.family)) assert(canReviewMembershipFamily(ctx), "Familienbeziehungen dürfen nicht geprüft werden.");
   const allowed = new Map(
     (
       await contacts(
@@ -389,6 +390,9 @@ export async function issue(
   );
   const batch = terms.batch.toLowerCase().replace(/\s+/g, " ");
   const year = issuedOn.slice(0, 4);
+  // The PDF renderer is needed only for an explicit issue operation, never for contact or ledger reads.
+  // Load it before holding any write locks.
+  const { renderClubInvoice } = await import("./pdf");
   return db.$transaction(
     async (tx) => {
       if (sponsorRequest) {
@@ -429,6 +433,17 @@ export async function issue(
         "Teamrechte für diese Tarife fehlen.",
       );
       const memberTargets=debtors.map(d=>d.key).filter(k=>k.startsWith("member:"));
+      if (pricing?.desk) {
+        // The client cannot assert that an adult has no related member. Check the
+        // same active-tenant relationship invariant immediately before issuance.
+        const ids=memberTargets.map(key=>key.slice(7));
+        const day=new Date();
+        const linked=await tx.guardianRelationship.findFirst({where:{tenantId,
+          childPerson:{tenantId,isActive:true},guardianPerson:{tenantId,isActive:true},
+          OR:[{childPersonId:{in:ids}},{guardianPersonId:{in:ids},childPerson:{personMemberships:{some:{tenantId,status:"ACTIVE",startsAt:{lte:day},OR:[{endsAt:null},{endsAt:{gte:day}}]}}}}],
+        },select:{id:true}});
+        assert(!linked,"Zahlungspflichtige erneut prüfen. Familienrechnung verwenden.");
+      }
       if(memberTargets.length && (pricing?.automatic||terms.title.toLowerCase().startsWith("mitgliederbeitrag")||batch.startsWith("mitgliederbeitrag"))){
         const prior=await tx.clubInvoice.findMany({where:{tenantId,status:{not:"VOID"},OR:[{batch},{snapshot:{path:["terms","service"],equals:terms.service}}]},select:{snapshot:true,target:true,batch:true}});
         assert(!prior.some(p=>p.batch!==batch&&memberTargets.includes(p.target)&&p.batch.startsWith("mitgliederbeitrag")),"Beitrag für diesen Zeitraum bereits erstellt.");

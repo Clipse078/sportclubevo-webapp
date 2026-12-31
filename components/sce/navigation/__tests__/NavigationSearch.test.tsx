@@ -18,10 +18,11 @@ function deferred() {
 function response(results: unknown[]) {
   return { ok: true, json: async () => ({ results }) } as Response;
 }
-function setup(permissionKeys:string[] = []) {
+async function setup(permissionKeys:string[] = []) {
   render(<NavigationSearch domains={model} permissionKeys={permissionKeys} domainLabel={() => "Verein"} navigate={navigate} resolveHref={resolveHref} beforeOpen={() => {}} />);
+  expect(screen.queryByRole("combobox")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Verein durchsuchen" }));
-  return screen.getByRole("combobox");
+  return screen.findByRole("combobox");
 }
 beforeEach(() => {
   vi.clearAllMocks();
@@ -34,16 +35,36 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("SCE search dialog", () => {
-  it("opens only a permitted existing create form, without fetching or writing", () => {
-    const input=setup([PERMISSIONS.TASKS_CREATE]);
+  it("loads only on intent, restores trigger focus and aborts pending remote work on close/reopen", async () => {
+    const pending = deferred();
+    fetcher.mockReturnValueOnce(pending.promise);
+    const input = await setup();
+    expect(document.activeElement).toBe(input);
+    fireEvent.change(input, { target: { value: "SCE-47" } });
+    await waitFor(() => expect(fetcher).toHaveBeenCalledOnce());
+    const trigger = screen.getByRole("button", { name: "Verein durchsuchen" });
+    fireEvent.click(screen.getByRole("button", { name: "Suche schliessen" }));
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expect(fetcher.mock.calls[0][1].signal.aborted).toBe(true);
+    await act(async () => pending.resolve(response([row])));
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const reopened = await screen.findByRole("combobox");
+    expect(reopened).toHaveValue("");
+    expect(document.activeElement).toBe(reopened);
+    expect(screen.queryByText("Synthetic goal")).toBeNull();
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+  it("opens only a permitted existing create form, without fetching or writing", async () => {
+    const input=await setup([PERMISSIONS.TASKS_CREATE]);
     fireEvent.change(input,{target:{value:"> Aufgabe erstellen"}});
     expect(screen.getByRole("option",{name:/Aufgabe erstellen/})).toBeTruthy();
     fireEvent.keyDown(input,{key:"Enter"});
     expect(navigate).toHaveBeenCalledWith("/dashboard/aufgaben/neu?season=fixture");
     expect(fetcher).not.toHaveBeenCalled();
   });
-  it("does not expose create commands to readers or fall back to record lookups", () => {
-    const input=setup([PERMISSIONS.TASKS_VIEW]);
+  it("does not expose create commands to readers or fall back to record lookups", async () => {
+    const input=await setup([PERMISSIONS.TASKS_VIEW]);
     fireEvent.change(input,{target:{value:"> Aufgabe erstellen"}});
     expect(screen.getByRole("status")).toHaveTextContent("Keine verfügbaren Aktionen");
     expect(screen.queryByRole("option")).toBeNull();
@@ -53,7 +74,7 @@ describe("SCE search dialog", () => {
   });
   it("runs a scoped personal shortcut without disclosing any user IDs", async () => {
     fetcher.mockResolvedValue(response([]));
-    const input = setup();
+    const input = await setup();
     fireEvent.click(screen.getByRole("button", { name: "Meine offenen Aufgaben" }));
     expect(document.activeElement).toBe(input);
     await waitFor(() => expect(fetcher).toHaveBeenCalledOnce());
@@ -61,7 +82,7 @@ describe("SCE search dialog", () => {
   });
   it("only previews a selected authorised person outside the result list", async () => {
     fetcher.mockResolvedValue(response([{ kind: "people", title: "Ada Example", href: "/dashboard/persons/p1", reference: null, status: null }, row]));
-    const input = setup();
+    const input = await setup();
     fireEvent.change(input, { target: { value: "Ada" } });
     const preview = await screen.findByRole("button", { name: "Personenkarte für Ada Example" });
     expect(preview.closest('[role="listbox"]')).toBeNull();
@@ -69,8 +90,8 @@ describe("SCE search dialog", () => {
     expect(screen.queryByRole("button", { name: /Personenkarte/ })).toBeNull();
     expect(fetcher).toHaveBeenCalledOnce();
   });
-  it("shows local destinations immediately and doesn't fetch for empty input", () => {
-    const input = setup();
+  it("shows local destinations when the requested search is ready and doesn't fetch for empty input", async () => {
+    const input = await setup();
     expect(screen.getByRole("option", { name: /Aufgaben/ })).toBeTruthy();
     expect(fetcher).not.toHaveBeenCalled();
     fireEvent.keyDown(input, { key: "Enter" });
@@ -78,7 +99,7 @@ describe("SCE search dialog", () => {
   });
   it("opens an exact authorized result without mutating its route or accepting injected links", async () => {
     fetcher.mockResolvedValue(response([row, { ...row, href: "//example.invalid" }, { ...row, href: "/vereinsleitung/targets/../private" }]));
-    const input = setup();
+    const input = await setup();
     fireEvent.change(input, { target: { value: "SCE-47" } });
     expect(await screen.findByRole("option", { name: /Synthetic goal/ })).toBeTruthy();
     expect(screen.getAllByRole("option")).toHaveLength(1);
@@ -95,7 +116,7 @@ describe("SCE search dialog", () => {
   ])("opens an authorized $kind result and rejects a cross-kind route", async ({ kind, query, title, href, wrong }) => {
     const result = { kind, title, href, reference: null, status: null };
     fetcher.mockResolvedValue(response([result, { ...result, href: wrong }, { ...result, href: "//example.invalid" }]));
-    const input = setup();
+    const input = await setup();
     fireEvent.change(input, { target: { value: query } });
     expect(await screen.findByRole("option", { name: new RegExp(title) })).toBeTruthy();
     expect(screen.getAllByRole("option")).toHaveLength(1);
@@ -106,7 +127,7 @@ describe("SCE search dialog", () => {
   it("aborts superseded requests, ignores stale replies and labels unsupported queries", async () => {
     const old = deferred(), fresh = deferred();
     fetcher.mockReturnValueOnce(old.promise).mockReturnValueOnce(fresh.promise);
-    const input = setup();
+    const input = await setup();
     fireEvent.change(input, { target: { value: "SCE-47" } });
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
     fireEvent.change(input, { target: { value: "SCE-48" } });
@@ -122,7 +143,7 @@ describe("SCE search dialog", () => {
   });
   it("shows an explicit fetch failure and clears results on close", async () => {
     fetcher.mockRejectedValueOnce(new Error("network"));
-    const input = setup();
+    const input = await setup();
     fireEvent.change(input, { target: { value: "SCE-47" } });
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("vorübergehend"));
     fireEvent.click(screen.getByRole("button", { name: "Suche schliessen" }));

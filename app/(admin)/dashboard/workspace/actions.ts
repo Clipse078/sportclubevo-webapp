@@ -13,20 +13,8 @@ import { normalizeWorkspaceFolderName } from "@/lib/workspace/folder-service";
 import { WorkspaceAuthorizationError } from "@/lib/workspace/access/workspace-authorization";
 import { assertWorkspaceFolderDestructiveSubtreeManage } from "@/lib/workspace/access/folder-destructive-authorization";
 import { assertWorkspaceFolderEdit } from "@/lib/workspace/workspace-resource-guards";
-import {
-  deleteWorkspaceFolderPermanently,
-  requestWorkspaceFolderPermanentDelete,
-  getWorkspaceFolderDeletionImpact,
-  WorkspaceFolderDeleteServiceError,
-} from "@/lib/workspace/folder-delete-service";
-import {
-  archiveWorkspaceFolder,
-  restoreWorkspaceFolderFromArchive,
-  restoreWorkspaceFolderFromTrash,
-  requestWorkspaceFolderTrash,
-  trashWorkspaceFolderSubtree,
-  WorkspaceFolderLifecycleServiceError,
-} from "@/lib/workspace/lifecycle/folder-lifecycle-service";
+import { requestWorkspaceFolderPermanentDelete, getWorkspaceFolderDeletionImpact, WorkspaceFolderDeleteServiceError } from "@/lib/workspace/folder-delete-service";
+import { archiveWorkspaceFolder, restoreWorkspaceFolderFromTrash, requestWorkspaceFolderTrash, WorkspaceFolderLifecycleServiceError } from "@/lib/workspace/lifecycle/folder-lifecycle-service";
 
 const MAX_FOLDER_NAME_LENGTH = 120;
 const DISPLAY_ORDER_STEP = 10;

@@ -1,7 +1,4 @@
 import { visibleSponsorFileParent, isRecordFile } from "./record-attachment-boundary";
-import {
-  type Prisma,
-} from "@prisma/client";
 import { inboxConversationVisibility } from "@/lib/communication/inbox/conversation-scope";
 import { inboxOperationCapabilities } from "@/lib/communication/inbox/authorization";
 import { resolveSponsorRecordCommunicationAccess } from "@/lib/communication/sponsor/sponsor-record-delivery-guard";

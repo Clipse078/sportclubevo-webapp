@@ -6,7 +6,7 @@ const createTransportMock = vi.fn(() => ({
   close: vi.fn(),
 }));
 
-vi.mock("nodemailer", () => ({
+vi.mock("sce-billing-nodemailer", () => ({
   default: {
     createTransport: createTransportMock,
   },
@@ -79,13 +79,18 @@ describe("billing Infomaniak SMTP transport", () => {
         port: 587,
         secure: false,
         requireTLS: true,
+        disableFileAccess: true,
+        disableUrlAccess: true,
         auth: {
           user: "billing@sportclubevo.com",
           pass: "secret-device-password",
         },
       }),
     );
-    expect(sendMailMock).toHaveBeenCalled();
+    expect(sendMailMock).toHaveBeenCalledWith(expect.objectContaining({
+      disableFileAccess: true,
+      disableUrlAccess: true,
+    }));
   });
 
   it("returns infomaniak-smtp provider metadata", async () => {

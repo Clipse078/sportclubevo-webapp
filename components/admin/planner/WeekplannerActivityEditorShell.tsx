@@ -1,6 +1,5 @@
 "use client";
 import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
-import { PeopleSceIcon, MemberSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, WebsiteSceIcon, CommunicationSceIcon, SeasonSceIcon, FacilitySceIcon, NewsSceIcon, TasksSceIcon, NotificationsSceIcon, RequirementsSceIcon, DocumentsSceIcon } from "@/components/icons/domain-sce-icon-components";
 
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/cn";

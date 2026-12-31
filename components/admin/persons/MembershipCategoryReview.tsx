@@ -1,18 +1,24 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { lazy, memo, Suspense, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
+
 import { LEGACY_MEMBERSHIP_CLASSES } from "@/lib/people/membership-category-policy";
 import type { MembershipCategoryReviewResult } from "@/lib/people/membership-category-review";
+
+// Named-record review is unavailable until the operator loads the aggregate.
+const MembershipLegacyRecordReview = lazy(() => import("./MembershipLegacyRecordReview").then(module => ({ default: module.MembershipLegacyRecordReview })));
 
 const int = new Intl.NumberFormat("de-CH");
 const date = new Intl.DateTimeFormat("de-CH", { dateStyle: "short", timeZone: "UTC" });
 
-type Candidate = { legacyType: string; name: string; archivedAt: string | null };
+type Candidate = { id?: string; legacyType: string; name: string; archivedAt: string | null };
 type Filter = "all" | "unclassified" | "archived";
 
-export function MembershipCategoryReview({ categories = [] }: { categories?: readonly Candidate[] }) {
+// Catalogue search does not alter these rows or review state; avoid re-rendering the independent review on every keystroke.
+export const MembershipCategoryReview = memo(function MembershipCategoryReview({ categories = [] }: { categories?: readonly Candidate[] }) {
   const [filter, setFilter] = useState<Filter>("all");
+  const [savingRecord, setSavingRecord] = useState(false);
   const label = useId();
   const requestInFlight = useRef(false);
   const [phase, setPhase] = useState<"initial" | "loading" | "error" | "ready">("initial");
@@ -66,7 +72,7 @@ export function MembershipCategoryReview({ categories = [] }: { categories?: rea
           <h3 id={label} className="text-sm font-semibold">Mitgliedschaftsbestand prüfen</h3>
           <p className="mt-1 text-xs text-[var(--text-2)]">Aktuelle Mitgliedschaften ohne eigenen oder mit archiviertem Typ erkennen.</p>
         </div>
-        <Button type="button" variant="secondary" className="min-h-11" disabled={phase === "loading"} onClick={() => void load()}>
+        <Button type="button" variant="secondary" className="min-h-11" disabled={phase === "loading" || savingRecord} onClick={() => void load()}>
           {phase === "loading" ? "Wird geprüft …" : phase === "ready" ? "Erneut prüfen" : phase === "error" ? "Erneut versuchen" : "Bestand prüfen"}
         </Button>
       </div>
@@ -78,7 +84,7 @@ export function MembershipCategoryReview({ categories = [] }: { categories?: rea
         {review.rows.every(row => row.current === 0) ? <p className="text-sm">Keine aktiven Mitgliedschaften vorhanden.</p> : (
           <>
           <div role="group" aria-label="Bestand filtern" className="flex flex-wrap gap-2">
-            {options.map(([key,title,count]) => <button key={key} type="button" aria-pressed={filter === key}
+            {options.map(([key,title,count]) => <button key={key} type="button" aria-pressed={filter === key} disabled={savingRecord}
               className="min-h-11 rounded-xl border border-[var(--border)] px-3 text-sm tabular-nums focus-visible:outline-2 aria-pressed:bg-[var(--surface-2)] aria-pressed:font-semibold aria-pressed:ring-1 aria-pressed:ring-[var(--sce-primary)]"
               onClick={() => setFilter(key)}>{title} · {int.format(count)}</button>)}
           </div>
@@ -104,10 +110,13 @@ export function MembershipCategoryReview({ categories = [] }: { categories?: rea
               </div>
             );})}
           </dl>
-          <p className="pt-2 text-xs text-[var(--text-2)]">Die Prüfung zählt Mitgliedschaften, nicht Personen. Zuordnungen und Beiträge bleiben unverändert.</p>
+          <p className="pt-2 text-xs text-[var(--text-2)]">Die Prüfung zählt Mitgliedschaften, nicht Personen. Ohne explizites Speichern bleiben Zuordnungen und Beiträge unverändert.</p>
+          <Suspense fallback={<p aria-live="polite" className="py-3 text-sm text-[var(--text-2)]">Datensatzprüfung wird geladen …</p>}>
+            <MembershipLegacyRecordReview key={filter} filter={filter} categories={categories} onSaving={setSavingRecord} onAssigned={record => setReview(previous => previous && ({ ...previous, rows: previous.rows.map(row => row.legacyType === record.legacyType ? { ...row, unclassified: Math.max(0, row.unclassified - 1) } : row) }))} />
+          </Suspense>
           </>
         )}
       </div>}
     </section>
   );
-}
+});

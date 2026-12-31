@@ -2,7 +2,10 @@
  * AUFGABEN-05-NOTIFY-DEADLINE — N1–N70 focused unit coverage.
  */
 
-import { describe, expect, it, vi, beforeEach } from "vitest";
+/**
+ * AUFGABEN-05-NOTIFY-DEADLINE — N1–N70 focused unit coverage.
+ */
+import { describe, expect, it } from "vitest";
 import { TaskStatus } from "@prisma/client";
 import {
   buildParticipationScheduleSnapshotFromSeries,

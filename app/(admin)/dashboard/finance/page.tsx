@@ -2,23 +2,12 @@ import { localDay } from "@/lib/finance/finance-season";
 import { Settings } from "lucide-react";
 import InvoiceChoices, { invoiceLabels } from "./InvoiceChoices";
 import styles from "@/components/admin/finance/overview.module.css";
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
-import { FinanceOverviewPanel } from "@/components/admin/finance/FinanceOverviewPanel";
-import { ClubInvoicesPage } from "./invoices/WorkspaceView";
-import { BankingPage } from "./banking/WorkspaceView";
-import { FinanceBudgetPage } from "./budget/WorkspaceView";
-import { FinanceActualsPage } from "./actuals/WorkspaceView";
-import { FinanceForecastPage } from "./forecast/WorkspaceView";
-import { FinanceCommitmentsPage } from "./commitments/WorkspaceView";
-import { PlanningPage } from "./planning/WorkspaceView";
 import { loadFinanceWorkspaceContext } from "@/lib/finance/server/finance-page-context";
 import { FINANCE_WORKSPACE_ROUTE_V1 } from "@/lib/finance/finance-architecture";
-import { serializeFinanceOverviewDecisionIntelligenceReadModel } from "@/lib/finance/presentation/serialize-finance-overview-decision-intelligence-read-model";
-import { loadFinanceOverviewDecisionIntelligenceReadModel } from "@/lib/finance/services/finance-overview-decision-intelligence-query-service";
-import FinanceDesk from "@/components/admin/finance/FinanceDesk";
 import { prisma } from "@/lib/db/prisma";
 import { financeWorkspaceHref, normalizeFinanceHubQuery, resolveFinanceHubWork, type FinanceHubWork } from "@/lib/finance/navigation/finance-hub-route";
 
@@ -80,7 +69,7 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
         where:{tenantId:workspace.ctx.tenantId,id:currentYearId,archivedAt:null,status:"ACTIVE"},
         select:{name:true},
       }) : null,
-    !active ? loadFinanceOverviewDecisionIntelligenceReadModel(prisma,workspace.ctx,{
+    !active ? import("@/lib/finance/services/finance-overview-decision-intelligence-query-service").then(({ loadFinanceOverviewDecisionIntelligenceReadModel }) => loadFinanceOverviewDecisionIntelligenceReadModel(prisma,workspace.ctx,{
       financeYearId:yearId??null,
       includeTrends:true,
       includeDraftTotals:workspace.showBudgetNav,
@@ -89,27 +78,60 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
       reportingCapabilityEnabled:workspace.enabledCapabilities.has("REPORTING"),
       canBudgetManage:workspace.canBudgetManage,
       canStructure:workspace.canStructure,
-    }) : null,
+    })) : null,
   ]);
-  const serialized = decisionModel && serializeFinanceOverviewDecisionIntelligenceReadModel(decisionModel);
+  const serialized = decisionModel && (await import("@/lib/finance/presentation/serialize-finance-overview-decision-intelligence-read-model")).serializeFinanceOverviewDecisionIntelligenceReadModel(decisionModel);
+  const FinanceOverviewPanel = !active && serialized ? (await import("@/components/admin/finance/FinanceOverviewPanel")).FinanceOverviewPanel : null;
+  const FinanceDesk = !active && workspace.canAdmin ? (await import("@/components/admin/finance/FinanceDesk")).default : null;
   const params = Promise.resolve(query);
   const season = feeYear?.name ?? "";
-  const views: Record<FinanceHubWork,React.ReactNode> = {
-    fees: feeYear ? <ClubInvoicesPage inline memberSeason={season} searchParams={Promise.resolve({compose:"invoice",recipient:query.recipient})}/> :
-      <section className="rounded-2xl border border-[var(--border)] p-5">
+  // Resolve only the authorised work. Do not initialise unrelated finance modules on a cold request.
+  const views: Record<FinanceHubWork, () => Promise<React.ReactNode>> = {
+    fees: async () => {
+      if (feeYear) {
+        const { ClubInvoicesPage } = await import("./invoices/WorkspaceView");
+        return <ClubInvoicesPage inline memberSeason={season} searchParams={Promise.resolve({compose:"invoice",recipient:query.recipient})}/>;
+      }
+      return <section className="rounded-2xl border border-[var(--border)] p-5">
         <h2 className="font-semibold">{t("overview.reportingNoFinanceYearTitle")}</h2>
         <p className="mt-1 text-sm text-[var(--muted)]">{t("financeHub.feesNeedCurrentYear")}</p>
         <Link prefetch={false} className="mt-3 inline-flex min-h-11 items-center font-semibold text-[var(--sce-accent)]" href="/dashboard/finance/settings">{t("nav.structure_settings")}</Link>
-      </section>,
-    invoice:<ClubInvoicesPage inline searchParams={Promise.resolve({compose:"invoice",recipient:query.recipient})}/>,
-    invoices:<ClubInvoicesPage inline searchParams={Promise.resolve({register,recipient:query.recipient,compose:query.compose})}/>,
-    banking:<BankingPage inline/>,
-    budget:<FinanceBudgetPage inline searchParams={params}/>,
-    actuals:<FinanceActualsPage inline searchParams={params}/>,
-    forecast:<FinanceForecastPage inline searchParams={params}/>,
-    commitments:<FinanceCommitmentsPage inline searchParams={params}/>,
-    planning:<PlanningPage inline searchParams={params}/>,
+      </section>;
+    },
+    invoice: async () => {
+      const { ClubInvoicesPage } = await import("./invoices/WorkspaceView");
+      return <ClubInvoicesPage inline searchParams={Promise.resolve({compose:"invoice",recipient:query.recipient})}/>;
+    },
+    invoices: async () => {
+      const { ClubInvoicesPage } = await import("./invoices/WorkspaceView");
+      return <ClubInvoicesPage inline searchParams={Promise.resolve({register,recipient:query.recipient,compose:query.compose})}/>;
+    },
+    banking: async () => {
+      const { BankingPage } = await import("./banking/WorkspaceView");
+      return <BankingPage inline/>;
+    },
+    budget: async () => {
+      const { FinanceBudgetPage } = await import("./budget/WorkspaceView");
+      return <FinanceBudgetPage inline searchParams={params}/>;
+    },
+    actuals: async () => {
+      const { FinanceActualsPage } = await import("./actuals/WorkspaceView");
+      return <FinanceActualsPage inline searchParams={params}/>;
+    },
+    forecast: async () => {
+      const { FinanceForecastPage } = await import("./forecast/WorkspaceView");
+      return <FinanceForecastPage inline searchParams={params}/>;
+    },
+    commitments: async () => {
+      const { FinanceCommitmentsPage } = await import("./commitments/WorkspaceView");
+      return <FinanceCommitmentsPage inline searchParams={params}/>;
+    },
+    planning: async () => {
+      const { PlanningPage } = await import("./planning/WorkspaceView");
+      return <PlanningPage inline searchParams={params}/>;
+    },
   };
+  const activeView = active ? await views[active.id]() : null;
   return (
     <PageShell>
       <SceWorkspaceChrome
@@ -131,9 +153,9 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
             <Link prefetch={false} aria-current={register==="customers"?"page":undefined} href={financeWorkspaceHref("invoices",new URLSearchParams({register:"customers"}),true)}>{t("financeHub.customers")}</Link>
             <Link prefetch={false} aria-current={register==="suppliers"?"page":undefined} href={financeWorkspaceHref("invoices",new URLSearchParams({register:"suppliers"}),true)}>{t("financeHub.suppliers")}</Link>
           </nav>}
-          {views[active.id]}
+          {activeView}
         </section>}
-        {!active && serialized && <FinanceOverviewPanel
+        {!active && serialized && FinanceOverviewPanel && <FinanceOverviewPanel
           state={workspace.overviewState}
           canAdmin={workspace.canAdmin}
           model={serialized}
@@ -209,7 +231,7 @@ export default async function FinanceOverviewPage({searchParams}:{searchParams:P
             measureUnavailable: t("overview.decision.measureUnavailable"),
           }}
         />}
-        {!active && workspace.canAdmin && <FinanceDesk ctx={workspace.ctx} locale={workspace.formattingLocale} />}
+        {!active && workspace.canAdmin && FinanceDesk && <FinanceDesk ctx={workspace.ctx} locale={workspace.formattingLocale} />}
         <p className="sr-only" data-finance-route={FINANCE_WORKSPACE_ROUTE_V1} />
       </SceWorkspaceChrome>
     </PageShell>

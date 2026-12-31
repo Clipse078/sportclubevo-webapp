@@ -2,16 +2,7 @@
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState } from "react";
-import {
-  FolderOpen,
-  FolderPlus,
-  ChevronRight,
-  ChevronDown,
-  Loader2,
-  MoreHorizontal,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { FolderPlus, ChevronRight, ChevronDown, Loader2, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import type { MediaFolderTree } from "@/lib/media/types";
 
 type MediaFolderSidebarProps = {

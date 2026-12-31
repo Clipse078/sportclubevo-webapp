@@ -1,12 +1,15 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import Link from "@/components/sce/navigation/IntentLink";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Calendar, Building2, Search, X, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { Button } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import type { EligibleSeason, EligibleOrgUnit } from "./types";
+
+const UNIT_PAGE_SIZE = 12;
 
 type Props = {
   seasons: EligibleSeason[];
@@ -36,6 +39,8 @@ export default function StepSeasonAndOrgUnit({
   loading,
 }: Props) {
   const [orgUnitSearch, setOrgUnitSearch] = useState("");
+  const [visibleLimit, setVisibleLimit] = useState(UNIT_PAGE_SIZE);
+  const nextFocus = useRef<string | null>(null);
   const searchId = useId();
   const seasonSelectId = useId();
 
@@ -48,6 +53,18 @@ export default function StepSeasonAndOrgUnit({
         ou.key.toLowerCase().includes(term),
     );
   }, [orgUnits, orgUnitSearch]);
+
+  const selectedIds = new Set(selectedOrgUnitIds);
+  // Keep selected matching rows accessible even when they were chosen through
+  // a different search or a later page. Search always covers all eligible units.
+  const visibleOrgUnits = filteredOrgUnits.filter((unit,index)=>index<visibleLimit||selectedIds.has(unit.id));
+  const nextUnit = filteredOrgUnits.find((unit,index)=>index>=visibleLimit&&!selectedIds.has(unit.id));
+  useEffect(()=>{
+    const id=nextFocus.current;
+    if(!id)return;
+    nextFocus.current=null;
+    document.getElementById(`registration-org-unit-${id}`)?.focus();
+  },[visibleLimit]);
 
   const selectedSeason = seasons.find((s) => s.id === selectedSeasonId) ?? null;
 
@@ -212,7 +229,7 @@ export default function StepSeasonAndOrgUnit({
                   id={searchId}
                   type="search"
                   value={orgUnitSearch}
-                  onChange={(e) => setOrgUnitSearch(e.target.value)}
+                  onChange={(e) => {setOrgUnitSearch(e.target.value);setVisibleLimit(UNIT_PAGE_SIZE);}}
                   placeholder="Einheiten suchen …"
                   className="fca-input w-full pl-9 text-sm"
                   aria-label="Organisationseinheiten filtern"
@@ -221,10 +238,10 @@ export default function StepSeasonAndOrgUnit({
             )}
 
             {/* OrgUnit list */}
-            <fieldset>
+            <fieldset className="min-w-0 w-full">
               <legend className="sr-only">Organisationseinheiten auswählen</legend>
               <div
-                className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface)]"
+                className="min-w-0 w-full divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface)]"
                 role="group"
                 aria-labelledby="section-orgunit-heading"
               >
@@ -233,40 +250,41 @@ export default function StepSeasonAndOrgUnit({
                     Keine Einheiten gefunden.
                   </p>
                 ) : (
-                  filteredOrgUnits.map((ou) => {
+                  visibleOrgUnits.map((ou) => {
                     const isSelected = selectedOrgUnitIds.includes(ou.id);
                     const isPrimary =
                       isSelected && selectedOrgUnitIds[0] === ou.id;
 
                     return (
-                      <label
+                      <div
                         key={ou.id}
                         className={cn(
-                          "flex cursor-pointer items-center gap-3 px-4 py-3",
+                          "flex min-w-0 flex-col items-stretch gap-2 px-3 py-3 sm:flex-row sm:items-center sm:gap-3 sm:px-4",
                           "transition-colors hover:bg-[var(--surface-2)]",
                           "first:rounded-t-xl last:rounded-b-xl",
                           isSelected &&
                             "bg-[color-mix(in_srgb,var(--sce-primary)_5%,transparent)]",
                         )}
                       >
-                        <input
-                          type="checkbox"
+                        <label htmlFor={`registration-org-unit-${ou.id}`} className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-start gap-3 sm:items-center">
+                        <SwitchThumb
+                          id={`registration-org-unit-${ou.id}`}
+                          aria-label={ou.name}
                           checked={isSelected}
                           onChange={() => onOrgUnitToggle(ou.id)}
-                          className="h-4 w-4 rounded border-[var(--border)] accent-[var(--sce-primary)]"
                           aria-describedby={isPrimary ? `primary-${ou.id}` : undefined}
                         />
 
-                        <div className="flex min-w-0 flex-1 items-center gap-2">
-                          <span className="truncate text-sm font-medium text-[var(--foreground)]">
+                        <span className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
+                          <span className="min-w-0 max-w-full break-words text-sm font-medium text-[var(--foreground)] [overflow-wrap:anywhere]">
                             {ou.name}
                           </span>
                           {ou.key && (
-                            <span className="shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-3)] ring-1 ring-[var(--border)]">
+                            <span className="min-w-0 max-w-full break-all rounded px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-3)] ring-1 ring-[var(--border)]">
                               {ou.key}
                             </span>
                           )}
-                        </div>
+                        </span>
 
                         {isPrimary && (
                           <span
@@ -278,6 +296,8 @@ export default function StepSeasonAndOrgUnit({
                           </span>
                         )}
 
+                        </label>
+
                         {isSelected && !isPrimary && (
                           <Button
                             type="button"
@@ -288,16 +308,26 @@ export default function StepSeasonAndOrgUnit({
                               onPrimaryChange(ou.id);
                             }}
                             aria-label={`${ou.name} als primär festlegen`}
-                            className="shrink-0 text-xs"
+                            className="min-h-11 shrink-0 self-end text-xs sm:self-auto"
                           >
                             Als primär
                           </Button>
                         )}
-                      </label>
+                      </div>
                     );
                   })
                 )}
               </div>
+              {nextUnit && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 text-sm">
+                  <span className="text-[var(--text-2)]">{visibleOrgUnits.length} von {filteredOrgUnits.length} Einheiten</span>
+                  <Button type="button" variant="secondary" size="sm" onClick={()=>{
+                    nextFocus.current=nextUnit.id;
+                    const nextIndex=filteredOrgUnits.indexOf(nextUnit);
+                    setVisibleLimit(Math.max(visibleLimit+UNIT_PAGE_SIZE,nextIndex+1));
+                  }}>Weitere Einheiten anzeigen</Button>
+                </div>
+              )}
             </fieldset>
 
             {/* Selected summary */}
@@ -318,7 +348,7 @@ export default function StepSeasonAndOrgUnit({
                       <span
                         key={id}
                         className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
+                          "inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
                           index === 0
                             ? "border-[var(--sce-primary)] bg-[color-mix(in_srgb,var(--sce-primary)_10%,transparent)] text-[var(--sce-primary)]"
                             : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-2)]",
@@ -327,12 +357,12 @@ export default function StepSeasonAndOrgUnit({
                         {index === 0 && (
                           <Star className="h-2.5 w-2.5" aria-hidden="true" />
                         )}
-                        {ou.name}
+                        <span className="min-w-0 break-words [overflow-wrap:anywhere]">{ou.name}</span>
                         <button
                           type="button"
                           onClick={() => onOrgUnitToggle(id)}
                           aria-label={`${ou.name} entfernen`}
-                          className="ml-0.5 rounded-full hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+                          className="ml-0.5 shrink-0 rounded-full hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
                         >
                           <X className="h-3 w-3" aria-hidden="true" />
                         </button>

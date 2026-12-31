@@ -25,10 +25,10 @@ it("creates exactly the explicit customised draft, never on open, edit or cancel
   const ui = render(<MembershipCategoryManager initialCategories={[]} canManage />);
   fireEvent.click(ui.getByRole("button", { name: "Mit Vorschlägen starten" }));
   expect(fetch).not.toHaveBeenCalled();
-  fireEvent.click(ui.getByRole("button", { name: "Abbrechen" }));
+  fireEvent.click(await ui.findByRole("button", { name: "Abbrechen" }));
   expect(fetch).not.toHaveBeenCalled();
   fireEvent.click(ui.getByRole("button", { name: "Mit Vorschlägen starten" }));
-  const form = within(ui.getByRole("form", { name: "Eigene Mitgliedschaftstypen einrichten" }));
+  const form = within(await ui.findByRole("form", { name: "Eigene Mitgliedschaftstypen einrichten" }));
   fireEvent.change(form.getByLabelText("Bezeichnung 1"), { target: { value: "Passivmitglied" } });
   expect(form.getByRole("button", { name: "4 Typen erstellen" })).toBeDisabled();
   fireEvent.change(form.getByLabelText("Bezeichnung 1"), { target: { value: "Volleyball Junioren" } });
@@ -57,10 +57,10 @@ it("keeps a failed draft editable but removes all mutations when access is denie
   vi.stubGlobal("fetch", fetch);
   const ui = render(<MembershipCategoryManager initialCategories={[]} canManage />);
   fireEvent.click(ui.getByRole("button", { name: "Mit Vorschlägen starten" }));
-  fireEvent.click(ui.getByRole("button", { name: "4 Typen erstellen" }));
+  fireEvent.click(await ui.findByRole("button", { name: "4 Typen erstellen" }));
   await ui.findByText("Changed");
   expect(ui.getByLabelText("Bezeichnung 1")).toHaveValue("Aktivmitglied");
-  fireEvent.click(ui.getByRole("button", { name: "4 Typen erstellen" }));
+  fireEvent.click(await ui.findByRole("button", { name: "4 Typen erstellen" }));
   await ui.findByText("Keine Berechtigung zur Einrichtung von Mitgliedschaftstypen.");
   await waitFor(() => expect(ui.queryByRole("button", { name: "Typ hinzufügen" })).toBeNull());
   expect(ui.queryByRole("button", { name: "Mit Vorschlägen starten" })).toBeNull();
@@ -72,7 +72,7 @@ it("rejects an incomplete success response instead of filling the catalogue loca
   vi.stubGlobal("fetch", fetch);
   const ui = render(<MembershipCategoryManager initialCategories={[]} canManage />);
   fireEvent.click(ui.getByRole("button", { name: "Mit Vorschlägen starten" }));
-  fireEvent.click(ui.getByRole("button", { name: "4 Typen erstellen" }));
+  fireEvent.click(await ui.findByRole("button", { name: "4 Typen erstellen" }));
   await ui.findByText("Speichern nicht bestätigt. Bitte Seite neu laden.");
   expect(ui.getByText("0 aktive Mitgliedschaftstypen")).toBeTruthy();
   expect(ui.queryByText("Mitgliedschaftstypen erstellt.")).toBeNull();

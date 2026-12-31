@@ -9,7 +9,7 @@ const createTransportMock = vi.fn(() => ({
   close: vi.fn(),
 }));
 
-vi.mock("nodemailer", () => ({
+vi.mock("sce-billing-nodemailer", () => ({
   default: {
     createTransport: createTransportMock,
   },
@@ -114,7 +114,21 @@ describe("billing email transport protected test delivery (BILLING-MAIL-01B3)", 
         ]),
       }),
     );
-    expect(sendMailMock.mock.calls[0]?.[0]?.attachments).toHaveLength(3);
+    // The unbranded source HTML receives the two canonical Copper footer images.
+    // Preserve all three caller-supplied binaries exactly and reject duplicates.
+    const message = sendMailMock.mock.calls[0]?.[0];
+    expect(message).toMatchObject({ disableFileAccess: true, disableUrlAccess: true });
+    expect(message.attachments).toHaveLength(5);
+    expect(message.attachments).toEqual(expect.arrayContaining([
+      expect.objectContaining({ filename: "logo-sce.png", cid: "sce", content: Buffer.from("sce") }),
+      expect.objectContaining({ filename: "logo-tulip.png", cid: "tulip", content: Buffer.from("tulip") }),
+      expect.objectContaining({ filename: "inv.pdf", content: Buffer.from("%PDF"), contentType: "application/pdf" }),
+      expect.objectContaining({ filename: "sportclubevo-v2.png", cid: "sce-v2@sportclubevo.com", contentDisposition: "inline" }),
+      expect.objectContaining({ filename: "tulip-digital-v2.png", cid: "tulip-v2@sportclubevo.com", contentDisposition: "inline" }),
+    ]));
+    expect(new Set(message.attachments.map((file: { filename: string }) => file.filename)).size).toBe(5);
+    expect(message.html).toContain("cid:sce-v2@sportclubevo.com");
+    expect(message.html).toContain("cid:tulip-v2@sportclubevo.com");
   });
 
   it("C: protected test without valid STAGE attestation does not call SMTP", async () => {

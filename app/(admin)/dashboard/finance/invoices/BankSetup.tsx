@@ -65,6 +65,7 @@ export function BankSetup({
     appearance,
   );
   const iban = issuerSchema.shape.iban.safeParse(draft.iban);
+  const savedIban = saved ? issuerSchema.shape.iban.safeParse(saved.iban) : null;
   function field(key: keyof typeof labels) {
     return (
       <label>
@@ -150,7 +151,7 @@ export function BankSetup({
                 {editing
                   ? "Für neue Vereinsrechnungen. Bestehende Rechnungen bleiben unverändert."
                   : saved
-                    ? [saved.name, saved.bank, "•••• " + saved.iban.slice(-4)]
+                    ? [saved.name, saved.bank, savedIban?.success ? "•••• " + savedIban.data.slice(-4) : "IBAN prüfen"]
                         .filter(Boolean)
                         .join(" · ")
                     : "Konto und Farben für QR-Rechnungen festlegen."}
@@ -258,8 +259,10 @@ export function BankSetup({
           )}
           {!editing && saved && <details className={s.issuerDetails}>
             <summary>Kontodaten prüfen</summary>
-            <strong>{displayIban(saved.iban)}</strong>
-            <p>{saved.bank && saved.bank+" · "}{isQrIban(saved.iban) ? "QR-IBAN" : "IBAN"}</p>
+            {savedIban?.success ? <>
+              <strong>{displayIban(savedIban.data)}</strong>
+              <p>{saved.bank && saved.bank+" · "}{isQrIban(savedIban.data) ? "QR-IBAN" : "IBAN"}</p>
+            </> : <p role="alert">Gespeicherte IBAN ungültig. Bitte Bankdaten korrigieren, bevor neue QR-Rechnungen erstellt werden.</p>}
             <p>Für QR-Rechnungen. Der Abruf von Kontoauszügen wird separat unter Banking eingerichtet.</p>
           </details>}
           <InvoiceHeader

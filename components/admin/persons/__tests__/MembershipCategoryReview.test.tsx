@@ -71,3 +71,60 @@ it("separates review reasons, ignores archived candidates and never writes", asy
   expect(screen.getByText("Zu prüfen · 1")).toBeVisible();
   expect(fetch).toHaveBeenCalledExactlyOnceWith("/api/membership-categories?review=legacy",{cache:"no-store"});
 });
+
+it("loads records on explicit intent and saves only the operator's selected same-class target", async () => {
+  const row = {id:"membership-a",personId:"person-a",personName:"Synthetic Reviewer",legacyType:"ACTIVE_MEMBER",category:null,startsAt:"2020-01-01",endsAt:null,updatedAt:"2026-12-26T11:22:33.000Z"};
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json({review:result}))
+    .mockResolvedValueOnce(Response.json({page:{day:result.day,records:[row],next:null}}))
+    .mockResolvedValueOnce(Response.json({id:row.id}))
+    .mockResolvedValueOnce(Response.json({page:{day:result.day,records:[],next:null}}));
+  vi.stubGlobal("fetch",fetch);
+  render(<MembershipCategoryReview categories={[
+    {id:"match",legacyType:"ACTIVE_MEMBER",name:"Aktiv A",archivedAt:null},
+    {id:"archive",legacyType:"ACTIVE_MEMBER",name:"Archiviert",archivedAt:"2026-01-01"},
+    {id:"other",legacyType:"OTHER",name:"Anderer Typ",archivedAt:null},
+  ]}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Bestand prüfen"}));
+  fireEvent.click(await screen.findByRole("button",{name:"Datensätze prüfen"}));
+  fireEvent.click(await screen.findByRole("button",{name:/Synthetic Reviewer/}));
+  expect(screen.getByRole("button",{name:"Zuordnung speichern"})).toBeDisabled();
+  expect(screen.queryByRole("option",{name:"Archiviert"})).not.toBeInTheDocument();
+  expect(screen.queryByRole("option",{name:"Anderer Typ"})).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Zieltyp"),{target:{value:"match"}});
+  expect(fetch).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByRole("button",{name:"Zuordnung speichern"}));
+  expect(await screen.findByText(/Zuordnung gespeichert/)).toBeVisible();
+  expect(fetch.mock.calls[2][0]).toBe("/api/membership-categories/review/legacy");
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({personId:row.personId,membershipId:row.id,categoryId:"match",expectedUpdatedAt:row.updatedAt});
+});
+it("shows archived assignments read-only and never submits a write", async () => {
+  const row={id:"archived",personId:"person-a",personName:"Synthetic Archived",legacyType:"ACTIVE_MEMBER",category:{id:"old",name:"Alt"},startsAt:"2020-01-01",endsAt:null,updatedAt:"2026-12-26T11:22:33.000Z"};
+  const fetch=vi.fn().mockResolvedValueOnce(Response.json({review:result})).mockResolvedValueOnce(Response.json({page:{day:result.day,records:[row],next:null}}));
+  vi.stubGlobal("fetch",fetch);
+  render(<MembershipCategoryReview categories={[{id:"new",legacyType:"ACTIVE_MEMBER",name:"Neu",archivedAt:null}]}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Bestand prüfen"}));
+  fireEvent.click(await screen.findByRole("button",{name:"Typ archiviert · 1"}));
+  fireEvent.click(await screen.findByRole("button",{name:"Datensätze prüfen"}));
+  fireEvent.click(await screen.findByRole("button",{name:/Synthetic Archived/}));
+  expect(screen.getByText(/Archivierte Zuordnungen bleiben erhalten/)).toBeVisible();
+  expect(screen.queryByRole("button",{name:"Zuordnung speichern"})).not.toBeInTheDocument();
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+it("retains the separate aggregate review through catalogue searches with no extra request or mutation", async () => {
+  const fetch = vi.fn().mockResolvedValue(Response.json({review:result}));
+  vi.stubGlobal("fetch",fetch);
+  render(<MembershipCategoryManager canManage initialCategories={[
+    {id:"a",name:"Aktiv A",colorHex:"#123456",legacyType:"ACTIVE_MEMBER",archivedAt:null,updatedAt:"2026-12-27T00:00:00Z"},
+    {id:"b",name:"Passiv B",colorHex:"#654321",legacyType:"PASSIVE_MEMBER",archivedAt:null,updatedAt:"2026-12-27T00:00:00Z"},
+  ]}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Bestand prüfen"}));
+  fireEvent.click(await screen.findByRole("button",{name:"Ohne Typ · 2"}));
+  expect(screen.getByText("Zu prüfen · 2")).toBeVisible();
+  fireEvent.change(screen.getByRole("searchbox",{name:"Mitgliedschaftstyp suchen"}),{target:{value:"Passiv B"}});
+  expect(screen.queryByRole("button",{name:"Aktiv A bearbeiten"})).toBeNull();
+  expect(screen.getByRole("button",{name:"Passiv B bearbeiten"})).toBeVisible();
+  expect(screen.getByRole("button",{name:"Ohne Typ · 2"})).toHaveAttribute("aria-pressed","true");
+  expect(screen.getByText("Zu prüfen · 2")).toBeVisible();
+  expect(fetch).toHaveBeenCalledExactlyOnceWith("/api/membership-categories?review=legacy",{cache:"no-store"});
+});

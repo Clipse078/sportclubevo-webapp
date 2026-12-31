@@ -5,6 +5,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import type { MembershipTariffOptions, MembershipTariffResult } from "@/lib/finance/invoicing/membership-tariff-preview";
 import { MembershipTariffPreview } from "../MembershipTariffPreview";
+import { FeeWorkflow, useFeeWorkflow } from "../FeeWorkflow";
 import { loadMembershipTariffOptions, loadSavedMembershipTariffMappings, previewMembershipTariffs } from "../membership-tariff-actions";
 
 vi.mock("../membership-tariff-actions", () => ({
@@ -134,4 +135,35 @@ it("isolates conflicts and returns to the exact mapping without recalculation", 
   expect(previewMembershipTariffs).toHaveBeenCalledTimes(1);
   fireEvent.click(only);
   expect(ui.getByText("Zuschlag")).toBeTruthy();
+});
+
+it("collapses the aggregate on explicit family entry without discarding its preview", async () => {
+  function FamilyEntry() {
+    const { enterFamily } = useFeeWorkflow();
+    return <button onClick={enterFamily}>Familienrechnung</button>;
+  }
+  const ui = render(<FeeWorkflow>
+    <MembershipTariffPreview tenantId={tenant} defaultDay={day} />
+    <FamilyEntry />
+  </FeeWorkflow>);
+  const details = ui.getByText("Mitgliedschaftstypen und Tarife prüfen").parentElement as HTMLDetailsElement;
+  details.open = true;
+  await ui.findByRole("button", { name: "Vorschau berechnen" });
+  fireEvent.click(ui.getByRole("button", { name: "Gespeicherte übernehmen" }));
+  await ui.findByText("Gespeicherte Zuordnungen für den Stichtag übernommen.");
+  fireEvent.click(ui.getByRole("switch", { name: "Familienbeziehungen prüfen" }));
+  vi.mocked(previewMembershipTariffs).mockResolvedValueOnce({ ok: true, data: {
+    ...result, familyReview: { status: "complete", linkedPeople: 3, multipleContacts: 1, sharedContacts: 1 },
+  } });
+  fireEvent.click(ui.getByRole("button", { name: "Vorschau berechnen" }));
+  await ui.findByText("Gemeinsame Bezugspersonen");
+  fireEvent.click(ui.getByRole("button", { name: "Familienrechnung" }));
+  expect(details.open).toBe(false);
+  details.open = true;
+  await ui.findByRole("region", { name: "Tarifvorschau" });
+  expect(ui.getByRole("switch", { name: "Familienbeziehungen prüfen" }).getAttribute("aria-checked")).toBe("true");
+  expect(loadMembershipTariffOptions).toHaveBeenCalledTimes(1);
+  expect(previewMembershipTariffs).toHaveBeenCalledTimes(1);
+  fireEvent.click(ui.getByRole("button", { name: "Familienrechnung" }));
+  expect(details.open).toBe(false);
 });

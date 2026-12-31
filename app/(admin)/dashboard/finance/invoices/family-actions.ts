@@ -2,10 +2,12 @@
 import {randomUUID} from "node:crypto";
 import {z} from "zod";
 import {prisma} from "@/lib/db/prisma";
+import {Prisma} from "@prisma/client";
+import {readFreshRecordSources} from "@/lib/permissions/services/effective-permission-resolver";
+import {canReviewMembershipFamily} from "@/lib/finance/invoicing/family-access";
 import {invoiceContext} from "@/lib/finance/invoicing/access";
 import {invoiceAppearance} from "@/lib/finance/invoicing/appearance";
-import {contacts,InvoiceError} from "@/lib/finance/invoicing/service";
-import {renderClubInvoice} from "@/lib/finance/invoicing/pdf";
+import {authorize,contacts,InvoiceError} from "@/lib/finance/invoicing/service";
 import {catalog} from "@/lib/finance/invoicing/pricing";
 import {calculateFamily,householdSchema,type Household} from "@/lib/finance/invoicing/household";
 import {today,termsSchema,issuerSchema,debtorSchema} from "@/lib/finance/invoicing/model";
@@ -13,11 +15,11 @@ import {PERMISSIONS} from "@/lib/permissions/permissions";
 
 async function access(id:string){
   const a=await invoiceContext();
-  if(a.ctx.tenantId!==id||!a.ctx.permissionKeys.has(PERMISSIONS.PEOPLE_VIEW)) throw new Error("Zugriff fehlt");
+  if(a.ctx.tenantId!==id||!canReviewMembershipFamily(a.ctx)) throw new Error("Zugriff fehlt");
   return a;
 }
-async function linked(tenantId:string,ids:string[]){
-  const links=await prisma.guardianRelationship.findMany({
+async function linked(db: Pick<Prisma.TransactionClient,"guardianRelationship">,tenantId:string,ids:string[]){
+  const links=await db.guardianRelationship.findMany({
     where:{tenantId,childPersonId:{in:ids},childPerson:{tenantId,isActive:true},guardianPerson:{tenantId,isActive:true}},
     select:{childPersonId:true,guardianPerson:{select:{id:true,firstName:true,lastName:true,street:true,houseNumber:true,postalCode:true,city:true,country:true,email:true,imageUrl:true}}}
   });
@@ -28,8 +30,11 @@ async function linked(tenantId:string,ids:string[]){
 export async function familyPayers(tenantId:string,keys:string[]){
   const {ctx}=await access(tenantId);
   const list=z.array(z.string().regex(/^member:[\w-]+$/)).min(1).max(10).parse(keys);
-  if((await contacts(prisma,ctx,list)).length!==list.length)return [];
-  return linked(tenantId,list.map(k=>k.slice(7)));
+  if(new Set(list).size!==list.length||(await contacts(prisma,ctx,list)).length!==list.length)return [];
+  const options=await linked(prisma,tenantId,list.map(k=>k.slice(7)));
+  const current=await access(tenantId);
+  if(current.ctx.userId!==ctx.userId)return [];
+  return options;
 }
 
 export async function confirmFamily(tenantId:string,input:Household,review:string){
@@ -38,20 +43,25 @@ export async function confirmFamily(tenantId:string,input:Household,review:strin
     const h=householdSchema.parse(input);
     const keys=h.members.map(m=>m.key);
     const issuedOn=today();
-    const [people,appearance]=await Promise.all([contacts(prisma,ctx,keys),invoiceAppearance(tenant)]);
+    const appearance=await invoiceAppearance(tenant);
     if(h.due<issuedOn||appearance.unavailable)throw new InvoiceError("Fälligkeit oder Vereinslogo prüfen.");
-    const options=await linked(tenantId,keys.map(k=>k.slice(7)));
-    const payer=options.find(p=>p.id===h.guardian&&keys.every(k=>p.eligible.includes(k)));
-    if(!payer)throw new InvoiceError("Familienzuordnung prüfen.");
-
+    const {renderClubInvoice}=await import("@/lib/finance/invoicing/pdf");
     const numbers=await prisma.$transaction(async tx=>{
       await tx.$queryRaw`SELECT "tenantId" FROM "ClubInvoiceProfile" WHERE "tenantId"=${tenantId} FOR UPDATE`;
+      const rights=await readFreshRecordSources(tx,{tenantId,tenantKey:tenant.key,userId:ctx.userId});
+      if(!rights)throw new InvoiceError("Zugriff fehlt");
+      const live={...ctx,permissionKeys:new Set([...rights.platform,...rights.tenant].filter(key=>!rights.denied.has(key))),deniedPermissionKeys:rights.denied};
+      authorize(live);
+      if(!canReviewMembershipFamily(live))throw new InvoiceError("Zugriff fehlt");
+      const [people,options]=await Promise.all([contacts(tx,live,keys),linked(tx,tenantId,keys.map(k=>k.slice(7)))]);
+      const payer=options.find(p=>p.id===h.guardian&&keys.every(k=>p.eligible.includes(k)));
+      if(!payer)throw new InvoiceError("Familienzuordnung prüfen.");
       const profile=await tx.clubInvoiceProfile.findUniqueOrThrow({where:{tenantId}});
       const years=await tx.financeYear.findMany({where:{tenantId,name:h.season,archivedAt:null,status:"ACTIVE"},select:{id:true}});
       if(years.length!==1)throw new InvoiceError("Aktives Finanzjahr prüfen.");
       const issuer=issuerSchema.parse(profile.issuer);
       const rules=catalog.parse(profile.tariffs);
-      if(!ctx.permissionKeys.has(PERMISSIONS.TEAMS_VIEW)&&rules.some(t=>t.team))throw new InvoiceError("Teamrechte fehlen.");
+      if(!live.permissionKeys.has(PERMISSIONS.TEAMS_VIEW)&&rules.some(t=>t.team))throw new InvoiceError("Teamrechte fehlen.");
       const result=calculateFamily(h,people,rules);
       const recipients=result.invoices.map((bill,j)=>{
         const who=options.find(p=>p.id===(h.recipients?.[j]||h.guardian)&&bill.items.every(r=>p.eligible.includes(r.key)));
@@ -79,7 +89,7 @@ export async function confirmFamily(tenantId:string,input:Household,review:strin
         created.push(number);
       }
       return created;
-    },{timeout:30000});
+    },{timeout:30000,isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
     return {numbers};
   }catch(e){
     return {error:e instanceof InvoiceError?e.message:"Keine Bestätigung. Finanzjahr, Adresse, Tarif und Rechnungsliste prüfen."};

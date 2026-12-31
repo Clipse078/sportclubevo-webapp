@@ -2,19 +2,7 @@
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  CalendarDays,
-  Clock,
-  Dumbbell,
-  MapPin,
-  RefreshCw,
-  Trophy,
-  Volleyball,
-  AlertCircle,
-  DoorOpen,
-  LayoutGrid,
-  Star,
-} from "lucide-react";
+import { CalendarDays, Clock, Dumbbell, RefreshCw, Trophy, Volleyball, AlertCircle, DoorOpen, LayoutGrid, Star } from "lucide-react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

@@ -5,7 +5,7 @@ import { changeGroup, matchesGroup } from "@/lib/finance/invoicing/groups";
 import type { Contact } from "@/lib/finance/invoicing/model";
 import { kinds } from "@/lib/finance/invoicing/pricing";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import s from "./invoices.module.css";
 
 export function Paged<T,>({
@@ -284,7 +284,7 @@ export function GroupPicker({
           }}
           render={(p) => (
             <label key={p.key} className={s.person}>
-              <SceCheckbox
+              <NativeSwitch
                 checked={chosen.has(p.key)}
                 disabled={!single && !chosen.has(p.key) && selected.length>=1000}
                 onChange={() => single ? change(chosen.has(p.key) ? [] : [p], true) : apply([p], !chosen.has(p.key))}

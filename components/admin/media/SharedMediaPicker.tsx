@@ -29,17 +29,7 @@ import { MediaLibrarySceIcon } from "@/components/icons/domain-sce-icon-componen
  */
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import {
-  ImageIcon,
-  Film,
-  Search,
-  FolderOpen,
-  X,
-  Upload,
-  Loader2,
-  ChevronRight,
-  Check,
-} from "lucide-react";
+import { Film, Search, X, Upload, Loader2, ChevronRight, Check } from "lucide-react";
 import type { MediaAssetListItem, MediaFolderItem } from "@/lib/media/types";
 import { validateMediaUploadFile, ALLOWED_MEDIA_MIME_TYPES } from "@/lib/media/types";
 

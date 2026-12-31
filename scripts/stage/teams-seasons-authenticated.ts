@@ -34,6 +34,12 @@ async function login(page:Page,loginEmail=email){
 async function shot(page:Page,name:string){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Overflow "+name);
   await page.screenshot({path:out+"/"+name+".png",fullPage:true});
+  // Only guarded synthetic fixture screenshots; never use hosted or customer data.
+  if(process.env.SCE_FIRST_SIX_ENABLED==="true" && /^(legacy-detail-(320|390|1440|3440)|catalog-(390|1440)|tariff-(390|1440)|team-create-(320|390|1440|3440)|roster-review-(390|1440))$/.test(name)){
+    const encoded=(await page.screenshot({type:"jpeg",quality:50,fullPage:true,scale:"css"})).toString("base64");
+    const chunks=encoded.match(/.{1,8000}/g)??[];
+    chunks.forEach((chunk,index)=>console.log("SCE_VISUAL_EVIDENCE "+name+" "+(index+1)+"/"+chunks.length+" "+chunk));
+  }
 }
 async function main(){
   await db.tenant.update({where:{id:tenantId},data:{websiteEnabled:true}});
@@ -46,6 +52,8 @@ async function main(){
     {id:future,key:"qa-2027-28",name:"Synthetic Future Season",startDate:new Date("2027-07-01"),endDate:new Date("2028-06-30")},
   ]});
   await db.orgUnit.create({data:{id:unit,tenantId,key:unit,name:"Synthetic Sporting Unit"}});
+  await db.orgUnit.create({data:{id:unit+"-second",tenantId,key:unit+"-second",name:"Synthetic Second Unit"}});
+  await db.orgUnit.create({data:{id:foreign+"-unit",tenantId:foreign,key:foreign+"-unit",name:"Synthetic Private Unit"}});
   for(const [id,name,owner] of [[team,"Synthetic Red",tenantId],[inactive,"Synthetic Inactive",tenantId],[unassigned,"Synthetic Unassigned",tenantId],
     [secondary,"Synthetic Secondary",tenantId],[foreign,"Synthetic Private Foreign",foreign]]){
     await db.team.create({data:{id,tenantId:owner,name,slug:id,category:"AKTIVE",ageGroup:"Aktive",websiteVisible:true,infoboardVisible:true}});
@@ -99,6 +107,28 @@ async function main(){
         timings.push({width,route:path,ms:performance.now()-start,lcp:await page.evaluate(()=>(window as Window & {qaLcp?:number}).qaLcp||null)});
       }
       await visit("/dashboard/teams","teams-overview-grid");
+      // The shared search trigger stays immediately available; the actual search
+      // code is only mounted on demand. Check native focus, exact team scope, and reset.
+      const searchTrigger=page.getByRole("button",{name:"Verein durchsuchen",exact:true});
+      assert.equal(await page.getByRole("combobox",{name:"Verein durchsuchen"}).count(),0);
+      if(width===1440) { await searchTrigger.focus(); await searchTrigger.press("Control+k"); }
+      else await searchTrigger.click();
+      const searchInput=page.getByRole("combobox",{name:"Verein durchsuchen"});
+      await searchInput.waitFor();
+      await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox" &&
+        document.activeElement?.getAttribute("aria-label")==="Verein durchsuchen");
+      await searchInput.fill("Team Synthetic Red");
+      await page.getByRole("option",{name:/Synthetic Red/}).first().waitFor();
+      assert.equal(await page.getByRole("option",{name:/Synthetic Private Foreign/}).count(),0);
+      if(width===1440) await searchInput.press("Escape");
+      else await page.getByRole("button",{name:"Suche schliessen"}).click();
+      await searchInput.waitFor({state:"detached"});
+      await page.waitForFunction(()=>document.activeElement?.getAttribute("aria-label")==="Verein durchsuchen");
+      await searchTrigger.click();
+      await searchInput.waitFor();
+      assert.equal(await searchInput.inputValue(),"");
+      await page.getByRole("button",{name:"Suche schliessen"}).click();
+      await searchInput.waitFor({state:"detached"});
       const row=page.getByTestId("team-directory-row-"+team);
       assert((await row.textContent())?.includes("Intern"));
       assert((await page.getByTestId("team-directory-row-"+inactive).textContent())?.includes("Inaktiv"));
@@ -163,9 +193,10 @@ async function main(){
         await page.getByRole("searchbox",{name:"Saison suchen",exact:true}).fill("Synthetic Future Season");
         await page.getByRole("button",{name:"Teams übernehmen",exact:true}).click();
         await page.getByText("Synthetic Sporting Unit · Hauptzuordnung").waitFor();
-        assert.equal(await page.getByRole("checkbox",{name:/Synthetic Inactive/}).isChecked(),false);
-        assert.equal(await page.getByRole("checkbox",{name:/Synthetic Unassigned/}).isChecked(),false);
-        assert.equal(await page.getByRole("checkbox",{name:/Synthetic Secondary/}).isChecked(),true);
+        assert.equal(await page.getByRole("list",{name:"Teams für die Übernahme"}).getByRole("checkbox").count(),0,"Rollover must use toggles");
+        assert.equal(await page.getByRole("switch",{name:/Synthetic Inactive/}).isChecked(),false);
+        assert.equal(await page.getByRole("switch",{name:/Synthetic Unassigned/}).isChecked(),false);
+        assert.equal(await page.getByRole("switch",{name:/Synthetic Secondary/}).isChecked(),true);
         await shot(page,"rollover-review");
         const candidates=await(await page.request.get(rollover)).json();
         const picked=candidates.candidates.find((c:{id:string})=>c.id===secondary);
@@ -217,10 +248,155 @@ async function main(){
       assert.deepEqual(marks.map(x=>x.rosterPrimarySeasonId),[current,future]);
       assert.equal(await db.auditLog.count({where:{tenantId,actorUserId:userId,entityType:"PlayerSquadMember",metadataJson:{path:["personId"],equals:person}}}),2);
       await shot(page,"roster-published-"+width);
+      const eligible=await page.request.get(base+"/api/teams/register-eligible-data");
+      assert.equal(eligible.status(),200,await eligible.text());
+      const eligibleBody=await eligible.json();
+      assert(eligible.headers()["cache-control"]?.includes("no-store"));
+      assert(eligibleBody.orgUnits.some((entry:{id:string})=>entry.id===unit));
+      assert(eligibleBody.orgUnits.some((entry:{id:string})=>entry.id===unit+"-second"));
+      assert(!eligibleBody.orgUnits.some((entry:{id:string})=>entry.id===foreign+"-unit"));
+      let initialEligibilityRequests=0;
+      const observeEligibility=(request:import("playwright").Request)=>{if(request.url()===base+"/api/teams/register-eligible-data")initialEligibilityRequests++;};
+      page.on("request",observeEligibility);
+      await page.goto(base+"/dashboard/teams/register");
+      await page.getByRole("heading",{name:"Team registrieren",exact:true}).waitFor();
+      await page.locator("form[data-sce-team-registration-hydrated=true]").waitFor();
+      assert.equal(initialEligibilityRequests,0,"Live server eligibility must not trigger a duplicate browser request");
+      assert.equal(await page.locator("[data-sce-workspace-chrome] main[data-sce-page-shell]").count(),1,"Registration must render actual canonical workspace landmark");
+      const bell=page.getByRole("button",{name:/^Benachrichtigungen(?:,|$)/});
+      await bell.waitFor();
+      await bell.focus();await page.keyboard.press("Enter");
+      const notificationRefresh=page.getByRole("switch",{name:/In diesem Tab/});
+      await notificationRefresh.waitFor({state:"visible"});
+      assert.equal(await page.getByRole("link",{name:"Alle Benachrichtigungen",exact:true}).count(),1);
+      await page.keyboard.press("Escape");
+      await notificationRefresh.waitFor({state:"hidden"});
+      assert.equal(await bell.getAttribute("aria-expanded"),"false");
+
+      const formSession=(await(await page.request.get(base+"/api/auth/session")).json()).user;
+      assert.equal(formSession.activeTenantId,tenantId);
+      const formScope=encodeURIComponent(JSON.stringify([formSession.id,formSession.activeTenantId,formSession.activeMembershipId]));
+      const wrongScope=encodeURIComponent(JSON.stringify([formSession.id,foreign,formSession.activeMembershipId]));
+      const deniedScope=await page.request.get(base+"/api/teams/register-eligible-data",{headers:{"x-sce-team-registration-context":wrongScope}});
+      assert.equal(deniedScope.status(),409);assert(!("orgUnits" in await deniedScope.json()));
+      // One-page STAGE successor: the optional federation select starts absent,
+      // mounts after real keyboard disclosure, and shares the same scoped read with competition.
+      const federationSummary=page.locator("summary").filter({hasText:"Verbandsteam zuordnen (optional)"});
+      const manualPath=page.getByLabel("Verbandsteam (optional)",{exact:true});
+      assert.equal(await manualPath.count(),0,"Closed optional mapping must not mount hidden rows");
+      const requestedOptional=page.waitForResponse(response=>response.url()===base+"/api/teams/register-eligible-data"&&response.request().method()==="GET");
+      await federationSummary.focus();await page.keyboard.press("Enter");
+      const optionalResponse=await requestedOptional;
+      assert(optionalResponse.ok());assert.equal(optionalResponse.request().headers()["x-sce-team-registration-context"],formScope);
+      await manualPath.waitFor({state:"visible"});assert(await manualPath.isEnabled());
+      assert.equal(await federationSummary.evaluate(el=>el.parentElement?.hasAttribute("open")),true);
+      await federationSummary.focus();await page.keyboard.press("Enter");
+      await manualPath.waitFor({state:"hidden"});
+      assert.equal(await manualPath.count(),1,"Closing preserves the mounted mapping workflow");
+      const participation=page.getByLabel("Teilnahmetyp",{exact:true});
+      const competitionPanel=page.getByLabel("Wettkampf",{exact:true});
+      assert.equal(await competitionPanel.count(),0);
+      await participation.selectOption("COMPETITION");
+      assert.equal(await participation.inputValue(),"COMPETITION");
+      await competitionPanel.waitFor({state:"visible"});assert(await competitionPanel.isEnabled());
+      await participation.selectOption("TRAINING");
+      assert.equal(await participation.inputValue(),"TRAINING");await competitionPanel.waitFor({state:"detached"});
+      page.off("request",observeEligibility);
+      assert.equal(initialEligibilityRequests,1,"Federation and competition share one deliberately requested scoped lookup");
+
+      const statusField=page.getByRole("switch",{name:"Team-Saison aktivieren",exact:true});
+      await statusField.waitFor();assert(!await statusField.isChecked());
+      const draftWebsite=page.getByRole("switch",{name:"Website sichtbar",exact:true});
+      const draftInfoboard=page.getByRole("switch",{name:"Infoboard freigeben",exact:true});
+      for(const toggle of [draftWebsite,draftInfoboard]){
+        assert(await toggle.isVisible());assert(await toggle.isDisabled());assert(!await toggle.isChecked());
+      }
+      await page.getByLabel("Teamname *",{exact:true}).fill("Synthetic Draft "+width);
+      await page.getByLabel("Saison *",{exact:true}).selectOption(current);
+      await shot(page,"team-create-unselected-"+width);
+      const orgGroup=page.getByRole("region",{name:"Organisationszuordnung",exact:true});
+      const unitSelect=orgGroup.getByLabel("Organisationseinheit hinzufügen",{exact:true});
+      const primaryChoice=unitSelect.locator('option[value="'+unit+'"]');
+      const secondaryChoice=unitSelect.locator('option[value="'+unit+'-second"]');
+      assert.match(await primaryChoice.textContent()??"",/^Synthetic Changed Unit/);
+      assert.match(await secondaryChoice.textContent()??"",/^Synthetic Second Unit/);
+      assert.equal(await unitSelect.locator('option[value="'+foreign+'-unit"]').count(),0);
+      assert.equal(await orgGroup.getByRole("listitem").count(),0);
+      await unitSelect.selectOption(unit);
+      assert.equal(await primaryChoice.count(),0);
+      const selectedPrimary=orgGroup.getByRole("listitem").filter({hasText:"Synthetic Changed Unit"});
+      assert.match(await selectedPrimary.innerText(),/Hauptorganisationseinheit/);
+      await unitSelect.selectOption(unit+"-second");
+      assert.equal(await secondaryChoice.count(),0);
+      const selectedSecondary=orgGroup.getByRole("listitem").filter({hasText:"Synthetic Second Unit"});
+      assert.match(await selectedSecondary.innerText(),/Sekundäre Organisationseinheit/);
+      const promote=orgGroup.getByRole("button",{name:"Einheit 2 nach oben",exact:true});
+      await promote.focus();await page.keyboard.press("Enter");
+      assert.match(await selectedSecondary.innerText(),/Hauptorganisationseinheit/);
+      assert.match(await selectedPrimary.innerText(),/Sekundäre Organisationseinheit/);
+      assert.equal(await page.getByRole("checkbox").count(),0,"Team creation must never expose checkboxes");
+      await statusField.click();
+      const confirm=page.getByRole("switch",{name:"Vorschau bestätigen",exact:true});
+      await confirm.waitFor();
+      assert.equal(await page.getByRole("checkbox").count(),0,"Active team review must use toggles");
+      assert(!await draftWebsite.isChecked());assert(!await draftInfoboard.isChecked());
+      assert(await draftWebsite.isEnabled());assert(await draftInfoboard.isEnabled());
+      assert(!await confirm.isChecked());await confirm.focus();await page.keyboard.press("Space");
+      assert(await confirm.isChecked());
+      await draftWebsite.click();assert(await draftWebsite.isChecked());
+      assert(!await confirm.isChecked(),"Changing visibility must invalidate prior review");
+      await page.getByRole("region",{name:"Vorschau",exact:true}).scrollIntoViewIfNeeded();
+      await shot(page,"team-active-preview-"+width);
+      await statusField.click();assert(await draftWebsite.isDisabled());assert(!await draftWebsite.isChecked());
+      await statusField.click();assert(!await confirm.isChecked());
+      await statusField.click();
+      for(const size of (width===1440?[1440,3440]:[320,390])){
+        await page.setViewportSize({width:size,height:900});
+        assert(await orgGroup.evaluate(el=>{
+          const bounds=el.getBoundingClientRect();
+          return el.scrollWidth<=el.clientWidth+1 && [...el.querySelectorAll("button,label,select")].every(control=>{
+            const box=control.getBoundingClientRect();
+            return box.left>=bounds.left-1 && box.right<=bounds.right+1;
+          });
+        }),"Clipped organisation choice/primary action at "+size);
+        const pubRegion=page.getByRole("region",{name:"Status und Veröffentlichung",exact:true});
+        const previewRegion=page.getByRole("region",{name:"Vorschau",exact:true});
+        const identityRegion=page.getByRole("region",{name:"Identität und Saison",exact:true});
+        const [pubBounds,previewBounds,identityBounds]=await Promise.all([pubRegion.boundingBox(),previewRegion.boundingBox(),identityRegion.boundingBox()]);
+        assert(pubBounds&&previewBounds&&identityBounds);
+        assert(previewBounds.y>=pubBounds.y+pubBounds.height-1,"Preview must not overlap publication");
+        if(size>=1440){assert(pubBounds.x>=identityBounds.x+identityBounds.width-1&&Math.abs(pubBounds.y-identityBounds.y)<=2,"Desktop publication belongs beside identity");}
+        else {assert(pubBounds.y>=identityBounds.y+identityBounds.height-1,"Mobile publication follows main form");}
+        await page.evaluate(()=>window.scrollTo(0,0));
+        await shot(page,"team-create-"+size);
+      }
+      await page.setViewportSize({width,height:900});
+      const draftResponse=page.waitForResponse(response=>response.url()===base+"/api/teams/register"&&response.request().method()==="POST");
+      await page.getByRole("button",{name:"Entwurf speichern",exact:true}).click();
+      const response=await draftResponse;
+      assert.equal(response.status(),201,await response.text());
+      assert.equal(response.request().headers()["x-sce-team-registration-context"],formScope);
+      const created=await response.json();
+      const saved=await db.teamSeason.findUniqueOrThrow({where:{id:created.teamSeasonId},include:{orgUnits:true,team:true}});
+      assert.equal(saved.status,"INACTIVE");assert.equal(saved.websiteVisible,false);assert.equal(saved.infoboardVisible,false);
+      assert.equal(saved.team.tenantId,tenantId);assert.equal(saved.team.websiteVisible,false);
+      assert.equal(saved.orgUnits.find(x=>x.isPrimary)?.orgUnitId,unit+"-second");
+      assert.equal(saved.orgUnits.length,2);
+      assert.equal(await db.auditLog.count({where:{tenantId,actorUserId:userId,entityType:"Team",entityId:created.teamId,action:"CREATE"}}),1);
+      const payload={seasonId:current,orgUnitIds:[unit],primaryOrgUnitId:unit,team:{name:"Synthetic Unsafe "+width},
+        participationType:"TRAINING",draft:true,websiteVisible:true,infoboardVisible:false};
+      const staleName="Synthetic Stale Context "+width;
+      const stale=await page.request.post(base+"/api/teams/register",{headers:{"x-sce-team-registration-context":wrongScope},data:{...payload,team:{name:staleName},websiteVisible:false}});
+      assert.equal(stale.status(),409);assert.equal((await stale.json()).code,"REGISTRATION_CONTEXT_CHANGED");
+      assert.equal(await db.team.count({where:{tenantId,name:staleName}}),0);
+      assert.equal((await page.request.post(base+"/api/teams/register",{data:payload})).status(),400);
+      assert.equal((await page.request.post(base+"/api/teams/register",{data:{...payload,websiteVisible:false,orgUnitIds:[foreign+"-unit"],primaryOrgUnitId:foreign+"-unit"}})).status(),403);
       await page.close();
     }
     const restricted=await browser.newPage();await login(restricted,readOnlyEmail);
     assert.equal((await restricted.request.get(rollover)).status(),403);
+    assert.equal((await restricted.request.get(base+"/api/teams/register-eligible-data")).status(),403);
+    assert.equal((await restricted.request.post(base+"/api/teams/register",{data:{}})).status(),403);
     assert.equal((await restricted.request.patch(publication(),{data:{websiteVisible:true}})).status(),403);
     await restricted.goto(base+planning);assert.equal(await restricted.getByRole("button",{name:"Kader übernehmen"}).count(),0);
     await restricted.goto(base+"/dashboard/teams/"+team+"/programm");

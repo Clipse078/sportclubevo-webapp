@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import { isExternalSideEffectConfigured } from "@/lib/server/external-side-effect-policy";
-import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
+import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 import { processNext } from "@/lib/finance/invoicing/runs";
 
 export const dynamic = "force-dynamic";
@@ -18,19 +18,16 @@ export async function GET(request: Request) {
   try {
     for (let i = 0; i < 16 && Date.now() < until; i++) {
       const state = await processNext(prisma, async (tenantId, userId) => {
-        const active = await prisma.user.findFirst({
-          where: { id: userId, isActive: true },
-          select: { id: true },
-        });
         const club = await prisma.tenant.findFirst({
-          where: { id: tenantId, status: "ACTIVE" },
-          select: { id: true },
+          where: { id: tenantId, status: "ACTIVE" }, select: { key: true },
         });
-        if (!active || !club) return new Set<string>();
-        const keys = await createEffectivePermissionResolver(
-          prisma,
-        ).getEffectivePermissions({ tenantId, userId });
-        return new Set([...keys.platform, ...keys.tenant]);
+        if (!club) return new Set<string>();
+        const rights=await readFreshRecordSources(prisma,{tenantId,tenantKey:club.key,userId});
+        if(!rights) return new Set<string>();
+        return {
+          permissionKeys:new Set([...rights.platform,...rights.tenant].filter(key=>!rights.denied.has(key))),
+          deniedPermissionKeys:rights.denied,
+        };
       });
       if (state === "idle") break;
       counts[state]++;

@@ -1,5 +1,5 @@
 import { copperDelivery } from "@/lib/email/copper-delivery";
-import nodemailer from "nodemailer";
+import nodemailer from "sce-billing-nodemailer";
 import { mapMailAttachmentsForNodemailer } from "./nodemailer-mail-attachments";
 import {
   BillingSmtpConfigurationError,
@@ -32,6 +32,8 @@ export type InfomaniakSmtpSendResult = {
 function createTransport(config: BillingSmtpConfig) {
   const secure = config.encryption === "TLS";
   return nodemailer.createTransport({
+    disableFileAccess: true,
+    disableUrlAccess: true,
     host: config.host,
     port: config.port,
     secure,
@@ -75,6 +77,8 @@ export async function sendInfomaniakBillingEmail(
   try {
     const decorated = copperDelivery(payload);
     const info = await transport.sendMail({
+      disableFileAccess: true,
+      disableUrlAccess: true,
       from: payload.from,
       to: payload.to,
       cc: payload.cc,

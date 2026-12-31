@@ -2,7 +2,6 @@
  * SCE-COMM-04 — Team communication authorization (separate from team membership).
  */
 
-import { prisma } from "@/lib/db/prisma";
 import { TeamCommunicationForbiddenError } from "@/lib/communication/team/team-communication-errors";
 import {
   getTeamCommunicationAuthorizationScope,

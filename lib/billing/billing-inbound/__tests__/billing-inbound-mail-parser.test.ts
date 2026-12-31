@@ -28,3 +28,19 @@ describe("billing inbound mail parser", () => {
     expect(parsed.inReplyTo).toBe("outbound-1@sportclubevo.com");
   });
 });
+
+it("preserves both the safe plain-text fallback and original HTML for an HTML-only billing message", async () => {
+  const source=Buffer.from([
+    "From: Fixture <fixture@example.test>",
+    "To: billing@example.test",
+    "Subject: HTML receipt",
+    "MIME-Version: 1.0",
+    "Content-Type: text/html; charset=utf-8",
+    "",
+    "<html><body><p>Fixture HTML only</p><p>Reference &amp; amount</p></body></html>",
+  ].join("\r\n"));
+  const parsed=await parseInboundBillingEmailSource(source);
+  expect(parsed.htmlBody).toContain("<p>Fixture HTML only</p>");
+  expect(parsed.textBody).toContain("Fixture HTML only");
+  expect(parsed.textBody).toContain("Reference & amount");
+});

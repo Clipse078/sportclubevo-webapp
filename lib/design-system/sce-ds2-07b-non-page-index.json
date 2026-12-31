@@ -2005,6 +2005,12 @@
   },
   {
     "kind": "ROUTE_HANDLER",
+    "sourceFile": "app/api/membership-categories/review/legacy/route.ts",
+    "urlPattern": "/api/membership-categories/review/legacy",
+    "audience": "API"
+  },
+  {
+    "kind": "ROUTE_HANDLER",
     "sourceFile": "app/api/membership-categories/route.ts",
     "urlPattern": "/api/membership-categories",
     "audience": "API"

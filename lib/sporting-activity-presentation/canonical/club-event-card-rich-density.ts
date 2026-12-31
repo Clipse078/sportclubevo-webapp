@@ -1,20 +1,7 @@
 import type { ClubCrestVisualSize } from "@/components/sporting-activity/ClubCrest";
 import { cn } from "@/lib/cn";
-import {
-  SCE_MATCH_RICH_DENSITY_SCALE,
-  isSceMatchRichCardDensity,
-  sceMatchCardBoundedWidthClass,
-  type SceMatchRichCardDensity,
-} from "./match-card-rich-density";
-import {
-  SCE_TRAINING_CARD_SHELL_CLASS,
-  isSceTrainingRichCardDensity,
-  sceTrainingCardBoundedWidthClass,
-  sceTrainingMicroShellClass,
-  sceTrainingRichDensityScale,
-  type SceTrainingRichCardDensity,
-  type SceTrainingRichDensityScale,
-} from "./training-card-rich-density";
+import { SCE_MATCH_RICH_DENSITY_SCALE, isSceMatchRichCardDensity, sceMatchCardBoundedWidthClass } from "./match-card-rich-density";
+import { SCE_TRAINING_CARD_SHELL_CLASS, isSceTrainingRichCardDensity, sceTrainingMicroShellClass, sceTrainingRichDensityScale, type SceTrainingRichCardDensity, type SceTrainingRichDensityScale } from "./training-card-rich-density";
 import {
   SCE_ACTIVITY_SECONDARY_IDENTITY_FOREGROUND_CLASS,
   sceActivityLocationIconClass,

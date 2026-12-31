@@ -353,6 +353,41 @@ describe("AggregatedActivityInspectionDialog", () => {
     expect(onOpen).toHaveBeenCalledWith(item);
   });
 
+  it("hides stale edit callbacks and direct navigation when live access is revoked", async () => {
+    const user = userEvent.setup();
+    const openItem = vi.fn();
+    const editItem = vi.fn();
+    const item = baseItem({ id: "a", type: "TRAINING" });
+    const view = (allowed: boolean, allocationsOnly = false) => (
+      <AggregatedActivityInspectionDialog open onClose={vi.fn()} items={[item]}
+        dayKey="2026-09-16" locale="de-CH" timezone="Europe/Zurich"
+        onOpenItem={openItem} onEditItem={editItem} canEditItem={() => true}
+        permissionContext={{ canManageTrainings: allowed, canViewTrainings: allowed,
+          canManageEvents: false, canManageAllocations: allocationsOnly,
+          isStandardplan: true, alternativePlanId: null }} />
+    );
+    const { rerender } = render(view(true));
+    expect(screen.getByTestId("aggregate-inspection-open")).toBeInTheDocument();
+    expect(screen.getByTestId("aggregate-inspection-edit")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Weitere Aktionen" }));
+    expect(screen.getByRole("link", { name: "In neuem Tab öffnen" })).toBeInTheDocument();
+    rerender(view(false));
+    expect(screen.queryByTestId("aggregate-inspection-open")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("aggregate-inspection-edit")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Weitere Aktionen" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "In neuem Tab öffnen" })).not.toBeInTheDocument();
+    fireEvent.doubleClick(screen.getByTestId("aggregate-inspection-row-a"));
+    expect(openItem).not.toHaveBeenCalled();
+    expect(editItem).not.toHaveBeenCalled();
+    // Allocation-only staff may use the operational editor, but they do not
+    // receive cross-domain navigation simply from allocation management.
+    rerender(view(false, true));
+    expect(screen.queryByTestId("aggregate-inspection-open")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Weitere Aktionen" })).not.toBeInTheDocument();
+    await user.click(screen.getByTestId("aggregate-inspection-edit"));
+    expect(editItem).toHaveBeenCalledWith(item);
+  });
+
   it("closes on Escape", () => {
     const onClose = vi.fn();
     render(

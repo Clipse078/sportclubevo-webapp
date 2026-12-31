@@ -20,12 +20,7 @@ import type {
   TaskProgressDto,
   TaskServiceContext,
 } from "./types";
-import {
-  buildTaskSeriesReadWhere,
-  buildTaskVisibilityWhere,
-  canViewAllTasks,
-  loadAuthorizedParentTaskRefs,
-} from "./visibility";
+import { buildTaskSeriesReadWhere, buildTaskVisibilityWhere, loadAuthorizedParentTaskRefs } from "./visibility";
 import { enrichTaskDtosWithResponsibleDisplayNames } from "./task-assignee-display";
 import {
   endOfWeekSunday,

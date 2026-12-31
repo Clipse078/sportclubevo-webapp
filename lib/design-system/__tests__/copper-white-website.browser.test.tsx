@@ -188,11 +188,25 @@ async function designerBundle() {
       __filename:JSON.stringify("/synthetic/display.js"),
       "process.env":JSON.stringify({NODE_ENV:"development"}),
       "process.env.NODE_ENV":JSON.stringify("development"),
+      "process.env.NEXT_PRIVATE_PROMPT_OUTPUT":"undefined",
     },
     plugins:[{
       name:"synthetic-display",
-      resolveId(id) { if (id === entry) return entry; },
+      // Intercept browser-external resolution before Vite core sees Node process.
+      enforce:"pre",
+      resolveId(id) {
+        if (id === entry) return entry;
+        // Handle any Next logger node:process import in the Vite-only browser fixture.
+        // Model an empty browser environment, without any actual CI/host values.
+        if (id === "node:process" || id === "process" || id === "process/browser" || /(?:^|\/)compiled\/process(?:\/browser)?(?:\.js)?$/.test(id)) return "\0synthetic-browser-process";
+      },
       load(id) {
+        if (id === "\0synthetic-browser-process") return `
+          export const env = Object.freeze({NODE_ENV:"development"});
+          export const stdout = Object.freeze({isTTY:false});
+          export const stderr = Object.freeze({isTTY:false});
+          export default Object.freeze({env,stdout,stderr});
+        `;
         if (id === entry) return `
           import {createRoot} from "react-dom/client";
           import {InboardDesignerClient} from "@/components/infoboard/v2/designer/InboardDesignerClient";
@@ -204,6 +218,8 @@ async function designerBundle() {
     }],
     build:{
       write:false, cssCodeSplit:false,
+      // Keep actual browser failure locations readable; production remains minified.
+      minify:false,
       rollupOptions:{input:entry,output:{format:"iife",inlineDynamicImports:true}},
     },
   });
@@ -235,6 +251,20 @@ it.skipIf(!executablePath)("fits a draft display and the designer without openin
     const errors: string[] = [];
     page.on("pageerror", error => errors.push((error.stack || error.message).slice(0,520)));
     await page.addStyleTag({content:css + "\n" + designer.css});
+    // The Vite-only fixture lacks Next's normal browser process bootstrap.
+    // Next 16.5.3 picocolors reads globalThis.process.env (not an imported
+    // process module); install an explicit synthetic, empty host environment
+    // before any bundled Next code evaluates. Never copy CI environment data.
+    await page.evaluate(() => {
+      Object.defineProperty(globalThis, "process", {
+        configurable: true,
+        value: Object.freeze({
+          env: Object.freeze({NODE_ENV:"development"}),
+          stdout: Object.freeze({isTTY:false}),
+          stderr: Object.freeze({isTTY:false}),
+        }),
+      });
+    });
     await page.addScriptTag({content:designer.js});
     await page.getByTestId("mode-btn-preview").waitFor({timeout:5000}).catch(() => {
       throw Error(errors.join(", ") || "Designer did not mount");

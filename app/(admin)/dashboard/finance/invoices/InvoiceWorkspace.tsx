@@ -1,18 +1,16 @@
 "use client";
-import {FeeGrid,type Edits} from "./FeeGrid";
+import type { Edits } from "./FeeGrid";
+import dynamic from "next/dynamic";
 import {FeeDesk} from "./FeeDesk";
+import { useFeeWorkflow } from "./FeeWorkflow";
 import {lazy,Suspense} from "react";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 import { ageingBand, ageingBands } from "./ageing";
-import { Receivables } from "./Receivables";
-import { ProductCatalogue } from "./ProductCatalogue";
 import type { Product } from "@/lib/finance/invoicing/pricing";
-import { RunStatus } from "./RunStatus";
 import type { RunSummary } from "@/lib/finance/invoicing/runs";
 import { InvoiceListSelection, canOperate } from "./InvoiceListSelection";
 import { GroupPicker, Paged } from "./GroupPicker";
-import { BankSetup, InvoiceHeader } from "./BankSetup";
 import {
   displayIban,
   fallback,
@@ -38,8 +36,7 @@ import {
   type Tariff,
   type Extra,
 } from "@/lib/finance/invoicing/pricing";
-import { Tariffs, Extras } from "./TariffEditor";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import {
   dateLabel,
@@ -59,11 +56,25 @@ import {
   type Terms,
 } from "@/lib/finance/invoicing/model";
 import { runInvoiceCommand } from "./actions";
+import { unpackInvoiceContacts, type PackedInvoiceContacts } from "@/lib/finance/invoicing/contact-transport";
 import styles from "./invoices.module.css";
 
+// Keep the initial fee desk interactive without downloading the separate
+// invoice list/reconciliation, editor, or bank/PDF presentation modules.
+// SSR remains enabled when a view is actually rendered.
+const sectionLoading = () => <p role="status" className={styles.note}>Ansicht wird geladen …</p>;
+const FeeGrid = dynamic(() => import("./FeeGrid").then(m=>m.FeeGrid), { loading: sectionLoading });
+const Receivables = dynamic(() => import("./Receivables").then(m=>m.Receivables), { loading: sectionLoading });
+const ProductCatalogue = dynamic(() => import("./ProductCatalogue").then(m=>m.ProductCatalogue), { loading: sectionLoading });
+const RunStatus = dynamic(() => import("./RunStatus").then(m=>m.RunStatus), { loading: sectionLoading });
+const BankSetup = dynamic(() => import("./BankSetup").then(m=>m.BankSetup), { loading: sectionLoading });
+const InvoiceHeader = dynamic(() => import("./BankSetup").then(m=>m.InvoiceHeader), { loading: sectionLoading });
+const Tariffs = dynamic(() => import("./TariffEditor").then(m=>m.Tariffs), { loading: sectionLoading });
+const Extras = dynamic(() => import("./TariffEditor").then(m=>m.Extras), { loading: sectionLoading });
 const FamilyFees=lazy(()=>import("./FamilyFees").then(m=>({default:m.FamilyFees})));
 type Props = {
   memberSeason?: string;
+  canReviewFamily?: boolean;
   unified?: boolean;
   createInvoice?: boolean;
   recipient?:Contact;
@@ -74,7 +85,7 @@ type Props = {
   products?: Product[];
   appearance?: Appearance;
   initial: Issuer | null;
-  people: Contact[];
+  people: Contact[] | PackedInvoiceContacts;
   rows: Row[];
   day: string;
 };
@@ -140,6 +151,7 @@ function state(row: Row, day: string) {
 const manual: Contact = { ...blank, key: "manual", email: "" };
 export function InvoiceWorkspace({
   memberSeason,
+  canReviewFamily = false,
   unified,
   createInvoice,
   recipient,
@@ -150,11 +162,13 @@ export function InvoiceWorkspace({
   runs = [],
   tariffs = [],
   products: initialProducts = [],
-  people,
+  people: contactProjection,
   rows,
   day,
 }: Props) {
+  const people = useMemo(() => unpackInvoiceContacts(contactProjection), [contactProjection]);
   const router = useRouter();
+  const { enterFamily } = useFeeWorkflow();
   const fees=useMemo(()=>{
     if(!memberSeason) return null;
     const batch=("Mitgliederbeitrag "+memberSeason).toLowerCase().replace(/\s+/g," ");
@@ -629,7 +643,7 @@ export function InvoiceWorkspace({
           setup={t=>{if(t&&rules.length<40&&!rules.some(r=>r.name===t.name))setRules([...rules,t]);showRates(true)}}
           list={()=>{search("");go("list")}}
           manual={p=>{custom(true);setSelected(p?[p]:[]);setAutomatic(!!p);setBatchMode(true);setEdit(p?.key??"");setTerms({...terms,batch:"Mitgliederbeitrag "+memberSeason,service:memberSeason,title:"Mitgliederbeitrag"})}}
-          family={ps=>{seedFamily(ps);setFamilyMode(true);showRates(!saved.length)}}
+          family={canReviewFamily ? ps=>{enterFamily();seedFamily(ps);setFamilyMode(true);showRates(!saved.length)} : undefined}
           prepare={(ps,t)=>{
             fail("");
             if(!account||!issuerSchema.safeParse(account).success){go("profile");return}
@@ -646,7 +660,7 @@ export function InvoiceWorkspace({
             <div><h2>Familienbeiträge einrichten</h2><p>Hinterlege zuerst die Beiträge pro Mitgliedschaft. Danach kannst du Eltern und Kinder zusammen oder getrennt abrechnen.</p></div>
             <button className={styles.primary} onClick={()=>showRates(true)}>Tarife einrichten</button>
           </section>}
-        {memberSeason && saved.length>0 && familyMode && screen==="new" && <Suspense fallback={<p>Familienbeiträge laden …</p>}><FamilyFees seed={seed} tenantId={tenantId} people={people} rules={saved} canSave={!dirty} onSaved={v=>{setSaved(v);setRules(v)}} season={memberSeason} due={terms.dueOn} done={()=>{setFamilyMode(false);go("list");router.refresh()}}/></Suspense>}
+        {canReviewFamily && memberSeason && saved.length>0 && familyMode && screen==="new" && <Suspense fallback={<p>Familienbeiträge laden …</p>}><FamilyFees seed={seed} tenantId={tenantId} people={people} rules={saved} canSave={!dirty} onSaved={v=>{setSaved(v);setRules(v)}} season={memberSeason} due={terms.dueOn} done={()=>{setFamilyMode(false);go("list");router.refresh()}}/></Suspense>}
         {!familyMode && memberSeason !== undefined && screen === "review" && (
           <section aria-label="Mitgliederbeiträge" className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -857,7 +871,7 @@ export function InvoiceWorkspace({
                   <div className={styles.scroll}>
                     {candidates.slice(0, limit).map((p) => (
                       <label key={p.key} className={styles.person}>
-                        <SceCheckbox
+                        <NativeSwitch
                           checked={selected.some((s) => s.key === p.key)}
                           onChange={() => {
                             toggle(p);
@@ -959,9 +973,9 @@ export function InvoiceWorkspace({
                 <div ref={addressEditor} className={styles.note}>
                   <h2>Rechnungsadresse für diesen Lauf</h2>
                   <p>{updating.name || "Manueller Kontakt"} · Änderungen gelten nur für diesen Lauf.</p>
-                  {automatic && updating.key.startsWith("member:") && (
+                  {canReviewFamily && automatic && updating.key.startsWith("member:") && (
                     <label className={styles.person}>
-                      <SceCheckbox
+                      <NativeSwitch
                         checked={!!updating.family}
                         onChange={(e) =>
                           setSelected(
@@ -1194,7 +1208,7 @@ export function InvoiceWorkspace({
               )}
               {visible.slice(0, limit).map((r) => (
                 <article key={r.id} className={styles.row}>
-                  <SceCheckbox
+                  <NativeSwitch
                     aria-label={r.number + " auswählen"}
                     checked={selectedIds.has(r.id)}
                     disabled={r.status !== "OPEN" || !!r.dispatch}

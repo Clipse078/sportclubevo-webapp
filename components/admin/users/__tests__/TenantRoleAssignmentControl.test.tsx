@@ -61,4 +61,21 @@ describe("TenantRoleAssignmentControl", () => {
     fireEvent.click(screen.getByLabelText(/Rolle B aktivieren/));
     expect(screen.getByText(/Nicht gespeicherte Auswahl/)).toBeInTheDocument();
   });
+
+  it("preserves a draft on unchanged server assignments but never carries it to another person", () => {
+    const roles = [
+      { id: "role-a", name: "Rolle A", isSystem: false },
+      { id: "role-b", name: "Rolle B", isSystem: false },
+    ];
+    const renderRole = (userId: string, initialRoleIds: string[]) =>
+      <TenantRoleAssignmentControl userId={userId} canManage availableRoles={roles} initialRoleIds={initialRoleIds} />;
+    const { rerender } = render(renderRole("user-1", ["role-a"]));
+    fireEvent.click(screen.getByRole("switch", { name: /Rolle B/ }));
+    rerender(renderRole("user-1", ["role-a"]));
+    expect(screen.getByRole("switch", {name: /Rolle B/})).toBeChecked();
+    rerender(renderRole("user-2", []));
+    expect(screen.getByRole("switch", {name: /Rolle A/})).not.toBeChecked();
+    expect(screen.getByRole("switch", {name: /Rolle B/})).not.toBeChecked();
+    expect(screen.queryByText(/Nicht gespeicherte Auswahl/)).not.toBeInTheDocument();
+  });
 });

@@ -14,12 +14,7 @@ import {
   isAllowedWorkspaceDocumentMoveOutcome,
   type WorkspaceDocumentMoveOutcome,
 } from "@/lib/workspace/access/move-impact";
-import {
-  buildDocumentAccessChain,
-  buildFolderAccessChain,
-  folderNodeFromGraph,
-  type WorkspaceResourceGraph,
-} from "@/lib/workspace/access/resource-graph";
+import { buildDocumentAccessChain, buildFolderAccessChain, type WorkspaceResourceGraph } from "@/lib/workspace/access/resource-graph";
 import type { WorkspaceResourceAccessNode } from "@/lib/workspace/access/types";
 import {
   computeEffectiveAccessPaths,

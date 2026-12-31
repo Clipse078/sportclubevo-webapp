@@ -1,32 +1,27 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, ArrowRight } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { ApprovalSceIcon } from "@/components/icons/domain-sce-icon-components";
 import { cn } from "@/lib/cn";
-import { Button, ValidationSummary } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
+import { ValidationSummary } from "@/components/ui/ValidationSummary";
+import { SwitchToggle } from "@/components/ui/SwitchToggle";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { useToast } from "@/hooks/use-toast";
 
-import WizardStepIndicator from "./WizardStepIndicator";
 import StepSeasonAndOrgUnit from "./StepSeasonAndOrgUnit";
 import StepTeamIdentity from "./StepTeamIdentity";
-import StepFederation from "./StepFederation";
 import StepParticipation from "./StepParticipation";
-import StepCompetition from "./StepCompetition";
 import StepPublication from "./StepPublication";
-import WizardReview from "./WizardReview";
 
 import {
   INITIAL_FORM_DATA,
   WIZARD_STEP_DEFS,
   STEP_SEASON_ORG,
   STEP_TEAM,
-  STEP_FEDERATION,
-  STEP_PARTICIPATION,
   STEP_COMPETITION,
-  STEP_PUBLICATION,
   type EligibleOrgUnit,
   type EligibleSeason,
   type EligibleCompetition,
@@ -35,6 +30,11 @@ import {
   type WizardFormData,
   type ParticipationType } from "./types";
 import { normalizeTeamSlug } from "@/lib/teams/team-season-rules";
+import { TEAM_REGISTRATION_SCOPE_HEADER, TEAM_REGISTRATION_CONTEXT_CHANGED } from "@/lib/teams/team-registration-scope";
+
+// Neither optional workflow contributes to the initial training-team form.
+const StepFederation = lazy(() => import("./StepFederation"));
+const StepCompetition = lazy(() => import("./StepCompetition"));
 
 // ---------------------------------------------------------------------------
 // Types for server data
@@ -46,6 +46,9 @@ type EligibleData = {
   existingTeams: ExistingTeam[];
   unmappedFederationTeams: UnmappedFederationTeam[];
   eligibleCompetitions: EligibleCompetition[];
+  sportLabel?: string | null;
+  /** Only the server-rendered basic form has intentionally deferred optional data. */
+  optionalDataLoaded?: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -92,22 +95,37 @@ function validateStep(
 // Wizard
 // ---------------------------------------------------------------------------
 
-export default function TeamRegistrationWizard() {
+function preferredSeasonId(data: EligibleData | null | undefined) {
+  return data?.seasons.find(season => season.lifecycleStatus === "ONGOING")?.id ?? data?.seasons[0]?.id ?? "";
+}
+
+export default function TeamRegistrationWizard({initialData,eligibilityContext}: {initialData?: EligibleData; eligibilityContext?: string} = {}) {
   const router = useRouter();
   const { toast } = useToast();
 
   // ── Form state ─────────────────────────────────────────────────────────────
-  const [form, setForm] = useState<WizardFormData>(INITIAL_FORM_DATA);
-  const [currentStep, setCurrentStep] = useState<number>(0);
-  const [showReview, setShowReview] = useState(false);
+  const [form, setForm] = useState<WizardFormData>(() => ({...INITIAL_FORM_DATA, seasonId: preferredSeasonId(initialData)}));
+  const [draft, setDraft] = useState(true);
+  const [releaseConfirmed, setReleaseConfirmed] = useState(false);
+  // Once opened, keep the federation selection/search mounted across closing.
+  // The ref also catches a native disclosure opened before hydration.
+  const [federationActivated, setFederationActivated] = useState(false);
+  const federationDisclosureRef = useCallback((node: HTMLDetailsElement | null) => {
+    if (node?.open) setFederationActivated(true);
+  }, []);
+  const submissionLock = useRef(false);
+  const submitController = useRef<AbortController | null>(null);
+  useEffect(() => () => submitController.current?.abort(), []);
 
   // ── Validation state ───────────────────────────────────────────────────────
   const [stepErrors, setStepErrors] = useState<Partial<Record<string, string>>>({});
 
   // ── Server data ────────────────────────────────────────────────────────────
-  const [eligibleData, setEligibleData] = useState<EligibleData | null>(null);
-  const [dataLoading, setDataLoading] = useState(true);
+  const [eligibleData, setEligibleData] = useState<EligibleData | null>(initialData ?? null);
+  const [dataLoading, setDataLoading] = useState(!initialData);
   const [dataError, setDataError] = useState<string | null>(null);
+  const [optionalFailure, setOptionalFailure] = useState<"network" | "context" | null>(null);
+  const [optionalRetry, setOptionalRetry] = useState(0);
 
   // ── Submission state ───────────────────────────────────────────────────────
   const [submitting, setSubmitting] = useState(false);
@@ -118,7 +136,52 @@ export default function TeamRegistrationWizard() {
   const [showDiscardDialog, setShowDiscardDialog] = useState(false);
 
   // ── Focus management ──────────────────────────────────────────────────────
-  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const validationRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    // The measured usable state is the actual hydrated form, not SSR paint alone.
+    if(eligibleData && !dataLoading) formRef.current?.setAttribute("data-sce-team-registration-hydrated","true");
+  },[eligibleData,dataLoading]);
+
+  const optionalPending = eligibleData?.optionalDataLoaded === false;
+  const needsOptional = federationActivated || form.participationType === "COMPETITION";
+  const optionalContextChanged = optionalFailure === "context" || (optionalPending && !eligibilityContext);
+  // A competition team cannot bypass the competition check by submitting while
+  // its eligible choices are unknown. Unmapped training teams remain independent.
+  const optionalBlocksSubmit = optionalContextChanged ||
+    (optionalPending && (form.participationType === "COMPETITION" || form.federationProvider !== null));
+
+  useEffect(() => {
+    if (!optionalPending || !needsOptional || !eligibilityContext || optionalFailure) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch("/api/teams/register-eligible-data", {
+          cache:"no-store", credentials:"same-origin", signal:controller.signal,
+          headers:{[TEAM_REGISTRATION_SCOPE_HEADER]:eligibilityContext},
+        });
+        if(controller.signal.aborted) return;
+        if(response.redirected || [400,401,403,409].includes(response.status)) {
+          setOptionalFailure("context");
+          return;
+        }
+        if(!response.ok) throw new Error("Optionale Daten nicht verfügbar.");
+        const data = await response.json() as EligibleData;
+        if(!Array.isArray(data.unmappedFederationTeams) || !Array.isArray(data.eligibleCompetitions) || data.optionalDataLoaded===false) {
+          throw new Error("Unvollständige optionale Daten.");
+        }
+        if(controller.signal.aborted) return;
+        // Keep the exact SSR seasons, organisation and entered form values;
+        // only the two deliberately deferred datasets are replaced.
+        setEligibleData(current => current ? {...current, optionalDataLoaded:true,
+          unmappedFederationTeams:data.unmappedFederationTeams,
+          eligibleCompetitions:data.eligibleCompetitions} : current);
+      } catch {
+        if(!controller.signal.aborted) setOptionalFailure("network");
+      }
+    })();
+    return () => controller.abort();
+  }, [optionalPending,needsOptional,eligibilityContext,optionalFailure,optionalRetry]);
 
   const eligibleCompetitions = eligibleData?.eligibleCompetitions;
   const tournamentSeries = useMemo(
@@ -140,27 +203,11 @@ export default function TeamRegistrationWizard() {
     [form.participationType, form.tournamentOnly, tournamentSeries.length],
   );
 
-  // Resolve next/prev step indices considering conditional steps
-  const nextStepIndex = useCallback(
-    (current: number): number | null => {
-      const indices = effectiveSteps.map((s) => s.index);
-      const pos = indices.indexOf(current);
-      return pos >= 0 && pos < indices.length - 1 ? indices[pos + 1] : null;
-    },
-    [effectiveSteps],
-  );
-
-  const prevStepIndex = useCallback(
-    (current: number): number | null => {
-      const indices = effectiveSteps.map((s) => s.index);
-      const pos = indices.indexOf(current);
-      return pos > 0 ? indices[pos - 1] : null;
-    },
-    [effectiveSteps],
-  );
-
   // ── Load eligible data on mount ────────────────────────────────────────────
   useEffect(() => {
+    // The actual page provides the live server data. Only a legacy standalone
+    // consumer without initial data needs the same authorized API fallback.
+    if(initialData) return;
     let cancelled = false;
 
     async function loadData() {
@@ -183,16 +230,8 @@ export default function TeamRegistrationWizard() {
         const data = json as EligibleData;
         setEligibleData(data);
 
-        // Preselect active or first season
-        if (!form.seasonId) {
-          const preferred =
-            data.seasons.find((s) => s.lifecycleStatus === "ONGOING") ??
-            data.seasons[0] ??
-            null;
-          if (preferred) {
-            setForm((prev) => ({ ...prev, seasonId: preferred.id }));
-          }
-        }
+        const preferred = preferredSeasonId(data);
+        if(preferred) setForm(prev => prev.seasonId ? prev : {...prev,seasonId:preferred});
       } catch (err) {
         if (!cancelled) {
           setDataError(
@@ -210,13 +249,7 @@ export default function TeamRegistrationWizard() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // ── Focus on step change ────────────────────────────────────────────────────
-  useEffect(() => {
-    stepHeadingRef.current?.focus();
-  }, [currentStep, showReview]);
+  }, [initialData]);
 
   // ── Unsaved changes browser warning ────────────────────────────────────────
   useEffect(() => {
@@ -235,7 +268,8 @@ export default function TeamRegistrationWizard() {
   const handleFieldChange = useCallback(
     <K extends keyof WizardFormData>(key: K, value: WizardFormData[K]) => {
       setForm((prev) => ({ ...prev, [key]: value }));
-      setHasEdited(true);
+      setReleaseConfirmed(false);
+    setHasEdited(true);
       setStepErrors({});
     },
     [],
@@ -251,6 +285,7 @@ export default function TeamRegistrationWizard() {
         return { ...prev, orgUnitIds: [...ids, orgUnitId] };
       }
     });
+    setReleaseConfirmed(false);
     setHasEdited(true);
     setStepErrors({});
   }
@@ -260,6 +295,7 @@ export default function TeamRegistrationWizard() {
       const ids = prev.orgUnitIds.filter((id) => id !== orgUnitId);
       return { ...prev, orgUnitIds: [orgUnitId, ...ids] };
     });
+    setReleaseConfirmed(false);
     setHasEdited(true);
   }
 
@@ -282,6 +318,7 @@ export default function TeamRegistrationWizard() {
         federationProviderTeamName: team.providerTeamName,
         federationProviderLeagueName: team.providerLeagueName }));
     }
+    setReleaseConfirmed(false);
     setHasEdited(true);
   }
 
@@ -292,6 +329,7 @@ export default function TeamRegistrationWizard() {
       participationType: value,
       // Clear competition selection when switching away from COMPETITION type
       competitionId: value === "COMPETITION" ? prev.competitionId : null }));
+    setReleaseConfirmed(false);
     setHasEdited(true);
     setStepErrors({});
   }
@@ -304,43 +342,9 @@ export default function TeamRegistrationWizard() {
         ? null
         : prev.competitionId,
     }));
+    setReleaseConfirmed(false);
     setHasEdited(true);
     setStepErrors({});
-  }
-
-  // ── Navigation ─────────────────────────────────────────────────────────────
-  function handleNext() {
-    const errors = validateStep(currentStep, form, competitions);
-    if (Object.keys(errors).length > 0) {
-      setStepErrors(errors);
-      return;
-    }
-
-    setStepErrors({});
-
-    const next = nextStepIndex(currentStep);
-    if (next !== null) {
-      setCurrentStep(next);
-    } else {
-      // Last visible step — move to review
-      setShowReview(true);
-    }
-  }
-
-  function handleBack() {
-    if (showReview) {
-      setShowReview(false);
-      return;
-    }
-    const prev = prevStepIndex(currentStep);
-    if (prev !== null) {
-      setCurrentStep(prev);
-    }
-  }
-
-  function handleGoToStep(step: number) {
-    setShowReview(false);
-    setCurrentStep(step);
   }
 
   // ── Cancel with unsaved-changes guard ─────────────────────────────────────
@@ -359,8 +363,20 @@ export default function TeamRegistrationWizard() {
 
   // ── Final submission ───────────────────────────────────────────────────────
   async function handleSubmit() {
-    if (submitting) return;
-
+    if (submissionLock.current || dataLoading || !eligibleData || optionalBlocksSubmit) return;
+    const errors = Object.assign({}, ...effectiveSteps.map(step => validateStep(step.index, form, competitions)));
+    if (!eligibleData.seasons.some(season => season.id === form.seasonId)) errors.seasonId = "Wähle eine gültige Saison aus.";
+    if (form.orgUnitIds.some(id => !eligibleData.orgUnits.some(unit => unit.id === id))) errors.orgUnitIds = "Organisationseinheit ist nicht verfügbar.";
+    if (!draft && !releaseConfirmed) errors.release = "Bestätige die Freigabe in der Vorschau.";
+    if (Object.keys(errors).length) {
+      setStepErrors(errors);
+      requestAnimationFrame(() => validationRef.current?.focus());
+      return;
+    }
+    submissionLock.current = true;
+    const controller = new AbortController();
+    submitController.current = controller;
+    setStepErrors({});
     setSubmitting(true);
     setSubmitError(null);
 
@@ -368,6 +384,8 @@ export default function TeamRegistrationWizard() {
       const payload = {
         seasonId: form.seasonId,
         orgUnitIds: form.orgUnitIds,
+        primaryOrgUnitId: form.orgUnitIds[0],
+        draft,
         existingTeamId: form.existingTeamId ?? undefined,
         team: {
           name: form.teamName,
@@ -392,15 +410,22 @@ export default function TeamRegistrationWizard() {
                 providerTeamName: form.federationProviderTeamName,
                 providerLeagueName: form.federationProviderLeagueName }
             : undefined,
-        websiteVisible: form.websiteVisible,
-        infoboardVisible: form.infoboardVisible };
+        websiteVisible: !draft && form.websiteVisible,
+        infoboardVisible: !draft && form.infoboardVisible };
 
       const res = await fetch("/api/teams/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json",
+          ...(eligibilityContext ? {[TEAM_REGISTRATION_SCOPE_HEADER]:eligibilityContext} : {}) },
+        credentials:"same-origin", cache:"no-store", signal:controller.signal,
         body: JSON.stringify(payload) });
 
       const data = await res.json().catch(() => null);
+      if (controller.signal.aborted) return;
+      if (res.redirected || res.status === 401 || res.status === 403 || data?.code === TEAM_REGISTRATION_CONTEXT_CHANGED) {
+        setOptionalFailure("context");
+        return;
+      }
 
       if (!res.ok) {
         throw new Error(
@@ -408,43 +433,24 @@ export default function TeamRegistrationWizard() {
         );
       }
 
-      toast.success("Team wurde registriert.");
+      setHasEdited(false);
+      toast.success(draft ? "Team-Entwurf gespeichert." : "Team wurde erstellt.");
       router.push("/dashboard/teams/" + data.teamId);
       router.refresh();
     } catch (err) {
-      setSubmitError(
+      if (!controller.signal.aborted) setSubmitError(
         err instanceof Error
           ? err.message
           : "Ein unbekannter Fehler ist aufgetreten.",
       );
     } finally {
-      setSubmitting(false);
+      if (submitController.current === controller) {
+        submitController.current = null;
+        submissionLock.current = false;
+        if (!controller.signal.aborted) setSubmitting(false);
+      }
     }
   }
-
-  // ── Step meta ──────────────────────────────────────────────────────────────
-  const visibleStepPosition = effectiveSteps.findIndex(
-    (s) => s.index === currentStep,
-  );
-  const isFirstStep = currentStep === STEP_SEASON_ORG;
-  const isLastVisibleStep =
-    visibleStepPosition === effectiveSteps.length - 1;
-
-  const stepDescriptions: Record<number, string> = {
-    [STEP_SEASON_ORG]:
-      "Lege fest, für welche Saison das Team registriert wird und welchen Organisationseinheiten es zugeordnet ist.",
-    [STEP_TEAM]:
-      "Erfasse die Identität des Teams. Weitere Angaben wie Spieler, Trainer und Trainings werden nach der Registrierung ergänzt.",
-    [STEP_FEDERATION]:
-      "Verbinde das Team optional mit einem Team aus dem angebundenen Verband. Die Verbindung kann auch später eingerichtet werden.",
-    [STEP_PARTICIPATION]:
-      "Lege fest, wie das Team in dieser Saison teilnimmt — als Wettkampfteam, Trainingsgruppe oder auf andere Weise.",
-    [STEP_COMPETITION]:
-      "Weise dem Wettkampfteam einen Wettkampf zu. Die Auswahl kann nach der Registrierung geändert werden.",
-    [STEP_PUBLICATION]:
-      "Lege fest, wo das Team nach der Registrierung sichtbar sein soll." };
-
-  const currentStepDef = WIZARD_STEP_DEFS[currentStep];
 
   // ── Data loading / error guard ────────────────────────────────────────────
   if (dataError) {
@@ -470,207 +476,126 @@ export default function TeamRegistrationWizard() {
   }
 
 
-  // ── Render ─────────────────────────────────────────────────────────────────
+  const selectedUnit = eligibleData?.orgUnits.find(unit => unit.id === form.orgUnitIds[0]);
+  const selectedSeason = eligibleData?.seasons.find(season => season.id === form.seasonId);
+  const secondaryUnits = form.orgUnitIds.slice(1).map(id => eligibleData?.orgUnits.find(unit => unit.id === id)?.name).filter(Boolean);
+  const panel = "rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 space-y-4";
+  const heading = "text-base font-semibold text-[var(--foreground)]";
+
   return (
     <SceWorkspaceChrome
       className="flex flex-col"
       breadcrumbs={[
         { label: "Dashboard", href: "/dashboard" },
         { label: "Teams", href: "/dashboard/teams" },
-        { label: "Team registrieren" },
+        { label: "Team erstellen" },
       ]}
-      header={{
-        eyebrow: "Teams",
-        title: showReview ? "Team prüfen" : "Team registrieren",
-        description: showReview
-          ? "Prüfe deine Angaben vor der Registrierung."
-          : stepDescriptions[currentStep],
-      }}
+      header={{ eyebrow: "Teams", title: "Team erstellen",
+        description: "Stammdaten, Organisation, Sportangebot und Sichtbarkeit an einem Ort." }}
     >
-      {/* Step indicator */}
-      <div className="mt-4 mb-8">
-        <WizardStepIndicator
-          steps={effectiveSteps.map((s) => ({ ...s }))}
-          currentStep={
-            showReview ? effectiveSteps.length : visibleStepPosition
-          }
-          completedUpTo={
-            showReview ? effectiveSteps.length - 1 : visibleStepPosition - 1
-          }
-        />
-      </div>
-
-      {/* Main content */}
-      <div className="mx-auto w-full max-w-2xl">
-        {/* Step heading (for screen readers and focus) */}
-        <h2
-          ref={stepHeadingRef}
-          tabIndex={-1}
-          className={cn(
-            "mb-6 text-base font-semibold text-[var(--foreground)] outline-none",
-            showReview && "sr-only",
-          )}
-          aria-live="polite"
-        >
-          {showReview ? "Zusammenfassung" : currentStepDef?.label}
-        </h2>
-
-        {/* Step content */}
-        {showReview ? (
-          <WizardReview
-            form={form}
-            seasons={eligibleData?.seasons ?? []}
-            orgUnits={eligibleData?.orgUnits ?? []}
-            competitions={competitions}
-            onGoToStep={handleGoToStep}
-          />
-        ) : currentStep === STEP_SEASON_ORG ? (
-          <StepSeasonAndOrgUnit
-            seasons={eligibleData?.seasons ?? []}
-            orgUnits={eligibleData?.orgUnits ?? []}
-            selectedSeasonId={form.seasonId}
-            selectedOrgUnitIds={form.orgUnitIds}
-            onSeasonChange={(id) => handleFieldChange("seasonId", id)}
-            onOrgUnitToggle={handleOrgUnitToggle}
-            onPrimaryChange={handlePrimaryChange}
-            loading={dataLoading}
-          />
-        ) : currentStep === STEP_TEAM ? (
-          <StepTeamIdentity
-            form={form}
-            existingTeams={eligibleData?.existingTeams ?? []}
-            onFieldChange={handleFieldChange}
-            validationErrors={stepErrors}
-          />
-        ) : currentStep === STEP_FEDERATION ? (
-          <StepFederation
-            unmappedFederationTeams={
-              eligibleData?.unmappedFederationTeams ?? []
-            }
-            form={form}
-            onSelectFederationTeam={handleSelectFederationTeam}
-            loading={dataLoading}
-            providerUnavailable={!dataLoading && !!dataError}
-          />
-        ) : currentStep === STEP_PARTICIPATION ? (
-          <StepParticipation
-            participationType={form.participationType}
-            onParticipationTypeChange={handleParticipationTypeChange}
-            tournamentOnly={form.tournamentOnly}
-            standingsEnabled={form.standingsEnabled}
-            onTournamentOnlyChange={handleTournamentOnlyChange}
-            onStandingsEnabledChange={(checked) => handleFieldChange("standingsEnabled", checked)}
-          />
-        ) : currentStep === STEP_COMPETITION ? (
-          <StepCompetition
-            competitions={competitions}
-            tournamentOnly={form.tournamentOnly}
-            selectedCompetitionId={form.competitionId}
-            onSelectCompetition={(id) => handleFieldChange("competitionId", id)}
-            loading={dataLoading}
-          />
-        ) : currentStep === STEP_PUBLICATION ? (
-          <StepPublication
-            websiteVisible={form.websiteVisible}
-            infoboardVisible={form.infoboardVisible}
-            onWebsiteVisibleChange={(v) =>
-              handleFieldChange("websiteVisible", v)
-            }
-            onInfoboardVisibleChange={(v) =>
-              handleFieldChange("infoboardVisible", v)
-            }
-          />
-        ) : null}
-
-        {/* Step-level validation errors */}
-        {Object.keys(stepErrors).length > 0 && (
-          <div className="mt-4" aria-live="assertive">
-            <ValidationSummary
-              errors={Object.values(stepErrors).filter(Boolean) as string[]}
-            />
+      {dataLoading ? <p role="status" className="p-5 text-sm text-[var(--text-2)]">Team-Einstellungen werden geladen …</p> : (
+        <form ref={formRef} onSubmit={event => { event.preventDefault(); void handleSubmit(); }} className="space-y-5">
+          <fieldset disabled={submitting} className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="min-w-0 space-y-5">
+              <section className={panel} aria-labelledby="team-identity-heading">
+                <h2 id="team-identity-heading" className={heading}>Stammdaten</h2>
+                <StepTeamIdentity form={form} existingTeams={eligibleData?.existingTeams ?? []}
+                  onFieldChange={handleFieldChange} validationErrors={stepErrors}/>
+                <label className="block text-sm font-medium" htmlFor="creation-status">Status</label>
+                <select id="creation-status" className="fca-select w-full" value={draft ? "draft" : "active"}
+                  onChange={event => {
+                    setDraft(event.target.value === "draft");
+                    setReleaseConfirmed(false);
+                    setHasEdited(true);
+                    if (event.target.value === "draft") setForm(prev => ({...prev, websiteVisible: false, infoboardVisible: false}));
+                  }}>
+                  <option value="draft">Entwurf (inaktiv)</option>
+                  <option value="active">Aktiv</option>
+                </select>
+              </section>
+              <section className={panel} aria-labelledby="team-organisation-heading">
+                <h2 id="team-organisation-heading" className={heading}>Saison und Organisation</h2>
+                <StepSeasonAndOrgUnit seasons={eligibleData?.seasons ?? []} orgUnits={eligibleData?.orgUnits ?? []}
+                  selectedSeasonId={form.seasonId} selectedOrgUnitIds={form.orgUnitIds}
+                  onSeasonChange={id => handleFieldChange("seasonId", id)} onOrgUnitToggle={handleOrgUnitToggle}
+                  onPrimaryChange={handlePrimaryChange} loading={false}/>
+                <dl className="space-y-1 rounded-lg bg-[var(--surface-2)] p-3 text-sm">
+                  <div><dt className="font-medium">Hauptorganisationseinheit</dt><dd>{selectedUnit?.name ?? "Noch nicht ausgewählt"}</dd></div>
+                  <div><dt className="font-medium">Weitere Organisationseinheiten</dt><dd>{secondaryUnits.join(", ") || "Keine"}</dd></div>
+                  <div><dt className="font-medium">Mitgliedschaft</dt><dd>{selectedUnit?.defaultMembershipName ?? "Keine aktive Standardkategorie hinterlegt"}</dd></div>
+                </dl>
+              </section>
+              <section className={panel} aria-labelledby="team-sport-heading">
+                <h2 id="team-sport-heading" className={heading}>Sportangebot</h2>
+                {eligibleData?.sportLabel && <p className="text-sm text-[var(--text-2)]">Sportart: {eligibleData.sportLabel} (Organisation)</p>}
+                <StepParticipation participationType={form.participationType} onParticipationTypeChange={handleParticipationTypeChange}
+                  tournamentOnly={form.tournamentOnly} standingsEnabled={form.standingsEnabled}
+                  onTournamentOnlyChange={handleTournamentOnlyChange}
+                  onStandingsEnabledChange={checked => handleFieldChange("standingsEnabled", checked)}/>
+                {optionalContextChanged ? <p role="alert" className="text-sm text-[var(--sce-danger)]">Verwaltungskontext geändert. Bitte Seite neu laden, bevor du fortfährst.</p>
+                  : optionalPending && needsOptional && (optionalFailure === "network"
+                    ? <div role="alert" className="text-sm text-[var(--sce-danger)]">
+                        Optionale Wettkampf- und Verbandsdaten konnten nicht geladen werden.{" "}
+                        <button type="button" className="min-h-11 underline" onClick={() => {setOptionalFailure(null);setOptionalRetry(count=>count+1);}}>Erneut versuchen</button>
+                      </div>
+                    : <p role="status" className="text-sm text-[var(--text-2)]">Optionale Wettkampf- und Verbandsdaten werden geladen …</p>)}
+                {!optionalPending && effectiveSteps.some(step => step.index === STEP_COMPETITION) && (
+                  <Suspense fallback={<p role="status" className="text-sm text-[var(--text-2)]">Wettkämpfe werden geladen …</p>}>
+                    <StepCompetition competitions={competitions} tournamentOnly={form.tournamentOnly} selectedCompetitionId={form.competitionId}
+                      onSelectCompetition={id => handleFieldChange("competitionId", id)} loading={false}/>
+                  </Suspense>
+                )}
+                <details ref={federationDisclosureRef} className="border-t border-[var(--border)] pt-3"
+                  onToggle={event => { if (event.currentTarget.open) setFederationActivated(true); }}>
+                  <summary className="cursor-pointer font-medium text-sm">Verbandszuordnung (optional)</summary>
+                  {federationActivated && !optionalPending && <div className="pt-3">
+                    <Suspense fallback={<p role="status" className="text-sm text-[var(--text-2)]">Verbandszuordnung wird geladen …</p>}>
+                      <StepFederation unmappedFederationTeams={eligibleData?.unmappedFederationTeams ?? []}
+                        form={form} onSelectFederationTeam={handleSelectFederationTeam} loading={false} providerUnavailable={false}/>
+                    </Suspense>
+                  </div>}
+                </details>
+              </section>
+            </div>
+            <div className="min-w-0 space-y-5">
+              <section className={panel} aria-labelledby="team-publication-heading">
+                <h2 id="team-publication-heading" className={heading}>Veröffentlichung</h2>
+                <p className="text-sm font-medium text-[var(--foreground)]">Intern · nur berechtigte Personen</p>
+                <StepPublication disabled={draft} websiteVisible={!draft && form.websiteVisible} infoboardVisible={!draft && form.infoboardVisible}
+                  onWebsiteVisibleChange={value => handleFieldChange("websiteVisible", value)}
+                  onInfoboardVisibleChange={value => handleFieldChange("infoboardVisible", value)}/>
+                {draft && <p className="rounded-lg bg-[var(--surface-2)] p-3 text-sm text-[var(--text-2)]">Entwürfe bleiben inaktiv und sind weder auf der Website noch auf dem Infoboard sichtbar. Für eine Veröffentlichung zuerst den Status auf Aktiv setzen.</p>}
+              </section>
+              <section className={panel} aria-labelledby="team-preview-heading">
+                <h2 id="team-preview-heading" className={heading}>Vorschau</h2>
+                <div className="min-w-0">
+                  <p className="font-semibold break-words">{form.teamName || "Neues Team"}</p>
+                  <p className="mt-1 text-sm text-[var(--text-2)]">{eligibleData?.sportLabel ?? "Sportart offen"} · {selectedSeason?.name ?? "Saison offen"}</p>
+                </div>
+                <dl className="divide-y divide-[var(--border)] text-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-2"><dt>Primärorganisation</dt><dd className="min-w-0 break-words font-semibold">{selectedUnit?.name ?? "Organisation offen"}</dd></div>
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-2"><dt>Website</dt><dd className="font-semibold">{!draft && form.websiteVisible ? "Sichtbar" : "Nicht sichtbar"}</dd></div>
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-2"><dt>Infoboard</dt><dd className="font-semibold">{!draft && form.infoboardVisible ? "Sichtbar" : "Nicht sichtbar"}</dd></div>
+                </dl>
+                {!draft && <SwitchToggle id="team-creation-release-confirmation" checked={releaseConfirmed} onChange={setReleaseConfirmed}
+                  label="Ich habe die Angaben und die Sichtbarkeit geprüft und gebe das Team frei."/>}
+              </section>
+            </div>
+          </fieldset>
+          {(Object.keys(stepErrors).length > 0 || submitError) && <div ref={validationRef} tabIndex={-1} aria-live="assertive">
+            <ValidationSummary errors={[...Object.values(stepErrors).filter((error): error is string => Boolean(error)), ...(submitError ? [submitError] : [])]}/>
+          </div>}
+          <div className={cn("flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4",
+            "sm:sticky sm:bottom-0 sm:bg-[var(--surface)] sm:pb-[max(1rem,env(safe-area-inset-bottom))]")}>
+            <Button type="button" variant="secondary" onClick={handleCancel} disabled={submitting}>Abbrechen</Button>
+            <Button type="submit" variant="primary" loading={submitting} disabled={submitting || optionalBlocksSubmit}
+              iconLeft={submitting ? undefined : <ApprovalSceIcon className="h-4 w-4"/>}>
+              {draft ? "Entwurf speichern" : "Team erstellen"}
+            </Button>
           </div>
-        )}
-
-        {/* Submit error */}
-        {submitError && (
-          <div className="mt-4" aria-live="assertive">
-            <ValidationSummary errors={[submitError]} />
-          </div>
-        )}
-      </div>
-
-      {/* Action bar */}
-      <div
-        className={cn(
-          "mt-8 flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-5",
-          "sm:sticky sm:bottom-0 sm:bg-[var(--surface)] sm:px-0 sm:pt-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))]",
-          "justify-between",
-        )}
-      >
-        {/* Left: Cancel / Back */}
-        <div className="flex flex-wrap items-center gap-2">
-          {isFirstStep && !showReview ? (
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={handleCancel}
-            >
-              Abbrechen
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="secondary"
-              iconLeft={<ArrowLeft className="h-4 w-4" />}
-              onClick={handleBack}
-              disabled={submitting}
-            >
-              Zurück
-            </Button>
-          )}
-        </div>
-
-        {/* Right: Next / Create */}
-        <div>
-          {showReview ? (
-            <Button
-              type="button"
-              variant="primary"
-              iconLeft={
-                submitting ? undefined : (
-                  <ApprovalSceIcon className="h-4 w-4" />
-                )
-              }
-              loading={submitting}
-              disabled={submitting}
-              onClick={handleSubmit}
-            >
-              Team registrieren
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="primary"
-              iconRight={
-                isLastVisibleStep ? undefined : (
-                  <ArrowRight className="h-4 w-4" />
-                )
-              }
-              onClick={handleNext}
-            >
-              {isLastVisibleStep ? "Prüfen" : "Weiter"}
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* Unsaved changes dialog */}
-      {showDiscardDialog && (
-        <DiscardDialog
-          onKeep={() => setShowDiscardDialog(false)}
-          onDiscard={handleConfirmDiscard}
-        />
+        </form>
       )}
+      {showDiscardDialog && <DiscardDialog onKeep={() => setShowDiscardDialog(false)} onDiscard={handleConfirmDiscard}/>}
     </SceWorkspaceChrome>
   );
 }

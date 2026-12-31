@@ -5,11 +5,13 @@
  * from screen1-studio-keys.ts.
  */
 
-import {
-  INFOBOARD_FONT_SIZES,
-  isInfoboardLogoSize,
-  type InfoboardFontSize,
-} from "./screen1-logo-settings";
+/**
+ * Screen-1 Studio — per-card override and soft pagination preference types.
+ *
+ * Persisted as JSON on Infoboard.screen1StudioJson, keyed by stable card keys
+ * from screen1-studio-keys.ts.
+ */
+import { INFOBOARD_FONT_SIZES, type InfoboardFontSize } from "./screen1-logo-settings";
 
 /** null = inherit from global Screen-1 presentation setting. */
 export type Screen1OverrideSize = InfoboardFontSize | null;

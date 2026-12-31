@@ -1,5 +1,5 @@
 import {UploadCloud} from "lucide-react";
-import {importAccess} from "@/lib/people/member-import-service";
+import {importAccess} from "@/lib/people/member-import-access";
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";

@@ -1,11 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  SCE_AUTHENTICATED_APP_BACKGROUND_POSITION,
-  SCE_AUTHENTICATED_APP_BACKGROUND_POSITION_VAR,
-  SCE_AUTHENTICATED_APP_SHELL_CLASS,
-} from "@/lib/shell/sce-app-background";
+import { SCE_AUTHENTICATED_APP_BACKGROUND_POSITION, SCE_AUTHENTICATED_APP_BACKGROUND_POSITION_VAR } from "@/lib/shell/sce-app-background";
 
 function readRelative(relativePath: string): string {
   return readFileSync(join(process.cwd(), relativePath), "utf8");

@@ -7,10 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { taskDescriptionToSafeHtml } from "@/lib/tasks/task-description";
 import { taskStatusPresentation } from "@/lib/tasks/management-presentation";
-import {
-  TASK_CREATOR_UNAVAILABLE_LABEL,
-  TASK_LEGACY_ASSIGNEE_LABEL,
-} from "@/lib/tasks/task-creator-labels";
+import { TASK_CREATOR_UNAVAILABLE_LABEL } from "@/lib/tasks/task-creator-labels";
 import { formatTaskResponsibleDisplayName } from "@/lib/tasks/task-assignee-display";
 
 function read(rel: string): string {

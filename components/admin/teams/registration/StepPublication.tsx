@@ -1,7 +1,7 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { Globe, Monitor } from "lucide-react";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { cn } from "@/lib/cn";
 import type { WizardFormData } from "./types";
 
@@ -10,6 +10,7 @@ type Props = {
   infoboardVisible: WizardFormData["infoboardVisible"];
   onWebsiteVisibleChange: (value: boolean) => void;
   onInfoboardVisibleChange: (value: boolean) => void;
+  disabled?: boolean;
 };
 
 /**
@@ -26,6 +27,7 @@ export default function StepPublication({
   infoboardVisible,
   onWebsiteVisibleChange,
   onInfoboardVisibleChange,
+  disabled = false,
 }: Props) {
   return (
     <div className="space-y-4" role="group" aria-labelledby="publication-heading">
@@ -40,6 +42,7 @@ export default function StepPublication({
         checked={websiteVisible}
         onChange={onWebsiteVisibleChange}
         id="pub-website"
+        disabled={disabled}
       />
 
       <ToggleRow
@@ -49,6 +52,7 @@ export default function StepPublication({
         checked={infoboardVisible}
         onChange={onInfoboardVisibleChange}
         id="pub-infoboard"
+        disabled={disabled}
       />
     </div>
   );
@@ -65,6 +69,7 @@ type ToggleRowProps = {
   checked: boolean;
   onChange: (value: boolean) => void;
   id: string;
+  disabled: boolean;
 };
 
 function ToggleRow({
@@ -74,12 +79,14 @@ function ToggleRow({
   checked,
   onChange,
   id,
+  disabled,
 }: ToggleRowProps) {
   return (
     <label
       htmlFor={id}
       className={cn(
-        "flex cursor-pointer items-start gap-4 rounded-xl border px-5 py-4",
+        "flex min-w-0 items-start gap-3 rounded-xl border p-3",
+        disabled ? "cursor-not-allowed" : "cursor-pointer",
         "transition-colors hover:bg-[var(--surface-2)]",
         checked
           ? "border-[var(--sce-primary)] bg-[color-mix(in_srgb,var(--sce-primary)_4%,transparent)]"
@@ -109,36 +116,14 @@ function ToggleRow({
         >
           {label}
         </p>
-        <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-2)]">
+        <p id={`${id}-description`} className="mt-0.5 text-xs leading-relaxed text-[var(--text-2)]">
           {description}
         </p>
       </div>
 
       {/* Toggle */}
       <div className="mt-0.5 shrink-0">
-        <input
-          id={id}
-          type="checkbox"
-          role="switch"
-          checked={checked}
-          onChange={(e) => onChange(e.target.checked)}
-          aria-checked={checked}
-          className="sr-only"
-        />
-        <div
-          className={cn(
-            "relative h-5 w-9 rounded-full transition-colors duration-150",
-            checked ? "bg-[var(--sce-primary)]" : "bg-[var(--border-strong)]",
-          )}
-          aria-hidden="true"
-        >
-          <span
-            className={cn(
-              "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-150",
-              checked ? "translate-x-4" : "translate-x-0.5",
-            )}
-          />
-        </div>
+        <SwitchThumb id={id} aria-label={label} aria-describedby={`${id}-description`} checked={checked} onChange={onChange} disabled={disabled}/>
       </div>
     </label>
   );

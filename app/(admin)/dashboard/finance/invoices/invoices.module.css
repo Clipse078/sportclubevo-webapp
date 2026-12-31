@@ -93,7 +93,7 @@
   max-width: 100%;
   color: var(--foreground);
 }
-.root input[type="checkbox"] {
+.root input[type="checkbox"]:not([role="switch"]) {
   width: 17px;
   height: 17px;
   accent-color: var(--brand);
@@ -772,7 +772,7 @@
 .feeRows .tools,.feeRows p{padding:10px 20px;background:#fafbfc}
 .feeLine>*:nth-child(n+3){justify-self:end}
 .feeRows details[open] summary svg{transform:rotate(180deg)}
-.desk input[type=checkbox]{height:18px;width:18px;min-height:0;accent-color:var(--brand)}
+.desk input[type=checkbox]:not([role="switch"]){height:18px;width:18px;min-height:0;accent-color:var(--brand)}
 .commit{position:sticky;bottom:12px;z-index:3;padding:14px 18px;justify-content:space-between;box-shadow:0 6px 24px #122f4712}
 @media(max-width:760px){
 .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}

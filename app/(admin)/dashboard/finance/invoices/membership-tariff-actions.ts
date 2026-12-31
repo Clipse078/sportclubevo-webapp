@@ -4,8 +4,9 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { hasFinanceDenial, hasFinancePermission } from "@/lib/finance/finance-authorization";
+import { hasFinancePermission } from "@/lib/finance/finance-authorization";
 import { invoiceContext } from "@/lib/finance/invoicing/access";
+import { canReviewMembershipFamily } from "@/lib/finance/invoicing/family-access";
 import {
   calculateMembershipTariffPreview,
   calculateMembershipFamilyReview,
@@ -29,8 +30,7 @@ async function previewTenant(requestedTenantId: string) {
   if (ctx.tenantId !== requestedTenantId || !hasFinancePermission(ctx, PERMISSIONS.PEOPLE_VIEW)) return null;
   // Guardian relations have a separate People contact gate. An explicit view
   // denial is not overridden by a manage grant or by Finance administration.
-  const canReviewFamily = !hasFinanceDenial(ctx, PERMISSIONS.PEOPLE_CONTACT_VIEW) &&
-    (hasFinancePermission(ctx, PERMISSIONS.PEOPLE_CONTACT_VIEW) || hasFinancePermission(ctx, PERMISSIONS.PEOPLE_CONTACT_MANAGE));
+  const canReviewFamily = canReviewMembershipFamily(ctx);
   return { tenant, userId: ctx.userId, canReviewFamily };
 }
 

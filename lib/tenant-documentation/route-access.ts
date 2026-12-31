@@ -8,11 +8,7 @@ import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
-import {
-  hasTenantDocumentationModuleView,
-  TENANT_DOCUMENTATION_HUB_ROUTE_PERMISSIONS,
-  tenantDocumentationNavVisible,
-} from "@/lib/tenant-documentation/tenant-documentation-route-permissions";
+import { hasTenantDocumentationModuleView, TENANT_DOCUMENTATION_HUB_ROUTE_PERMISSIONS } from "@/lib/tenant-documentation/tenant-documentation-route-permissions";
 
 export {
   TENANT_DOCUMENTATION_HUB_ROUTE_PERMISSIONS,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -104,7 +104,7 @@ export default function PlanningHubResourceDayView({
   const manipulation = usePlanningHubManipulation();
   const { visibleRange: userVisibleRange } = useWeekplannerVisibleTimeRange();
   const isDressingCategory = urlState.resourceCategory === "dressing";
-  const filtered = applyPlanningHubFilters(week, urlState);
+  const filtered = useMemo(() => applyPlanningHubFilters(week, urlState), [week, urlState]);
   const weekDayKeys = filtered.days.map((d) => d.dayKey);
   const selectedDay = resolvePlanningHubResourceDay(weekDayKeys, urlState.day, todayDayKey);
   const day = filtered.days.find((d) => d.dayKey === selectedDay) ?? filtered.days[0];
@@ -167,6 +167,15 @@ export default function PlanningHubResourceDayView({
 
   const [manualExpandedKeys, setManualExpandedKeys] = useState<Set<string>>(() => new Set());
   const [manualCollapsedKeys, setManualCollapsedKeys] = useState<Set<string>>(() => new Set());
+  const disclosureScope = `${urlState.resourceCategory}:${selectedDay}`;
+  const [previousDisclosureScope, setPreviousDisclosureScope] = useState(disclosureScope);
+  if (previousDisclosureScope !== disclosureScope) {
+    setPreviousDisclosureScope(disclosureScope);
+    setManualExpandedKeys(new Set());
+    setManualCollapsedKeys(new Set());
+  } else if ([...manualCollapsedKeys].some((key) => autoExpandedKeys.has(key))) {
+    setManualCollapsedKeys(new Set([...manualCollapsedKeys].filter((key) => !autoExpandedKeys.has(key))));
+  }
 
   const isPitchGroupExpanded = useCallback(
     (groupKey: string) => {
@@ -199,27 +208,6 @@ export default function PlanningHubResourceDayView({
       return next;
     });
   }, []);
-
-  useEffect(() => {
-    setManualExpandedKeys(new Set());
-    setManualCollapsedKeys(new Set());
-  }, [urlState.resourceCategory]);
-
-  useEffect(() => {
-    setManualExpandedKeys(new Set());
-    setManualCollapsedKeys(new Set());
-  }, [selectedDay]);
-
-  useEffect(() => {
-    setManualCollapsedKeys((prev) => {
-      if (prev.size === 0 || autoExpandedKeys.size === 0) return prev;
-      const next = new Set(prev);
-      for (const key of autoExpandedKeys) {
-        next.delete(key);
-      }
-      return next.size === prev.size ? prev : next;
-    });
-  }, [autoExpandedKeys]);
 
   const expandedKeysForCount = useMemo(() => {
     const keys = new Set<string>();

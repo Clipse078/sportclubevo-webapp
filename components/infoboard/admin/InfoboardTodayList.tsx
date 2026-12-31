@@ -18,7 +18,26 @@
  *   - Inputs are never mutated.
  */
 
-import { CalendarDays, Dumbbell, Trophy, Volleyball, Monitor } from "lucide-react";
+/**
+ * components/infoboard/admin/InfoboardTodayList.tsx
+ *
+ * Admin event list for "Heute auf Display 1".
+ *
+ * Renders the events included in the Screen 1 feed, grouped by temporal
+ * bucket (Jetzt / Als Nächstes / Später heute). Uses the existing feed
+ * grouping — no second grouping algorithm is applied.
+ *
+ * Empty state: shows a neutral message matching the public Screen 1
+ * empty-state meaning.
+ *
+ * Design constraints:
+ *   - Uses only established SportClubEvo dashboard design tokens.
+ *   - Pure presentation — no data fetching, no client state.
+ *   - German UI copy throughout.
+ *   - Shows only data available from the Screen 1 feed/presentation layer.
+ *   - Inputs are never mutated.
+ */
+import { CalendarDays, Dumbbell, Trophy, Volleyball } from "lucide-react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import type { Screen1AdminEventEntry } from "@/lib/publishing/infoboard/screen1-admin-summary";
 import type { TemporalBucket } from "@/lib/publishing/event-types";

@@ -20,9 +20,15 @@ const previewDriver = previewReader && process.env.SCE_CAPACITY_TRIAL === "1" &&
   process.env.SCE_BUNDLE_PG === "1";
 
 export const nextConfig: NextConfig = {
-  serverExternalPackages: previewDriver ? ["sce-meeting-reader", "sce-preview-driver"] :
-    previewReader || workspaceReader ? ["sce-meeting-reader"] : [],
+  serverExternalPackages: [
+    "sce-billing-nodemailer",
+    ...(previewDriver ? ["sce-meeting-reader", "sce-preview-driver"] :
+      previewReader || workspaceReader ? ["sce-meeting-reader"] : []),
+  ],
   poweredByHeader: false,
+  // Avoid compiling unrelated route modules on every fresh full Node server.
+  // Authorization and request-specific module loading remain unchanged.
+  experimental: { preloadEntriesOnStart: false },
   transpilePackages: [
     "yjs",
     "@tiptap/y-tiptap",

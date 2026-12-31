@@ -1,0 +1,4267 @@
+{
+  "revision": "c034eefc0e73b13b61ee5e5c566c4275ba2b1e58",
+  "baseline": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
+  "run": 52907332907,
+  "asOf": "2026-12-31T06:43:00+01:00",
+  "disposition": "HOLD",
+  "memberships": {
+    "report": {
+      "journey": "memberships",
+      "dataset": {
+        "syntheticPersons": 1005,
+        "memberships": 1010,
+        "categories": 6,
+        "teams": 1,
+        "organisationUnits": 2
+      },
+      "checks": [
+        {
+          "device": "desktop",
+          "metric": "cold-server-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2840,
+            "p75": 2848,
+            "p95": 2888,
+            "max": 2888
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2760,
+            "p75": 2768,
+            "p95": 2784,
+            "max": 2784
+          },
+          "score": 7,
+          "deltaPercent": -2.8089887640449396
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 480,
+            "p75": 492,
+            "p95": 492,
+            "max": 492
+          },
+          "candidate": {
+            "n": 5,
+            "median": 208,
+            "p75": 488,
+            "p95": 496,
+            "max": 496
+          },
+          "score": 10,
+          "deltaPercent": -0.8130081300813052
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-lcp",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 372,
+            "p75": 376,
+            "p95": 388,
+            "max": 388
+          },
+          "candidate": {
+            "n": 30,
+            "median": 76,
+            "p75": 84,
+            "p95": 372,
+            "max": 380
+          },
+          "score": 10,
+          "deltaPercent": -77.65957446808511
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-server-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2878.257663999997,
+            "p75": 2892.5850689999934,
+            "p95": 2927.1391850000073,
+            "max": 2927.1391850000073
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2791.9444330000006,
+            "p75": 2801.5262860000003,
+            "p95": 2815.106728999992,
+            "max": 2815.106728999992
+          },
+          "score": 7,
+          "deltaPercent": -3.827370306616118
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 511.33234300000186,
+            "p75": 514.2525500000047,
+            "p95": 518.9529380000004,
+            "max": 518.9529380000004
+          },
+          "candidate": {
+            "n": 5,
+            "median": 250.29689399999916,
+            "p75": 523.1366069999931,
+            "p95": 532.4101249999985,
+            "max": 532.4101249999985
+          },
+          "score": 10,
+          "deltaPercent": 2.593142077942745
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-server-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 369.0347630000033,
+            "p75": 373.7335490000114,
+            "p95": 384.4553989999986,
+            "max": 388.47575399999914
+          },
+          "candidate": {
+            "n": 30,
+            "median": 97.99646899999061,
+            "p75": 109.02888499999972,
+            "p95": 370.95695700000215,
+            "max": 383.2320219999965
+          },
+          "score": 10,
+          "deltaPercent": -3.5110553877269024
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-ttfb",
+          "budget": 300,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 21.400000000023283,
+            "p75": 25.900000000023283,
+            "p95": 28.79999999993015,
+            "max": 30.400000000023283
+          },
+          "candidate": {
+            "n": 30,
+            "median": 26.400000000023283,
+            "p75": 29.29999999993015,
+            "p95": 31.79999999993015,
+            "max": 34.79999999993015
+          },
+          "score": 10,
+          "deltaPercent": 13.12741312704173
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "desktop",
+          "metric": "search-usable",
+          "budget": 500,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 11.89969900000142,
+            "p75": 12.766739999999118,
+            "p95": 14.020457999999053,
+            "max": 14.140441999999894
+          },
+          "candidate": {
+            "n": 30,
+            "median": 12.037296000009519,
+            "p75": 13.12557299999753,
+            "p95": 14.85696199999802,
+            "max": 33.91458000000057
+          },
+          "score": 10,
+          "deltaPercent": 5.966310087723414
+        },
+        {
+          "device": "desktop",
+          "metric": "review-api",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 75.0972780000011,
+            "p75": 101.62256400000479,
+            "p95": 148.35146800000075,
+            "max": 218.21835699999974
+          },
+          "candidate": {
+            "n": 30,
+            "median": 73.04609399999754,
+            "p75": 102.3526739999943,
+            "p95": 144.37042799999836,
+            "max": 167.03771000000052
+          },
+          "score": 10,
+          "deltaPercent": 0.7184526459984575
+        },
+        {
+          "device": "desktop",
+          "metric": "review-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 82.7773329999909,
+            "p75": 108.2655769999983,
+            "p95": 155.6691119999996,
+            "max": 226.5275840000013
+          },
+          "candidate": {
+            "n": 30,
+            "median": 80.96545399999741,
+            "p75": 110.27754899999127,
+            "p95": 153.3661809999976,
+            "max": 175.31719599999997
+          },
+          "score": 10,
+          "deltaPercent": 1.8583672259863349
+        },
+        {
+          "device": "desktop",
+          "metric": "review-filter-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": null,
+          "candidate": {
+            "n": 30,
+            "median": 36.09986899999785,
+            "p75": 42.016233999995166,
+            "p95": 44.00856400000339,
+            "max": 44.09562299999743
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "desktop",
+          "metric": "scroll-frame",
+          "budget": 20,
+          "percentile": "p95",
+          "candidate": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000045,
+            "p95": 16.799999999999727,
+            "max": 16.800000000000182
+          },
+          "baseline": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000045,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          }
+        },
+        {
+          "device": "desktop",
+          "metric": "event-timing-proxy",
+          "budget": 200,
+          "percentile": "p75",
+          "candidate": {
+            "n": 129,
+            "median": 16,
+            "p75": 24,
+            "p95": 24,
+            "max": 32
+          },
+          "baseline": {
+            "n": 136,
+            "median": 16,
+            "p75": 24,
+            "p95": 24,
+            "max": 32
+          }
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 5248,
+            "p75": 5248,
+            "p95": 5252,
+            "max": 5252
+          },
+          "candidate": {
+            "n": 5,
+            "median": 5152,
+            "p75": 5160,
+            "p95": 5164,
+            "max": 5164
+          },
+          "score": 7,
+          "deltaPercent": -1.6768292682926789
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2732,
+            "p75": 2736,
+            "p95": 2736,
+            "max": 2736
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2732,
+            "p75": 2748,
+            "p95": 2756,
+            "max": 2756
+          },
+          "score": 8,
+          "deltaPercent": 0.43859649122806044
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 5315.717548000044,
+            "p75": 5327.779707000009,
+            "p95": 5328.263448999991,
+            "max": 5328.263448999991
+          },
+          "candidate": {
+            "n": 5,
+            "median": 5224.112300000008,
+            "p75": 5225.271473000001,
+            "p95": 5233.595346000016,
+            "max": 5233.595346000016
+          },
+          "score": 7,
+          "deltaPercent": -1.7767158832535213
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2803.2090169999865,
+            "p75": 2810.7459079999826,
+            "p95": 2810.782314000011,
+            "max": 2810.782314000011
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2807.308648999984,
+            "p75": 2823.4658409999975,
+            "p95": 2827.6425210000016,
+            "max": 2827.6425210000016
+          },
+          "score": 7,
+          "deltaPercent": 0.5998403688543652
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 531.8148109999893,
+            "p75": 559.3017790000013,
+            "p95": 572.9071019999974,
+            "max": 575.5932859999593
+          },
+          "candidate": {
+            "n": 30,
+            "median": 559.8287200000195,
+            "p75": 565.6442889999598,
+            "p95": 582.7646390000009,
+            "max": 642.4525270000158
+          },
+          "score": 10,
+          "deltaPercent": 1.7206170015332756
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-ttfb",
+          "budget": 300,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 60.09999999997672,
+            "p75": 60.10000000009313,
+            "p95": 60.199999999953434,
+            "max": 60.199999999953434
+          },
+          "candidate": {
+            "n": 30,
+            "median": 60.09999999997672,
+            "p75": 60.199999999953434,
+            "p95": 60.5,
+            "max": 80.79999999993015
+          },
+          "score": 10,
+          "deltaPercent": 0.1663893508488279
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "search-usable",
+          "budget": 500,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 38.211390000011306,
+            "p75": 41.68099799999618,
+            "p95": 48.08274400001392,
+            "max": 82.50574199997936
+          },
+          "candidate": {
+            "n": 30,
+            "median": 38.2304240000085,
+            "p75": 42.56522600000608,
+            "p95": 57.96162399998866,
+            "max": 91.89079000003403
+          },
+          "score": 10,
+          "deltaPercent": 20.54558283939012
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "review-api",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 124.15333400000236,
+            "p75": 130.55615900002886,
+            "p95": 135.83495499999844,
+            "max": 141.74282000001404
+          },
+          "candidate": {
+            "n": 30,
+            "median": 126.49422500000219,
+            "p75": 133.07306100000278,
+            "p95": 141.90640799998073,
+            "max": 145.70972400001483
+          },
+          "score": 10,
+          "deltaPercent": 1.9278309190862153
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "review-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 149.31931300001452,
+            "p75": 153.73949099998572,
+            "p95": 166.8216399999801,
+            "max": 176.58708900000784
+          },
+          "candidate": {
+            "n": 30,
+            "median": 155.89749299999676,
+            "p75": 163.42083499999717,
+            "p95": 178.229439000017,
+            "max": 185.6120130000054
+          },
+          "score": 10,
+          "deltaPercent": 6.2972395297004935
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "review-filter-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": null,
+          "candidate": {
+            "n": 30,
+            "median": 80.96809300000314,
+            "p75": 83.32892400000128,
+            "p95": 90.22808600001736,
+            "max": 92.21003699995345
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "scroll-frame",
+          "budget": 20,
+          "percentile": "p95",
+          "candidate": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.699999999999818,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          },
+          "baseline": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.699999999999818,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          }
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "event-timing-proxy",
+          "budget": 200,
+          "percentile": "p75",
+          "candidate": {
+            "n": 191,
+            "median": 16,
+            "p75": 24,
+            "p95": 40,
+            "max": 48
+          },
+          "baseline": {
+            "n": 120,
+            "median": 24,
+            "p75": 32,
+            "p95": 40,
+            "max": 48
+          }
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2804,
+            "p75": 2816,
+            "p95": 2836,
+            "max": 2836
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2756,
+            "p75": 2776,
+            "p95": 2824,
+            "max": 2824
+          },
+          "score": 7,
+          "deltaPercent": -1.4204545454545414
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 476,
+            "p75": 480,
+            "p95": 508,
+            "max": 508
+          },
+          "candidate": {
+            "n": 5,
+            "median": 496,
+            "p75": 500,
+            "p95": 500,
+            "max": 500
+          },
+          "score": 10,
+          "deltaPercent": 4.166666666666674
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-lcp",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 376,
+            "p75": 380,
+            "p95": 388,
+            "max": 392
+          },
+          "candidate": {
+            "n": 30,
+            "median": 80,
+            "p75": 92,
+            "p95": 376,
+            "max": 380
+          },
+          "score": 10,
+          "deltaPercent": -75.78947368421053
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2849.3702969999867,
+            "p75": 2855.704073000001,
+            "p95": 2858.2781659999746,
+            "max": 2858.2781659999746
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2775.7362389999907,
+            "p75": 2816.418290999951,
+            "p95": 2849.6250559999608,
+            "max": 2849.6250559999608
+          },
+          "score": 7,
+          "deltaPercent": -0.3027385543837191
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 512.326522999967,
+            "p75": 514.2471169999917,
+            "p95": 541.1260729999631,
+            "max": 541.1260729999631
+          },
+          "candidate": {
+            "n": 5,
+            "median": 517.4913219999871,
+            "p75": 519.4290600000531,
+            "p95": 520.9293959999923,
+            "max": 520.9293959999923
+          },
+          "score": 10,
+          "deltaPercent": -3.7323422410607376
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 371.2114929999807,
+            "p75": 374.88085199997295,
+            "p95": 387.17826799995964,
+            "max": 388.19143800000893
+          },
+          "candidate": {
+            "n": 30,
+            "median": 95.10307399998419,
+            "p75": 103.85701600002358,
+            "p95": 371.2879439999815,
+            "max": 376.62895499996375
+          },
+          "score": 10,
+          "deltaPercent": -4.104136340622244
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-ttfb",
+          "budget": 300,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 25.0999999998603,
+            "p75": 26.899999999906868,
+            "p95": 30.399999999906868,
+            "max": 31.100000000093132
+          },
+          "candidate": {
+            "n": 30,
+            "median": 27,
+            "p75": 28.299999999813735,
+            "p95": 31.199999999953434,
+            "max": 34.4000000001397
+          },
+          "score": 10,
+          "deltaPercent": 5.2044609662145636
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "candidate": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "ultrawide",
+          "metric": "search-usable",
+          "budget": 500,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 11.060745000024326,
+            "p75": 12.198275999980979,
+            "p95": 13.160690999997314,
+            "max": 19.333487000025343
+          },
+          "candidate": {
+            "n": 30,
+            "median": 11.272484000015538,
+            "p75": 12.603784000035375,
+            "p95": 14.117253000033088,
+            "max": 19.53805099998135
+          },
+          "score": 10,
+          "deltaPercent": 7.268326564585159
+        },
+        {
+          "device": "ultrawide",
+          "metric": "review-api",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 69.32682299998123,
+            "p75": 79.20499699999345,
+            "p95": 91.5806230000453,
+            "max": 96.00305100000696
+          },
+          "candidate": {
+            "n": 30,
+            "median": 76.84546800004318,
+            "p75": 83.52025699999649,
+            "p95": 101.902558999951,
+            "max": 178.86527000000933
+          },
+          "score": 10,
+          "deltaPercent": 5.448216859352195
+        },
+        {
+          "device": "ultrawide",
+          "metric": "review-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 75.8057470000349,
+            "p75": 84.71012800000608,
+            "p95": 99.4351500000339,
+            "max": 102.70946099999128
+          },
+          "candidate": {
+            "n": 30,
+            "median": 83.49049599998398,
+            "p75": 90.90875100000994,
+            "p95": 110.25184699997772,
+            "max": 189.2449960000231
+          },
+          "score": 10,
+          "deltaPercent": 7.317452052490614
+        },
+        {
+          "device": "ultrawide",
+          "metric": "review-filter-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": null,
+          "candidate": {
+            "n": 30,
+            "median": 36.427089000004344,
+            "p75": 42.18000900000334,
+            "p95": 43.96900800004369,
+            "max": 47.064168000011705
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "ultrawide",
+          "metric": "scroll-frame",
+          "budget": 20,
+          "percentile": "p95",
+          "candidate": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000045,
+            "p95": 16.799999999999272,
+            "max": 16.800000000000182
+          },
+          "baseline": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000045,
+            "p95": 16.799999999999272,
+            "max": 16.800000000000182
+          }
+        },
+        {
+          "device": "ultrawide",
+          "metric": "event-timing-proxy",
+          "budget": 200,
+          "percentile": "p75",
+          "candidate": {
+            "n": 131,
+            "median": 16,
+            "p75": 24,
+            "p95": 24,
+            "max": 24
+          },
+          "baseline": {
+            "n": 137,
+            "median": 16,
+            "p75": 24,
+            "p95": 24,
+            "max": 32
+          }
+        }
+      ],
+      "holds": [
+        "desktop cold-server-lcp: 7/10",
+        "desktop cold-server-usable: 7/10",
+        "desktop warm-ttfb: >10% comparable baseline regression; investigate",
+        "constrained-phone cold-server-lcp: 7/10",
+        "constrained-phone cold-browser-lcp: 8/10",
+        "constrained-phone warm-lcp: missing candidate samples",
+        "constrained-phone cold-server-usable: 7/10",
+        "constrained-phone cold-browser-usable: 7/10",
+        "constrained-phone search-usable: >10% comparable baseline regression; investigate",
+        "ultrawide cold-server-lcp: 7/10",
+        "ultrawide cold-server-usable: 7/10"
+      ],
+      "unverified": [
+        "field INP/CWV, independent visual feedback-to-paint timing and hosted cold starts",
+        "physical device/compositor and accessibility review",
+        "server query counts and concurrency",
+        "30 comparable ordinary write confirmations",
+        "real target screenshot comparison and independent UI/UX/workflow/overall ratings",
+        "320px narrow and customer-theme review"
+      ],
+      "diagnostics": {
+        "desktop": {
+          "baseline": {
+            "server-process-ready": {
+              "n": 5,
+              "median": 207.76969699999609,
+              "p75": 207.83875499999976,
+              "p95": 208.00709499999357,
+              "max": 208.00709499999357
+            },
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 2350.4000000000233,
+              "p75": 2377.8000000000466,
+              "p95": 2415.3000000000466,
+              "max": 2415.3000000000466
+            },
+            "cold-server-requests": {
+              "n": 5,
+              "median": 38,
+              "p75": 38,
+              "p95": 38,
+              "max": 38
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 598264,
+              "p75": 598504,
+              "p95": 598505,
+              "max": 598505
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 402385,
+              "p75": 402385,
+              "p95": 402385,
+              "max": 402385
+            },
+            "cold-server-documentBytes": {
+              "n": 5,
+              "median": 15043,
+              "p75": 15283,
+              "p95": 15283,
+              "max": 15283
+            },
+            "cold-server-responseEnd": {
+              "n": 5,
+              "median": 2453.6999999999534,
+              "p75": 2459,
+              "p95": 2495.0999999999767,
+              "max": 2495.0999999999767
+            },
+            "cold-server-navigationTtfb": {
+              "n": 5,
+              "median": 2352.5,
+              "p75": 2379.9000000000233,
+              "p95": 2418.5999999999767,
+              "max": 2418.5999999999767
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 2542.3000000000466,
+              "p75": 2553.0999999999767,
+              "p95": 2594.6999999999534,
+              "max": 2594.6999999999534
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69722,
+              "p75": 69722,
+              "p95": 69722,
+              "max": 69722
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 37.70000000006985,
+              "p75": 38.40000000002328,
+              "p95": 42,
+              "max": 42
+            },
+            "cold-browser-requests": {
+              "n": 5,
+              "median": 38,
+              "p75": 38,
+              "p95": 38,
+              "max": 38
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 597893,
+              "p75": 597893,
+              "p95": 598130,
+              "max": 598130
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 402385,
+              "p75": 402385,
+              "p95": 402385,
+              "max": 402385
+            },
+            "cold-browser-documentBytes": {
+              "n": 5,
+              "median": 14671,
+              "p75": 14671,
+              "p95": 14911,
+              "max": 14911
+            },
+            "cold-browser-responseEnd": {
+              "n": 5,
+              "median": 65.30000000004657,
+              "p75": 65.79999999993015,
+              "p95": 67.19999999995343,
+              "max": 67.19999999995343
+            },
+            "cold-browser-navigationTtfb": {
+              "n": 5,
+              "median": 38.800000000046566,
+              "p75": 39.59999999997672,
+              "p95": 43,
+              "max": 43
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 182.59999999997672,
+              "p75": 182.69999999995343,
+              "p95": 183.5,
+              "max": 183.5
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69632,
+              "p75": 69632,
+              "p95": 69632,
+              "max": 69632
+            }
+          },
+          "candidate": {
+            "server-process-ready": {
+              "n": 5,
+              "median": 208.94377800000075,
+              "p75": 209.50280399999974,
+              "p95": 210.57329200000095,
+              "max": 210.57329200000095
+            },
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 2294.4000000000233,
+              "p75": 2305.8000000000466,
+              "p95": 2321.5999999999767,
+              "max": 2321.5999999999767
+            },
+            "cold-server-requests": {
+              "n": 5,
+              "median": 38,
+              "p75": 38,
+              "p95": 38,
+              "max": 38
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 600977,
+              "p75": 600980,
+              "p95": 601216,
+              "max": 601216
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 405119,
+              "p75": 405119,
+              "p95": 405119,
+              "max": 405119
+            },
+            "cold-server-documentBytes": {
+              "n": 5,
+              "median": 15033,
+              "p75": 15033,
+              "p95": 15273,
+              "max": 15273
+            },
+            "cold-server-responseEnd": {
+              "n": 5,
+              "median": 2354.4000000000233,
+              "p75": 2378.0999999999767,
+              "p95": 2378.8000000000466,
+              "max": 2378.8000000000466
+            },
+            "cold-server-navigationTtfb": {
+              "n": 5,
+              "median": 2295.5999999999767,
+              "p75": 2306.9000000000233,
+              "p95": 2323.8000000000466,
+              "max": 2323.8000000000466
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 2460.5,
+              "p75": 2468.4000000000233,
+              "p95": 2480.20000000007,
+              "max": 2480.20000000007
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69722,
+              "p75": 69722,
+              "p95": 69722,
+              "max": 69722
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 36.79999999993015,
+              "p75": 37.10000000009313,
+              "p95": 46.09999999997672,
+              "max": 46.09999999997672
+            },
+            "cold-browser-requests": {
+              "n": 5,
+              "median": 38,
+              "p75": 38,
+              "p95": 38,
+              "max": 38
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 600844,
+              "p75": 600846,
+              "p95": 600850,
+              "max": 600850
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 405119,
+              "p75": 405119,
+              "p95": 405119,
+              "max": 405119
+            },
+            "cold-browser-documentBytes": {
+              "n": 5,
+              "median": 14901,
+              "p75": 14901,
+              "p95": 14901,
+              "max": 14901
+            },
+            "cold-browser-responseEnd": {
+              "n": 5,
+              "median": 55,
+              "p75": 56.300000000046566,
+              "p95": 60.800000000046566,
+              "max": 60.800000000046566
+            },
+            "cold-browser-navigationTtfb": {
+              "n": 5,
+              "median": 37.79999999993015,
+              "p75": 38.40000000002328,
+              "p95": 47.5,
+              "max": 47.5
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 165.09999999997672,
+              "p75": 189,
+              "p95": 208.90000000002328,
+              "max": 208.90000000002328
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69632,
+              "p75": 69632,
+              "p95": 69632,
+              "max": 69632
+            }
+          }
+        },
+        "constrained-phone": {
+          "baseline": {
+            "server-process-ready": {
+              "n": 5,
+              "median": 207.5064710000297,
+              "p75": 207.99208600004204,
+              "p95": 208.5912510000053,
+              "max": 208.5912510000053
+            },
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 2580.0999999999767,
+              "p75": 2584.399999999907,
+              "p95": 2608.0999999999767,
+              "max": 2608.0999999999767
+            },
+            "cold-server-requests": {
+              "n": 5,
+              "median": 34,
+              "p75": 35,
+              "p95": 35,
+              "max": 35
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 584391,
+              "p75": 585183,
+              "p95": 585501,
+              "max": 585501
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 402385,
+              "p75": 402385,
+              "p95": 402385,
+              "max": 402385
+            },
+            "cold-server-documentBytes": {
+              "n": 5,
+              "median": 15043,
+              "p75": 15043,
+              "p95": 15043,
+              "max": 15043
+            },
+            "cold-server-responseEnd": {
+              "n": 5,
+              "median": 2658.8000000000466,
+              "p75": 2666.1999999999534,
+              "p95": 2699,
+              "max": 2699
+            },
+            "cold-server-navigationTtfb": {
+              "n": 5,
+              "median": 2581.70000000007,
+              "p75": 2585.6999999999534,
+              "p95": 2609.9000000000233,
+              "max": 2609.9000000000233
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 4825.900000000023,
+              "p75": 4850.400000000023,
+              "p95": 4879.5,
+              "max": 4879.5
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69722,
+              "p75": 69722,
+              "p95": 69722,
+              "max": 69722
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 60.09999999997672,
+              "p75": 60.199999999953434,
+              "p95": 60.5,
+              "max": 60.5
+            },
+            "cold-browser-requests": {
+              "n": 5,
+              "median": 34,
+              "p75": 34,
+              "p95": 35,
+              "max": 35
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 584259,
+              "p75": 584259,
+              "p95": 585370,
+              "max": 585370
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 402385,
+              "p75": 402385,
+              "p95": 402385,
+              "max": 402385
+            },
+            "cold-browser-documentBytes": {
+              "n": 5,
+              "median": 14911,
+              "p75": 14911,
+              "p95": 14911,
+              "max": 14911
+            },
+            "cold-browser-responseEnd": {
+              "n": 5,
+              "median": 141.69999999995343,
+              "p75": 141.70000000006985,
+              "p95": 141.80000000004657,
+              "max": 141.80000000004657
+            },
+            "cold-browser-navigationTtfb": {
+              "n": 5,
+              "median": 61.40000000002328,
+              "p75": 61.40000000002328,
+              "p95": 61.79999999993015,
+              "max": 61.79999999993015
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 2347.20000000007,
+              "p75": 2351.5,
+              "p95": 2353.600000000093,
+              "max": 2353.600000000093
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69632,
+              "p75": 69632,
+              "p95": 69632,
+              "max": 69632
+            }
+          },
+          "candidate": {
+            "server-process-ready": {
+              "n": 5,
+              "median": 208.23073899999144,
+              "p75": 208.2696790000191,
+              "p95": 210.67604200000642,
+              "max": 210.67604200000642
+            },
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 2497.5999999999767,
+              "p75": 2506.0999999999767,
+              "p95": 2524.79999999993,
+              "max": 2524.79999999993
+            },
+            "cold-server-requests": {
+              "n": 5,
+              "median": 34,
+              "p75": 34,
+              "p95": 34,
+              "max": 34
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 587104,
+              "p75": 587104,
+              "p95": 587104,
+              "max": 587104
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 405119,
+              "p75": 405119,
+              "p95": 405119,
+              "max": 405119
+            },
+            "cold-server-documentBytes": {
+              "n": 5,
+              "median": 15033,
+              "p75": 15033,
+              "p95": 15033,
+              "max": 15033
+            },
+            "cold-server-responseEnd": {
+              "n": 5,
+              "median": 2586.20000000007,
+              "p75": 2587.5999999999767,
+              "p95": 2608.0999999999767,
+              "max": 2608.0999999999767
+            },
+            "cold-server-navigationTtfb": {
+              "n": 5,
+              "median": 2498.6999999999534,
+              "p75": 2507.5,
+              "p95": 2526,
+              "max": 2526
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 4747.800000000047,
+              "p75": 4753.099999999977,
+              "p95": 4778.599999999977,
+              "max": 4778.599999999977
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69722,
+              "p75": 69722,
+              "p95": 69722,
+              "max": 69722
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 60.199999999953434,
+              "p75": 61.59999999997672,
+              "p95": 67.40000000002328,
+              "max": 67.40000000002328
+            },
+            "cold-browser-requests": {
+              "n": 5,
+              "median": 34,
+              "p75": 34,
+              "p95": 34,
+              "max": 34
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 586972,
+              "p75": 586972,
+              "p95": 586972,
+              "max": 586972
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 405119,
+              "p75": 405119,
+              "p95": 405119,
+              "max": 405119
+            },
+            "cold-browser-documentBytes": {
+              "n": 5,
+              "median": 14901,
+              "p75": 14901,
+              "p95": 14901,
+              "max": 14901
+            },
+            "cold-browser-responseEnd": {
+              "n": 5,
+              "median": 141.70000000006985,
+              "p75": 141.90000000002328,
+              "p95": 148.59999999997672,
+              "max": 148.59999999997672
+            },
+            "cold-browser-navigationTtfb": {
+              "n": 5,
+              "median": 61.59999999997672,
+              "p75": 63.09999999997672,
+              "p95": 68.69999999995343,
+              "max": 68.69999999995343
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 2325.4000000000233,
+              "p75": 2343.5999999999767,
+              "p95": 2358.29999999993,
+              "max": 2358.29999999993
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69632,
+              "p75": 69632,
+              "p95": 69632,
+              "max": 69632
+            }
+          }
+        },
+        "ultrawide": {
+          "baseline": {
+            "server-process-ready": {
+              "n": 5,
+              "median": 207.45033600000897,
+              "p75": 208.0955130000366,
+              "p95": 208.1908939999994,
+              "max": 208.1908939999994
+            },
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 2340.4000000001397,
+              "p75": 2342.7000000001863,
+              "p95": 2351.5,
+              "max": 2351.5
+            },
+            "cold-server-requests": {
+              "n": 5,
+              "median": 38,
+              "p75": 38,
+              "p95": 38,
+              "max": 38
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 598264,
+              "p75": 598264,
+              "p95": 598265,
+              "max": 598265
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 402385,
+              "p75": 402385,
+              "p95": 402385,
+              "max": 402385
+            },
+            "cold-server-documentBytes": {
+              "n": 5,
+              "median": 15043,
+              "p75": 15043,
+              "p95": 15043,
+              "max": 15043
+            },
+            "cold-server-responseEnd": {
+              "n": 5,
+              "median": 2415.899999999907,
+              "p75": 2421,
+              "p95": 2429.0999999998603,
+              "max": 2429.0999999998603
+            },
+            "cold-server-navigationTtfb": {
+              "n": 5,
+              "median": 2341.6999999999534,
+              "p75": 2344.4000000001397,
+              "p95": 2353.5999999998603,
+              "max": 2353.5999999998603
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 2508.0999999998603,
+              "p75": 2514.1999999999534,
+              "p95": 2523.399999999907,
+              "max": 2523.399999999907
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69722,
+              "p75": 69722,
+              "p95": 69722,
+              "max": 69722
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 42.800000000046566,
+              "p75": 43.9000000001397,
+              "p95": 47,
+              "max": 47
+            },
+            "cold-browser-requests": {
+              "n": 5,
+              "median": 38,
+              "p75": 38,
+              "p95": 38,
+              "max": 38
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 597892,
+              "p75": 598129,
+              "p95": 598129,
+              "max": 598129
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 402385,
+              "p75": 402385,
+              "p95": 402385,
+              "max": 402385
+            },
+            "cold-browser-documentBytes": {
+              "n": 5,
+              "median": 14671,
+              "p75": 14911,
+              "p95": 14911,
+              "max": 14911
+            },
+            "cold-browser-responseEnd": {
+              "n": 5,
+              "median": 79.4000000001397,
+              "p75": 81,
+              "p95": 85.10000000009313,
+              "max": 85.10000000009313
+            },
+            "cold-browser-navigationTtfb": {
+              "n": 5,
+              "median": 44,
+              "p75": 45.10000000009313,
+              "p95": 48.0999999998603,
+              "max": 48.0999999998603
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 184.89999999990687,
+              "p75": 194.60000000009313,
+              "p95": 207.29999999981374,
+              "max": 207.29999999981374
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69632,
+              "p75": 69632,
+              "p95": 69632,
+              "max": 69632
+            }
+          },
+          "candidate": {
+            "server-process-ready": {
+              "n": 5,
+              "median": 207.845025000046,
+              "p75": 208.554953999992,
+              "p95": 208.59703899995657,
+              "max": 208.59703899995657
+            },
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 2295.4000000001397,
+              "p75": 2320.8000000000466,
+              "p95": 2362.9000000001397,
+              "max": 2362.9000000001397
+            },
+            "cold-server-requests": {
+              "n": 5,
+              "median": 38,
+              "p75": 38,
+              "p95": 38,
+              "max": 38
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 600977,
+              "p75": 600977,
+              "p95": 600977,
+              "max": 600977
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 405119,
+              "p75": 405119,
+              "p95": 405119,
+              "max": 405119
+            },
+            "cold-server-documentBytes": {
+              "n": 5,
+              "median": 15033,
+              "p75": 15033,
+              "p95": 15033,
+              "max": 15033
+            },
+            "cold-server-responseEnd": {
+              "n": 5,
+              "median": 2366.7999999998137,
+              "p75": 2378.1999999999534,
+              "p95": 2418.4000000001397,
+              "max": 2418.4000000001397
+            },
+            "cold-server-navigationTtfb": {
+              "n": 5,
+              "median": 2297.1999999999534,
+              "p75": 2322.100000000093,
+              "p95": 2365.4000000001397,
+              "max": 2365.4000000001397
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 2418.1999999999534,
+              "p75": 2480.600000000093,
+              "p95": 2517.7000000001863,
+              "max": 2517.7000000001863
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69722,
+              "p75": 69722,
+              "p95": 69722,
+              "max": 69722
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 44.200000000186265,
+              "p75": 45.199999999953434,
+              "p95": 45.300000000046566,
+              "max": 45.300000000046566
+            },
+            "cold-browser-requests": {
+              "n": 5,
+              "median": 38,
+              "p75": 38,
+              "p95": 38,
+              "max": 38
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 600608,
+              "p75": 600608,
+              "p95": 600849,
+              "max": 600849
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 405119,
+              "p75": 405119,
+              "p95": 405119,
+              "max": 405119
+            },
+            "cold-browser-documentBytes": {
+              "n": 5,
+              "median": 14661,
+              "p75": 14661,
+              "p95": 14901,
+              "max": 14901
+            },
+            "cold-browser-responseEnd": {
+              "n": 5,
+              "median": 58.699999999953434,
+              "p75": 61.39999999990687,
+              "p95": 61.5,
+              "max": 61.5
+            },
+            "cold-browser-navigationTtfb": {
+              "n": 5,
+              "median": 45.300000000046566,
+              "p75": 46.39999999990687,
+              "p95": 46.5,
+              "max": 46.5
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 184.19999999995343,
+              "p75": 186.30000000004657,
+              "p95": 208.29999999981374,
+              "max": 208.29999999981374
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 69632,
+              "p75": 69632,
+              "p95": 69632,
+              "max": 69632
+            }
+          }
+        }
+      }
+    },
+    "cpu": {
+      "baseline": {
+        "status": "observed",
+        "topFrames": [
+          {
+            "frame": "node:internal/modules/cjs/loader wrapSafe",
+            "ms": 1073
+          },
+          {
+            "frame": "(runtime) (idle)",
+            "ms": 906
+          },
+          {
+            "frame": ".next/server/chunks/[turbopack]_runtime.js instantiateModule",
+            "ms": 129
+          },
+          {
+            "frame": "(runtime) (garbage collector)",
+            "ms": 123
+          },
+          {
+            "frame": ".next/server/chunks/ssr/[turbopack]_runtime.js instantiateModule",
+            "ms": 110
+          },
+          {
+            "frame": "node_modules/@prisma/client/runtime/client.js #l",
+            "ms": 99
+          },
+          {
+            "frame": "node:internal/modules/cjs/loader ",
+            "ms": 84
+          },
+          {
+            "frame": "node:fs readFileSync",
+            "ms": 81
+          },
+          {
+            "frame": "(runtime) readFileUtf8",
+            "ms": 80
+          },
+          {
+            "frame": "node:fs realpathSync",
+            "ms": 49
+          },
+          {
+            "frame": "(runtime) internalModuleStat",
+            "ms": 42
+          },
+          {
+            "frame": "(runtime) lstat",
+            "ms": 28
+          },
+          {
+            "frame": "node:path normalizeString",
+            "ms": 24
+          },
+          {
+            "frame": "(runtime) getNearestParentPackageJSON",
+            "ms": 18
+          },
+          {
+            "frame": "node:path resolve",
+            "ms": 17
+          },
+          {
+            "frame": "(runtime) (program)",
+            "ms": 16
+          },
+          {
+            "frame": "node_modules/next/dist/server/next-server.js unstable_preloadEntries",
+            "ms": 16
+          },
+          {
+            "frame": ".next/server/chunks/ssr/[turbopack]_runtime.js asyncModule",
+            "ms": 15
+          },
+          {
+            "frame": "node:internal/source_map/source_map_cache maybeCacheSourceMap",
+            "ms": 12
+          },
+          {
+            "frame": "node_modules/@prisma/client/runtime/client.js ",
+            "ms": 12
+          }
+        ]
+      },
+      "candidate": {
+        "status": "observed",
+        "topFrames": [
+          {
+            "frame": "node:internal/modules/cjs/loader wrapSafe",
+            "ms": 1053
+          },
+          {
+            "frame": "(runtime) (idle)",
+            "ms": 883
+          },
+          {
+            "frame": ".next/server/chunks/[turbopack]_runtime.js instantiateModule",
+            "ms": 154
+          },
+          {
+            "frame": "(runtime) (garbage collector)",
+            "ms": 126
+          },
+          {
+            "frame": ".next/server/chunks/ssr/[turbopack]_runtime.js instantiateModule",
+            "ms": 102
+          },
+          {
+            "frame": "node_modules/@prisma/client/runtime/client.js #l",
+            "ms": 90
+          },
+          {
+            "frame": "node:internal/modules/cjs/loader ",
+            "ms": 89
+          },
+          {
+            "frame": "node:fs readFileSync",
+            "ms": 80
+          },
+          {
+            "frame": "(runtime) readFileUtf8",
+            "ms": 73
+          },
+          {
+            "frame": "node:fs realpathSync",
+            "ms": 44
+          },
+          {
+            "frame": "(runtime) internalModuleStat",
+            "ms": 34
+          },
+          {
+            "frame": "(runtime) getNearestParentPackageJSON",
+            "ms": 31
+          },
+          {
+            "frame": "(runtime) lstat",
+            "ms": 26
+          },
+          {
+            "frame": "(runtime) (program)",
+            "ms": 18
+          },
+          {
+            "frame": "node:internal/util setOwnProperty",
+            "ms": 16
+          },
+          {
+            "frame": "node:internal/modules/helpers toRealPath",
+            "ms": 15
+          },
+          {
+            "frame": ".next/server/chunks/ssr/[turbopack]_runtime.js asyncModule",
+            "ms": 15
+          },
+          {
+            "frame": "node:zlib processChunk",
+            "ms": 13
+          },
+          {
+            "frame": "node:internal/source_map/source_map_cache maybeCacheSourceMap",
+            "ms": 13
+          },
+          {
+            "frame": "node:path normalizeString",
+            "ms": 11
+          }
+        ]
+      }
+    },
+    "artifact": 18307585124
+  },
+  "teams": {
+    "report": {
+      "journey": "teams",
+      "dataset": {
+        "syntheticPersons": 3,
+        "memberships": 0,
+        "categories": 0,
+        "teams": 56,
+        "organisationUnits": 23
+      },
+      "checks": [
+        {
+          "device": "desktop",
+          "metric": "cold-server-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2332,
+            "p75": 2344,
+            "p95": 2344,
+            "max": 2344
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2316,
+            "p75": 2352,
+            "p95": 2520,
+            "max": 2520
+          },
+          "score": 9,
+          "deltaPercent": 0.34129692832765013
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 456,
+            "p75": 460,
+            "p95": 460,
+            "max": 460
+          },
+          "candidate": {
+            "n": 5,
+            "median": 540,
+            "p75": 544,
+            "p95": 552,
+            "max": 552
+          },
+          "score": 10,
+          "deltaPercent": 18.260869565217398
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-server-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2521.767697000003,
+            "p75": 2530.8662719999993,
+            "p95": 2674.3915700000002,
+            "max": 2674.3915700000002
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2324.548416999998,
+            "p75": 2427.945003999994,
+            "p95": 2520.873192000001,
+            "max": 2520.873192000001
+          },
+          "score": 7,
+          "deltaPercent": -5.740310421334427
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 556.1435499999998,
+            "p75": 560.0051200000016,
+            "p95": 564.2253779999883,
+            "max": 564.2253779999883
+          },
+          "candidate": {
+            "n": 5,
+            "median": 548.5075539999962,
+            "p75": 554.157979999989,
+            "p95": 568.7602830000105,
+            "max": 568.7602830000105
+          },
+          "score": 10,
+          "deltaPercent": 0.8037399905862275
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-server-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0.005350462962962963,
+            "p75": 0.005350462962962963,
+            "p95": 0.005350462962962963,
+            "max": 0.005350462962962963
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "desktop",
+          "metric": "cold-browser-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0.005350462962962963,
+            "p75": 0.005350462962962963,
+            "p95": 0.005350462962962963,
+            "max": 0.005350462962962963
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 162.89752600000065,
+            "p75": 165.2435029999906,
+            "p95": 243.53110200000083,
+            "max": 256.58404599999994
+          },
+          "candidate": {
+            "n": 30,
+            "median": 160.55803100000776,
+            "p75": 170.45696099998895,
+            "p95": 186.1777909999946,
+            "max": 196.45686700000078
+          },
+          "score": 10,
+          "deltaPercent": -23.550713041985915
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-ttfb",
+          "budget": 300,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 24.199999999953434,
+            "p75": 25.70000000006985,
+            "p95": 38.59999999997672,
+            "max": 43.699999999953434
+          },
+          "candidate": {
+            "n": 30,
+            "median": 23.5,
+            "p75": 25.79999999993015,
+            "p95": 29.5,
+            "max": 33.40000000002328
+          },
+          "score": 10,
+          "deltaPercent": 0.38910505782112637
+        },
+        {
+          "device": "desktop",
+          "metric": "warm-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 0.005350462962962963,
+            "p75": 0.005350462962962963,
+            "p95": 0.005350462962962963,
+            "max": 0.005350462962962963
+          },
+          "candidate": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "desktop",
+          "metric": "eligibility-api",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 19.721455999999307,
+            "p75": 22.693436000001384,
+            "p95": 25.613423000002513,
+            "max": 28.615709000005154
+          },
+          "candidate": {
+            "n": 30,
+            "median": 20.614787999991677,
+            "p75": 23.115332000001217,
+            "p95": 29.006265000003623,
+            "max": 87.61302099999739
+          },
+          "score": 10,
+          "deltaPercent": 1.8591102731195353
+        },
+        {
+          "device": "desktop",
+          "metric": "season-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 12.099686000001384,
+            "p75": 13.227124999999432,
+            "p95": 14.569361999994726,
+            "max": 14.867808000009973
+          },
+          "candidate": {
+            "n": 30,
+            "median": 10.80765199999587,
+            "p75": 11.357669000000897,
+            "p95": 28.97883599999477,
+            "max": 35.04539199999999
+          },
+          "score": 10,
+          "deltaPercent": -14.133502178278468
+        },
+        {
+          "device": "desktop",
+          "metric": "organisation-selection",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 42.88205400000152,
+            "p75": 45.843596999999136,
+            "p95": 49.80896500000381,
+            "max": 52.051204999999754
+          },
+          "candidate": {
+            "n": 30,
+            "median": 41.48947100000805,
+            "p75": 47.62463099999877,
+            "p95": 50.47001900000032,
+            "max": 51.065935999999056
+          },
+          "score": 10,
+          "deltaPercent": 3.88502237291648
+        },
+        {
+          "device": "desktop",
+          "metric": "publication-review-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": null,
+          "candidate": {
+            "n": 30,
+            "median": 13.377066999993986,
+            "p75": 14.211134000001039,
+            "p95": 16.64009200001601,
+            "max": 16.870722000006936
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "desktop",
+          "metric": "scroll-frame",
+          "budget": 20,
+          "percentile": "p95",
+          "candidate": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.699999999999818,
+            "p95": 16.799999999999727,
+            "max": 16.800000000000182
+          },
+          "baseline": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.699999999999818,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          }
+        },
+        {
+          "device": "desktop",
+          "metric": "event-timing-proxy",
+          "budget": 200,
+          "percentile": "p75",
+          "candidate": {
+            "n": 3,
+            "median": 16,
+            "p75": 16,
+            "p95": 16,
+            "max": 16
+          },
+          "baseline": null
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 4708,
+            "p75": 4708,
+            "p95": 4724,
+            "max": 4724
+          },
+          "candidate": {
+            "n": 5,
+            "median": 4272,
+            "p75": 4284,
+            "p95": 4328,
+            "max": 4328
+          },
+          "score": 7,
+          "deltaPercent": -9.005947323704333
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2384,
+            "p75": 2392,
+            "p95": 2400,
+            "max": 2400
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2360,
+            "p75": 2364,
+            "p95": 2384,
+            "max": 2384
+          },
+          "score": 9,
+          "deltaPercent": -1.170568561872909
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 5597.891482000006,
+            "p75": 5611.976029000012,
+            "p95": 5619.052033999993,
+            "max": 5619.052033999993
+          },
+          "candidate": {
+            "n": 5,
+            "median": 5206.70712799998,
+            "p75": 5210.496823000023,
+            "p95": 5267.201148000022,
+            "max": 5267.201148000022
+          },
+          "score": 7,
+          "deltaPercent": -6.2617481360018985
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 3312.6244970000116,
+            "p75": 3334.5518269999884,
+            "p95": 3364.313666000002,
+            "max": 3364.313666000002
+          },
+          "candidate": {
+            "n": 5,
+            "median": 3244.991077999992,
+            "p75": 3260.6568940000143,
+            "p95": 3307.141214000003,
+            "max": 3307.141214000003
+          },
+          "score": 7,
+          "deltaPercent": -1.699379358642683
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-server-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0.3010572366022603,
+            "p75": 0.3010572366022603,
+            "p95": 0.3010572366022603,
+            "max": 0.3010572366022603
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "cold-browser-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0.3010572366022603,
+            "p75": 0.3010572366022603,
+            "p95": 0.3010572366022603,
+            "max": 0.3010572366022603
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 691.4401889999863,
+            "p75": 717.2076569999917,
+            "p95": 750.7093690000183,
+            "max": 752.1930589999829
+          },
+          "candidate": {
+            "n": 30,
+            "median": 533.6430079999845,
+            "p75": 551.9479120000033,
+            "p95": 750.115272999974,
+            "max": 762.9673150000162
+          },
+          "score": 10,
+          "deltaPercent": -0.07913794932861151
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-ttfb",
+          "budget": 300,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 60.10000000009313,
+            "p75": 60.199999999953434,
+            "p95": 60.200000000186265,
+            "max": 60.200000000186265
+          },
+          "candidate": {
+            "n": 30,
+            "median": 60.10000000009313,
+            "p75": 60.10000000009313,
+            "p95": 60.199999999953434,
+            "max": 60.300000000046566
+          },
+          "score": 10,
+          "deltaPercent": -0.16611295657870118
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "warm-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 0,
+            "p75": 0.3010572366022603,
+            "p95": 0.3010572366022603,
+            "max": 0.3010572366022603
+          },
+          "candidate": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "eligibility-api",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 23.23424300001352,
+            "p75": 24.761112999985926,
+            "p95": 25.683595000009518,
+            "max": 26.184059000050183
+          },
+          "candidate": {
+            "n": 30,
+            "median": 24.803117000032216,
+            "p75": 26.220012000005227,
+            "p95": 33.2720069999923,
+            "max": 33.49003499999526
+          },
+          "score": 10,
+          "deltaPercent": 5.891895893452492
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "season-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 38.046051000012085,
+            "p75": 38.922445000032894,
+            "p95": 40.84724600001937,
+            "max": 41.93212400004268
+          },
+          "candidate": {
+            "n": 30,
+            "median": 40.04980199999409,
+            "p75": 41.468743000004906,
+            "p95": 63.30349899997236,
+            "max": 97.21955200005323
+          },
+          "score": 10,
+          "deltaPercent": 6.541978542123594
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "organisation-selection",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 83.47536599999876,
+            "p75": 103.19861500000115,
+            "p95": 114.11232399998698,
+            "max": 115.53637700001127
+          },
+          "candidate": {
+            "n": 30,
+            "median": 89.42443499999354,
+            "p75": 94.09153199999128,
+            "p95": 116.4535100000212,
+            "max": 117.12514999997802
+          },
+          "score": 10,
+          "deltaPercent": -8.824811263222653
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "publication-review-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": null,
+          "candidate": {
+            "n": 30,
+            "median": 41.04264500000863,
+            "p75": 42.928481000009924,
+            "p95": 48.75561299995752,
+            "max": 50.50646999999299
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "scroll-frame",
+          "budget": 20,
+          "percentile": "p95",
+          "candidate": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.699999999999818,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          },
+          "baseline": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.699999999999818,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          }
+        },
+        {
+          "device": "constrained-phone",
+          "metric": "event-timing-proxy",
+          "budget": 200,
+          "percentile": "p75",
+          "candidate": {
+            "n": 90,
+            "median": 16,
+            "p75": 56,
+            "p95": 64,
+            "max": 64
+          },
+          "baseline": {
+            "n": 75,
+            "median": 16,
+            "p75": 16,
+            "p95": 48,
+            "max": 48
+          }
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2332,
+            "p75": 2340,
+            "p95": 2344,
+            "max": 2344
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2312,
+            "p75": 2360,
+            "p95": 2368,
+            "max": 2368
+          },
+          "score": 9,
+          "deltaPercent": 0.8547008547008517
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-lcp",
+          "budget": 2500,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 452,
+            "p75": 460,
+            "p95": 468,
+            "max": 468
+          },
+          "candidate": {
+            "n": 5,
+            "median": 552,
+            "p75": 556,
+            "p95": 564,
+            "max": 564
+          },
+          "score": 10,
+          "deltaPercent": 20.869565217391294
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 2535.2144750000443,
+            "p75": 2541.9506549999933,
+            "p95": 2571.8917190000066,
+            "max": 2571.8917190000066
+          },
+          "candidate": {
+            "n": 5,
+            "median": 2337.3095609999727,
+            "p75": 2373.245518999989,
+            "p95": 2436.5696159999934,
+            "max": 2436.5696159999934
+          },
+          "score": 7,
+          "deltaPercent": -5.261578549373325
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 562.257620999997,
+            "p75": 562.634992999956,
+            "p95": 574.8641119999811,
+            "max": 574.8641119999811
+          },
+          "candidate": {
+            "n": 5,
+            "median": 553.8799219999928,
+            "p75": 558.267492999963,
+            "p95": 568.6229520000052,
+            "max": 568.6229520000052
+          },
+          "score": 10,
+          "deltaPercent": -1.0856757048657295
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-server-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0.0010608464034613304,
+            "p75": 0.0010608464034613304,
+            "p95": 0.0010608464034613304,
+            "max": 0.0010608464034613304
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "ultrawide",
+          "metric": "cold-browser-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 5,
+          "baseline": {
+            "n": 5,
+            "median": 0.0010608464034613304,
+            "p75": 0.0010608464034613304,
+            "p95": 0.0010608464034613304,
+            "max": 0.0010608464034613304
+          },
+          "candidate": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-usable",
+          "budget": 2000,
+          "percentile": "p95",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 164.32852999999886,
+            "p75": 174.60522200004198,
+            "p95": 184.81249499996193,
+            "max": 192.70198600000003
+          },
+          "candidate": {
+            "n": 30,
+            "median": 161.87989400001243,
+            "p75": 170.8847919999971,
+            "p95": 186.7416160000139,
+            "max": 187.96372999995947
+          },
+          "score": 10,
+          "deltaPercent": 1.0438260681737699
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-ttfb",
+          "budget": 300,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 24.600000000093132,
+            "p75": 25.899999999906868,
+            "p95": 28,
+            "max": 28.4000000001397
+          },
+          "candidate": {
+            "n": 30,
+            "median": 25.300000000046566,
+            "p75": 26.5999999998603,
+            "p95": 29.4000000001397,
+            "max": 32.10000000009313
+          },
+          "score": 10,
+          "deltaPercent": 2.7027027025326333
+        },
+        {
+          "device": "ultrawide",
+          "metric": "warm-cls",
+          "budget": 0.05,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 0.0010608464034613304,
+            "p75": 0.0010608464034613304,
+            "p95": 0.0010608464034613304,
+            "max": 0.0010608464034613304
+          },
+          "candidate": {
+            "n": 30,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "score": 10,
+          "deltaPercent": -100
+        },
+        {
+          "device": "ultrawide",
+          "metric": "eligibility-api",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 21.516466999950353,
+            "p75": 23.09533400001237,
+            "p95": 25.571858000010252,
+            "max": 27.24050899996655
+          },
+          "candidate": {
+            "n": 30,
+            "median": 22.501170000003185,
+            "p75": 24.731949000037275,
+            "p95": 34.68469600001117,
+            "max": 63.7090549999848
+          },
+          "score": 10,
+          "deltaPercent": 7.086344800313471
+        },
+        {
+          "device": "ultrawide",
+          "metric": "season-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 11.502205000026152,
+            "p75": 12.814973000029568,
+            "p95": 13.972672000003513,
+            "max": 15.023771999985911
+          },
+          "candidate": {
+            "n": 30,
+            "median": 11.333959000010509,
+            "p75": 12.753513999981806,
+            "p95": 29.612460000033025,
+            "max": 31.412106000003405
+          },
+          "score": 10,
+          "deltaPercent": -0.4795874329787564
+        },
+        {
+          "device": "ultrawide",
+          "metric": "organisation-selection",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": {
+            "n": 30,
+            "median": 45.12635299999965,
+            "p75": 48.4529919999768,
+            "p95": 50.262709000031464,
+            "max": 50.72650499996962
+          },
+          "candidate": {
+            "n": 30,
+            "median": 42.233545000024606,
+            "p75": 45.06395700003486,
+            "p95": 55.32880999997724,
+            "max": 68.56109299999662
+          },
+          "score": 10,
+          "deltaPercent": -6.994480340746689
+        },
+        {
+          "device": "ultrawide",
+          "metric": "publication-review-usable",
+          "budget": 1000,
+          "percentile": "p75",
+          "minimum": 30,
+          "baseline": null,
+          "candidate": {
+            "n": 30,
+            "median": 14.069690999982413,
+            "p75": 14.899113000021316,
+            "p95": 17.85406400001375,
+            "max": 19.55420499999309
+          },
+          "score": 10,
+          "deltaPercent": null
+        },
+        {
+          "device": "ultrawide",
+          "metric": "scroll-frame",
+          "budget": 20,
+          "percentile": "p95",
+          "candidate": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.699999999999818,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          },
+          "baseline": {
+            "n": 301,
+            "median": 16.699999999999818,
+            "p75": 16.700000000000045,
+            "p95": 16.700000000000728,
+            "max": 16.800000000000182
+          }
+        },
+        {
+          "device": "ultrawide",
+          "metric": "event-timing-proxy",
+          "budget": 200,
+          "percentile": "p75",
+          "candidate": {
+            "n": 6,
+            "median": 24,
+            "p75": 32,
+            "p95": 32,
+            "max": 32
+          },
+          "baseline": null
+        }
+      ],
+      "holds": [
+        "desktop cold-server-lcp: 9/10",
+        "desktop cold-browser-lcp: >10% comparable baseline regression; investigate",
+        "desktop warm-lcp: missing candidate samples",
+        "desktop cold-server-usable: 7/10",
+        "constrained-phone cold-server-lcp: 7/10",
+        "constrained-phone cold-browser-lcp: 9/10",
+        "constrained-phone warm-lcp: missing candidate samples",
+        "constrained-phone cold-server-usable: 7/10",
+        "constrained-phone cold-browser-usable: 7/10",
+        "ultrawide cold-server-lcp: 9/10",
+        "ultrawide cold-browser-lcp: >10% comparable baseline regression; investigate",
+        "ultrawide warm-lcp: missing candidate samples",
+        "ultrawide cold-server-usable: 7/10"
+      ],
+      "unverified": [
+        "field INP/CWV, independent visual feedback-to-paint timing and hosted cold starts",
+        "physical device/compositor and accessibility review",
+        "server query counts and concurrency",
+        "30 comparable ordinary write confirmations",
+        "real target screenshot comparison and independent UI/UX/workflow/overall ratings",
+        "320px narrow and customer-theme review"
+      ],
+      "diagnostics": {
+        "desktop": {
+          "baseline": {
+            "server-process-ready": {
+              "n": 5,
+              "median": 206.90808800000377,
+              "p75": 207.41887499999575,
+              "p95": 207.6193900000003,
+              "max": 207.6193900000003
+            },
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 1958.5,
+              "p75": 1970.7000000000698,
+              "p95": 1994.5,
+              "max": 1994.5
+            },
+            "cold-server-requests": {
+              "n": 5,
+              "median": 37,
+              "p75": 37,
+              "p95": 37,
+              "max": 37
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 503079,
+              "p75": 503082,
+              "p95": 503305,
+              "max": 503305
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 298090,
+              "p75": 298090,
+              "p95": 298090,
+              "max": 298090
+            },
+            "cold-server-documentBytes": {
+              "n": 5,
+              "median": 13108,
+              "p75": 13108,
+              "p95": 13333,
+              "max": 13333
+            },
+            "cold-server-responseEnd": {
+              "n": 5,
+              "median": 1965,
+              "p75": 1977.8000000000466,
+              "p95": 2002.4000000000233,
+              "max": 2002.4000000000233
+            },
+            "cold-server-navigationTtfb": {
+              "n": 5,
+              "median": 1960.1999999999534,
+              "p75": 1972.2000000000698,
+              "p95": 1996.3000000000466,
+              "max": 1996.3000000000466
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 2091.899999999907,
+              "p75": 2098.5,
+              "p95": 2118.9000000000233,
+              "max": 2118.9000000000233
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 60020,
+              "p75": 60110,
+              "p95": 60153,
+              "max": 60153
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 28,
+              "p75": 31,
+              "p95": 36.40000000002328,
+              "max": 36.40000000002328
+            },
+            "cold-browser-requests": {
+              "n": 5,
+              "median": 37,
+              "p75": 37,
+              "p95": 37,
+              "max": 37
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 502775,
+              "p75": 502783,
+              "p95": 502785,
+              "max": 502785
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 298090,
+              "p75": 298090,
+              "p95": 298090,
+              "max": 298090
+            },
+            "cold-browser-documentBytes": {
+              "n": 5,
+              "median": 12801,
+              "p75": 12813,
+              "p95": 12813,
+              "max": 12813
+            },
+            "cold-browser-responseEnd": {
+              "n": 5,
+              "median": 37.09999999997672,
+              "p75": 39.699999999953434,
+              "p95": 39.699999999953434,
+              "max": 39.699999999953434
+            },
+            "cold-browser-navigationTtfb": {
+              "n": 5,
+              "median": 29.20000000006985,
+              "p75": 32.199999999953434,
+              "p95": 38.09999999997672,
+              "max": 38.09999999997672
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 151.30000000004657,
+              "p75": 152.69999999995343,
+              "p95": 159.40000000002328,
+              "max": 159.40000000002328
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 60020,
+              "p75": 60020,
+              "p95": 60020,
+              "max": 60020
+            }
+          },
+          "candidate": {
+            "server-process-ready": {
+              "n": 5,
+              "median": 206.647656000001,
+              "p75": 207.50634399999944,
+              "p95": 207.58520999999018,
+              "max": 207.58520999999018
+            },
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 1957.5,
+              "p75": 1967.4000000000233,
+              "p95": 1979.5999999999767,
+              "max": 1979.5999999999767
+            },
+            "cold-server-requests": {
+              "n": 5,
+              "median": 37,
+              "p75": 37,
+              "p95": 37,
+              "max": 37
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 501134,
+              "p75": 501134,
+              "p95": 501507,
+              "max": 501507
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 296834,
+              "p75": 296834,
+              "p95": 296834,
+              "max": 296834
+            },
+            "cold-server-documentBytes": {
+              "n": 5,
+              "median": 11730,
+              "p75": 11730,
+              "p95": 12104,
+              "max": 12104
+            },
+            "cold-server-responseEnd": {
+              "n": 5,
+              "median": 1965.4000000000233,
+              "p75": 1973.9000000000233,
+              "p95": 1987,
+              "max": 1987
+            },
+            "cold-server-navigationTtfb": {
+              "n": 5,
+              "median": 1959.4000000000233,
+              "p75": 1968.9000000000233,
+              "p95": 1981.4000000000233,
+              "max": 1981.4000000000233
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 2070,
+              "p75": 2074.5999999999767,
+              "p95": 2107.9000000000233,
+              "max": 2107.9000000000233
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 51843,
+              "p75": 51843,
+              "p95": 53418,
+              "max": 53418
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 33.5,
+              "p75": 34.09999999997672,
+              "p95": 37.199999999953434,
+              "max": 37.199999999953434
+            },
+            "cold-browser-requests": {
+              "n": 5,
+              "median": 37,
+              "p75": 37,
+              "p95": 37,
+              "max": 37
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 500991,
+              "p75": 501601,
+              "p95": 501611,
+              "max": 501611
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 296834,
+              "p75": 296834,
+              "p95": 296834,
+              "max": 296834
+            },
+            "cold-browser-documentBytes": {
+              "n": 5,
+              "median": 11586,
+              "p75": 12203,
+              "p95": 12203,
+              "max": 12203
+            },
+            "cold-browser-responseEnd": {
+              "n": 5,
+              "median": 41.79999999993015,
+              "p75": 43,
+              "p95": 45.199999999953434,
+              "max": 45.199999999953434
+            },
+            "cold-browser-navigationTtfb": {
+              "n": 5,
+              "median": 34.79999999993015,
+              "p75": 35.39999999990687,
+              "p95": 38.300000000046566,
+              "max": 38.300000000046566
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 150.29999999993015,
+              "p75": 156.09999999997672,
+              "p95": 160.80000000004657,
+              "max": 160.80000000004657
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 53328,
+              "p75": 53371,
+              "p95": 53371,
+              "max": 53371
+            }
+          }
+        },
+        "constrained-phone": {
+          "baseline": {
+            "server-process-ready": {
+              "n": 5,
+              "median": 207.85288699998637,
+              "p75": 207.92709499999182,
+              "p95": 210.80086500002653,
+              "max": 210.80086500002653
+            },
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 2083.600000000093,
+              "p75": 2101.6999999999534,
+              "p95": 2107.899999999907,
+              "max": 2107.899999999907
+            },
+            "cold-server-requests": {
+              "n": 5,
+              "median": 34,
+              "p75": 34,
+              "p95": 34,
+              "max": 34
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 490321,
+              "p75": 490325,
+              "p95": 490558,
+              "max": 490558
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 298090,
+              "p75": 298090,
+              "p95": 298090,
+              "max": 298090
+            },
+            "cold-server-documentBytes": {
+              "n": 5,
+              "median": 13108,
+              "p75": 13108,
+              "p95": 13343,
+              "max": 13343
+            },
+            "cold-server-responseEnd": {
+              "n": 5,
+              "median": 2170.1999999999534,
+              "p75": 2177.5999999998603,
+              "p95": 2180.100000000093,
+              "max": 2180.100000000093
+            },
+            "cold-server-navigationTtfb": {
+              "n": 5,
+              "median": 2085.399999999907,
+              "p75": 2103,
+              "p95": 2110.6999999999534,
+              "max": 2110.6999999999534
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 4327.600000000093,
+              "p75": 4343.09999999986,
+              "p95": 4347.800000000047,
+              "max": 4347.800000000047
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 60020,
+              "p75": 60020,
+              "p95": 60020,
+              "max": 60020
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 60.300000000046566,
+              "p75": 60.39999999990687,
+              "p95": 60.4000000001397,
+              "max": 60.4000000001397
+            },
+            "cold-browser-requests": {
+              "n": 5,
+              "median": 34,
+              "p75": 34,
+              "p95": 34,
+              "max": 34
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 490014,
+              "p75": 490017,
+              "p95": 490027,
+              "max": 490027
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 298090,
+              "p75": 298090,
+              "p95": 298090,
+              "max": 298090
+            },
+            "cold-browser-documentBytes": {
+              "n": 5,
+              "median": 12801,
+              "p75": 12801,
+              "p95": 12813,
+              "max": 12813
+            },
+            "cold-browser-responseEnd": {
+              "n": 5,
+              "median": 134.19999999995343,
+              "p75": 134.30000000004657,
+              "p95": 137.70000000018626,
+              "max": 137.70000000018626
+            },
+            "cold-browser-navigationTtfb": {
+              "n": 5,
+              "median": 61.5999999998603,
+              "p75": 61.800000000046566,
+              "p95": 61.9000000001397,
+              "max": 61.9000000001397
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 2290.4000000001397,
+              "p75": 2299.9000000001397,
+              "p95": 2305.5999999998603,
+              "max": 2305.5999999998603
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 60020,
+              "p75": 60020,
+              "p95": 60020,
+              "max": 60020
+            }
+          },
+          "candidate": {
+            "server-process-ready": {
+              "n": 5,
+              "median": 207.02808700001333,
+              "p75": 207.46051699999953,
+              "p95": 208.68039399999543,
+              "max": 208.68039399999543
+            },
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 2052.5999999998603,
+              "p75": 2056.3000000000466,
+              "p95": 2090.5,
+              "max": 2090.5
+            },
+            "cold-server-requests": {
+              "n": 5,
+              "median": 34,
+              "p75": 34,
+              "p95": 34,
+              "max": 34
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 488371,
+              "p75": 488606,
+              "p95": 488606,
+              "max": 488606
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 296834,
+              "p75": 296834,
+              "p95": 296834,
+              "max": 296834
+            },
+            "cold-server-documentBytes": {
+              "n": 5,
+              "median": 11730,
+              "p75": 11964,
+              "p95": 11964,
+              "max": 11964
+            },
+            "cold-server-responseEnd": {
+              "n": 5,
+              "median": 2129.100000000093,
+              "p75": 2134,
+              "p95": 2157.5,
+              "max": 2157.5
+            },
+            "cold-server-navigationTtfb": {
+              "n": 5,
+              "median": 2054.399999999907,
+              "p75": 2057.4000000001397,
+              "p95": 2092.4000000001397,
+              "max": 2092.4000000001397
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 4282.40000000014,
+              "p75": 4293.100000000093,
+              "p95": 4335.300000000047,
+              "max": 4335.300000000047
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 51843,
+              "p75": 51843,
+              "p95": 51843,
+              "max": 51843
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 60.0999999998603,
+              "p75": 60.0999999998603,
+              "p95": 60.10000000009313,
+              "max": 60.10000000009313
+            },
+            "cold-browser-requests": {
+              "n": 5,
+              "median": 34,
+              "p75": 34,
+              "p95": 34,
+              "max": 34
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 488558,
+              "p75": 488559,
+              "p95": 489144,
+              "max": 489144
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 296834,
+              "p75": 296834,
+              "p95": 296834,
+              "max": 296834
+            },
+            "cold-browser-documentBytes": {
+              "n": 5,
+              "median": 11917,
+              "p75": 11917,
+              "p95": 12502,
+              "max": 12502
+            },
+            "cold-browser-responseEnd": {
+              "n": 5,
+              "median": 126,
+              "p75": 126.19999999995343,
+              "p95": 134.10000000009313,
+              "max": 134.10000000009313
+            },
+            "cold-browser-navigationTtfb": {
+              "n": 5,
+              "median": 61.199999999953434,
+              "p75": 61.300000000046566,
+              "p95": 61.39999999990687,
+              "max": 61.39999999990687
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 2276.100000000093,
+              "p75": 2282.9000000001397,
+              "p95": 2290,
+              "max": 2290
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 53328,
+              "p75": 53328,
+              "p95": 53371,
+              "max": 53371
+            }
+          }
+        },
+        "ultrawide": {
+          "baseline": {
+            "server-process-ready": {
+              "n": 5,
+              "median": 206.779353000049,
+              "p75": 206.95329199999105,
+              "p95": 206.96980799996527,
+              "max": 206.96980799996527
+            },
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 1981.9000000001397,
+              "p75": 1994.6000000000931,
+              "p95": 2014,
+              "max": 2014
+            },
+            "cold-server-requests": {
+              "n": 5,
+              "median": 37,
+              "p75": 37,
+              "p95": 37,
+              "max": 37
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 503079,
+              "p75": 503084,
+              "p95": 503315,
+              "max": 503315
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 298090,
+              "p75": 298090,
+              "p95": 298090,
+              "max": 298090
+            },
+            "cold-server-documentBytes": {
+              "n": 5,
+              "median": 13108,
+              "p75": 13108,
+              "p95": 13343,
+              "max": 13343
+            },
+            "cold-server-responseEnd": {
+              "n": 5,
+              "median": 2007.3999999999069,
+              "p75": 2022.5,
+              "p95": 2028.8999999999069,
+              "max": 2028.8999999999069
+            },
+            "cold-server-navigationTtfb": {
+              "n": 5,
+              "median": 1985.8000000000466,
+              "p75": 1996,
+              "p95": 2015.5,
+              "max": 2015.5
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 2122.399999999907,
+              "p75": 2126.1999999999534,
+              "p95": 2141,
+              "max": 2141
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 60020,
+              "p75": 60020,
+              "p95": 60020,
+              "max": 60020
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 34.5,
+              "p75": 34.5999999998603,
+              "p95": 36.199999999953434,
+              "max": 36.199999999953434
+            },
+            "cold-browser-requests": {
+              "n": 5,
+              "median": 37,
+              "p75": 37,
+              "p95": 37,
+              "max": 37
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 502449,
+              "p75": 502450,
+              "p95": 502451,
+              "max": 502451
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 298090,
+              "p75": 298090,
+              "p95": 298090,
+              "max": 298090
+            },
+            "cold-browser-documentBytes": {
+              "n": 5,
+              "median": 12480,
+              "p75": 12480,
+              "p95": 12480,
+              "max": 12480
+            },
+            "cold-browser-responseEnd": {
+              "n": 5,
+              "median": 42.9000000001397,
+              "p75": 44.4000000001397,
+              "p95": 45.9000000001397,
+              "max": 45.9000000001397
+            },
+            "cold-browser-navigationTtfb": {
+              "n": 5,
+              "median": 35.800000000046566,
+              "p75": 35.9000000001397,
+              "p95": 37.300000000046566,
+              "max": 37.300000000046566
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 160.9000000001397,
+              "p75": 162.70000000018626,
+              "p95": 165.19999999995343,
+              "max": 165.19999999995343
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 60020,
+              "p75": 60020,
+              "p95": 60020,
+              "max": 60020
+            }
+          },
+          "candidate": {
+            "server-process-ready": {
+              "n": 5,
+              "median": 206.46514500002377,
+              "p75": 206.54410599998664,
+              "p95": 207.0950319999829,
+              "max": 207.0950319999829
+            },
+            "cold-server-ttfb": {
+              "n": 5,
+              "median": 1964.1000000000931,
+              "p75": 1969.6999999999534,
+              "p95": 2010.3000000000466,
+              "max": 2010.3000000000466
+            },
+            "cold-server-requests": {
+              "n": 5,
+              "median": 37,
+              "p75": 37,
+              "p95": 37,
+              "max": 37
+            },
+            "cold-server-transfer": {
+              "n": 5,
+              "median": 501132,
+              "p75": 501133,
+              "p95": 501136,
+              "max": 501136
+            },
+            "cold-server-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-server-jsBytes": {
+              "n": 5,
+              "median": 296834,
+              "p75": 296834,
+              "p95": 296834,
+              "max": 296834
+            },
+            "cold-server-documentBytes": {
+              "n": 5,
+              "median": 11730,
+              "p75": 11730,
+              "p95": 11730,
+              "max": 11730
+            },
+            "cold-server-responseEnd": {
+              "n": 5,
+              "median": 1971.5,
+              "p75": 1978.8000000000466,
+              "p95": 2017.8000000000466,
+              "max": 2017.8000000000466
+            },
+            "cold-server-navigationTtfb": {
+              "n": 5,
+              "median": 1966.2000000001863,
+              "p75": 1971,
+              "p95": 2012,
+              "max": 2012
+            },
+            "cold-server-domReady": {
+              "n": 5,
+              "median": 2076.6999999999534,
+              "p75": 2093.8000000000466,
+              "p95": 2133.899999999907,
+              "max": 2133.899999999907
+            },
+            "cold-server-decodedDocumentBytes": {
+              "n": 5,
+              "median": 51843,
+              "p75": 51843,
+              "p95": 51843,
+              "max": 51843
+            },
+            "cold-browser-ttfb": {
+              "n": 5,
+              "median": 35.10000000009313,
+              "p75": 35.699999999953434,
+              "p95": 38.10000000009313,
+              "max": 38.10000000009313
+            },
+            "cold-browser-requests": {
+              "n": 5,
+              "median": 37,
+              "p75": 37,
+              "p95": 37,
+              "max": 37
+            },
+            "cold-browser-transfer": {
+              "n": 5,
+              "median": 500986,
+              "p75": 500990,
+              "p95": 501607,
+              "max": 501607
+            },
+            "cold-browser-cacheHits": {
+              "n": 5,
+              "median": 0,
+              "p75": 0,
+              "p95": 0,
+              "max": 0
+            },
+            "cold-browser-jsBytes": {
+              "n": 5,
+              "median": 296834,
+              "p75": 296834,
+              "p95": 296834,
+              "max": 296834
+            },
+            "cold-browser-documentBytes": {
+              "n": 5,
+              "median": 11586,
+              "p75": 11586,
+              "p95": 12203,
+              "max": 12203
+            },
+            "cold-browser-responseEnd": {
+              "n": 5,
+              "median": 42.699999999953434,
+              "p75": 42.699999999953434,
+              "p95": 44.800000000046566,
+              "max": 44.800000000046566
+            },
+            "cold-browser-navigationTtfb": {
+              "n": 5,
+              "median": 36,
+              "p75": 36.800000000046566,
+              "p95": 39.200000000186265,
+              "max": 39.200000000186265
+            },
+            "cold-browser-domReady": {
+              "n": 5,
+              "median": 157.80000000004657,
+              "p75": 164.10000000009313,
+              "p95": 165,
+              "max": 165
+            },
+            "cold-browser-decodedDocumentBytes": {
+              "n": 5,
+              "median": 53328,
+              "p75": 53328,
+              "p95": 53371,
+              "max": 53371
+            }
+          }
+        }
+      }
+    },
+    "cpu": {
+      "baseline": {
+        "status": "observed",
+        "topFrames": [
+          {
+            "frame": "(runtime) (idle)",
+            "ms": 1020
+          },
+          {
+            "frame": "node:internal/modules/cjs/loader wrapSafe",
+            "ms": 968
+          },
+          {
+            "frame": ".next/server/chunks/[turbopack]_runtime.js instantiateModule",
+            "ms": 140
+          },
+          {
+            "frame": "(runtime) (garbage collector)",
+            "ms": 121
+          },
+          {
+            "frame": ".next/server/chunks/ssr/[turbopack]_runtime.js instantiateModule",
+            "ms": 102
+          },
+          {
+            "frame": "node_modules/@prisma/client/runtime/client.js #l",
+            "ms": 84
+          },
+          {
+            "frame": "node:internal/modules/cjs/loader ",
+            "ms": 77
+          },
+          {
+            "frame": "node:fs readFileSync",
+            "ms": 73
+          },
+          {
+            "frame": "node:fs realpathSync",
+            "ms": 41
+          },
+          {
+            "frame": "(runtime) readFileUtf8",
+            "ms": 38
+          },
+          {
+            "frame": "(runtime) internalModuleStat",
+            "ms": 27
+          },
+          {
+            "frame": "(runtime) getNearestParentPackageJSON",
+            "ms": 24
+          },
+          {
+            "frame": "node:path resolve",
+            "ms": 20
+          },
+          {
+            "frame": "(runtime) lstat",
+            "ms": 19
+          },
+          {
+            "frame": "node_modules/next/dist/server/next-server.js unstable_preloadEntries",
+            "ms": 17
+          },
+          {
+            "frame": "(runtime) (program)",
+            "ms": 15
+          },
+          {
+            "frame": "node_modules/@prisma/client/runtime/client.js ",
+            "ms": 14
+          },
+          {
+            "frame": "node:internal/bootstrap/realm compileForInternalLoader",
+            "ms": 11
+          },
+          {
+            "frame": "(runtime) wasm-function[404]",
+            "ms": 11
+          },
+          {
+            "frame": "node:path normalizeString",
+            "ms": 11
+          }
+        ]
+      },
+      "candidate": {
+        "status": "observed",
+        "topFrames": [
+          {
+            "frame": "node:internal/modules/cjs/loader wrapSafe",
+            "ms": 934
+          },
+          {
+            "frame": "(runtime) (idle)",
+            "ms": 872
+          },
+          {
+            "frame": ".next/server/chunks/[turbopack]_runtime.js instantiateModule",
+            "ms": 152
+          },
+          {
+            "frame": "(runtime) (garbage collector)",
+            "ms": 130
+          },
+          {
+            "frame": ".next/server/chunks/ssr/[turbopack]_runtime.js instantiateModule",
+            "ms": 93
+          },
+          {
+            "frame": "node_modules/@prisma/client/runtime/client.js #l",
+            "ms": 80
+          },
+          {
+            "frame": "node:fs readFileSync",
+            "ms": 74
+          },
+          {
+            "frame": "node:internal/modules/cjs/loader ",
+            "ms": 74
+          },
+          {
+            "frame": "(runtime) readFileUtf8",
+            "ms": 49
+          },
+          {
+            "frame": "node:fs realpathSync",
+            "ms": 36
+          },
+          {
+            "frame": "(runtime) getNearestParentPackageJSON",
+            "ms": 29
+          },
+          {
+            "frame": "(runtime) (program)",
+            "ms": 20
+          },
+          {
+            "frame": "(runtime) internalModuleStat",
+            "ms": 19
+          },
+          {
+            "frame": "(runtime) lstat",
+            "ms": 18
+          },
+          {
+            "frame": "node_modules/@prisma/client/runtime/client.js ",
+            "ms": 17
+          },
+          {
+            "frame": "node:path normalizeString",
+            "ms": 16
+          },
+          {
+            "frame": "node_modules/next/dist/server/next-server.js unstable_preloadEntries",
+            "ms": 14
+          },
+          {
+            "frame": ".next/server/chunks/ssr/[turbopack]_runtime.js asyncModule",
+            "ms": 12
+          },
+          {
+            "frame": "node_modules/next/dist/build/swc/index.js transformSync",
+            "ms": 9
+          },
+          {
+            "frame": "node:path resolve",
+            "ms": 9
+          }
+        ]
+      }
+    },
+    "artifact": 18307183370
+  },
+  "tariffs": {
+    "functional": "Signed-in tariff conflicts, keyboard return, deduplication, contact restrictions and independent family preview passed",
+    "performance": "Incomplete: invalid first animation-frame duration from mixing performance.now and requestAnimationFrame timeline; retained raw partial artifact, not scored",
+    "artifact": 18305559917
+  },
+  "security": "Root package and lock blobs identical to STAGE. Existing install audit 80 findings including four critical; runtime applicability pending."
+}

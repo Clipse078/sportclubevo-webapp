@@ -1,12 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import {
-  ACCEPTANCE_DATABASE_NAME,
-  ACCEPTANCE_FIXTURE,
-  assertAcceptanceDatabaseTarget,
-  getAcceptanceDatabaseIdentity,
-  readAcceptancePasswords,
-  type AcceptancePasswords,
-} from "@/lib/acceptance/bootstrap";
+import { ACCEPTANCE_FIXTURE, assertAcceptanceDatabaseTarget, getAcceptanceDatabaseIdentity, readAcceptancePasswords, type AcceptancePasswords } from "@/lib/acceptance/bootstrap";
 import {
   assertAcceptancePooledBootstrapHost,
   resolveAcceptanceBootstrapDatabaseUrl,

@@ -3,7 +3,12 @@
  *
  * SCE-PLANNER-UX-08-07R1 — Kalender runtime clipped-detail regression.
  */
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+/**
+ * @vitest-environment jsdom
+ *
+ * SCE-PLANNER-UX-08-07R1 — Kalender runtime clipped-detail regression.
+ */
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
 import PlanningHubActivityBlock from "../PlanningHubActivityBlock";

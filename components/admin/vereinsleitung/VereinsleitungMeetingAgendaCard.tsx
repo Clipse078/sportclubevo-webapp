@@ -1,10 +1,4 @@
 import { sceStatusTone } from "@/lib/design-system/status-tone";
-import {
-  VEREINSLEITUNG_INNER_ROW_CLASS,
-  VEREINSLEITUNG_MUTED_BADGE_CLASS,
-  VEREINSLEITUNG_PANEL_CLASS,
-  VEREINSLEITUNG_SECONDARY_CHROME_LINK,
-} from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
 ﻿/**
  * TODO: MeetingAgendaItem model (Phase 2) — NOW IMPLEMENTED.
  * CRUD available via /api/meetings/[id]/agenda routes.

@@ -4,7 +4,12 @@
  * TURNIERE-UX-02A — Veranstalter uses canonical Club Directory picker (not free text).
  */
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+/**
+ * @vitest-environment jsdom
+ *
+ * TURNIERE-UX-02A — Veranstalter uses canonical Club Directory picker (not free text).
+ */
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import TournamentOrganizerClubField from "../TournamentOrganizerClubField";
 

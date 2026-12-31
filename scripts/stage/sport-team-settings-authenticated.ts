@@ -102,6 +102,12 @@ async function main() {
     await standings.click(); // explicitly override a recommended default, without granting publication
     assert.equal(await standings.getAttribute("aria-checked"),"true");
     await page.getByRole("switch",{name:"Team-Saison aktivieren"}).click();
+    const review=page.getByRole("switch",{name:"Vorschau bestätigen"});
+    assert.equal(await review.getAttribute("aria-checked"),"false","Activation must not silently confirm publication review");
+    assert(await page.getByRole("button",{name:"Team registrieren",exact:true}).isDisabled());
+    await review.click();
+    assert.equal(await review.getAttribute("aria-checked"),"true");
+    assert(await page.getByRole("button",{name:"Team registrieren",exact:true}).isEnabled());
     for(const width of [1920,1440,1280,430,390,360]){
       await page.setViewportSize({width,height:900});await presets.scrollIntoViewIfNeeded();
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Registration overflow "+width);

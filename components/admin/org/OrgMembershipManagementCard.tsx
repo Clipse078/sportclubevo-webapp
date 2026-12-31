@@ -3,7 +3,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarRange, ChevronUp, Clock, Loader2, Pencil, UserPlus, Users } from "lucide-react";
+import { ChevronUp, Clock, Loader2, Pencil, UserPlus } from "lucide-react";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import OrgMembershipPicker from "@/components/admin/org/OrgMembershipPicker";

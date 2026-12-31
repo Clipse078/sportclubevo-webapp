@@ -39,15 +39,7 @@ vi.mock("@/lib/workspace/upload-types", async (importOriginal) => {
   };
 });
 
-import {
-  createTeamDocument,
-  deleteTeamDocument,
-  downloadTeamDocument,
-  getTeamDocument,
-  listTeamDocuments,
-  renameTeamDocument,
-  TeamDocumentServiceError,
-} from "@/lib/teams/team-document-service";
+import { createTeamDocument, deleteTeamDocument, downloadTeamDocument, getTeamDocument, listTeamDocuments, renameTeamDocument } from "@/lib/teams/team-document-service";
 
 const TENANT_A = "tenant-a";
 const TENANT_B = "tenant-b";

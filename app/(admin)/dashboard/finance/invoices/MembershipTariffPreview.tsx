@@ -2,6 +2,7 @@
 
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
+import { useFeeWorkflow } from "./FeeWorkflow";
 import { Button } from "@/components/ui/Button";
 import { SwitchToggle } from "@/components/ui/SwitchToggle";
 import type {
@@ -28,6 +29,8 @@ function actionError(reason: string) {
 export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: string; defaultDay: string }) {
   const formId = useId();
   const detailsRef = useRef<HTMLDetailsElement>(null);
+  const { familyEntry } = useFeeWorkflow();
+  const lastFamilyEntry = useRef(familyEntry);
   const optionsRequested = useRef(false);
   const optionsLoading = useRef(false);
   const [options, setOptions] = useState<MembershipTariffOptions>();
@@ -110,6 +113,14 @@ export function MembershipTariffPreview({ tenantId, defaultDay }: { tenantId: st
       }
     });
   }, [loadOptions]);
+
+  // Switching to a named family invoice is explicit. Collapse the aggregate
+  // disclosure, keeping its loaded options, selections and result intact.
+  useEffect(() => {
+    if (familyEntry === lastFamilyEntry.current) return;
+    lastFamilyEntry.current = familyEntry;
+    if (detailsRef.current) detailsRef.current.open = false;
+  }, [familyEntry]);
 
   async function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

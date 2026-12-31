@@ -3,10 +3,7 @@ import BillingStatusBadge from "@/components/admin/billing/BillingStatusBadge";
 import BillingEmptyState from "@/components/admin/billing/shell/BillingEmptyState";
 import BillingPanel from "@/components/admin/billing/shell/BillingPanel";
 import { formatBillingMoney } from "@/lib/billing/format-billing-money";
-import {
-  formatBillingDateDisplay,
-  presentNativeInvoiceStatus,
-} from "@/lib/billing/native-billing-presentation";
+import { formatBillingDateDisplay } from "@/lib/billing/native-billing-presentation";
 import type { BillingAttentionItem } from "@/lib/billing/operations/billing-operations-types";
 
 type Props = {

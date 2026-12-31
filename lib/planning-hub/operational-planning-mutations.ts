@@ -2,7 +2,7 @@ import { isCanonicalAllocationGroupState } from "@/lib/weekplanner/plan-allocati
 import type { WeekplannerActivityType } from "@/lib/weekplanner/plan-types";
 import type { WeekplannerItem } from "@/lib/weekplanner/types";
 import type { SchedulerDraftChange } from "@/lib/planning-hub/scheduler-draft";
-import { combineTimeWithReferenceDay, isoToLocalTime } from "@/lib/planning-hub/planner-time";
+import { isoToLocalTime } from "@/lib/planning-hub/planner-time";
 import type { PlanningHubUrlState } from "@/lib/planning-hub/planner-url";
 import type { WeekplannerOverrideRow } from "@/components/admin/planner/WeekplannerAllocationOverrideEditor";
 import { planOverrideKey } from "@/lib/weekplanner/plan-override-key";

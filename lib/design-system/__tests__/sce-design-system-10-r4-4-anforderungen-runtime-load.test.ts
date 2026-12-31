@@ -2,7 +2,10 @@
  * SCE-DESIGN-SYSTEM-10 R4.4 — Anforderungen Verwaltung runtime load repair.
  */
 
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+/**
+ * SCE-DESIGN-SYSTEM-10 R4.4 — Anforderungen Verwaltung runtime load repair.
+ */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -191,7 +194,7 @@ describe.skipIf(!hasSafeTestDb)(
     });
 
     it("F — tenant isolation on list query", async () => {
-      if (!fixture.tenantId) return;
+      expect(fixture.tenantId, "The preceding real-Prisma fixture must exist").toBeTruthy();
       const otherTenant = await createRequirementTestTenant("r44-other");
       try {
         const foreign = await prisma.requirement.create({

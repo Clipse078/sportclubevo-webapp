@@ -61,12 +61,6 @@ import {
 import { resolveProgrammeDashboardPreviewClubIdentity } from "@/lib/sporting-activity-presentation/canonical/programme-dashboard-preview-identity";
 import { ActivityTypePill } from "./ActivityTypePill";
 import { SceClubEventCardStatus } from "./SceClubEventCardStatus";
-import {
-  SceActivityListRowLocationMeta,
-  SceActivityListRowOperationalMetaRow,
-  SceActivityListRowPrimaryIdentityRow,
-  SceActivityListRowTimeMeta,
-} from "./SceActivityListRowOperationalMeta";
 
 export type SceClubEventListRowPresentation =
   | "default"

@@ -49,6 +49,8 @@ export function useSfvSpieldetails(matchId: string, enabled: boolean, options?: 
   const loadedForRef = useRef<string | null>(null);
   const inFlightRef = useRef<AbortController | null>(null);
   const eventsInFlightRef = useRef(false);
+  const eventsControllerRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
   const autoLoad = options?.autoLoad ?? false;
   const fetchTimeoutMs = options?.fetchTimeoutMs ?? parseTimeoutMs();
 
@@ -90,6 +92,7 @@ export function useSfvSpieldetails(matchId: string, enabled: boolean, options?: 
       }
 
       const controller = scope === "events" ? new AbortController() : inFlightRef.current!;
+      if (scope === "events") eventsControllerRef.current = controller;
       const timeoutId = window.setTimeout(() => {
         controller.abort();
       }, fetchTimeoutMs);
@@ -97,6 +100,8 @@ export function useSfvSpieldetails(matchId: string, enabled: boolean, options?: 
       try {
         const { body, status } = await fetchPayload(scope, controller.signal);
         const elapsedMs = Math.round(performance.now() - startedAt);
+        if (!mountedRef.current) return { ok: false, elapsedMs, scope };
+        if (controller.signal.aborted) throw new DOMException("Request aborted", "AbortError");
         if (!status || status < 200 || status >= 300) {
           const message =
             body && typeof body === "object" && body !== null && "error" in body && typeof body.error === "string"
@@ -145,8 +150,9 @@ export function useSfvSpieldetails(matchId: string, enabled: boolean, options?: 
           setLastEventsRetryTimingMs(null);
         }
         return { ok: true, elapsedMs, scope };
-      } catch (error) {
+      } catch {
         const elapsedMs = Math.round(performance.now() - startedAt);
+        if (!mountedRef.current) return { ok: false, elapsedMs, scope };
         const aborted = controller.signal.aborted;
         const message = aborted
           ? "Die Anfrage wurde abgebrochen. Bitte erneut versuchen."
@@ -165,6 +171,7 @@ export function useSfvSpieldetails(matchId: string, enabled: boolean, options?: 
       } finally {
         window.clearTimeout(timeoutId);
         if (scope === "events") {
+          if (eventsControllerRef.current === controller) eventsControllerRef.current = null;
           eventsInFlightRef.current = false;
         } else if (inFlightRef.current === controller) {
           inFlightRef.current = null;
@@ -177,8 +184,18 @@ export function useSfvSpieldetails(matchId: string, enabled: boolean, options?: 
   const retryEvents = useCallback(() => load("events"), [load]);
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      inFlightRef.current?.abort();
+      eventsControllerRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!enabled) {
       inFlightRef.current?.abort();
+      eventsControllerRef.current?.abort();
       eventsInFlightRef.current = false;
       setLoadState("idle");
       setPayload(null);

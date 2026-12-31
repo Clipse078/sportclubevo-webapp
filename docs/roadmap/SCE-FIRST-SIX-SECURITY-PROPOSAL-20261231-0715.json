@@ -1,0 +1,265 @@
+{
+  "revision": "e44c67a965287e6060584332840e516d78ffee30",
+  "job": 163818349644,
+  "run": 52914120986,
+  "disposition": "REJECTED: no manifest or lock applied; incompatible peer resolution and remaining high-severity advisory entries",
+  "originalSha256": "74d02db25491a64b9a475be602a8a7fbda112022535b47f3b66d07eb12f9925f",
+  "proposalSha256": "e861b662b7b3392757f98a9a47c8925b260409aef40f9d0000cfc949a7d7f9c9",
+  "entries": 1040,
+  "changed": 257,
+  "verifiedHashes": {
+    "knownTest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "old": "74d02db25491a64b9a475be602a8a7fbda112022535b47f3b66d07eb12f9925f",
+    "expectedOld": "74d02db25491a64b9a475be602a8a7fbda112022535b47f3b66d07eb12f9925f",
+    "proposal": "e861b662b7b3392757f98a9a47c8925b260409aef40f9d0000cfc949a7d7f9c9",
+    "expectedProposal": "e861b662b7b3392757f98a9a47c8925b260409aef40f9d0000cfc949a7d7f9c9"
+  },
+  "audit": {
+    "counts": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 36,
+      "critical": 0,
+      "total": 36
+    },
+    "severe": [
+      {
+        "name": "@auth/core",
+        "range": "*",
+        "fixAvailable": {
+          "name": "next-auth",
+          "version": "1.12.1",
+          "isSemVerMajor": true
+        }
+      },
+      {
+        "name": "@prisma/config",
+        "range": ">=6.13.0-dev.1",
+        "fixAvailable": {
+          "name": "prisma",
+          "version": "8.0.1",
+          "isSemVerMajor": true
+        }
+      },
+      {
+        "name": "@tiptap/core",
+        "range": "3.0.0-next.0 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-blockquote",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-bold",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-bullet-list",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-code",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-code-block",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-collaboration",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-collaboration-caret",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-document",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-dropcursor",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-gapcursor",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-hard-break",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-heading",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-horizontal-rule",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-italic",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-link",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-list",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-list-item",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-list-keymap",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-ordered-list",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-paragraph",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-placeholder",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-strike",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-task-item",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-task-list",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-text",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extension-underline",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/extensions",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "@tiptap/react",
+        "range": "3.22.4 - 3.30.4",
+        "fixAvailable": true
+      },
+      {
+        "name": "effect",
+        "range": "<=3.22.0",
+        "fixAvailable": {
+          "name": "prisma",
+          "version": "8.0.1",
+          "isSemVerMajor": true
+        }
+      },
+      {
+        "name": "mysql2",
+        "range": "<=3.24.6",
+        "fixAvailable": {
+          "name": "prisma",
+          "version": "8.0.1",
+          "isSemVerMajor": true
+        }
+      },
+      {
+        "name": "next-auth",
+        "range": "<=0.0.0-semantically-released || 1.1.0 - 1.5.0 || >=2.0.0-beta.0",
+        "fixAvailable": {
+          "name": "next-auth",
+          "version": "1.12.1",
+          "isSemVerMajor": true
+        }
+      },
+      {
+        "name": "nodemailer",
+        "range": "<=10.1.3",
+        "fixAvailable": {
+          "name": "nodemailer",
+          "version": "11.4.1",
+          "isSemVerMajor": true
+        }
+      },
+      {
+        "name": "prisma",
+        "range": "6.13.0-dev.1 - 7.11.0-dev.18 || >=8.1.0-dev.1",
+        "fixAvailable": {
+          "name": "prisma",
+          "version": "8.0.1",
+          "isSemVerMajor": true
+        }
+      }
+    ]
+  },
+  "proposedManifestChanges": {
+    "next": "16.5.3",
+    "eslint-config-next": "16.5.3",
+    "fast-xml-parser": "5.12.2",
+    "undici": "6.29.1"
+  },
+  "peerConflict": {
+    "optionalBubbleMenu": "3.35.3",
+    "core": "3.27.1",
+    "pm": "3.27.1",
+    "prismaCli": "7.10.1",
+    "prismaClient": "7.7.0"
+  },
+  "sourceInventory": {
+    "directMail": [
+      "lib/billing/invoice-delivery/billing-infomaniak-smtp-transport.ts",
+      "lib/billing/invoice-delivery/compile-invoice-delivery-nodemailer-message.ts"
+    ],
+    "auth": "auth.ts (Credentials provider only)",
+    "mailparser": [
+      "lib/billing/billing-inbound/billing-inbound-mail-parser.ts",
+      "lib/communication/inbox/mail-parser.ts"
+    ],
+    "xml": [
+      "lib/billing/camt054/parse-camt054-xml.ts",
+      "lib/finance/invoicing/reconcile.ts"
+    ]
+  }
+}

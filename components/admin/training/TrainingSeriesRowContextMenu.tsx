@@ -9,7 +9,7 @@ import {
   Pencil,
   Trash2 } from "lucide-react";
 import { ArchiveSceIcon } from "@/components/icons/domain-sce-icon-components";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import TrainingSeriesArchiveButton from "./TrainingSeriesArchiveButton";
 import TrainingSeriesDeleteControl from "./TrainingSeriesDeleteControl";
 import { SoccerPitchLineIcon } from "@/components/admin/shared/planning/FacilityResourceIdentity";
@@ -120,16 +120,15 @@ export default function TrainingSeriesRowContextMenu({
   const editableEntries = seriesEntries.filter((entry) => entry.status !== "ARCHIVED");
   const multiSeries = seriesEntries.length > 1;
 
-  function closeMenu() {
-    setOpen(false);
+  function changeOpen(next:boolean) {
+    setOpen(next);
+    if (!next) {
+      setChooserPanel(null);
+      setEntry(null);
+      setDeleteEntry(null);
+    }
   }
-
-  useEffect(() => {
-    if (open) return;
-    setChooserPanel(null);
-    setEntry(null);
-    setDeleteEntry(null);
-  }, [open]);
+  function closeMenu() { changeOpen(false); }
 
   function renderRootMenu() {
     return (
@@ -366,7 +365,7 @@ export default function TrainingSeriesRowContextMenu({
         data-testid={`training-team-menu-${teamSeasonId}`}
         onClick={(event) => {
           event.stopPropagation();
-          setOpen((value) => !value);
+          changeOpen(!open);
         }}
         className={cn(
           "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)]/80 bg-transparent text-[var(--text-2)]",
@@ -380,7 +379,7 @@ export default function TrainingSeriesRowContextMenu({
 
       <PopoverContent
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={changeOpen}
         anchorRef={triggerRef}
         placement="bottom-end"
         matchAnchorWidth={false}

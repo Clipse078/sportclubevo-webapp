@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FinanceDomainError } from "@/lib/finance/errors";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
   approveBudgetVersion,

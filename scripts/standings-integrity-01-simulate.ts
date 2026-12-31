@@ -17,7 +17,6 @@ import {
 } from "@/lib/club-directory/standings-club-enrichment";
 import { resolveStandingsTable } from "@/lib/integrations/sfv/standings-table";
 import type { ClubRankingEntry } from "@/lib/integrations/sfv/client";
-import { presentStandingsRows } from "@/lib/sporting-data/standings-row-presentation";
 import { mapPublicTeamStandings } from "@/lib/website/public-team-standings-mapper";
 
 const FIXTURE_ROWS: Array<{

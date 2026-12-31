@@ -25,10 +25,7 @@ import {
   type FinanceScenarioCalculationErrorCode,
 } from "@/lib/finance/forecast/finance-scenario-calculation-errors";
 import type { ScenarioAssumptionKindV1 } from "@/lib/finance/forecast/scenario-architecture-contract";
-import type {
-  FinanceScenarioCalculationResult,
-  FinanceScenarioPlanningAccountSemantic,
-} from "@/lib/finance/forecast/finance-scenario-calculation-types";
+import type { FinanceScenarioPlanningAccountSemantic } from "@/lib/finance/forecast/finance-scenario-calculation-types";
 import { mapForecastLinesForSnapshot } from "@/lib/finance/forecast/forecast-version-snapshot-transition";
 import { assertSameTenant } from "@/lib/finance/tenant-scope";
 

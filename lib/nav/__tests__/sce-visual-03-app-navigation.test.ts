@@ -14,10 +14,7 @@ import {
 import { getVisibleNavSections } from "@/lib/nav/nav-config";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { SCE_AUTHENTICATED_APP_BACKGROUND_PATH } from "@/lib/shell/sce-app-background";
-import {
-  SCE_APP_SHELL_GLOBAL_NAV_CLASS,
-  SCE_GLOBAL_APP_HEADER_CLASS,
-} from "@/lib/shell/sce-app-shell-nav";
+import { SCE_GLOBAL_APP_HEADER_CLASS } from "@/lib/shell/sce-app-shell-nav";
 import {
   SCE_SURFACE_TOKEN_DENSE,
   SCE_SURFACE_TOKEN_STANDARD,

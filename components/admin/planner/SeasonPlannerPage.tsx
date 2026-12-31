@@ -1,16 +1,6 @@
 ﻿import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import {
-  CalendarDays,
-  ClipboardList,
-  Dumbbell,
-  Flag,
-  Pencil,
-  Plane,
-  Plus,
-  Trophy,
-  Volleyball,
-} from "lucide-react";
+import { CalendarDays, Dumbbell, Flag, Pencil, Plane, Plus, Trophy, Volleyball } from "lucide-react";
 import PlannerEntryPublicationBadges from "@/components/admin/planner/PlannerEntryPublicationBadges";
 import PlannerEntryTypeBadge from "@/components/admin/planner/PlannerEntryTypeBadge";
 import AdminSectionHeader from "@/components/admin/shared/AdminSectionHeader";

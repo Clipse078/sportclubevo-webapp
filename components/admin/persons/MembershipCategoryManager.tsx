@@ -1,10 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { lazy, Suspense, useId, useState, type FormEvent } from "react";
 import { Archive, Pencil, Plus, RotateCcw, X } from "lucide-react";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { MembershipCategoryReview } from "./MembershipCategoryReview";
-import { MembershipCategoryStarterSet } from "./MembershipCategoryStarterSet";
+
 import { DEFAULT_MEMBERSHIP_COLOR, LEGACY_MEMBERSHIP_CLASSES, membershipCategoryPaint, membershipCategoryContrast, MEMBERSHIP_COLOR_PRESETS, parseCategoryInput, type LegacyMembershipClass } from "@/lib/people/membership-category-policy";
+
+// Empty-catalogue setup opens only on explicit intent.
+const MembershipCategoryStarterSet = lazy(() => import("./MembershipCategoryStarterSet").then(module => ({ default: module.MembershipCategoryStarterSet })));
 
 export type CategoryRow = {
   id: string; name: string; colorHex: string; legacyType: LegacyMembershipClass;
@@ -23,6 +27,7 @@ export default function MembershipCategoryManager({ initialCategories, canManage
   const [editing, setEditing] = useState<CategoryRow | "new" | null>(null);
   const [form, setForm] = useState(initialForm);
   const [showArchived, setShowArchived] = useState(false);
+  const archivedToggleId=useId();
   const [query, setQuery] = useState("");
   const [lifecycle, setLifecycle] = useState<CategoryRow | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,13 +88,9 @@ export default function MembershipCategoryManager({ initialCategories, canManage
         <p className="text-xs text-[var(--text-2)]">Eigene Bezeichnungen und Farben; unabhängig von Zugriffsrechten und Beiträgen. {categories.length - activeCount} archiviert.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" role="switch" aria-checked={showArchived}
-          onClick={() => setShowArchived(current => !current)}
-          className="fca-button-secondary min-h-11 gap-2">
-          <span className={`inline-flex h-5 w-9 items-center rounded-full ${showArchived ? "bg-[var(--sce-primary)]" : "bg-[var(--border-strong)]"}`} aria-hidden>
-            <span className={`size-4 rounded-full bg-white shadow ${showArchived ? "translate-x-[18px]" : "translate-x-0.5"}`} />
-          </span> Archivierte anzeigen
-        </button>
+        <label htmlFor={archivedToggleId} className="fca-button-secondary min-h-11 gap-2 cursor-pointer">
+          <SwitchThumb id={archivedToggleId} aria-label="Archivierte anzeigen" checked={showArchived} onChange={setShowArchived}/> Archivierte anzeigen
+        </label>
         {canEdit && <button type="button" className="fca-button-primary min-h-11 gap-2" onClick={() => open("new")} disabled={busy || starterOpen || !!lifecycle}><Plus size={16} aria-hidden/> Typ hinzufügen</button>}
       </div>
     </div>
@@ -122,11 +123,16 @@ export default function MembershipCategoryManager({ initialCategories, canManage
       </div>
       {editing !== "new" && <p className="text-xs text-[var(--text-2)]">Der Grundtyp bleibt für bestehende Mitgliedschaften und spätere Beitragszuordnungen unverändert.</p>}
     </form>}
-    {starterOpen && <MembershipCategoryStarterSet
-      onCancel={() => setShowStarter(false)}
-      onSaved={rows => { setCategories(rows); setShowStarter(false); setNotice("Mitgliedschaftstypen erstellt."); }}
-      onDenied={() => { setShowStarter(false); setDenied(true); setError("Keine Berechtigung zur Einrichtung von Mitgliedschaftstypen."); }}
-    />}
+    {starterOpen && <Suspense fallback={<div className="space-y-3 rounded-xl border border-[var(--border)] p-4">
+      <p role="status" className="text-sm text-[var(--text-2)]">Vorschläge werden geladen …</p>
+      <button type="button" className="fca-button-secondary min-h-11" onClick={() => setShowStarter(false)}>Abbrechen</button>
+    </div>}>
+      <MembershipCategoryStarterSet
+        onCancel={() => setShowStarter(false)}
+        onSaved={rows => { setCategories(rows); setShowStarter(false); setNotice("Mitgliedschaftstypen erstellt."); }}
+        onDenied={() => { setShowStarter(false); setDenied(true); setError("Keine Berechtigung zur Einrichtung von Mitgliedschaftstypen."); }}
+      />
+    </Suspense>}
     {lifecycle && canEdit && <div role="region" aria-label="Statusänderung bestätigen" className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
       <h3 className="text-sm font-semibold">{lifecycle.name} {lifecycle.archivedAt ? "wiederherstellen" : "archivieren"}?</h3>
       <p className="text-sm text-[var(--text-2)]">{lifecycle.archivedAt ? "Der Typ wird für neue Zuordnungen wieder verfügbar." : "Bestehende und historische Mitgliedschaften bleiben erhalten. Neue Zuordnungen sind danach nicht mehr möglich."} Keine Beitragsrechnung wird ausgelöst.</p>

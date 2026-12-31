@@ -175,6 +175,7 @@ it(
       CREATE TYPE "SponsorOrganisationStatus" AS ENUM ('ACTIVE','INACTIVE');
       CREATE TABLE "Person" ("id" text primary key, "tenantId" text, "isActive" boolean, "firstName" text, "lastName" text, email text, "imageUrl" text, street text, "houseNumber" text, "postalCode" text, city text, country text);
       CREATE TABLE "PersonMembership" ("personId" text, "tenantId" text, status "PersonMembershipStatus", "startsAt" timestamp, "endsAt" timestamp);
+      CREATE TABLE "GuardianRelationship" (id text primary key, "tenantId" text, "childPersonId" text, "guardianPersonId" text);
       CREATE TABLE "SponsorOrganisation" ("id" text primary key,"tenantId" text,name text,status "SponsorOrganisationStatus");
       -- Columns from the sponsor labels and finance handoff migrations, in the disposable fixture only.
       ALTER TABLE "SponsorOrganisation" ADD COLUMN "invoiceAddress" text, ADD COLUMN "invoiceEmail" text,
@@ -393,11 +394,39 @@ it(
           review: [{ key: member.key, family: true, lines: reviewed.lines }],
         },
       };
-      expect(await issue(db, authorized, enhanced)).toHaveLength(1);
-      expect(await issue(db, authorized, enhanced)).toHaveLength(0);
+      await expect(issue(db, authorized, enhanced)).rejects.toThrow(/Familienbeziehungen/);
+      const familyReviewer = { ...authorized, permissionKeys: new Set([...authorized.permissionKeys, "people.contact.view"]) };
+      await expect(issue(db, { ...familyReviewer, deniedPermissionKeys: new Set(["people.contact.view"]) }, enhanced)).rejects.toThrow(/Familienbeziehungen/);
+      const desk={
+        ...enhanced,
+        terms:{...terms,batch:"Mitgliederbeitrag "+terms.service},
+        pricing:{...options,desk:true,review:[{key:member.key,family:false,lines:quote(member,terms,options,tariffs,false).lines}]},
+      };
+      const priorCount=(await ledger(db,ctx)).length;
+      await expect(issue(db, authorized, desk)).rejects.toThrow(/Familienbeziehungen/);
+      await pg.exec(`
+        INSERT INTO "GuardianRelationship" VALUES ('foreign-link','club','m','x');
+      `);
+      // Foreign relationship is not considered: the existing adult-age gate
+      // still rejects the synthetic minor. No invoice is written.
+      await expect(issue(db, familyReviewer, desk)).rejects.toThrow(/Mitglied und Zeitraum/);
+      await pg.exec(`
+        INSERT INTO "Person" ("id","tenantId","isActive","firstName","lastName") VALUES ('child-fixture','club',true,'Synthetic','Child');
+        INSERT INTO "PersonMembership" ("personId","tenantId","status","startsAt") VALUES ('child-fixture','club','ACTIVE','2020-01-01');
+        INSERT INTO "GuardianRelationship" VALUES ('related','club','child-fixture','m');
+      `);
+      await expect(issue(db, familyReviewer, desk)).rejects.toThrow(/Zahlungspflichtige erneut prüfen/);
+      expect((await ledger(db,ctx)).length).toBe(priorCount);
+      await pg.exec(`
+        DELETE FROM "GuardianRelationship" WHERE id IN ('foreign-link','related');
+        DELETE FROM "PersonMembership" WHERE "personId"='child-fixture';
+        DELETE FROM "Person" WHERE id='child-fixture';
+      `);
+      expect(await issue(db, familyReviewer, enhanced)).toHaveLength(1);
+      expect(await issue(db, familyReviewer, enhanced)).toHaveLength(0);
       expect((await ledger(db, ctx))[0].amountMinor).toBe(19000);
       reviewed.lines[0].amountMinor = 1;
-      await expect(issue(db, authorized, enhanced)).rejects.toThrow(/Preis/);
+      await expect(issue(db, familyReviewer, enhanced)).rejects.toThrow(/Preis/);
       const [third] = await issue(db, ctx, {
         ...run,
         terms: { ...terms, batch: "second" },
@@ -579,6 +608,10 @@ it(
         },
       };
       const allow = async () => new Set(authorized.permissionKeys);
+      await expect(queueRun(db, authorized, {...queued,pricing:{...queued.pricing,desk:true}}, fallback)).rejects.toThrow(/Familienbeziehungen/);
+      await expect(queueRun(db, authorized, {...queued,pricing:{...queued.pricing,review:queued.pricing.review.map(row=>({...row,family:true}))}}, fallback)).rejects.toThrow(/Familienbeziehungen/);
+      await expect(queueRun(db, {...familyReviewer,deniedPermissionKeys:new Set(["people.contact.view"])}, {...queued,pricing:{...queued.pricing,desk:true}}, fallback)).rejects.toThrow(/Familienbeziehungen/);
+      expect(await listRuns(db, authorized)).toHaveLength(0);
       await queueRun(db, authorized, queued, fallback);
       await expect(queueRun(db, authorized, queued, fallback)).rejects.toThrow(
         /bereits/,

@@ -3,9 +3,18 @@
 @import "./icon-paint.css";
 @import "./utility-icons.css";
 
-/* Documentation and test fixtures do not ship UI. Keep runtime source discovery automatic. */
+/* Only web runtime surfaces contribute to the shared utility sheet. Keep
+   automatic discovery for app, components, lib, hooks and public website code. */
 @source not "../docs";
 @source not "../**/__tests__";
+@source not "../**/*.test.{ts,tsx,js,jsx,mts}";
+@source not "../**/*.spec.{ts,tsx,js,jsx,mts}";
+@source not "../*.md";
+@source not "../.github";
+@source not "../apps/mobile";
+@source not "../audit-packages";
+@source not "../prisma";
+@source not "../scripts";
 
 /* ─────────────────────────────────────────────────────────────────────────
    SPORTCLUBEVO DESIGN TOKENS — Tailwind v4 @theme extension

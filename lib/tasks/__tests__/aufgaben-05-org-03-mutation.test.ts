@@ -12,7 +12,7 @@ import {
   validateTaskOrgVisibilityMutation,
 } from "../task-org-mutation-policy";
 import { EMPTY_TASK_AUTH_SCOPE } from "../task-authorization";
-import { createTask, updateTask } from "../task-service";
+import { createTask } from "../task-service";
 import { getTaskManagementSummary, listTaskManagementItems } from "../management-service";
 import { buildTaskReadWhere } from "../task-authorization";
 

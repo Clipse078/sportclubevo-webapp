@@ -26,16 +26,7 @@ import { useRef, useState } from "react";
 import { SceOverflowMenu, SceOverflowMenuItem } from "@/components/sce/actions/SceOverflowMenu";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import {
-  ExternalLink,
-  Save,
-  ChevronLeft,
-  Copy,
-  Check,
-  MoreHorizontal,
-  Monitor,
-  Wifi,
-} from "lucide-react";
+import { ExternalLink, Save, ChevronLeft, Copy, Check, MoreHorizontal, Wifi } from "lucide-react";
 import type { InboardRow } from "@/lib/infoboard/types";
 import { STATUS_META, TEMPLATE_LABELS, infoboardKioskUrl } from "@/lib/infoboard/types";
 import {

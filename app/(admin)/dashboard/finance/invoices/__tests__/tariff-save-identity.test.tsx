@@ -37,14 +37,16 @@ it("keeps the confirmed identity through a second ordinary tariff edit", async (
       initial={{ name: "Synthetic", street: "Test", houseNumber: "1", postalCode: "4000", city: "Basel", countryCode: "CH", iban: "", vatId: "" }} />);
     mock.mockResolvedValueOnce({ count: 1, tariffs: [identified] });
     fireEvent.click(ui.getByText("Beiträge bearbeiten"));
-    fireEvent.click(ui.getByText("Erweiterte Regeln"));
+    fireEvent.click(await ui.findByText("Erweiterte Regeln"));
     const editor = () => within(ui.getByRole("heading", { name: "Mitgliedertarife" }).parentElement!);
+    await ui.findByRole("heading", { name: "Mitgliedertarife" });
     fireEvent.change(editor().getByLabelText("Tarifname"), { target: { value: identified.name } });
     fireEvent.click(editor().getByText("Tarife speichern"));
     await waitFor(() => expect(mock).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(ui.getByText("Vereinstarife gespeichert.")).toBeTruthy());
     fireEvent.click(ui.getByText("Beiträge bearbeiten"));
-    fireEvent.click(ui.getByText("Erweiterte Regeln"));
+    fireEvent.click(await ui.findByText("Erweiterte Regeln"));
+    await ui.findByRole("heading", { name: "Mitgliedertarife" });
     fireEvent.change(editor().getByLabelText("Tarifname"), { target: { value: "Jugend" } });
     mock.mockResolvedValueOnce({ count: 1, tariffs: [{ ...identified, name: "Jugend" }] });
     fireEvent.click(editor().getByText("Tarife speichern"));
