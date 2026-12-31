@@ -2,7 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { FinanceDomainError } from "@/lib/finance/errors";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import { auditFinanceCommitmentLifecycle } from "@/lib/finance/audit/finance-commitment-audit";
-import { canManageFinanceCommitments, requireFinanceCommitmentFoundationView } from "@/lib/finance/commitment/finance-commitment-authorization";
+import { canManageFinanceCommitments } from "@/lib/finance/commitment/finance-commitment-authorization";
 import {
   FINANCE_SUPPLIER_BILL_EVIDENCE_SCOPE,
   normalizeSupplierBillExternalReference,
@@ -10,7 +10,6 @@ import {
 import { assertSafeAmountMinor } from "@/lib/finance/money-types";
 
 type Db = Pick<PrismaClient, "financeCommitment" | "financeEconomicEvidenceLink" | "user" | "auditLog">;
-type WriteDb = Db & Pick<PrismaClient, "$transaction">;
 
 export type FinanceSupplierBillEvidenceLinkRecord = {
   id: string;
@@ -51,7 +50,6 @@ export async function listSupplierBillEvidenceForCommitment(
   ctx: FinanceAuthContext,
   commitmentId: string,
 ): Promise<FinanceSupplierBillEvidenceLinkRecord[]> {
-  requireFinanceCommitmentFoundationView(ctx);
   const commitment = await getCommitmentOrThrow(db, ctx, commitmentId);
   const rows = await db.financeEconomicEvidenceLink.findMany({
     where: {
@@ -97,7 +95,7 @@ export async function listSupplierBillEvidenceForCommitment(
 }
 
 export async function linkSupplierBillExternalReferenceToCommitment(
-  db: WriteDb,
+  db: Db,
   ctx: FinanceAuthContext,
   input: {
     commitmentId: string;
@@ -105,10 +103,12 @@ export async function linkSupplierBillExternalReferenceToCommitment(
     amountMinorSnapshot?: number | null;
   },
 ): Promise<{ linkId: string }> {
-  requireFinanceCommitmentFoundationView(ctx);
   if (!canManageFinanceCommitments(ctx)) {
     throw new FinanceDomainError("FINANCE_FORBIDDEN", "Insufficient permission.", 403);
   }
+
+  const commitment = await getCommitmentOrThrow(db, ctx, input.commitmentId);
+  assertMayLinkSupplierBillEvidence(commitment.lifecycleStatus);
 
   let externalReference: string;
   try {
@@ -128,48 +128,37 @@ export async function linkSupplierBillExternalReferenceToCommitment(
   }
 
   try {
-    return await db.$transaction(async tx => {
-      const commitment = await getCommitmentOrThrow(tx, ctx, input.commitmentId);
-      assertMayLinkSupplierBillEvidence(commitment.lifecycleStatus);
-      const created = await tx.financeEconomicEvidenceLink.create({
-        data: {
-          tenantId: ctx.tenantId,
-          economicObligationKey: commitment.economicObligationKey,
-          evidenceKind: FINANCE_SUPPLIER_BILL_EVIDENCE_SCOPE.evidenceKind,
-          evidenceRefType: FINANCE_SUPPLIER_BILL_EVIDENCE_SCOPE.evidenceRefType,
-          evidenceRefId: externalReference,
-          amountMinorSnapshot,
-          linkedByUserId: ctx.userId,
-        },
-      });
-
-      await auditFinanceCommitmentLifecycle(tx, {
+    const created = await db.financeEconomicEvidenceLink.create({
+      data: {
         tenantId: ctx.tenantId,
-        actorUserId: ctx.userId,
-        commitmentId: commitment.id,
-        action: "EVIDENCE_LINKED",
-        metadataJson: {
-          evidenceKind: FINANCE_SUPPLIER_BILL_EVIDENCE_SCOPE.evidenceKind,
-          evidenceRefType: FINANCE_SUPPLIER_BILL_EVIDENCE_SCOPE.evidenceRefType,
-          evidenceRefId: externalReference,
-          linkOnly: true,
-        },
-      });
+        economicObligationKey: commitment.economicObligationKey,
+        evidenceKind: FINANCE_SUPPLIER_BILL_EVIDENCE_SCOPE.evidenceKind,
+        evidenceRefType: FINANCE_SUPPLIER_BILL_EVIDENCE_SCOPE.evidenceRefType,
+        evidenceRefId: externalReference,
+        amountMinorSnapshot,
+        linkedByUserId: ctx.userId,
+      },
+    });
 
-      return { linkId: created.id };
-    }, { isolationLevel: "Serializable" });
+    await auditFinanceCommitmentLifecycle(db, {
+      tenantId: ctx.tenantId,
+      actorUserId: ctx.userId,
+      commitmentId: commitment.id,
+      action: "EVIDENCE_LINKED",
+      metadataJson: {
+        evidenceKind: FINANCE_SUPPLIER_BILL_EVIDENCE_SCOPE.evidenceKind,
+        evidenceRefType: FINANCE_SUPPLIER_BILL_EVIDENCE_SCOPE.evidenceRefType,
+        evidenceRefId: externalReference,
+        linkOnly: true,
+      },
+    });
+
+    return { linkId: created.id };
   } catch (error: unknown) {
     const code =
       error && typeof error === "object" && "code" in error
         ? (error as { code: string }).code
         : undefined;
-    if (code === "P2034") {
-      throw new FinanceDomainError(
-        "FINANCE_COMMITMENT_INVALID_STATE",
-        "Commitment changed while linking evidence. Reload before retrying.",
-        409,
-      );
-    }
     if (code === "P2002") {
       throw new FinanceDomainError(
         "FINANCE_SUPPLIER_BILL_ALREADY_LINKED",

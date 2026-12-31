@@ -1191,7 +1191,6 @@ model TenantModuleSender {
 }
 
 model Tenant {
-  financeSeasonFundingPlans FinanceSeasonFundingPlan[]
   rosterPlanDrafts RosterPlanDraft[]
   moduleSenders TenantModuleSender[]
  consentCampaignAuditEvents ConsentCampaignAuditEvent[]
@@ -1596,7 +1595,6 @@ model LoginEmailChallenge {
 }
 
 model User {
-  financeSeasonFundingReviews FinanceSeasonFundingPlan[] @relation("SeasonFundingPlanReviewer")
   rosterPlanDrafts RosterPlanDraft[]
   loginEmailChallenge LoginEmailChallenge?
   id           String    @id @default(cuid())
@@ -3053,7 +3051,6 @@ model TeamExternalMapping {
 }
 
 model TeamSeason {
-  financeFundingSlices FinanceSeasonFundingSlice[]
   id                        String            @id @default(cuid())
   teamId                    String
   seasonId                  String
@@ -12311,7 +12308,6 @@ model FinanceBudget {
 }
 
 model FinanceBudgetVersion {
-  seasonFundingPlan FinanceSeasonFundingPlan?
   allocations Json?
   allocationRevision Int @default(0)
   id               String                     @id @default(cuid())
@@ -12337,7 +12333,6 @@ model FinanceBudgetVersion {
 
 /// Planned amount against a financial account leaf — not actuals or forecast (FIN-01D).
 model FinanceBudgetLine {
-  seasonFundingSlices FinanceSeasonFundingSlice[]
   id                 String   @id @default(cuid())
   budgetVersionId    String
   financialAccountId String
@@ -13849,41 +13844,4 @@ model DevelopmentOrder {
   scope String
   ids String[]
   @@id([tenantId, scope])
-}
-
-
-// CR058: reviewed funding plans only. Never a commitment, booking or spending entitlement.
-model FinanceSeasonFundingPlan {
-  id               String @id @default(cuid())
-  tenantId         String
-  budgetVersionId  String @unique
-  revision         Int @default(1)
-  contextRevision  String
-  currency         String
-  reviewedByUserId String?
-  reviewedAt       DateTime @default(now())
-  tenant           Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  budgetVersion    FinanceBudgetVersion @relation(fields: [budgetVersionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  reviewedBy       User? @relation("SeasonFundingPlanReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
-  slices           FinanceSeasonFundingSlice[]
-
-  @@unique([tenantId, id])
-}
-
-model FinanceSeasonFundingSlice {
-  id          String @id @default(cuid())
-  tenantId    String
-  planId      String
-  teamSeasonId String
-  budgetLineId String
-  amountMinor Int
-  fundingFrom DateTime @db.Date
-  fundingThrough DateTime @db.Date
-  plan        FinanceSeasonFundingPlan @relation(fields: [tenantId, planId], references: [tenantId, id], onDelete: Cascade, onUpdate: Cascade)
-  teamSeason  TeamSeason @relation(fields: [teamSeasonId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  budgetLine  FinanceBudgetLine @relation(fields: [budgetLineId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-
-  @@unique([planId, teamSeasonId, budgetLineId])
-  @@index([tenantId, teamSeasonId])
-  @@index([budgetLineId])
 }

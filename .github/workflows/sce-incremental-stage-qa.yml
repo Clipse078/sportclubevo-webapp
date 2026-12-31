@@ -34,13 +34,13 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}
       - name: Full repository lint (mandatory)
-        if: (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-core-20261231')) && matrix.check == 'typecheck'
+        if: (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))) && matrix.check == 'typecheck'
         run: npm run lint
       - name: Install existing Chromium verification dependency
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-core-20261231')) && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))) && matrix.check == 'typecheck' }}
         run: node_modules/.bin/playwright install --with-deps chromium
       - name: Exact hook transitions and typed browser fixture regression
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-core-20261231')) && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))) && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
@@ -57,7 +57,7 @@ jobs:
           if(result.testResults.length!==4||tests.length!==7||tests.some(test=>test.status!=="passed"))process.exit(1);
           JS
       - name: Shared state, local navigation and private attendance history regression
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-core-20261231')) && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))) && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/quality-recovery-state-results.json"
@@ -83,7 +83,7 @@ jobs:
           JS
 
       - name: Match data isolation and display rotation regression
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-core-20261231') && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231')) && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/train-shared-state-results.json"
@@ -98,7 +98,7 @@ jobs:
           JS
 
       - name: Core release recovery and tenant-scoped regression
-        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231') && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
@@ -1475,7 +1475,7 @@ jobs:
   teams-seasons-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-core-20261231')))
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1511,7 +1511,7 @@ jobs:
   teams-seasons-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-core-20261231')))
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -1585,7 +1585,7 @@ jobs:
   memberships-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-membership-review-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-core-20261231')))
+      (github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-membership-review-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1613,7 +1613,7 @@ jobs:
   memberships-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-membership-review-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-core-20261231')))
+      (github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-membership-review-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -1676,7 +1676,7 @@ jobs:
   tariff-review-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-tariff-review-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-core-20261231'))
+      (github.event.pull_request.head.ref == 'codex/stage-release-tariff-review-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231')))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1703,7 +1703,7 @@ jobs:
   tariff-review-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-tariff-review-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-core-20261231'))
+      (github.event.pull_request.head.ref == 'codex/stage-release-tariff-review-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231')))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:

@@ -111,7 +111,7 @@ export function makeCommitmentMockDb(store: ReturnType<typeof createCommitmentMo
   let seq = 0;
   const nextId = () => `cmt_${++seq}`;
 
-  const db = {
+  return {
     financeYear: {
       findUnique: async ({ where }: { where: { id: string } }) =>
         store.financeYear.find((y) => y.id === where.id) ?? null,
@@ -425,7 +425,8 @@ export function makeCommitmentMockDb(store: ReturnType<typeof createCommitmentMo
       },
     },
     $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
-      return fn(db);
+      const tx = makeCommitmentMockDb(store);
+      return fn(tx);
     },
     auditLog: {
       create: async ({ data }: { data: Record<string, unknown> }) => {
@@ -434,5 +435,4 @@ export function makeCommitmentMockDb(store: ReturnType<typeof createCommitmentMo
       },
     },
   };
-  return db;
 }
