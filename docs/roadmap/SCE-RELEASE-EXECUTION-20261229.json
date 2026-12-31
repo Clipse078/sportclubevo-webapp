@@ -3300,7 +3300,7 @@
         "merge": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
         "deployment": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       },
-      "notes": "62/82 original CRs deployed for evaluation including concurrent PR #1249, 20 original plus CR084 not deployed. Historical independently runtime-verified count unchanged; no new final acceptance. Strictly prioritize actual release gates. Local executor disconnected; exact untested prepared objects not published. No production change/new cost/new waiver.",
+      "notes": "62/82 original CRs deployed for evaluation including concurrent PR #1249, 20 original plus CR084 not deployed. Historical independently runtime-verified count unchanged; no new final acceptance. Strictly prioritize actual release gates. Local executor disconnected; exact untested prepared objects not published. No production change/new cost/new waiver. First-six draft #1242 fast-forwarded to 751a79a7967cc0df0079a81f6baa410956f2b68c with exact STAGE base and actual narrow code changes; CI 52959524219 active; no deployment or additional acceptance.",
       "currentGitStage": "7b1acf07d5eaeb0b849d8463e9463573f429f96b",
       "currentStageAlias": {
         "deployment": "dpl_3DN1sdZRrDEGiiPrUvocuPdpPPJp",
@@ -3431,9 +3431,9 @@
       },
       "firstSixCandidate": {
         "pr": 1242,
-        "head": "ea4a1f8bf1019e582916b2ce2cde299a5efa9c87",
-        "tree": "98ff833140fab151daa802dc7153b02e0a1de7bc",
-        "base": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20",
+        "head": "751a79a7967cc0df0079a81f6baa410956f2b68c",
+        "tree": "812e6656894f39dff7a932ffe41f458067802cd0",
+        "base": "7b1acf07d5eaeb0b849d8463e9463573f429f96b",
         "crs": [
           "CR023",
           "CR024",
@@ -3442,10 +3442,10 @@
           "CR041",
           "CR043"
         ],
-        "status": "HOLD_PERFORMANCE_AND_NEW_STAGE_BASE",
-        "previousRun": 52929443834,
-        "previousHead": "019d4e64b12157dbf97120b729d520ccf588cd13",
-        "ci": 52952301377,
+        "status": "EXACT_DRAFT_PR_QA_RUNNING_ON_CURRENT_STAGE",
+        "previousRun": 52952301377,
+        "previousHead": "ea4a1f8bf1019e582916b2ce2cde299a5efa9c87",
+        "ci": 52959524219,
         "runtimeAudit": {
           "run": 52910634745,
           "job": 163806971583,
@@ -3649,126 +3649,65 @@
           "files": 8,
           "note": "Pin previous lint toolchain unchanged mandatory command/config, direct prior PGlite 0.4.1 dev dependency, move exact guarded DB session suite into existing provisioned job, retain all 17 compatibility suites, assert Copper mail actual binary and flags, canonical SMTP fresh cache identity logs, isolated moderate proposal, optional federation/competition lazy module with actual browser keyboard/choice checks, synthetic Vite process env fixture."
         },
-        "currentExactJobs": [
-          {
-            "name": "integrated (build)",
-            "status": "completed",
-            "conclusion": "success",
-            "id": 163944727451
-          },
-          {
-            "name": "memberships-focused",
-            "status": "completed",
-            "conclusion": "success",
-            "id": 163944727770
-          },
-          {
-            "name": "tariff-review-focused",
-            "status": "completed",
-            "conclusion": "success",
-            "id": 163944727803
-          },
-          {
-            "name": "integrated (typecheck)",
-            "status": "completed",
-            "conclusion": "success",
-            "id": 163944727815
-          },
-          {
-            "name": "team-communications-focused",
-            "status": "completed",
-            "conclusion": "success",
-            "id": 163944727834
-          },
-          {
-            "name": "memberships-authenticated",
-            "status": "completed",
-            "conclusion": "failure",
-            "id": 163944727913
-          },
-          {
-            "name": "teams-seasons-authenticated",
-            "status": "completed",
-            "conclusion": "failure",
-            "id": 163944727996
-          },
-          {
-            "name": "tariff-review-authenticated",
-            "status": "completed",
-            "conclusion": "failure",
-            "id": 163944728061
-          },
-          {
-            "name": "team-communications-authenticated",
-            "status": "completed",
-            "conclusion": "success",
-            "id": 163944728130
-          },
-          {
-            "name": "teams-seasons-focused",
-            "status": "completed",
-            "conclusion": "success",
-            "id": 163944728329
-          }
-        ],
+        "currentExactJobs": [],
         "currentAncillary": [
           {
-            "id": 52948131734,
-            "name": "SCE integration candidate",
-            "status": "completed",
-            "conclusion": "skipped"
+            "id": 52959524339,
+            "name": "SCE route lifecycle governance",
+            "status": "in_progress",
+            "conclusion": null
           },
           {
-            "id": 52948131697,
+            "id": 52959524183,
+            "name": "SCE database migration safety",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 52959524157,
+            "name": "SCE Design System governance",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 52959524214,
+            "name": "SCE performance safeguards",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 52959524362,
             "name": "SCE feature full build",
             "status": "completed",
             "conclusion": "skipped"
           },
           {
-            "id": 52948131699,
-            "name": "SCE route lifecycle governance",
+            "id": 52959524466,
+            "name": "SCE integration candidate",
             "status": "completed",
-            "conclusion": "failure"
+            "conclusion": "skipped"
           },
           {
-            "id": 52948131700,
-            "name": "SCE performance safeguards",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 52948131731,
-            "name": "SCE pilot role preset safety",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 52948131727,
-            "name": "SCE database migration safety",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 52948131769,
-            "name": "SCE Design System governance",
-            "status": "completed",
-            "conclusion": "failure"
-          },
-          {
-            "id": 52948131702,
-            "name": "Clubcorner import verification",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 52948131698,
+            "id": 52959524281,
             "name": "SCE STAGE lint ratchet",
-            "status": "completed",
-            "conclusion": "success"
+            "status": "in_progress",
+            "conclusion": null
           },
           {
-            "id": 52948131729,
+            "id": 52959524139,
+            "name": "SCE pilot role preset safety",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 52959524219,
             "name": "SCE incremental STAGE QA",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 52959524447,
+            "name": "Clubcorner import verification",
             "status": "in_progress",
             "conclusion": null
           }
@@ -4096,6 +4035,17 @@
           "head": "5b5e0329fe5344be083c253248756158906a112b",
           "tree": "9956fe03495362484e8858f013ac2190869fa5af",
           "disposition": "Not tested; requires rebase and exact QA; explicit required toggle checked before enable/submit, no weakened test."
+        },
+        "reconciledStage": {
+          "sha": "358bb422b4c0b614d131dbf2aec6b63e01c88cc3",
+          "tree": "b2a9a1baf95e763fc469a44e57ab10e3669bbc0d",
+          "base": "7b1acf07d5eaeb0b849d8463e9463573f429f96b",
+          "disposition": "Preserved 19 upstream paths, merged 4 shared workflow and route governance modifications without weakening checks."
+        },
+        "coldReadChange": {
+          "head": "751a79a7967cc0df0079a81f6baa410956f2b68c",
+          "files": 7,
+          "disposition": "Read-only catalogue module split from mutation service; independent authorized catalogue and manager module load overlap live management rights; private usage remains fresh-rights gated. Direct team import-access module, two permission timing/failure tests, exact mobile focused compatibility in existing typecheck runner. Actual comparative performance and all gates pending. Published only to existing draft #1242; not STAGE. Executor recheck 409 offline."
         }
       },
       "concurrentEvaluationReleases": [
