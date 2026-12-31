@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-31T16:07:32.948Z",
+  "asOf": "2026-12-31T21:00:00.000Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -3028,7 +3028,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2026-12-31T20:30:46.314Z",
+    "asOf": "2026-12-31T21:00:00.000Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -3185,12 +3185,12 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T20:45:17.532Z",
+      "asOf": "2026-12-31T21:00:00.000Z",
       "verifiedStage": "41b49d9d60ec62273c89601c53e5957304f91f23",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
       "originalNotYetStageEvaluation": 0,
-      "additionalCR084": "Not deployed. Exact c5edb05 13/13 applicable and governance green, 16x30 lab 10/10, actual nine synthetic views reviewed. Exact 73a3ec8 rerun 53033540746 exposed 390/320 search p75 108.46/100.89ms vs 100ms and 390 task first-useful 2068.73ms. Paired run skipped after hard failure. Exact successor 58a122c5 published with actual quick task startup/editor and overlay fixes, 14 personal route/composer regression cases and 5 repeat useful mobile visits per constrained width added; exact CI 53035299160 pending. Independent real-user/native/9.5 acceptance remains HOLD.",
+      "additionalCR084": "Not deployed. 58a122c5 exact signed-in task useful p75 846.64/871.30ms (390/320, 5 each); 390 More 102.83ms, 390/320 search 109.55/103.84ms exceed 100ms. Paired QA blocked by actual AUTH_RATE_LIMITED in repeatedly authenticating synthetic fixture; one valid session per revision and fresh independent contexts needed (not weaken security). Native client 108+simulated screens and 73 privacy/branding/own-read checks passed on exact tree, legacy command harness 25 failed, Expo packages/device unavailable. Independent acceptance HOLD.",
       "candidates": [
         {
           "crs": [
@@ -3224,8 +3224,8 @@
           "pr": 1237,
           "head": "58a122c50078b8f5c9c44f575c4ac7f3d8480369",
           "ci": 53035299160,
-          "status": "EXACT_SUCCESSOR_PUBLISHED_HOLD",
-          "note": "Resolved conflict between obsolete six-tab test/docs and existing owner-approved single strategy-goal-task tree (other exact tests already asserted two links). Preserved and strengthened exact authorized destinations, org scope, denied views. Added actual legacy bookmark preservation through existing actor-scoped initiative lookup; inaccessible or missing same fallback; no raw return URL or unvalidated org. Local 50/50 across 8 suites incl auth-layout, mounted navigation, legacy and role tests; scoped lint clean. Exact prior e78c051 authenticated browser passed; new exact CI active. Strict repository lint and independent 9.5 HOLD. Exact run 52880515272 completed: 42/42 seven focused/actual Chromium, actual signed-in desktop/tablet/mobile, integrated build/typecheck green. Route, performance, migration and design governance green; mandatory strict lint only failure, 247 errors/893 warnings at isolated base.\n21:45 CET: 73a3ec8 warm search repeat failure; 58a122c5 actual personal inbox and overlay fixes, local non-browser 41/41 scoped lint green, exact CI pending; no released acceptance."
+          "status": "EXACT_REPEAT_TASK_PASS_FEEDBACK_AND_PAIRED_HOLD",
+          "note": "Resolved conflict between obsolete six-tab test/docs and existing owner-approved single strategy-goal-task tree (other exact tests already asserted two links). Preserved and strengthened exact authorized destinations, org scope, denied views. Added actual legacy bookmark preservation through existing actor-scoped initiative lookup; inaccessible or missing same fallback; no raw return URL or unvalidated org. Local 50/50 across 8 suites incl auth-layout, mounted navigation, legacy and role tests; scoped lint clean. Exact prior e78c051 authenticated browser passed; new exact CI active. Strict repository lint and independent 9.5 HOLD. Exact run 52880515272 completed: 42/42 seven focused/actual Chromium, actual signed-in desktop/tablet/mobile, integrated build/typecheck green. Route, performance, migration and design governance green; mandatory strict lint only failure, 247 errors/893 warnings at isolated base.\n21:45 CET: 73a3ec8 warm search repeat failure; 58a122c5 actual personal inbox and overlay fixes, local non-browser 41/41 scoped lint green, exact CI pending; no released acceptance.\n22:00 CET: exact 58a122c5 signed-in 390/320 p75 task useful 847/871ms passes; 390 More 103, 390/320 search 110/104ms fails 100ms. Paired run AUTH_RATE_LIMITED; actual meeting title search passed. Native local 108 client, screens +73 canonical read checks green; legacy harness 25 failures and no export/device. No final acceptance."
         },
         {
           "crs": [
@@ -3324,11 +3324,11 @@
         "merge": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
         "deployment": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       },
-      "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.\n14:39 CET: #1252 concurrent CR001/052 evaluation exact STAGE 9667f946, 68/82 original deployed, 14 original + CR084 not deployed. PROD verified unchanged at 37713ee. #1240 candidate previously exact CI green, now 24 incoming paths incl 11 overlaps must reconcile before republishing. New actual signed-in financial QA and matched lab authored; not yet published or executed.\n14:45 CET: #1240 draft reconciled/published at 89a313126256c980167f8cbfbf4a21b776cf4d39 directly on latest STAGE 9667f946069b9399777b5b32fa290eb687b687eb (215 paths, zero behind). New source/test and comparative QA gates must pass exact CI. 68/82 deployed evaluation (14 original + CR084 remain); no change to PROD, no final acceptance claim.\n14:49 CET: #1240 exact successor CI 52975566834 running; 167/167 custody + 49 route regressions already green. CR062 next successor d6b092a62b550037e2d1549d80388d244a3abab5 prepared, not published or tested; nearest release stays first.\n14:55 CET: #1253 concurrently delivered CR062 evaluation to STAGE ab220220fdd97c2969f60260d0347e198afd8e64; alias verified READY/health/ACCEPTANCE identity, PROD unchanged. 69/82 original deployed evaluation, 13 original plus CR084 not deployed. Existing #1240 exact build/typecheck/funding/custody/kits and ancillary green; signed-in extended job still running. New concurrent CR062 takes precedence over unpublished local duplicate; reconcile three overlaps, do not duplicate feature.\n21:45 CET: exact STAGE health/diag 200, deployment READY, identity PASS, DB fingerprint unchanged. 82/82 original evaluation scopes, 40 historical independent runtime verifications, CR084 outstanding. Latest exact current branch and compare evidence in checkpoint; no final acceptance.",
+      "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.\n14:39 CET: #1252 concurrent CR001/052 evaluation exact STAGE 9667f946, 68/82 original deployed, 14 original + CR084 not deployed. PROD verified unchanged at 37713ee. #1240 candidate previously exact CI green, now 24 incoming paths incl 11 overlaps must reconcile before republishing. New actual signed-in financial QA and matched lab authored; not yet published or executed.\n14:45 CET: #1240 draft reconciled/published at 89a313126256c980167f8cbfbf4a21b776cf4d39 directly on latest STAGE 9667f946069b9399777b5b32fa290eb687b687eb (215 paths, zero behind). New source/test and comparative QA gates must pass exact CI. 68/82 deployed evaluation (14 original + CR084 remain); no change to PROD, no final acceptance claim.\n14:49 CET: #1240 exact successor CI 52975566834 running; 167/167 custody + 49 route regressions already green. CR062 next successor d6b092a62b550037e2d1549d80388d244a3abab5 prepared, not published or tested; nearest release stays first.\n14:55 CET: #1253 concurrently delivered CR062 evaluation to STAGE ab220220fdd97c2969f60260d0347e198afd8e64; alias verified READY/health/ACCEPTANCE identity, PROD unchanged. 69/82 original deployed evaluation, 13 original plus CR084 not deployed. Existing #1240 exact build/typecheck/funding/custody/kits and ancillary green; signed-in extended job still running. New concurrent CR062 takes precedence over unpublished local duplicate; reconcile three overlaps, do not duplicate feature.\n21:45 CET: exact STAGE health/diag 200, deployment READY, identity PASS, DB fingerprint unchanged. 82/82 original evaluation scopes, 40 historical independent runtime verifications, CR084 outstanding. Latest exact current branch and compare evidence in checkpoint; no final acceptance.\n22:00 CET: exact STAGE READY and both health endpoints 200, ACCEPTANCE identity PASS, fingerprint unchanged. New CR084 repeat task improvement but warm feedback and paired auth hold; new finance redirect fix CI, immutable reconciled CSS fallback. No new delivery or acceptance.",
       "currentGitStage": "41b49d9d60ec62273c89601c53e5957304f91f23",
       "currentStageAlias": {
         "deployment": "dpl_Fg7crq8zgQ4gzNmmoMLEP4my6o9M",
-        "state": "READY_EXACT",
+        "state": "READY",
         "sha": "41b49d9d60ec62273c89601c53e5957304f91f23",
         "alias": "stage.sportclubevo.com",
         "signedInHosted": "UNVERIFIED",
@@ -3337,7 +3337,9 @@
         "identity": "PASS",
         "dbFingerprint": "f2b339b5eb5271d1",
         "probeAt": "2026-12-31T20:44:18Z",
-        "verifiedAt": "2026-12-31T20:45:17.532Z"
+        "verifiedAt": "2026-12-31T20:59:10Z",
+        "diagnostic": 200,
+        "databaseFingerprint": "f2b339b5eb5271d1"
       },
       "deployedOriginalStageEvaluation": 82,
       "originalNotYetDeployed": 0,
@@ -5820,8 +5822,8 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2026-12-31T20:45:17.532Z",
-        "localTime": "2026-12-31T21:45:00+01:00",
+        "asOf": "2026-12-31T21:00:00.000Z",
+        "localTime": "2026-12-31T22:00:00+01:00",
         "stageSha": "41b49d9d60ec62273c89601c53e5957304f91f23",
         "prodSha": "37713ee237691d704203c840f2fc1fa5850a32bf",
         "newStageDeliveries": 0,
@@ -5830,7 +5832,7 @@
         "originalNotYetDeployed": 0,
         "additionalCR084": "not deployed",
         "finalIndependentAcceptance": "unverified",
-        "work": "#1237 exact 73a3ec8 functional repeat p75 mobile search failed 108/101ms; mobile task first useful 2069ms. Published actual parallel inbox/optional identity, deferred mounted editor, memo/containment and search improvements 58a122c5, precise CI 53035299160 active. 41/41 non-browser local and scoped lint green; local wrapper absent Chromium binary, real CI browser required. #1268 exact stylesheet split halves mobile material/funding times: material repeat LCP 912/useful 984ms under 1s, funding 1220/1272ms still HOLD with 3 relative signals. Concurrent #1268 latest 39a15bad CI 53035373404. No new release, PROD change, waiver, paid service, hosted migration, FCA alias mutation or final 9.5."
+        "work": "#1237 mobile task p75 847/871ms now under 1s; 390 More and 390/320 search exceed 100ms; paired lab rate-limited, fix legitimate auth lifecycle. #1268 balanced CSS candidate 8/9 green but trainer denied redirect interrupted regrant; successor 66de1344 CI 53037176117. Prepared immutable finance route split 9f092d18: 60 pass, 65% smaller lightweight gz source, exact base verified, no branch update. 108 native client and simulated screens +73 canonical read tests pass, legacy command harness 25 failures and Expo missing; no device acceptance. STAGE health/diag 200 and READY, PROD unchanged. No new release, waiver, paid service, hosted migration or FCA alias mutation."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -6485,7 +6487,30 @@
           "coordinationComment": 8265001667
         },
         "failure": "Four uncached 390 hard budget failures, four potential >10% signals; 75KB shared blocking stylesheet remains. CSS coverage indicates 116KB decoded unused shared CSS on initial rendered view but not safe deletion proof. Concurrent integrated branch working on stylesheet delivery; respect no duplicate or override.",
-        "integratedLatest": "39a15bad2a740822ec3d055066d27f1f05e89f0e"
+        "integratedLatest": "39a15bad2a740822ec3d055066d27f1f05e89f0e",
+        "latestBalancedRootFailure": {
+          "head": "39a15bad2a740822ec3d055066d27f1f05e89f0e",
+          "run": 53035373404,
+          "job": 164221600696,
+          "state": "8_GREEN_ONE_AUTH_FIXTURE_REDIRECT_FAIL",
+          "cause": "trainer-team-equipment-authenticated.ts:132 route reentry interrupted by delayed /dashboard redirect after teams.view DENY; custody step passed, paired lab skipped. No comparative performance result."
+        },
+        "preparedRouteCSS": {
+          "head": "9f092d18636ce74c3103a90614414280cb3f5f57",
+          "tree": "057c74867b133f36d181c58bf893adab7614f54a",
+          "parent": "66de1344e93015f3813b5e43a4ddafea3dd8b404",
+          "paths": 15,
+          "state": "UNPUBLISHED_EXACT_RECONCILIATION",
+          "priorHead": "383a03a45b5b5178e4103a425f03319028b0aa60",
+          "priorParent": "39a15bad2a740822ec3d055066d27f1f05e89f0e",
+          "coordinationComment": 8265221030,
+          "sourceGzipBytes": [
+            6097,
+            2114
+          ],
+          "tests": "60/60 (7 suites), scoped zero-warning lint, exact selector/property/conditional path parity (local animation duplicated only where needed), existing CI gate extended without new runner. Not browser transfer or performance claim; no reference updated.",
+          "rule": "Hold until exact concurrent run proves need; reconcile head again before publication."
+        }
       },
       "latestNavigationExactEvidence": {
         "pr": 1237,
@@ -6506,7 +6531,7 @@
         "failure": "NativeSwitch unsupported className prop; five announcement ticker cases need await actual RAF; derived resource day memo compiler violation.",
         "currentHead": "58a122c50078b8f5c9c44f575c4ac7f3d8480369",
         "currentRun": 53035299160,
-        "currentStatus": "PUBLISHED_PERSONAL_TASK_STARTUP_AND_OVERLAY_FIX_EXACT_QA_PENDING",
+        "currentStatus": "EXACT_REPEAT_TASK_BUDGET_PASS_FEEDBACK_AND_PAIRED_HOLD",
         "previousExact": "c5edb0592d73ce63ca980096e836fef6652c65ac",
         "previousExactRun": 53031709955,
         "previousActualJob": 164160054148,
@@ -6902,6 +6927,237 @@
           "scope": "parallel authorized inbox and optional composer identity; omit unnecessary reads; mount composer on first open, retain draft/cancel, lazy rich editor with serialized input always outside loading boundary; strict explicit-size mobile containment, memo glyph/tenant rail and skip redundant empty search updates; add rather than replace regressions",
           "tested": "41/41 non-browser tests green, scoped strict lint green, local Prisma generated, YAML/TS syntax and git object hash exact, full local prior-source lint green; local Chromium binary absent (wrapper fails launch), full new exact typecheck/CI pending",
           "gate": "existing 98 navigation + new 14 inbox/composer, existing 16x30 warm and 5 mobile shortcut-to-useful repeats per 390/320, 1000ms repeat budget; independent paired and meeting tests execute without masking failure; no final acceptance"
+        },
+        "latestExactRun": {
+          "head": "58a122c50078b8f5c9c44f575c4ac7f3d8480369",
+          "run": 53035299160,
+          "job": 164223505574,
+          "artifact": 18359107728,
+          "status": "AUTHENTICATED_HARD_FEEDBACK_FAILURE_PAIRED_RATE_LIMIT",
+          "oneShot": [
+            {
+              "name": "desktop people useful Teams content",
+              "elapsedMs": 878.4597370000001
+            },
+            {
+              "name": "desktop collapse stable geometry",
+              "elapsedMs": 62.014312000000245
+            },
+            {
+              "name": "desktop first intent search useful",
+              "elapsedMs": 42.635363000000325
+            },
+            {
+              "name": "mobile 390 More visible",
+              "elapsedMs": 108.43286499999886
+            },
+            {
+              "name": "mobile 390 More dismissed and focus restored",
+              "elapsedMs": 47.50603400000182
+            },
+            {
+              "name": "mobile 390 Tasks useful content",
+              "elapsedMs": 1079.0806400000001
+            },
+            {
+              "name": "mobile 320 More visible",
+              "elapsedMs": 100.66670699999668
+            },
+            {
+              "name": "mobile 320 More dismissed and focus restored",
+              "elapsedMs": 42.30737199999567
+            },
+            {
+              "name": "mobile 360 More visible",
+              "elapsedMs": 49.62875899999926
+            },
+            {
+              "name": "mobile 360 More dismissed and focus restored",
+              "elapsedMs": 15.286952999995265
+            },
+            {
+              "name": "mobile 430 More visible",
+              "elapsedMs": 37.18327300000237
+            },
+            {
+              "name": "mobile 430 More dismissed and focus restored",
+              "elapsedMs": 13.428875000005064
+            }
+          ],
+          "repeat": [
+            {
+              "name": "desktop 1440 collapse",
+              "samples": 30,
+              "median": 39.66168300000027,
+              "p75": 42.43183600000066,
+              "worst": 62.73817400000007,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "desktop 1440 expand",
+              "samples": 30,
+              "median": 54.198371999998926,
+              "p75": 56.89691700000003,
+              "worst": 57.88189500000044,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "desktop 1440 search open",
+              "samples": 30,
+              "median": 50.840902000000824,
+              "p75": 51.94365300000027,
+              "worst": 61.7283869999992,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "desktop 1440 search close",
+              "samples": 30,
+              "median": 21.87688799999887,
+              "p75": 22.829094999999143,
+              "worst": 28.09371099999953,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "desktop 3440 collapse",
+              "samples": 30,
+              "median": 37.08343700000114,
+              "p75": 39.77497499999845,
+              "worst": 53.14626400000088,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "desktop 3440 expand",
+              "samples": 30,
+              "median": 55.12024199999905,
+              "p75": 57.36712400000033,
+              "worst": 105.88463100000081,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "desktop 3440 search open",
+              "samples": 30,
+              "median": 52.100728999999774,
+              "p75": 54.94779500000004,
+              "worst": 75.03794700000071,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "desktop 3440 search close",
+              "samples": 30,
+              "median": 22.886045999999624,
+              "p75": 25.169441000000006,
+              "worst": 27.48287100000016,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "mobile 390 More open",
+              "samples": 30,
+              "median": 94.63484200000312,
+              "p75": 102.83465400000205,
+              "worst": 152.83396899999934,
+              "budget": 100,
+              "labScore": 8
+            },
+            {
+              "name": "mobile 390 More close",
+              "samples": 30,
+              "median": 49.74444600000061,
+              "p75": 58.49367100000018,
+              "worst": 122.8274620000011,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "mobile 390 search open",
+              "samples": 30,
+              "median": 99.5741280000002,
+              "p75": 109.54605200000151,
+              "worst": 137.91416800000297,
+              "budget": 100,
+              "labScore": 8
+            },
+            {
+              "name": "mobile 390 search close",
+              "samples": 30,
+              "median": 55.04214600000341,
+              "p75": 69.37340799999947,
+              "worst": 94.1175669999975,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "mobile 320 More open",
+              "samples": 30,
+              "median": 86.58442099999957,
+              "p75": 92.08514199999627,
+              "worst": 102.55862099999649,
+              "budget": 100,
+              "labScore": 9
+            },
+            {
+              "name": "mobile 320 More close",
+              "samples": 30,
+              "median": 45.438020000001416,
+              "p75": 46.6773730000059,
+              "worst": 58.084295000000566,
+              "budget": 100,
+              "labScore": 10
+            },
+            {
+              "name": "mobile 320 search open",
+              "samples": 30,
+              "median": 99.09211700000014,
+              "p75": 103.83827899999596,
+              "worst": 129.24764300000243,
+              "budget": 100,
+              "labScore": 8
+            },
+            {
+              "name": "mobile 320 search close",
+              "samples": 30,
+              "median": 48.958856999997806,
+              "p75": 51.33248000000458,
+              "worst": 53.85253399999783,
+              "budget": 100,
+              "labScore": 10
+            }
+          ],
+          "tasks": [
+            {
+              "width": 390,
+              "samples": [
+                389.58708999999726,
+                849.7560629999971,
+                846.6395009999978,
+                396.2209189999994,
+                379.3037750000003
+              ],
+              "p75": 846.6395009999978,
+              "worst": 849.7560629999971
+            },
+            {
+              "width": 320,
+              "samples": [
+                875.0985919999948,
+                410.3303450000021,
+                381.0698789999951,
+                384.0896219999995,
+                871.2955769999971
+              ],
+              "p75": 871.2955769999971,
+              "worst": 875.0985919999948
+            }
+          ],
+          "paired": "AUTH_RATE_LIMITED during repeated login after multiple fresh contexts; no comparative samples. Never bypass rate limit.",
+          "note": "Five mobile repeat shortcut-to-useful values at each width now pass 1000ms, p75 846.64/871.30ms. Mobile 390 More and 390/320 search fail 100ms. Separate signed-in meeting search passed. Exact current build/typecheck/11 applicable jobs green, receipt bill still running at 21:59. Candidate paired test was rate-limited after repeated successful logins; fix harness with one legitimate authenticated synthetic session copied in memory to independent fresh contexts with fresh per-context browser cache and session identity recheck, no rate-limit bypass or test suppression."
         }
       },
       "concurrentCR061QuotePolicy": {
@@ -7238,12 +7494,12 @@
       },
       "integratedFinalFive": {
         "pr": 1268,
-        "head": "39a15bad2a740822ec3d055066d27f1f05e89f0e",
+        "head": "66de1344e93015f3813b5e43a4ddafea3dd8b404",
         "base": "41b49d9d60ec62273c89601c53e5957304f91f23",
-        "run": 53035373404,
-        "status": "CONCURRENT_BALANCED_ROOT_CSS_FOUR_SEGMENTS_EXACT_CI_PENDING",
-        "job": 164211040068,
-        "note": "92350dac 7/8 exact applicable; material repeat budgets passed, funding two hard budgets and three relative signals remain. Concurrent successor balances four root CSS downloads by compressed size to admit finance/shell CSS concurrently; coordinate only, do not overwrite.",
+        "run": 53037176117,
+        "status": "CONCURRENT_EXACT_TRAINER_DENIAL_REDIRECT_FIX_CI_PENDING",
+        "job": 164227581717,
+        "note": "39a15bad 8/9 applicable green, failed stock-first trainer fixture during denied redirect, no paired finance score. Direct successor only changes script: settle exact /dashboard redirect with DENY still active, assert absence, regrant then validate real reentry. CSS fallback reconciled on exact new tree without branch update; no duplicate CI.",
         "state": "RESPECT_CONCURRENT_REPAIR_NO_DUPLICATE",
         "failedNavJob": 164171977495,
         "focusRepairPrepared": "5f54e9e4330dfa8aec13ecac0b1889e2bfd531d3",
@@ -7270,7 +7526,16 @@
           "relativeSignals": 7,
           "critical": "75KB shared render-blocking CSS 1.9–2.05s plus 72KB framework; no weakened threshold."
         },
-        "failedJob": 164196986851
+        "failedJob": 164196986851,
+        "previousFailedJob": 164221600696,
+        "routeCSSPrepared": {
+          "head": "9f092d18636ce74c3103a90614414280cb3f5f57",
+          "tree": "057c74867b133f36d181c58bf893adab7614f54a",
+          "parent": "66de1344e93015f3813b5e43a4ddafea3dd8b404",
+          "paths": 15,
+          "state": "UNPUBLISHED_EXACT_RECONCILIATION"
+        },
+        "coordinationComment": 8265280235
       },
       "teamRegistrationIntegrity": {
         "pr": 1238,
@@ -7318,7 +7583,19 @@
       "nativeCR084Review": {
         "source": "apps/mobile/App.js",
         "status": "SOURCE_PARITY_PARTIAL_DEVICE_UNVERIFIED",
-        "note": "Persistent Start/Kalender/Aktionen/Profil, safe area and accessibility tab state; same native scope and navigation remain unchanged. Limited native role capability does not represent web More. Expo export, real device and role/tenant acceptance still missing; no claim."
+        "note": "Persistent Start/Kalender/Aktionen/Profil, safe area and accessibility tab state; same native scope and navigation remain unchanged. Limited native role capability does not represent web More. Expo export, real device and role/tenant acceptance still missing; no claim.",
+        "latestExact": {
+          "head": "58a122c50078b8f5c9c44f575c4ac7f3d8480369",
+          "tree": "625c43672361f59a00d003301e52be7f157e6ae4",
+          "client": 108,
+          "simulatedReactScreens": "PASS",
+          "privacyMigratedAndNotice": 49,
+          "branding": 20,
+          "memberRead": 4,
+          "legacyServerHarness": "FAIL 25/25 before assertions: harness removes only export async and expects legacy command-enabled route; canonical route is read-only and 405 commands. Do not reactivate commands or suppress failure.",
+          "expo": "FAIL missing local native packages; no Expo export or device acceptance",
+          "scope": "No native change, no hosted data. Synthetic source/client evidence only."
+        }
       },
       "concurrentCR073BulkLinks": {
         "pr": 1272,
