@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "./IntentLink";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {

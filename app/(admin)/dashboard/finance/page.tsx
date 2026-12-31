@@ -2,7 +2,7 @@ import { localDay } from "@/lib/finance/finance-season";
 import { Settings } from "lucide-react";
 import InvoiceChoices, { invoiceLabels } from "./InvoiceChoices";
 import styles from "@/components/admin/finance/overview.module.css";
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";

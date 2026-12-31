@@ -2209,6 +2209,7 @@ jobs:
             'app/(admin)/dashboard/finance/invoices/__tests__/GroupPicker.scope.test.tsx' \
             'app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-family.test.tsx' \
             'app/(admin)/dashboard/finance/invoices/__tests__/fee-desk-disclosure.test.tsx' \
+            'app/(admin)/dashboard/finance/invoices/__tests__/bank-setup-legacy.test.tsx' \
             'app/(admin)/dashboard/finance/invoices/__tests__/tariff-save-identity.test.tsx' \
             'app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-links.browser.test.ts' \
             'app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-link-actions.test.ts'

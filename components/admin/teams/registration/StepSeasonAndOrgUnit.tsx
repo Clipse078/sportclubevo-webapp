@@ -1,11 +1,11 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import Link from "next/link";
+import Link from "@/components/sce/navigation/IntentLink";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Calendar, Building2, Search, X, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { Button } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import type { EligibleSeason, EligibleOrgUnit } from "./types";
 
