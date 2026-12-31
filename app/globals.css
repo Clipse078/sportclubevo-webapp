@@ -6,6 +6,19 @@
 /* Documentation and test fixtures do not ship UI. Keep runtime source discovery automatic. */
 @source not "../docs";
 @source not "../**/__tests__";
+@source not "../**/*.test.*";
+@source not "../**/*.spec.*";
+@source not "../audit-packages";
+@source not "../scripts";
+@source not "../prisma";
+/* The Expo app has an independent native style pipeline. */
+@source not "../apps/mobile";
+@source not "../.cursor";
+/* Static assets, GitHub metadata and root documentation do not use the web utility pipeline. */
+@source not "../public";
+@source not "../.github";
+@source not "../*.md";
+@source not "../package-lock.json";
 
 /* ─────────────────────────────────────────────────────────────────────────
    SPORTCLUBEVO DESIGN TOKENS — Tailwind v4 @theme extension

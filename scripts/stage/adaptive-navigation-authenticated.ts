@@ -184,6 +184,7 @@ async function main(){
         // restores the actual workspace after the search dialog is closed.
         await searchTrigger.click();
         await searchInput.waitFor();
+        assert(await searchDialog.evaluate(el=>el.matches(":modal")&&getComputedStyle(el).visibility==="visible"));
         await drawer.waitFor({state:"detached"});
         const cachedDrawer=page.locator(".sce-adaptive-mobile-more");
         assert.equal(await cachedDrawer.count(),1);
@@ -192,6 +193,18 @@ async function main(){
         await page.keyboard.press("Escape");
         await searchDialog.waitFor({state:"hidden"});
         assert(await searchTrigger.evaluate(el=>el===document.activeElement));
+        // The fixed-size phone dialog may retain layout, but never the closed
+        // modal's visibility, pointer target, accessibility or keyboard focus.
+        const rawSearch=page.locator('dialog[aria-label="Verein durchsuchen"]');
+        assert.equal(await searchDialog.count(),0);
+        const closed=await rawSearch.evaluate(el=>{
+          const modal=el as HTMLDialogElement,previous=document.activeElement;
+          modal.querySelector("input")?.focus({preventScroll:true});
+          const style=getComputedStyle(modal);
+          return {open:modal.open,visibility:style.visibility,pointerEvents:style.pointerEvents,width:modal.getBoundingClientRect().width,focusUnchanged:previous===document.activeElement};
+        });
+        assert.equal(closed.open,false);assert.equal(closed.visibility,"hidden");assert.equal(closed.pointerEvents,"none");
+        assert(closed.width>0&&closed.focusUnchanged,"Closed phone search retains layout only, never focus");
         assert(await main.isVisible(),"Search dismissal must restore the workspace, not reopen More");
         await more.click();await drawer.waitFor();
         await drawer.getByRole("button",{name:"Navigation schliessen"}).waitFor();
