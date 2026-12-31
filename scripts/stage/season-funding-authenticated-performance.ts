@@ -31,6 +31,7 @@ const output=".tmp/season-funding-ui";
 const permissions=[P.FINANCE_VIEW,P.FINANCE_BUDGET_VIEW,P.FINANCE_BUDGET_MANAGE,P.FINANCE_APPROVE,P.FINANCE_COMMITMENT_VIEW,P.FINANCE_COMMITMENT_MANAGE,P.FINANCE_ACTUAL_VIEW,P.FINANCE_ACTUAL_MANAGE];
 const date=(s:string)=>new Date(s+"T00:00:00Z");
 const observations:unknown[]=[];
+const cssCoverage:unknown[]=[];
 const interactions:unknown[]=[];
 const translationErrors:string[]=[];
 function verifyCatalogue(page:Page){
@@ -339,8 +340,28 @@ async function main(){
       assert.deepEqual(translationErrors,[],"Unexpected client catalogue errors on Finance, Material or trainer workspace");
       console.log("Signed-in finance review, keyboard switches, persisted funding/attribution, unchanged actuals, exact trainer scope and live denial PASS.");
     }
+    // Diagnostic only, after every measured visit and business assertion: no
+    // added instrumentation cost in any existing timing sample.
+    const cssContext=await browser.newContext({viewport:{width:390,height:900},locale:"de-CH"});
+    try {
+      const cssPage=await cssContext.newPage();
+      await cssPage.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+      await login(cssPage,email);
+      for(const [scenario,path] of [["funding",route],["material","/vereinsleitung/material?batch=1&team="+teamId(0)]]){
+        await cssPage.coverage.startCSSCoverage({resetOnNavigation:true});
+        await cssPage.goto(base+path,{waitUntil:"load"});
+        if(scenario==="funding")await cssPage.getByRole("region",{name:"Saisonbudgets planen"}).getByRole("button",{name:"Vorschau öffnen"}).waitFor();
+        else await cssPage.getByTestId("team-custody-workspace").waitFor();
+        const sheets=(await cssPage.coverage.stopCSSCoverage()).filter(entry=>entry.url.startsWith(base+"/_next/static/")&&entry.text.length>0).map(entry=>{
+          const usedChars=entry.ranges.reduce((sum,r)=>sum+r.end-r.start,0);
+          return {path:new URL(entry.url).pathname,decodedChars:entry.text.length,usedChars,unusedChars:entry.text.length-usedChars,usedPct:Math.round(1000*usedChars/entry.text.length)/10};
+        }).sort((a,b)=>b.unusedChars-a.unusedChars);
+        const observation={scenario,width:390,sheets,note:"Initial rendered view only; unused rules may be required on other routes or after interaction. Not a removal recommendation."};
+        cssCoverage.push(observation);console.log("SCE_FUNDING_CSS_COVERAGE",JSON.stringify(observation));
+      }
+    }finally{await cssContext.close();}
   }finally{
-    const result={mode,revision:process.env.SCE_FUNDING_QA_REVISION,dataset:{teams:40,accounts:20,commitments:1,stockArticles:100},observations,interactions,note:"Local Chromium, paired original request-interception uncached and separate cache-enabled repeat visits (reject-only loopback proxy, static cache hit evidence; material follows funding in each same context), phone 4x CPU 150ms Fast 4G, no hosted/field INP or cold server claims."};
+    const result={mode,revision:process.env.SCE_FUNDING_QA_REVISION,dataset:{teams:40,accounts:20,commitments:1,stockArticles:100},observations,interactions,cssCoverage,note:"Local Chromium, paired original request-interception uncached and separate cache-enabled repeat visits (reject-only loopback proxy, static cache hit evidence; material follows funding in each same context), phone 4x CPU 150ms Fast 4G, no hosted/field INP or cold server claims."};
     writeFileSync(output+"/measurements.json",JSON.stringify(result,null,2));console.log("SCE_FUNDING_QA_PERFORMANCE",JSON.stringify({...result,observations:observations.map(value=>{const {waterfall,...compact}=value as Record<string,unknown>;void waterfall;return compact;})}));
     for(const entry of observations as Array<{cacheMode:string;scenario:string;width:number;visit:number;waterfall:unknown}>)if(entry.visit===1)console.log("SCE_FUNDING_WATERFALL",JSON.stringify(entry));
     try{await browser?.close();}finally{await new Promise<void>((resolve,reject)=>proxy.close(error=>error?reject(error):resolve()));}

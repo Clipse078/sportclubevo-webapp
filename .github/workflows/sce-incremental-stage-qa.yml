@@ -452,7 +452,7 @@ jobs:
           output="$RUNNER_TEMP/custody-results.json"
           extra=()
           if [[ "$HEAD_REF" == "codex/stage-release-season-funding-20261231" ]]; then
-            extra=(lib/club-operations/reservations.test.mts lib/club-operations/stock-catalog.test.mts lib/club-operations/stock-catalog-reader.test.mts lib/club-operations/inventory-report.test.mts lib/club-operations/StockMovement.browser.test.mts lib/club-operations/StockCatalog.browser.test.mts lib/club-operations/InventoryReport.browser.test.mts lib/club-operations/material-order-queue-reader.test.mts lib/club-operations/inventory-tracking.test.mts lib/club-operations/supplier-draft.test.mts lib/club-operations/team-order-cart.test.mts lib/club-operations/order-rule.test.mts lib/club-operations/team-order-fulfilment.test.mts components/sce/navigation/__tests__/NavigationSearch.test.tsx lib/club-operations/access.test.mts lib/club-operations/team-kit.test.mts components/admin/facilities/__tests__/FacilitySportIcons.test.tsx components/admin/meetings/__tests__/MeetingLocationGlyph.test.tsx)
+            extra=(lib/club-operations/reservations.test.mts lib/club-operations/stock-catalog.test.mts lib/club-operations/stock-catalog-reader.test.mts lib/club-operations/inventory-report.test.mts lib/club-operations/StockMovement.browser.test.mts lib/club-operations/StockCatalog.browser.test.mts lib/club-operations/InventoryReport.browser.test.mts lib/club-operations/material-order-queue-reader.test.mts lib/club-operations/inventory-tracking.test.mts lib/club-operations/supplier-draft.test.mts lib/club-operations/team-order-cart.test.mts lib/club-operations/order-rule.test.mts lib/club-operations/team-order-fulfilment.test.mts components/sce/navigation/__tests__/NavigationSearch.test.tsx lib/club-operations/access.test.mts lib/club-operations/team-kit.test.mts components/admin/facilities/__tests__/FacilitySportIcons.test.tsx components/admin/meetings/__tests__/MeetingLocationGlyph.test.tsx components/sce/navigation/__tests__/IntentLink.test.tsx components/sce/context-tabs/__tests__/SceContextTabs.test.tsx)
           fi
           env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" \
             node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
@@ -476,7 +476,7 @@ jobs:
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
           const procurement=process.env.HEAD_REF==='codex/stage-release-season-funding-20261231';
-          if(results.length!==(procurement?33:15)||cases.length<(procurement?227:97)||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==(procurement?35:15)||cases.length<(procurement?235:97)||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Stock custody: "+cases.length+" passed, no skips, actual Chromium included.");
           JS
       - run: env -i PATH="$PATH" HOME="$HOME" CI=true npm run test:route-governance
@@ -1392,7 +1392,7 @@ jobs:
   meeting-search-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-meeting-search-20261231'
+      (github.event.pull_request.head.ref == 'codex/stage-release-meeting-search-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1417,7 +1417,7 @@ jobs:
   meeting-search-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-meeting-search-20261231'
+      (github.event.pull_request.head.ref == 'codex/stage-release-meeting-search-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
