@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect,useId,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
+import {memo,useCallback,useEffect,useId,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
 import {ChevronDown,ChevronRight,PanelLeftClose,PanelLeftOpen,X} from "lucide-react";
 import {CopperGlyph,isCopperIconName} from "@/components/design-system/icons/CopperGlyph";
 import Link from "@/components/sce/navigation/IntentLink";
@@ -36,8 +36,9 @@ function useOpenGroups(initial:string|null,route:string) {
   return {open,toggle};
 }
 
-function NavigationTree({navigation,active,pathname,search,resolveHref,domainLabel,labels,compact,onExpand,onNavigate,mobile=false}:
-  Omit<Props,"moreOpen"|"onMoreChange">&{compact:boolean;onExpand:()=>void;onNavigate:()=>void;mobile?:boolean}){
+const noAction=()=>{};
+const NavigationTree=memo(function NavigationTree({navigation,active,pathname,search,resolveHref,domainLabel,labels,compact,onExpand,onNavigate,mobile=false}:
+  Pick<Props,"navigation"|"active"|"pathname"|"search"|"resolveHref"|"domainLabel"|"labels">&{compact:boolean;onExpand:()=>void;onNavigate:()=>void;mobile?:boolean}){
   const id=useId(), personalActive=personalShortcutActive(pathname,search,navigation.personal);
   const activeDomain=personalActive||active.activeDomainId==="dashboard"?null:active.activeDomainId;
   const route=pathname+"?"+search.toString();
@@ -97,7 +98,7 @@ function NavigationTree({navigation,active,pathname,search,resolveHref,domainLab
       })}</ul>
     </>}
   </nav>;
-}
+});
 
 export function AdaptiveNavigationSurface(props:Props){
   const {navigation,active,pathname,search,resolveHref,labels,moreOpen,onMoreChange}=props;
@@ -156,7 +157,12 @@ export function AdaptiveNavigationSurface(props:Props){
     breakpoint.addEventListener("change",onResize);
     return()=>breakpoint.removeEventListener("change",onResize);
   },[moreOpen,onMoreChange]);
-  function closeMore(restore=true){onMoreChange(false);if(restore)more.current?.focus({preventScroll:true});}
+  const closeMore=useCallback((restore=true)=>{onMoreChange(false);if(restore)more.current?.focus({preventScroll:true});},[onMoreChange]);
+  const expandTree=useCallback(()=>setMode("expanded"),[]);
+  const navigateMore=useCallback(()=>closeMore(false),[closeMore]);
+  // A More state change must not re-render the hidden desktop tree and its
+  // permission-derived links. Keep only the tree's actual inputs here.
+  const treeProps={navigation,active,pathname,search,resolveHref,domainLabel:props.domainLabel,labels};
   const personalActive=personalShortcutActive(pathname,search,navigation.personal);
   const tasksActive=Boolean(active.activeDestinationKey==="aufgaben"&&navigation.shortcuts.some(item=>item.key==="personal"));
   const focusNav=active.activeDomainId==="dashboard"||active.activeDomainId==="planning"||tasksActive;
@@ -168,14 +174,14 @@ export function AdaptiveNavigationSurface(props:Props){
           title={compact?labels.expand:labels.collapse} aria-expanded={!compact}
           onClick={()=>setMode(compact?"expanded":"collapsed")}>{compact?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button>
       </div>
-      <NavigationTree {...props} compact={compact} onExpand={()=>setMode("expanded")} onNavigate={()=>{}}/>
+      <NavigationTree {...treeProps} compact={compact} onExpand={expandTree} onNavigate={noAction}/>
     </aside>
     {moreOpen&&<section key="more-drawer" className="sce-adaptive-mobile-more" id={drawerId} aria-label={labels.navigation}
       onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();closeMore()}}}>
       <div className="sce-adaptive-mobile-heading"><h2>{labels.more}</h2>
         <button type="button" className="sce-adaptive-toggle" ref={close} aria-label={labels.close} onClick={()=>closeMore()}><X size={22}/></button>
       </div>
-      <NavigationTree {...props} mobile compact={false} onExpand={()=>{}} onNavigate={()=>closeMore(false)}/>
+      <NavigationTree {...treeProps} mobile compact={false} onExpand={noAction} onNavigate={navigateMore}/>
     </section>}
     <nav key="persistent-mobile-tabs" aria-label={labels.mobile} data-sce-mobile-bottom-nav className="sce-mobile-bottom-nav sce-adaptive-mobile-tabs">
       {navigation.shortcuts.map(item=>{

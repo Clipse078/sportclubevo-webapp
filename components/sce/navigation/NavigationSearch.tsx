@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUpRight, Search, X } from "lucide-react";
 import { isRecordResult, recordIntent, RECORD_LABELS, type RecordResult } from "@/lib/sce/global-search/records";
@@ -15,12 +15,14 @@ export type NavigationSearchProps = {
   resolveHref: (href: string) => string;
   navigate: (href: string) => void;
   beforeOpen: () => void;
+  /** False only when the caller knows there is no underlay to synchronously dismiss. */
+  underlayOpen?: boolean;
   permissionKeys?: readonly string[];
   /** Only supplied by the intent launcher after an actual user action. */
   initialOpen?: boolean;
 };
 
-export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, beforeOpen, permissionKeys = [], initialOpen=false }: NavigationSearchProps) {
+export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, beforeOpen, underlayOpen, permissionKeys = [], initialOpen=false }: NavigationSearchProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -32,19 +34,24 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
   const intent = recordIntent(query);
   const eligible = open && intent.eligible;
   const remoteCurrent = eligible && remote?.query === query ? remote : null;
-  const actions = permittedSearchActions(domains,permissionKeys);
-  const nav = !open || intent.reference ? [] : intent.action
-    ? matchDestinations(actions,intent.text)
-    : matchDestinations(destinations(domains, domainLabel),query);
+  const actions = useMemo(()=>permittedSearchActions(domains,permissionKeys),[domains,permissionKeys]);
+  const available = useMemo(()=>destinations(domains,domainLabel),[domains,domainLabel]);
+  // Keep only already-authorized local quick destinations mounted in the closed
+  // native dialog. Remote results are still removed and aborted on close.
+  // Reopening is then a visibility/focus operation, not a fresh list mount.
+  const nav = useMemo(()=>{
+    const scoped=recordIntent(query);
+    return scoped.reference?[]:scoped.action?matchDestinations(actions,scoped.text):matchDestinations(available,query);
+  },[actions,available,query]);
   const frequent = [
     ...(domains.some(domain=>domain.destinations.some(item=>item.href==="/dashboard/aufgaben"))?["Meine offenen Aufgaben"]:[]),
     ...(domains.some(domain=>domain.destinations.some(item=>item.key==="club-entwicklung"))?["Meine Ziele","Meine Strategien"]:[]),
     ...(actions.length?["> Aufgabe erstellen"]:[]),
   ];
-  const results = [
+  const results = useMemo(()=>[
     ...(remoteCurrent?.rows ?? []).map(row => ({ ...row, path: RECORD_LABELS[row.kind], record: true as const })),
     ...nav.map(row => ({ ...row, record: false as const })),
-  ].slice(0, 8);
+  ].slice(0, 8),[remoteCurrent,nav]);
   const selected = index < results.length ? index : 0;
   const active = results[selected];
   function changeQuery(value: string) {
@@ -113,7 +120,8 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     <button type="button" ref={trigger} aria-label="Verein durchsuchen" aria-haspopup="dialog"
       aria-keyshortcuts="Control+k Meta+k" className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-2 min-[1840px]:h-10 min-[1840px]:w-64 min-[1840px]:justify-start min-[1840px]:rounded-xl min-[1840px]:border min-[1840px]:border-[var(--border)] min-[1840px]:px-3"
       onClick={() => {
-        flushSync(() => beforeOpen());
+        if(underlayOpen!==false)flushSync(() => beforeOpen());
+        else beforeOpen();
         trigger.current?.focus({preventScroll:true});
         setIndex(0);
         setRemote(null);

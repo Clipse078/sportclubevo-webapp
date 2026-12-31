@@ -7,7 +7,7 @@ import type {NavigationSearchProps} from "./NavigationSearch";
 /** Keep the universally visible search trigger cheap. The search catalogue,
  * record parsing and dialog code join the route only on a deliberate action. */
 export function NavigationSearchLauncher(props:Omit<NavigationSearchProps,"initialOpen">){
-  const {beforeOpen}=props;
+  const {beforeOpen,underlayOpen}=props;
   const [Loaded,setLoaded]=useState<ComponentType<NavigationSearchProps>|null>(null);
   const [loading,setLoading]=useState(false),[error,setError]=useState(false);
   const pending=useRef(false),mounted=useRef(true);
@@ -16,14 +16,15 @@ export function NavigationSearchLauncher(props:Omit<NavigationSearchProps,"initi
     if(pending.current||Loaded)return;
     pending.current=true;setLoading(true);setError(false);
     // Finish releasing the underlying navigation before loading a modal.
-    flushSync(()=>beforeOpen());
+    if(underlayOpen!==false)flushSync(()=>beforeOpen());
+    else beforeOpen();
     void import("./NavigationSearch").then(({NavigationSearch})=>{
       if(mounted.current)setLoaded(()=>NavigationSearch);
     }).catch(()=>{
       if(mounted.current){setError(true);setLoading(false);}
       pending.current=false;
     });
-  },[Loaded,beforeOpen]);
+  },[Loaded,beforeOpen,underlayOpen]);
   useEffect(()=>{
     if(Loaded)return;
     function shortcut(e:KeyboardEvent){

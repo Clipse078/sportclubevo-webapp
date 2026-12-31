@@ -164,6 +164,24 @@ describe("SCE search dialog", () => {
     expect(screen.getByRole("status").textContent).toContain("noch nicht verfügbar");
     expect(screen.queryByText("Current result")).toBeNull();
   });
+  it("reuses authorized quick links across a closed dialog while clearing remote results and preserving focus", async () => {
+    const input=setup();
+    const trigger=screen.getByRole("button",{name:"Verein durchsuchen",exact:true});
+    const defaultRow=screen.getByRole("option",{name:/Aufgaben/});
+    fireEvent.click(screen.getByRole("button",{name:"Suche schliessen"}));
+    expect(screen.queryByRole("option")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.click(trigger);
+    expect(screen.getByRole("option",{name:/Aufgaben/})).toBe(defaultRow);
+    fetcher.mockResolvedValueOnce(response([row]));
+    fireEvent.change(input,{target:{value:"SCE-000047"}});
+    expect(await screen.findByText("Synthetic goal")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button",{name:"Suche schliessen"}));
+    expect(screen.queryByText("Synthetic goal")).toBeNull();
+    fireEvent.click(trigger);
+    expect(screen.queryByText("Synthetic goal")).toBeNull();
+    expect(screen.getByRole("option",{name:/Aufgaben/})).toBeTruthy();
+  });
   it("shows an explicit fetch failure and clears results on close", async () => {
     fetcher.mockRejectedValueOnce(new Error("network"));
     const input = setup();

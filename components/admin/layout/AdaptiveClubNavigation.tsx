@@ -35,9 +35,9 @@ function Inner({permissionKeys,navCapabilities,clubName,logoUrl,firstName,lastNa
   const season=search.get("season");
   const resolveHref=useCallback((href:string)=>buildNavigationHref(href,season),[season]);
   const domainLabel=useCallback((domain:NavigationDomain)=>domain.id.startsWith("platform-")?domain.fallbackLabel:t(("domains."+domain.id) as "domains.dashboard"),[t]);
-  const labels:AdaptiveLabels={navigation:t("drawerTitle"),areas:t("adaptive.areas"),expand:t("adaptive.expand"),collapse:t("adaptive.collapse"),
+  const labels=useMemo<AdaptiveLabels>(()=>({navigation:t("drawerTitle"),areas:t("adaptive.areas"),expand:t("adaptive.expand"),collapse:t("adaptive.collapse"),
     dashboard:t("domains.dashboard"),overview:t("adaptive.overview"),personal:t("adaptive.personal"),tasks:t("adaptive.tasks"),
-    planning:t("domains.planning"),more:t("more"),mobile:t("mobilePrimaryNavAria"),close:t("closeDrawer"),submenu:t("adaptive.submenu")};
+    planning:t("domains.planning"),more:t("more"),mobile:t("mobilePrimaryNavAria"),close:t("closeDrawer"),submenu:t("adaptive.submenu")}),[t]);
   return <AdaptiveNavigationSurface navigation={nav} {...{active,pathname,search,resolveHref,domainLabel,labels,moreOpen}} onMoreChange={setMoreOpen}
     renderHeader={({compact,expand,sidebarId})=><header className="sce-global-app-header sce-adaptive-header" data-testid="sce-global-navigation">
       <div className="sce-adaptive-header-start">
@@ -48,7 +48,7 @@ function Inner({permissionKeys,navCapabilities,clubName,logoUrl,firstName,lastNa
       </div>
       <SceGlobalUtilities platformWorkspace={false} {...{firstName,lastName,email,imageUrl}}
         trailingSlot={<NavigationSearchLauncher key={pathname} domains={model.domains} permissionKeys={permissionKeys} domainLabel={domainLabel} resolveHref={resolveHref}
-          navigate={href=>router.push(href)} beforeOpen={()=>setMoreOpen(false)}/>}/>
+          navigate={href=>router.push(href)} underlayOpen={moreOpen} beforeOpen={()=>{if(moreOpen)setMoreOpen(false)}}/>}/>
     </header>}/>;
 }
 export default function AdaptiveClubNavigation(props:Props){
