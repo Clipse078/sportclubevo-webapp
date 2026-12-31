@@ -48,11 +48,14 @@ function defaultSpieldetailsTab(payload: SfvSpieldetailsPayload): SpieldetailsPa
   return "verlauf";
 }
 
-export default function SfvSpieldetailsSurface(props:Props){
-  return <MatchSurface key={props.matchId} {...props}/>;
+export default function SfvSpieldetailsSurface(props: Props) {
+  if (!props.enabled) return null;
+  return <MatchSpieldetailsSurface key={props.matchId} {...props} />;
 }
 
-function MatchSurface({
+// Match identity owns the loading and initial-tab state. Switching matches
+// unmounts the previous data even before a new request resolves.
+function MatchSpieldetailsSurface({
   matchId,
   enabled,
   matchBrief,
@@ -66,7 +69,7 @@ function MatchSurface({
   const panelId = useId();
   const tabListId = useId();
   const [activeTab, setActiveTab] = useState<SpieldetailsPanelTab>("verlauf");
-  const [initialTabResolved,setInitialTabResolved]=useState(false);
+  const [hasInitialTab, setHasInitialTab] = useState(false);
   const {
     loadState,
     payload,
@@ -83,8 +86,9 @@ function MatchSurface({
     fetchTimeoutMs,
   });
 
-  if(payload&&!initialTabResolved){
-    setInitialTabResolved(true);setActiveTab(defaultSpieldetailsTab(payload));
+  if (payload && !hasInitialTab) {
+    setHasInitialTab(true);
+    setActiveTab(defaultSpieldetailsTab(payload));
   }
 
   const tabIds = useMemo(

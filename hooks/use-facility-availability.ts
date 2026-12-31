@@ -77,10 +77,12 @@ async function fetchAvailabilityGroup(
   group: "PITCH_HALL" | "DRESSING_ROOM",
   params: URLSearchParams,
   keyBy: "id" | "code",
+  signal: AbortSignal,
 ): Promise<Map<string, ResourceAvailabilityAnnotation>> {
   try {
     const res = await fetch(`/api/facilities/availability?${params.toString()}&group=${group}`, {
       cache: "no-store",
+      signal,
     });
     const data = (await res.json().catch(() => null)) as { availability?: ResourceAvailabilityRow[] } | null;
     if (!res.ok || !data?.availability) return new Map();
@@ -110,79 +112,46 @@ export function useFacilityAvailability({
   excludeWeekplannerActivityId,
   keyBy = "id",
 }: UseFacilityAvailabilityOptions): FacilityAvailabilityMaps {
-  const [pitchAvailability, setPitchAvailability] = useState<Map<string, ResourceAvailabilityAnnotation>>(
-    () => new Map(),
-  );
-  const [dressingRoomAvailability, setDressingRoomAvailability] = useState<
-    Map<string, ResourceAvailabilityAnnotation>
-  >(() => new Map());
-  const isActive = enabled && !!startAt;
-  const requestKey=JSON.stringify([isActive,startAt,endAt,excludeEventId,excludeTrainingSessionId,occupancyBeforeMinutes,occupancyAfterMinutes,weekplannerPlanId,excludeWeekplannerActivityType,excludeWeekplannerActivityId,keyBy]);
-  const [previousRequestKey,setPreviousRequestKey]=useState(requestKey);
-  const [isLoading,setIsLoading]=useState(isActive);
-  if(previousRequestKey!==requestKey){
-    setPreviousRequestKey(requestKey);
-    setIsLoading(isActive);
+  const params = new URLSearchParams({ startAt });
+  if (endAt) params.set("endAt", endAt);
+  if (excludeEventId) params.set("excludeEventId", excludeEventId);
+  if (excludeTrainingSessionId) params.set("excludeTrainingSessionId", excludeTrainingSessionId);
+  if (weekplannerPlanId) params.set("weekplannerPlanId", weekplannerPlanId);
+  if (excludeWeekplannerActivityType) params.set("excludeWeekplannerActivityType", excludeWeekplannerActivityType);
+  if (excludeWeekplannerActivityId) params.set("excludeWeekplannerActivityId", excludeWeekplannerActivityId);
+  if (occupancyBeforeMinutes != null) params.set("occupancyBeforeMinutes", String(occupancyBeforeMinutes));
+  if (occupancyAfterMinutes != null) params.set("occupancyAfterMinutes", String(occupancyAfterMinutes));
+
+  const query = enabled && startAt ? params.toString() : null;
+  // Each activated interval/plan has a distinct request token. Never expose
+  // availability for a previous time range, including reactivating a field.
+  const [request,setRequest] = useState({query,keyBy});
+  if (request.query !== query || request.keyBy !== keyBy) {
+    setRequest({query,keyBy});
   }
+  const [result,setResult] = useState<{
+    request: typeof request;
+    pitchAvailability: FacilityAvailabilityMaps["pitchAvailability"];
+    dressingRoomAvailability: FacilityAvailabilityMaps["dressingRoomAvailability"];
+  } | null>(null);
 
   useEffect(() => {
-    // Neutral state (no usable date/time range yet, or gated off) is
-    // expressed by masking the return value below rather than resetting
-    // state synchronously here — avoids a same-tick setState-in-effect and
-    // simply leaves the last fetched maps in memory, unused, until enabled
-    // again.
-    if (!isActive) return;
-
-    let active = true;
-
-    async function loadAvailability() {
-      const params = new URLSearchParams({ startAt });
-      if (endAt) params.set("endAt", endAt);
-      if (excludeEventId) params.set("excludeEventId", excludeEventId);
-      if (excludeTrainingSessionId) params.set("excludeTrainingSessionId", excludeTrainingSessionId);
-      if (weekplannerPlanId) params.set("weekplannerPlanId", weekplannerPlanId);
-      if (excludeWeekplannerActivityType) params.set("excludeWeekplannerActivityType", excludeWeekplannerActivityType);
-      if (excludeWeekplannerActivityId) params.set("excludeWeekplannerActivityId", excludeWeekplannerActivityId);
-      if (occupancyBeforeMinutes != null) params.set("occupancyBeforeMinutes", String(occupancyBeforeMinutes));
-      if (occupancyAfterMinutes != null) params.set("occupancyAfterMinutes", String(occupancyAfterMinutes));
-
-      const [pitch, room] = await Promise.all([
-        fetchAvailabilityGroup("PITCH_HALL", params, keyBy),
-        fetchAvailabilityGroup("DRESSING_ROOM", params, keyBy),
-      ]);
-      if (!active) return;
-      setPitchAvailability(pitch);
-      setDressingRoomAvailability(room);
-      setIsLoading(false);
-    }
-
-    void loadAvailability().catch(() => {
-      if (active) setIsLoading(false);
+    if (request.query === null) return;
+    const controller = new AbortController();
+    const queryParams = new URLSearchParams(request.query);
+    void Promise.all([
+      fetchAvailabilityGroup("PITCH_HALL",queryParams,request.keyBy,controller.signal),
+      fetchAvailabilityGroup("DRESSING_ROOM",queryParams,request.keyBy,controller.signal),
+    ]).then(([pitchAvailability,dressingRoomAvailability])=>{
+      if (!controller.signal.aborted) setResult({request,pitchAvailability,dressingRoomAvailability});
     });
+    return () => controller.abort();
+  }, [request]);
 
-    return () => {
-      active = false;
-    };
-  }, [
-    isActive,
-    startAt,
-    endAt,
-    excludeEventId,
-    excludeTrainingSessionId,
-    occupancyBeforeMinutes,
-    occupancyAfterMinutes,
-    weekplannerPlanId,
-    excludeWeekplannerActivityType,
-    excludeWeekplannerActivityId,
-    keyBy,
-  ]);
-
-  if (!isActive) {
-    return {
-      pitchAvailability: EMPTY_AVAILABILITY_MAP,
-      dressingRoomAvailability: EMPTY_AVAILABILITY_MAP,
-      isLoading: false,
-    };
-  }
-  return { pitchAvailability, dressingRoomAvailability, isLoading };
+  const current = result?.request === request ? result : null;
+  return {
+    pitchAvailability: current?.pitchAvailability ?? EMPTY_AVAILABILITY_MAP,
+    dressingRoomAvailability: current?.dressingRoomAvailability ?? EMPTY_AVAILABILITY_MAP,
+    isLoading: query !== null && current === null,
+  };
 }

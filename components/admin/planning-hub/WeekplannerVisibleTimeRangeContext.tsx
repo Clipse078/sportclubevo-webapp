@@ -4,13 +4,15 @@ import {
   createContext,
   useCallback,
   useContext,
-  useSyncExternalStore,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import {
   defaultWeekplannerVisibleTimeRange,
+  parseStoredWeekplannerVisibleTimeRange,
+  WEEKPLANNER_VISIBLE_TIME_RANGE_STORAGE_KEY,
   persistWeekplannerVisibleTimeRange,
   readStoredWeekplannerVisibleTimeRange,
   snapMinutesToGrid,
@@ -33,39 +35,43 @@ type WeekplannerVisibleTimeRangeContextValue = {
 const WeekplannerVisibleTimeRangeContext =
   createContext<WeekplannerVisibleTimeRangeContextValue | null>(null);
 
+const TIME_RANGE_CHANGED = "sce-weekplanner-time-range-changed";
+
+function subscribePreference(notify: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === WEEKPLANNER_VISIBLE_TIME_RANGE_STORAGE_KEY) notify();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(TIME_RANGE_CHANGED, notify);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(TIME_RANGE_CHANGED, notify);
+  };
+}
+function getPreferenceSnapshot() {
+  return JSON.stringify(readStoredWeekplannerVisibleTimeRange());
+}
+function getServerPreferenceSnapshot() {
+  return JSON.stringify(defaultWeekplannerVisibleTimeRange());
+}
+
 export function WeekplannerVisibleTimeRangeProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreference] = useState<WeekplannerVisibleTimeRangePreference>(() =>
-    defaultWeekplannerVisibleTimeRange(),
-  );
-  const [draft, setDraft] = useState<WeekplannerVisibleTimeRangePreference>(() =>
-    defaultWeekplannerVisibleTimeRange(),
-  );
+  const snapshot = useSyncExternalStore(subscribePreference, getPreferenceSnapshot, getServerPreferenceSnapshot);
+  const preference = useMemo(() => parseStoredWeekplannerVisibleTimeRange(snapshot), [snapshot]);
+  const [draftOverride, setDraftOverride] = useState<WeekplannerVisibleTimeRangePreference | null>(null);
+  const draft = draftOverride ?? preference;
   const [validationError, setValidationError] = useState<string | null>(null);
-
-  const stored=useSyncExternalStore<string|undefined>(
-    ()=>()=>{},
-    ()=>JSON.stringify(readStoredWeekplannerVisibleTimeRange()),
-    ()=>undefined,
-  );
-  const [hydrated,setHydrated]=useState(false);
-  if(!hydrated&&stored!==undefined){
-    setHydrated(true);
-    const value=JSON.parse(stored) as WeekplannerVisibleTimeRangePreference;
-    setPreference(value);
-    setDraft(value);
-  }
-
   const visibleRange = useMemo(() => toVisibleTimeRange(preference), [preference]);
 
   const setDraftStartMinutes = useCallback((startMinutes: number) => {
-    setDraft((prev) => ({ ...prev, startMinutes }));
+    setDraftOverride((prev) => ({ ...(prev ?? preference), startMinutes }));
     setValidationError(null);
-  }, []);
+  }, [preference]);
 
   const setDraftEndMinutes = useCallback((endMinutes: number) => {
-    setDraft((prev) => ({ ...prev, endMinutes }));
+    setDraftOverride((prev) => ({ ...(prev ?? preference), endMinutes }));
     setValidationError(null);
-  }, []);
+  }, [preference]);
 
   const saveDraft = useCallback(() => {
     const startMinutes = snapMinutesToGrid(draft.startMinutes);
@@ -75,9 +81,15 @@ export function WeekplannerVisibleTimeRangeProvider({ children }: { children: Re
       setValidationError(error);
       return error;
     }
-    const persisted = persistWeekplannerVisibleTimeRange({ startMinutes, endMinutes });
-    setPreference(persisted);
-    setDraft(persisted);
+    try {
+      persistWeekplannerVisibleTimeRange({ startMinutes, endMinutes });
+    } catch {
+      const message = "Zeitraum konnte nicht gespeichert werden.";
+      setValidationError(message);
+      return message;
+    }
+    window.dispatchEvent(new Event(TIME_RANGE_CHANGED));
+    setDraftOverride(null);
     setValidationError(null);
     return null;
   }, [draft]);
