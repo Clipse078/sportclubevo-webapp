@@ -148,7 +148,7 @@ browserTest("tournament scope, reset, search navigation and compact layout",asyn
       const result=await page.evaluate(()=>({
         overflow:document.documentElement.scrollWidth-innerWidth,
         clipped:Array.from(document.querySelectorAll("nav,[role=group],label,section,[data-testid=turniere-filter-rail]"))
-          .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.tagName),
+          .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>({tag:el.tagName,id:el.getAttribute("data-testid"),overflow:el.scrollWidth-el.clientWidth})),
         small:Array.from(document.querySelectorAll("select,input,a,[data-sce-binary-setting-row] label, [data-testid=turniere-filter-own-only] label, [data-testid=turniere-filter-public-only] label"))
           .filter(el=>el.clientWidth>0&&el.getBoundingClientRect().height<44).map(el=>el.textContent),
         motion:getComputedStyle(document.querySelector("[data-testid=turniere-tab-all]")!).transitionDuration,
