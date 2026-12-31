@@ -84,7 +84,6 @@ vi.mock("@/lib/registrations/waiting-list-queries", () => ({
 import {
   createWaitingListEntry,
   updateWaitingListEntry,
-  placeWaitingListEntry,
   deleteWaitingListEntryPermanently,
   getWaitingListDeletionImpact,
 } from "@/lib/registrations/waiting-list-service";
@@ -295,85 +294,18 @@ describe("updateWaitingListEntry", () => {
 
 // ── PLACEMENT ─────────────────────────────────────────────────────────────────
 
-describe("placeWaitingListEntry", () => {
-  it("rejects when no person is linked", async () => {
-    mocks.waitingListFindFirst.mockResolvedValue(
-      makeEntry({ personId: null, registration: { id: "reg-1", type: "SPIELERANMELDUNG", status: "WAITING", personId: null } }),
-    );
-
-    await expect(
-      placeWaitingListEntry(TENANT_SLUG, "entry-1", {}),
-    ).rejects.toThrow(/Kein Person-Datensatz/);
-  });
-
-  it("rejects when Person belongs to a different tenant", async () => {
-    mocks.waitingListFindFirst.mockResolvedValue(
-      makeEntry({ personId: "person-1", registration: { id: "reg-1", type: "SPIELERANMELDUNG", status: "WAITING", personId: "person-1" } }),
-    );
-    mocks.personFindFirst.mockResolvedValue(null); // wrong tenant
-
-    await expect(
-      placeWaitingListEntry(TENANT_SLUG, "entry-1", {}),
-    ).rejects.toThrow(/Person nicht gefunden oder gehört zu einem anderen Mandanten/);
-  });
-
-  it("rejects duplicate squad membership for player type", async () => {
-    mocks.waitingListFindFirst.mockResolvedValue(
-      makeEntry({
-        personId: "person-1",
-        scopeType: "TEAM_SEASON",
-        teamSeasonId: "ts-1",
-        registration: { id: "reg-1", type: "SPIELERANMELDUNG", status: "WAITING", personId: "person-1" },
-      }),
-    );
-    mocks.personFindFirst.mockResolvedValue({ id: "person-1", tenantId: TENANT_ID });
-    mocks.teamSeasonFindFirst.mockResolvedValue({ id: "ts-1" });
-    mocks.squadFindUnique.mockResolvedValue({ id: "existing-member" }); // duplicate
-
-    await expect(
-      placeWaitingListEntry(TENANT_SLUG, "entry-1", { teamSeasonId: "ts-1" }),
-    ).rejects.toThrow(/bereits Mitglied/);
-  });
-
-  it("does not create PlayerSquadMember for non-player registration type", async () => {
-    mocks.waitingListFindFirst.mockResolvedValue(
-      makeEntry({
-        personId: "person-1",
-        scopeType: "TARGET_GROUP",
-        teamSeasonId: null,
-        registration: { id: "reg-1", type: "KONTAKTANFRAGE", status: "WAITING", personId: "person-1" },
-      }),
-    );
-    mocks.personFindFirst.mockResolvedValue({ id: "person-1", tenantId: TENANT_ID });
-
-    // No TeamSeason provided and scope is TARGET_GROUP → no squad creation
-    await placeWaitingListEntry(TENANT_SLUG, "entry-1", {});
-
+describe("reviewed placement boundary", () => {
+  it("rejects direct status mutation to PLACED", async () => {
+    mocks.waitingListFindFirst.mockResolvedValue(makeEntry());
+    await expect(updateWaitingListEntry(TENANT_SLUG, "entry-1", {status:"PLACED"})).rejects.toThrow(/geprüfte Aufnahme/);
+    expect(mocks.waitingListUpdate).not.toHaveBeenCalled();
     expect(mocks.squadCreate).not.toHaveBeenCalled();
   });
-
-  it("places successfully and returns updated entry", async () => {
-    mocks.waitingListFindFirst.mockResolvedValue(
-      makeEntry({
-        personId: "person-1",
-        scopeType: "TEAM_SEASON",
-        teamSeasonId: "ts-1",
-        registration: { id: "reg-1", type: "SPIELERANMELDUNG", status: "WAITING", personId: "person-1" },
-      }),
-    );
-    mocks.personFindFirst.mockResolvedValue({ id: "person-1", tenantId: TENANT_ID });
-    mocks.teamSeasonFindFirst.mockResolvedValue({ id: "ts-1" });
-    mocks.squadFindUnique.mockResolvedValue(null); // no duplicate
-    mocks.squadCreate.mockResolvedValue({ id: "squad-member-1" });
-    mocks.waitingListUpdate.mockResolvedValue({ id: "entry-1" });
-    mocks.registrationUpdate.mockResolvedValue({ id: "reg-1" });
-
-    const result = await placeWaitingListEntry(TENANT_SLUG, "entry-1", { teamSeasonId: "ts-1" });
-
-    expect(mocks.$transaction).toHaveBeenCalledOnce();
-    expect(result).toMatchObject({ id: "entry-1" });
-  });
 });
+
+// Actual placement, stale review, tenant and permission rejection, and roster
+// integrity are covered with the real serializable database and signed-in
+// route/workspace in scripts/stage/waiting-list-admission-authenticated.ts.
 
 // ── HARD DELETE ───────────────────────────────────────────────────────────────
 
