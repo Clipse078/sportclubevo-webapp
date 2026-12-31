@@ -30,7 +30,7 @@ import {loadCartReceiptEvidence,saveCartReceiptEvidence} from "@/lib/club-operat
 import {fulfilTeamOrderLine,confirmTeamOrderShortage} from "@/lib/club-operations/team-order-fulfilment-actions";
 import {readTeamOrderReview} from "@/lib/club-operations/team-order-review";
 import { SupplierDraftWorkspace } from "@/lib/club-operations/SupplierDraftWorkspace";
-import { canPreviewSupplierDraft,loadSupplierDraft,previewSupplierDraft,loadReviewedSupplierDraft,previewReviewedSupplierDraft } from "@/lib/club-operations/supplier-draft-actions";
+import { canPreviewSupplierDraft,loadSupplierDraft,previewSupplierDraft,loadReviewedSupplierDraft,previewReviewedSupplierDraft,previewSupplierQuotePolicy } from "@/lib/club-operations/supplier-draft-actions";
 import {OrderRuleFields} from "@/lib/club-operations/OrderRuleFields";
 import {saveOrderRule} from "@/lib/club-operations/order-rule-actions";
 import {orderRule} from "@/lib/club-operations/order-rule";
@@ -102,7 +102,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Lieferantenentwürfe",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}>
       <div className="space-y-4"><InventoryViewNav teams={false} showTeams={ctx.teams} supplierDraft showSupplierDraft/>
         <nav aria-label="Bedarfsquelle" className="flex flex-wrap gap-2"><a className={reviewed?button:primary} aria-current={!reviewed?"page":undefined} href={path+"?sicht=lieferanten"}>Kit-Planung</a><a className={reviewed?primary:button} aria-current={reviewed?"page":undefined} href={path+"?sicht=lieferanten&quelle=geprueft"}>Geprüfte Team-Fehlmengen</a></nav>
-        {source?<SupplierDraftWorkspace key={reviewed?"reviewed":"kit"} reviewed={reviewed} lines={source.lines} suppliers={source.suppliers} preview={(reviewed?previewReviewedSupplierDraft:previewSupplierDraft).bind(null,t,user)}/>:<p role="alert">Bedarf nicht verfügbar. Es werden keine unvollständigen Zahlen angezeigt.</p>}
+        {source?<SupplierDraftWorkspace key={reviewed?"reviewed":"kit"} reviewed={reviewed} lines={source.lines} suppliers={source.suppliers} preview={(reviewed?previewReviewedSupplierDraft:previewSupplierDraft).bind(null,t,user)} quotePreview={previewSupplierQuotePolicy.bind(null,t,user,reviewed)}/>:<p role="alert">Bedarf nicht verfügbar. Es werden keine unvollständigen Zahlen angezeigt.</p>}
       </div>
     </SceWorkspaceChrome>;
   }
