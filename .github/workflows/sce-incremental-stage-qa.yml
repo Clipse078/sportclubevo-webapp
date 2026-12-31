@@ -2819,6 +2819,9 @@ jobs:
           export NEXTAUTH_SECRET="$AUTH_SECRET" APP_BASE_URL=http://127.0.0.1:3000
           export SCE_CLUBCORNER_LIVE_ENABLED=false SCE_CONSENT_LIVE_ENABLED=false SCE_CONSENT_LIVE_DELIVERY_ENABLED=false SCE_CONSENT_INVITATION_SEND_ENABLED=false SCE_CONSENT_REMINDER_SEND_ENABLED=false
           npm run ds2-07g:provision-verification-db
+          # Cover the two database-only cases omitted in the isolated browser job.
+          TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-r44.json lib/design-system/__tests__/sce-design-system-10-r4-4-anforderungen-runtime-load.test.ts
+          node -e 'const r=require("/tmp/sce-r44.json"); if(r.numPassedTests<6 || r.numPassedTests!==r.numTotalTests || !r.success)process.exit(1)'
           npm run ds2-07g:seed-verification-fixtures
           node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-auth-server.log 2>&1 &
           server=$!
