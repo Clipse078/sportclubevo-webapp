@@ -211,7 +211,7 @@ export default function AufgabenQuickCreateDialog({
               </label>
             </div>
 
-            <TaskDescriptionFormField optional compact inputId="aufgaben-quick-create-description" />
+            <TaskDescriptionFormField deferEditorMount optional compact inputId="aufgaben-quick-create-description" />
           </form>
         </AufgabenQuickCreateCollapsibleShell>
       ) : null}

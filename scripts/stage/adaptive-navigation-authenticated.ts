@@ -123,6 +123,7 @@ async function main(){
         assert.equal(await personal.getAttribute("aria-current"),"page");
         await viewportEvidence(page,"mobile-personal-"+width);
       }
+      assert.deepEqual(trace.filter(item=>item.event==="pageerror"),[],"Browser exceptions during navigation");
     }catch(error){
       const state=await page.evaluate(()=>{
         const button=document.querySelector('[data-sce-mobile-bottom-nav] button');
