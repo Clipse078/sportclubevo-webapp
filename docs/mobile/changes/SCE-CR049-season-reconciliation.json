@@ -1,0 +1,11 @@
+{
+  "areas": [
+    "module-review"
+  ],
+  "impact": "web-only",
+  "compatibility": "additive",
+  "reason": "Web material manager exact source-season reconciliation, no native API or payload change.",
+  "access": "Existing material and tenant team scope; fresh authority and exact source allocation required. People authority still required for handover. No new grants.",
+  "verification": "Exact candidate migrated isolated tests and signed-in desktop/mobile CI pending; see SCE-CR049-SEASON-RECONCILIATION-20261231.md.",
+  "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
+}
