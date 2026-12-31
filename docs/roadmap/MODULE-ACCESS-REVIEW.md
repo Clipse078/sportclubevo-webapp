@@ -1295,3 +1295,7 @@ Read-only minimized custody projection under the existing current trainer/active
 ### CR080 · Current requirement notification scope
 
 All five requirement events now share canonical self/guardian responder authority and exact tenant/recipient/requirement identity before count/page/read/snooze or queued email. Existing relation for new events, strictly validated server-key legacy fallback, no migration or new grants. Generic external copies avoid names and details; cancellation, current due, unread status and effective preferences rechecked. [Scope and limits](SCE-CR080-REQUIREMENT-NOTICE-ACCESS-20261231.md).
+
+### CR081 · Meeting title search
+
+Fresh active own tenant context and current Vereinsleitung workspace plus meetings.view/manage; actor permissions/role keys are intersected with current API authority. Exact canonical creator/user/organisation/restricted role/org/group predicate before bounded PostgreSQL candidates and canonical canSeeEntity after read. No protocol, description, participants, location or attachment data, no new permission or write; explicit source only. [Delivery record](SCE-CR081-MEETING-SEARCH-20261231.md).
