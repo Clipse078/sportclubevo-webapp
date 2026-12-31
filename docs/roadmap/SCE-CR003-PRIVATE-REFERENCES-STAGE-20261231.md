@@ -10,3 +10,7 @@ Status as of 31 Dec 2026 00:53 CET: **merged, deployment verification pending; n
 ## Residual acceptance gates
 
 STAGE evaluation only after exact functional/security and runtime gates. Independent 9.5/10 quality and target visual assessment, hosted signed-in performance, exhaustive role/device matrix and the separate direct upload release gate remain open. Concurrent ACL/scan changes after storage has already begun are not asserted to be completely race-free. No user-data or PROD testing.
+
+## Deployment update — 31 Dec 2026 01:00 CET
+
+GitHub's Vercel integration reports **Deployment has completed** (success at `2026-12-31T00:00:30Z`) for the exact STAGE merge `adc2bd1a69d8a23dea74f30128b32e6d0430b8ee`. [Vercel deployment](https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/tnkCSYwjs5wVZTDMfK1sifYFyF2X). The merged Git tree `6e42d5a7b09574add4f4bbebdb658dbcfe251128` is identical to the tested candidate tree; all ten post-merge GitHub checks succeeded. STAGE ref observed `adc2bd1a69d8a23dea74f30128b32e6d0430b8ee`; PROD ref observed `37713ee237691d704203c840f2fc1fa5850a32bf`. Independent authenticated runtime identity and stable-alias verification remain blocked by expired Vercel team authorization (403); the public probe returned 401, so no bypass or further protected lookup was attempted. **Deployment completed, but not counted as independently verified live.** FCA operational alias was not modified; its current live mapping cannot be independently rechecked while authorization is unavailable.
