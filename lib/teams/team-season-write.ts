@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import type { Session } from "next-auth";
 import { seasonEditor } from "./team-season-editor";
 export { seasonEditor } from "./team-season-editor";
 import { revalidatePath } from "next/cache";
