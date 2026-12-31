@@ -26,7 +26,7 @@ browserTest("loan selection survives a failed save and count corrections require
       async function load(cursor){
         window.reads.push(cursor);
         const result={entries:[{revision:cursor,action:"Buchung "+cursor,by:"Ich",total:9,
-          borrowed:1,free:8,repair:0,changes:["Standort"],previousFree:cursor===1?null:7,
+          borrowed:1,reserved:0,free:8,repair:0,changes:["Standort"],previousFree:cursor===1?null:7,
           note:"X".repeat(130),holder:"Testteam",when:"26.12.2026",instant:"2026-12-26T08:00:00Z"}],next:cursor===1?null:1};
         if(window.reads.length===1)return new Promise(resolve=>{window.finish=()=>resolve(result)});
         if(window.reads.length===4)return null;
@@ -37,7 +37,7 @@ browserTest("loan selection survives a failed save and count corrections require
         return {message:"Test",stale:false};
       }
       const base={category:"Ball",location:"Lager",responsible:"Testperson",sample:true,
-        free:1,total:1,repair:0,late:0,soon:0,firstLate:"",firstSoon:"",borrowed:0,low:false,archive:false};
+        free:1,total:1,repair:0,late:0,soon:0,firstLate:"",firstSoon:"",borrowed:0,reserved:0,low:false,archive:false};
       const items=[
         {...base,id:"due",title:"Überfälliger Ball",free:0,total:2,repair:1,late:1,borrowed:1,firstLate:"2026-12-20"},
         {...base,id:"ready",title:"Freier Ball"},
@@ -47,7 +47,7 @@ browserTest("loan selection survives a failed save and count corrections require
       window.inventory=canIssue=>root.render(<StockList items={items} canIssue={canIssue}/>);
       root.render(
         <><StockMovement action={save} free={10} repairs={0}
-          loan={{holder:"team:a",quantity:9,dates:[["",2],["2027-01-01",5],["2027-02-01",2]]}}/><Stocktake action={save} free={10}/><StockHistory load={load} revision={2}/></>);
+          loan={{holder:"team:a",quantity:9,dates:[["",2],["2027-01-01",5],["2027-02-01",2]]}}/><Stocktake action={save} physical={10}/><StockHistory load={load} revision={2}/></>);
     `}});
   const browser=await chromium.launch({executablePath,headless:true});
   try{

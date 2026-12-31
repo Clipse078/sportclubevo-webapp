@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
@@ -49,9 +49,12 @@ export function SceActivityDateInput({
   const [draftText, setDraftText] = useState(() => (value ? formatIsoDateKeyToDisplay(value) : ""));
   const [localError, setLocalError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [previousValue, setPreviousValue] = useState(value);
+  if (previousValue !== value) {
+    setPreviousValue(value);
     setDraftText(value ? formatIsoDateKeyToDisplay(value) : "");
-  }, [value]);
+    setLocalError(null);
+  }
 
   const displayValue = draftText;
   const resolvedError = error ?? localError;

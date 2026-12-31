@@ -1,7 +1,7 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Save, Shield } from "lucide-react";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
@@ -32,15 +32,19 @@ export default function TenantRoleAssignmentControl({
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  // Reset the draft if the server's authoritative assignments or the person changes.
+  // A refresh with the same IDs must not wipe a pending edit.
+  const baselineKey = JSON.stringify([userId, [...initialRoleIds].sort()]);
+  const [previousBaseline, setPreviousBaseline] = useState(baselineKey);
+  if (previousBaseline !== baselineKey) {
+    setPreviousBaseline(baselineKey);
+    setSelectedIds(new Set(initialRoleIds));
+    setError(null);
+  }
+
   const isDirty =
     selectedIds.size !== initialRoleIds.length ||
     initialRoleIds.some((id) => !selectedIds.has(id));
-
-  useEffect(() => {
-    if (!isDirty) {
-      setSelectedIds(new Set(initialRoleIds));
-    }
-  }, [initialRoleIds, isDirty]);
 
   function resolveSaveErrorMessage(raw: string | undefined, status: number): string {
     if (raw && raw !== "Forbidden") return raw;

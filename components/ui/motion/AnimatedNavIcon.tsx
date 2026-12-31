@@ -2,7 +2,7 @@
 
 import { tryGetNavIconKey } from "@/lib/motion/nav-icon-registry";
 import { cn } from "@/lib/cn";
-import { getNavIconComponent } from "./nav-icons";
+import { NAV_ICON_COMPONENTS } from "./nav-icons";
 
 export type AnimatedNavIconProps = {
   /** Sidebar nav label — resolved via registry. */
@@ -27,7 +27,7 @@ export function AnimatedNavIcon({
   className,
 }: AnimatedNavIconProps) {
   const iconKey = tryGetNavIconKey(label) ?? "administration";
-  const IconComponent = getNavIconComponent(iconKey);
+  const IconComponent = NAV_ICON_COMPONENTS[iconKey];
 
   return (
     <IconComponent

@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {buildSupplierDraft,demandLines,reviewedDemandLines,type Choice} from "./supplier-draft";
+import {buildSupplierDraft,demandLines,reservationRequestIds,reviewedDemandLines,type Choice,type DemandReservation} from "./supplier-draft";
 import {cartCatalogue,cartLines,type TeamOrderCart} from "./team-order-cart";
 import {reviewCartShortage} from "./team-order-fulfilment";
 import type {Inventory} from "./inventory";
@@ -24,6 +24,20 @@ describe("supplier planning draft",()=>{
     const invalid:Choice[][]=[[choice(),choice()],[{...choice(),revision:2}],[{...choice(),supplierVersion:1}],[{...choice(),supplierId:"foreign"}],[choice("foreign")],[choice("s1",4),choice("s2",5)],[choice("s1",5)],[choice("s1",0)],[choice("s1",1.2)],[choice(),{...choice("s2"),supplierId:"second",supplierVersion:1}]];
     for(const input of invalid)expect(()=>buildSupplierDraft(lines,suppliers,input)).toThrow();
   });
+});
+
+const heldRows=[{...rows[0],body:{...item,stock:{...item.stock,reservations:{request1:1}}}}];
+const hold:DemandReservation={id:"request1",workflowValid:true,material:{article:"ball",title:"Ball",team:"t1",teamName:"Team A",teamSeasonId:"s1",quantity:1,due:"2027-01-31",reservationId:"request1"}};
+it("credits exact submitted holds only against their own active team-season gap, without counting free stock twice",()=>{
+  expect(reservationRequestIds(heldRows)).toEqual(["request1"]);
+  expect(demandLines(heldRows,seasons,[hold]).map(x=>[x.teamSeasonId,x.shortage,x.held,x.free,x.net])).toEqual([["s1",3,1,1,7],["s2",5,0,1,7]]);
+  const outside={...hold,material:{...hold.material!,team:"other",teamSeasonId:"inactive"}};
+  expect(demandLines(heldRows,seasons,[outside]).map(x=>[x.shortage,x.held,x.net])).toEqual([[4,0,8],[5,0,8]]);
+  expect(()=>buildSupplierDraft(demandLines(heldRows,seasons,[hold]),suppliers,[choice("s1",4)])).toThrow();
+});
+it("fails closed on missing, duplicate, mismatched or invalid hold provenance",()=>{
+  for(const bad of [[],[hold,hold],[{...hold,workflowValid:false}],[{...hold,material:{...hold.material!,article:"other"}}],[{...hold,material:{...hold.material!,quantity:2}}],[{...hold,material:{...hold.material!,team:"t2"}}],[{...hold,material:{...hold.material!,reservationId:"other"}}]])expect(()=>demandLines(heldRows,seasons,bad)).toThrow();
+  expect(()=>reservationRequestIds([heldRows[0],{...heldRows[0],id:"other"}])).toThrow();
 });
 
 describe("reviewed team demand source",()=>{

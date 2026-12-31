@@ -1,7 +1,7 @@
 "use client";
 
 import { resolveSceModalOverlayThemeAttribute } from "@/lib/ui/sce-modal-overlay-theme";
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import SceOrgUnitPreviewCard from "@/components/sce/org/SceOrgUnitPreviewCard";
 import {
@@ -33,6 +33,13 @@ type Props = {
   onViewAllStaff?: (unitId: string) => void;
 };
 
+function subscribeViewport(notify: () => void) {
+  window.addEventListener("resize", notify);
+  return () => window.removeEventListener("resize", notify);
+}
+function clientViewport() { return `${window.innerWidth}:${window.innerHeight}`; }
+function serverViewport() { return ""; }
+
 export default function OrgUnitContextualPreviewLayer({
   openUnitId,
   openAnchor,
@@ -47,7 +54,7 @@ export default function OrgUnitContextualPreviewLayer({
   onOpenDetails,
   onViewAllStaff,
 }: Props) {
-  const [placement, setPlacement] = useState<{ top: number; left: number } | null>(null);
+  const viewport = useSyncExternalStore(subscribeViewport, clientViewport, serverViewport);
 
   const unit = useMemo(
     () => (openUnitId ? orgUnits.find((u) => u.id === openUnitId) : undefined),
@@ -74,21 +81,17 @@ export default function OrgUnitContextualPreviewLayer({
     });
   }, [unit, enrichment, resolveRoleName]);
 
-  useLayoutEffect(() => {
-    if (!openUnitId || !openAnchor || typeof window === "undefined") {
-      setPlacement(null);
-      return;
-    }
-
-    const next = computeOrgUnitPreviewPlacement({
+  const placement = useMemo(() => {
+    if (!openUnitId || !openAnchor || !viewport) return null;
+    const [viewportWidth, viewportHeight] = viewport.split(":").map(Number);
+    return computeOrgUnitPreviewPlacement({
       anchor: openAnchor,
-      viewportWidth: window.innerWidth,
-      viewportHeight: window.innerHeight,
+      viewportWidth,
+      viewportHeight,
       previewWidth: SCE_ORG_UNIT_PREVIEW_WIDTH_PX,
       chromeInsets,
     });
-    setPlacement({ top: next.top, left: next.left });
-  }, [openUnitId, openAnchor, chromeInsets]);
+  }, [openUnitId, openAnchor, viewport, chromeInsets]);
 
   if (!openUnitId || !unit || !model || !openAnchor || !placement || typeof document === "undefined") {
     return null;

@@ -24,6 +24,10 @@ export type SeasonFundingPlanningContext =
       currency: string;
       teams: SeasonFundingTeam[];
       lines: SeasonFundingLine[];
+      /** Present on the server snapshot; older pure preview fixtures omit persistence. */
+      contextRevision?: string;
+      canReviewFunding?: boolean;
+      saved?: { revision: number; reviewedAt: string; current: boolean; drafts: SeasonFundingDraft[] } | null;
     };
 export type SeasonFundingDraft = {
   teamSeasonId: string;
@@ -90,3 +94,5 @@ export function previewSeasonFunding(
   }
   return { kind: "valid", totalMinor, needsAnnualShareReview };
 }
+
+export type SaveSeasonFundingInput = { financeYearId: string; baselineId: string; contextRevision: string; expectedRevision: number; drafts: SeasonFundingDraft[] };

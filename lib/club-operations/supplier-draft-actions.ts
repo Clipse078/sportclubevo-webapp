@@ -6,9 +6,9 @@ import { readFreshRecordSources } from "@/lib/permissions/services/effective-per
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import {currentTrainerAllocationWhere} from "@/lib/teams/current-trainer-scope";
 import {validOrderCart,type TeamOrderCart} from "./team-order-cart";
-import { buildSupplierDraft,demandLines,reviewedDemandLines,type Choice,type SupplierParty,type DemandLine } from "./supplier-draft";
+import { buildSupplierDraft,demandLines,reservationRequestIds,reviewedDemandLines,type Choice,type SupplierParty,type DemandLine,type DemandReservation } from "./supplier-draft";
 import type {Inventory} from "./inventory";
-import {Prisma} from "@prisma/client";
+import { Prisma } from "@prisma/client";
 async function authority(db:Prisma.TransactionClient,t:string,user:string){
   if(!await currentOperationAuthority(db,t,user,{material:true,teams:true}))return false;
   const tenant=await db.tenant.findFirst({where:{id:t,status:"ACTIVE"},select:{key:true}});
@@ -29,7 +29,21 @@ async function snapshot(db:Prisma.TransactionClient,t:string,user:string):Promis
     db.teamSeason.findMany({where:{status:"ACTIVE",team:{tenantId:t,isActive:true}},select:{id:true,teamId:true,team:{select:{name:true}},season:{select:{name:true}}},take:501})
   ]);
   if(rows.length>1000||suppliers.length>500||seasons.length>500)return null;
-  try{return {suppliers,lines:demandLines(rows,seasons.map(s=>({id:s.id,teamId:s.teamId,team:s.team.name,season:s.season.name})))}}catch{return null;}
+  try{
+    const ids=reservationRequestIds(rows);
+    const holds=ids.length?await db.$queryRaw<DemandReservation[]>`
+      SELECT id,COALESCE(body->>'state'='submitted' AND NOT (body @> '{"archived":true}'::jsonb)
+        AND NULLIF(body->>'owner','') IS NOT NULL AND NULLIF(body->>'reviewer','') IS NOT NULL
+        AND body->>'owner'<>body->>'reviewer'
+        AND (NULLIF(body->>'assignedReviewer','') IS NULL OR body->>'assignedReviewer'=body->>'reviewer'),false) AS "workflowValid",
+        jsonb_strip_nulls(jsonb_build_object('article',body#>'{material,article}','title',body#>'{material,title}',
+          'team',body#>'{material,team}','teamName',body#>'{material,teamName}','teamSeasonId',body#>'{material,teamSeasonId}',
+          'quantity',body#>'{material,quantity}','due',body#>'{material,due}',
+          'reservationId',body#>'{material,reservationId}','shortage',body#>'{material,shortage}')) AS material
+      FROM (SELECT DISTINCT ON (id) id,body FROM "ClubOperation"
+        WHERE tenant=${t} AND kind='request' AND id IN (${Prisma.join(ids)}) ORDER BY id,revision DESC) latest`: [];
+    return {suppliers,lines:demandLines(rows,seasons.map(s=>({id:s.id,teamId:s.teamId,team:s.team.name,season:s.season.name})),holds)};
+  }catch{return null;}
 }
 export async function loadSupplierDraft(t:string,user:string){
   if(!await canPreviewSupplierDraft(t,user))return null;

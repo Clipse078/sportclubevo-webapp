@@ -35,7 +35,11 @@ const DEFAULT_DISPOSITIONS: { value: UnfinishedTaskDisposition; label: string }[
   { value: "FUTURE_SPRINT", label: `Offene Aufgaben in eine ${CD_SPRINT_WORKSPACE_COPY.futurePhase} verschieben` },
 ];
 
-export default function SprintClosePanel({ sprintId, memberships, inline = false }: Props) {
+export default function SprintClosePanel(props: Props) {
+  return <SprintClosePanelState key={props.sprintId} {...props} />;
+}
+
+function SprintClosePanelState({ sprintId, memberships, inline = false }: Props) {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const [goalResult, setGoalResult] = useState<DevelopmentSprintGoalResult>("PARTLY_ACHIEVED");
@@ -58,11 +62,17 @@ export default function SprintClosePanel({ sprintId, memberships, inline = false
   const [retry, setRetry] = useState(0);
   const needsTargets = expanded && defaultDisposition === "FUTURE_SPRINT" && unfinished.length > 0;
 
+  const targetRequest = JSON.stringify([needsTargets, sprintId, retry]);
+  const [previousTargetRequest, setPreviousTargetRequest] = useState(targetRequest);
+  if (previousTargetRequest !== targetRequest) {
+    setPreviousTargetRequest(targetRequest);
+    setTargetError(false);
+    setFutureSprints(null);
+  }
+
   useEffect(() => {
     if (!needsTargets) return;
     const controller = new AbortController();
-    setTargetError(false);
-    setFutureSprints(null);
     void clubDevelopmentFetchJson<{ sprints: (FutureSprintOption & { status: string })[] }>(
       "/api/club-development/sprints", { signal: controller.signal },
     ).then((result) => {

@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Seasonal funding planning persists a reviewed complete set against an approved annual baseline; additive relational schema only. Existing procurement commitment transitions retain their endpoints/authority, with serializable and audit hardening. No native contract changes. Integrated stock reservation and explicit attribution to existing commitments and posted actuals only; no new accounting posting or native contract changes. Shared web SwitchThumb geometry correction preserves ARIA, keyboard and separate save; no native/API capability or contract changes.",
+  "access": "Existing FINANCE_VIEW/BUDGET_VIEW, BUDGET_MANAGE and APPROVE required for review; fresh active own tenant membership, role and explicit DENY resolution within transaction. Existing commitment view/manage/approve gates retained; no new grants. Assignment additionally requires current commitment or actual visibility and relevant management authority; no new default grants.",
+  "verification": "HOLD: b99e6b28 exact integrated build/typecheck, physical PostgreSQL and signed-in finance/trainer cases passed; uncached paired lab failed, visual switch lacked track/thumb. Corrected cache-valid paired lab and switch geometry plus six-width actual captures pending. Independent quality, hosted and alternate-theme acceptance remain open.",
+  "backlog": "docs/roadmap/SCE-CR058-059-061-064-SEASON-FUNDING.md"
+}

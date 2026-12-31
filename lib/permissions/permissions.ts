@@ -16,6 +16,8 @@ export const PERMISSIONS = {
   SEASONS_DELETE: "seasons.delete",
 
   TEAMS_VIEW: "teams.view",
+  /** Explicit own active team-season budget projection; never organisation finance access. */
+  TEAMS_BUDGET_VIEW: "teams.budget.view",
   TEAMS_MANAGE: "teams.manage",
   // ADMIN-DELETE-01A: canonical permanent-deletion permission. Deliberately
   // separate from TEAMS_MANAGE — holding "manage" (create/edit/archive) must

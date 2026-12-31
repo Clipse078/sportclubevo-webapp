@@ -4,9 +4,9 @@ import { SelectionActions } from "@/components/sce/list-selector/SelectionAction
 import { ChevronDown, Loader2, Search } from "lucide-react";
 import SceClubDevelopmentContextualCreateCollapsibleShell from "@/components/sce/club-development/SceClubDevelopmentContextualCreateCollapsibleShell";
 import { CD_SPRINT_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { clubDevelopmentFetchJson } from "@/lib/club-development/client-fetch";
 import type { SprintPlanningCatalogDto, SprintPlanningTaskDto } from "@/lib/club-development/sprints/sprint-planning-types";
 import SprintTaskAssigneeDisplay from "./SprintTaskAssigneeDisplay";
@@ -327,30 +327,21 @@ function InitiativePlanningGroup({
   onToggleTask: (task: SprintPlanningTaskDto) => void;
 }) {
   const state = initiativeGroupSelectionState(group.tasks, selectedIds);
-  const checkboxRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (checkboxRef.current) {
-      checkboxRef.current.indeterminate = state === "partial";
-    }
-  }, [state]);
+  const switchId = useId();
+  const count = group.tasks.filter(t=>t.selectable&&selectedIds.has(t.id)).length;
+  const available = group.tasks.filter(t=>t.selectable).length;
 
   return (
     <section className="rounded-lg border border-[var(--border)]" data-testid={`sprint-planning-initiative-${group.initiativeId}`}>
       <div className="flex items-start gap-2 px-3 py-2">
-        <SceCheckbox
-          ref={checkboxRef}
-          checked={state === "all"}
-          disabled={group.tasks.every((t) => !t.selectable)}
-          onChange={onToggleGroup}
-          aria-label={`Alle auswählbaren Aufgaben der übergeordneten Aufgabe ${group.title} auswählen`}
-          className="mt-1"
-        />
+        <SwitchThumb id={switchId} checked={state === "all"} disabled={available===0} onChange={onToggleGroup}
+          aria-label={`Alle auswählbaren Aufgaben der übergeordneten Aufgabe ${group.title} auswählen`} aria-describedby={switchId+"-count"}/>
         <button
           type="button"
           onClick={onToggleExpand}
           className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
         >
-          <span className="text-sm font-semibold text-[var(--foreground)]">{group.title}</span>
+          <span className="min-w-0 text-sm font-semibold text-[var(--foreground)]">{group.title}<span className="block text-xs font-normal text-[var(--muted)]" id={switchId+"-count"}>{count} von {available} ausgewählt</span></span>
           <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--muted)] transition ${expanded ? "rotate-180" : ""}`} />
         </button>
       </div>
@@ -380,32 +371,24 @@ function StandalonePlanningGroup({
   onToggleGroup: () => void;
   onToggleTask: (task: SprintPlanningTaskDto) => void;
 }) {
-  if (tasks.length === 0) return null;
+  const hasTasks = tasks.length > 0;
   const state = initiativeGroupSelectionState(tasks, selectedIds);
-  const checkboxRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (checkboxRef.current) {
-      checkboxRef.current.indeterminate = state === "partial";
-    }
-  }, [state]);
+  const switchId = useId();
+  const count = tasks.filter(t=>t.selectable&&selectedIds.has(t.id)).length;
+  const available = tasks.filter(t=>t.selectable).length;
 
+  if (!hasTasks) return null;
   return (
     <section className="rounded-lg border border-[var(--border)]" data-testid="sprint-planning-standalone">
       <div className="flex items-start gap-2 px-3 py-2">
-        <SceCheckbox
-          ref={checkboxRef}
-          checked={state === "all"}
-          disabled={tasks.every((t) => !t.selectable)}
-          onChange={onToggleGroup}
-          aria-label="Alle auswählbaren Aufgaben ohne übergeordnete Aufgabe auswählen"
-          className="mt-1"
-        />
+        <SwitchThumb id={switchId} checked={state === "all"} disabled={available===0} onChange={onToggleGroup}
+          aria-label="Alle auswählbaren Aufgaben ohne übergeordnete Aufgabe auswählen" aria-describedby={switchId+"-count"}/>
         <button
           type="button"
           onClick={onToggleExpand}
           className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
         >
-          <span className="text-sm font-semibold text-[var(--foreground)]">Ohne übergeordnete Aufgabe</span>
+          <span className="min-w-0 text-sm font-semibold text-[var(--foreground)]">Ohne übergeordnete Aufgabe<span className="block text-xs font-normal text-[var(--muted)]" id={switchId+"-count"}>{count} von {available} ausgewählt</span></span>
           <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--muted)] transition ${expanded ? "rotate-180" : ""}`} />
         </button>
       </div>
@@ -430,15 +413,10 @@ function PlanningTaskRow({
   onToggle: () => void;
 }) {
   const dueLabel = formatDueDate(task.dueAt);
+  const switchId = useId();
   return (
     <li className="flex items-start gap-2 px-3 py-2">
-      <SceCheckbox
-        checked={checked}
-        disabled={!task.selectable}
-        onChange={onToggle}
-        className="mt-1"
-        data-testid={`sprint-planning-task-${task.id}`}
-      />
+      <SwitchThumb id={switchId} checked={checked} disabled={!task.selectable} onChange={onToggle} aria-label={`Aufgabe ${task.title} auswählen`} data-testid={`sprint-planning-task-${task.id}`}/>
       <div className="min-w-0 flex-1 space-y-1">
         <SprintTaskTitleLink taskId={task.id} title={task.title} className="font-medium" />
         <p className="text-xs text-[var(--muted)]">

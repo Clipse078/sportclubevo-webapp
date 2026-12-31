@@ -17,7 +17,7 @@ export const inventoryNotices={
   barcode:"Barcode ungültig oder bereits vergeben.",kit:"Kit-Ziel, Artikel und Saison prüfen.",kitSaved:"Kit-Ziel gespeichert.",
   batch:"Sammelbuchung vollständig gespeichert.",
   stale:"Bestand inzwischen geändert. Bitte erneut prüfen.",invalid:"Bitte Eingaben prüfen.",
-  holder:"Bitte eine berechtigte Person oder ein Team auswählen.",open:"Zuerst Ausleihen und Reparaturen abschliessen.",
+  holder:"Bitte eine berechtigte Person oder ein Team auswählen.",open:"Zuerst Ausleihen, Reservierungen und Reparaturen abschliessen.",
   reason:"Bitte den Grund für diese Bewegung erfassen.",
   stock:"Menge, Bestand und Rückgabedatum prüfen."
 };

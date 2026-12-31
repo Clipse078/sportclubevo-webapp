@@ -49,20 +49,25 @@ export default function TournamentPlanungManualMoveDialog({
   const [startUtc, setStartUtc] = useState(initialStart);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
 
+  const draftScope = JSON.stringify([open, fixtureId, initialPitch, initialStart]);
+  const [previousScope, setPreviousScope] = useState(draftScope);
+  if (previousScope !== draftScope) {
+    setPreviousScope(draftScope);
+    setPitchId(initialPitch);
+    setStartUtc(initialStart);
+  }
   useEffect(() => {
     if (open) {
       restoreFocusRef.current = document.activeElement as HTMLElement | null;
-      setPitchId(initialPitch);
-      setStartUtc(initialStart);
     } else if (restoreFocusRef.current) {
       restoreFocusRef.current.focus();
       restoreFocusRef.current = null;
     }
-  }, [open, initialPitch, initialStart]);
+  }, [open]);
 
   if (!cell || cell.kind !== "FIXTURE" || !model.timeScale) return null;
 
-  const timeOptions = model.timeScale.rowAnchorsUtc;
+  const timeOptions = [...new Set([...model.timeScale.rowAnchorsUtc, initialStart])].sort();
 
   return (
     <Dialog
@@ -86,7 +91,7 @@ export default function TournamentPlanungManualMoveDialog({
           <select
             className={cn(SCE_TOURNAMENT_SELECT_CLASS, "mt-1 w-full")}
             disabled={!caps.allowTimeChange || busy}
-            value={startUtc}
+            value={caps.allowTimeChange ? startUtc : initialStart}
             onChange={(e) => setStartUtc(e.target.value)}
             data-testid="manual-move-time-select"
           >
@@ -103,7 +108,7 @@ export default function TournamentPlanungManualMoveDialog({
           <select
             className={cn(SCE_TOURNAMENT_SELECT_CLASS, "mt-1 w-full")}
             disabled={!caps.allowPitchChange || busy}
-            value={pitchId}
+            value={caps.allowPitchChange ? pitchId : initialPitch}
             onChange={(e) => setPitchId(e.target.value)}
             data-testid="manual-move-pitch-select"
           >
@@ -122,12 +127,15 @@ export default function TournamentPlanungManualMoveDialog({
         </Button>
         <Button
           type="button"
-          disabled={busy}
+          disabled={busy ||
+            !timeOptions.includes(caps.allowTimeChange ? startUtc : initialStart) ||
+            !model.pitches.some((pitch) => pitch.pitchId === (caps.allowPitchChange ? pitchId : initialPitch)) ||
+            (!caps.allowTimeChange && !caps.allowPitchChange)}
           data-testid="manual-move-submit"
           onClick={() =>
             onSubmit({
-              targetTournamentPitchId: pitchId,
-              targetStartAt: startUtc,
+              targetTournamentPitchId: caps.allowPitchChange ? pitchId : initialPitch,
+              targetStartAt: caps.allowTimeChange ? startUtc : initialStart,
             })
           }
         >

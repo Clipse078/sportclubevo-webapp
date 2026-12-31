@@ -157,9 +157,9 @@ export default function TrainingCreateForm({
     serverHydrated?.weekdaySchedules[0]?.endsAt ??
       defaultTrainingCreateEndTime(defaultTrainingDurationMinutes),
   );
-  const endsAtManualRef = useRef(false);
+  const endsAtManualRef = useRef(Boolean(serverHydrated?.weekdaySchedules[0]));
 
-  const [weekdayRows, setWeekdayRows] = useState<TrainingWeekdayScheduleRow[]>(() =>
+  const [recurringRows, setWeekdayRows] = useState<TrainingWeekdayScheduleRow[]>(() =>
     serverHydrated?.weekdaySchedules.length
       ? WEEKDAY_ORDER.map((weekday) => {
           const match = serverHydrated.weekdaySchedules.find((row) => row.weekday === weekday);
@@ -199,48 +199,52 @@ export default function TrainingCreateForm({
     [teamSeasons, teamSeasonId],
   );
 
-  useEffect(() => {
-    if (title.trim() || !selectedTeamSeason) return;
+  if (!title.trim() && selectedTeamSeason) {
     setTitle(`${selectedTeamSeason.teamName} Training`);
-  }, [selectedTeamSeason, title]);
+  }
 
-  useEffect(() => {
-    if (serverHydrated?.weekdaySchedules.length) return;
-    setWeekdayRows(buildDefaultWeekdayRows(validFrom, startsAt, endsAt));
-  }, [validFrom, serverHydrated?.weekdaySchedules.length, startsAt, endsAt]);
+  // The single training follows its actual calendar date. A weekly draft is
+  // independent: changing its start date must not erase selected weekdays or
+  // distinct per-day times, including when resuming a persisted draft.
+  const singleDayRows = useMemo(
+    () => buildDefaultWeekdayRows(validFrom, startsAt, endsAt),
+    [validFrom, startsAt, endsAt],
+  );
+  const weekdayRows = recurrenceEnabled ? recurringRows : singleDayRows;
 
-  useEffect(() => {
-    if (recurrenceEnabled) return;
-    if (!validFrom) return;
-    let anchorWeekday: Weekday | null = null;
-    try {
-      anchorWeekday = weekdayFromDate(new Date(`${validFrom}T00:00:00.000Z`));
-    } catch {
-      anchorWeekday = null;
+  function handleValidFromChange(value: string) {
+    if (recurrenceEnabled && !validFrom && !recurringRows.some((row) => row.enabled)) {
+      setWeekdayRows(buildDefaultWeekdayRows(value, startsAt, endsAt));
     }
-    if (!anchorWeekday) return;
-    setWeekdayRows((rows) =>
-      rows.map((row) =>
-        row.weekday === anchorWeekday
-          ? { ...row, enabled: true, startsAt, endsAt }
-          : { ...row, enabled: false, startsAt, endsAt },
-      ),
-    );
-  }, [recurrenceEnabled, validFrom, startsAt, endsAt]);
+    setValidFrom(value);
+  }
+
+  function handleRecurrenceChange(enabled: boolean) {
+    if (enabled && !recurrenceEnabled) {
+      setWeekdayRows(singleDayRows);
+    }
+    setRecurrenceEnabled(enabled);
+  }
 
   function handleStartsAtChange(value: string) {
     setStartsAt(value);
-    if (!endsAtManualRef.current) {
-      const nextEnd = addMinutesToTrainingWallClockTime(value, defaultTrainingDurationMinutes);
-      if (nextEnd) setEndsAt(nextEnd);
+    const nextEnd = !endsAtManualRef.current
+      ? addMinutesToTrainingWallClockTime(value, defaultTrainingDurationMinutes)
+      : null;
+    if (nextEnd) setEndsAt(nextEnd);
+    if (recurrenceEnabled) {
+      setWeekdayRows((rows) => rows.map((row) => (
+        row.enabled ? { ...row, startsAt: value, endsAt: nextEnd ?? row.endsAt } : row
+      )));
     }
-    setWeekdayRows((rows) => rows.map((row) => (row.enabled ? { ...row, startsAt: value } : row)));
   }
 
   function handleEndsAtChange(value: string) {
     endsAtManualRef.current = true;
     setEndsAt(value);
-    setWeekdayRows((rows) => rows.map((row) => (row.enabled ? { ...row, endsAt: value } : row)));
+    if (recurrenceEnabled) {
+      setWeekdayRows((rows) => rows.map((row) => (row.enabled ? { ...row, endsAt: value } : row)));
+    }
   }
 
   const scheduleInterval = useMemo(() => {
@@ -339,7 +343,7 @@ export default function TrainingCreateForm({
     [weekdayRows, recurrenceEnabled, validFrom, validUntil],
   );
 
-  const definition = useMemo((): SceActivityCreateDefinition<
+  const baseDefinition = useMemo((): SceActivityCreateDefinition<
     TrainingComposerDraftPayload,
     { seriesId: string; outcome: string },
     TrainingCreateTabId
@@ -461,9 +465,14 @@ export default function TrainingCreateForm({
       setValidUntil(hydrated.validUntil);
       setRecurrenceEnabled(hydrated.recurrenceEnabled);
       if (hydrated.weekdaySchedules[0]) {
+        endsAtManualRef.current = true;
         setStartsAt(hydrated.weekdaySchedules[0].startsAt);
         setEndsAt(hydrated.weekdaySchedules[0].endsAt);
       }
+      const pitch = hydrated.resources.find((row) => row.kind === "pitch_hall");
+      const dressing = hydrated.resources.find((row) => row.kind === "dressing_room");
+      setPitchDraft(pitch ? { localId: nextLocalId("pitch"), facilityResourceId: pitch.facilityResourceId, facilityResourceName: pitch.facilityResourceName } : null);
+      setDressingDraft(dressing ? { localId: nextLocalId("dressing"), facilityResourceId: dressing.facilityResourceId, facilityResourceName: dressing.facilityResourceName } : null);
       setWeekdayRows(
         WEEKDAY_ORDER.map((weekday) => {
           const match = hydrated.weekdaySchedules.find((row) => row.weekday === weekday);
@@ -560,7 +569,7 @@ export default function TrainingCreateForm({
           <SceActivityDateInput
             label={recurrenceEnabled ? "Startdatum" : "Datum"}
             value={validFrom}
-            onChange={setValidFrom}
+            onChange={handleValidFromChange}
             required
             testId="training-create-date"
             inputClassName="h-8"
@@ -598,7 +607,7 @@ export default function TrainingCreateForm({
         <SwitchToggle
           id="training-create-recurrence-toggle"
           checked={recurrenceEnabled}
-          onChange={setRecurrenceEnabled}
+          onChange={handleRecurrenceChange}
           label="Wöchentliche Wiederholung"
           description={
             recurrenceEnabled
@@ -719,13 +728,13 @@ export default function TrainingCreateForm({
     </PlanningEditorSection>
   );
 
-  definition.tabs = [
+  const definition: typeof baseDefinition = { ...baseDefinition, tabs: [
     { key: "team", label: "Team", render: () => teamPanel },
     { key: "termin", label: "Termin", render: () => terminPanel },
     { key: "wiederholung", label: "Wiederholung", render: () => wiederholungPanel },
     { key: "ressourcen", label: "Ressourcen", render: () => ressourcenPanel },
     { key: "pruefen", label: "Übersicht", render: () => pruefenPanel },
-  ];
+  ] };
 
   return (
     <div data-testid="training-create-form">

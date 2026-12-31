@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createEmptyTournamentComposerDraft } from "../tournament-composer-draft-types";
 import { createDefaultTournamentComposerPlannerDraft } from "../tournament-composer-planner-defaults";
@@ -42,8 +44,8 @@ describe("01K-R4 — creator planning assistant", () => {
   });
 
   it("does not expose smart-timing-feasibility dashboard copy in panel source", () => {
-    const source = require("node:fs").readFileSync(
-      require("node:path").join(
+    const source = readFileSync(
+      join(
         process.cwd(),
         "components/admin/tournamentcenter/composer/TournamentComposerPlannerPanels.tsx",
       ),
