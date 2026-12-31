@@ -2,6 +2,8 @@
  * AUFGABEN-06G4 — Requirement notifications & reminders (N01–N48).
  */
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotificationType as NotificationTypeEnum } from "@prisma/client";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -516,7 +518,5 @@ function installRequirementDeadlineRecipientFindManyMock(rows: {
 }
 
 function readFileSafe(rel: string): string {
-  const { readFileSync } = require("node:fs");
-  const { join } = require("node:path");
   return readFileSync(join(process.cwd(), rel), "utf8");
 }
