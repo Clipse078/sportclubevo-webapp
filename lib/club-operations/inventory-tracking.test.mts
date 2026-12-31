@@ -3,6 +3,7 @@ import {assertTracking,normalizedSerial} from "./inventory-tracking";
 import {book,stocktake,transferCustody,type Inventory} from "./inventory";
 import {planBatch,type BatchInput} from "./inventory-batch";
 import {withKitTarget} from "./team-kit";
+import {articleLabel,decideRequest,type Application} from "./requests";
 const date="2027-01-01",due="2027-02-01";
 const quantity:Inventory={title:"Item",category:"",location:"",note:"",detail:"",minimum:0,archived:false,stock:{total:10,repair:0,loans:{}}};
 const serial:Inventory={...quantity,stock:{total:1,repair:0,loans:{}},trackingMode:"serialized",serialNumber:"CAM-01"};
@@ -42,6 +43,14 @@ describe("tracking modes",()=>{
     expect(planBatch(batch,[{id:"item",revision:1,body:consumable}],date)).toEqual({ok:false,reason:"stock"});
     expect(()=>withKitTarget(consumable,"s",{minimum:1,target:2})).toThrow();
     expect(()=>transferCustody(consumable,"team:t",1,"","undated",due,date,"x",{id:"a",teamSeasonId:"s",personId:"p"})).toThrow();
+  });
+  it("serialized approval uses the same canonical identity and preserves serial through approved issue",()=>{
+    const req:Application={owner:"owner",reviewer:"reviewer",state:"submitted",title:"Serial request",category:"",note:"",reason:"",material:{article:"item",title:articleLabel(serial),team:"t",teamName:"Team",teamSeasonId:"s",personId:"p",quantity:1,due}};
+    expect(articleLabel(serial)).toBe("Item · CAM-01");
+    const result=decideRequest(req,"reviewer","approved","approved",date,serial,"alloc");
+    expect(result.issued?.serialNumber).toBe("CAM-01");
+    expect(result.issued?.lots?.[0].custody?.teamSeasonId).toBe("s");
+    expect(()=>decideRequest({...req,material:{...req.material!,title:"Item"}},"reviewer","approved","approved",date,serial,"alloc")).toThrow();
   });
   it("serial batch booking is one unit only and holds canonical ID",()=>{
     const valid=planBatch(batch,[{id:"item",revision:1,body:serial}],date);

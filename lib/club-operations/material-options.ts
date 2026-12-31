@@ -10,8 +10,8 @@ import { articleLabel, type MaterialRequest } from "./requests";
 // needs the aggregate quantity currently held by this particular team.
 export async function materialOptions(t:string,focus?:MaterialRequest,issued=false){
   const [articles,teams]=await Promise.all([
-    prisma.$queryRaw<{id:string;title:string;variant?:string;location:string;free:number;held:number|null}[]>`
-      SELECT id,CASE WHEN body->>'trackingMode'='serialized' THEN concat_ws(' · ',body->>'title',body->>'serialNumber') ELSE body->>'title' END AS title,body->>'variant' AS variant,body->>'location' AS location,
+    prisma.$queryRaw<{id:string;title:string;variant?:string;serialNumber?:string;location:string;free:number;held:number|null}[]>`
+      SELECT id,body->>'title' AS title,body->>'variant' AS variant,body->>'serialNumber' AS "serialNumber",body->>'location' AS location,
         CASE WHEN ${issued} THEN COALESCE((body#>'{stock,loans}'->>(${"team:"+(focus?.team??"")}::text))::float8,0) END AS held,
         ((body#>>'{stock,total}')::numeric-(body#>>'{stock,repair}')::numeric-
         COALESCE((SELECT SUM(value::numeric) FROM jsonb_each_text(body#>'{stock,loans}')),0))::float8 AS free

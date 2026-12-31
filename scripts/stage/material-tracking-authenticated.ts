@@ -7,6 +7,7 @@ import { Pool } from "pg";
 import { chromium, type Page } from "playwright";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
 import type { Inventory } from "@/lib/club-operations/inventory";
+import {hashPassword} from "@/lib/auth/password";
 import {
   SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId,
   SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email,
@@ -57,6 +58,13 @@ async function main(){
   const facilitiesView=await db.permission.findUniqueOrThrow({where:{key:"facilities.view"}});
   await db.rolePermission.createMany({data:[{roleId:ids.clubAdminRoleId,permissionId:facilitiesView.id}],skipDuplicates:true});
   await db.team.create({data:{id:"tracking-fixture-team",tenantId,slug:"tracking-fixture-team",name:"Tracking Fixture Team",category:"JUNIOREN",isActive:true}});
+  const reviewerId="tracking-fixture-reviewer",reviewerEmail="tracking-reviewer@example.test";
+  await db.user.create({data:{id:reviewerId,email:reviewerEmail,firstName:"Synthetic",lastName:"Tracking reviewer",passwordHash:await hashPassword(password!),tenantId}});
+  await db.tenantMembership.create({data:{tenantId,userId:reviewerId,isActive:true}});
+  await db.userRole.create({data:{tenantId,userId:reviewerId,roleId:ids.clubAdminRoleId}});
+  await db.season.create({data:{id:"tracking-fixture-season",key:"tracking-fixture-season",name:"Synthetic Tracking 2026/27",startDate:new Date("2026-07-01"),endDate:new Date("2027-06-30")}});
+  await db.teamSeason.create({data:{id:"tracking-fixture-ts",teamId:"tracking-fixture-team",seasonId:"tracking-fixture-season",displayName:"Synthetic Tracking 2026/27"}});
+  await db.person.create({data:{id:"tracking-fixture-custodian",tenantId,firstName:"Synthetic",lastName:"Tracking Custodian",isActive:true}});
   await db.facility.create({data:{id:"tracking-fixture-facility",tenantId,name:"Synthetic Tracking Facility",type:"PITCH"}});
   await db.facilityResource.createMany({data:[
     {id:"tracking-fixture-field",tenantId,facilityId:"tracking-fixture-facility",name:"Synthetic Tracking Field",code:"TRACK-F",type:"FULL_PITCH"},
@@ -104,6 +112,41 @@ async function main(){
     await page.getByRole("button",{name:"Verfügbaren Bestand laden"}).click();
     await page.getByRole("button",{name:/Synthetic CAM.*Hinzufügen/}).waitFor();
     assert.equal(await page.getByRole("button",{name:/Synthetic Tape.*Hinzufügen/}).count(),0);
+    // Serial identity must survive the existing real independent approval flow.
+    const forms="/dashboard/formulare-freigaben",requestTitle="Synthetic serial request";
+    await page.goto(base+forms);
+    await page.getByText("+ Antrag erstellen",{exact:true}).click();
+    await page.getByLabel("Betreff",{exact:true}).fill(requestTitle);
+    await page.getByLabel("Antrag",{exact:true}).fill("Synthetic serial material request");
+    const reviewerSelect=page.locator('select[name="reviewer"]:visible');
+    await reviewerSelect.selectOption(reviewerId);
+    await page.getByText("Material für ein Team anfordern",{exact:true}).click();
+    const article=page.locator('[name="article"]');
+    await article.selectOption(camera.id);
+    assert((await article.locator('option:checked').textContent())?.includes("CAM-001"));
+    assert.equal(await article.locator('option').filter({hasText:"Synthetic Tape"}).count(),0);
+    await page.locator('[name="team"]').selectOption("tracking-fixture-team");
+    await page.locator('[name="teamSeasonId"]').selectOption("tracking-fixture-ts");
+    await page.getByRole("combobox",{name:"Verantwortliche Person suchen"}).fill("Tracking Custodian");
+    await page.getByRole("option",{name:"Synthetic Tracking Custodian",exact:true}).click();
+    await page.locator('[name="quantity"]').fill("1");
+    await page.locator('[name="due"]').fill(new Date(Date.now()+30*86400000).toISOString().slice(0,10));
+    await page.getByRole("button",{name:"Einreichen",exact:true}).click();
+    await page.getByRole("heading",{name:requestTitle,exact:true}).waitFor();
+    const requestId=new URL(page.url()).searchParams.get("item");assert(requestId);
+    assert.deepEqual((await stock("Synthetic CAM"))[0],camera);
+    const reviewer=await browser.newPage({viewport:{width:390,height:900},locale:"de-CH"});
+    await reviewer.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+    await login(reviewer,reviewerEmail);
+    await reviewer.goto(base+forms+"?item="+encodeURIComponent(requestId));
+    await reviewer.getByText("Synthetic Tracking 2026/27 · Synthetic Tracking Custodian",{exact:true}).waitFor();
+    await reviewer.getByRole("radio",{name:"Genehmigen und ausgeben"}).check();
+    await reviewer.getByLabel("Begründung",{exact:true}).fill("Synthetic serial issue confirmed");
+    await reviewer.getByRole("button",{name:"Entscheidung bestätigen"}).click();
+    await reviewer.locator("[data-sce-status-tone]").filter({hasText:/^Genehmigt$/}).waitFor();
+    const issued=(await stock("Synthetic CAM"))[0];assert.equal(issued.body.serialNumber,"CAM-001");assert.equal(issued.body.stock.loans["team:tracking-fixture-team"],1);
+    assert(issued.body.lots?.some(l=>l.custody?.teamSeasonId==="tracking-fixture-ts"&&l.custody.personId==="tracking-fixture-custodian"));
+    await reviewer.close();
     for(const [sport,glyph] of [["VOLLEYBALL","volleyball-court"],["HOCKEY","hockey-rink"],["HANDBALL","handball-court"],["TENNIS","tennis-court"]] as const){
       await db.tenant.update({where:{id:tenantId},data:{sportCategory:sport}});
       await page.goto(base+"/dashboard/admin/facilities");
@@ -117,7 +160,7 @@ async function main(){
       assert(!(await field.locator('[data-sce-sport-icon="'+glyph+'"]').evaluate(el=>getComputedStyle(el).stroke)).includes("url("));
       await page.emulateMedia({forcedColors:"none"});
     }
-    console.log("Actual signed-in desktop/mobile: serial uniqueness and immutable mode, invalid quantity, consumable audit/no loans and batch exclusion, exact tenant sport venue variants and neutral rooms, forced-colour ink passed.");
+    console.log("Actual signed-in desktop/mobile: serial uniqueness and immutable mode, invalid quantity, consumable audit/no loans and batch/request exclusion, real independent serialized approval/issue, exact tenant sport venue variants and neutral rooms, forced-colour ink passed.");
   }finally{await browser.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{await db.$disconnect();await pool.end();});

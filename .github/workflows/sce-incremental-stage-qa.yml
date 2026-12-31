@@ -497,7 +497,7 @@ jobs:
           node-version: '24'
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
-      - run: env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 lib/club-operations/inventory-tracking.test.mts lib/club-operations/team-kit.test.mts lib/club-operations/inventory-actions.test.mts lib/club-operations/inventory-batch-actions.test.mts lib/club-operations/stock-catalog.test.mts lib/club-operations/stock-catalog-reader.test.mts components/admin/facilities/__tests__/FacilitySportIcons.test.tsx components/admin/meetings/__tests__/MeetingLocationGlyph.test.tsx
+      - run: env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 lib/club-operations/inventory-tracking.test.mts lib/club-operations/team-kit.test.mts lib/club-operations/inventory-actions.test.mts lib/club-operations/inventory-batch-actions.test.mts lib/club-operations/approval-actions.test.mts lib/club-operations/stock-catalog.test.mts lib/club-operations/stock-catalog-reader.test.mts components/admin/facilities/__tests__/FacilitySportIcons.test.tsx components/admin/meetings/__tests__/MeetingLocationGlyph.test.tsx
       - run: bash scripts/stage/feature-build-ci.sh build
       - name: Disposable signed-in application and tracking modes and sport venue icons
         run: |
