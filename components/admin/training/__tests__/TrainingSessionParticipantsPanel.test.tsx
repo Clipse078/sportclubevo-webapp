@@ -3,8 +3,8 @@
  */
 
 import { NextIntlClientProvider } from "next-intl";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import deMessages from "@/messages/de.json";
 import { TrainingSessionParticipantsPanel } from "@/components/admin/training/TrainingSessionParticipantsPanel";
 import type { TrainingSessionParticipantDto } from "@/lib/training/training-session-participants";
@@ -16,6 +16,9 @@ function renderPanel(participants: TrainingSessionParticipantDto[]) {
     </NextIntlClientProvider>,
   );
 }
+
+beforeEach(() => { vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("TrainingSessionParticipantsPanel — UX-03R2", () => {
   it("renders trainers and players with participation status when present", () => {
@@ -84,6 +87,7 @@ describe("TrainingSessionParticipantsPanel — UX-03R2", () => {
               displayName: "James Example",
               avatarUrl: null,
               role: "PLAYER",
+              canPreviewPerson: true,
             },
           ]}
           releaseContext={{
@@ -98,6 +102,7 @@ describe("TrainingSessionParticipantsPanel — UX-03R2", () => {
     );
 
     expect(screen.getByTestId("training-session-release-p1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Personenkarte für James Example" })).toBeInTheDocument();
   });
 
   it("P — roster is read-only (no edit controls)", () => {
@@ -112,4 +117,29 @@ describe("TrainingSessionParticipantsPanel — UX-03R2", () => {
 
     expect(screen.queryByRole("button", { name: /bearbeiten/i })).not.toBeInTheDocument();
   });
+
+  it("opens only current active person previews without adding profile or contact data", async () => {
+    renderPanel([
+      {personId:"active-player",displayName:"Synthetic Active Player",avatarUrl:null,role:"PLAYER",canPreviewPerson:true,participationStatus:"YES"},
+      {personId:"inactive-player",displayName:"Synthetic Inactive Player",avatarUrl:null,role:"PLAYER",canPreviewPerson:false},
+      {personId:"legacy-player",displayName:"Synthetic Legacy Player",avatarUrl:null,role:"PLAYER"},
+      {personId:"active-trainer",displayName:"Synthetic Active Trainer",avatarUrl:null,role:"TRAINER",canPreviewPerson:true,trainerRoleLabel:"Training coach"},
+    ]);
+    expect(screen.queryByRole("button",{name:"Personenkarte für Synthetic Inactive Player"})).toBeNull();
+    expect(screen.queryByRole("button",{name:"Personenkarte für Synthetic Legacy Player"})).toBeNull();
+    expect(screen.getByText("Synthetic Inactive Player")).toBeVisible();
+    const player=screen.getByRole("button",{name:"Personenkarte für Synthetic Active Player"});
+    fireEvent.click(player);
+    const card=await screen.findByRole("dialog",{name:"Synthetic Active Player"},{timeout:5000});
+    expect(within(card).getByText("Dabei")).toBeVisible();
+    expect(within(card).queryByRole("link")).toBeNull();
+    expect(card).not.toHaveTextContent(/E-Mail|Telefon|Geburtsdatum/);
+    const trainer=screen.getByRole("button",{name:"Personenkarte für Synthetic Active Trainer"});
+    fireEvent.click(trainer);
+    const trainerCard=await screen.findByRole("dialog",{name:"Synthetic Active Trainer"},{timeout:5000});
+    expect(within(trainerCard).getByText("Training coach")).toBeVisible();
+    await waitFor(()=>expect(screen.queryByRole("dialog",{name:"Synthetic Active Player"})).toBeNull());
+    fireEvent.keyDown(document,{key:"Escape"});
+    await waitFor(()=>expect(screen.queryByRole("dialog",{name:"Synthetic Active Trainer"})).toBeNull());
+  },10000);
 });

@@ -4,6 +4,7 @@ export const scopes = {
   organisation: "orgUnits", organisationseinheit: "orgUnits", organisationseinheiten: "orgUnits",
   ziel: "goals", ziele: "goals", strategie: "strategies", strategien: "strategies",
   aufgabe: "tasks", aufgaben: "tasks", dokument: "documents", dokumente: "documents", ordner: "folders",
+  sitzung: "meetings", sitzungen: "meetings",
   termin: "events", termine: "events", sponsor: "sponsors", sponsoren: "sponsors",
   rechnung: "invoices", rechnungen: "invoices",
 } as const;

@@ -598,6 +598,59 @@ describe("Global search source authorization", () => {
     times.sort((a, b) => a - b);
     console.log("local search warm milliseconds", { count: times.length, p50: times[9], p95: times[18], max: times[19] });
   }, 30_000);
+  it("searches only currently readable meeting titles before the result cap", async () => {
+    session();
+    const permission = await db.permission.upsert({ where: { key: P.MEETINGS_VIEW }, update: {},
+      create: { key: P.MEETINGS_VIEW, name: P.MEETINGS_VIEW, module: "MEETINGS", scope: "TENANT" } });
+    await db.rolePermission.createMany({ data: [role, taskRole].map(roleId => ({ roleId, permissionId: permission.id })) });
+    const unit = await db.orgUnit.create({ data: { tenantId: a, key: id("meeting-unit"), name: "Meeting unit" } });
+    const membership = await db.orgUnitMembership.create({ data: { tenantId: a, orgUnitId: unit.id, userId: reader } });
+    const group = await db.targetGroup.create({ data: { tenantId: a, key: id("meeting-group"), name: "Meeting group", ruleJson: { type: "userIds", value: [reader] } } });
+    const meetingDate = new Date("2027-01-02T12:00:00Z");
+    await db.meeting.createMany({ data: [
+      { slug: id("meeting-public"), tenantId: a, title: "Meeting sample", description: "PRIVATE PROTOCOL CONTENT", location: "PRIVATE LOCATION", status: "COMPLETED" as const },
+      { slug: id("meeting-creator"), tenantId: a, title: "Meeting sample creator", visibilityScope: "PRIVATE" as const, createdByUserId: reader },
+      { slug: id("meeting-user"), tenantId: a, title: "Meeting sample user", visibilityScope: "PRIVATE" as const, visibleUserRefs: [reader] },
+      { slug: id("meeting-role"), tenantId: a, title: "Meeting sample role", visibilityScope: "RESTRICTED" as const, visibleRoleRefs: [role] },
+      { slug: id("meeting-unit-visible"), tenantId: a, title: "Meeting sample unit", visibilityScope: "RESTRICTED" as const, visibleOrgUnitRefs: [unit.id] },
+      { slug: id("meeting-group-visible"), tenantId: a, title: "Meeting sample group", visibilityScope: "RESTRICTED" as const, visibleTargetGroupRefs: [group.id] },
+      { slug: id("meeting-cancelled"), tenantId: a, title: "Meeting sample cancelled", status: "CANCELLED" as const },
+      { slug: id("meeting-role-private"), tenantId: a, title: "Meeting sample secret role", visibilityScope: "PRIVATE" as const, visibleRoleRefs: [role] },
+      { slug: id("meeting-person-only"), tenantId: a, title: "Meeting sample secret person", visibilityScope: "RESTRICTED" as const, visiblePersonRefs: [person] },
+      { slug: id("meeting-other-tenant"), tenantId: b, title: "Meeting sample foreign" },
+      ...Array.from({ length: 24 }, (_, i) => ({ slug: id("meeting-hidden-" + i), tenantId: a, title: "A Meeting sample secret " + i, visibilityScope: "RESTRICTED" as const, visibleRoleRefs: ["denied"] })),
+    ].map(row => ({ ...row, meetingDate })) });
+    const href = (suffix: string) => "/vereinsleitung/meetings/" + id("meeting-" + suffix);
+    try {
+      const rows = await find("Sitzung Meeting sample");
+      expect(rows).toHaveLength(7);
+      expect(rows[0]).toEqual({ kind: "meetings", title: "Meeting sample", href: href("public"), reference: null, status: "Abgeschlossen" });
+      expect(ids(rows)).toEqual(expect.arrayContaining(["creator", "user", "role", "unit-visible", "group-visible", "cancelled"].map(href)));
+      expect(rows.find((r: { href: string }) => r.href === href("cancelled"))?.status).toBe("Abgesagt");
+      expect(JSON.stringify(rows)).not.toMatch(/secret|foreign|PRIVATE PROTOCOL|PRIVATE LOCATION/);
+      expect(await find("Sitzungen PRIVATE PROTOCOL")).toEqual([]);
+      expect(await find("Sitzungen %%")).toEqual([]);
+      expect(await find("Sitzung status:abgeschlossen")).toEqual([]);
+      expect((await find("Meeting sample")).some((r: {kind:string})=>r.kind==="meetings")).toBe(false);
+      session(taskOnly);
+      expect(await find("Sitzung Meeting sample")).toEqual([]);
+      session(reader, b);
+      expect(await find("Sitzung Meeting sample")).toEqual([]);
+      session();
+      await db.orgUnitMembership.update({ where: { id: membership.id }, data: { status: "INACTIVE" } });
+      await db.targetGroup.update({ where: { id: group.id }, data: { status: "ARCHIVED" } });
+      await db.meeting.update({ where: { tenantId_slug: { tenantId: a, slug: id("meeting-user") } }, data: { visibleUserRefs: [] } });
+      expect(ids(await find("Sitzung Meeting sample"))).toHaveLength(4);
+      await db.rolePermission.deleteMany({ where: { roleId: role, permissionId: permission.id } });
+      expect(await find("Sitzung Meeting sample")).toEqual([]);
+      await db.rolePermission.create({ data: { roleId: role, permissionId: permission.id } });
+      await db.role.update({ where: { id: role }, data: { canAccessVereinsleitung: false } });
+      expect(await find("Sitzung Meeting sample")).toEqual([]);
+    } finally {
+      await db.role.update({ where: { id: role }, data: { canAccessVereinsleitung: true } });
+      await db.rolePermission.deleteMany({ where: { permissionId: permission.id, roleId: { in: [role,taskRole] } } });
+    }
+  });
   it("rejects missing authentication and invalid payload", async () => {
     state.auth.mockResolvedValue(null);
     expect((await request("Unified")).status).toBe(401);

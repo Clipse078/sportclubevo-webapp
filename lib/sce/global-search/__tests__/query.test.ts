@@ -56,3 +56,15 @@ it("rejects unsupported folder filters and any noncanonical folder links", () =>
   for (const href of ["/dashboard/workspace?folder=folder1&token=secret","/dashboard/workspace?document=folder1","/dashboard/workspace?folder=../folder1","//example.invalid"])
     expect(isRecordResult({...result,href})).toBe(false);
 });
+
+it.each(["Sitzung", "Sitzungen", "Typ:Sitzung"])("recognises explicit meeting scope %s", scope => {
+  expect(recordIntent(scope + " Jahresplanung")).toMatchObject({scope:"meetings",text:"Jahresplanung",eligible:true});
+});
+it("rejects unsupported meeting filters and noncanonical meeting routes", () => {
+  for (const query of ["Sitzung", "Sitzung A", "Meine Sitzungen Planung", "Sitzung Planung status:aktiv", "Sitzung Planung morgen", "Sitzung Team:F2"])
+    expect(recordIntent(query).eligible).toBe(false);
+  const result = {kind:"meetings",title:"Jahresplanung",href:"/vereinsleitung/meetings/jahresplanung",reference:null,status:"Geplant"};
+  expect(isRecordResult(result)).toBe(true);
+  for (const href of ["/vereinsleitung/meetings/../private","/vereinsleitung/meetings/jahresplanung?token=private","/vereinsleitung/meetings/jahresplanung/protokoll","//example.invalid","/dashboard/workspace?folder=meeting"])
+    expect(isRecordResult({...result,href})).toBe(false);
+});

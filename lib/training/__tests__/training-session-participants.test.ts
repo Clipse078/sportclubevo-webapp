@@ -207,4 +207,21 @@ describe("getTrainingSessionParticipantRoster — UX-03R2", () => {
     expect(roster.participants.filter((p) => p.role === "TRAINER")).toHaveLength(2);
     expect(roster.participants.filter((p) => p.role === "PLAYER")).toHaveLength(3);
   });
+
+  it("enables person cards only for a current active canonical person while preserving existing roster labels", async () => {
+    vi.mocked(prisma.trainerTeamMember.findMany).mockResolvedValue([
+      {roleLabel:"Coach",person:{id:"active-coach",firstName:"Active",lastName:"Coach",displayName:null,imageUrl:null,isActive:true}},
+      {roleLabel:"Coach",person:{id:"inactive-coach",firstName:"Inactive",lastName:"Coach",displayName:null,imageUrl:null,isActive:false}},
+    ] as never);
+    vi.mocked(prisma.playerSquadMember.findMany).mockResolvedValue([
+      {person:{id:"active-player",firstName:"Active",lastName:"Player",displayName:null,imageUrl:null,isActive:true}},
+      {person:{id:"unknown-player",firstName:"Unknown",lastName:"Player",displayName:null,imageUrl:null}},
+    ] as never);
+    const roster=await getTrainingSessionParticipantRoster(TENANT_A,SESSION_ID);
+    expect(roster.participants.map(p=>[p.personId,p.canPreviewPerson])).toEqual([
+      ["active-coach",true],["inactive-coach",false],["active-player",true],["unknown-player",false],
+    ]);
+    expect(prisma.trainerTeamMember.findMany).toHaveBeenCalledWith(expect.objectContaining({select:expect.objectContaining({person:{select:expect.objectContaining({isActive:true})}})}));
+    expect(prisma.playerSquadMember.findMany).toHaveBeenCalledWith(expect.objectContaining({select:expect.objectContaining({person:{select:expect.objectContaining({isActive:true})}})}));
+  });
 });

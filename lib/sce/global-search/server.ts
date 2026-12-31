@@ -16,12 +16,13 @@ import { TARGET_STATUS_LABELS } from "@/lib/targets/target-presentation";
 import { TASK_STATUS_LABELS } from "@/lib/tasks/management-labels";
 import { foldSearch, matchesSearchTerms } from "./query";
 import { searchDocumentRecords, searchFolderRecords } from "./document-records";
+import { searchMeetingRecords } from "./meeting-records";
 import { searchDirectoryRecords } from "./directory-records";
 import { isRecordResult, recordIntent, type RecordKind, type RecordResult } from "./records";
 
 const LIMIT = 8;
 const CANDIDATES = 16;
-export const SEARCH_PERMISSIONS = [P.TARGETS_VIEW, P.TARGETS_MANAGE, P.TASKS_VIEW, P.PEOPLE_VIEW, P.TEAMS_VIEW, P.TEAMS_MANAGE, P.ORG_VIEW, P.ORG_MANAGE, P.WORKSPACE_VIEW, P.WORKSPACE_MANAGE] as const;
+export const SEARCH_PERMISSIONS = [P.TARGETS_VIEW, P.TARGETS_MANAGE, P.TASKS_VIEW, P.PEOPLE_VIEW, P.TEAMS_VIEW, P.TEAMS_MANAGE, P.ORG_VIEW, P.ORG_MANAGE, P.WORKSPACE_VIEW, P.WORKSPACE_MANAGE, P.MEETINGS_VIEW, P.MEETINGS_MANAGE] as const;
 
 // Canonical target guard also checks the hydrated actor below. Filter before take/rank,
 // including the explicit PRIVATE user allowlist (not permitted by the old coarse list filter).
@@ -88,6 +89,7 @@ export async function searchRecords(access: ApiTenantPermissionContext, raw: str
   const tenant = await prisma.tenant.findUnique({ where: { id: tenantId, status: "ACTIVE" },
     select: { key: true, publicReferenceShortCode: true } });
   if (!tenant) return [];
+  if (intent.scope === "meetings") return searchMeetingRecords(access, intent.text.trim());
   const tenantCode = tenant.publicReferenceShortCode;
   const match = intent.reference ? referenceMatch(intent.reference, tenantCode) : null;
   if (intent.reference && !match) return [];

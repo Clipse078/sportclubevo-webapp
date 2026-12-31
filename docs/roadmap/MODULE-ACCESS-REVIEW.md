@@ -1300,3 +1300,13 @@ All five requirement events now share canonical self/guardian responder authorit
 
 
 Exact candidate 8ad0c5fc (job 164142416164) passed all signed-in functional regressions but failed the original uncached 390px repeat LCP/useful budgets: funding 2376/2416ms, material 2084/2162ms versus 1000ms. Warm mobile repeat funding 572/604ms and material 264/364ms; four relative warm signals require repeat. Candidate transfer funding 487463 bytes vs baseline 560607; shared ~75KB stylesheet remains on the critical path. Exclude static public assets, GitHub configuration, root markdown and lockfile from utility discovery (application/component/library sources unchanged), retain all original performance criteria and current target summary checks. No final acceptance claim.
+
+### CR081 · Meeting title search
+
+Fresh active own tenant context and current Vereinsleitung workspace plus meetings.view/manage; actor permissions/role keys are intersected with current API authority. Exact canonical creator/user/organisation/restricted role/org/group predicate before bounded PostgreSQL candidates and canonical canSeeEntity after read. No protocol, description, participants, location or attachment data, no new permission or write; explicit source only. [Delivery record](SCE-CR081-MEETING-SEARCH-20261231.md).
+
+### CR082 · Training participant person cards
+
+Existing TRAININGS_VIEW/MANAGE and canonical tenant/team-season roster reads remain the authority. Active stable Person ID enables the shared card for already displayed name/avatar/trainer role or participation label only; inactive/legacy rows remain plain. No new profile link or lookup, permission/grant, contact data, write, migration or external provider. [Delivery record](SCE-CR082-TRAINING-PERSON-PREVIEW-20261231.md).
+
+Route-catalogue candidate: exact canonical server catalogue preserved. The client common/Finance split is deterministic with exact build parity and route-consumer inventory. No route, permission, financial data or mutation changes. Unmeasured until paired mobile comparison and signed-in translation checks pass.
