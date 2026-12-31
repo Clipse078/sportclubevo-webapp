@@ -14,7 +14,7 @@ export function parseSupplierQuote(gross:unknown,code:unknown):QuoteMoney {
   const match=/^(\d{1,10})(?:[.,](\d{1,4}))?$/.exec(gross.trim());
   if(!match||(match[2]?.length??0)>digits)throw Error("Angebot prüfen");
   const amount=BigInt(match[1])*BigInt(10**digits)+BigInt((match[2]??"").padEnd(digits,"0")||"0");
-  if(amount<1n||amount>2147483647n)throw Error("Angebot prüfen");
+  if(amount<BigInt(1)||amount>BigInt(2147483647))throw Error("Angebot prüfen");
   return {amountMinor:Number(amount),currency};
 }
 export function assessSupplierQuote(quote:QuoteMoney,policy:QuotePolicy){
