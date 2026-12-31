@@ -33,6 +33,20 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}
+      - name: Exact Finance client catalogue ownership and parity
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          node scripts/stage/finance-message-boundary.mjs --assert
+          node scripts/stage/split-workspace-messages.mjs --check
+          output="$RUNNER_TEMP/workspace-message-boundary-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" i18n/__tests__/workspace-message-boundary.test.tsx
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=data.testResults.flatMap(result=>result.assertionResults);
+          if(data.testResults.length!==1||tests.length!==2||tests.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          JS
+
       - name: Install existing Chromium verification dependency
         if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' && matrix.check == 'typecheck' }}
         run: node_modules/.bin/playwright install --with-deps chromium

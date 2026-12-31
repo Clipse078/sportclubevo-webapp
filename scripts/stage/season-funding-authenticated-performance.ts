@@ -32,6 +32,12 @@ const permissions=[P.FINANCE_VIEW,P.FINANCE_BUDGET_VIEW,P.FINANCE_BUDGET_MANAGE,
 const date=(s:string)=>new Date(s+"T00:00:00Z");
 const observations:unknown[]=[];
 const interactions:unknown[]=[];
+const translationErrors:string[]=[];
+function verifyCatalogue(page:Page){
+  if(mode!=="candidate")return;
+  page.on("pageerror",error=>{if(/MISSING_MESSAGE|IntlError/.test(error.message))translationErrors.push(error.message);});
+  page.on("console",message=>{if(/MISSING_MESSAGE|IntlError/.test(message.text()))translationErrors.push(message.text());});
+}
 
 async function seed(){
   assert.equal(await db.financeYear.count({where:{id:year}}),0,"Fresh matched lab fixture required");
@@ -140,7 +146,7 @@ async function main(){
     await probe.close();
     for(const cacheMode of ["uncached","warm-cache"] as const)for(const width of [1440,390,3440]){
       const ctx=await browser.newContext({viewport:{width,height:900},locale:"de-CH",timezoneId:"Europe/Zurich"});
-      const page=await ctx.newPage();
+      const page=await ctx.newPage();verifyCatalogue(page);
       page.setDefaultTimeout(30000);
       // Keep the original interception/no-cache lab as a mandatory regression alongside real browser warm-cache navigation.
       if(cacheMode==="uncached")await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
@@ -227,7 +233,7 @@ async function main(){
       await ctx.close();
     }
     if(mode==="candidate"){
-      const page=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH"});
+      const page=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH"});verifyCatalogue(page);
       await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
       await login(page,email);
       await page.goto(base+route);
@@ -298,7 +304,7 @@ async function main(){
       }
       const permission=await db.permission.findUniqueOrThrow({where:{key:"teams.budget.view"}});
       await db.userRole.create({data:{tenantId,userId:trainerId,roleId:role.id}});
-      const trainer=await browser.newPage({viewport:{width:390,height:900},locale:"de-CH"});
+      const trainer=await browser.newPage({viewport:{width:390,height:900},locale:"de-CH"});verifyCatalogue(trainer);
       await trainer.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
       await login(trainer,trainerEmail);
       const account=(await(await trainer.request.get(base+"/api/auth/session")).json()).user;
@@ -330,6 +336,7 @@ async function main(){
       await db.userPermissionOverride.create({data:{tenantId,userId:trainerId,permissionId:permission.id,effect:"DENY"}});
       await trainer.goto(teamBudgetUrl,{waitUntil:"commit"});await trainer.getByTestId("mein-programm-workspace").waitFor();assert.equal(await own.count(),0);
       await trainer.close();
+      assert.deepEqual(translationErrors,[],"Unexpected client catalogue errors on Finance, Material or trainer workspace");
       console.log("Signed-in finance review, keyboard switches, persisted funding/attribution, unchanged actuals, exact trainer scope and live denial PASS.");
     }
   }finally{
