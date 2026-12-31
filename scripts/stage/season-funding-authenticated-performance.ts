@@ -7,6 +7,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
 import { hashPassword } from "@/lib/auth/password";
+import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import { createFinanceCommitment } from "@/lib/finance/services/finance-commitment-service";
 import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_USER_ID as userId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email, SCE_DS2_07G_VERIFICATION_FIXTURE_IDS as ids } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
 
@@ -26,7 +27,7 @@ const teamName=(i:number)=>"Synthetic Funding Team "+String(i).padStart(2,"0");
 const trainerId=prefix+"trainer",trainerEmail="funding-ui-trainer@example.test";
 const route="/dashboard/finance/budget?yearId="+year;
 const output=".tmp/season-funding-ui";
-const permissions=["finance.view","finance.budget.view","finance.budget.manage","finance.approve","finance.commitment.view","finance.commitment.manage","finance.actual.view","finance.actual.manage"];
+const permissions=[P.FINANCE_VIEW,P.FINANCE_BUDGET_VIEW,P.FINANCE_BUDGET_MANAGE,P.FINANCE_APPROVE,P.FINANCE_COMMITMENT_VIEW,P.FINANCE_COMMITMENT_MANAGE,P.FINANCE_ACTUAL_VIEW,P.FINANCE_ACTUAL_MANAGE];
 const date=(s:string)=>new Date(s+"T00:00:00Z");
 const observations:unknown[]=[];
 const interactions:unknown[]=[];
@@ -35,7 +36,10 @@ async function seed(){
   assert.equal(await db.financeYear.count({where:{id:year}}),0,"Fresh matched lab fixture required");
   await db.role.update({where:{id:ids.clubAdminRoleId},data:{canAccessVereinsleitung:true}});
   for(const key of permissions){
-    const p=await db.permission.findUniqueOrThrow({where:{key}});
+    // The isolated migration-only database does not run the full production permission seed.
+    // Materialize only the same canonical Finance keys used by the physical fixture, in both lab variants.
+    const p=await db.permission.upsert({where:{key},update:{},create:{key,name:key,module:"FINANCE",scope:"TENANT"}});
+    assert.equal(p.scope,"TENANT");assert.equal(p.module,"FINANCE");
     await db.rolePermission.upsert({where:{roleId_permissionId:{roleId:ids.clubAdminRoleId,permissionId:p.id}},create:{roleId:ids.clubAdminRoleId,permissionId:p.id},update:{}});
   }
   await db.orgUnit.create({data:{id:unit,tenantId,key:unit,name:"Synthetic funding unit"}});
