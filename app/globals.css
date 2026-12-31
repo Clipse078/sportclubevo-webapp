@@ -14,6 +14,11 @@
 /* The Expo app has an independent native style pipeline. */
 @source not "../apps/mobile";
 @source not "../.cursor";
+/* Static assets, GitHub metadata and root documentation do not use the web utility pipeline. */
+@source not "../public";
+@source not "../.github";
+@source not "../*.md";
+@source not "../package-lock.json";
 
 /* ─────────────────────────────────────────────────────────────────────────
    SPORTCLUBEVO DESIGN TOKENS — Tailwind v4 @theme extension

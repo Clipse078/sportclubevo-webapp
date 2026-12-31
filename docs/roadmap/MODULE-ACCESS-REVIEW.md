@@ -1289,3 +1289,14 @@ Both queues paginate only the previously authorized bounded presentation rows (2
 ### CR048 · Trainer's own current team-season equipment
 
 Read-only minimized custody projection under the existing current trainer/active own tenant-account and Teams authority inside the existing cart snapshot, with fresh post-read recheck. No admin-equivalent role, personal identifiers, other team/season or legacy stock, private location/notes, finance information or writes. Fails closed on invalid ledger and over-limit reads. [Delivery record](SCE-CR048-TRAINER-EQUIPMENT-20261231.md).
+
+### CR058 · Scoped funding overview (candidate)
+
+Four complete same-currency reviewed annual-slice totals, utilization and display-only exact team-season filter are derived exclusively from the already authorized attribution snapshot. Invalid, duplicate or unsafe integer aggregates are withheld. No new role, data query, grant or mutation; filtered rows never change plan totals or assignment targets. The displayed remainder is not a purchase entitlement. The previous six synthetic screenshots were inspected against the original CR058 target: the review switches and trainer isolation are visible; the missing complete summary was a visual/functional scope gap. Actual exact candidate visual, performance and independent 9.5 acceptance remain HOLD.
+
+### CR080 · Current requirement notification scope
+
+All five requirement events now share canonical self/guardian responder authority and exact tenant/recipient/requirement identity before count/page/read/snooze or queued email. Existing relation for new events, strictly validated server-key legacy fallback, no migration or new grants. Generic external copies avoid names and details; cancellation, current due, unread status and effective preferences rechecked. [Scope and limits](SCE-CR080-REQUIREMENT-NOTICE-ACCESS-20261231.md).
+
+
+Exact candidate 8ad0c5fc (job 164142416164) passed all signed-in functional regressions but failed the original uncached 390px repeat LCP/useful budgets: funding 2376/2416ms, material 2084/2162ms versus 1000ms. Warm mobile repeat funding 572/604ms and material 264/364ms; four relative warm signals require repeat. Candidate transfer funding 487463 bytes vs baseline 560607; shared ~75KB stylesheet remains on the critical path. Exclude static public assets, GitHub configuration, root markdown and lockfile from utility discovery (application/component/library sources unchanged), retain all original performance criteria and current target summary checks. No final acceptance claim.

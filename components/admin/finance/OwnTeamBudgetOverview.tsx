@@ -23,6 +23,7 @@ export function OwnTeamBudgetOverview({ options, selected, snapshot, view }: Pro
     {snapshot?.kind === "unallocated" && active ? <p role="status" className="text-sm">Noch kein geprüftes Budget zugewiesen.</p> : null}
     {snapshot?.kind === "unavailable" ? <p role="status" className="text-sm">Budget aktuell nicht verfügbar. Bitte Berechtigung und Abstimmung durch Finance prüfen lassen.</p> : null}
     {ready ? <>
+      <p className="text-sm font-medium break-words">{active?.name} · {active?.seasonName}</p>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           ["Saisonbudget", ready.approvedMinor],

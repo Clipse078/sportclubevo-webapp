@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "membership",
+    "module-review",
+    "privacy",
+    "schedule"
+  ],
+  "impact": "follow-up",
+  "compatibility": "unchanged",
+  "reason": "Current requirement family responder authorization and canonical links using existing API and nullable relation; no native contract or schema change.",
+  "access": "Existing active tenant/own-account and current self/guardian responder scope; legacy exact key and linked record verification before inbox counts/read; generic queued email guarded by current membership, preferences, state and due dates.",
+  "verification": "Exact disposable database and authenticated desktop/mobile release candidate; no external delivery or native-device claim.",
+  "backlog": "docs/roadmap/SCE-CR080-NOTIFICATIONS.md"
+}

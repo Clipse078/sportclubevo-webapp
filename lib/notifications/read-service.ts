@@ -7,8 +7,7 @@ import { prisma } from "@/lib/db/prisma";
 import { activeInboxWhere, notificationFilterWhere, parseNotificationPage, type NotificationFilter } from "./inbox-filter";
 import { readableAssignmentWhere } from "./assignment-access";
 import { readableTaskNoticeWhere } from "./task-notice-access";
-import { readableRequirementChangeWhere, REQUIREMENT_CHANGE_COPY } from "./requirement-change-access";
-import { requirementPersonalExecutionHref, requirementPersonalInboxHref } from "./deduplication";
+import { readableRequirementNoticeScope, REQUIREMENT_CHANGE_COPY, isRequirementNotice, requirementNoticeHref } from "./requirement-change-access";
 import { NOTIFICATION_CENTER_PAGE_SIZE, NOTIFICATION_HEADER_LATEST_LIMIT } from "./constants";
 
 export class NotificationAccessError extends Error {
@@ -52,21 +51,21 @@ function mapRow(row: {
   snoozedUntil?: Date | null;
   createdAt: Date;
   updatedAt?: Date;
-}): NotificationListItem {
+}, recipientByNotice:ReadonlyMap<string,string>): NotificationListItem {
   const goal = row.type === "TARGET_ASSIGNED" && row.assignmentTargetId;
   const strategy = row.type === "STRATEGY_ASSIGNED" && row.assignmentStrategyId;
   const isChange = row.type === "REQUIREMENT_CHANGED";
-  const change = isChange ? row.requirementNoticeRecipient : null;
+  const requirement = isRequirementNotice(row.type) ? row.type : null;
   return {
     id: row.id,
     type: row.type,
     category: row.category,
     title: isChange ? REQUIREMENT_CHANGE_COPY.title : row.title,
     body: isChange ? REQUIREMENT_CHANGE_COPY.body : row.body,
-    href: isChange ? (change ? requirementPersonalExecutionHref(change.id) : requirementPersonalInboxHref()) : goal ? "/vereinsleitung/targets/" + encodeURIComponent(goal)
+    href: requirement ? requirementNoticeHref(requirement,recipientByNotice.get(row.id)) : goal ? "/vereinsleitung/targets/" + encodeURIComponent(goal)
       : strategy ? "/vereinsleitung/club-entwicklung?strategyId=" + encodeURIComponent(strategy) : row.href,
     entityType: row.entityType,
-    entityId: isChange ? change?.requirementId ?? null : goal || strategy || row.entityId,
+    entityId: requirement ? row.entityId : goal || strategy || row.entityId,
     readAt: row.readAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     unread: row.readAt === null,
@@ -96,12 +95,13 @@ export function inAppVisibleNotificationWhere(): Prisma.NotificationWhereInput {
 
 async function readableNotificationScope(
   tenantId: string, userId: string, baseWhere: Prisma.NotificationWhereInput,
-): Promise<Prisma.NotificationWhereInput[]> {
-  return Promise.all([
-    readableAssignmentWhere(tenantId, userId, baseWhere),
-    readableTaskNoticeWhere(tenantId, userId, baseWhere),
-    readableRequirementChangeWhere(tenantId, userId, baseWhere),
+) {
+  const [assignment,task,requirement]=await Promise.all([
+    readableAssignmentWhere(tenantId,userId,baseWhere),
+    readableTaskNoticeWhere(tenantId,userId,baseWhere),
+    readableRequirementNoticeScope(tenantId,userId,baseWhere),
   ]);
+  return {and:[assignment,task,requirement.where],recipientByNotice:requirement.recipientByNotice};
 }
 
 export async function getNotificationHeaderSummary(
@@ -118,7 +118,7 @@ export async function getNotificationHeaderSummary(
 
   const scope = await readableNotificationScope(tenantId, userId,
     view === "badge" ? { ...baseWhere, readAt: null } : baseWhere);
-  const readableWhere = { ...baseWhere, AND: scope };
+  const readableWhere = { ...baseWhere, AND: scope.and };
   const count = prisma.notification.count({ where: { ...readableWhere, readAt: null } });
   if (view === "badge") return { unreadCount: await count, latest: [] };
 
@@ -133,7 +133,7 @@ export async function getNotificationHeaderSummary(
 
   return {
     unreadCount,
-    latest: rows.map(mapRow),
+    latest: rows.map(row=>mapRow(row,scope.recipientByNotice)),
   };
 }
 
@@ -151,7 +151,8 @@ export async function listNotificationsForUser(input: {
     ...notificationFilterWhere(input.filter, new Date()),
   };
 
-  const where = { ...baseWhere, AND: await readableNotificationScope(input.tenantId, input.userId, baseWhere) };
+  const scope=await readableNotificationScope(input.tenantId,input.userId,baseWhere);
+  const where = { ...baseWhere, AND: scope.and };
   const [rows, counts] = await Promise.all([
     prisma.notification.findMany({
       where,
@@ -174,7 +175,7 @@ export async function listNotificationsForUser(input: {
   const pageCount = Math.max(1, Math.ceil(totalCount / NOTIFICATION_CENTER_PAGE_SIZE));
 
   return {
-    items: rows.map(row => ({ ...mapRow(row), ...(row.entityType === "TASK" && row.taskNoticeTaskId ? { taskFollowing: following.has(row.taskNoticeTaskId) } : {}) })),
+    items: rows.map(row => ({ ...mapRow(row,scope.recipientByNotice), ...(row.entityType === "TASK" && row.taskNoticeTaskId ? { taskFollowing: following.has(row.taskNoticeTaskId) } : {}) })),
     totalCount,
     unreadCount,
     pageCount,
@@ -193,7 +194,7 @@ export async function markNotificationRead(
     id: notificationId, tenantId, recipientUserId: userId, ...inAppVisibleNotificationWhere(),
   };
   const result = await prisma.notification.updateMany({
-    where: { ...baseWhere, AND: await readableNotificationScope(tenantId, userId, baseWhere) },
+    where: { ...baseWhere, AND: (await readableNotificationScope(tenantId, userId, baseWhere)).and },
     data: { readAt, updatedAt },
   });
   if (result.count !== 1) {
@@ -210,7 +211,7 @@ export async function markAllNotificationsRead(
     tenantId, recipientUserId: userId, readAt: null, ...inAppVisibleNotificationWhere(),
   };
   const result = await prisma.notification.updateMany({
-    where: { ...baseWhere, AND: await readableNotificationScope(tenantId, userId, baseWhere) },
+    where: { ...baseWhere, AND: (await readableNotificationScope(tenantId, userId, baseWhere)).and },
     data: { readAt: new Date() },
   });
   return result.count;
@@ -229,7 +230,7 @@ export async function setNotificationSnooze(
   const snoozedUntil = duration === "clear" ? null
     : new Date(Date.now() + (duration === "hour" ? 1 : 24) * 60 * 60 * 1000);
   const result = await prisma.notification.updateMany({
-    where: { ...baseWhere, AND: await readableNotificationScope(tenantId, userId, baseWhere) },
+    where: { ...baseWhere, AND: (await readableNotificationScope(tenantId, userId, baseWhere)).and },
     data: { snoozedUntil },
   });
   if (result.count !== 1) throw new NotificationAccessError();
