@@ -190,6 +190,8 @@ async function main(){
         assert.equal(await cachedDrawer.count(),1);
         assert.equal(await cachedDrawer.isVisible(),false);
         assert.notEqual(await cachedDrawer.getAttribute("inert"),null);
+        const retained=await cachedDrawer.evaluate(el=>{const style=getComputedStyle(el);return {width:el.getBoundingClientRect().width,visibility:style.visibility,pointerEvents:style.pointerEvents}});
+        assert(retained.width>0&&retained.visibility==="hidden"&&retained.pointerEvents==="none","Closed More retains layout but never hit testing");
         await page.keyboard.press("Escape");
         await searchDialog.waitFor({state:"hidden"});
         assert(await searchTrigger.evaluate(el=>el===document.activeElement));

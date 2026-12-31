@@ -106,6 +106,11 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     expect(await hiddenPanel.count()).toBe(1);
     expect(await hiddenPanel.isVisible()).toBe(false);
     expect(await hiddenPanel.getAttribute("inert")).not.toBeNull();
+    expect(await hiddenPanel.evaluate(el=>{
+      const previous=document.activeElement,style=getComputedStyle(el);
+      el.querySelector("button")?.focus({preventScroll:true});
+      return {hasLayout:el.getBoundingClientRect().width>0,visibility:style.visibility,pointerEvents:style.pointerEvents,focusUnchanged:previous===document.activeElement};
+    })).toEqual({hasLayout:true,visibility:"hidden",pointerEvents:"none",focusUnchanged:true});
     const originalPanel=await hiddenPanel.elementHandle();
     await mobile.getByRole("button",{name:"Mehr"}).click();
     expect(await more.isVisible()).toBe(true);
