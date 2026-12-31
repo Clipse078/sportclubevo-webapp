@@ -53,6 +53,7 @@ function validateStructural(selectors: StructuralAudienceSelectors | undefined):
   const err =
     validateIdList("orgUnitIds", selectors.orgUnitIds) ??
     validateIdList("teamIds", selectors.teamIds) ??
+    validateIdList("teamTrainerIds", selectors.teamTrainerIds) ??
     validateIdList("roleIds", selectors.roleIds) ??
     validateIdList("roleKeys", selectors.roleKeys);
   return err;
