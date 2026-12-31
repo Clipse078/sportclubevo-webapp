@@ -1,0 +1,14 @@
+{
+  "areas": [
+    "membership",
+    "module-review",
+    "privacy",
+    "schedule"
+  ],
+  "impact": "follow-up",
+  "compatibility": "unchanged",
+  "reason": "Extend existing reusable web person card to active canonical training-session roster entries. Existing authorized fields and same server data source; no new API or data fetch.",
+  "access": "Existing training view/manage and tenant/team-season roster authorization. Show cards only for current active identity, no profile/contact fields or additional role grant.",
+  "verification": "Exact scoped roster/preview tests and synthetic signed-in desktop/mobile candidate. No native claim.",
+  "backlog": "docs/design/CR082-person-preview.md"
+}
