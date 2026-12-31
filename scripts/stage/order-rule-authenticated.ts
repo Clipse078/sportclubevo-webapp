@@ -109,7 +109,7 @@ async function main(){
     await trainer.getByRole("region",{name:"Materialbedarf Warenkorb"}).waitFor();
     assert.equal(await trainer.getByText("Synthetic Cones",{exact:true}).count(),0);
     const revisions=await read();assert.equal(revisions.length,4);
-    assert(revisions.every(r=>JSON.stringify(r.body.stock)===JSON.stringify(body.stock)));
+    for(const r of revisions)assert.deepEqual(r.body.stock,body.stock);
     assert.equal(revisions.at(-1)?.body.orderRule,undefined);
     await trainer.goto(base+articlePath);
     assert.equal(await trainer.getByRole("button",{name:"Bestellregel speichern"}).count(),0);
