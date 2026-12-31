@@ -1261,3 +1261,7 @@ Existing Material + teams + people authorities can assign actual already-recorde
 ### CR061 · supplier quote approval preview
 
 Material+Teams and existing Finance VIEW/ADMIN plus canonical commitment-policy read authorization, with explicit commitment source DENY respected. Exact current stock-first grouped choices and supplier version rechecked at evaluation; no new financial permission, approval, reservation, commitment, stock or persisted quotation.
+
+### CR064 · Documentary receipt-to-approved-bill matching
+
+Current Material+Teams+People and Finance VIEW/ADMIN are required, including live tenant-level denial and non-impersonated session. A distinct namespaced documentary subtype in the existing ClubOperation request history has no owner/reviewer/cartState, is excluded from trainer cart and generic form workflows, and is written once for the exact historical receipt attribution. The canonical bill must be independently approved or paid in the same tenant; lock and recheck exact approval timestamp and status, and validate the physical receipt delta and latest cart. Read current bill status, retaining void history. No financial amount stored in the link, new permission, stock revision, invoice update, commitment, actual, payment, or allocation. The finance allocation target remains open.
