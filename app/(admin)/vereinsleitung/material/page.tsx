@@ -152,13 +152,13 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   if(pick("sicht")==="katalog"&&!id&&!creating&&pick("batch")!=="1"){
     const filter=parseCatalogFilter(params);
     const view=await readStockCatalog(ctx,filter);
+    const photoViews=view.ok?await readArticlePhotoViews(ctx,view.items.map(i=>i.id)):{photos:{}};
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-3 text-sm">
         <InventoryViewNav teams={false} catalog showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams}/>
         {(ctx.people||ctx.teams)&&<a className={button} href={path+"?batch=1"}>Sammelbuchung</a>}
         <StockScanner lookup={resolveStockScan.bind(null,t,user)} cameraEnabled={materialCameraEvaluation(process.env)}/>
-    const photoViews=view.ok?await readArticlePhotoViews(ctx,view.items.map(i=>i.id)):{photos:{}};
         <StockCatalog view={view} filter={filter} canIssue={ctx.people||ctx.teams} photos={photoViews.photos}/>
       </div>
     </SceWorkspaceChrome>;
