@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-31T14:33:28.052Z",
+  "asOf": "2026-12-31T14:43:39.930Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -3181,7 +3181,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T14:35:03.775Z",
+      "asOf": "2026-12-31T14:43:39.930Z",
       "verifiedStage": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -3239,14 +3239,15 @@
           "crs": [
             "CR058",
             "CR059",
+            "CR060",
             "CR061",
             "CR064"
           ],
           "pr": 1240,
-          "head": "f2a309387ecdd450aa6c22a42fbf6234deeceb53",
-          "ci": 52877742376,
-          "status": "EXACT_FUNCTIONAL_BUILD_TYPECHECK_GREEN_LINT_HOLD",
-          "note": "New isolated actual functionality draft #1240 f2a30938, 19 files, 869 additions/144 deletions. Additive reviewed season funding plan/slices tied to approved annual baseline, valid period/annual team and account limits, exact context and revision, stable slice IDs, explicit canonical review toggle + separate save, current own membership/manage+approve/denial authority and atomic audit. Selected consolidated commitment/policy/evidence serializable changes verified against exact STAGE predecessors. Existing CR058 target verified. No hosted migration, reservation, booked actual, supplier receipt matching, trainer usable total or payment. Exact CI 52877742376: integrated build/typecheck, 81/81 tests in seven suites covering migrated disposable funding and actual Chromium review passed; mandatory lint 247 errors/893 warnings failed. Physical concurrency and signed-in acceptance still HOLD."
+          "head": "e4320efd09c8bc2766e809de7770fb6bf9a47677",
+          "ci": null,
+          "status": "EXACT_REPAIR_CI_PENDING_NO_RELEASE",
+          "note": "New isolated actual functionality draft #1240 f2a30938, 19 files, 869 additions/144 deletions. Additive reviewed season funding plan/slices tied to approved annual baseline, valid period/annual team and account limits, exact context and revision, stable slice IDs, explicit canonical review toggle + separate save, current own membership/manage+approve/denial authority and atomic audit. Selected consolidated commitment/policy/evidence serializable changes verified against exact STAGE predecessors. Existing CR058 target verified. No hosted migration, reservation, booked actual, supplier receipt matching, trainer usable total or payment. Exact CI 52877742376: integrated build/typecheck, 81/81 tests in seven suites covering migrated disposable funding and actual Chromium review passed; mandatory lint 247 errors/893 warnings failed. Physical concurrency and signed-in acceptance still HOLD.\n15:43 CET: latest exact repair and full preceding gate evidence at preparedProcurementDomain.latestExact; release withheld pending rerun and independent acceptance."
         },
         {
           "crs": [
@@ -5080,6 +5081,26 @@
             "stage": "ab220220fdd97c2969f60260d0347e198afd8e64",
             "head": "27c26bdaa7e4b5fc658d63f55123f2673d911162"
           }
+        },
+        "latestExact": {
+          "pr": 1240,
+          "base": "8491c71b1e54ca961761aa96e724799af194f015",
+          "head": "e4320efd09c8bc2766e809de7770fb6bf9a47677",
+          "tree": "bb05b866b9f3a044cf288f621b8d8122a0917939",
+          "status": "PUBLISHED_EXACT_REPAIR_CI_PENDING_NO_RELEASE",
+          "preceding": {
+            "head": "be6f3920326655468c83d137cf24bb8879c3f217",
+            "run": 52982480900,
+            "build": "PASS",
+            "typecheck": "PASS",
+            "focused": "PASS",
+            "materialCustody": "204/204 + route governance 49/49",
+            "physicalFunding": "9/9",
+            "kitsSignedIn": "PASS",
+            "ancillary": "All seven applicable ancillary jobs pass",
+            "signedIn": "CR059 exact concurrency and CR060 shortage race PASS; old restricted cockpit redirect assertion failed because released CR057 uses streamed notFound. Exact repair asserts rendered notFound, no inventory, cart, submission/export actions or fixture products. Candidate finance and exact baseline lab not executed because preceding mandatory signed-in custody step failed."
+          },
+          "acceptance": "HOLD; full lint, signed-in rerun, candidate/baseline lab and independent measured 9.5 required; no new exception or release."
         }
       },
       "preparedAdaptiveNavigation": {
@@ -5096,6 +5117,20 @@
           "paths": 33,
           "status": "UNPUBLISHED_UNTESTED",
           "note": "All ten approved target images; exact current STAGE, kit gate preserved, strict zero-warning lint and 44 no-skip cases unchanged. No independent acceptance."
+        },
+        "latestReconciliation": {
+          "head": "f3463ff5b5327f7cb6c0fb5c66e5d302365867d0",
+          "tree": "f16d41907ee017fe48a8b1b21553b430c28d5f17",
+          "base": "be6f3920326655468c83d137cf24bb8879c3f217",
+          "paths": 33,
+          "status": "UNPUBLISHED_UNTESTED",
+          "note": "Exact target images preserved; both existing CR084 QA jobs retained; strict zero warning gate unchanged. Procurement has since advanced; reconcile repair before publishing."
+        },
+        "strictLintPreparation": {
+          "head": "dc07def8fe6a14f6b1978265ea6e8fe43805235f",
+          "tree": "00bd03732c980f055f91fb642c4f60a873dcbdd3",
+          "status": "UNPUBLISHED_UNTESTED",
+          "note": "270 exact previously tested import-only blobs, each original parent blob identical to current CR084 integration and each removed binding matches recorded lint diagnostics. Projected reduction 518 warnings; measured full lint not run. No lint config, suppression or test assertion changes. Strict zero-warning gate remains HOLD."
         }
       },
       "concurrentCR057": {
