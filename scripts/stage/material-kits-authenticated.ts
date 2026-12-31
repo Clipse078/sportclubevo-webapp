@@ -1,5 +1,6 @@
 // Exact-candidate, signed-in browser verification. No operational DB or credentials.
-import { readFileSync, mkdirSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -71,7 +72,17 @@ async function main(){
     await db.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action) VALUES(${tenantId},${id},'stock',1,${JSON.stringify(body)}::jsonb,${userId},'Fixture')`;
   }
   mkdirSync(".tmp/material-kits-auth",{recursive:true});
-  const browser=await chromium.launch({headless:true});
+  // Real Chromium MediaDevices API, fed a synthetic Y4M camera file only.
+  const qr=QRCode.create("SCE-STOCK:1:custody-fixture-ball",{errorCorrectionLevel:"M"});
+  const scale=10,margin=4,width=(qr.modules.size+2*margin)*scale;
+  const luminance=Buffer.alloc(width*width,235),chroma=Buffer.alloc(width*width/2,128);
+  for(let y=0;y<qr.modules.size;y++)for(let x=0;x<qr.modules.size;x++)if(qr.modules.data[y*qr.modules.size+x]){
+    for(let dy=0;dy<scale;dy++)luminance.fill(16,(y*scale+margin*scale+dy)*width+x*scale+margin*scale,(y*scale+margin*scale+dy)*width+x*scale+margin*scale+scale);
+  }
+  const frame=Buffer.concat([Buffer.from("FRAME\n"),luminance,chroma]);
+  const cameraFile=resolve(".tmp/material-kits-auth/qr-camera.y4m");
+  writeFileSync(cameraFile,Buffer.concat([Buffer.from("YUV4MPEG2 W"+width+" H"+width+" F12:1 Ip A1:1 C420jpeg\n"),...Array.from({length:24},()=>frame)]));
+  const browser=await chromium.launch({headless:true,args:["--use-fake-device-for-media-stream","--use-file-for-fake-video-capture="+cameraFile,"--use-fake-ui-for-media-stream"]});
   try{
     const page=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH"});
     page.setDefaultTimeout(30000);
@@ -114,30 +125,17 @@ async function main(){
     await stale.close();
     await page.goto(base+path+"?sicht=teams&team="+team+"&saison=foreign-season");
     assert.equal(await page.getByRole("region",{name:"Team-Kit-Ziele"}).count(),0);
-    // Camera hardware is simulated; actual local QR decoder and video lifecycle run.
-    const qr=QRCode.create("SCE-STOCK:1:custody-fixture-ball",{errorCorrectionLevel:"M"});
-    const modules={size:qr.modules.size,data:Array.from(qr.modules.data)};
-    await page.addInitScript((matrix)=>{
-      Object.defineProperty(window,"BarcodeDetector",{value:undefined,configurable:true});
-      const testWindow=window as Window & {fixtureCamera?:MediaStream};
-      Object.defineProperty(navigator.mediaDevices,"getUserMedia",{configurable:true,value:async()=>{
-        const scale=10,margin=4;
-        const canvas=document.createElement("canvas");canvas.width=(matrix.size+2*margin)*scale;canvas.height=canvas.width;
-        const ctx=canvas.getContext("2d")!;
-        const draw=()=>{
-          ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
-          ctx.fillStyle="#000";
-          for(let y=0;y<matrix.size;y++)for(let x=0;x<matrix.size;x++){
-            if(matrix.data[y*matrix.size+x])ctx.fillRect((x+margin)*scale,(y+margin)*scale,scale,scale);
-          }
-        };
-        draw();
-        const stream=canvas.captureStream(0);testWindow.fixtureCamera=stream;
-        const track=stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack;
-        const timer=setInterval(()=>{if(track.readyState==="ended"){clearInterval(timer);return;}draw();track.requestFrame();},80);
-        return stream;
-      }});
-    },modules);
+    // Record the stream for shutdown verification, without replacing the real
+    // Chromium MediaDevices implementation. Use QR fallback even if native
+    // BarcodeDetector is present. Browser-test permission is local-only.
+    await page.context().grantPermissions(["camera"],{origin:base});
+    await page.addInitScript({content:`Object.defineProperty(window,"BarcodeDetector",{value:undefined,configurable:true});
+      if(navigator.mediaDevices){
+        const original=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia=async(options)=>{try{
+          const stream=await original(options);window.fixtureCamera=stream;return stream;
+        }catch(error){window.fixtureCameraError=String(error);throw error;}};
+      }`});
     const materialResponse=await page.goto(base+path+"?sicht=katalog");
     assert(materialResponse?.headers()["permissions-policy"]?.includes("camera=(self)"),"Exact material page must permit browser camera requests");
     const authHeaders=(await page.request.get(base+"/api/auth/csrf")).headers();
@@ -147,7 +145,7 @@ async function main(){
     await scanner.getByRole("button",{name:"Kamera öffnen"}).click();
     try{await scanner.getByRole("link",{name:"Inventur öffnen"}).waitFor();}
     catch(error){
-      const camera=await page.evaluate(()=>{const v=document.querySelector("video");return {readyState:v?.readyState,paused:v?.paused,width:v?.videoWidth,height:v?.videoHeight,time:v?.currentTime,tracks:(window as Window & {fixtureCamera?:MediaStream}).fixtureCamera?.getTracks().map(t=>t.readyState)};});
+      const camera=await page.evaluate(()=>{const v=document.querySelector("video");return {readyState:v?.readyState,paused:v?.paused,width:v?.videoWidth,height:v?.videoHeight,time:v?.currentTime,tracks:(window as Window & {fixtureCamera?:MediaStream}).fixtureCamera?.getTracks().map(t=>t.readyState),error:(window as Window & {fixtureCameraError?:string}).fixtureCameraError};});
       console.log("Synthetic camera diagnostic",camera,await scanner.textContent());
       await page.screenshot({path:".tmp/material-kits-auth/camera-diagnostic.png",fullPage:true});
       throw error;
