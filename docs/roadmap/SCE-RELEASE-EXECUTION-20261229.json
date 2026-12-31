@@ -3164,7 +3164,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T14:16:00+01:00",
+      "asOf": "2026-12-31T13:31:48.513Z",
       "verifiedStage": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -3302,7 +3302,7 @@
         "merge": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
         "deployment": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       },
-      "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.",
+      "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.",
       "currentGitStage": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
       "currentStageAlias": {
         "deployment": "dpl_HXDfXsQtMnAm1pZbD5LGcweTEMaW",
@@ -4534,9 +4534,9 @@
             "head": "4995f54b31e2e895de430dd3bbe4e3fe67f7f2ba",
             "tree": "120ba136fe312f722dc08668b66f4700fc2da108",
             "base": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
-            "status": "PUBLISHED_DRAFT_EXACT_REPAIR_CI_PENDING",
+            "status": "EXACT_APPLICABLE_CI_GREEN_INDEPENDENT_ACCEPTANCE_HOLD",
             "prev": "81874b35aca749908947572aaeb0e7b4332d8699",
-            "run": 52969743492,
+            "run": 52971457890,
             "previousExact": {
               "jobs": [
                 {
@@ -4594,7 +4594,286 @@
                 "Three shared regression groups still use historic checkbox partial state and missing match-cancellation hook; exact same prior core/first-six hook restored, partial count/aria checked/focus restoration kept."
               ]
             },
-            "scope": "4 exact repair paths after 207-path coherent rebase. No new release waiver, no weakened mandatory checks. Independent performance and full acceptance remain HOLD."
+            "scope": "4 exact repair paths after 207-path coherent rebase. No new release waiver, no weakened mandatory checks. Independent performance and full acceptance remain HOLD.",
+            "currentExact": {
+              "asOf": "2026-12-31T13:31:48.513Z",
+              "jobs": [
+                {
+                  "id": 164008201410,
+                  "name": "integrated (typecheck)",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "id": 164008201873,
+                  "name": "integrated (build)",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "id": 164008201875,
+                  "name": "material-custody",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "id": 164008202119,
+                  "name": "season-funding-procurement-focused",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "id": 164008202383,
+                  "name": "material-kits-authenticated",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "id": 164008202391,
+                  "name": "material-custody-authenticated",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "id": 164008203264,
+                  "name": "material-catalog",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203334,
+                  "name": "teams-productivity-authenticated",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203336,
+                  "name": "mobile-member-work-authenticated",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203342,
+                  "name": "inventory-report",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203368,
+                  "name": "teams-productivity",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203511,
+                  "name": "documentation-authoring-authenticated",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203516,
+                  "name": "tariff-review-focused",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203570,
+                  "name": "roster-workspace",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203590,
+                  "name": "waiting-list-admission-authenticated",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203595,
+                  "name": "memberships-authenticated",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203711,
+                  "name": "team-communications-focused",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203829,
+                  "name": "notification-inbox-performance-baseline",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203837,
+                  "name": "knowledge-workspace-authenticated",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203870,
+                  "name": "memberships-focused",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203873,
+                  "name": "team-registration-focused",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203888,
+                  "name": "sport-team-settings-focused",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008203957,
+                  "name": "tariff-review-authenticated",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008204018,
+                  "name": "knowledge-discovery-authenticated",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008204046,
+                  "name": "teams-seasons-authenticated",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008204128,
+                  "name": "club-workspace-authenticated",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008204177,
+                  "name": "waiting-list-admission-focused",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008204228,
+                  "name": "knowledge-workspace-focused",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008204238,
+                  "name": "workspace-preview-focused",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 164008204281,
+                  "name": "team-communications-authenticated",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                }
+              ],
+              "ancillary": [
+                {
+                  "id": 52971457905,
+                  "name": "SCE feature full build",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 52971457936,
+                  "name": "SCE integration candidate",
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "id": 52971457916,
+                  "name": "SCE performance safeguards",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "id": 52971457970,
+                  "name": "SCE route lifecycle governance",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "id": 52971457844,
+                  "name": "SCE pilot role preset safety",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "id": 52971457873,
+                  "name": "Clubcorner import verification",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "id": 52971457863,
+                  "name": "SCE database migration safety",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "id": 52971457938,
+                  "name": "SCE STAGE lint ratchet",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "id": 52971457857,
+                  "name": "SCE Design System governance",
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "id": 52971457890,
+                  "name": "SCE incremental STAGE QA",
+                  "status": "completed",
+                  "conclusion": "success"
+                }
+              ],
+              "custody": {
+                "passed": 146,
+                "suites": 23
+              },
+              "routeRegression": {
+                "passed": 49,
+                "suites": 10
+              },
+              "funding": {
+                "passed": 92,
+                "suites": 8
+              },
+              "physicalFunding": {
+                "passed": 9,
+                "independentPhysicalPostgresSessions": true
+              },
+              "kit": {
+                "passed": 50,
+                "suites": 4
+              },
+              "sharedRecovery": {
+                "passed": 233,
+                "suites": 32
+              },
+              "fullLint": {
+                "errors": 0,
+                "warnings": 871
+              },
+              "build": "PASS",
+              "typecheck": "PASS",
+              "signedInCustody": "PASS, actual isolated Chromium desktop/mobile, concurrent reservation and shortage, withdrawal, current season filtering and role denial",
+              "acceptance": "HOLD: actual signed-in finance plan/attribution/own-team UI; comparative critical-path measured performance; direct screenshot/target review; independent 9.5; no new evaluation exception; no release. Local executor failed reconnect 409 environment_offline."
+            }
           }
         },
         "supplierSuccessor": {
