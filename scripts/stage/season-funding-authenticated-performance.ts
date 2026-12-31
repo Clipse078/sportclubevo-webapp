@@ -78,6 +78,19 @@ async function fit(page:Page,width:number){
 }
 async function screenshot(page:Page,name:string){
   await page.screenshot({path:output+"/"+name+".png",fullPage:true});
+  // Existing artifact retains original full-page PNG. Export a bounded actual
+  // viewport image from the synthetic loopback-only candidate so independent
+  // visual QA can inspect evidence even when the local executor is disconnected.
+  // No operational account, external request, secret, or provider is involved.
+  if(mode==="candidate"&&/^(review|attribution|trainer)-(390|1440)$/.test(name)){
+    assert.equal(new URL(page.url()).origin,base);
+    let image=await page.screenshot({type:"jpeg",quality:50,fullPage:false});
+    if(image.length>140000)image=await page.screenshot({type:"jpeg",quality:30,fullPage:false});
+    assert(image.length<=180000,"Bounded synthetic QA evidence");
+    const chunks=image.toString("base64").match(/.{1,12000}/g)??[];
+    assert(chunks.length>0);
+    chunks.forEach((chunk,i)=>console.log("SCE_QA_VISUAL "+name+" "+(i+1)+"/"+chunks.length+" "+chunk));
+  }
 }
 async function main(){
   const commitmentId=await seed();
@@ -190,8 +203,13 @@ async function main(){
       await confirm.focus();await page.keyboard.press("Space");assert.equal(await confirm.getAttribute("aria-checked"),"true");
       await save.click();
       await region.getByText(/Geprüfte Zuteilungen · Version 1/).waitFor();
-      const plan=await db.financeSeasonFundingPlan.findFirstOrThrow({where:{tenantId,budgetVersionId:baseline},include:{slices:true}});
-      assert.equal(plan.slices.length,1);assert.equal(plan.slices[0].teamSeasonId,seasonId(0));assert.equal(plan.slices[0].amountMinor,25000);
+      // The identical harness compiles against the exact older baseline Prisma
+      // schema too. These parameterized read-only queries run only in candidate
+      // mode and preserve (strengthen) exact persisted row assertions.
+      const plans=await db.$queryRaw<{id:string}[]>`SELECT id FROM "FinanceSeasonFundingPlan" WHERE "tenantId"=${tenantId} AND "budgetVersionId"=${baseline}`;
+      assert.equal(plans.length,1);
+      const slices=await db.$queryRaw<{id:string;teamSeasonId:string;amountMinor:number}[]>`SELECT id,"teamSeasonId","amountMinor" FROM "FinanceSeasonFundingSlice" WHERE "tenantId"=${tenantId} AND "planId"=${plans[0].id}`;
+      assert.equal(slices.length,1);assert.equal(slices[0].teamSeasonId,seasonId(0));assert.equal(slices[0].amountMinor,25000);
       const allocation=page.getByRole("region",{name:"Verpflichtungen und gebuchte Beträge"});
       await allocation.getByRole("button",{name:"Abstimmung öffnen"}).click();
       await allocation.getByRole("combobox",{name:"Position"}).selectOption(commitmentId);
@@ -204,8 +222,8 @@ async function main(){
       for(const width of [390,1440]){await fit(page,width);await assigned.scrollIntoViewIfNeeded();await screenshot(page,"attribution-"+width);}
       assert.equal(await allocation.getByRole("checkbox").count(),0);
       await submit.click();await allocation.getByText("Zuordnung gespeichert. Keine neue Buchung oder Zahlung erstellt.").waitFor();
-      const linked=await db.financeSeasonCommitmentAllocation.findFirstOrThrow({where:{tenantId,commitmentId}});
-      assert.equal(linked.amountMinor,10000);assert.equal(linked.fundingSliceId,plan.slices[0].id);
+      const linked=await db.$queryRaw<{amountMinor:number;fundingSliceId:string}[]>`SELECT "amountMinor","fundingSliceId" FROM "FinanceSeasonCommitmentAllocation" WHERE "tenantId"=${tenantId} AND "commitmentId"=${commitmentId}`;
+      assert.equal(linked.length,1);assert.equal(linked[0].amountMinor,10000);assert.equal(linked[0].fundingSliceId,slices[0].id);
       assert.equal(await db.financeActualEntry.count({where:{tenantId,financeYearId:year}}),0);
       await page.reload();await region.getByRole("button",{name:"Vorschau öffnen"}).click();await region.getByText(/Geprüfte Zuteilungen · Version 2/).waitFor();
       await page.close();
