@@ -1,0 +1,407 @@
+// SCE first-six release lab. Uses only the existing disposable authenticated
+// CI fixture. Same built baseline/candidate, dataset, browser and runner;
+// alternating fresh processes and contexts, with no routable external network.
+import assert from "node:assert/strict";
+import { spawn, type ChildProcess } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { createConnection } from "node:net";
+import { resolve } from "node:path";
+import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
+import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
+import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
+import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as adminEmail } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
+
+type Journey = "memberships" | "tariffs" | "teams";
+type Mode = "baseline" | "candidate";
+type Device = { name: string; width: number; height: number; mobile: boolean };
+type Samples = Record<string, number[]>;
+type Vitals = { lcp: number; cls: number; events: number[]; longTasks: number[] };
+type PerfWindow = Window & { __firstSixVitals?: Vitals };
+type MetricSummary = { n: number; median: number; p75: number; p95: number; max: number };
+type Evidence = { samples: Samples; errors: string[]; summary?: Record<string, MetricSummary> };
+
+const journey = process.env.SCE_FIRST_SIX_JOURNEY as Journey;
+const password = process.env.SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD;
+const candidateDir = process.cwd();
+const baselineDir = resolve(process.env.SCE_FIRST_SIX_BASELINE_DIR || ".sce-perf-baseline");
+const baselineSha = process.env.SCE_FIRST_SIX_BASELINE_SHA;
+const candidateSha = process.env.SCE_FIRST_SIX_CANDIDATE_SHA;
+const base = "http://127.0.0.1:3000";
+const output = ".tmp/first-six-performance";
+const devices: Device[] = [
+  { name: "desktop", width: 1440, height: 900, mobile: false },
+  { name: "constrained-phone", width: 390, height: 844, mobile: true },
+  { name: "ultrawide", width: 3440, height: 1000, mobile: false },
+];
+assert(["memberships", "tariffs", "teams"].includes(journey));
+assert(password && baselineSha && candidateSha && /^[a-f0-9]{40}$/.test(baselineSha) && /^[a-f0-9]{40}$/.test(candidateSha));
+assert(process.env.CI === "true" && process.env.APP_ENV === "local");
+assertVerificationMutationAuthorized();
+const url = assertSafeVerificationDatabase();
+assert.equal(process.env.DATABASE_URL, url);
+assert.equal(process.env.DIRECT_URL, url);
+const pool = new Pool({ connectionString: url });
+const db = new PrismaClient({ adapter: new PrismaPg(pool) });
+const categoryIds: string[] = [];
+const key = "first-six-" + journey;
+const teamSeason = "team-qa-current";
+const firstUnit = "First Six Benchmark Unit 01";
+const account = journey === "tariffs" ? "membership-qa-reader@example.test" : adminEmail;
+const path = journey === "memberships" ? "/dashboard/org-units?view=mitgliedschaftstypen"
+  : journey === "tariffs" ? "/dashboard/finance?work=fees" : "/dashboard/teams/register";
+let auth: Awaited<ReturnType<BrowserContext["storageState"]>> | undefined;
+const record = (samples: Samples, metric: string, value: number) => {
+  assert(Number.isFinite(value) && value >= 0, "Invalid sample: " + metric);
+  (samples[metric] ??= []).push(value);
+};
+const fmt = new Intl.NumberFormat("de-CH");
+
+async function seed() {
+  if (journey === "memberships" || journey === "tariffs") {
+    if (journey === "memberships") {
+      const category = await db.membershipCategory.create({ data: { tenantId, name: "First Six Benchmark Members", normalizedName: "first six benchmark members", colorHex: "#335588", legacyType: "ACTIVE_MEMBER" } });
+      categoryIds.push(category.id);
+    } else {
+      for (const name of ["Typ A", "Typ B", "Typ C"]) {
+        const row = await db.membershipCategory.findFirstOrThrow({ where: { tenantId, name } });
+        categoryIds.push(row.id);
+      }
+    }
+    const persons = Array.from({ length: 1000 }, (_, i) => ({ id: key + "-person-" + i, tenantId, firstName: "Synthetic", lastName: "Benchmark " + i, isActive: true }));
+    await db.person.createMany({ data: persons });
+    await db.personMembership.createMany({ data: persons.flatMap(({ id }, i) => {
+      const row = { tenantId, personId: id, membershipType: "ACTIVE_MEMBER" as const, status: "ACTIVE" as const, startsAt: new Date("2026-07-01") };
+      return journey === "memberships"
+        ? [{ ...row, ...(i % 5 === 0 ? {} : { categoryId: categoryIds[0] }) }]
+        : [{ ...row, categoryId: categoryIds[0] }, { ...row, categoryId: categoryIds[1] }];
+    }) });
+  } else {
+    const units = Array.from({ length: 20 }, (_, i) => ({ id: key + "-unit-" + i, tenantId, key: key + "-unit-" + i, name: "First Six Benchmark Unit " + String(i + 1).padStart(2, "0") }));
+    await db.orgUnit.createMany({ data: units });
+    const teams = Array.from({ length: 50 }, (_, i) => ({ id: key + "-team-" + i, tenantId, slug: key + "-team-" + i, name: "First Six Benchmark Team " + i, category: "AKTIVE" as const, ageGroup: "Aktive", websiteVisible: false, infoboardVisible: false }));
+    await db.team.createMany({ data: teams });
+    await db.teamSeason.createMany({ data: teams.map(({ id, name }) => ({ id: id + "-season", teamId: id, seasonId: teamSeason, displayName: name, status: "ACTIVE" as const, websiteVisible: false, infoboardVisible: false })) });
+    await db.teamSeasonOrgUnit.createMany({ data: teams.map(({ id }, i) => ({ tenantId, teamSeasonId: id + "-season", orgUnitId: units[i % units.length].id, isPrimary: true })) });
+  }
+  return {
+    syntheticPersons: await db.person.count({ where: { tenantId } }),
+    memberships: await db.personMembership.count({ where: { tenantId } }),
+    categories: await db.membershipCategory.count({ where: { tenantId } }),
+    teams: await db.team.count({ where: { tenantId } }),
+    organisationUnits: await db.orgUnit.count({ where: { tenantId } }),
+  };
+}
+function portReady() {
+  return new Promise<boolean>(done => {
+    const socket = createConnection({ host: "127.0.0.1", port: 3000 });
+    const finish = (ready: boolean) => { socket.destroy(); done(ready); };
+    socket.setTimeout(250, () => finish(false));
+    socket.once("error", () => finish(false));
+    socket.once("connect", () => finish(true));
+  });
+}
+async function stop(child: ChildProcess) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  await new Promise<void>(done => {
+    const timer = setTimeout(() => { child.kill("SIGKILL"); done(); }, 3000);
+    child.once("exit", () => { clearTimeout(timer); done(); });
+    child.kill("SIGTERM");
+  });
+}
+async function withServer<T>(mode: Mode, task: (startupMs: number) => Promise<T>): Promise<T> {
+  assert(!await portReady(), "Benchmark port already occupied");
+  const cwd = mode === "baseline" ? baselineDir : candidateDir;
+  const start = performance.now();
+  const child = spawn(process.execPath, [resolve(cwd, "node_modules/next/dist/bin/next"), "start", "--hostname", "127.0.0.1", "--port", "3000"], { cwd, stdio: "ignore", env: process.env });
+  let failure: Error | undefined;
+  child.once("error", error => { failure = error; });
+  try {
+    const deadline = Date.now() + 30000;
+    while (!await portReady()) {
+      if (failure) throw failure;
+      assert(child.exitCode === null && Date.now() < deadline, "Server startup failed: " + mode);
+      await new Promise(done => setTimeout(done, 100));
+    }
+    return await task(performance.now() - start);
+  } finally { await stop(child); }
+}
+async function authenticate(browser: Browser) {
+  await withServer("candidate", async () => {
+    const context = await browser.newContext();
+    try {
+      const csrf = await context.request.get(base + "/api/auth/csrf"); assert(csrf.ok());
+      const login = await context.request.post(base + "/api/auth/callback/credentials", { form: { csrfToken: (await csrf.json()).csrfToken, email: account, password: password!, json: "true" } });
+      assert(login.ok());
+      const session = await context.request.get(base + "/api/auth/session"); assert(session.ok());
+      const user = (await session.json()).user;
+      assert.equal(user.email, account); assert.equal(user.activeTenantId, tenantId);
+      auth = await context.storageState();
+    } finally { await context.close(); }
+  });
+}
+async function open(browser: Browser, device: Device) {
+  assert(auth);
+  const context = await browser.newContext({ storageState: auth, locale: "de-CH", timezoneId: "Europe/Zurich", viewport: { width: device.width, height: device.height }, hasTouch: device.mobile, isMobile: device.mobile, deviceScaleFactor: device.mobile ? 2 : 1 });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  await page.addInitScript(() => {
+    const metrics: Vitals = { lcp: 0, cls: 0, events: [], longTasks: [] };
+    (window as PerfWindow).__firstSixVitals = metrics;
+    for (const type of ["largest-contentful-paint", "layout-shift", "event", "longtask"]) {
+      try {
+        new PerformanceObserver(list => {
+          for (const entry of list.getEntries()) {
+            if (type === "largest-contentful-paint") metrics.lcp = entry.startTime;
+            if (type === "layout-shift") {
+              const shift = entry as PerformanceEntry & { hadRecentInput: boolean; value: number };
+              if (!shift.hadRecentInput) metrics.cls += shift.value;
+            }
+            if (type === "event" && (entry as PerformanceEntry & { interactionId?: number }).interactionId) metrics.events.push(entry.duration);
+            if (type === "longtask") metrics.longTasks.push(entry.duration);
+          }
+        }).observe({ type, buffered: true, ...(type === "event" ? { durationThreshold: 16 } : {}) });
+      } catch { /* unavailable measurements are not scored */ }
+    }
+  });
+  if (device.mobile) {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Network.enable");
+    await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 60, downloadThroughput: 200000, uploadThroughput: 93750, connectionType: "cellular4g" });
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  }
+  return { context, page };
+}
+function target(page: Page, mode: Mode) {
+  if (journey === "memberships") return page.getByRole("searchbox", { name: "Mitgliedschaftstyp suchen" });
+  if (journey === "tariffs") return page.locator("details > summary").filter({ hasText: /^Mitgliedschaftstypen und Tarife prüfen$/ });
+  return page.getByRole("heading", { name: mode === "candidate" ? "Team erstellen" : "Team registrieren", exact: true });
+}
+async function ready(page: Page, mode: Mode) {
+  await target(page, mode).waitFor({ state: "visible" });
+  assert.equal(new URL(page.url()).pathname, new URL(base + path).pathname);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Horizontal page overflow: " + journey);
+}
+async function navMetrics(page: Page, samples: Samples, prefix: string) {
+  await page.waitForTimeout(600);
+  const observed = await page.evaluate(() => {
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+    const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+    return { vitals: (window as PerfWindow).__firstSixVitals, ttfb: nav.responseStart - nav.requestStart,
+      requests: 1 + resources.length, transfer: nav.transferSize + resources.reduce((sum, entry) => sum + entry.transferSize, 0),
+      cacheHits: resources.filter(entry => entry.transferSize === 0 && entry.decodedBodySize > 0).length,
+      jsBytes: resources.filter(entry => entry.initiatorType === "script" || /\.js(\?|$)/.test(entry.name)).reduce((sum, entry) => sum + entry.transferSize, 0) };
+  });
+  if (observed.vitals?.lcp) record(samples, prefix + "-lcp", observed.vitals.lcp);
+  if (observed.vitals) record(samples, prefix + "-cls", observed.vitals.cls);
+  for (const [metric, value] of Object.entries({ ttfb: observed.ttfb, requests: observed.requests, transfer: observed.transfer, cacheHits: observed.cacheHits, jsBytes: observed.jsBytes })) record(samples, prefix + "-" + metric, value);
+}
+async function visit(page: Page, mode: Mode, samples: Samples, prefix: string, reload = false) {
+  const start = performance.now();
+  if (reload) await page.reload({ waitUntil: "domcontentloaded" }); else await page.goto(base + path, { waitUntil: "domcontentloaded" });
+  await ready(page, mode);
+  record(samples, prefix + "-usable", performance.now() - start);
+  await navMetrics(page, samples, prefix);
+}
+async function press(locator: Locator, device: Device) {
+  if (device.mobile) await locator.tap(); else await locator.click();
+}
+async function interaction(page: Page, mode: Mode, device: Device, samples: Samples) {
+  if (journey === "memberships") {
+    const search = target(page, mode);
+    let start = performance.now(); await search.fill("First Six Benchmark Members");
+    await page.getByRole("button", { name: "First Six Benchmark Members bearbeiten" }).waitFor();
+    record(samples, "search-usable", performance.now() - start);
+    await search.clear();
+    const review = page.getByRole("region", { name: "Mitgliedschaftsbestand prüfen" });
+    start = performance.now();
+    const [response] = await Promise.all([
+      page.waitForResponse(response => response.url().includes("/api/membership-categories?review=legacy") && response.request().method() === "GET", { timeout: 15000 }),
+      press(review.getByRole("button", { name: "Bestand prüfen" }), device),
+    ]);
+    assert(response.ok());
+    record(samples, "review-api", performance.now() - start);
+    const payload = await response.json();
+    assert(payload.review.rows.reduce((sum: number, row: { current: number }) => sum + row.current, 0) >= 1000, "Missing representative legacy rows");
+    await review.getByRole("status").filter({ hasText: "Aktive Mitgliedschaften am" }).waitFor();
+    record(samples, "review-usable", performance.now() - start);
+    if (mode === "candidate") {
+      const filter = review.getByRole("button", { name: /Ohne Typ ·/ });
+      start = performance.now(); await press(filter, device);
+      await review.getByRole("button", { name: /Ohne Typ ·/, pressed: true }).waitFor();
+      record(samples, "review-filter-usable", performance.now() - start);
+      assert.equal(await review.getByRole("checkbox").count(), 0);
+    }
+  } else if (journey === "tariffs") {
+    const summary = target(page, mode); const panel = summary.locator("..");
+    await summary.scrollIntoViewIfNeeded();
+    let start = performance.now();
+    if (device.mobile) await summary.tap(); else { await summary.focus(); await summary.press("Enter"); }
+    await panel.getByLabel("Stichtag", { exact: true }).waitFor();
+    record(samples, "disclosure-usable", performance.now() - start);
+    await panel.getByLabel("Stichtag", { exact: true }).fill("2026-12-30");
+    await panel.getByRole("combobox").nth(0).selectOption(categoryIds[0]);
+    await panel.getByRole("combobox").nth(1).selectOption("Beitrag A");
+    await press(panel.getByRole("button", { name: "Zuordnung hinzufügen" }), device);
+    await panel.getByRole("combobox").nth(2).selectOption(categoryIds[1]);
+    await panel.getByRole("combobox").nth(3).selectOption("Beitrag B");
+    start = performance.now();
+    await press(panel.getByRole("button", { name: "Vorschau berechnen" }), device);
+    const result = panel.getByRole("region", { name: "Tarifvorschau" });
+    await result.getByText(/Person(?:en)? in der Auswahl/).waitFor();
+    const resultText = await result.getByText(/Person(?:en)? in der Auswahl/).textContent();
+    assert(resultText?.includes(fmt.format(1001)) || resultText?.includes("1001"), "Expected 1001 distinct synthetic persons, not 2000 memberships");
+    record(samples, "preview-usable", performance.now() - start);
+    if (mode === "candidate") assert.equal(await panel.getByRole("checkbox").count(), 0);
+  } else {
+    const startApi = performance.now();
+    const api = await page.request.get(base + "/api/teams/register-eligible-data"); assert(api.ok());
+    record(samples, "eligibility-api", performance.now() - startApi);
+    const selector = page.getByLabel("Saison auswählen"); await selector.waitFor();
+    await selector.selectOption("team-qa-future");
+    let start = performance.now();
+    await selector.selectOption(teamSeason);
+    const choice = mode === "candidate" ? page.getByRole("switch", { name: firstUnit, exact: true })
+      : page.getByRole("checkbox", { name: /^First Six Benchmark Unit 01(?:\s|$)/ });
+    await choice.waitFor({ state: "visible" });
+    record(samples, "season-usable", performance.now() - start);
+    start = performance.now(); await press(choice, device); assert(await choice.isChecked());
+    record(samples, "organisation-selection", performance.now() - start);
+    if (mode === "candidate") {
+      assert.equal(await page.getByRole("checkbox").count(), 0);
+      const status = page.getByLabel("Status", { exact: true });
+      start = performance.now(); await status.selectOption("active");
+      await page.getByRole("switch", { name: "Ich habe die Angaben und die Sichtbarkeit geprüft und gebe das Team frei.", exact: true }).waitFor();
+      record(samples, "publication-review-usable", performance.now() - start);
+    }
+  }
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Post-interaction horizontal overflow");
+  // Event Timing is a laboratory interaction proxy, never field INP.
+  const vitals = await page.evaluate(() => (window as PerfWindow).__firstSixVitals);
+  for (const value of vitals?.events ?? []) record(samples, "event-timing-proxy", value);
+  for (const value of vitals?.longTasks ?? []) record(samples, "page-long-task", value);
+}
+async function scroll(page: Page, samples: Samples) {
+  const observations = await page.evaluate<{ frames: number[]; distance: number; longTasks: number[] }>(String.raw`(async () => {
+    const frames=[];const tasks=[];const distance=Math.max(0,document.documentElement.scrollHeight-innerHeight);
+    if(!distance)return {frames,distance,longTasks:tasks};
+    let observer;try{observer=new PerformanceObserver(list=>tasks.push(...list.getEntries().map(e=>e.duration)));observer.observe({type:"longtask"});}catch{}
+    const end=performance.now()+5000;let prev=performance.now();
+    await new Promise(done=>{function step(now){frames.push(now-prev);prev=now;window.scrollTo(0,(Math.sin(now/450)+1)/2*distance);if(now<end)requestAnimationFrame(step);else done();}requestAnimationFrame(step);});
+    window.scrollTo(0,0);observer?.disconnect();return {frames,distance,longTasks:tasks};
+  })()`);
+  for (const ms of observations.frames) record(samples, "scroll-frame", ms);
+  for (const ms of observations.longTasks) record(samples, "scroll-long-task", ms);
+  record(samples, "scroll-distance", observations.distance);
+}
+const summarize = (values: number[]): MetricSummary => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const at = (p: number) => sorted[Math.max(0, Math.ceil(sorted.length * p) - 1)];
+  return { n: sorted.length, median: at(.5), p75: at(.75), p95: at(.95), max: sorted[sorted.length - 1] };
+};
+async function runRound(browser: Browser, device: Device, mode: Mode, round: number, evidence: Evidence) {
+  await withServer(mode, async startupMs => {
+    record(evidence.samples, "server-process-ready", startupMs);
+    const cold = await open(browser, device);
+    try { await visit(cold.page, mode, evidence.samples, "cold-server"); } finally { await cold.context.close(); }
+    const warm = await open(browser, device);
+    try {
+      await visit(warm.page, mode, evidence.samples, "cold-browser");
+      for (let sample = 0; sample < 6; sample++) {
+        await visit(warm.page, mode, evidence.samples, "warm", true);
+        try { await interaction(warm.page, mode, device, evidence.samples); }
+        catch (error) {
+          evidence.errors.push("round " + round + " sample " + sample + ": " + String(error));
+          await warm.page.screenshot({ path: output + "/" + journey + "-" + mode + "-" + device.name + "-failure.png", fullPage: true }).catch(() => {});
+          if (mode === "candidate") throw error;
+          // Preserve failed baseline observations instead of inventing timings.
+        }
+        if (sample === 5 && round === 4) await scroll(warm.page, evidence.samples);
+      }
+      await warm.page.screenshot({ path: output + "/" + journey + "-" + mode + "-" + device.name + ".png", fullPage: true });
+    } finally { await warm.context.close(); }
+  });
+}
+const commonBudgets: Record<string, { budget: number; percentile: "p75" | "p95"; minimum: number }> = {
+  "cold-server-lcp": { budget: 2500, percentile: "p75", minimum: 5 },
+  "cold-browser-lcp": { budget: 2500, percentile: "p75", minimum: 5 },
+  "warm-lcp": { budget: 1000, percentile: "p75", minimum: 30 },
+  "cold-server-usable": { budget: 2000, percentile: "p95", minimum: 5 },
+  "cold-browser-usable": { budget: 2000, percentile: "p95", minimum: 5 },
+  "cold-server-cls": { budget: .05, percentile: "p75", minimum: 5 },
+  "cold-browser-cls": { budget: .05, percentile: "p75", minimum: 5 },
+  "warm-usable": { budget: 2000, percentile: "p95", minimum: 30 },
+  "warm-ttfb": { budget: 300, percentile: "p75", minimum: 30 },
+  "warm-cls": { budget: .05, percentile: "p75", minimum: 30 },
+};
+const actions = journey === "memberships" ? ["search-usable", "review-api", "review-usable", "review-filter-usable"]
+  : journey === "tariffs" ? ["disclosure-usable", "preview-usable"] : ["eligibility-api", "season-usable", "organisation-selection", "publication-review-usable"];
+function evaluate(results: Record<string, Record<Mode, Evidence>>) {
+  const checks: unknown[] = []; const holds: string[] = [];
+  for (const [device, modes] of Object.entries(results)) {
+    const rules = { ...commonBudgets };
+    for (const metric of actions) rules[metric] = { budget: metric.endsWith("-api") ? 1000 : metric === "search-usable" ? 500 : 1000, percentile: metric === "search-usable" ? "p95" : "p75", minimum: 30 };
+    for (const [metric, rule] of Object.entries(rules)) {
+      const c = modes.candidate.summary?.[metric]; const b = modes.baseline.summary?.[metric];
+      if (!c || c.n < rule.minimum) { holds.push(device + " " + metric + ": missing candidate samples"); continue; }
+      const value = c[rule.percentile], ratio = value / rule.budget;
+      const score = ratio <= .8 ? 10 : ratio <= .9 ? 9.5 : ratio <= 1 ? 9 : ratio <= 1.1 ? 8 : 7;
+      const delta = b && b.n >= rule.minimum && b[rule.percentile] > 0 ? (value / b[rule.percentile] - 1) * 100 : null;
+      checks.push({ device, metric, ...rule, baseline: b ?? null, candidate: c, score, deltaPercent: delta });
+      if (score < 9.5) holds.push(device + " " + metric + ": " + score + "/10");
+      if (delta !== null && delta > 10) holds.push(device + " " + metric + ": >10% comparable baseline regression; investigate");
+      if ((!b || b.n < rule.minimum) && !["review-filter-usable", "publication-review-usable"].includes(metric)) holds.push(device + " " + metric + ": baseline incomplete");
+    }
+    const scrollFrames = modes.candidate.summary?.["scroll-frame"];
+    const scrollDistance = modes.candidate.summary?.["scroll-distance"]?.max ?? 0;
+    if (scrollDistance > 0) {
+      if (!scrollFrames || scrollFrames.n < 100) holds.push(device + ": missing 5-second populated scroll frame sample");
+      else {
+        checks.push({ device, metric: "scroll-frame", budget: 20, percentile: "p95", candidate: scrollFrames, baseline: modes.baseline.summary?.["scroll-frame"] ?? null });
+        if (scrollFrames.p95 > 18 || scrollFrames.max > 100) holds.push(device + ": scrolling frame budget below 9.5 or >100 ms stall");
+      }
+      if ((modes.candidate.summary?.["scroll-long-task"]?.max ?? 0) > 50) holds.push(device + ": >50 ms main-thread task during scroll");
+    }
+    const proxy = modes.candidate.summary?.["event-timing-proxy"];
+    if (proxy) {
+      checks.push({ device, metric: "event-timing-proxy", budget: 200, percentile: "p75", candidate: proxy, baseline: modes.baseline.summary?.["event-timing-proxy"] ?? null });
+      if (proxy.p75 > 180) holds.push(device + ": event timing proxy below 9.5");
+    }
+    for (const mode of ["baseline", "candidate"] as const) if (modes[mode].errors.length) holds.push(device + " " + mode + ": " + modes[mode].errors.length + " failed observations");
+  }
+  return { checks, holds, unverified: ["field INP/CWV, independent visual feedback-to-paint timing and hosted cold starts", "physical device/compositor and accessibility review", "server query counts and concurrency", "30 comparable ordinary write confirmations", "real target screenshot comparison and independent UI/UX/workflow/overall ratings", "320px narrow and customer-theme review"] };
+}
+async function main() {
+  mkdirSync(output, { recursive: true });
+  const dataset = await seed();
+  const browser = await chromium.launch({ headless: true, proxy: { server: "http://127.0.0.1:1", bypass: "127.0.0.1,localhost" }, args: ["--disable-background-networking", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"] });
+  const results: Record<string, Record<Mode, Evidence>> = {};
+  function persist() {
+    for (const modes of Object.values(results)) for (const value of Object.values(modes)) value.summary = Object.fromEntries(Object.entries(value.samples).map(([metric, samples]) => [metric, summarize(samples)]));
+    const report = { journey, baselineSha, candidateSha, dataset, environment: "same isolated CI PostgreSQL, exact built revisions, headless Chromium " + browser.version() + ", 5 alternating fresh Node servers and fresh authenticated browser contexts, 30 warm reload/action samples per device; normal HTTP cache; no off-loopback browser traffic", mobile: "60ms latency, 1.6 Mbps down/.75 Mbps up, 4x CPU throttling", devices, results, disposition: "HOLD pending all applicable independent acceptance evidence", ...evaluate(results) };
+    writeFileSync(output + "/" + journey + ".json", JSON.stringify(report, null, 2));
+    return report;
+  }
+  try {
+    await authenticate(browser);
+    for (const device of devices) {
+      results[device.name] = { baseline: { samples: {}, errors: [] }, candidate: { samples: {}, errors: [] } };
+      for (let round = 0; round < 5; round++) {
+        const order: Mode[] = round % 2 ? ["candidate", "baseline"] : ["baseline", "candidate"];
+        for (const mode of order) {
+          const evidence = results[device.name][mode];
+          try { await runRound(browser, device, mode, round, evidence); }
+          catch (error) { evidence.errors.push("round " + round + ": " + String(error)); if (mode === "candidate") throw error; }
+          persist();
+        }
+      }
+    }
+    const report = persist();
+    console.log(JSON.stringify({ journey, dataset, checks: report.checks, holds: report.holds, unverified: report.unverified }));
+    // A lab completion cannot waive missing business, visual or independent
+    // quality evidence. Required measured failures block the release CI.
+    if (report.holds.length) process.exitCode = 1;
+  } finally { persist(); await browser.close(); }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => { await db.$disconnect(); await pool.end(); });

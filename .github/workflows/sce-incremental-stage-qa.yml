@@ -1539,9 +1539,33 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
       - run: bash scripts/stage/feature-build-ci.sh build
-      - name: Disposable PostgreSQL rollover and authenticated team workflows
+      - uses: actions/checkout@v4
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          path: .sce-perf-baseline
+      - name: Build exact STAGE baseline for comparable release performance
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        env:
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 bash -euo pipefail <<'SH'
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git -C .sce-perf-baseline rev-parse HEAD)" = "$EXPECTED_BASE"
+          cmp prisma/schema.prisma .sce-perf-baseline/prisma/schema.prisma
+          diff -qr prisma/migrations .sce-perf-baseline/prisma/migrations
+          cd .sce-perf-baseline
+          bash scripts/stage/feature-build-ci.sh install
+          bash scripts/stage/feature-build-ci.sh build
+      - name: Disposable PostgreSQL rollover and authenticated team workflows
+        env:
+          SCE_FIRST_SIX_ENABLED: ${{ github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' }}
+          SCE_FIRST_SIX_BASELINE_SHA: ${{ github.event.pull_request.base.sha }}
+          SCE_FIRST_SIX_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_FIRST_SIX_ENABLED="$SCE_FIRST_SIX_ENABLED" SCE_FIRST_SIX_BASELINE_SHA="$SCE_FIRST_SIX_BASELINE_SHA" SCE_FIRST_SIX_CANDIDATE_SHA="$SCE_FIRST_SIX_CANDIDATE_SHA" bash -euo pipefail <<'SH'
           export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
           export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
           export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION
@@ -1572,6 +1596,12 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
           node_modules/.bin/tsx scripts/stage/teams-seasons-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          if [ "$SCE_FIRST_SIX_ENABLED" = true ]; then
+            kill "$server"
+            wait "$server" || true
+            trap - EXIT
+            SCE_FIRST_SIX_JOURNEY=teams SCE_FIRST_SIX_BASELINE_DIR=.sce-perf-baseline node_modules/.bin/tsx scripts/stage/first-six-performance.ts
+          fi
           SH
       - uses: actions/upload-artifact@v4
         if: always()
@@ -1579,6 +1609,8 @@ jobs:
           name: signed-in-teams-seasons
           path: |
             .tmp/teams-seasons-auth/*.png
+            .tmp/first-six-performance/*.json
+            .tmp/first-six-performance/*.png
             .tmp/teams-seasons-auth/timings.json
           if-no-files-found: warn
 
@@ -1641,9 +1673,33 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
       - run: bash scripts/stage/feature-build-ci.sh build
-      - name: Disposable PostgreSQL authenticated membership workflows
+      - uses: actions/checkout@v4
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          path: .sce-perf-baseline
+      - name: Build exact STAGE baseline for comparable release performance
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        env:
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 bash -euo pipefail <<'SH'
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git -C .sce-perf-baseline rev-parse HEAD)" = "$EXPECTED_BASE"
+          cmp prisma/schema.prisma .sce-perf-baseline/prisma/schema.prisma
+          diff -qr prisma/migrations .sce-perf-baseline/prisma/migrations
+          cd .sce-perf-baseline
+          bash scripts/stage/feature-build-ci.sh install
+          bash scripts/stage/feature-build-ci.sh build
+      - name: Disposable PostgreSQL authenticated membership workflows
+        env:
+          SCE_FIRST_SIX_ENABLED: ${{ github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' }}
+          SCE_FIRST_SIX_BASELINE_SHA: ${{ github.event.pull_request.base.sha }}
+          SCE_FIRST_SIX_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_FIRST_SIX_ENABLED="$SCE_FIRST_SIX_ENABLED" SCE_FIRST_SIX_BASELINE_SHA="$SCE_FIRST_SIX_BASELINE_SHA" SCE_FIRST_SIX_CANDIDATE_SHA="$SCE_FIRST_SIX_CANDIDATE_SHA" bash -euo pipefail <<'SH'
           export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
           export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
           export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION
@@ -1664,6 +1720,12 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
           node_modules/.bin/tsx scripts/stage/memberships-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          if [ "$SCE_FIRST_SIX_ENABLED" = true ]; then
+            kill "$server"
+            wait "$server" || true
+            trap - EXIT
+            SCE_FIRST_SIX_JOURNEY=memberships SCE_FIRST_SIX_BASELINE_DIR=.sce-perf-baseline node_modules/.bin/tsx scripts/stage/first-six-performance.ts
+          fi
           SH
       - uses: actions/upload-artifact@v4
         if: always()
@@ -1671,6 +1733,8 @@ jobs:
           name: signed-in-memberships
           path: |
             .tmp/memberships-auth/*.png
+            .tmp/first-six-performance/*.json
+            .tmp/first-six-performance/*.png
           if-no-files-found: warn
 
   tariff-review-focused:
@@ -1731,9 +1795,33 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
       - run: bash scripts/stage/feature-build-ci.sh build
-      - name: Disposable PostgreSQL authenticated membership workflows
+      - uses: actions/checkout@v4
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          path: .sce-perf-baseline
+      - name: Build exact STAGE baseline for comparable release performance
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'
+        env:
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 bash -euo pipefail <<'SH'
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git -C .sce-perf-baseline rev-parse HEAD)" = "$EXPECTED_BASE"
+          cmp prisma/schema.prisma .sce-perf-baseline/prisma/schema.prisma
+          diff -qr prisma/migrations .sce-perf-baseline/prisma/migrations
+          cd .sce-perf-baseline
+          bash scripts/stage/feature-build-ci.sh install
+          bash scripts/stage/feature-build-ci.sh build
+      - name: Disposable PostgreSQL authenticated membership workflows
+        env:
+          SCE_FIRST_SIX_ENABLED: ${{ github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' }}
+          SCE_FIRST_SIX_BASELINE_SHA: ${{ github.event.pull_request.base.sha }}
+          SCE_FIRST_SIX_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_FIRST_SIX_ENABLED="$SCE_FIRST_SIX_ENABLED" SCE_FIRST_SIX_BASELINE_SHA="$SCE_FIRST_SIX_BASELINE_SHA" SCE_FIRST_SIX_CANDIDATE_SHA="$SCE_FIRST_SIX_CANDIDATE_SHA" bash -euo pipefail <<'SH'
           export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
           export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
           export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION
@@ -1754,6 +1842,12 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
           node_modules/.bin/tsx scripts/stage/tariff-review-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          if [ "$SCE_FIRST_SIX_ENABLED" = true ]; then
+            kill "$server"
+            wait "$server" || true
+            trap - EXIT
+            SCE_FIRST_SIX_JOURNEY=tariffs SCE_FIRST_SIX_BASELINE_DIR=.sce-perf-baseline node_modules/.bin/tsx scripts/stage/first-six-performance.ts
+          fi
           SH
       - uses: actions/upload-artifact@v4
         if: always()
@@ -1761,6 +1855,8 @@ jobs:
           name: signed-in-tariff-review
           path: |
             .tmp/tariff-review-auth/*.png
+            .tmp/first-six-performance/*.json
+            .tmp/first-six-performance/*.png
           if-no-files-found: warn
 
   adaptive-navigation-focused:
