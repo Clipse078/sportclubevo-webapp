@@ -1,5 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { GET } from "../route";
+import { readTeamRegistrationEligibility, teamRegistrationScopeKey } from "@/lib/teams/team-registration-eligibility";
+import type { Session } from "next-auth";
 const m=vi.hoisted(()=>({
   auth:vi.fn(),tenant:vi.fn(),org:vi.fn(),season:vi.fn(),team:vi.fn(),external:vi.fn(),competition:vi.fn(),
   loaded:new Set<string>(),
@@ -14,6 +16,7 @@ vi.mock("@/lib/teams/team-registration-service",()=>{m.loaded.add("registration-
 vi.mock("@/lib/teams/team-season-service",()=>{m.loaded.add("season-write");return {};});
 vi.mock("@/lib/teams/team-season-write",()=>{m.loaded.add("season-mutation");return {};});
 const actor={id:"actor",activeTenantId:"tenant-a",activeMembershipId:"membership-a"};
+const request=(expected?:string)=>new Request("http://localhost/api/teams/register-eligible-data",{headers:expected===undefined?{}:{"x-sce-team-registration-context":expected}});
 const unit={id:"unit-a",name:"Unit",key:"unit-a",type:"TEAM",status:"ACTIVE"};
 beforeEach(()=>{
   vi.clearAllMocks();
@@ -27,7 +30,7 @@ beforeEach(()=>{
   for(const query of [m.season,m.team,m.external,m.competition])query.mockResolvedValue([]);
 });
 it("uses one tenant query and one active org-unit query without initialising write services or disclosing foreign/archived category names",async()=>{
-  const response=await GET();
+  const response=await GET(request());
   expect(response.status).toBe(200);
   expect(response.headers.get("cache-control")).toBe("private, no-store");
   expect(await response.json()).toEqual({seasons:[],orgUnits:[
@@ -45,25 +48,43 @@ it("uses one tenant query and one active org-unit query without initialising wri
 });
 it("blocks denied or impersonated access before any tenant data query",async()=>{
   m.auth.mockResolvedValueOnce({ok:false,status:403,error:"Forbidden"});
-  expect((await GET()).status).toBe(403);
+  expect((await GET(request())).status).toBe(403);
   m.auth.mockResolvedValueOnce({ok:true,session:{user:{...actor,isImpersonating:true}}});
-  expect((await GET()).status).toBe(403);
+  expect((await GET(request())).status).toBe(403);
   m.auth.mockResolvedValueOnce({ok:true,session:{user:{...actor,activeMembershipId:null}}});
-  expect((await GET()).status).toBe(403);
+  expect((await GET(request())).status).toBe(403);
   expect(m.tenant).not.toHaveBeenCalled();
   expect(m.org).not.toHaveBeenCalled();
 });
 it("does not query eligibility for a missing, changed or inactive tenant",async()=>{
   m.tenant.mockResolvedValueOnce(null);
-  expect((await GET()).status).toBe(400);
+  expect((await GET(request())).status).toBe(400);
   m.tenant.mockResolvedValueOnce({id:"tenant-b",status:"ACTIVE"});
-  expect((await GET()).status).toBe(403);
+  expect((await GET(request())).status).toBe(403);
   m.tenant.mockResolvedValueOnce({id:"tenant-a",status:"ARCHIVED"});
-  expect((await GET()).status).toBe(403);
+  expect((await GET(request())).status).toBe(403);
   m.tenant.mockResolvedValueOnce({id:"tenant-a",status:"ACTIVE",tenantMemberships:[]});
-  expect((await GET()).status).toBe(403);
+  expect((await GET(request())).status).toBe(403);
   m.tenant.mockResolvedValueOnce({id:"tenant-a",status:"ACTIVE",tenantMemberships:[{id:"new-membership"}]});
-  expect((await GET()).status).toBe(403);
+  expect((await GET(request())).status).toBe(403);
   expect(m.org).not.toHaveBeenCalled();
   expect(m.season).not.toHaveBeenCalled();
+});
+
+it("initial SSR reads the complete core form but never requests optional competition or federation records",async()=>{
+  const result=await readTeamRegistrationEligibility(actor as Session["user"],false);
+  expect(result).toMatchObject({ok:true,data:{optionalDataLoaded:false,sportLabel:"Football",existingTeams:[],eligibleCompetitions:[],unmappedFederationTeams:[]}});
+  expect(m.org).toHaveBeenCalledOnce();expect(m.team).toHaveBeenCalledOnce();expect(m.season).toHaveBeenCalledOnce();
+  expect(m.competition).not.toHaveBeenCalled();expect(m.external).not.toHaveBeenCalled();
+  expect(m.loaded.size).toBe(0);
+});
+it("binds deferred reads to the original exact actor, tenant and membership before reading any data",async()=>{
+  const scope=(user:typeof actor)=>teamRegistrationScopeKey(user as Session["user"]);
+  for(const changed of [{...actor,id:"other-actor"},{...actor,activeTenantId:"tenant-b"},{...actor,activeMembershipId:"other-membership"}]){
+    const response=await GET(request(scope(changed)));
+    expect(response.status).toBe(409);expect(response.headers.get("cache-control")).toBe("private, no-store");
+  }
+  expect(m.tenant).not.toHaveBeenCalled();expect(m.org).not.toHaveBeenCalled();
+  const accepted=await GET(request(scope(actor)));
+  expect(accepted.status).toBe(200);expect(m.competition).toHaveBeenCalledWith("tenant-a");expect(m.external).toHaveBeenCalledOnce();
 });

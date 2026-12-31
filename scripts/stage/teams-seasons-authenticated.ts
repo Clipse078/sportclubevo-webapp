@@ -230,15 +230,23 @@ async function main(){
       await page.goto(base+"/dashboard/teams/register");
       await page.getByRole("heading",{name:"Team erstellen",exact:true}).waitFor();
       await page.locator("form[data-sce-team-registration-hydrated=true]").waitFor();
-      page.off("request",observeEligibility);
       assert.equal(initialEligibilityRequests,0,"Live server eligibility must not trigger a duplicate browser request");
+      const formSession=(await(await page.request.get(base+"/api/auth/session")).json()).user;
+      assert.equal(formSession.activeTenantId,tenantId);
+      const formScope=encodeURIComponent(JSON.stringify([formSession.id,formSession.activeTenantId,formSession.activeMembershipId]));
+      const wrongScope=encodeURIComponent(JSON.stringify([formSession.id,foreign,formSession.activeMembershipId]));
+      const deniedScope=await page.request.get(base+"/api/teams/register-eligible-data",{headers:{"x-sce-team-registration-context":wrongScope}});
+      assert.equal(deniedScope.status(),409);assert(!("orgUnits" in await deniedScope.json()));
       // Optional code and content are demand-loaded, but native keyboard disclosure
       // and the actual competition choice must keep working at both viewport sizes.
       const federationSummary=page.locator("summary").filter({hasText:"Verbandszuordnung (optional)"});
       const manualPath=page.getByText("Keine Verbandsverbindung",{exact:true});
       assert.equal(await manualPath.count(),0,"Closed optional mapping must not mount hidden rows");
+      const requestedOptional=page.waitForResponse(response=>response.url()===base+"/api/teams/register-eligible-data"&&response.request().method()==="GET");
       await federationSummary.focus();
       await page.keyboard.press("Enter");
+      const optionalResponse=await requestedOptional;
+      assert(optionalResponse.ok());assert.equal(optionalResponse.request().headers()["x-sce-team-registration-context"],formScope);
       await manualPath.waitFor({state:"visible"});
       assert.equal(await federationSummary.evaluate(el=>el.parentElement?.hasAttribute("open")),true);
       await federationSummary.focus();
@@ -256,6 +264,8 @@ async function main(){
       await page.locator('label[for="participation-TRAINING"]').click();
       assert(await trainingRadio.isChecked());
       await competitionPanel.waitFor({state:"detached"});
+      page.off("request",observeEligibility);
+      assert.equal(initialEligibilityRequests,1,"Federation and competition share one deliberately requested scoped lookup");
 
       const statusField=page.getByLabel("Status",{exact:true});
       await statusField.waitFor();

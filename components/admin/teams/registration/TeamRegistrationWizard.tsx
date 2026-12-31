@@ -45,6 +45,8 @@ type EligibleData = {
   unmappedFederationTeams: UnmappedFederationTeam[];
   eligibleCompetitions: EligibleCompetition[];
   sportLabel?: string | null;
+  /** Only the server-rendered basic form has intentionally deferred optional data. */
+  optionalDataLoaded?: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -95,7 +97,7 @@ function preferredSeasonId(data: EligibleData | null | undefined) {
   return data?.seasons.find(season => season.lifecycleStatus === "ONGOING")?.id ?? data?.seasons[0]?.id ?? "";
 }
 
-export default function TeamRegistrationWizard({initialData}: {initialData?: EligibleData} = {}) {
+export default function TeamRegistrationWizard({initialData,eligibilityContext}: {initialData?: EligibleData; eligibilityContext?: string} = {}) {
   const router = useRouter();
   const { toast } = useToast();
 
@@ -118,6 +120,8 @@ export default function TeamRegistrationWizard({initialData}: {initialData?: Eli
   const [eligibleData, setEligibleData] = useState<EligibleData | null>(initialData ?? null);
   const [dataLoading, setDataLoading] = useState(!initialData);
   const [dataError, setDataError] = useState<string | null>(null);
+  const [optionalFailure, setOptionalFailure] = useState<"network" | "context" | null>(null);
+  const [optionalRetry, setOptionalRetry] = useState(0);
 
   // ── Submission state ───────────────────────────────────────────────────────
   const [submitting, setSubmitting] = useState(false);
@@ -134,6 +138,46 @@ export default function TeamRegistrationWizard({initialData}: {initialData?: Eli
     // The measured usable state is the actual hydrated form, not SSR paint alone.
     if(eligibleData && !dataLoading) formRef.current?.setAttribute("data-sce-team-registration-hydrated","true");
   },[eligibleData,dataLoading]);
+
+  const optionalPending = eligibleData?.optionalDataLoaded === false;
+  const needsOptional = federationActivated || form.participationType === "COMPETITION";
+  const optionalContextChanged = optionalFailure === "context" || (optionalPending && !eligibilityContext);
+  // A competition team cannot bypass the competition check by submitting while
+  // its eligible choices are unknown. Unmapped training teams remain independent.
+  const optionalBlocksSubmit = optionalContextChanged ||
+    (optionalPending && (form.participationType === "COMPETITION" || form.federationProvider !== null));
+
+  useEffect(() => {
+    if (!optionalPending || !needsOptional || !eligibilityContext || optionalFailure) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch("/api/teams/register-eligible-data", {
+          cache:"no-store", credentials:"same-origin", signal:controller.signal,
+          headers:{"x-sce-team-registration-context":eligibilityContext},
+        });
+        if(controller.signal.aborted) return;
+        if(response.redirected || [400,401,403,409].includes(response.status)) {
+          setOptionalFailure("context");
+          return;
+        }
+        if(!response.ok) throw new Error("Optionale Daten nicht verfügbar.");
+        const data = await response.json() as EligibleData;
+        if(!Array.isArray(data.unmappedFederationTeams) || !Array.isArray(data.eligibleCompetitions) || data.optionalDataLoaded===false) {
+          throw new Error("Unvollständige optionale Daten.");
+        }
+        if(controller.signal.aborted) return;
+        // Keep the exact SSR seasons, organisation and entered form values;
+        // only the two deliberately deferred datasets are replaced.
+        setEligibleData(current => current ? {...current, optionalDataLoaded:true,
+          unmappedFederationTeams:data.unmappedFederationTeams,
+          eligibleCompetitions:data.eligibleCompetitions} : current);
+      } catch {
+        if(!controller.signal.aborted) setOptionalFailure("network");
+      }
+    })();
+    return () => controller.abort();
+  }, [optionalPending,needsOptional,eligibilityContext,optionalFailure,optionalRetry]);
 
   const eligibleCompetitions = eligibleData?.eligibleCompetitions;
   const tournamentSeries = useMemo(
@@ -315,7 +359,7 @@ export default function TeamRegistrationWizard({initialData}: {initialData?: Eli
 
   // ── Final submission ───────────────────────────────────────────────────────
   async function handleSubmit() {
-    if (submissionLock.current || dataLoading || !eligibleData) return;
+    if (submissionLock.current || dataLoading || !eligibleData || optionalBlocksSubmit) return;
     const errors = Object.assign({}, ...effectiveSteps.map(step => validateStep(step.index, form, competitions)));
     if (!eligibleData.seasons.some(season => season.id === form.seasonId)) errors.seasonId = "Wähle eine gültige Saison aus.";
     if (form.orgUnitIds.some(id => !eligibleData.orgUnits.some(unit => unit.id === id))) errors.orgUnitIds = "Organisationseinheit ist nicht verfügbar.";
@@ -472,7 +516,14 @@ export default function TeamRegistrationWizard({initialData}: {initialData?: Eli
                   tournamentOnly={form.tournamentOnly} standingsEnabled={form.standingsEnabled}
                   onTournamentOnlyChange={handleTournamentOnlyChange}
                   onStandingsEnabledChange={checked => handleFieldChange("standingsEnabled", checked)}/>
-                {effectiveSteps.some(step => step.index === STEP_COMPETITION) && (
+                {optionalContextChanged ? <p role="alert" className="text-sm text-[var(--sce-danger)]">Verwaltungskontext geändert. Bitte Seite neu laden, bevor du fortfährst.</p>
+                  : optionalPending && needsOptional && (optionalFailure === "network"
+                    ? <div role="alert" className="text-sm text-[var(--sce-danger)]">
+                        Optionale Wettkampf- und Verbandsdaten konnten nicht geladen werden.{" "}
+                        <button type="button" className="min-h-11 underline" onClick={() => {setOptionalFailure(null);setOptionalRetry(count=>count+1);}}>Erneut versuchen</button>
+                      </div>
+                    : <p role="status" className="text-sm text-[var(--text-2)]">Optionale Wettkampf- und Verbandsdaten werden geladen …</p>)}
+                {!optionalPending && effectiveSteps.some(step => step.index === STEP_COMPETITION) && (
                   <Suspense fallback={<p role="status" className="text-sm text-[var(--text-2)]">Wettkämpfe werden geladen …</p>}>
                     <StepCompetition competitions={competitions} tournamentOnly={form.tournamentOnly} selectedCompetitionId={form.competitionId}
                       onSelectCompetition={id => handleFieldChange("competitionId", id)} loading={false}/>
@@ -481,7 +532,7 @@ export default function TeamRegistrationWizard({initialData}: {initialData?: Eli
                 <details ref={federationDisclosureRef} className="border-t border-[var(--border)] pt-3"
                   onToggle={event => { if (event.currentTarget.open) setFederationActivated(true); }}>
                   <summary className="cursor-pointer font-medium text-sm">Verbandszuordnung (optional)</summary>
-                  {federationActivated && <div className="pt-3">
+                  {federationActivated && !optionalPending && <div className="pt-3">
                     <Suspense fallback={<p role="status" className="text-sm text-[var(--text-2)]">Verbandszuordnung wird geladen …</p>}>
                       <StepFederation unmappedFederationTeams={eligibleData?.unmappedFederationTeams ?? []}
                         form={form} onSelectFederationTeam={handleSelectFederationTeam} loading={false} providerUnavailable={false}/>
@@ -521,7 +572,7 @@ export default function TeamRegistrationWizard({initialData}: {initialData?: Eli
           <div className={cn("flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4",
             "sm:sticky sm:bottom-0 sm:bg-[var(--surface)] sm:pb-[max(1rem,env(safe-area-inset-bottom))]")}>
             <Button type="button" variant="secondary" onClick={handleCancel} disabled={submitting}>Abbrechen</Button>
-            <Button type="submit" variant="primary" loading={submitting} disabled={submitting}
+            <Button type="submit" variant="primary" loading={submitting} disabled={submitting || optionalBlocksSubmit}
               iconLeft={submitting ? undefined : <ApprovalSceIcon className="h-4 w-4"/>}>
               {draft ? "Entwurf speichern" : "Team erstellen"}
             </Button>

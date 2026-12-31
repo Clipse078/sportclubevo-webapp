@@ -2,7 +2,6 @@ import { prisma } from "@/lib/db/prisma";
 import type { Prisma } from "@prisma/client";
 import type { Session } from "next-auth";
 import { ownAccountActiveMembershipWhere } from "@/lib/auth/active-tenant-membership";
-import { getEligibleCompetitions } from "@/lib/competitions/queries";
 import { seasonEditor } from "./team-season-editor";
 
 // The read-only eligibility surface does not initialize registration writers,
@@ -104,12 +103,17 @@ export async function getUnmappedFederationTeams(tenantId: string): Promise<
 }
 
 
+/** The supplied browser context may only narrow access, never authorize a read. */
+export function teamRegistrationScopeKey(user: Session["user"]) {
+  return encodeURIComponent(JSON.stringify([user.id,user.activeTenantId,user.activeMembershipId]));
+}
+
 /** Shared data boundary for the live TEAMS_MANAGE-gated route and page.
  * Neither the API nor the server-rendered form accepts caller-provided tenant
- * or membership IDs. Revalidate the exact own active membership before any
- * eligibility query; the existing mutation handler independently revalidates.
+ * or membership IDs as authority. Revalidate exact own active membership
+ * before any eligibility query; the mutation handler independently revalidates.
  */
-export async function readTeamRegistrationEligibility(user: Session["user"]) {
+export async function readTeamRegistrationEligibility(user: Session["user"], includeOptional=true) {
   const editor=seasonEditor(user);
   if(!editor) return {ok:false as const,status:403,error:"Eigene aktive Mitgliedschaft erforderlich."};
   const tenant=await prisma.tenant.findUnique({
@@ -125,11 +129,12 @@ export async function readTeamRegistrationEligibility(user: Session["user"]) {
     getRegistrationEligibleSeasons(),
     getRegistrationEligibleOrgUnits(tenant.id),
     getExistingTeamsForTenant(tenant.id),
-    getUnmappedFederationTeams(tenant.id),
-    getEligibleCompetitions(tenant.id),
+    includeOptional ? getUnmappedFederationTeams(tenant.id) : Promise.resolve([]),
+    includeOptional ? import("@/lib/competitions/queries").then(module => module.getEligibleCompetitions(tenant.id)) : Promise.resolve([]),
   ]);
   return {ok:true as const,data:{
     seasons:seasons.map(season=>({...season,startDate:season.startDate.toISOString(),endDate:season.endDate.toISOString()})),
     orgUnits,sportLabel:tenant.sportCategory??null,existingTeams,unmappedFederationTeams,eligibleCompetitions,
+    ...(!includeOptional ? {optionalDataLoaded:false as const} : {}),
   }};
 }

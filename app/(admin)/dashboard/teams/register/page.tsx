@@ -3,13 +3,13 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { PageShell } from "@/components/ui/page";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import TeamRegistrationWizard from "@/components/admin/teams/registration/TeamRegistrationWizard";
-import { readTeamRegistrationEligibility } from "@/lib/teams/team-registration-eligibility";
+import { readTeamRegistrationEligibility, teamRegistrationScopeKey } from "@/lib/teams/team-registration-eligibility";
 import { redirect } from "next/navigation";
 
 /** DS2-07A — TeamRegistrationWizard composes SceWorkspaceChrome (client boundary). */
 export default async function TeamRegisterPage() {
   const session = await requirePermission(PERMISSIONS.TEAMS_MANAGE);
-  const result = await readTeamRegistrationEligibility(session.user);
+  const result = await readTeamRegistrationEligibility(session.user, false);
   if (!result.ok) redirect("/dashboard/teams");
 
   // Pre-existing bug fix (unrelated to TEAM-IDENTITY-01, discovered while
@@ -19,7 +19,7 @@ export default async function TeamRegisterPage() {
   return (
     <ToastProvider>
       <PageShell fullWidth>
-        <TeamRegistrationWizard key={JSON.stringify([session.user.id, session.user.activeTenantId, session.user.activeMembershipId])} initialData={result.data} />
+        <TeamRegistrationWizard key={teamRegistrationScopeKey(session.user)} eligibilityContext={teamRegistrationScopeKey(session.user)} initialData={result.data} />
       </PageShell>
     </ToastProvider>
   );

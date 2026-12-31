@@ -5,21 +5,21 @@ import type { ReactNode } from "react";
 import TeamRegisterPage from "../page";
 const mocks=vi.hoisted(()=>({permission:vi.fn(),read:vi.fn(),wizard:vi.fn()}));
 vi.mock("@/lib/permissions/require-permission",()=>({requirePermission:mocks.permission}));
-vi.mock("@/lib/teams/team-registration-eligibility",()=>({readTeamRegistrationEligibility:mocks.read}));
+vi.mock("@/lib/teams/team-registration-eligibility",()=>({readTeamRegistrationEligibility:mocks.read,teamRegistrationScopeKey:(user:{id:string;activeTenantId:string;activeMembershipId:string})=>encodeURIComponent(JSON.stringify([user.id,user.activeTenantId,user.activeMembershipId]))}));
 vi.mock("next/navigation",()=>({redirect:(to:string)=>{throw new Error("redirect:"+to)}}));
 vi.mock("@/components/ui/page",()=>({PageShell:({children}:{children:ReactNode})=>children}));
 vi.mock("@/components/ui/ToastProvider",()=>({ToastProvider:({children}:{children:ReactNode})=>children}));
-vi.mock("@/components/admin/teams/registration/TeamRegistrationWizard",()=>({default:({initialData}:{initialData:unknown})=>{mocks.wizard(initialData);return <div>Team form</div>}}));
+vi.mock("@/components/admin/teams/registration/TeamRegistrationWizard",()=>({default:({initialData,eligibilityContext}:{initialData:unknown;eligibilityContext:unknown})=>{mocks.wizard(initialData,eligibilityContext);return <div>Team form</div>}}));
 const user={id:"actor",activeTenantId:"tenant-a",activeMembershipId:"membership-a"};
-const data={seasons:[],orgUnits:[],existingTeams:[],unmappedFederationTeams:[],eligibleCompetitions:[],sportLabel:"Football"};
+const data={seasons:[],orgUnits:[],existingTeams:[],unmappedFederationTeams:[],eligibleCompetitions:[],sportLabel:"Football",optionalDataLoaded:false};
 beforeEach(()=>{vi.clearAllMocks();mocks.permission.mockResolvedValue({user});mocks.read.mockResolvedValue({ok:true,data});});
 afterEach(cleanup);
 it("renders only the exact own live eligibility data after teams.manage",async()=>{
   const ui=render(await TeamRegisterPage());
   expect(ui.getByText("Team form")).toBeTruthy();
   expect(mocks.permission).toHaveBeenCalledExactlyOnceWith("teams.manage");
-  expect(mocks.read).toHaveBeenCalledExactlyOnceWith(user);
-  expect(mocks.wizard).toHaveBeenCalledExactlyOnceWith(data);
+  expect(mocks.read).toHaveBeenCalledExactlyOnceWith(user,false);
+  expect(mocks.wizard).toHaveBeenCalledExactlyOnceWith(data,encodeURIComponent(JSON.stringify(["actor","tenant-a","membership-a"])));
 });
 it("does not read eligibility for a denied visitor, and never renders a denied membership",async()=>{
   mocks.permission.mockRejectedValueOnce(new Error("denied"));

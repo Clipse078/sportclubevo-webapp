@@ -462,8 +462,8 @@ function clientReferenceInventory(mode: Mode, resources: readonly StaticResource
     if (!manifest.clientModules) return { status: "unavailable", reason: "no client module map" };
     const normalized = (key: string) => {
       const path = key.replaceAll("\\", "/");
-      const module = path.lastIndexOf("/node_modules/");
-      if (module >= 0) return "node_modules/" + path.slice(module + 14).split(" ")[0];
+      const packagePath = path.lastIndexOf("/node_modules/");
+      if (packagePath >= 0) return "node_modules/" + path.slice(packagePath + 14).split(" ")[0];
       const project = path.indexOf("[project]/");
       if (project >= 0) return path.slice(project + 10).split(" ")[0];
       if (path.startsWith(root + "/")) return path.slice(root.length + 1).split(" ")[0];

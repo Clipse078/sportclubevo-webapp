@@ -246,10 +246,14 @@ jobs:
           const candidate=read(process.argv[2]);
           const reference=read(process.argv[3]+"/package-lock.json").packages["node_modules/nodemailer"];
           const audit=read(process.argv[3]+"/audit.json");
-          const smtp=Object.entries(candidate.packages).filter(([name])=>name.endsWith("/nodemailer")||name.endsWith("/sce-billing-nodemailer"));
+          // Match actual node_modules package boundaries, including aliases and
+          // nested copies. @types/nodemailer is a declaration package, not SMTP.
+          const smtp=Object.entries(candidate.packages).filter(([name,entry])=>/(?:^|\/)node_modules\/(?:nodemailer|sce-billing-nodemailer)$/.test(name)||entry.name==="nodemailer");
+          const root=require("node:path").dirname(process.argv[2]);
+          const installed=smtp.map(([path])=>({path,...read(require("node:path").join(root,path,"package.json"))}));
           const identity=entry=>({version:entry?.version,integrity:entry?.integrity,resolved:entry?.resolved});
           console.log("SCE_SMTP_IDENTITY "+JSON.stringify({reference:identity(reference),locked:smtp.map(([path,entry])=>({path,...identity(entry)}))}));
-          if(!reference?.integrity||!reference.resolved||!smtp.length||smtp.some(([,entry])=>entry.version!==reference.version||entry.integrity!==reference.integrity||entry.resolved!==reference.resolved))throw Error("SMTP runtime package differs from audited canonical package");
+          if(!reference?.integrity||!reference.resolved||!smtp.some(([path])=>path==="node_modules/sce-billing-nodemailer")||!smtp.some(([path])=>/(?:^|\/)node_modules\/nodemailer$/.test(path))||smtp.some(([,entry])=>entry.version!==reference.version||entry.integrity!==reference.integrity||entry.resolved!==reference.resolved)||installed.some(entry=>entry.name!=="nodemailer"||entry.version!==reference.version))throw Error("SMTP runtime package differs from audited canonical package");
           if(audit.error||!audit.metadata?.vulnerabilities||audit.metadata.vulnerabilities.critical||audit.metadata.vulnerabilities.high)throw Error("Canonical SMTP audit failed");
           console.log("SCE_INSTALLED_SMTP_CANONICAL "+JSON.stringify({version:reference.version,paths:smtp.map(([name])=>name),counts:audit.metadata.vulnerabilities}));
           JS
@@ -1876,6 +1880,7 @@ jobs:
             components/admin/teams/__tests__/TeamCockpitVisibilityBar.test.tsx \
             components/admin/teams/__tests__/TeamCockpitNav.test.tsx \
             components/admin/teams/registration/__tests__/StepSeasonAndOrgUnit.pagination.test.tsx \
+            components/admin/teams/registration/__tests__/TeamRegistrationWizard.optional-data.test.tsx \
             components/admin/seasons/__tests__/TeamRolloverPanel.selection.test.tsx \
             app/api/teams/register/__tests__/route.test.ts \
             app/api/teams/register-eligible-data/__tests__/route.test.ts \
