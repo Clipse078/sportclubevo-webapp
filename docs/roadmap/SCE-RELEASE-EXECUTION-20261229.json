@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-31T12:00:00+01:00",
+  "asOf": "2026-12-31T12:15:00+01:00",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -1450,8 +1450,8 @@
       "package": "G",
       "target": "[Material – Stock-first fulfilment and supplier order queue](CR060/material-order-queue-v1.webp)",
       "acceptance": "HOLD",
-      "verificationRemaining": " 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim. Exact 5897083c CI 52684222901 material and authority group 101/101 passed; partial sample-stock exclusion evidence only. Stock-first shortage routing remains HOLD.",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE"
+      "verificationRemaining": " 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim. Exact 5897083c CI 52684222901 material and authority group 101/101 passed; partial sample-stock exclusion evidence only. Stock-first shortage routing remains HOLD.\n31 Dec 12:15 CET: unpublished exact 5fa410cd25dbd0a269dccc9dc870be93f774e9cb stock-first explicit review for exact visible shortage, partial or zero hold, serializable stock revision and independent review, complete issue only when enough physical stock, own-hold cleanup. No supplier order/spend. 43/43 local workflow/reservation/action cases passed; strict touched lint and diff green. Physical concurrent migrated DB, signed-in browser, target supplier queue and independent 9.5 acceptance HOLD.",
+      "implementationVerification": "LOCAL_FUNCTIONAL_INCREMENT_GREEN_NOT_DEPLOYED"
     },
     {
       "id": "CR061",
@@ -3005,7 +3005,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2026-12-31T12:00:00+01:00",
+    "asOf": "2026-12-31T12:15:00+01:00",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -3162,7 +3162,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T12:00:00+01:00",
+      "asOf": "2026-12-31T12:15:00+01:00",
       "verifiedStage": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -3300,14 +3300,17 @@
         "merge": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
         "deployment": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       },
-      "notes": "11:15 CET: 53/82 original CRs deployed for evaluation (+3 in #1247 exact STAGE READY), 40 historical independently runtime-verified, 29 plus CR084 not yet deployed, final 9.5 unverified. #1242 exact CI active, tariff mobile performance four holds, functional/build/typecheck green. Implemented unpublished scoped trainer budget successor; exact CI and independent acceptance pending. PROD unchanged; no new paid services/runners, production or FCA operational alias changes. Local executor offline; GitHub and existing CI available.\n11:30 CET: exact #1242 retry reconciled current STAGE, no additional release, route-governance drift detected; see firstSixCandidate.",
+      "notes": "11:15 CET: 53/82 original CRs deployed for evaluation (+3 in #1247 exact STAGE READY), 40 historical independently runtime-verified, 29 plus CR084 not yet deployed, final 9.5 unverified. #1242 exact CI active, tariff mobile performance four holds, functional/build/typecheck green. Implemented unpublished scoped trainer budget successor; exact CI and independent acceptance pending. PROD unchanged; no new paid services/runners, production or FCA operational alias changes. Local executor offline; GitHub and existing CI available.\n11:30 CET: exact #1242 retry reconciled current STAGE, no additional release, route-governance drift detected; see firstSixCandidate.\n12:15 CET: no newly deployed CR; 59/82 deployed for evaluation, 40 historical independent runtime verified, 23 + CR084 not deployed, final acceptance unverified. Exact STAGE/PROD unchanged, protected health/diag 200 exact STAGE identity. First-six build/typecheck, four focused and communications authenticated green; teams auth omitted mandatory activation-review switch, corrected successor unpub; two authenticated/performance jobs ongoing. CR060 actual local increment green, exact remote objects saved; no extra runner or paid service.",
       "currentGitStage": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20",
       "currentStageAlias": {
         "deployment": "dpl_8WPxrNZ7M4iMJTcVkxNqNZ2ChJ3K",
         "state": "READY",
         "sha": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20",
         "alias": "stage.sportclubevo.com",
-        "signedInHosted": "UNVERIFIED"
+        "signedInHosted": "UNVERIFIED",
+        "health": "200 ok",
+        "diag": "200 exact revision; STAGE preview identity PASS; invite DRY_RUN; isolated DB fingerprint verified",
+        "probeAt": "2026-12-31T12:04:00+01:00"
       },
       "deployedOriginalStageEvaluation": 59,
       "originalNotYetDeployed": 23,
@@ -3439,7 +3442,7 @@
           "CR041",
           "CR043"
         ],
-        "status": "PUBLISHED_RECONCILED_CI_ACTIVE_PERFORMANCE_AND_INDEPENDENT_ACCEPTANCE_HOLD",
+        "status": "EXACT_AUTHENTICATED_TEAM_REGISTRATION_REVIEW_FAILURE_FIX_PREPARED_REMAINING_JOBS_ACTIVE",
         "previousRun": 52929443834,
         "previousHead": "019d4e64b12157dbf97120b729d520ccf588cd13",
         "ci": 52952301377,
@@ -3639,64 +3642,64 @@
         },
         "currentExactJobs": [
           {
-            "id": 163930772833,
-            "name": "integrated (typecheck)",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 163930773195,
             "name": "integrated (build)",
             "status": "completed",
-            "conclusion": "success"
+            "conclusion": "success",
+            "id": 163944727451
           },
           {
-            "id": 163930773439,
-            "name": "memberships-authenticated",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
-            "id": 163930773505,
-            "name": "team-communications-authenticated",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 163930773547,
-            "name": "tariff-review-focused",
-            "status": "completed",
-            "conclusion": "success"
-          },
-          {
-            "id": 163930773559,
-            "name": "teams-seasons-authenticated",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
-            "id": 163930773572,
             "name": "memberships-focused",
             "status": "completed",
-            "conclusion": "success"
+            "conclusion": "success",
+            "id": 163944727770
           },
           {
-            "id": 163930773606,
-            "name": "tariff-review-authenticated",
-            "status": "in_progress",
-            "conclusion": null
+            "name": "tariff-review-focused",
+            "status": "completed",
+            "conclusion": "success",
+            "id": 163944727803
           },
           {
-            "id": 163930773632,
+            "name": "integrated (typecheck)",
+            "status": "completed",
+            "conclusion": "success",
+            "id": 163944727815
+          },
+          {
             "name": "team-communications-focused",
             "status": "completed",
-            "conclusion": "success"
+            "conclusion": "success",
+            "id": 163944727834
           },
           {
-            "id": 163930773660,
+            "name": "memberships-authenticated",
+            "status": "in_progress",
+            "conclusion": null,
+            "id": 163944727913
+          },
+          {
+            "name": "teams-seasons-authenticated",
+            "status": "completed",
+            "conclusion": "failure",
+            "id": 163944727996
+          },
+          {
+            "name": "tariff-review-authenticated",
+            "status": "in_progress",
+            "conclusion": null,
+            "id": 163944728061
+          },
+          {
+            "name": "team-communications-authenticated",
+            "status": "completed",
+            "conclusion": "success",
+            "id": 163944728130
+          },
+          {
             "name": "teams-seasons-focused",
             "status": "completed",
-            "conclusion": "success"
+            "conclusion": "success",
+            "id": 163944728329
           }
         ],
         "currentAncillary": [
@@ -4071,6 +4074,14 @@
           },
           "implementation": "Real SceWorkspaceChrome readable landmark instead of historical comment; immediate notification badge preserved, defer panel UI/icons/list and only load on explicit opening, keep state/refresh/permissions/keyboard and canonical switch, add three existing notification suites, explicit badge/intent test and actual six-width browser checks. Unmeasured; pending exact full verification.",
           "executor": "Recreated missing cwd, exact local checkout 6821732 via trusted CA and authenticated Git; dependency installation in progress via existing proxy. No hosted/browser verification; browser helper startup failed."
+        },
+        "currentExactReviewFailure": {
+          "job": 163944727996,
+          "run": 52952301377,
+          "observed": "Three preceding signed-in teams/rollover/roster, hierarchy/private activation and team settings race scripts pass. Newly added sport fixture reaches activation screen but omits mandatory publication preview review. Corrected test now asserts disabled before explicit review and enabled afterward; no weakened application policy.",
+          "prepared": "5b5e0329fe5344be083c253248756158906a112b",
+          "tree": "9956fe03495362484e8858f013ac2190869fa5af",
+          "status": "UNPUBLISHED_PENDING_OTHER_EXACT_JOBS_AND_PERFORMANCE"
         }
       },
       "concurrentEvaluationReleases": [
@@ -4218,25 +4229,26 @@
         "crs": [
           "CR058",
           "CR059",
+          "CR060",
           "CR061",
           "CR064"
         ],
-        "head": "60b51863bd8de5195c7c78233de07697dbbb31c7",
-        "status": "UNPUBLISHED_STALE_TO_NEW_STAGE_RECONCILE_BEFORE_PUBLISH",
-        "base": "6821732f45b740e74461e7e3447bd4ad92ff69da",
+        "head": "5fa410cd25dbd0a269dccc9dc870be93f774e9cb",
+        "status": "UNPUBLISHED_CR060_LOCAL_INCREMENT_GREEN_CURRENT_FIRST_SIX_RECONCILED",
+        "base": "ea4a1f8bf1019e582916b2ce2cde299a5efa9c87",
         "integration": "9c79cc0fa69be4f14ff9661e5eae9fefc58e27b3",
         "stock": "10668f74b0fcc0f55f6b0afd525f000d788d2bdf",
         "attribution": "f7fd877c26f295e7e9babc5483b36b7dea85eb84",
-        "note": "40 exact non-workflow blobs reconciled; workflow coverage retained. Additive tenant-bound existing commitment and posted actual evidence attribution, full exact splits, cap and revision CAS, fresh finance authority, immutable allocation history, reserve/actual balance. Responsive mobile cards/table with labelled toggle and explicit save. Migrated test fixture and actual keyboard Chromium tests authored. No new posting/invoice/payment. Physical DB, exact integrated gates and independent 9.5 unverified; trainer totals, supplier receipt/variance and remaining scope HOLD. Publish only after nearest release reconciliation to avoid duplicative runs. Added guarded physical loopback PostgreSQL migration/concurrent commitment fixture, two distinct PIDs, exact competing 16k allocation and audit, loser 409, refreshed cap and balance; existing provisioned job, no added runner. Not executed.\nExact first-six successor reconciliation: 46 intended paths, 45 exact non-workflow blobs plus conflict-free combined existing CI selectors. Current Material cockpit access is admin-only; no existing distinct trainer-finance budget grant verified. Do not infer spending/budget visibility from membership or widen club/team rights. Trainer scope and physical DB remain HOLD.\n11:15 CET: actual own-team budget read/Mein Programm UI on a817f0559c521b633b6c5d5b7b05aad84a4599ef (13 paths, new explicit delegatable teams.budget.view catalog only, no role assignments; active own exact team-season trainer and fresh source denies, scoped plan projection, cross-year integer totals and separate current funding, no action). Five pure + migrated and physical authority tests authored and existing selectors extended; not executed. Historical/closed years and target Material cockpit parity remain HOLD. STAGE advanced independently by #1247; reconcile before publish.\n11:45 CET: reconciled 18 exact non-workflow latest STAGE and first-six blobs plus complete workflow selector union; branch remains unpublished and untested. Own-team budget, actual receipt variance, independent acceptance remain HOLD.",
-        "tree": "08b53278ba30b70b4d1ad438a8ec3a921e40b0ef"
+        "note": "40 exact non-workflow blobs reconciled; workflow coverage retained. Additive tenant-bound existing commitment and posted actual evidence attribution, full exact splits, cap and revision CAS, fresh finance authority, immutable allocation history, reserve/actual balance. Responsive mobile cards/table with labelled toggle and explicit save. Migrated test fixture and actual keyboard Chromium tests authored. No new posting/invoice/payment. Physical DB, exact integrated gates and independent 9.5 unverified; trainer totals, supplier receipt/variance and remaining scope HOLD. Publish only after nearest release reconciliation to avoid duplicative runs. Added guarded physical loopback PostgreSQL migration/concurrent commitment fixture, two distinct PIDs, exact competing 16k allocation and audit, loser 409, refreshed cap and balance; existing provisioned job, no added runner. Not executed.\nExact first-six successor reconciliation: 46 intended paths, 45 exact non-workflow blobs plus conflict-free combined existing CI selectors. Current Material cockpit access is admin-only; no existing distinct trainer-finance budget grant verified. Do not infer spending/budget visibility from membership or widen club/team rights. Trainer scope and physical DB remain HOLD.\n11:15 CET: actual own-team budget read/Mein Programm UI on a817f0559c521b633b6c5d5b7b05aad84a4599ef (13 paths, new explicit delegatable teams.budget.view catalog only, no role assignments; active own exact team-season trainer and fresh source denies, scoped plan projection, cross-year integer totals and separate current funding, no action). Five pure + migrated and physical authority tests authored and existing selectors extended; not executed. Historical/closed years and target Material cockpit parity remain HOLD. STAGE advanced independently by #1247; reconcile before publish.\n11:45 CET: reconciled 18 exact non-workflow latest STAGE and first-six blobs plus complete workflow selector union; branch remains unpublished and untested. Own-team budget, actual receipt variance, independent acceptance remain HOLD. 12:15: reconciled base c4c308740def4635ae733f4a270574296e38434c tree 73b2deea1236809a9ca9d5c249957e35a9ea3b5e. CR060 adds explicit exact shortage switch, partial/zero hold, authorized queue and full issuance only once stock available; no spend. 43/43 local workflow/reservation/actions, strict touched-file lint and diff check green. Browser/physical DB/exact integration/target design supplier queue/independent 9.5 HOLD.",
+        "tree": "d2ea3d445ff14f2cc724d85ec3ba05797369f0e4"
       },
       "preparedAdaptiveNavigation": {
-        "sha": "5df7efd7d43a902eedfa48d04df024325e194117",
-        "tree": "7897ebe32bef2987990698c9a1549696962c48b3",
-        "base": "6821732f45b740e74461e7e3447bd4ad92ff69da",
+        "sha": "7ee6d9ee4b588a3c47ba6e778b6661c79f4d8a50",
+        "tree": "76b46619fe3887da9c48d4cee7b2883fc5e6f68a",
+        "base": "ea4a1f8bf1019e582916b2ce2cde299a5efa9c87",
         "blobs": 18,
-        "status": "UNPUBLISHED_STALE_TO_NEW_STAGE_RECONCILE_BEFORE_PUBLISH",
-        "note": "CR084 successor with exact approved target files and prior signed-in test expansions. 18 exact nonworkflow changes, shared QA selectors preserved. Mandatory strict zero-warning lint 321 inherited warnings still blocks, exact performance/native/independent 9.5 unverified."
+        "status": "UNPUBLISHED_RECONCILED_CURRENT_FIRST_SIX_HEAD",
+        "note": "CR084 successor with exact approved target files and prior signed-in test expansions. 18 exact nonworkflow changes, shared QA selectors preserved. Mandatory strict zero-warning lint 321 inherited warnings still blocks, exact performance/native/independent 9.5 unverified. 12:15: exact 34 paths and 10 target images retained; 26/27 six local suites, actual Chromium failed to launch because local binary missing (not a pass); mandatory strict full lint, hosted independent score HOLD."
       }
     }
   }
