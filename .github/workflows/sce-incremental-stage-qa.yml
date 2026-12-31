@@ -97,6 +97,51 @@ jobs:
           if(result.testResults.length!==3||tests.length!==26||tests.some(test=>test.status!=="passed"))process.exit(1);
           JS
 
+      - name: Core release recovery and tenant-scoped regression
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          output="$RUNNER_TEMP/core-recovery-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            hooks/__tests__/use-facility-availability.test.tsx \
+            components/admin/planner/__tests__/WeekPlannerWorkspace.facility-groups-sync.test.tsx \
+            components/admin/planner/__tests__/WeekPlannerWorkspace.empty-state.test.tsx \
+            lib/communication/__tests__/sponsor-record-roundtrip.test.ts \
+            components/admin/communication/shared/__tests__/ContextEmailHistoryPanel.browser.test.ts \
+            lib/design-system/__tests__/sponsor-combined-workspace.browser.test.ts \
+            lib/ui/__tests__/use-scoped-url-search.test.tsx \
+            components/admin/club-meldungen/__tests__/ClubMeldungReporterForm.test.tsx \
+            components/admin/tournamentcenter/__tests__/TournamentCreateForm.02d-r6-flow.test.tsx \
+            components/admin/tournamentcenter/__tests__/TournamentCreateForm.02d-r7-real-flow.test.tsx \
+            components/admin/tournamentcenter/__tests__/TournamentCreateForm.02d-r8-stage-fca.test.tsx \
+            lib/tournaments/composer/__tests__/tournament-composer-ds06-r3-schedule-recommendation.test.ts \
+            lib/tournaments/composer/__tests__/tournament-composer-02d-r8-real-runtime.test.ts \
+            components/sce/club-team-selector/__tests__/SceClubTeamSelectorDialog.test.tsx \
+            components/sce/list-selector/__tests__/SceListSelectorPanel.test.tsx \
+            components/sce/list-selector/__tests__/SceChipMultiSelectorField.scope.test.tsx \
+            components/sce/list-selector/__tests__/InlinePeople.scope.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubCalendarClippedDetail.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubResourcePitchGroups.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubResourcePitchGroupsR3.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubVisibleTimeRangeControl.test.tsx \
+            lib/planning-hub/__tests__/weekplanner-visible-time-range.test.ts \
+            components/infoboard/v2/__tests__/InboardDesignerCanvas.test.tsx \
+            components/infoboard/screen1/__tests__/AnnouncementTicker.test.tsx \
+            lib/org/__tests__/use-org-unit-contextual-preview.test.ts \
+            components/admin/meetings/workspace/__tests__/MeetingAgendaTimerProvider.chime.test.tsx \
+            components/admin/meetings/workspace/__tests__/MeetingWorkspaceSectionNavigation.test.tsx \
+            lib/training/__tests__/sce-activity-create-01d.test.ts \
+            lib/training/__tests__/sce-activity-create-01d-r1.test.ts \
+            lib/training/__tests__/sce-activity-create-01d-r2.test.ts \
+            lib/sce/activity-composer/__tests__/sce-activity-create-01e-r6.test.tsx
+          node - "$output" <<'JS'
+          const result=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=result.testResults.flatMap(item=>item.assertionResults);
+          if(result.testResults.length!==31||tests.length===0||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+
   documentation-authoring-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
