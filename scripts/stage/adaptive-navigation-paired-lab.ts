@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { chromium, type Page } from "playwright";
+import { chromium, type BrowserContext, type Locator, type Page } from "playwright";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
 import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
 
@@ -77,8 +77,8 @@ async function main(){
       }finally{await bootstrap.close();}
     })();
     for(const width of widths)for(const cache of ["fresh-browser","uncached","warm-cache"] as const)for(const freshVisit of cache==="fresh-browser"?[0,1,2,3,4]:[-1]){
-      const ctx=await browser.newContext({viewport:{width,height:900},locale:"de-CH",timezoneId:"Europe/Zurich",colorScheme:"light",storageState:cookieState});
-      const page=await ctx.newPage();page.setDefaultTimeout(30000);
+      const ctx:BrowserContext=await browser.newContext({viewport:{width,height:900},locale:"de-CH",timezoneId:"Europe/Zurich",colorScheme:"light",storageState:cookieState});
+      const page:Page=await ctx.newPage();page.setDefaultTimeout(30000);
       const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));
       if(cache==="uncached")await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
       await page.addInitScript(()=>{
@@ -132,10 +132,10 @@ async function main(){
           // The STAGE baseline may already contain the earlier adaptive navigation.
           // Select its real visible control, not a revision-specific guessed label.
           // The candidate still must expose the approved Mehr/Navigation semantics.
-          const adaptiveMore=page.getByRole("button",{name:"Mehr",exact:true});
-          const legacyMore=page.getByRole("button",{name:"Weitere Navigation",exact:true});
-          const adaptive=mode==="candidate" || (mobile && await adaptiveMore.count()===1);
-          const more=adaptive?adaptiveMore:legacyMore;
+          const adaptiveMore:Locator=page.getByRole("button",{name:"Mehr",exact:true});
+          const legacyMore:Locator=page.getByRole("button",{name:"Weitere Navigation",exact:true});
+          const adaptive:boolean=mode==="candidate" || (mobile && await adaptiveMore.count()===1);
+          const more:Locator=adaptive?adaptiveMore:legacyMore;
           const drawer=adaptive?page.getByRole("region",{name:"Navigation",exact:true}):page.getByTestId("global-nav-drawer");
           if(mobile){await more.waitFor();assert.equal(await more.count(),1,"Exactly one mobile More control required");}
           // Warm once, separately recorded in the existing candidate functional
