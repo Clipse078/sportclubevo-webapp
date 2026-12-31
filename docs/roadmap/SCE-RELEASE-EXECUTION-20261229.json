@@ -3011,7 +3011,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2026-12-31T14:11:20.189Z",
+    "asOf": "2026-12-31T14:14:38.230Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -3168,7 +3168,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T14:11:20.189Z",
+      "asOf": "2026-12-31T14:14:38.230Z",
       "verifiedStage": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -4960,10 +4960,10 @@
             "run": 52978295691,
             "paths": 223,
             "behind": 0,
-            "status": "PUBLISHED_DRAFT_EXACT_CI_PENDING",
+            "status": "EXACT_AUTHENTICATED_MATERIAL_PASSED_FIXTURE_REPAIRS_PREPARED",
             "scope": "All ten incoming CR062 #1253 paths reconciled without dropping any of 215 prior candidate paths; separate independently entitled Bestellungen and Lieferantenentwürfe routes, exact submitted request hold credit scoped to same article/team-season, validated tenant-bound request provenance and fail-closed unknowns, no personal data returned. Fixed actual Prisma P2010/raw SQLSTATE 40001 adapter concurrency escape with bounded explicit conflict classification; new direct and action regression cases plus authenticated original race unchanged. Added 3 existing focused suites and original supplier desktop/mobile regression to existing runner, no new runner/service, no weakening or waiver. Auth fixture credit, same stock-first net, stale supplier, no ledger writes and live revocation. Funding UI/performance and final independent acceptance not yet verified.",
             "latestEvidence": {
-              "asOf": "2026-12-31T14:11:20.189Z",
+              "asOf": "2026-12-31T14:14:38.230Z",
               "custody": {
                 "passed": 199,
                 "failed": 1,
@@ -4981,15 +4981,28 @@
                 "warnings": 872
               },
               "typecheck": "PASS",
-              "build": "IN_PROGRESS",
-              "signedIn": "IN_PROGRESS"
+              "build": "PASS",
+              "signedIn": {
+                "job": 164030903908,
+                "physicalFunding": 9,
+                "custody": "PASS actual Chromium 320–3440 plus concurrent reservation and partial/zero shortage, stale conflict handled, independent role, stock isolation/withdrawal, team cockpit and actual CSV",
+                "tracking": "PASS actual signed-in serial/consumable and sport venue regressions",
+                "supplier": "PASS exact active submitted hold credit, stock-first net, canonical party, private provenance, stale and revocation, no writes, desktop/mobile",
+                "fundingUI": "FAIL before application journey: migration-only disposable fixture missing one canonical Finance permission; no measurement.",
+                "artifacts": [
+                  18335572872
+                ]
+              },
+              "materialKitAuth": "PASS",
+              "ancillary": "All applicable six governance + lint ratchet and import passed; unrelated integration/feature build skipped by configured branch workflow (actual integrated build succeeded)."
             },
             "fixtureRepair": {
-              "head": "08bd561b7e91dd8820f84c35d194de6a00cc84c9",
-              "tree": "07c11d03c10be7df5b8f1a5a50dc29c7942ea5ce",
-              "parent": "f58ef94e943d1d2c2d64081fb62c4fc592919eb5",
-              "status": "UNPUBLISHED_PENDING_REMAINING_EXACT_CI",
-              "note": "Exact one-file fixture matches live SQL projection. Preserve all 29 suites and actual browser/concurrency. Do not cancel remaining signed-in/paired lab."
+              "head": "eea0e1d4cc2f6d727b01cf5e0525e85a163a7474",
+              "tree": "a4c4d6714dc7b5464fee7354495ef234d4977772",
+              "parent": "08bd561b7e91dd8820f84c35d194de6a00cc84c9",
+              "status": "UNPUBLISHED_EXACT_FIXTURE_REPAIR_PAIR",
+              "note": "Current 2 fixture fixes only: stock history nonzero reserved across page boundary; identical candidate/baseline migration-only seed materializes only canonical existing Finance permission keys as in physical test (loopback disposable DB, no password or live grant). Both failures must rerun with no skip. Exact f58ef94 verified race repair and CR062 compatibility. Wait briefly for current concurrent CR057 exact CI before retry to avoid stale merge and duplicate runner consumption.",
+              "base": "ab220220fdd97c2969f60260d0347e198afd8e64"
             }
           }
         },
