@@ -1,0 +1,239 @@
+// Paired baseline/candidate lab plus real signed-in funding review. Disposable CI only.
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { chromium, type Page } from "playwright";
+import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
+import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
+import { hashPassword } from "@/lib/auth/password";
+import { createFinanceCommitment } from "@/lib/finance/services/finance-commitment-service";
+import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_USER_ID as userId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email, SCE_DS2_07G_VERIFICATION_FIXTURE_IDS as ids } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
+
+const base="http://127.0.0.1:3000";
+const mode=process.env.SCE_FUNDING_QA_MODE;
+const password=process.env.SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD;
+assert((mode==="baseline"||mode==="candidate")&&password&&process.env.CI==="true"&&process.env.APP_ENV==="local");
+assertVerificationMutationAuthorized();
+const url=assertSafeVerificationDatabase();
+assert(new URL(url).hostname==="127.0.0.1"&&process.env.DATABASE_URL===url&&process.env.DIRECT_URL===url);
+const pool=new Pool({connectionString:url});
+const db=new PrismaClient({adapter:new PrismaPg(pool)});
+const prefix="funding-ui-";
+const year=prefix+"year",budget=prefix+"budget",baseline=prefix+"baseline",season=prefix+"season",unit=prefix+"unit",report=prefix+"report";
+const teamId=(i:number)=>prefix+"team-"+i, seasonId=(i:number)=>prefix+"team-season-"+i, accountId=(i:number)=>prefix+"account-"+i,lineId=(i:number)=>prefix+"line-"+i;
+const teamName=(i:number)=>"Synthetic Funding Team "+String(i).padStart(2,"0");
+const trainerId=prefix+"trainer",trainerEmail="funding-ui-trainer@example.test";
+const route="/dashboard/finance/budget?yearId="+year;
+const output=".tmp/season-funding-ui";
+const permissions=["finance.view","finance.budget.view","finance.budget.manage","finance.approve","finance.commitment.view","finance.commitment.manage","finance.actual.view","finance.actual.manage"];
+const date=(s:string)=>new Date(s+"T00:00:00Z");
+const observations:unknown[]=[];
+const interactions:unknown[]=[];
+
+async function seed(){
+  assert.equal(await db.financeYear.count({where:{id:year}}),0,"Fresh matched lab fixture required");
+  await db.role.update({where:{id:ids.clubAdminRoleId},data:{canAccessVereinsleitung:true}});
+  for(const key of permissions){
+    const p=await db.permission.findUniqueOrThrow({where:{key}});
+    await db.rolePermission.upsert({where:{roleId_permissionId:{roleId:ids.clubAdminRoleId,permissionId:p.id}},create:{roleId:ids.clubAdminRoleId,permissionId:p.id},update:{}});
+  }
+  await db.orgUnit.create({data:{id:unit,tenantId,key:unit,name:"Synthetic funding unit"}});
+  await db.season.create({data:{id:season,key:season,name:"Synthetic funding season",startDate:date("2026-07-01"),endDate:date("2027-06-30"),isActive:true}});
+  const teams=Array.from({length:40},(_,i)=>({id:teamId(i),tenantId,slug:teamId(i),name:teamName(i),category:"JUNIOREN" as const,isActive:true}));
+  await db.team.createMany({data:teams});
+  await db.teamSeason.createMany({data:teams.map((t,i)=>({id:seasonId(i),teamId:t.id,seasonId:season,displayName:t.name,status:"ACTIVE" as const}))});
+  await db.teamSeasonOrgUnit.createMany({data:teams.map((_,i)=>({tenantId,teamSeasonId:seasonId(i),orgUnitId:unit,isPrimary:true}))});
+  await db.financeYear.create({data:{id:year,tenantId,name:"Synthetic funding year",startDate:date("2027-01-01"),endDate:date("2027-12-31"),status:"ACTIVE"}});
+  await db.financeConfiguration.upsert({where:{tenantId},create:{tenantId,setupStatus:"CONFIGURED",baseCurrency:"CHF",currentFinanceYearId:year},update:{setupStatus:"CONFIGURED",baseCurrency:"CHF",currentFinanceYearId:year}});
+  await db.financeTenantCapability.upsert({where:{tenantId_capability:{tenantId,capability:"BUDGETING"}},create:{tenantId,capability:"BUDGETING",enabled:true},update:{enabled:true}});
+  await db.financialReportingGroup.create({data:{id:report,tenantId,name:"Synthetic funding expense"}});
+  await db.financialAccount.createMany({data:Array.from({length:20},(_,i)=>({id:accountId(i),tenantId,reportingGroupId:report,name:"Synthetic funding account "+String(i).padStart(2,"0"),canonicalSemantic:"EXPENSE" as const}))});
+  await db.financeBudget.create({data:{id:budget,tenantId,financeYearId:year}});
+  await db.financeBudgetVersion.create({data:{id:baseline,budgetId:budget,status:"APPROVED",approvedAt:date("2026-12-20"),baseCurrency:"CHF",allocations:[{name:"Synthetic funding unit",amountMinor:2000000,teams:teams.map(t=>({id:t.id,name:t.name,amountMinor:50000}))}]}});
+  await db.financeBudget.update({where:{id:budget},data:{currentBaselineVersionId:baseline}});
+  await db.financeBudgetLine.createMany({data:Array.from({length:20},(_,i)=>({id:lineId(i),budgetVersionId:baseline,financialAccountId:accountId(i),amountMinor:100000}))});
+  for(let i=0;i<100;i++){
+    const article=prefix+"stock-"+i;
+    const body={title:"Synthetic Lab Stock "+String(i).padStart(3,"0"),category:"Synthetic",location:"Synthetic storage",note:"",detail:"",minimum:1,archived:false,stock:{total:10,repair:0,loans:{}},lots:[]};
+    await db.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action) VALUES(${tenantId},${article},'stock',1,${JSON.stringify(body)}::jsonb,${userId},'Fixture')`;
+  }
+  // Both revisions use the same synthetic account and evidence dataset, never a real partner.
+  const commitment=await createFinanceCommitment(db,{tenantId,userId,permissionKeys:new Set(permissions)},{financeYearId:year,title:"Synthetic funding obligation",amountMinor:10000,currency:"CHF",commitmentDate:"2027-01-15",financialAccountId:accountId(0)});
+  await db.financeCommitment.update({where:{id:commitment.id},data:{lifecycleStatus:"SUBMITTED",approvalStatus:"PENDING",submittedAt:date("2027-01-15")}});
+  return commitment.id;
+}
+async function login(page:Page,account:string){
+  const csrf=await page.request.get(base+"/api/auth/csrf");assert(csrf.ok());
+  assert((await page.request.post(base+"/api/auth/callback/credentials",{form:{csrfToken:(await csrf.json()).csrfToken,email:account,password:password!,json:"true"}})).ok());
+  assert.equal((await (await page.request.get(base+"/api/auth/session")).json())?.user?.email,account);
+}
+async function fit(page:Page,width:number){
+  await page.setViewportSize({width,height:900});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Unexpected horizontal page overflow "+width);
+}
+async function screenshot(page:Page,name:string){
+  await page.screenshot({path:output+"/"+name+".png",fullPage:true});
+}
+async function main(){
+  const commitmentId=await seed();
+  mkdirSync(output,{recursive:true});
+  const browser=await chromium.launch({headless:true});
+  try{
+    for(const width of [1440,390,3440]){
+      const ctx=await browser.newContext({viewport:{width,height:900},locale:"de-CH",timezoneId:"Europe/Zurich"});
+      const page=await ctx.newPage();
+      page.setDefaultTimeout(30000);
+      await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+      await page.addInitScript(()=>{
+        const w=window as Window&{qaLcp?:number;qaCls?:number;qaEvents?:number[];qaLongTasks?:number[]};
+        w.qaLcp=0;w.qaCls=0;w.qaEvents=[];w.qaLongTasks=[];
+        new PerformanceObserver(list=>{const last=list.getEntries().at(-1);if(last)w.qaLcp=last.startTime;}).observe({type:"largest-contentful-paint",buffered:true});
+        new PerformanceObserver(list=>{for(const raw of list.getEntries()){const e=raw as PerformanceEntry&{hadRecentInput?:boolean;value?:number};if(!e.hadRecentInput)w.qaCls=(w.qaCls??0)+(e.value??0);}}).observe({type:"layout-shift",buffered:true});
+        if(PerformanceObserver.supportedEntryTypes.includes("event"))new PerformanceObserver(list=>{for(const raw of list.getEntries()){const e=raw as PerformanceEntry&{interactionId?:number};if(e.interactionId)w.qaEvents?.push(e.duration);}}).observe({type:"event",buffered:true,durationThreshold:16} as PerformanceObserverInit);
+        if(PerformanceObserver.supportedEntryTypes.includes("longtask"))new PerformanceObserver(list=>{for(const e of list.getEntries())w.qaLongTasks?.push(e.duration);}).observe({type:"longtask",buffered:true});
+      });
+      if(width===390){
+        const client=await ctx.newCDPSession(page);
+        await client.send("Emulation.setCPUThrottlingRate",{rate:4});
+        await client.send("Network.enable");
+        await client.send("Network.emulateNetworkConditions",{offline:false,latency:150,downloadThroughput:1600000/8,uploadThroughput:750000/8});
+      }
+      await login(page,email);
+      for(let visit=0;visit<6;visit++){
+        const start=performance.now();
+        await page.goto(base+route,{waitUntil:"domcontentloaded"});
+        const region=page.getByRole("region",{name:"Saisonbudgets planen"});
+        const open=region.getByRole("button",{name:"Vorschau öffnen"});
+        await open.waitFor();
+        const usefulMs=performance.now()-start;
+        await page.waitForLoadState("load");
+        await page.waitForTimeout(500);
+        const m=await page.evaluate(()=>{
+          const w=window as Window&{qaLcp?:number;qaCls?:number};
+          const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+          const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+          return {lcp:w.qaLcp||null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),overflow:document.documentElement.scrollWidth>innerWidth+1};
+        });
+        const openStart=performance.now();
+        await open.click();
+        await region.getByRole("combobox",{name:"Saison",exact:true}).waitFor();
+        const previewOpenMs=performance.now()-openStart;
+        await region.getByRole("combobox",{name:"Saison",exact:true}).selectOption(season);
+        await region.getByRole("combobox",{name:"Team",exact:true}).selectOption(seasonId(0));
+        const optionStart=performance.now();
+        await region.getByRole("combobox",{name:"Aufwandskonto",exact:true}).selectOption(lineId(0));
+        await region.getByLabel("Betrag (CHF)").fill("250");
+        await region.getByRole("button",{name:"In Vorschau aufnehmen"}).click();
+        await region.getByText(/250.*CHF vorgeschlagen/).waitFor();
+        const previewUseMs=performance.now()-openStart,entryMs=performance.now()-optionStart;
+        observations.push({scenario:"funding",width,visit,usefulMs,previewOpenMs,previewUseMs,entryMs,...m});
+        if(visit===5){
+          await screenshot(page,"preview-"+width);
+          const scroll=await page.evaluate(async()=>{
+            const w=window as Window&{qaEvents?:number[];qaLongTasks?:number[]};const before=w.qaLongTasks?.length??0;
+            const frames:number[]=[];let last=performance.now();const start=last;const maxScroll=document.documentElement.scrollHeight-innerHeight;
+            for(;;){const now=await new Promise<number>(r=>requestAnimationFrame(r));frames.push(now-last);last=now;const t=Math.min(1,(now-start)/5000);scrollTo(0,maxScroll*(1-Math.abs(2*t-1)));if(t>=1)break;}
+            frames.sort((a,b)=>a-b);
+            return {p95FrameMs:frames[Math.floor((frames.length-1)*0.95)],worstFrameMs:frames.at(-1),eventDurations:w.qaEvents??[],scrollLongTasks:(w.qaLongTasks??[]).slice(before),maxScroll};
+          });
+          interactions.push({scenario:"funding",width,kind:"scroll-and-input-lab",...scroll});
+        }
+      }
+      for(let visit=0;visit<6;visit++){
+        const start=performance.now();
+        await page.goto(base+"/vereinsleitung/material?batch=1&team="+teamId(0),{waitUntil:"domcontentloaded"});
+        await page.getByTestId("team-custody-workspace").waitFor();
+        const open=page.getByRole("button",{name:"Verfügbaren Bestand laden"});await open.waitFor();
+        const usefulMs=performance.now()-start;
+        await page.waitForLoadState("load");await page.waitForTimeout(500);
+        const m=await page.evaluate(()=>{
+          const w=window as Window&{qaLcp?:number;qaCls?:number};
+          const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+          const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+          return {lcp:w.qaLcp||null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),overflow:document.documentElement.scrollWidth>innerWidth+1};
+        });
+        const startOpen=performance.now();await open.click();
+        await page.getByRole("button",{name:/Synthetic Lab Stock 000.*Hinzufügen/}).waitFor();
+        observations.push({scenario:"material",width,visit,usefulMs,previewOpenMs:performance.now()-startOpen,...m});
+        if(visit===5){await screenshot(page,"material-stock-"+width);const scroll=await page.evaluate(async()=>{
+          const w=window as Window&{qaEvents?:number[];qaLongTasks?:number[]};const before=w.qaLongTasks?.length??0;
+          const frames:number[]=[];let last=performance.now();const start=last;const maxScroll=document.documentElement.scrollHeight-innerHeight;
+          for(;;){const now=await new Promise<number>(r=>requestAnimationFrame(r));frames.push(now-last);last=now;const t=Math.min(1,(now-start)/5000);scrollTo(0,maxScroll*(1-Math.abs(2*t-1)));if(t>=1)break;}
+          frames.sort((a,b)=>a-b);return {p95FrameMs:frames[Math.floor((frames.length-1)*0.95)],worstFrameMs:frames.at(-1),eventDurations:w.qaEvents??[],scrollLongTasks:(w.qaLongTasks??[]).slice(before),maxScroll};
+        });interactions.push({scenario:"material",width,kind:"scroll-and-input-lab",...scroll});}
+      }
+      await ctx.close();
+    }
+    if(mode==="candidate"){
+      const page=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH"});
+      await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+      await login(page,email);
+      await page.goto(base+route);
+      const region=page.getByRole("region",{name:"Saisonbudgets planen"});
+      await region.getByRole("button",{name:"Vorschau öffnen"}).click();
+      await region.getByRole("combobox",{name:"Saison",exact:true}).selectOption(season);
+      await region.getByRole("combobox",{name:"Team",exact:true}).selectOption(seasonId(0));
+      await region.getByRole("combobox",{name:"Aufwandskonto",exact:true}).selectOption(lineId(0));
+      await region.getByLabel("Betrag (CHF)").fill("250");
+      await region.getByRole("button",{name:"In Vorschau aufnehmen"}).click();
+      const confirm=region.getByRole("switch",{name:"Ich habe die Zuteilungen geprüft"});
+      const save=region.getByRole("button",{name:"Zuteilungen speichern"});
+      assert.equal(await confirm.getAttribute("aria-checked"),"false");
+      assert(await save.isDisabled());
+      for(const width of [320,390,1440,3440]){await fit(page,width);await confirm.scrollIntoViewIfNeeded();if(width===390||width===1440)await screenshot(page,"review-"+width);}
+      assert.equal(await region.getByRole("checkbox").count(),0);
+      await confirm.focus();await page.keyboard.press("Space");assert.equal(await confirm.getAttribute("aria-checked"),"true");
+      await save.click();
+      await region.getByText(/Geprüfte Zuteilungen · Version 1/).waitFor();
+      const plan=await db.financeSeasonFundingPlan.findFirstOrThrow({where:{tenantId,budgetVersionId:baseline},include:{slices:true}});
+      assert.equal(plan.slices.length,1);assert.equal(plan.slices[0].teamSeasonId,seasonId(0));assert.equal(plan.slices[0].amountMinor,25000);
+      const allocation=page.getByRole("region",{name:"Verpflichtungen und gebuchte Beträge"});
+      await allocation.getByRole("button",{name:"Abstimmung öffnen"}).click();
+      await allocation.getByRole("combobox",{name:"Position"}).selectOption(commitmentId);
+      const amount=allocation.getByLabel(/Synthetic Funding Team 00.*max/);
+      await amount.fill("99");
+      const assigned=allocation.getByRole("switch",{name:"Zuordnung geprüft"});assert(await assigned.isDisabled());
+      await amount.fill("100");
+      const submit=allocation.getByRole("button",{name:"Zuordnung speichern"});assert(await submit.isDisabled());
+      await assigned.focus();await page.keyboard.press("Space");assert.equal(await assigned.getAttribute("aria-checked"),"true");
+      for(const width of [390,1440]){await fit(page,width);await assigned.scrollIntoViewIfNeeded();await screenshot(page,"attribution-"+width);}
+      assert.equal(await allocation.getByRole("checkbox").count(),0);
+      await submit.click();await allocation.getByText("Zuordnung gespeichert. Keine neue Buchung oder Zahlung erstellt.").waitFor();
+      const linked=await db.financeSeasonCommitmentAllocation.findFirstOrThrow({where:{tenantId,commitmentId}});
+      assert.equal(linked.amountMinor,10000);assert.equal(linked.fundingSliceId,plan.slices[0].id);
+      assert.equal(await db.financeActualEntry.count({where:{tenantId,financeYearId:year}}),0);
+      await page.reload();await region.getByRole("button",{name:"Vorschau öffnen"}).click();await region.getByText(/Geprüfte Zuteilungen · Version 2/).waitFor();
+      await page.close();
+      // A distinct trainer has one exact own-team grant only, not club finance.
+      await db.user.create({data:{id:trainerId,email:trainerEmail,firstName:"Synthetic",lastName:"Funding Trainer",passwordHash:await hashPassword(password!),tenantId,isActive:true}});
+      await db.tenantMembership.create({data:{tenantId,userId:trainerId,isActive:true}});
+      const person=await db.person.create({data:{tenantId,userId:trainerId,firstName:"Synthetic",lastName:"Funding Trainer",isActive:true,isTrainer:true}});
+      await db.trainerTeamMember.create({data:{teamSeasonId:seasonId(0),personId:person.id,status:"ACTIVE"}});
+      const role=await db.role.create({data:{tenantId,key:prefix+"trainer-role",name:"Synthetic own funding trainer",scope:"TENANT"}});
+      const permission=await db.permission.findUniqueOrThrow({where:{key:"teams.budget.view"}});
+      await db.rolePermission.create({data:{roleId:role.id,permissionId:permission.id}});
+      await db.userRole.create({data:{tenantId,userId:trainerId,roleId:role.id}});
+      const trainer=await browser.newPage({viewport:{width:390,height:900},locale:"de-CH"});
+      await trainer.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+      await login(trainer,trainerEmail);
+      await trainer.goto(base+"/dashboard/mein-programm?view=liste&teambudget="+seasonId(0));
+      const own=trainer.getByTestId("own-team-budget");await own.getByText("Saisonbudget",{exact:true}).waitFor();
+      assert.equal(await own.getByRole("option").count(),1);assert((await own.innerText()).includes("250"));assert((await own.innerText()).includes("150"));
+      assert(!(await own.innerText()).includes("Synthetic Funding Team 01"));
+      for(const width of [320,390,1440,3440]){await fit(trainer,width);if(width===390||width===1440)await screenshot(trainer,"trainer-"+width);}
+      await trainer.goto(base+"/dashboard/mein-programm?view=liste&teambudget="+seasonId(1));
+      assert.equal(await own.getByText("Saisonbudget",{exact:true}).count(),0);
+      await trainer.goto(base+route);assert.equal(await trainer.getByRole("region",{name:"Saisonbudgets planen"}).count(),0);
+      await db.userPermissionOverride.create({data:{tenantId,userId:trainerId,permissionId:permission.id,effect:"DENY"}});
+      await trainer.goto(base+"/dashboard/mein-programm?view=liste&teambudget="+seasonId(0));assert.equal(await own.count(),0);
+      await trainer.close();
+      console.log("Signed-in finance review, keyboard switches, persisted funding/attribution, unchanged actuals, exact trainer scope and live denial PASS.");
+    }
+  }finally{
+    const result={mode,revision:process.env.SCE_FUNDING_QA_REVISION,dataset:{teams:40,accounts:20,commitments:1,stockArticles:100},observations,interactions,note:"Local Chromium, cold browser/repeated navigation (interception disables HTTP cache), phone 4x CPU 150ms Fast 4G, no hosted/field INP or cold server claims."};
+    writeFileSync(output+"/measurements.json",JSON.stringify(result,null,2));console.log("SCE_FUNDING_QA_PERFORMANCE",JSON.stringify(result));
+    await browser.close();
+  }
+}
+main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{await db.$disconnect();await pool.end();});

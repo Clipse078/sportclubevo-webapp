@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const [baselinePath,candidatePath,baseSha,headSha]=process.argv.slice(2);
+const baseline=JSON.parse(readFileSync(baselinePath,"utf8")),candidate=JSON.parse(readFileSync(candidatePath,"utf8"));
+assert.equal(baseline.mode,"baseline");assert.equal(candidate.mode,"candidate");
+assert.equal(baseline.revision,baseSha);assert.equal(candidate.revision,headSha);
+assert.deepEqual(baseline.dataset,candidate.dataset);
+const p75=a=>[...a].sort((x,y)=>x-y)[Math.ceil(a.length*.75)-1];
+const issues=[],report=[];
+for(const scenario of ["funding","material"])for(const width of [390,1440,3440]){
+  const select=r=>r.observations.filter(x=>x.width===width&&x.scenario===scenario).sort((a,b)=>a.visit-b.visit);
+  const a=select(baseline),b=select(candidate);
+  assert.deepEqual(a.map(x=>x.visit),[0,1,2,3,4,5]);assert.deepEqual(b.map(x=>x.visit),[0,1,2,3,4,5]);
+  for(const row of [...a,...b])for(const metric of ["lcp","ttfb","cls","usefulMs","previewOpenMs","transfer"]){
+    assert(typeof row[metric]==="number"&&Number.isFinite(row[metric])&&row[metric]>=0,`Incomplete value: ${metric}, ${width}`);
+  }
+  const metrics=[
+    ["cold LCP",a[0].lcp,b[0].lcp,2500],
+    ["repeat LCP",p75(a.slice(1).map(x=>x.lcp)),p75(b.slice(1).map(x=>x.lcp)),1000],
+    ["repeat TTFB",p75(a.slice(1).map(x=>x.ttfb)),p75(b.slice(1).map(x=>x.ttfb)),300],
+    ["repeat useful route",p75(a.slice(1).map(x=>x.usefulMs)),p75(b.slice(1).map(x=>x.usefulMs)),1000],
+    ["open preview",p75(a.map(x=>x.previewOpenMs)),p75(b.map(x=>x.previewOpenMs)),1000],
+    ["CLS",Math.max(...a.map(x=>x.cls)),Math.max(...b.map(x=>x.cls)),.05],
+    ["repeat transfer bytes",p75(a.slice(1).map(x=>x.transfer)),p75(b.slice(1).map(x=>x.transfer)),Infinity],
+  ];
+  for(const [metric,before,after,target] of metrics){
+    report.push({scenario,width,metric,before,after,target:Number.isFinite(target)?target:null});
+    if(after>target)issues.push({scenario,width,metric,reason:"budget",after,target});
+    if(metric!=="CLS"&&before>0&&after>before*1.1)issues.push({scenario,width,metric,reason:"potential >10% regression; repeat before acceptance",before,after});
+  }
+  if(b.some(x=>x.overflow))issues.push({scenario,width,reason:"page overflow"});
+  const scroll=candidate.interactions.find(x=>x.width===width&&x.scenario===scenario&&x.kind==="scroll-and-input-lab");
+  assert(scroll&&Number.isFinite(scroll.p95FrameMs)&&Number.isFinite(scroll.worstFrameMs));
+  if(scroll.p95FrameMs>20||scroll.worstFrameMs>100||scroll.scrollLongTasks.some(x=>x>50))issues.push({scenario,width,reason:"scroll budget",scroll});
+}
+console.log("SCE_FUNDING_COMPARISON",JSON.stringify({baseline:baseSha,candidate:headSha,report,issues,limitations:"One paired lab run, cache disabled by local-only interception, not field INP/real-device/cold-server/independent visual or 9.5 acceptance. Potential regressions require repeat."}));
+if(issues.length)process.exitCode=1;

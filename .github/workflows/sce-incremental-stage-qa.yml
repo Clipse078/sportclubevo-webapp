@@ -535,6 +535,45 @@ jobs:
           path: .tmp/material-custody-auth/*.png
           if-no-files-found: warn
 
+      - name: Exact candidate signed-in finance UI and critical-path lab
+        if: github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        run: bash scripts/stage/season-funding-qa-run.sh candidate
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        with:
+          name: funding-candidate-qa
+          path: .tmp/season-funding-ui/
+          if-no-files-found: warn
+      # Use the already provisioned runner; no new runner or cloud database.
+      # Check out the exact PR base SHA; carry only the identical synthetic measurement harness.
+      - uses: actions/checkout@v4
+        if: github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .sce-funding-baseline
+          persist-credentials: false
+      - name: Exact baseline same fixture and lab
+        if: github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        run: |
+          cp scripts/stage/season-funding-authenticated-performance.ts scripts/stage/season-funding-qa-run.sh .sce-funding-baseline/scripts/stage/
+          cd .sce-funding-baseline
+          bash scripts/stage/feature-build-ci.sh install
+          bash scripts/stage/feature-build-ci.sh build
+          bash scripts/stage/season-funding-qa-run.sh baseline
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        with:
+          name: funding-baseline-qa
+          path: .sce-funding-baseline/.tmp/season-funding-ui/
+          if-no-files-found: warn
+      - name: Compare exact funding and material lab budgets
+        if: github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node scripts/stage/season-funding-qa-compare.mjs .sce-funding-baseline/.tmp/season-funding-ui/measurements.json .tmp/season-funding-ui/measurements.json "$BASE_SHA" "$HEAD_SHA"
+
   material-kits-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
