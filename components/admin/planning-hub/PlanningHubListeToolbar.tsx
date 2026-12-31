@@ -31,6 +31,15 @@ export default function PlanningHubListeToolbar({
   const scopeHref = buildPlanningHubHref(urlState, { search: "" });
   const sent = useRef<string | null>(null);
   const previousScope = useRef(scopeHref);
+  const [pendingSearch,setPendingSearch]=useState(false);
+  const [sentSearch,setSentSearch]=useState<string|null>(null);
+  const [lastUrl,setLastUrl]=useState({scope:scopeHref,search:urlState.search});
+  if(lastUrl.scope!==scopeHref||lastUrl.search!==urlState.search){
+    const preserve=lastUrl.scope===scopeHref&&sentSearch===urlState.search&&pendingSearch;
+    setLastUrl({scope:scopeHref,search:urlState.search});
+    if(!preserve){setDraftSearch(urlState.search);setPendingSearch(false);}
+    setSentSearch(null);
+  }
 
   function cancelSearch() {
     if (debounceRef.current !== null) clearTimeout(debounceRef.current);
@@ -42,7 +51,6 @@ export default function PlanningHubListeToolbar({
     // Receiving the previous search must not wipe a newer draft.
     if (previousScope.current !== scopeHref || sent.current !== urlState.search || debounceRef.current === null) {
       cancelSearch();
-      setDraftSearch(urlState.search);
     }
     previousScope.current = scopeHref;
     sent.current = null;
@@ -51,13 +59,16 @@ export default function PlanningHubListeToolbar({
   function commitSearch(next: string) {
     const trimmed = next.trim();
     cancelSearch();
+    setPendingSearch(false);
     if (trimmed === (sent.current ?? urlState.search.trim())) return;
     sent.current = trimmed;
+    setSentSearch(trimmed);
     router.replace(buildPlanningHubHref(urlState, { search: trimmed }), { scroll: false });
   }
 
   function scheduleCommit(next: string) {
     cancelSearch();
+    setPendingSearch(true);
     debounceRef.current = setTimeout(() => commitSearch(next), 320);
   }
 
@@ -116,6 +127,8 @@ export default function PlanningHubListeToolbar({
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
               cancelSearch();
               sent.current = null;
+              setSentSearch(null);
+              setPendingSearch(false);
               setDraftSearch("");
               input.current?.focus({preventScroll:true});
             }}

@@ -9,7 +9,7 @@ import {
   Pencil,
   Trash2 } from "lucide-react";
 import { ArchiveSceIcon } from "@/components/icons/domain-sce-icon-components";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import TrainingSeriesArchiveButton from "./TrainingSeriesArchiveButton";
 import TrainingSeriesDeleteControl from "./TrainingSeriesDeleteControl";
 import { SoccerPitchLineIcon } from "@/components/admin/shared/planning/FacilityResourceIdentity";
@@ -124,12 +124,9 @@ export default function TrainingSeriesRowContextMenu({
     setOpen(false);
   }
 
-  useEffect(() => {
-    if (open) return;
-    setChooserPanel(null);
-    setEntry(null);
-    setDeleteEntry(null);
-  }, [open]);
+  if(!open&&(chooserPanel||archiveEntry||deleteEntry)){
+    setChooserPanel(null);setEntry(null);setDeleteEntry(null);
+  }
 
   function renderRootMenu() {
     return (

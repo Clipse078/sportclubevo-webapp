@@ -214,7 +214,8 @@ export async function loadTombstonedExternalMatchIds(
  * Returns null when no active season is found — the caller will use null
  * as seasonId on the Event (still stored, just not linked to a Season).
  */
-export async function resolveActiveSeason(_tenantId: string): Promise<string | null> {
+export async function resolveActiveSeason(tenantId: string): Promise<string | null>;
+export async function resolveActiveSeason(): Promise<string | null> {
   // Season is currently a global (non-tenant-scoped) entity.
   // The _tenantId parameter is reserved for future per-tenant season scoping.
   const activeSeason = await prisma.season.findFirst({

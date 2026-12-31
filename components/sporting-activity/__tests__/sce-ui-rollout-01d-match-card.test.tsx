@@ -18,10 +18,7 @@ import {
   SCE_ACTIVITY_LOCATION_FOREGROUND_CLASS,
   SCE_ACTIVITY_SECONDARY_IDENTITY_FOREGROUND_CLASS,
 } from "@/lib/sporting-activity-presentation/canonical/activity-card-semantic-tokens";
-import {
-  sceMatchCenterTypographyScale,
-  SCE_MATCH_RICH_DENSITY_SCALE,
-} from "@/lib/sporting-activity-presentation/canonical/match-card-rich-density";
+import { SCE_MATCH_RICH_DENSITY_SCALE } from "@/lib/sporting-activity-presentation/canonical/match-card-rich-density";
 import type { SceActivityPresentationDensity } from "@/lib/sporting-activity-presentation/canonical/types";
 
 const FMT = { locale: "de-CH", timezone: "Europe/Zurich" };
@@ -46,16 +43,7 @@ function homeAwaySides(container: HTMLElement) {
   return { home, away, fixture };
 }
 
-function stackedIdentityOrder(sideEl: Element | null | undefined) {
-  expect(sideEl).toBeTruthy();
-  const crest = sideEl!.querySelector('[data-sce-match-region$="-crest"]');
-  const name = sideEl!.querySelector('[data-sce-match-region$="-name"]');
-  expect(name).toBeTruthy();
-  if (crest && name) {
-    expect(crest.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  }
-  return { crest, name };
-}
+
 
 describe("SCE-UI-ROLLOUT-01D — SceMatchCard", () => {
   it.each(DENSITIES)("renders fixture home left / away right at density %s", (density) => {

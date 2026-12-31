@@ -1,15 +1,9 @@
 import {
   fetchAllClubDirectoryBrowseClubs,
   fetchClubDirectoryClubsPage,
-  type ClubDirectoryClientClub,
 } from "@/lib/club-directory/club-directory-client";
 import { projectClientClubToSelectable, projectTeamSummaryDtoToSelectable } from "./selectable-projection";
 import type { SceSelectableClub, SceSelectableTeam } from "./types";
-
-type SelectableClubsApiResponse = {
-  clubs?: ClubDirectoryClientClub[];
-  error?: string;
-};
 
 type SelectableTeamsApiResponse = {
   teams?: Array<{

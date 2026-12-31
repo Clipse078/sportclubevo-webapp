@@ -2,16 +2,7 @@
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState } from "react";
-import {
-  FolderOpen,
-  FolderPlus,
-  ChevronRight,
-  ChevronDown,
-  Loader2,
-  MoreHorizontal,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { FolderPlus, ChevronRight, ChevronDown, Loader2, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import type { MediaFolderTree } from "@/lib/media/types";
 
 type MediaFolderSidebarProps = {
@@ -155,6 +146,7 @@ function FolderTreeNode({
 
   async function handleRename(e: React.FormEvent) {
     e.preventDefault();
+    if (saving) return;
     if (!renameName.trim() || renameName.trim() === node.name) {
       setRenaming(false);
       return;
@@ -224,6 +216,7 @@ function FolderTreeNode({
           <form onSubmit={handleRename} className="flex-1">
             <input
               autoFocus
+              readOnly={saving}
               value={renameName}
               onChange={(e) => setRenameName(e.target.value)}
               onBlur={() => setRenaming(false)}

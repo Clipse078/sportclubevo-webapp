@@ -439,7 +439,6 @@ function VeranstaltungOperationalPanel({
   locale,
   timezone,
   facilityGroupsByAllocationGroup,
-  tenantDressingRoomOccupancyPresets,
   plannerEditAccess,
   onSaved,
 }: {

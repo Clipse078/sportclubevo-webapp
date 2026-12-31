@@ -253,7 +253,7 @@ export default function MeineAufgabenQuickCreateDialog({
               </label>
             </div>
 
-            <TaskDescriptionFormField compact inputId="meine-aufgaben-create-description" />
+            <TaskDescriptionFormField deferEditorMount compact inputId="meine-aufgaben-create-description" />
 
             <TaskReminderFields
               timeZone={timeZone}

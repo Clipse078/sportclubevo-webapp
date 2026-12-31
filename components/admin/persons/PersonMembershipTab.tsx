@@ -221,11 +221,16 @@ function MembershipFormDialog({
   const [requestedDay, setRequestedDay] = useState(initialValues.startsAt);
   const [confirmedDay, setConfirmedDay] = useState<string | null>(null);
   const [requestRevision, setRequestRevision] = useState(0);
-  const [loadingCategory, setLoadingCategory] = useState(false);
+  const [loadingCategory, setLoadingCategory] = useState(!existingCategory);
+  const categoryScope=JSON.stringify([Boolean(existingCategory),suggestForPersonId,requestedDay,requestRevision]);
+  const [previousCategoryScope,setPreviousCategoryScope]=useState(categoryScope);
+  if(previousCategoryScope!==categoryScope){
+    setPreviousCategoryScope(categoryScope);
+    if(!existingCategory){setLoadingCategory(true);setCategoryError(false);setSuggestion(null);setConfirmedDay(null);setSuggestionUnavailable(false);}
+  }
   useEffect(() => {
     if (existingCategory) return;
     const controller = new AbortController();
-    setLoadingCategory(true);setCategoryError(false);setSuggestion(null);setConfirmedDay(null);setSuggestionUnavailable(false);
     const catalogUrl = "/api/membership-categories";
     const url = suggestForPersonId ? `${catalogUrl}?suggestFor=${encodeURIComponent(suggestForPersonId)}&onDate=${encodeURIComponent(requestedDay)}` : catalogUrl;
     fetch(url, { signal: controller.signal }).then(async response => {

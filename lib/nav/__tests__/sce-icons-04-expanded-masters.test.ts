@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  NAV_DESTINATION_SCE_ICON_BY_KEY,
-  getNavDestinationSceIconName,
-  getQuickAccessSceIconName,
-} from "@/lib/nav/nav-destination-sce-icons";
+import { getNavDestinationSceIconName, getQuickAccessSceIconName } from "@/lib/nav/nav-destination-sce-icons";
 import {
   SCE_MASTER_SEMANTIC_MAPPING_AUDIT,
   summarizeSceSemanticMappingAudit,

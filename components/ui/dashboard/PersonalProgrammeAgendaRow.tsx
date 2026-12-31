@@ -71,6 +71,10 @@ export function PersonalProgrammeAgendaRow({
     );
   }
 
+  return <LegacyPersonalProgrammeAgendaRow item={item} timeLabel={timeLabel} endTimeLabel={endTimeLabel} highlighted={highlighted} className={className} />;
+}
+
+function LegacyPersonalProgrammeAgendaRow({ item, timeLabel, endTimeLabel, highlighted = false, className }: PersonalProgrammeAgendaRowProps) {
   const resolvedPresentation = resolvePersonalProgrammeActivityPresentation(item);
   const presentationItem =
     resolvedPresentation && !item.activityPresentation

@@ -50,10 +50,7 @@ const requestStatusLabels: Record<PlayerReleaseRequestStatus, string> = {
   CANCELLED: "Zurückgezogen",
 };
 
-function isEventCancelledStatus(status: string | null | undefined): boolean {
-  const normalized = String(status ?? "").trim().toUpperCase();
-  return normalized === "CANCELLED" || normalized === "CANCELED";
-}
+
 
 export function deriveCrossTeamOperationalPresentation(input: {
   releaseStatus: PlayerReleaseStatus;

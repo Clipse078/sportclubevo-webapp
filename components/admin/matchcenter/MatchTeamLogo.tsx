@@ -1,4 +1,3 @@
-import { Shield } from "lucide-react";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 type MatchTeamLogoProps = {

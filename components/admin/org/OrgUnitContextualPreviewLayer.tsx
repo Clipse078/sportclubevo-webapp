@@ -1,7 +1,7 @@
 "use client";
 
 import { resolveSceModalOverlayThemeAttribute } from "@/lib/ui/sce-modal-overlay-theme";
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import SceOrgUnitPreviewCard from "@/components/sce/org/SceOrgUnitPreviewCard";
 import {
@@ -33,6 +33,10 @@ type Props = {
   onViewAllStaff?: (unitId: string) => void;
 };
 
+const subscribeViewport=(callback:()=>void)=>{window.addEventListener("resize",callback);return()=>window.removeEventListener("resize",callback);};
+const readViewport=()=>typeof window==="undefined"?"":`${window.innerWidth}:${window.innerHeight}`;
+const serverViewport=()=>"";
+
 export default function OrgUnitContextualPreviewLayer({
   openUnitId,
   openAnchor,
@@ -47,7 +51,7 @@ export default function OrgUnitContextualPreviewLayer({
   onOpenDetails,
   onViewAllStaff,
 }: Props) {
-  const [placement, setPlacement] = useState<{ top: number; left: number } | null>(null);
+  const viewport=useSyncExternalStore(subscribeViewport,readViewport,serverViewport);
 
   const unit = useMemo(
     () => (openUnitId ? orgUnits.find((u) => u.id === openUnitId) : undefined),
@@ -74,21 +78,10 @@ export default function OrgUnitContextualPreviewLayer({
     });
   }, [unit, enrichment, resolveRoleName]);
 
-  useLayoutEffect(() => {
-    if (!openUnitId || !openAnchor || typeof window === "undefined") {
-      setPlacement(null);
-      return;
-    }
-
-    const next = computeOrgUnitPreviewPlacement({
-      anchor: openAnchor,
-      viewportWidth: window.innerWidth,
-      viewportHeight: window.innerHeight,
-      previewWidth: SCE_ORG_UNIT_PREVIEW_WIDTH_PX,
-      chromeInsets,
-    });
-    setPlacement({ top: next.top, left: next.left });
-  }, [openUnitId, openAnchor, chromeInsets]);
+  const [viewportWidth,viewportHeight]=viewport.split(":").map(Number);
+  const placement=openUnitId&&openAnchor&&viewport?computeOrgUnitPreviewPlacement({
+    anchor:openAnchor,viewportWidth,viewportHeight,previewWidth:SCE_ORG_UNIT_PREVIEW_WIDTH_PX,chromeInsets
+  }):null;
 
   if (!openUnitId || !unit || !model || !openAnchor || !placement || typeof document === "undefined") {
     return null;

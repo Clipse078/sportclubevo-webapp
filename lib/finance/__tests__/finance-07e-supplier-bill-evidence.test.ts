@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { FinanceDomainError } from "@/lib/finance/errors";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { createFinanceCommitment } from "@/lib/finance/services/finance-commitment-service";
 import {
@@ -116,9 +115,38 @@ describe("FIN-07E supplier bill evidence links (existing schema)", () => {
     ).rejects.toMatchObject({ code: "FINANCE_NOT_FOUND" });
   });
 
+  it("denies direct reads and links before lookup when commitment view is denied", async () => {
+    const store = createCommitmentMockStore();
+    const db = makeCommitmentMockDb(store);
+    const ctx = commitmentCtx({ deniedPermissionKeys: new Set([PERMISSIONS.FINANCE_COMMITMENT_VIEW]) });
+    await expect(listSupplierBillEvidenceForCommitment(db as never, ctx, "missing")).rejects.toMatchObject({ code: "FINANCE_FORBIDDEN" });
+    await expect(linkSupplierBillExternalReferenceToCommitment(db as never, ctx, { commitmentId: "missing", externalReference: "X" })).rejects.toMatchObject({ code: "FINANCE_FORBIDDEN" });
+    expect(store.financeEconomicEvidenceLink).toHaveLength(0);
+  });
+
+  it("uses the same serializable transaction for commitment lookup, evidence and audit", async () => {
+    const store = createCommitmentMockStore();
+    const tx = makeCommitmentMockDb(store);
+    const created = await createFinanceCommitment(tx as never, commitmentCtx(), { financeYearId: commitmentYearId, title: "Atomic bill", amountMinor: 100, currency: "CHF", commitmentDate: "2026-01-01" });
+    const rejectOutside = async () => { throw new Error("outside transaction"); };
+    let isolation: unknown;
+    const db = { ...tx, financeCommitment: { ...tx.financeCommitment, findFirst: rejectOutside }, financeEconomicEvidenceLink: { ...tx.financeEconomicEvidenceLink, create: rejectOutside }, auditLog: { create: rejectOutside }, $transaction: async (fn: (client: typeof tx) => Promise<unknown>, options: { isolationLevel: string }) => { isolation = options.isolationLevel; return fn(tx); } };
+    await linkSupplierBillExternalReferenceToCommitment(db as never, commitmentCtx(), { commitmentId: created.id, externalReference: "ATOMIC-1" });
+    expect(isolation).toBe("Serializable");
+    expect(store.financeEconomicEvidenceLink.some(row => row.evidenceRefId === "ATOMIC-1")).toBe(true);
+    expect(store.auditLog.some(row => row.action === "EVIDENCE_LINKED")).toBe(true);
+  });
+
+  it("returns a conflict instead of replaying a serialization failure", async () => {
+    const store = createCommitmentMockStore();
+    const db = { ...makeCommitmentMockDb(store), $transaction: async () => { throw Object.assign(new Error("serialization"), { code: "P2034" }); } };
+    await expect(linkSupplierBillExternalReferenceToCommitment(db as never, commitmentCtx(), { commitmentId: "c", externalReference: "X" })).rejects.toMatchObject({ code: "FINANCE_COMMITMENT_INVALID_STATE", status: 409 });
+    expect(store.financeEconomicEvidenceLink).toHaveLength(0);
+  });
+
   it("rejects duplicate tenant-wide supplier bill reference", async () => {
     const store = createCommitmentMockStore();
-    const db = makeCommitmentMockDb(store) as never;
+    const db = makeCommitmentMockDb(store);
     const dbWithDuplicate = {
       ...db,
       financeEconomicEvidenceLink: {
@@ -140,18 +168,20 @@ describe("FIN-07E supplier bill evidence links (existing schema)", () => {
         },
       },
     };
-    const created = await createFinanceCommitment(dbWithDuplicate, commitmentCtx(), {
+    // Apply the duplicate constraint inside the transaction, not only to the root client.
+    const transactionalDb = { ...dbWithDuplicate, $transaction: async (fn: (tx: typeof dbWithDuplicate) => Promise<unknown>) => fn(dbWithDuplicate) };
+    const created = await createFinanceCommitment(transactionalDb as never, commitmentCtx(), {
       financeYearId: commitmentYearId,
       title: "First",
       amountMinor: 100,
       currency: "CHF",
       commitmentDate: "2026-01-01",
     });
-    await linkSupplierBillExternalReferenceToCommitment(dbWithDuplicate, commitmentCtx(), {
+    await linkSupplierBillExternalReferenceToCommitment(transactionalDb as never, commitmentCtx(), {
       commitmentId: created.id,
       externalReference: "DUP-1",
     });
-    const second = await createFinanceCommitment(dbWithDuplicate, commitmentCtx(), {
+    const second = await createFinanceCommitment(transactionalDb as never, commitmentCtx(), {
       financeYearId: commitmentYearId,
       title: "Second",
       amountMinor: 200,
@@ -159,10 +189,10 @@ describe("FIN-07E supplier bill evidence links (existing schema)", () => {
       commitmentDate: "2026-02-01",
     });
     await expect(
-      linkSupplierBillExternalReferenceToCommitment(dbWithDuplicate, commitmentCtx(), {
+      linkSupplierBillExternalReferenceToCommitment(transactionalDb as never, commitmentCtx(), {
         commitmentId: second.id,
         externalReference: "DUP-1",
       }),
-    ).rejects.toBeInstanceOf(FinanceDomainError);
+    ).rejects.toMatchObject({ code: "FINANCE_SUPPLIER_BILL_ALREADY_LINKED", status: 409 });
   });
 });

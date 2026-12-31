@@ -160,10 +160,12 @@ describe("SceModalOverlay portal contract SCE-RESPONSIVE-01G", () => {
         onOpenItem={() => {}}
         onEditItem={() => {}}
         canEditItem={() => true}
+        permissionContext={{canViewTrainings:true,canManageTrainings:true,canManageEvents:false,canManageAllocations:false,isStandardplan:true,alternativePlanId:null}}
       />,
     );
 
-    expect(screen.getByTestId("aggregate-inspection-open")).toBeInTheDocument();
-    expect(screen.getByTestId("aggregate-inspection-edit")).toBeInTheDocument();
+    const dialog=screen.getByTestId("aggregated-activity-inspection-dialog");
+    expect(dialog).toContainElement(screen.getByTestId("aggregate-inspection-open"));
+    expect(dialog).toContainElement(screen.getByTestId("aggregate-inspection-edit"));
   });
 });

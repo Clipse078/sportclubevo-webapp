@@ -9,15 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  CARD_DEMAND_PAGE_MAX,
-  InfoboardScreen1,
-  computeMatchDemand,
-  computeTrainingGroupDemand,
-  paginateDisplayList,
-  type DisplayItem,
-  type FlatEvent,
-} from "@/components/infoboard/screen1/InfoboardScreen1";
+import { InfoboardScreen1, computeMatchDemand, computeTrainingGroupDemand, paginateDisplayList, type DisplayItem, type FlatEvent } from "@/components/infoboard/screen1/InfoboardScreen1";
 import { InfoboardPageRotator } from "@/components/infoboard/screen1/InfoboardPageRotator";
 import {
   buildWednesday20260826Feed,

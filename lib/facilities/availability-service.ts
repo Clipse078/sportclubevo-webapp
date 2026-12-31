@@ -41,10 +41,7 @@ import { prisma } from "@/lib/db/prisma";
 import type { FacilityResourceType } from "@prisma/client";
 import { timeRangesOverlap } from "@/lib/facilities/allocation-rules";
 import { computeResourceOccupancyWindow, isMeaningfulEventInterval } from "@/lib/facilities/resource-occupancy-window";
-import {
-  classifyFacilityResourceType,
-  type TrainingAllocationGroupKey,
-} from "@/lib/training/allocation-groups";
+import { classifyFacilityResourceType } from "@/lib/training/allocation-groups";
 import {
   type CanonicalAvailabilityGroup,
   facilityResourceTypesForAvailabilityGroup,

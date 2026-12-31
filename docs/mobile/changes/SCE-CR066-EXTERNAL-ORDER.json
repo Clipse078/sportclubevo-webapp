@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "privacy",
+    "membership"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Internal capture of already external supplier orders and existing physical receipt claims. No native contract, stock or finance writes.",
+  "access": "Current Material, Teams, People, Finance VIEW/ADMIN and commitment VIEW/MANAGE; same tenant, fresh DENY and verified immutable evidence.",
+  "verification": "Pure order and partial receipt assertions, additive migration and disposable signed-in desktop/mobile order capture, explicit permission denial, receipt attribution and canonical bill lifecycle."
+}

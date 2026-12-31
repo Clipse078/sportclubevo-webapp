@@ -54,14 +54,6 @@ import { ClubCrest } from "@/components/sporting-activity/ClubCrest";
 import { ActivityTypePill } from "./ActivityTypePill";
 import { SceTrainingCardStatus } from "./SceTrainingCardStatus";
 import { SceTeamName } from "@/components/design-system/typography";
-import {
-  SceActivityListRowDressingRoomMeta,
-  SceActivityListRowLocationMeta,
-  SceActivityListRowOperationalMetaRow,
-  SceActivityListRowOrganizationalContext,
-  SceActivityListRowPrimaryIdentityRow,
-  SceActivityListRowTimeMeta,
-} from "./SceActivityListRowOperationalMeta";
 
 export type SceTrainingCardSurface = "standalone" | "detail-embed" | "list-row";
 
@@ -155,7 +147,6 @@ function formatSessionTimeOnly(model: SceTrainingPresentationModel, fmtCfg: Tena
 
 function SceTrainingTypeHeader({
   model,
-  density,
   showStatus,
   listRow = false,
 }: {
@@ -654,15 +645,6 @@ function MotionPreservingTeamSlot({
       )}
     </div>
   );
-}
-
-function SceTrainingDashboardAgendaListRowContent(props: {
-  model: SceTrainingPresentationModel;
-  density: SceActivityPresentationDensity;
-  fmtCfg: TenantFormatConfig;
-  showStatus: boolean;
-}) {
-  return <SceTrainingListRowOperationalContent {...props} />;
 }
 
 function SceTrainingListRowIdentityContent({

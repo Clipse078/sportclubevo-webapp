@@ -1,3 +1,4 @@
+import { listenForEditorKeydown } from "@/lib/sce-writing/editor-keydown";
 import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect } from "react";
 
@@ -28,8 +29,7 @@ export function useSceWritingLinkShortcut(editor: Editor | null, disabled: boole
         addLink();
       }
     };
-    editor.view.dom.addEventListener("keydown", onKeyDown);
-    return () => editor.view.dom.removeEventListener("keydown", onKeyDown);
+    return listenForEditorKeydown(editor, onKeyDown);
   }, [editor, disabled, addLink]);
 
   return addLink;

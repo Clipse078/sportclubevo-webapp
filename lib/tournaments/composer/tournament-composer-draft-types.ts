@@ -1,8 +1,4 @@
-import type {
-  TournamentDressingRoomAllocationDraft,
-  TournamentParticipantDraft,
-  TournamentResourceAllocationDraft,
-} from "@/lib/tournaments/create-tournament-orchestration";
+import type { TournamentParticipantDraft, TournamentResourceAllocationDraft } from "@/lib/tournaments/create-tournament-orchestration";
 import type { TournamentComposerPlannerDraft } from "./tournament-composer-planner-types";
 import type { TournamentComposerPlayingUnitDraft } from "./tournament-composer-playing-units";
 

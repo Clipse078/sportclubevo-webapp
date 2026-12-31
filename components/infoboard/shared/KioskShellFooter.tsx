@@ -24,6 +24,7 @@
  *   - No new Date() without argument
  */
 
+import NextImage from "next/image";
 import type { ReactElement } from "react";
 import { AnnouncementTicker } from "@/components/infoboard/screen1/AnnouncementTicker";
 import { VenueJumbotronAmbientLayer } from "@/components/infoboard/venue-display/VenueAmbientLayer";
@@ -51,7 +52,6 @@ export type KioskShellFooterProps = {
 // â”€â”€ Component â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export function KioskShellFooter({
-  productLogoSrc,
   leftLabel,
   announcement,
   jumbotronAmbient = false,
@@ -181,7 +181,7 @@ export function KioskShellFooter({
           flexShrink: 0,
         }}
       >
-          <img
+          <NextImage unoptimized width={1499} height={284}
             src="/images/branding/sportclubevo_logo_alt.png"
             alt="SportClubEvo"
             style={{

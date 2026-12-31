@@ -21,18 +21,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  */
 
 import Link from "next/link";
-import {
-  ArrowRight,
-  CalendarDays,
-  CheckCircle2,
-  Circle,
-  AlertTriangle,
-  MapPin,
-  Clock3,
-  Eye,
-  EyeOff,
-  Radio,
-} from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, Circle, AlertTriangle, Clock3, Eye, EyeOff, Radio } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { ClubLogo } from "@/components/admin/club-directory/ClubLogo";
 import { resolveClubIdentityLogoUrl } from "@/lib/matchcenter/club-identity";

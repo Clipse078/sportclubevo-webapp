@@ -167,7 +167,7 @@ export function PreviewStudio({
     }
     window.addEventListener("message", receiveFrameState);
     return () => window.removeEventListener("message", receiveFrameState);
-  }, []);
+  }, [studioPages]);
 
   function pushStudioToFrame(nextStudio: Screen1StudioConfig) {
     frameRef.current?.contentWindow?.postMessage(

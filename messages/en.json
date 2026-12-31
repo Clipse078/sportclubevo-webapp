@@ -2031,6 +2031,15 @@
       "platformGovernance": "Governance",
       "platformCommercial": "Commercial",
       "platformOperations": "Operations"
+    },
+    "adaptive": {
+      "areas": "Club areas",
+      "expand": "Expand navigation",
+      "collapse": "Collapse navigation",
+      "overview": "Overview",
+      "personal": "My tasks",
+      "tasks": "Tasks",
+      "submenu": "Submenu"
     }
   }
 }

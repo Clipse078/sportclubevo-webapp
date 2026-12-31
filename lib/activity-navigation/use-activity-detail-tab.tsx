@@ -19,8 +19,6 @@ export function ActivityDetailTabProvider({
   return <SceContextTabProvider config={config}>{children}</SceContextTabProvider>;
 }
 
-export function useActivityDetailTab(
-  config?: ActivityTabNavigationConfig,
-): ContextDetailTabState<ActivityTabKey> {
-  return useContextDetailTab<ActivityTabKey>(config);
+export function useActivityDetailTab(): ContextDetailTabState<ActivityTabKey> {
+  return useContextDetailTab<ActivityTabKey>();
 }

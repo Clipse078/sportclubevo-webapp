@@ -140,21 +140,7 @@ const CRITERIA: TenantCriterion[] = [
   },
 ];
 
-const FULL_PERMISSIONS: PersonDomainPermissions = {
-  canViewFinance: true,
-  canManageFinance: true,
-  canViewHealth: true,
-  canManageHealth: true,
-  canViewPrivateDocuments: true,
-  canManagePrivateDocuments: true,
-  canViewDevelopment: true,
-  canManageDevelopment: true,
-  canViewAssessments: true,
-  canManageAssessments: true,
-  canViewAudit: true,
-      canViewContact: false,
-      canManageContact: false,
-};
+
 
 function makeTrainer(): PersonTrainerMembership {
   return {

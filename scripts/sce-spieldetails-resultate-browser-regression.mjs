@@ -262,46 +262,9 @@ async function assertResultRowHasNoConsumeDetailLink(page, fixture) {
   }
 }
 
-async function followLocalResultateLinkOnMatchcenter(page, eventId) {
-  const row = page.getByTestId(`matchcenter-result-row-${eventId}`);
-  await row.scrollIntoViewIfNeeded({ timeout: 60_000 });
-  await row.waitFor({ state: "visible", timeout: 60_000 });
-  const mode = await row.locator("[data-sfv-resultate-details-mode]").getAttribute("data-sfv-resultate-details-mode");
-  if (mode !== "local-record") {
-    throw new Error(`Expected local-record on matchcenter row ${eventId}, got ${mode ?? "null"}`);
-  }
-  const localLink = row.getByTestId(`matchcenter-result-spieldetails-link-${eventId}`);
-  await localLink.waitFor({ state: "visible", timeout: 30_000 });
-  const label = (await localLink.textContent())?.trim() ?? "";
-  if (!label.includes("Resultat anzeigen")) {
-    throw new Error(`Expected Resultat anzeigen for local-record row ${eventId}, got "${label}"`);
-  }
-  await localLink.click({ timeout: 30_000 });
-  await page.waitForURL(/\/dashboard\/matchcenter\/[^/]+(\?|$)/, { timeout: 30_000 });
-  if (page.url().includes("/spieldetails")) {
-    throw new Error("Local-record navigation must not open /spieldetails");
-  }
-  await page.getByTestId("matchcenter-record-resultate-back").waitFor({ state: "visible", timeout: 15_000 });
-  await page.getByTestId("matchcenter-record-resultate-back").click();
-  await page.waitForURL(/tab=RESULTATE/, { timeout: 30_000 });
-}
 
-async function followLocalResultateLinkOnTeam(page, eventId) {
-  const shell = page.getByTestId(`team-result-shell-${eventId}`);
-  await shell.scrollIntoViewIfNeeded({ timeout: 60_000 });
-  const mode = await shell.locator("[data-sfv-resultate-details-mode]").getAttribute("data-sfv-resultate-details-mode");
-  if (mode !== "local-record") {
-    throw new Error(`Expected local-record on team row ${eventId}, got ${mode ?? "null"}`);
-  }
-  const localLink = shell.getByTestId(`team-result-spieldetails-link-${eventId}`);
-  const label = (await localLink.textContent())?.trim() ?? "";
-  if (!label.includes("Resultat anzeigen")) {
-    throw new Error(`Expected Resultat anzeigen for local-record team row ${eventId}, got "${label}"`);
-  }
-  await localLink.click({ timeout: 30_000 });
-  await page.waitForURL(/\/dashboard\/matchcenter\/[^/]+(\?|$)/, { timeout: 30_000 });
-  await page.getByTestId("matchcenter-record-resultate-back").click();
-}
+
+
 
 async function describeMissingResultateLink(page, eventId, surface) {
   const rowSelector =
@@ -317,7 +280,7 @@ async function describeMissingResultateLink(page, eventId, surface) {
   return { rowCount, linkIds, rowSelector };
 }
 
-async function assertDesignatedSpieldetailsLinkVisible(page, { eventId, surface, linkTestId, rowTestId }) {
+async function assertDesignatedSpieldetailsLinkVisible(page, { eventId, surface, linkTestId }) {
   const link = page.getByTestId(linkTestId);
   try {
     await link.waitFor({ state: "visible", timeout: 90_000 });

@@ -177,18 +177,34 @@ test("extension applies to exactly one holder and due date, then FIFO considers 
   assert.deepEqual(byBorrower(x)[0].dates,[[first,5],[next,4]]);
 });
 
-test("submission checks loans without reserving stock and approval rechecks the balance",()=>{
+test("submission holds exact stock, approval converts it to custody, and rejection releases it",()=>{
   const record:Application={owner:"a",reviewer:"b",state:"draft",note:"Test",title:"Test",category:"Material",reason:"",
     material:{article:"id",title:"Kegel",team:"t",teamName:"Team",quantity:4,due:"2026-12-30",teamSeasonId:"season-t",personId:"person-t"}};
   const item:Inventory={title:"Kegel",category:"",location:"",note:"",detail:"",minimum:0,archived:false,
     stock:{total:4,repair:0,loans:{}}};
   const day="2026-12-25";
-  const result=decideRequest(record,"a","submitted","",day,item,"allocation-test");
+  const result=decideRequest(record,"a","submitted","",day,item,"allocation-test","request-test");
   assert.equal(result.issued,undefined);
   assert.equal(available(item.stock),4);
-  assert.throws(()=>decideRequest(record,"a","submitted","","2027-01-01",item,"allocation-test"));
-  assert.throws(()=>decideRequest(record,"a","submitted","",day,{...item,archived:true},"allocation-test"));
-  assert.throws(()=>decideRequest(result.request,"b","approved","Test",day,{...item,stock:{...item.stock,repair:1}},"allocation-test"));
+  assert.equal(result.request.material?.reservationId,"request-test");
+  const held=result.reservationChange!.item;
+  assert.equal(available(held.stock),0);
+  assert.deepEqual(held.stock.reservations,{"request-test":4});
+  assert.deepEqual(held.stock.loans,{});
+  const issued=decideRequest(result.request,"b","approved","Test",day,held,"allocation-test","request-test");
+  assert.equal(available(issued.issued!.stock),0);
+  assert.deepEqual(issued.issued!.stock.reservations,{});
+  assert.deepEqual(issued.issued!.stock.loans,{"team:t":4});
+  assert.equal(issued.request.material?.reservationId,undefined);
+  for(const target of ["returned","rejected","withdrawn"] as const){
+    const release=decideRequest(result.request,target==="withdrawn"?"a":"b",target,"Test",day,{...held,title:"Umbenannt"},"allocation-test","request-test");
+    assert.equal(available(release.reservationChange!.item.stock),4);
+    assert.equal(release.request.material?.reservationId,undefined);
+  }
+  assert.throws(()=>decideRequest(record,"a","submitted","","2027-01-01",item,"allocation-test","request-test"));
+  assert.throws(()=>decideRequest(record,"a","submitted","",day,{...item,archived:true},"allocation-test","request-test"));
+  assert.throws(()=>decideRequest(result.request,"b","approved","Test",day,held,"allocation-test","wrong-request"));
+  assert.throws(()=>decideRequest(result.request,"b","approved","Test",day,item,"allocation-test","request-test"));
 });
 
 import { returnWindow, shiftDay } from "./inventory";
@@ -284,3 +300,38 @@ test("approved request handoff shows only a verified team-wide balance, includin
     assert.equal(inventoryHandoff(m,item,other),null);
 });
 
+
+test("stock-first shortage review holds only available stock and never creates a purchase or partial issue",()=>{
+  const day="2026-12-25", id="request-test", allocation="allocation-test";
+  const draft:Application={owner:"a",reviewer:"b",state:"draft",note:"Test",title:"Test",category:"Material",reason:"",
+    material:{article:"id",title:"Kegel",team:"t",teamName:"Team",quantity:5,due:"2026-12-30",teamSeasonId:"season-t",personId:"person-t"}};
+  const item:Inventory={title:"Kegel",category:"",location:"",note:"",detail:"",minimum:0,archived:false,
+    stock:{total:4,repair:0,loans:{},reservations:{other:2}}};
+  const submit=(review?:number,stock=item)=>decideRequest(draft,"a","submitted","",day,stock,allocation,id,review);
+  assert.throws(()=>submit());
+  assert.throws(()=>submit(2));
+  const result=submit(3);
+  const held=result.reservationChange!.item;
+  assert.deepEqual(result.request.material?.shortage,{reservedAtSubmission:2,missingAtSubmission:3});
+  assert.deepEqual(held.stock.reservations,{other:2,[id]:2});
+  assert.equal(result.issued,undefined);
+  assert.throws(()=>decideRequest(result.request,"b","approved","Test",day,held,allocation,id));
+  const more=book(held,"receive",3,"","",day);
+  const approval=decideRequest(result.request,"b","approved","Test",day,more,allocation,id);
+  assert.deepEqual(approval.issued?.stock.loans,{"team:t":5});
+  assert.deepEqual(approval.issued?.stock.reservations,{other:2});
+  assert.equal(approval.request.material?.shortage,undefined);
+  const withdrawal=decideRequest(result.request,"a","withdrawn","",day,held,allocation,id);
+  assert.equal(withdrawal.reservationChange?.quantity,2);
+  assert.deepEqual(withdrawal.reservationChange?.item.stock.reservations,{other:2});
+  assert.equal(withdrawal.request.material?.shortage,undefined);
+  const empty={...item,stock:{...item.stock,total:2}};
+  const zero=submit(5,empty);
+  assert.equal(zero.reservationChange,undefined);
+  assert.equal(zero.request.material?.reservationId,undefined);
+  assert.deepEqual(zero.request.material?.shortage,{reservedAtSubmission:0,missingAtSubmission:5});
+  assert.throws(()=>decideRequest(zero.request,"b","approved","Test",day,empty,allocation,id));
+  assert.equal(decideRequest(zero.request,"a","withdrawn","",day,undefined,allocation,id).request.material?.shortage,undefined);
+  assert.throws(()=>submit(3,{...item,archived:true}));
+  assert.throws(()=>submit(3,{...item,stock:{...item.stock,total:9}}));
+});

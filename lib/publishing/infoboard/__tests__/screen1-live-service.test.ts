@@ -24,7 +24,7 @@
  *   - RangeError from invalid timezone propagates
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { buildScreen1LivePayload } from "../screen1-live-service";
 import type { Screen1TenantContext } from "../screen1-live-service";
 import type { Screen1SourceEvent } from "../screen1-event-mapper";

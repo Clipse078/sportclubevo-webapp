@@ -122,7 +122,7 @@ export function groupFacilityPitches(
     }
 
     // Mixed facility: apply hierarchy rules.
-    const fullHasCurrentEvent = fullPitches.some((p) => p.currentEvent !== null);
+
     const anyHalfHasCurrentEvent = halfPitches.some((p) => p.currentEvent !== null);
 
     if (anyHalfHasCurrentEvent) {

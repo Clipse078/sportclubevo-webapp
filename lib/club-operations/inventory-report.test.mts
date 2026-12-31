@@ -49,3 +49,12 @@ it("exports semicolon-separated UTF-8, escapes quotes and formulas, and includes
   expect(csv.trim().split("\r\n")).toHaveLength(3);
   expect(csv).not.toContain("PRIVATE");
 });
+
+it("counts reserved units separately and never exports exact reservation identifiers",()=>{
+  const row=source("held",{stock:{total:20,repair:3,loans:{"person:PRIVATE":8,"team:PRIVATE":4},reservations:{"private-request":2}}});
+  const report=buildStockReport([row],today,parseReportFilter("active",""));
+  expect(report).toMatchObject({ok:true,totals:{total:20,free:3,issued:12,reserved:2,repair:3}});
+  if(!report.ok)throw Error("fixture");
+  expect(exportStockCsv(report)).toContain('"Reserviert"');
+  expect(exportStockCsv(report)).not.toContain("private-request");
+});

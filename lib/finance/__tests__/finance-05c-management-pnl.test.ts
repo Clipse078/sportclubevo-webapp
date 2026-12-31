@@ -22,7 +22,6 @@ import {
 } from "@/lib/finance/services/finance-management-reporting-query-service";
 
 const tenantA = "tenant-a";
-const tenantB = "tenant-b";
 
 function ctx(tenantId: string, permissions: string[]) {
   return { tenantId, userId: "user-1", permissionKeys: new Set(permissions) };

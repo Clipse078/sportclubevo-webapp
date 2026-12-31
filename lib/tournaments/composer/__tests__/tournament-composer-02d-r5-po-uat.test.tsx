@@ -27,7 +27,6 @@ function read(rel: string): string {
   return readFileSync(join(root, rel), "utf8");
 }
 
-const E_TEAM_OPTIONS = [{ id: "team-e1", name: "E1", ageGroup: "E", genderGroup: null }];
 
 function simulateComposerLifecycle(input: {
   participantCount: number;

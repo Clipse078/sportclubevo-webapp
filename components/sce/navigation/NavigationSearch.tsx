@@ -1,29 +1,32 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowUpRight, Search, X } from "lucide-react";
 import { isRecordResult, recordIntent, RECORD_LABELS, type RecordResult } from "@/lib/sce/global-search/records";
 import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
 import { destinations, matchDestinations, permittedSearchActions } from "@/lib/sce/global-search/navigation";
-import { PersonPreview } from "@/components/shared/PersonPreview";
+const PersonPreview = lazy(() => import("@/components/shared/PersonPreview").then(module => ({ default: module.PersonPreview })));
 import type { NavigationDomain } from "@/lib/nav/app-navigation-domains";
 
-type Props = {
+export type NavigationSearchProps = {
   domains: readonly NavigationDomain[];
   domainLabel: (d: NavigationDomain) => string;
   resolveHref: (href: string) => string;
   navigate: (href: string) => void;
   beforeOpen: () => void;
   permissionKeys?: readonly string[];
+  /** Only supplied by the intent launcher after an actual user action. */
+  initialOpen?: boolean;
 };
 
-export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, beforeOpen, permissionKeys = [] }: Props) {
+export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, beforeOpen, permissionKeys = [], initialOpen=false }: NavigationSearchProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [index, setIndex] = useState(0);
   const [remote, setRemote] = useState<{ query: string; rows: RecordResult[]; failed: boolean } | null>(null);
   const intent = recordIntent(query);
@@ -50,6 +53,18 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     setIndex(0);
     dialog.current?.querySelector("ul")?.scrollTo?.(0, 0);
   }
+
+  useEffect(()=>{
+    if(!initialOpen)return;
+    const modal=dialog.current;
+    if (modal && !modal.open) {
+      // The lazy launcher was replaced. Give the native dialog a mounted
+      // return target before it records the previously focused element.
+      trigger.current?.focus({preventScroll:true});
+      modal.showModal();
+      input.current?.focus({preventScroll:true});
+    }
+  },[initialOpen]);
 
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -98,16 +113,22 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     <button type="button" ref={trigger} aria-label="Verein durchsuchen" aria-haspopup="dialog"
       aria-keyshortcuts="Control+k Meta+k" className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-2 min-[1840px]:h-10 min-[1840px]:w-64 min-[1840px]:justify-start min-[1840px]:rounded-xl min-[1840px]:border min-[1840px]:border-[var(--border)] min-[1840px]:px-3"
       onClick={() => {
-        beforeOpen();
+        flushSync(() => beforeOpen());
+        trigger.current?.focus({preventScroll:true});
         setIndex(0);
         setRemote(null);
         setQuery("");
         setOpen(true);
         dialog.current?.showModal();
-        input.current?.focus();
+        input.current?.focus({preventScroll:true});
       }}><Search size={19} aria-hidden /><span className="hidden flex-1 truncate text-left text-sm min-[1840px]:block">Verein durchsuchen …</span><kbd className="hidden text-xs min-[1840px]:block">Ctrl K</kbd></button>
     <dialog ref={dialog} aria-label="Verein durchsuchen"
-      onClose={() => { setOpen(false); setQuery(""); setRemote(null); trigger.current?.focus(); }}
+      onCancel={event => {
+        event.preventDefault();
+        event.currentTarget.close();
+        trigger.current?.focus({preventScroll:true});
+      }}
+      onClose={() => { if (dialog.current?.open) return; setOpen(false); setQuery(""); setRemote(null); trigger.current?.focus({preventScroll:true}); }}
       onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
       className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] shadow-xl backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">
       <div className="flex h-full max-h-dvh flex-col pt-[env(safe-area-inset-top)] sm:max-h-[80dvh]">
@@ -135,7 +156,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
         {!query.trim() && frequent.length>0 && <div role="group" aria-label="Häufige Suchanfragen"
           className="flex shrink-0 gap-2 overflow-x-auto px-4 pt-3">
           {frequent.map(label =>
-            <button type="button" key={label} onClick={() => { changeQuery(label); input.current?.focus(); }}
+            <button type="button" key={label} onClick={() => { changeQuery(label); input.current?.focus({preventScroll:true}); }}
               className="min-h-11 shrink-0 rounded-full border border-[var(--border)] px-3 text-sm hover:bg-[var(--surface-2)] focus-visible:outline-2">{label}</button>)}
         </div>}
         <p role="status" className="px-5 pt-4 text-sm text-[var(--text-2)]">
@@ -163,7 +184,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
         {/* Keep profile actions outside the listbox. Never fetch additional person data. */}
         {active?.record && active.kind === "people" && (
           <div className="flex shrink-0 items-center gap-3 border-t border-[var(--border)] px-4 py-1 text-sm">
-            <PersonPreview key={active.href} name={active.title} profileHref={active.href} size={32} />
+            <Suspense fallback={<span role="status" className="text-xs text-[var(--text-2)]">Personenkarte wird geladen …</span>}><PersonPreview key={active.href} name={active.title} profileHref={active.href} size={32} /></Suspense>
             <span className="shrink-0 text-xs text-[var(--text-2)]">Personenkarte</span>
           </div>
         )}

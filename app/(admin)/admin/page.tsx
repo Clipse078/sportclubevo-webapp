@@ -1,17 +1,9 @@
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { PeopleSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, SeasonSceIcon, WebsiteSceIcon, FacilitySceIcon, DocumentsSceIcon, NewsSceIcon, NotificationsSceIcon, TasksSceIcon } from "@/components/icons/domain-sce-icon-components";
+import { PeopleSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, SeasonSceIcon } from "@/components/icons/domain-sce-icon-components";
 import { connection } from "next/server";
-import {
-  ArrowRight,
-  ExternalLink,
-  KeyRound,
-  Plus,
-  Shield,
-  UserCircle2,
-  Users,
-} from "lucide-react";
+import { ArrowRight, ExternalLink, KeyRound, Plus, UserCircle2 } from "lucide-react";
 import { prisma } from "@/lib/db/prisma";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { getSeasonOptionsData } from "@/lib/seasons/queries";

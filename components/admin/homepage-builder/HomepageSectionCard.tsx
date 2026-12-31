@@ -3,32 +3,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { Fragment, useState, useEffect } from "react";
 import dynamic from "next/dynamic";
-import {
-  GripVertical,
-  LayoutTemplate,
-  Newspaper,
-  Calendar,
-  Users,
-  CalendarDays,
-  MousePointerClick,
-  Award,
-  LayoutPanelLeft,
-  Blocks,
-  ChevronUp,
-  ChevronDown,
-  Eye,
-  EyeOff,
-  Globe,
-  GlobeLock,
-  Clock,
-  Pencil,
-  X,
-  Check,
-  CheckCircle2,
-  XCircle,
-  UserCheck,
-  AlertCircle,
-} from "lucide-react";
+import { GripVertical, LayoutTemplate, Newspaper, Calendar, Users, CalendarDays, MousePointerClick, Award, LayoutPanelLeft, Blocks, ChevronUp, ChevronDown, Eye, EyeOff, GlobeLock, Clock, Pencil, X, Check, CheckCircle2, XCircle, UserCheck, AlertCircle } from "lucide-react";
 import type { HomepageSectionAdminItem } from "@/lib/homepage/admin-queries";
 import { getBlockDefinition } from "@/lib/homepage/block-registry";
 import {

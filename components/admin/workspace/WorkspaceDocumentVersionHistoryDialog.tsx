@@ -1,5 +1,6 @@
 "use client";
 
+import { downloadWorkspaceDocument } from "./download-workspace-document";
 import { AlertCircle, Loader2 } from "lucide-react";
 import {
   useCallback,
@@ -113,7 +114,6 @@ export function WorkspaceDocumentVersionHistoryDialog({
       }
     }
     // t is intentionally excluded — next-intl guarantees stable references
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentId]);
 
   useEffect(() => {
@@ -134,9 +134,7 @@ export function WorkspaceDocumentVersionHistoryDialog({
   }, [loadVersions, open]);
 
   function downloadVersion(versionId: string) {
-    window.location.assign(
-      `/api/workspace/documents/${encodeURIComponent(documentId)}/download?versionId=${encodeURIComponent(versionId)}`,
-    );
+    downloadWorkspaceDocument(documentId, versionId);
   }
 
   function previewVersion(versionId: string) {

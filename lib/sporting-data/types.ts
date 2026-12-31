@@ -5,7 +5,7 @@
  * publication surfaces, website, and future mobile clients.
  */
 
-import type { MatchcenterMatchDetail, MatchcenterMatchSummary, MatchcenterSide } from "@/lib/matchcenter/types";
+import type { MatchcenterMatchSummary, MatchcenterSide } from "@/lib/matchcenter/types";
 import type {
   SportingLifecycleClassification,
   SportingMatchLifecycle,

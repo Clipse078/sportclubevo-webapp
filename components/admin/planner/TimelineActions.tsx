@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { useFacilityAvailability } from "@/hooks/use-facility-availability";
 import type { PlanningHubFacilityGroups } from "@/lib/planning-hub/fetch-facility-groups-client";
 import type { ResourceOccupancySegment } from "@/lib/planning-hub/scheduler/resource-segments";
@@ -33,25 +33,25 @@ export function useTimelineActions(actions:Actions,span:number,clock:Intl.DateTi
   const frame = useRef<number | undefined>(undefined);
   const marked = useRef<HTMLElement | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  function mark(row:HTMLElement|null) {
+  const mark = useCallback((row:HTMLElement|null) => {
     if(marked.current===row)return;
     marked.current?.removeAttribute("data-over");
     marked.current=row;
     row?.setAttribute("data-over","true");
-  }
-  function cancel() {
+  }, []);
+  const cancel = useCallback(() => {
     if(frame.current!==undefined)cancelAnimationFrame(frame.current);
     frame.current=undefined;
     active.current?.button.removeAttribute("data-dragging");
     active.current=null;
     mark(null);
     if(hint.current)hint.current.hidden=true;
-  }
-  function close() {
+  }, [mark]);
+  const close = useCallback(() => {
     show(undefined);
     trigger.current?.focus({preventScroll:true});
     trigger.current=null;
-  }
+  }, []);
   useEffect(()=>{
     function escape(e:KeyboardEvent) {
       if(e.key==="Escape"){cancel();if(trigger.current)close()}
@@ -59,7 +59,7 @@ export function useTimelineActions(actions:Actions,span:number,clock:Intl.DateTi
     window.addEventListener("keydown",escape);
     window.addEventListener("blur",cancel);
     return ()=>{cancel();window.removeEventListener("keydown",escape);window.removeEventListener("blur",cancel)};
-  },[]);
+  },[cancel, close]);
   function bind(booking:Booking,pitch:boolean,inspect:()=>void) {
     const {item,resource} = booking;
     if(!actions.editable?.(item))return {onClick:inspect};

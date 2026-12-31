@@ -22,7 +22,6 @@ export function SceActionableError({
   retryLabel = "Erneut versuchen",
   onDismiss,
   dismissLabel = "Schliessen",
-  technicalReference,
   className,
   "data-testid": testId = "sce-actionable-error",
 }: SceActionableErrorProps) {

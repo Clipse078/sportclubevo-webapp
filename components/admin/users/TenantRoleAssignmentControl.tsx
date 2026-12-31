@@ -1,7 +1,7 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Save, Shield } from "lucide-react";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
@@ -36,11 +36,6 @@ export default function TenantRoleAssignmentControl({
     selectedIds.size !== initialRoleIds.length ||
     initialRoleIds.some((id) => !selectedIds.has(id));
 
-  useEffect(() => {
-    if (!isDirty) {
-      setSelectedIds(new Set(initialRoleIds));
-    }
-  }, [initialRoleIds, isDirty]);
 
   function resolveSaveErrorMessage(raw: string | undefined, status: number): string {
     if (raw && raw !== "Forbidden") return raw;

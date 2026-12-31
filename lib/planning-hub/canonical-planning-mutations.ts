@@ -186,38 +186,7 @@ async function applyTrainingResourceSwap(
   }
 }
 
-async function applyMatchResourceSwap(
-  item: Extract<WeekplannerItem, { type: "MATCH" }>,
-  fromId: string,
-  toId: string,
-  category: PlanningHubUrlState["resourceCategory"],
-  facilityGroups: { PITCH_HALL: FacilityGroup[]; DRESSING_ROOM: FacilityGroup[] },
-) {
-  const body: Record<string, string | null> = {};
-  const toCode = resolveResourceCode(
-    category === "pitch" ? facilityGroups.PITCH_HALL : facilityGroups.DRESSING_ROOM,
-    toId,
-  );
-  if (!toCode) throw new Error("Ressource nicht gefunden.");
 
-  if (category === "pitch") {
-    body.pitchCode = toCode;
-  } else if (item.awayDressingRoomAllocations.some((r) => r.facilityResourceId === fromId)) {
-    body.awayDressingRoomCode = toCode;
-  } else {
-    body.homeDressingRoomCode = toCode;
-  }
-
-  const res = await fetch(`/api/matchcenter/${item.eventId}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    const data = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(data?.error ?? "Speichern fehlgeschlagen.");
-  }
-}
 
 async function applyTournamentPitchSwap(
   item: Extract<WeekplannerItem, { type: "TOURNAMENT" }>,

@@ -143,7 +143,7 @@ describe("resolveKioskTenantForHostname — subdomain resolution", () => {
   it("never returns an INACTIVE tenant — ACTIVE filter is always applied", async () => {
     mocks.findFirst.mockResolvedValueOnce(null); // DB returns null (ACTIVE filter excluded it)
     mocks.findFirst.mockResolvedValueOnce(TENANT_A); // fallback finds it
-    const tenant = await resolveKioskTenantForHostname("inactive-club.sportclubevo.com");
+    await resolveKioskTenantForHostname("inactive-club.sportclubevo.com");
 
     // First call had ACTIVE in where clause
     expect(mocks.findFirst.mock.calls[0][0].where.status).toBe("ACTIVE");
@@ -166,7 +166,7 @@ describe("resolveKioskTenantForHostname — fallback chain", () => {
 
   it("falls back to DEFAULT_TENANT_KEY for localhost (no subdomain)", async () => {
     mocks.findFirst.mockResolvedValueOnce(TENANT_A);
-    const tenant = await resolveKioskTenantForHostname("localhost:3000");
+    await resolveKioskTenantForHostname("localhost:3000");
 
     // Only one DB call (no subdomain attempt), using DEFAULT_TENANT_KEY
     expect(mocks.findFirst).toHaveBeenCalledOnce();
@@ -221,7 +221,7 @@ describe("resolveKioskTenantForHostname — no cross-tenant leakage", () => {
       .mockResolvedValueOnce(null) // subdomain "bad-actor" not found
       .mockResolvedValueOnce(TENANT_A); // falls to DEFAULT_TENANT_KEY
 
-    const tenant = await resolveKioskTenantForHostname("bad-actor.sportclubevo.com");
+    await resolveKioskTenantForHostname("bad-actor.sportclubevo.com");
 
     // Fallback resolves DEFAULT_TENANT_KEY, not "bad-actor"
     const fallbackCall = mocks.findFirst.mock.calls[1][0];

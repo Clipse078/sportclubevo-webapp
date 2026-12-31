@@ -10,6 +10,7 @@
 
 export const runtime = "nodejs";
 
+import { withoutFields } from "../../../../../../lib/shared/without-fields";
 import { NextRequest, NextResponse } from "next/server";
 import { requireApiTeamDocumentAccess } from "@/lib/teams/team-document-auth";
 import {
@@ -42,7 +43,7 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
       title: body.title,
     });
 
-    const { _storageKey: _sk, ...clientDoc } = updated;
+    const clientDoc = withoutFields(updated, "_storageKey");
     return NextResponse.json({ document: clientDoc });
   } catch (err) {
     if (err instanceof TeamDocumentServiceError) {
@@ -98,7 +99,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
       return NextResponse.json({ error: "Dokument nicht gefunden." }, { status: 404 });
     }
 
-    const { _storageKey: _sk, ...clientDoc } = doc;
+    const clientDoc = withoutFields(doc, "_storageKey");
     return NextResponse.json({ document: clientDoc });
   } catch (err) {
     if (err instanceof TeamDocumentServiceError) {

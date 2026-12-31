@@ -193,7 +193,7 @@ describe("TournamentArchivRow — participating Team and organiser context", () 
       />,
     );
 
-    const el = screen.getByTestId("tournament-archiv-team-t1");
+    screen.getByTestId("tournament-archiv-team-t1");
     expect(screen.getByTestId("tournament-archiv-team-t1").textContent).toMatch(/Junioren F1/);
   });
 

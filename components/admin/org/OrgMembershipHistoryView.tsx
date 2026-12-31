@@ -65,7 +65,7 @@ function getStatusTone(status: string): "success" | "warning" | "muted" | "defau
 }
 
 export default function OrgMembershipHistoryView({
-  orgUnitId: _orgUnitId,
+
   history,
   seasons,
   currentSeasonId,

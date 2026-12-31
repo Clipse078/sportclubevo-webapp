@@ -30,7 +30,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
-import { buildBoardConfig } from "@/lib/infoboard/board-config";
 import { getInfoboardBySlug } from "@/lib/infoboard/queries";
 import { resolveKioskTenant } from "@/lib/infoboard/kiosk-tenant";
 import { buildScreen1KioskPresentation } from "@/lib/infoboard/screen1-kiosk-presentation";

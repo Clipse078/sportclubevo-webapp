@@ -14,7 +14,7 @@ import { PlanningHubManipulationProvider } from "@/components/admin/planning-hub
 import { WeekplannerVisibleTimeRangeProvider } from "@/components/admin/planning-hub/WeekplannerVisibleTimeRangeContext";
 import { getSchedulerManipulationCapabilities } from "@/lib/planning-hub/manipulation-capabilities";
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";
-import type { WeekplannerDay, WeekplannerItem, WeekplannerWeek } from "@/lib/weekplanner/types";
+import type { WeekplannerItem, WeekplannerWeek } from "@/lib/weekplanner/types";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),

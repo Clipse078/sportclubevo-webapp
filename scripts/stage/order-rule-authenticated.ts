@@ -59,7 +59,12 @@ async function main(){
   const body:Inventory={title:"Synthetic Cones",category:"Training",location:"Private storage",note:"Private fixture note",minimum:0,archived:false,detail:"",stock:{total:3,repair:0,loans:{}}};
   await db.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action) VALUES(${tenantId},'rule-article','stock',1,${JSON.stringify(body)}::jsonb,${trainerId},'Synthetic fixture')`;
   const read=()=>db.$queryRaw<{revision:number;body:Inventory}[]>`SELECT revision,body FROM "ClubOperation" WHERE tenant=${tenantId} AND id='rule-article' AND kind='stock' ORDER BY revision`;
-  const carts=()=>db.$queryRaw<{id:string}[]>`SELECT id FROM "ClubOperation" WHERE tenant=${tenantId} AND kind='request' AND body->>'type'='team-material-cart-v1'`;
+  // This journey also runs after other independent synthetic cart journeys.
+  // Scope counts to its exact team-season; assert foreign cart history remains
+  // untouched throughout the publication and withdrawal journey.
+  const carts=()=>db.$queryRaw<{id:string}[]>`SELECT id FROM "ClubOperation" WHERE tenant=${tenantId} AND kind='request' AND body->>'type'='team-material-cart-v1' AND body->>'teamId'='rule-team' AND body->>'teamSeasonId'='rule-team-season'`;
+  const foreignCarts=()=>db.$queryRaw<{id:string;revision:number}[]>`SELECT id,revision FROM "ClubOperation" WHERE tenant=${tenantId} AND kind='request' AND body->>'type'='team-material-cart-v1' AND (body->>'teamId'<>'rule-team' OR body->>'teamSeasonId'<>'rule-team-season') ORDER BY id,revision`;
+  const foreignBefore=await foreignCarts();
   const teamPath="/dashboard/teams/rule-team/material",articlePath=path+"?item=rule-article";
   mkdirSync(".tmp/order-rule-auth",{recursive:true});
   const browser=await chromium.launch({headless:true});
@@ -113,6 +118,7 @@ async function main(){
     assert.equal(revisions.at(-1)?.body.orderRule,undefined);
     await trainer.goto(base+articlePath);
     assert.equal(await trainer.getByRole("button",{name:"Bestellregel speichern"}).count(),0);
+    assert.deepEqual(await foreignCarts(),foreignBefore);
     console.log("Actual signed-in order rule: unpublished default, keyboard toggle, forged limit rejected, exact publication, private fields excluded, stale limit rejects, submit within cap, disable and withdrawal, no stock quantity writes, 1440/390px.");
   }finally{await browser.close();}
 }

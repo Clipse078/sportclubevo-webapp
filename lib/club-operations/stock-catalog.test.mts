@@ -47,3 +47,10 @@ describe("stock catalog projection",()=>{
     expect(nav).not.toContain("sicht=teams");
   });
 });
+
+it("separates held stock from issued units without exposing request identifiers",()=>{
+  const held={...base,body:{...base.body,stock:{...base.body.stock,reservations:{"private-request":3}}}};
+  const view=buildCatalog([held],parseCatalogFilter({artikel:"ball"}));
+  expect(view).toMatchObject({ok:true,selected:{free:7,issued:8,reserved:3}});
+  expect(JSON.stringify(view)).not.toContain("private-request");
+});

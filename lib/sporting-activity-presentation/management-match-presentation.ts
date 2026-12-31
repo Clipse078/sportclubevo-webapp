@@ -13,15 +13,7 @@ function resolveOpponentSideLabel(match: MatchcenterMatchSummary): string | null
   return resolveMatchcenterCompactSideName(opponentSide)?.trim() || opponentSide.displayName?.trim() || null;
 }
 
-function resolveOwnTeamSideLabel(match: MatchcenterMatchSummary): string | null {
-  if (match.home.isOwnTeam) {
-    return resolveMatchcenterCompactSideName(match.home);
-  }
-  if (match.away.isOwnTeam) {
-    return resolveMatchcenterCompactSideName(match.away);
-  }
-  return null;
-}
+
 
 function resolveSpieleTenantClubName(
   match: MatchcenterMatchSummary,

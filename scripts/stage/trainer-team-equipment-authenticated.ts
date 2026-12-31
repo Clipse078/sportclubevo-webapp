@@ -127,7 +127,13 @@ async function main(){
     await db.$executeRaw`DELETE FROM "ClubOperation" WHERE tenant=${tenantId} AND id='eq-bib' AND kind='stock' AND revision=2`;
     const override={tenantId,userId:trainer,permissionId:teamView.id};
     await db.userPermissionOverride.upsert({where:{tenantId_userId_permissionId:override},create:{...override,effect:"DENY"},update:{effect:"DENY"}});
-    await page.reload();assert.equal(await equipment.count(),0);
+    // A denied route may stream its redirect after the initial document loads.
+    // Keep DENY active until the browser has actually left the team page.
+    await Promise.all([
+      page.waitForURL(url=>url.origin===base&&url.pathname==="/dashboard",{waitUntil:"load"}),
+      page.reload(),
+    ]);
+    assert.equal(await equipment.count(),0);
     await db.userPermissionOverride.delete({where:{tenantId_userId_permissionId:override}});
     await page.goto(base+path);await equipment.getByText("Synthetic Own Bib",{exact:true}).waitFor();
     await db.trainerTeamMember.update({where:{id:allocation.id},data:{status:"INACTIVE"}});

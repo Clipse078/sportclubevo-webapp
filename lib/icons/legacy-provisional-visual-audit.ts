@@ -43,9 +43,7 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-function lineOf(source: string, idx: number): number {
-  return source.slice(0, idx).split("\n").length;
-}
+
 
 function classifyInitialsContext(snippet: string, file: string): LegacyProvisionalRecord["classification"] {
   if (/team|crest|avatar|AccountMenu|AdminAvatar|RegistrationApplicant/i.test(file + snippet)) {

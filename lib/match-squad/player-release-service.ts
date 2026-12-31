@@ -484,7 +484,7 @@ export async function listPlayerReleasesForSourceTeamSeason(input: {
   timezone: string;
   includeHistory?: boolean;
 }): Promise<{ releases: PlayerReleaseListItem[]; rosterPlayers: PlayerReleaseRosterPlayerOption[] }> {
-  const source = await loadSourceTeamSeasonContext(prisma, {
+  await loadSourceTeamSeasonContext(prisma, {
     tenantId: input.tenantId,
     teamId: input.teamId,
     teamSeasonId: input.sourceTeamSeasonId,

@@ -2,7 +2,7 @@
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState } from "react";
-import { Loader2, Mail, ShieldCheck } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { SectionCard } from "@/components/ui/page";
 import { StatusIndicator } from "@/components/ui/StatusIndicator";
 import { useToast } from "@/hooks/use-toast";

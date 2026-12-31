@@ -17,7 +17,7 @@ import {
 
 const MEDIA_PERMISSIONS = [PERMISSIONS.NEWS_MANAGE, PERMISSIONS.WEBSITE_MANAGE];
 
-export async function GET(_request: NextRequest) {
+export async function GET() {
   const access = await requireApiAnyPermission(MEDIA_PERMISSIONS);
   if (!access.ok) {
     return NextResponse.json({ error: access.error }, { status: access.status });

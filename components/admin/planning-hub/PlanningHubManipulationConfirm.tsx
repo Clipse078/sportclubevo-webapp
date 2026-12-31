@@ -52,7 +52,7 @@ export default function PlanningHubManipulationConfirm({
   standard,
   locale,
   timezone,
-  resourceCategory,
+
   conflictPreview,
   saving,
   error,

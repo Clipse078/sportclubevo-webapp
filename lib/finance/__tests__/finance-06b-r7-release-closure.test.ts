@@ -1,15 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  FINANCE_06B_IMPLEMENTATION,
-  FINANCE_06B_R7_RELEASE_CLOSURE,
-  FINANCE_06A_IMPLEMENTATION,
-  FINANCE_06C_PRODUCT_MODEL,
-  FINANCE_PUBLISHING_CONCEPTUAL_LOCK,
-  FINANCE_PUBLISHING_PERMISSION_MODEL,
-  FINANCE_PUBLICATION_DEFINITION,
-} from "@/lib/finance/publishing/finance-publishing-sharing-architecture-contract";
+import { FINANCE_06B_IMPLEMENTATION, FINANCE_06B_R7_RELEASE_CLOSURE, FINANCE_06A_IMPLEMENTATION, FINANCE_PUBLISHING_CONCEPTUAL_LOCK, FINANCE_PUBLISHING_PERMISSION_MODEL, FINANCE_PUBLICATION_DEFINITION } from "@/lib/finance/publishing/finance-publishing-sharing-architecture-contract";
 
 const repoRoot = process.cwd();
 

@@ -333,6 +333,35 @@ describe("FIN-07D approval policy & thresholds", () => {
     ).rejects.toMatchObject({ code: "FINANCE_FORBIDDEN" });
   });
 
+  it("rejects malformed policy input without mutating policy or audit", async () => {
+    const store = createCommitmentMockStore();
+    const db = makeCommitmentMockDb(store);
+    for (const input of [{ enabled: "false", thresholdAmountMinor: 0 }, { enabled: true, thresholdAmountMinor: 0.5 }, { enabled: true, thresholdAmountMinor: Number.MAX_SAFE_INTEGER + 1 }]) {
+      await expect(saveFinanceCommitmentApprovalPolicy(db as never, policyCtx(), input as never)).rejects.toMatchObject({ code: "FINANCE_COMMITMENT_POLICY_VALIDATION", status: 400 });
+    }
+    expect(store.financeCommitmentApprovalPolicy).toHaveLength(0);
+    expect(store.auditLog).toHaveLength(0);
+  });
+
+  it("writes policy and audit through one serializable transaction", async () => {
+    const store = createCommitmentMockStore();
+    const tx = makeCommitmentMockDb(store);
+    const rejectOutside = async () => { throw new Error("outside transaction"); };
+    let isolation: unknown;
+    const db = { ...tx, financeConfiguration: { ...tx.financeConfiguration, findUnique: rejectOutside }, financeCommitmentApprovalPolicy: { ...tx.financeCommitmentApprovalPolicy, findUnique: rejectOutside, create: rejectOutside, update: rejectOutside }, auditLog: { create: rejectOutside }, $transaction: async (fn: (client: typeof tx) => Promise<unknown>, options: { isolationLevel: string }) => { isolation = options.isolationLevel; return fn(tx); } };
+    const result = await saveFinanceCommitmentApprovalPolicy(db as never, policyCtx(), { enabled: true, thresholdAmountMinor: 500 });
+    expect(isolation).toBe("Serializable");
+    expect(result.thresholdAmountMinor).toBe(500);
+    expect(store.auditLog.some(row => row.action === "COMMITMENT_APPROVAL_POLICY_UPDATED")).toBe(true);
+  });
+
+  it("returns a conflict on concurrent policy change without replaying the write", async () => {
+    const store = createCommitmentMockStore();
+    const db = { ...makeCommitmentMockDb(store), $transaction: async () => { throw Object.assign(new Error("serialization"), { code: "P2034" }); } };
+    await expect(saveFinanceCommitmentApprovalPolicy(db as never, policyCtx(), { enabled: true, thresholdAmountMinor: 0 })).rejects.toMatchObject({ code: "FINANCE_COMMITMENT_POLICY_VALIDATION", status: 409 });
+    expect(store.financeCommitmentApprovalPolicy).toHaveLength(0);
+  });
+
   it("audits policy updates", async () => {
     const store = createCommitmentMockStore();
     const db = makeCommitmentMockDb(store);

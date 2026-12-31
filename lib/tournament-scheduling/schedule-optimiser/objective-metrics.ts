@@ -15,7 +15,6 @@ function variance(values: readonly number[]): number {
 
 function participantRestGapsMinutes(
   state: FeasibilitySearchState,
-  config: FeasibilitySchedulingConfig,
 ): Map<string, number[]> {
   const gaps = new Map<string, number[]>();
   for (const [participantId, bookings] of state.participantBookings) {
@@ -37,7 +36,7 @@ export function computeScheduleObjectiveMetrics(params: {
   windowStartUtcMs: number;
   pitchIds: readonly string[];
 }): ScheduleObjectiveMetrics {
-  const restByParticipant = participantRestGapsMinutes(params.state, params.config);
+  const restByParticipant = participantRestGapsMinutes(params.state);
   const allRests: number[] = [];
   for (const rests of restByParticipant.values()) {
     allRests.push(...rests);

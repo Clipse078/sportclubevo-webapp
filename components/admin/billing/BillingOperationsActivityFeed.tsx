@@ -1,6 +1,5 @@
 import Link from "next/link";
 import BillingEmptyState from "@/components/admin/billing/shell/BillingEmptyState";
-import BillingPanel from "@/components/admin/billing/shell/BillingPanel";
 import { formatBillingDateDisplay } from "@/lib/billing/native-billing-presentation";
 import type { BillingActivityItem } from "@/lib/billing/operations/billing-operations-types";
 

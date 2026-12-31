@@ -1,27 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  buildMeetingAgendaTimerPresentation,
-  createMeetingAgendaTimerState,
-  deriveMeetingAgendaTimerLifecycle,
-  deriveRemainingSec,
-  endSitzungsmodus,
-  extendAgendaTimerOneMinute,
-  goToNextAgendaTopic,
-  pauseAgendaTimer,
-  resetActiveAgendaTimer,
-  resolveAgendaBudgetSec,
-  resumeAgendaTimer,
-  sanitizeTimerStateForAgendaItems,
-  selectAgendaTopic,
-  setChimeEnabled,
-  shouldChimeAt60,
-  shouldChimeAtZero,
-  startAgendaTimer,
-  startSitzungsmodus,
-  markChimeMilestone,
-  collectDueChimeMilestones,
-  shouldChimeAtSecond,
-} from "@/lib/meetings/sitzungsmodus/meeting-agenda-timer-engine";
+import { buildMeetingAgendaTimerPresentation, createMeetingAgendaTimerState, deriveMeetingAgendaTimerLifecycle, deriveRemainingSec, endSitzungsmodus, extendAgendaTimerOneMinute, goToNextAgendaTopic, pauseAgendaTimer, resetActiveAgendaTimer, resolveAgendaBudgetSec, resumeAgendaTimer, sanitizeTimerStateForAgendaItems, selectAgendaTopic, setChimeEnabled, startAgendaTimer, startSitzungsmodus, markChimeMilestone, collectDueChimeMilestones, shouldChimeAtSecond } from "@/lib/meetings/sitzungsmodus/meeting-agenda-timer-engine";
 
 const SCOPE = { meetingId: "m1", tenantId: "t1", userId: "u1" };
 

@@ -1,3 +1,4 @@
+import { withoutFields } from "../shared/without-fields";
 import type { MeetingActionStatus, MeetingDecisionStatus, TaskStatus } from "@prisma/client";
 import { MEETING_ACTION_STATUS_LABEL, MEETING_DECISION_STATUS_LABEL } from "@/lib/meetings/meeting-protocol-labels";
 import { parseMeetingLinkedRefs } from "@/lib/meetings/meeting-protocol-linked-refs";
@@ -118,7 +119,7 @@ export function buildAgendaItemErgebnisseRows(input: {
   }
 
   rows.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-  return rows.map(({ sortKey: _sortKey, ...row }) => row);
+  return rows.map(row => withoutFields(row, "sortKey"));
 }
 
 export function buildAgendaItemErgebnisseDisplayNodes(rows: readonly AgendaErgebnisRow[]): AgendaErgebnisDisplayNode[] {

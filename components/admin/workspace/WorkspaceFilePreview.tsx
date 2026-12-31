@@ -1,5 +1,7 @@
 "use client";
 
+import NextImage from "next/image";
+import { downloadWorkspaceDocument } from "./download-workspace-document";
 import { useState, useEffect } from "react";
 import { Download, History } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -51,10 +53,10 @@ function ImagePreview({
         </div>
       ) : null}
 
-      <img
+      <NextImage unoptimized loading="eager" width={640} height={256}
         src={previewUrl}
         alt={altText}
-        className={`max-h-64 w-full object-contain transition-opacity duration-300 ${
+        className={`h-auto max-h-64 w-full object-contain transition-opacity duration-300 ${
           status === "loaded" ? "opacity-100" : "opacity-0"
         }`}
         onLoad={() => setStatus("loaded")}
@@ -285,9 +287,7 @@ export function WorkspaceFilePreview({
   }
 
   function downloadDocument() {
-    window.location.assign(
-      `/api/workspace/documents/${encodeURIComponent(document.id)}/download`,
-    );
+    downloadWorkspaceDocument(document.id);
   }
 
   return (

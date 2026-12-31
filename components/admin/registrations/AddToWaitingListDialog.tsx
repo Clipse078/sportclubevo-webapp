@@ -8,7 +8,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  */
 
 import { useEffect, useState } from "react";
-import { ClipboardList, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import type { RegistrationListItem } from "@/lib/registrations/queries";
 import type { AssignableUser, OrgUnitOption, TargetGroupOption, TeamSeasonOption } from "@/lib/registrations/workflow-types";

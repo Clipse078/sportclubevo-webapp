@@ -22,8 +22,7 @@ function resolveBundledSceWordmarkPreviewLogoDataUri(): string {
  * blocked by CORP/CSP or opaque-origin iframe rules. Outbound mail keeps
  * {@link resolveTransactionalSceEmailLogoAbsoluteUrl}.
  */
-export function resolveAdminInvitationEmailPreviewLogoSrc(
-  _request?: Pick<NextRequest, "nextUrl" | "headers">,
-): string {
+export function resolveAdminInvitationEmailPreviewLogoSrc(request?: Pick<NextRequest, "nextUrl" | "headers">): string;
+export function resolveAdminInvitationEmailPreviewLogoSrc(): string {
   return resolveBundledSceWordmarkPreviewLogoDataUri();
 }

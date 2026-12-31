@@ -13,10 +13,7 @@ vi.mock("@/lib/db/prisma", () => ({
   },
 }));
 
-import {
-  listWorkspaceDocuments,
-  WorkspaceDocumentServiceError,
-} from "@/lib/workspace/document-service";
+import { listWorkspaceDocuments } from "@/lib/workspace/document-service";
 
 describe("listWorkspaceDocuments", () => {
   beforeEach(() => {
