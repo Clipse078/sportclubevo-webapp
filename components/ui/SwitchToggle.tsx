@@ -7,7 +7,8 @@
  *
  * Use switches for: Ganztägig, Website sichtbar, Aktiv, Benachrichtigungen,
  * feature enabled/disabled, selected/unselected and explicit review states.
- * Do NOT render user-facing checkboxes. NativeSwitch provides a switch
+ * Do NOT use checkboxes for these controls — this applies to every user-facing
+ * Boolean control, without exception. NativeSwitch provides a switch
  * appearance and role while retaining required native form semantics.
  *
  * Accessibility:
