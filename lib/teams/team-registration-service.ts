@@ -52,6 +52,7 @@ import { writeTeamSeasonInTx } from "./team-season-service";
 import { matchesRegistrationReview, validOrderedUnits, type RegistrationMode } from "./team-registration-review";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
+import { writeAuditRecord } from "@/lib/audit/audit-record";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -63,6 +64,8 @@ export type RegisterTeamInput = {
   registrationMode?: RegistrationMode;
   editor?: { userId: string; tenantId: string; membershipId: string };
   publicationReview?: unknown;
+  /** Trusted legacy HTTP adapter only: preserve omitted sport-offer defaults, never authorization. */
+  legacyHttpSportDefaults?: boolean;
   /** Season to register the team for. */
   seasonId: string;
   /**
@@ -445,7 +448,7 @@ export async function registerTeamSeason(
           if (!rights?.tenant.includes(PERMISSIONS.TEAMS_MANAGE) || rights.denied.has(PERMISSIONS.TEAMS_MANAGE)) {
             throw new RegistrationError("REGISTRATION_FORBIDDEN", "Keine Berechtigung für diese Registrierung.");
           }
-          effectiveStandings = input.tournamentOnly ? false : input.standingsEnabled ?? recommendedStandings(club.sportCategory, input.participationType, false);
+          effectiveStandings = input.tournamentOnly ? false : input.standingsEnabled ?? (input.legacyHttpSportDefaults ? undefined : recommendedStandings(club.sportCategory, input.participationType, false));
           const [liveSeason, liveUnits, liveTeam] = await Promise.all([
             tx.season.findUnique({ where: { id: input.seasonId }, select: { isActive: true } }),
             tx.orgUnit.count({ where: { tenantId: input.tenantId, id: { in: uniqueOrgUnitIds }, status: "ACTIVE" } }),
@@ -655,6 +658,24 @@ export async function registerTeamSeason(
           }
         }
 
+        if (input.registrationMode && input.editor) {
+          // The successful HTTP registration and its canonical audit must commit
+          // or roll back together, including all identity and season associations.
+          await writeAuditRecord(tx, {
+            tenantId: input.tenantId, actorUserId: input.editor.userId,
+            moduleKey: "teams", entityType: createdTeamIdentity ? "Team" : "TeamSeason",
+            entityId: createdTeamIdentity ? teamId : teamSeasonId, action: "CREATE",
+            afterJson: {
+              tenantId: input.tenantId, teamId, teamSeasonId, slug: teamSlug, createdTeamIdentity,
+              seasonId: input.seasonId, orgUnitIds: uniqueOrgUnitIds, primaryOrgUnitId: input.primaryOrgUnitId,
+              registrationMode: input.registrationMode, participationType: input.participationType,
+              ...(input.tournamentOnly !== undefined && { tournamentOnly: input.tournamentOnly }),
+              ...(effectiveStandings !== undefined && { standingsEnabled: effectiveStandings }),
+              competitionId, websiteVisible: input.websiteVisible, infoboardVisible: input.infoboardVisible,
+              hasFederationMapping: Boolean(input.federationMapping),
+            },
+          });
+        }
         return {
           teamId,
           teamSeasonId,

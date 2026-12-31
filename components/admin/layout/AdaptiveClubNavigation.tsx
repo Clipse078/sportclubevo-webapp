@@ -35,20 +35,27 @@ function Inner({permissionKeys,navCapabilities,clubName,logoUrl,firstName,lastNa
   const season=search.get("season");
   const resolveHref=useCallback((href:string)=>buildNavigationHref(href,season),[season]);
   const domainLabel=useCallback((domain:NavigationDomain)=>domain.id.startsWith("platform-")?domain.fallbackLabel:t(("domains."+domain.id) as "domains.dashboard"),[t]);
-  const labels:AdaptiveLabels={navigation:t("drawerTitle"),areas:t("adaptive.areas"),expand:t("adaptive.expand"),collapse:t("adaptive.collapse"),
+  const labels=useMemo<AdaptiveLabels>(()=>({navigation:t("drawerTitle"),areas:t("adaptive.areas"),expand:t("adaptive.expand"),collapse:t("adaptive.collapse"),
     dashboard:t("domains.dashboard"),overview:t("adaptive.overview"),personal:t("adaptive.personal"),tasks:t("adaptive.tasks"),
-    planning:t("domains.planning"),more:t("more"),mobile:t("mobilePrimaryNavAria"),close:t("closeDrawer"),submenu:t("adaptive.submenu")};
+    planning:t("domains.planning"),more:t("more"),mobile:t("mobilePrimaryNavAria"),close:t("closeDrawer"),submenu:t("adaptive.submenu")}),[t]);
+  const isMoreVisible=useCallback(()=>Boolean(document.querySelector('.sce-adaptive-navigation[data-more-open="true"]')),[]);
+  const dismissMore=useCallback(()=>setMoreOpen(false),[setMoreOpen]);
+  const navigateSearch=useCallback((href:string)=>router.push(href),[router]);
+  const tenantRail=useMemo(()=><SceTenantContextRail displayClubName={clubName??"SportClubEvo"} logoUrl={logoUrl} platformWorkspace={false}
+    homeHref={nav.dashboard?resolveHref(nav.dashboard.href):undefined}/>,[clubName,logoUrl,nav.dashboard,resolveHref]);
+  // A phone More toggle should not rerender account and notification utilities.
+  const utilities=useMemo(()=><SceGlobalUtilities platformWorkspace={false} {...{firstName,lastName,email,imageUrl}}
+    trailingSlot={<NavigationSearchLauncher key={pathname} domains={model.domains} permissionKeys={permissionKeys} domainLabel={domainLabel} resolveHref={resolveHref}
+      navigate={navigateSearch} underlayOpen={isMoreVisible} beforeOpen={dismissMore}/>}/>,
+    [firstName,lastName,email,imageUrl,pathname,model,permissionKeys,domainLabel,resolveHref,navigateSearch,isMoreVisible,dismissMore]);
   return <AdaptiveNavigationSurface navigation={nav} {...{active,pathname,search,resolveHref,domainLabel,labels,moreOpen}} onMoreChange={setMoreOpen}
     renderHeader={({compact,expand,sidebarId})=><header className="sce-global-app-header sce-adaptive-header" data-testid="sce-global-navigation">
       <div className="sce-adaptive-header-start">
-        <SceTenantContextRail displayClubName={clubName??"SportClubEvo"} logoUrl={logoUrl} platformWorkspace={false}
-          homeHref={nav.dashboard?resolveHref(nav.dashboard.href):undefined}/>
+        {tenantRail}
         {compact&&<button type="button" className="sce-adaptive-header-expand" data-testid="sce-adaptive-header-expand"
           aria-controls={sidebarId} aria-expanded={false} onClick={expand}><PanelLeftOpen size={18} aria-hidden="true"/>{labels.expand}</button>}
       </div>
-      <SceGlobalUtilities platformWorkspace={false} {...{firstName,lastName,email,imageUrl}}
-        trailingSlot={<NavigationSearchLauncher key={pathname} domains={model.domains} permissionKeys={permissionKeys} domainLabel={domainLabel} resolveHref={resolveHref}
-          navigate={href=>router.push(href)} beforeOpen={()=>setMoreOpen(false)}/>}/>
+      {utilities}
     </header>}/>;
 }
 export default function AdaptiveClubNavigation(props:Props){

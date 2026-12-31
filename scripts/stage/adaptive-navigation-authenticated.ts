@@ -57,6 +57,19 @@ async function main(){
   mkdirSync(out,{recursive:true});
   const browser=await chromium.launch({headless:true});
   const timings:{name:string;elapsedMs:number}[]=[];
+  const taskNavigation:{width:number;samples:number[];p75:number;worst:number}[]=[];
+  const repeats:{name:string;sample:number;elapsedMs:number}[]=[];
+  const repeatSummaries:{name:string;samples:number;median:number;p75:number;worst:number;budget:number;labScore:number}[]=[];
+  const diagnosticProfiles:{width:number;action:string;sample:number;elapsedMs:number;metrics:Record<string,number>}[]=[];
+  function record(name:string,sample:number,start:number){repeats.push({name,sample,elapsedMs:performance.now()-start});}
+  function summary(name:string,budget:number){
+    const values=repeats.filter(row=>row.name===name).map(row=>row.elapsedMs).sort((a,b)=>a-b);
+    assert.equal(values.length,30,"Exactly thirty warm interaction samples: "+name);
+    const quantile=(p:number)=>values[Math.ceil(values.length*p)-1];
+    const p75=quantile(.75),ratio=p75/budget;
+    const labScore=ratio<=.8?10:ratio<=.9?9.5:ratio<=1?9:ratio<=1.1?8:7;
+    repeatSummaries.push({name,samples:values.length,median:quantile(.5),p75,worst:values.at(-1)!,budget,labScore});
+  }
   try{
     const page=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH",timezoneId:"Europe/Zurich"});
     page.setDefaultTimeout(30000);
@@ -77,7 +90,7 @@ async function main(){
         assert(await side.isVisible());
       }
       await geometry(252);await viewportEvidence(page,"desktop-expanded");
-      for(const width of [1280,1920,1440]){
+      for(const width of [1280,1920,3440,5120,1440]){
         await page.setViewportSize({width,height:900});
         await geometry(252);await viewportEvidence(page,"desktop-expanded-"+width);
       }
@@ -99,10 +112,12 @@ async function main(){
       // The new intent-loaded search must be independently usable from the collapsed rail.
       const searchTrigger=page.getByRole("button",{name:"Verein durchsuchen",exact:true});
       await searchTrigger.waitFor();await searchTrigger.focus();
+      const firstSearchStarted=performance.now();
       await page.keyboard.press("Control+k");
       const searchDialog=page.getByRole("dialog",{name:"Verein durchsuchen",exact:true});
       const searchInput=searchDialog.getByRole("combobox",{name:"Verein durchsuchen",exact:true});
       await searchInput.waitFor();
+      timings.push({name:"desktop first intent search useful",elapsedMs:performance.now()-firstSearchStarted});
       await searchInput.evaluate(el=>el.scrollIntoView({block:"nearest"}));
       await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox");
       await page.keyboard.press("Escape");
@@ -110,7 +125,7 @@ async function main(){
       assert(await searchTrigger.evaluate(el=>el===document.activeElement),"Search must return focus to its trigger");
       await geometry(72);
 
-      for(const width of [1920,1440,1280]){
+      for(const width of [1920,3440,5120,1440,1280]){
         await page.setViewportSize({width,height:900});await geometry(72);
         const brand=await page.getByTestId("sce-tenant-home-link").boundingBox();
         const opener=await page.getByTestId("sce-adaptive-header-expand").boundingBox();
@@ -125,8 +140,29 @@ async function main(){
       await headerExpand.focus();await page.keyboard.press("Enter");await geometry(252);
       await headerExpand.waitFor({state:"detached"});
       await page.waitForFunction(()=>document.activeElement?.getAttribute("aria-label")==="Navigation einklappen");
+      // Measure actual warm controls separately from document-load, field INP and real-user timings.
+      for(const width of [1440,3440]){
+        await page.setViewportSize({width,height:900});await geometry(252);
+        for(let sample=1;sample<=30;sample++){
+          let started=performance.now();await side.getByRole("button",{name:"Navigation einklappen"}).click();await geometry(72);
+          record("desktop "+width+" collapse",sample,started);
+          started=performance.now();await headerExpand.click();await geometry(252);
+          record("desktop "+width+" expand",sample,started);
+          started=performance.now();await searchTrigger.click();await searchInput.waitFor();
+          await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox");
+          record("desktop "+width+" search open",sample,started);
+          started=performance.now();await page.keyboard.press("Escape");await searchDialog.waitFor({state:"hidden"});
+          assert(await searchTrigger.evaluate(el=>el===document.activeElement));
+          record("desktop "+width+" search close",sample,started);
+        }
+        for(const action of ["collapse","expand","search open","search close"])summary("desktop "+width+" "+action,100);
+      }
+      const mobileCdp=await page.context().newCDPSession(page);
       for(const width of [390,320,360,430]){
         await page.setViewportSize({width,height:844});
+        const constrained=width===390||width===320;
+        await mobileCdp.send("Emulation.setCPUThrottlingRate",{rate:constrained?4:1});
+        await mobileCdp.send("Network.emulateNetworkConditions",{offline:false,latency:constrained?150:0,downloadThroughput:constrained?1600000/8:-1,uploadThroughput:constrained?750000/8:-1});
         const mobile=page.getByRole("navigation",{name:"Mobile Hauptnavigation"});
         const more=mobile.getByRole("button",{name:"Mehr"});await more.waitFor();
         assert.equal(await side.isVisible(),false);
@@ -148,16 +184,77 @@ async function main(){
         // restores the actual workspace after the search dialog is closed.
         await searchTrigger.click();
         await searchInput.waitFor();
+        assert(await searchDialog.evaluate(el=>el.matches(":modal")&&getComputedStyle(el).visibility==="visible"));
         await drawer.waitFor({state:"detached"});
+        const cachedDrawer=page.locator(".sce-adaptive-mobile-more");
+        assert.equal(await cachedDrawer.count(),1);
+        assert.equal(await cachedDrawer.isVisible(),false);
+        assert.notEqual(await cachedDrawer.getAttribute("inert"),null);
+        assert.equal(await cachedDrawer.getAttribute("aria-hidden"),"true");
+        const retained=await cachedDrawer.evaluate(el=>{const style=getComputedStyle(el);return {width:el.getBoundingClientRect().width,visibility:style.visibility,pointerEvents:style.pointerEvents}});
+        assert(retained.width>0&&retained.visibility==="hidden"&&retained.pointerEvents==="none","Closed More retains layout but never hit testing");
         await page.keyboard.press("Escape");
         await searchDialog.waitFor({state:"hidden"});
         assert(await searchTrigger.evaluate(el=>el===document.activeElement));
+        // The fixed-size phone dialog may retain layout, but never the closed
+        // modal's visibility, pointer target, accessibility or keyboard focus.
+        const rawSearch=page.locator('dialog[aria-label="Verein durchsuchen"]');
+        assert.equal(await searchDialog.count(),0);
+        const closed=await rawSearch.evaluate(el=>{
+          const modal=el as HTMLDialogElement,previous=document.activeElement;
+          modal.querySelector("input")?.focus({preventScroll:true});
+          const style=getComputedStyle(modal);
+          return {open:modal.open,visibility:style.visibility,pointerEvents:style.pointerEvents,width:modal.getBoundingClientRect().width,focusUnchanged:previous===document.activeElement};
+        });
+        assert.equal(closed.open,false);assert.equal(closed.visibility,"hidden");assert.equal(closed.pointerEvents,"none");
+        assert(closed.width>0&&closed.focusUnchanged,"Closed phone search retains layout only, never focus");
         assert(await main.isVisible(),"Search dismissal must restore the workspace, not reopen More");
         await more.click();await drawer.waitFor();
         await drawer.getByRole("button",{name:"Navigation schliessen"}).waitFor();
         const closeStarted=performance.now();await page.keyboard.press("Escape");
         await drawer.waitFor({state:"detached"});assert(await more.evaluate(el=>document.activeElement===el));
         timings.push({name:"mobile "+width+" More dismissed and focus restored",elapsedMs:performance.now()-closeStarted});
+        if(constrained){
+          for(let sample=1;sample<=30;sample++){
+            let started=performance.now();await more.click();await drawer.waitFor();
+            record("mobile "+width+" More open",sample,started);
+            started=performance.now();await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
+            assert(await more.evaluate(el=>document.activeElement===el));
+            record("mobile "+width+" More close",sample,started);
+            started=performance.now();await searchTrigger.click();await searchInput.waitFor();
+            await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox");
+            record("mobile "+width+" search open",sample,started);
+            started=performance.now();await page.keyboard.press("Escape");await searchDialog.waitFor({state:"hidden"});
+            assert(await searchTrigger.evaluate(el=>el===document.activeElement));
+            record("mobile "+width+" search close",sample,started);
+          }
+          for(const action of ["More open","More close","search open","search close"])summary("mobile "+width+" "+action,100);
+          // Separate diagnostic samples after the mandatory timed loops: CDP
+          // style/layout/script costs guide a real fix, not a changed budget.
+          await mobileCdp.send("Performance.enable");
+          const metricNames=["ScriptDuration","LayoutDuration","RecalcStyleDuration","TaskDuration","LayoutCount","RecalcStyleCount"];
+          const snapshot=async()=>Object.fromEntries((await mobileCdp.send("Performance.getMetrics")).metrics.map(metric=>[metric.name,metric.value]));
+          const profile=async(action:string,sample:number,run:()=>Promise<void>)=>{
+            const before=await snapshot(),start=performance.now();
+            await run();
+            const elapsedMs=performance.now()-start,after=await snapshot();
+            const metrics:Record<string,number>={};
+            for(const name of metricNames){
+              assert(Number.isFinite(before[name])&&Number.isFinite(after[name]),"Missing CDP metric "+name);
+              metrics[name]=after[name]-before[name];
+            }
+            diagnosticProfiles.push({width,action,sample,elapsedMs,metrics});
+          };
+          for(let sample=1;sample<=3;sample++){
+            await profile("More open",sample,async()=>{await more.click();await drawer.waitFor()});
+            await page.keyboard.press("Escape");await drawer.waitFor({state:"detached"});
+            assert(await more.evaluate(el=>document.activeElement===el));
+            await profile("search open",sample,async()=>{await searchTrigger.click();await searchInput.waitFor();await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox")});
+            await page.keyboard.press("Escape");await searchDialog.waitFor({state:"hidden"});
+            assert(await searchTrigger.evaluate(el=>document.activeElement===el));
+          }
+          await mobileCdp.send("Performance.disable");
+        }
         const personal=mobile.getByRole("link",{name:"Aufgaben",exact:true});
         const personalStarted=performance.now();
         await personal.click();await page.waitForURL(u=>u.pathname==="/dashboard/aufgaben"&&u.searchParams.get("bereich")==="meine");
@@ -165,7 +262,26 @@ async function main(){
         if(width===390)timings.push({name:"mobile 390 Tasks useful content",elapsedMs:performance.now()-personalStarted});
         assert.equal(await personal.getAttribute("aria-current"),"page");
         await viewportEvidence(page,"mobile-personal-"+width);
+        // Repeat actual shortcut navigation to loaded task content separately
+        // from the 30 interaction-feedback samples and initial route visit.
+        if(constrained){
+          const values:number[]=[];
+          for(let sample=1;sample<=5;sample++){
+            await mobile.getByRole("link",{name:"Übersicht",exact:true}).click();
+            await page.waitForURL(u=>u.pathname==="/dashboard");
+            await main.getByText("Mein Tag",{exact:true}).first().waitFor();
+            const started=performance.now();
+            await personal.click();
+            await page.waitForURL(u=>u.pathname==="/dashboard/aufgaben"&&u.searchParams.get("bereich")==="meine");
+            await main.getByTestId("personal-actions-inbox").waitFor({state:"visible"});
+            assert.equal(await personal.getAttribute("aria-current"),"page");
+            values.push(performance.now()-started);
+          }
+          const sorted=[...values].sort((a,b)=>a-b);
+          taskNavigation.push({width,samples:values,p75:sorted[Math.ceil(values.length*.75)-1],worst:sorted.at(-1)!});
+        }
       }
+      await mobileCdp.detach();
       assert.deepEqual(trace.filter(item=>item.event==="pageerror"),[],"Browser exceptions during navigation");
     }catch(error){
       const state=await page.evaluate(()=>{
@@ -195,8 +311,15 @@ async function main(){
       }catch(error){await page.screenshot({path:out+"/reader-"+width+"-failure.png"}).catch(()=>{});throw error}
       finally{await page.close()}
     }
-    writeFileSync(out+"/timings.json",JSON.stringify(timings,null,2)+"\n");
+    writeFileSync(out+"/timings.json",JSON.stringify({timings,repeats,repeatSummaries,taskNavigation,diagnosticProfiles,note:"Warm scripted click-to-visible/focus latency, desktop unthrottled, 390/320 4x CPU 150ms Fast 4G; not field INP, comparative baseline or real-user task-time proof."},null,2)+"\n");
     console.log("SCE_NAV_TIMINGS",JSON.stringify(timings));
+    console.log("SCE_NAV_REPEAT_LAB",JSON.stringify(repeatSummaries));
+    console.log("SCE_NAV_TASK_USEFUL_REPEAT",JSON.stringify(taskNavigation));
+    console.log("SCE_NAV_DIAGNOSTIC_PROFILES",JSON.stringify(diagnosticProfiles));
+    assert.deepEqual(taskNavigation.map(row=>row.width),[390,320]);
+    assert(taskNavigation.every(row=>row.samples.length===5&&row.samples.every(Number.isFinite)&&row.p75<=1000),"Repeated mobile task useful-content p75 must meet 1000ms");
+    assert.equal(repeatSummaries.length,16,"All desktop and constrained mobile interaction sets required");
+    assert.deepEqual(repeatSummaries.filter(metric=>metric.p75>metric.budget).map(metric=>metric.name),[],"Hard feedback budgets must pass; 9.5 score below 90% remains a separate gate.");
   }finally{await browser.close()}
 }
 main().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{await db.$disconnect();await pool.end()});

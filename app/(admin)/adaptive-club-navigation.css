@@ -91,8 +91,12 @@ html[data-meeting-sitzungsmodus-focus]:has([data-sce-adaptive-club]) { --sce-ada
 .sce-adaptive-mobile-tabs button[data-active="true"] { color:var(--sce-primary); }
 @media (max-width:767px) {
   [data-sce-adaptive-club] .sce-adaptive-header { --topnav-height:3.75rem; }
-  .sce-adaptive-mobile-more { display:block; width:100%; padding:0.75rem 1rem; border-inline-end:0; scrollbar-gutter:auto;
+  .sce-adaptive-mobile-more { display:block; width:100%; padding:0.75rem 1rem; border-inline-end:0; scrollbar-gutter:auto; contain:strict;
     height:calc(100dvh - var(--sce-adaptive-chrome-height) - var(--sce-mobile-bottom-nav-height) - env(safe-area-inset-bottom,0px)); }
+  /* A retained phone panel must keep layout, but not accessibility, focus,
+     visibility or hit testing. HTML hidden triggers Tailwind preflight’s
+     layered display:none!important and defeats layout retention. */
+  .sce-adaptive-mobile-more[aria-hidden="true"] { visibility:hidden; pointer-events:none; }
   .sce-adaptive-mobile-heading {font-size:1.5rem; color:var(--foreground);}
   .sce-adaptive-mobile-more .sce-adaptive-groups {border:1px solid var(--border); border-radius:.875rem; padding:.25rem;}
   .sce-adaptive-mobile-more .sce-adaptive-groups>li+li {border-top:1px solid var(--border);}

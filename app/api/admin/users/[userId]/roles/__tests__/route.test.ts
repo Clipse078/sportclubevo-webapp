@@ -232,6 +232,29 @@ describe("PUT /api/admin/users/[userId]/roles", () => {
     );
   });
 
+  it("rejects an empty-role save from a stale tenant tab before any mutation", async () => {
+    mockManageAccess();
+    const req = new NextRequest(`http://localhost/api/admin/users/${TARGET_USER_ID}/roles`, {
+      method: "PUT", body: JSON.stringify({ roleIds: [], expectedTenantId: "stale-tenant" }),
+      headers: { "Content-Type": "application/json" },
+    });
+    const res = await PUT(req, ctx());
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: "TENANT_CONTEXT_CHANGED" });
+    expect(mocks.setTenantUserRoles).not.toHaveBeenCalled();
+  });
+
+  it("accepts the matching tenant precondition without using it as authority", async () => {
+    mockManageAccess();
+    mocks.setTenantUserRoles.mockResolvedValue({ assigned: [], removed: [] });
+    const req = new NextRequest(`http://localhost/api/admin/users/${TARGET_USER_ID}/roles`, {
+      method: "PUT", body: JSON.stringify({ roleIds: [], expectedTenantId: SESSION_TENANT_ID }),
+      headers: { "Content-Type": "application/json" },
+    });
+    expect((await PUT(req, ctx())).status).toBe(200);
+    expect(mocks.setTenantUserRoles).toHaveBeenCalledWith({ tenantId: SESSION_TENANT_ID, userId: TARGET_USER_ID, roleIds: [], actorUserId: ACTOR_USER_ID });
+  });
+
   it("RT-07: maps LastRequiredAdminError to 409 with LAST_REQUIRED_ADMIN code", async () => {
     mockManageAccess();
     mocks.setTenantUserRoles.mockRejectedValue(new LastRequiredAdminError());

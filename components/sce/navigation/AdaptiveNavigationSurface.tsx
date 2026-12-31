@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect,useId,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
+import {memo,useCallback,useEffect,useId,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
 import {ChevronDown,ChevronRight,PanelLeftClose,PanelLeftOpen,X} from "lucide-react";
 import {CopperGlyph,isCopperIconName} from "@/components/design-system/icons/CopperGlyph";
 import Link from "@/components/sce/navigation/IntentLink";
@@ -15,7 +15,7 @@ type Props={
   moreOpen:boolean; onMoreChange:(open:boolean)=>void;
   renderHeader?:(rail:{compact:boolean;expand:()=>void;sidebarId:string})=>ReactNode;
 };
-function Icon({name}:{name:string}){return <CopperGlyph name={isCopperIconName(name)?name:"more"} size={20}/>;}
+const Icon=memo(function Icon({name}:{name:string}){return <CopperGlyph name={isCopperIconName(name)?name:"more"} size={20}/>;});
 const media="(min-width: 1200px)";
 function subscribe(callback:()=>void){
   const match=window.matchMedia(media);match.addEventListener("change",callback);
@@ -36,16 +36,17 @@ function useOpenGroups(initial:string|null,route:string) {
   return {open,toggle};
 }
 
-function NavigationTree({navigation,active,pathname,search,resolveHref,domainLabel,labels,compact,onExpand,onNavigate,mobile=false}:
-  Omit<Props,"moreOpen"|"onMoreChange">&{compact:boolean;onExpand:()=>void;onNavigate:()=>void;mobile?:boolean}){
+const noAction=()=>{};
+const NavigationTree=memo(function NavigationTree({navigation,active,pathname,search,resolveHref,domainLabel,labels,compact,onExpand,onNavigate,mobile=false}:
+  Pick<Props,"navigation"|"active"|"pathname"|"search"|"resolveHref"|"domainLabel"|"labels">&{compact:boolean;onExpand:()=>void;onNavigate:()=>void;mobile?:boolean}){
   const id=useId(), personalActive=personalShortcutActive(pathname,search,navigation.personal);
   const activeDomain=personalActive||active.activeDomainId==="dashboard"?null:active.activeDomainId;
   const route=pathname+"?"+search.toString();
   const domains=useOpenGroups(activeDomain,route);
-  const autoEntry=navigation.groups.flatMap(group=>group.entries
-    .filter(entry=>adaptiveEntryActive(pathname,search,active,group,entry,navigation.personal))
-    .filter(entry=>entry.links.some(link=>link.key===active.activeChildKey||link.key===active.activeDestinationKey))
-    .map(entry=>group.domain.id+":"+entry.key))[0]??null;
+  const activeGroup=navigation.groups.find(group=>group.domain.id===active.activeDomainId);
+  const activeEntry=activeGroup?activeGroup.entries.find(entry=>adaptiveEntryActive(pathname,search,active,activeGroup,entry,navigation.personal)&&
+    entry.links.some(link=>link.key===active.activeChildKey||link.key===active.activeDestinationKey)):undefined;
+  const autoEntry=activeGroup&&activeEntry?activeGroup.domain.id+":"+activeEntry.key:null;
   const subgroups=useOpenGroups(autoEntry,route);
   const desktopShortcuts=navigation.shortcuts.filter(item=>item.key!=="planning"&&(item.key!=="personal"||navigation.personal));
   function groupActive(group:AdaptiveGroup){return group.domain.id===activeDomain}
@@ -97,12 +98,18 @@ function NavigationTree({navigation,active,pathname,search,resolveHref,domainLab
       })}</ul>
     </>}
   </nav>;
-}
+});
 
 export function AdaptiveNavigationSurface(props:Props){
   const {navigation,active,pathname,search,resolveHref,labels,moreOpen,onMoreChange}=props;
   const wide=useSyncExternalStore(subscribe,wideSnapshot,serverWide);
   const [mode,setMode]=useState<"auto"|"expanded"|"collapsed"|"header-expanded">("auto");
+  const routeKey=pathname+"?"+search.toString();
+  const [retainedMoreRoute,setRetainedMoreRoute]=useState<string|null>(null);
+  // Only keep the already-authorized local tree after explicit opening, on this
+  // same route. Navigation discards it, and the current projection always wins.
+  if(retainedMoreRoute!==null&&retainedMoreRoute!==routeKey)setRetainedMoreRoute(null);
+  const keepMore=moreOpen||retainedMoreRoute===routeKey;
   const compact=mode==="collapsed"||(mode==="auto"&&!wide);
   const aside=useRef<HTMLElement>(null),more=useRef<HTMLButtonElement>(null),close=useRef<HTMLButtonElement>(null);
   const drawerId=useId(),sidebarId=useId();
@@ -120,7 +127,7 @@ export function AdaptiveNavigationSurface(props:Props){
     if(typeof ResizeObserver==="undefined")return;
     const observer=new ResizeObserver(sync);observer.observe(chrome);return()=>observer.disconnect();
   },[]);
-  useEffect(()=>{if(moreOpen)close.current?.focus()},[moreOpen]);
+  useEffect(()=>{if(moreOpen)close.current?.focus({preventScroll:true})},[moreOpen]);
   // The full-screen More page may move focus to persistent mobile tabs or
   // header controls. Escape must still close it and return to its trigger.
   // A foreground modal owns its own Escape handling.
@@ -150,13 +157,20 @@ export function AdaptiveNavigationSurface(props:Props){
       const focused=document.activeElement;
       const restoreFocus=focused===document.body||focused===null||
         Boolean(close.current?.closest("section")?.contains(focused)||focused===more.current);
+      setRetainedMoreRoute(null);
       onMoreChange(false);
       if(restoreFocus)aside.current?.querySelector<HTMLButtonElement>(".sce-adaptive-toggle")?.focus();
     };
     breakpoint.addEventListener("change",onResize);
     return()=>breakpoint.removeEventListener("change",onResize);
   },[moreOpen,onMoreChange]);
-  function closeMore(restore=true){onMoreChange(false);if(restore)more.current?.focus({preventScroll:true});}
+  const closeMore=useCallback((restore=true)=>{onMoreChange(false);if(restore)more.current?.focus({preventScroll:true});},[onMoreChange]);
+  const expandTree=useCallback(()=>setMode("expanded"),[]);
+  const navigateMore=useCallback(()=>{setRetainedMoreRoute(null);closeMore(false)},[closeMore]);
+  const openMore=()=>{setRetainedMoreRoute(routeKey);onMoreChange(true);};
+  // A More state change must not re-render the hidden desktop tree and its
+  // permission-derived links. Keep only the tree's actual inputs here.
+  const treeProps={navigation,active,pathname,search,resolveHref,domainLabel:props.domainLabel,labels};
   const personalActive=personalShortcutActive(pathname,search,navigation.personal);
   const tasksActive=Boolean(active.activeDestinationKey==="aufgaben"&&navigation.shortcuts.some(item=>item.key==="personal"));
   const focusNav=active.activeDomainId==="dashboard"||active.activeDomainId==="planning"||tasksActive;
@@ -168,27 +182,28 @@ export function AdaptiveNavigationSurface(props:Props){
           title={compact?labels.expand:labels.collapse} aria-expanded={!compact}
           onClick={()=>setMode(compact?"expanded":"collapsed")}>{compact?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button>
       </div>
-      <NavigationTree {...props} compact={compact} onExpand={()=>setMode("expanded")} onNavigate={()=>{}}/>
+      <NavigationTree {...treeProps} compact={compact} onExpand={expandTree} onNavigate={noAction}/>
     </aside>
-    {moreOpen&&<section key="more-drawer" className="sce-adaptive-mobile-more" id={drawerId} aria-label={labels.navigation}
+    {keepMore&&<section key="more-drawer" className="sce-adaptive-mobile-more" id={drawerId} aria-label={labels.navigation}
+      aria-hidden={!moreOpen?true:undefined} inert={!moreOpen}
       onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();closeMore()}}}>
       <div className="sce-adaptive-mobile-heading"><h2>{labels.more}</h2>
         <button type="button" className="sce-adaptive-toggle" ref={close} aria-label={labels.close} onClick={()=>closeMore()}><X size={22}/></button>
       </div>
-      <NavigationTree {...props} mobile compact={false} onExpand={()=>{}} onNavigate={()=>closeMore(false)}/>
+      <NavigationTree {...treeProps} mobile compact={false} onExpand={noAction} onNavigate={navigateMore}/>
     </section>}
     <nav key="persistent-mobile-tabs" aria-label={labels.mobile} data-sce-mobile-bottom-nav className="sce-mobile-bottom-nav sce-adaptive-mobile-tabs">
       {navigation.shortcuts.map(item=>{
         const selected=!moreOpen&&(item.key==="dashboard"?active.activeDomainId==="dashboard":
           item.key==="planning"?active.activeDomainId==="planning":tasksActive);
         return <Link key={item.key} className="sce-mobile-bottom-nav-item" aria-current={selected&&item.key==="personal"&&!personalActive&&navigation.personal?"location":current(selected)}
-          href={resolveHref(item.href)} onClick={()=>closeMore(false)}>
+          href={resolveHref(item.href)} onClick={navigateMore}>
           <Icon name={item.icon}/><span>{item.key==="dashboard"?labels.overview:item.key==="planning"?labels.planning:labels.tasks}</span>
         </Link>;
       })}
       <button type="button" ref={more} className="sce-mobile-bottom-nav-item" data-active={!focusNav||moreOpen||undefined}
         aria-expanded={moreOpen} aria-controls={moreOpen?drawerId:undefined}
-        onClick={()=>moreOpen?closeMore():onMoreChange(true)}><Icon name="more"/><span>{labels.more}</span></button>
+        onClick={()=>moreOpen?closeMore():openMore()}><Icon name="more"/><span>{labels.more}</span></button>
     </nav>
   </div></>;
 }

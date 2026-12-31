@@ -317,6 +317,7 @@ describe("Global search source authorization", () => {
       ["superseded", "A Budget Superseded"], ["archived", "A Budget Archived"],
       ["trashed", "A Budget Trashed"], ["foreign", "A Budget Foreign"],
       ["wrong-pointer", "A Budget Wrong Pointer"], ["foreign-pointer", "A Budget Foreign Pointer"],
+      ["foreign-scan", "A Budget Foreign Scan"], ["missing-pointer", "A Budget Missing Pointer"],
       ["sibling", "Unrelated Sibling"],
       ...Array.from({ length: 24 }, (_, i) => ["crowd-" + i, "A Budget Secret " + i]),
       ...Array.from({ length: 20 }, (_, i) => ["pending-" + i, "A Budget Pending " + i]),
@@ -339,11 +340,11 @@ describe("Global search source authorization", () => {
       filename: "PRIVATE_FILE_NAME.txt", mimeType: "text/plain", sizeBytes: 1, storageKey: "DO_NOT_RETURN_STORAGE",
     })) });
     await db.workspaceDocumentVersionScan.createMany({ data: names.filter(([key]) => key !== "no-scan").map(([key]) => ({
-      tenantId: key === "foreign" || key === "foreign-pointer" ? b : a, workspaceDocumentVersionId: ver(key),
+      tenantId: key === "foreign" || key === "foreign-pointer" || key === "foreign-scan" ? b : a, workspaceDocumentVersionId: ver(key),
       state: key === "pending" || key.startsWith("pending-") ? "PENDING" : key === "infected" ? "INFECTED" : "CLEAN",
     })) });
     for (const [key] of names) {
-      if (key === "sibling") continue;
+      if (key === "sibling" || key === "missing-pointer") continue;
       await db.workspaceDocument.update({ where: { id: doc(key) }, data: {
         currentVersionId: ver(key === "wrong-pointer" ? "sibling" : key),
       } });

@@ -8,6 +8,7 @@
  *
  * PUT  → { roleIds: string[] } — syncs the user's tenant roles to the given
  *        set. Assignments and removals are applied atomically.
+ *        Optional expectedTenantId is an equality precondition, never authority.
  *        Permission: TENANT_USER_ROLES_SYNC (lib/roles/access.ts) — aligned
  *        with the admin user detail "Rollen & Funktionen" save gate.
  *
@@ -113,6 +114,13 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
     !Array.isArray((body as Record<string, unknown>).roleIds)
   ) {
     return NextResponse.json({ error: "roleIds (string[]) ist erforderlich." }, { status: 400 });
+  }
+
+  // A stale signed-in tab must not clear roles in a different active tenant,
+  // even when roleIds is empty. Keep the authority derived from the session.
+  const expectedTenantId = (body as Record<string, unknown>).expectedTenantId;
+  if (expectedTenantId !== undefined && expectedTenantId !== tenantId) {
+    return NextResponse.json({ error: "Der aktive Club wurde gewechselt. Bitte Seite neu laden.", code: "TENANT_CONTEXT_CHANGED" }, { status: 409 });
   }
 
   const rawIds = (body as { roleIds: unknown[] }).roleIds;

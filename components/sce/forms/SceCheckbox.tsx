@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 export type SceCheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type">;
 
 /**
+ * @deprecated for direct product UI use.
  * Legacy checkbox compatibility and the native input primitive used by NativeSwitch.
  * Product-owner standard (31 December 2026): no user-facing checkbox controls,
  * including multi-selection, row selection and consent. Use canonical switches

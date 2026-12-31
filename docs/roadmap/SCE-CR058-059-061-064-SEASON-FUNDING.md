@@ -1,6 +1,6 @@
 # CR058/059/061/064 — seasonal funding and commitment integrity
 
-**HOLD — integrated successor of first-six candidate 29794cc3 (includes STAGE a7b68d7).** Target: [CR058 finance budget](../design/targets/CR058/finance-budget-v1.webp) and existing Finance reference. 
+**HOLD — integrated successor of first-six candidate 29794cc3 (includes STAGE a7b68d7).** Target: [CR058 finance budget](../design/targets/CR058/finance-budget-v1.webp) and existing Finance reference.
 
 ## Actual scope
 
@@ -13,7 +13,7 @@
 
 - Full strict integrated build/typecheck, lint, migration/route/performance/design governance.
 - Real migrated isolated synthetic cases for reviewed persistence, stable slice identity, cap/period/tenant/permission isolation, stale context/revision and transaction audit. PGlite is not physical PostgreSQL concurrency evidence. Verify concurrency, transaction rollback and migration on disposable separate physical PostgreSQL clients before acceptance.
-- Actual Chromium responsive preview and review-toggle state, reload, no spend entitlement; no skips. Signed-in desktop/mobile plus target comparison and independent measured 9.5/10 remain required. 
+- Actual Chromium responsive preview and review-toggle state, reload, no spend entitlement; no skips. Signed-in desktop/mobile plus target comparison and independent measured 9.5/10 remain required.
 - Missing supplier receipt reconciliation, material-specific reviewer thresholds, trainer usable totals, and remaining actual procurement integration stay HOLD. Stock reservation work is included but not yet verified. Do not count these CRs as accepted or deploy without satisfying all gates.
 
 ## Integrated successor — explicit attribution and reservation

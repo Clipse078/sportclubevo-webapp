@@ -12,6 +12,9 @@ import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import { createFinanceCommitment } from "@/lib/finance/services/finance-commitment-service";
 import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_USER_ID as userId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email, SCE_DS2_07G_VERIFICATION_FIXTURE_IDS as ids } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
 
+// Privacy-safe lab attribution: no text content, URLs, query strings or identifiers.
+// Do not alter sampling, selectors, waits or comparator thresholds.
+type LcpAttribution={tag:string|null;size:number;renderTime:number;loadTime:number;inMain:boolean;inHeader:boolean};
 const base="http://127.0.0.1:3000";
 const mode=process.env.SCE_FUNDING_QA_MODE;
 const password=process.env.SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD;
@@ -145,9 +148,15 @@ async function main(){
       // Keep the original interception/no-cache lab as a mandatory regression alongside real browser warm-cache navigation.
       if(cacheMode==="uncached")await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
       await page.addInitScript(()=>{
-        const w=window as Window&{qaLcp?:number;qaCls?:number;qaEvents?:number[];qaLongTasks?:number[]};
+        const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number;qaEvents?:number[];qaLongTasks?:number[]};
         w.qaLcp=0;w.qaCls=0;w.qaEvents=[];w.qaLongTasks=[];
-        new PerformanceObserver(list=>{const last=list.getEntries().at(-1);if(last)w.qaLcp=last.startTime;}).observe({type:"largest-contentful-paint",buffered:true});
+        new PerformanceObserver(list=>{
+          const last=list.getEntries().at(-1) as LargestContentfulPaint|undefined;
+          if(!last)return;
+          w.qaLcp=last.startTime;
+          const el=last.element;
+          w.qaLcpAttribution={tag:el?.tagName??null,size:last.size,renderTime:last.renderTime,loadTime:last.loadTime,inMain:!!el?.closest("main"),inHeader:!!el?.closest("header")};
+        }).observe({type:"largest-contentful-paint",buffered:true});
         new PerformanceObserver(list=>{for(const raw of list.getEntries()){const e=raw as PerformanceEntry&{hadRecentInput?:boolean;value?:number};if(!e.hadRecentInput)w.qaCls=(w.qaCls??0)+(e.value??0);}}).observe({type:"layout-shift",buffered:true});
         if(PerformanceObserver.supportedEntryTypes.includes("event"))new PerformanceObserver(list=>{for(const raw of list.getEntries()){const e=raw as PerformanceEntry&{interactionId?:number};if(e.interactionId)w.qaEvents?.push(e.duration);}}).observe({type:"event",buffered:true,durationThreshold:16} as PerformanceObserverInit);
         if(PerformanceObserver.supportedEntryTypes.includes("longtask"))new PerformanceObserver(list=>{for(const e of list.getEntries())w.qaLongTasks?.push(e.duration);}).observe({type:"longtask",buffered:true});
@@ -169,11 +178,11 @@ async function main(){
         await page.waitForLoadState("load");
         await page.waitForTimeout(500);
         const m=await page.evaluate(()=>{
-          const w=window as Window&{qaLcp?:number;qaCls?:number};
+          const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number};
           const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
           const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
           const waterfall=resources.filter(r=>r.transferSize>0).map(r=>({path:new URL(r.name).pathname,type:r.initiatorType,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd)})).sort((a,b)=>b.bytes-a.bytes).slice(0,20);
-          return {lcp:w.qaLcp||null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall};
+          return {lcp:w.qaLcp||null,lcpAttribution:w.qaLcpAttribution??null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall};
         });
         const openStart=performance.now();
         await open.click();
@@ -208,11 +217,11 @@ async function main(){
         const usefulMs=performance.now()-start;
         await page.waitForLoadState("load");await page.waitForTimeout(500);
         const m=await page.evaluate(()=>{
-          const w=window as Window&{qaLcp?:number;qaCls?:number};
+          const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number};
           const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
           const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
           const waterfall=resources.filter(r=>r.transferSize>0).map(r=>({path:new URL(r.name).pathname,type:r.initiatorType,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd)})).sort((a,b)=>b.bytes-a.bytes).slice(0,20);
-          return {lcp:w.qaLcp||null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall};
+          return {lcp:w.qaLcp||null,lcpAttribution:w.qaLcpAttribution??null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall};
         });
         const startOpen=performance.now();await open.click();
         await page.getByRole("button",{name:/Synthetic Lab Stock 000.*Hinzufügen/}).waitFor();

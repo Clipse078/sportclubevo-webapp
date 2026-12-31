@@ -168,11 +168,19 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   if(pick("sicht")==="lieferanten"&&!id&&!creating&&pick("batch")!=="1"){
     if(!await canPreviewSupplierDraft(t,user))notFound();
     const reviewed=pick("quelle")==="geprueft";
-    const source=reviewed?await loadReviewedSupplierDraft(t,user):await loadSupplierDraft(t,user);
-    const mayManageOrders=reviewed&&await canManageExternalOrders(t,user);
     const pageParam=pick("bestellseite");
     const orderPage=/^[1-9]\d{0,7}$/.test(pageParam)?Number(pageParam):1;
-    const orderRegister=mayManageOrders?await loadExternalOrderRegister(t,user,orderPage):null;
+    // These two read paths have independent fresh authority checks; overlap them
+    // without broadening the projection, preloading other pages or caching access.
+    const [source,orderScope]=await Promise.all([
+      reviewed?loadReviewedSupplierDraft(t,user):loadSupplierDraft(t,user),
+      (async()=>{
+        const mayManageOrders=reviewed&&await canManageExternalOrders(t,user);
+        const orderRegister=mayManageOrders?await loadExternalOrderRegister(t,user,orderPage):null;
+        return {mayManageOrders,orderRegister};
+      })(),
+    ]);
+    const {mayManageOrders,orderRegister}=orderScope;
     const registerHref=(n:number)=>path+"?sicht=lieferanten&quelle=geprueft&bestellseite="+n+"#bestellregister";
     if(!await canPreviewSupplierDraft(t,user))notFound();
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Lieferantenentwürfe",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}>

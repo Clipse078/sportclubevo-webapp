@@ -13,6 +13,7 @@ describe("SCE-FCA Person Detail UX", () => {
   it("renders role assignment with switch controls, not checkboxes", () => {
     render(
       <TenantRoleAssignmentControl
+        tenantId="tenant-1"
         userId="u-1"
         canManage
         initialRoleIds={["r-1"]}
