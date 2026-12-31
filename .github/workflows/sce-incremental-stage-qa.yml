@@ -131,6 +131,16 @@ jobs:
           if(result.testResults.length!==14||tests.length<77||tests.some(test=>test.status!=="passed"))process.exit(1);
           JS
 
+      - name: Exact connected mobile compatibility on the first-six integrated head
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 \
+            lib/consent/__tests__/member-privacy-notice-db.test.ts \
+            lib/tenant-runtime/__tests__/member-club-branding-db.test.ts \
+            lib/consent/__tests__/member-privacy-migrated-db.test.ts \
+            lib/mobile/__tests__/member-work.test.ts
+          node apps/mobile/scripts/checkpoint.cjs --client
+
       - name: Match data isolation and display rotation regression
         if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231')) && matrix.check == 'typecheck' }}
         run: |

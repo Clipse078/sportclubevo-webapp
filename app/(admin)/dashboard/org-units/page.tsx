@@ -1,6 +1,7 @@
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { readFreshRecordPermissions } from "@/lib/permissions/services/effective-permission-resolver";
-import { listMembershipCategories, listMembershipCategoryUsage, MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "@/lib/people/membership-category-service";
+import { listMembershipCategories, listMembershipCategoryUsage } from "@/lib/people/membership-category-reader";
+import { MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS } from "@/lib/people/membership-category-access";
 import Link from "next/link";
 import { getTenantClubCrestUrlCached } from "@/lib/server/request-cache";
 import { notFound } from "next/navigation";
@@ -33,14 +34,20 @@ export default async function OrgUnitsPage({ searchParams }: PageProps) {
     const session = await getRequestAuthSession();
     const user = session?.user;
     const userId = user?.id;
+    // The entry permission has already passed. Start the catalogue and the
+    // manager bundle alongside the fresh, tenant-bound management check.
+    // Usage is private and starts only after that check has granted access.
     const rights = userId && user.activeTenantId === tenant.id && !user.isImpersonating &&
       (!user.effectiveUserId || user.effectiveUserId === userId) && (!user.actorUserId || user.actorUserId === userId)
-      ? await readFreshRecordPermissions(prisma, { tenantId: tenant.id, tenantKey: tenant.key, userId })
-      : null;
-    const canManageCategories = !!rights && MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS.every(permission => rights.tenant.includes(permission));
-    const [categories, usage, { default: MembershipCategoryManager }] = await Promise.all([listMembershipCategories(tenant.id),
-      canManageCategories ? listMembershipCategoryUsage(tenant.id) : Promise.resolve(undefined),
-      import("@/components/admin/persons/MembershipCategoryManager")]);
+      ? readFreshRecordPermissions(prisma, { tenantId: tenant.id, tenantKey: tenant.key, userId })
+      : Promise.resolve(null);
+    const management = rights.then(async resolved => {
+      const canManageCategories = !!resolved && MEMBERSHIP_CATEGORY_MANAGE_PERMISSIONS.every(permission => resolved.tenant.includes(permission));
+      return { canManageCategories, usage: canManageCategories ? await listMembershipCategoryUsage(tenant.id) : undefined };
+    });
+    const [categories, { canManageCategories, usage }, { default: MembershipCategoryManager }] = await Promise.all([
+      listMembershipCategories(tenant.id), management, import("@/components/admin/persons/MembershipCategoryManager"),
+    ]);
     return <PageShell fullWidth><ListPagePattern title="Mitgliedschaftstypen"
       breadcrumbs={[{label:"Dashboard",href:"/dashboard"},{label:"Vereinsorganisation",href:"/dashboard/org-units"},{label:"Mitgliedschaftstypen"}]}>
       <MembershipCategoryManager key={JSON.stringify([tenant.id, userId, canManageCategories])} canManage={canManageCategories} initialUsage={usage} initialCategories={categories.map(row => ({
