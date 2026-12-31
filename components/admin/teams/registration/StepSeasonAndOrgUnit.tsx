@@ -253,6 +253,7 @@ export default function StepSeasonAndOrgUnit({
                         <input
                           type="checkbox"
                           aria-label={ou.name}
+                          data-testid={`registration-org-unit-${ou.id}`}
                           checked={isSelected}
                           onChange={() => onOrgUnitToggle(ou.id)}
                           className="h-4 w-4 rounded border-[var(--border)] accent-[var(--sce-primary)]"

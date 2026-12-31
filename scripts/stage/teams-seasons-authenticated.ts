@@ -203,8 +203,30 @@ async function main(){
       await page.getByPlaceholder("z. B. Frauen 1",{exact:true}).fill("Synthetic Draft "+width);
       await page.getByLabel("Saison auswählen").selectOption(current);
       await shot(page,"team-create-unselected-"+width);
-      await page.getByRole("checkbox",{name:"Synthetic Sporting Unit",exact:true}).check();
-      await page.getByRole("checkbox",{name:"Synthetic Second Unit",exact:true}).check();
+      const primaryChoice = page.getByTestId("registration-org-unit-"+unit);
+      const secondaryChoice = page.getByTestId("registration-org-unit-"+unit+"-second");
+      // Actual DOM inspection of the exact visible choice, never a simulated or forced click.
+      // A stable field identifier must still have the correct accessible name.
+      console.log("Team creation choices", JSON.stringify(await page.evaluate(()=>Array.from(document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')).map(el=>({
+        id:el.dataset.testid??null,label:el.getAttribute("aria-label"),checked:el.checked,
+        visible:Boolean(el.getBoundingClientRect().width&&el.getBoundingClientRect().height),disabled:el.disabled
+      })))));
+      try {
+        await primaryChoice.waitFor({state:"visible"});
+        assert.equal(await primaryChoice.getAttribute("aria-label"),"Synthetic Sporting Unit");
+        assert.match(await primaryChoice.ariaSnapshot(),/checkbox "Synthetic Sporting Unit"/);
+        await primaryChoice.check();
+        assert(await primaryChoice.isChecked());
+        await secondaryChoice.waitFor({state:"visible"});
+        assert.equal(await secondaryChoice.getAttribute("aria-label"),"Synthetic Second Unit");
+        assert.match(await secondaryChoice.ariaSnapshot(),/checkbox "Synthetic Second Unit"/);
+        await secondaryChoice.check();
+        assert(await secondaryChoice.isChecked());
+      }catch(error){
+        console.log("Creation region snapshot",await page.locator('[aria-labelledby="section-orgunit-heading"]').ariaSnapshot({timeout:1000}).catch(()=>"missing organisation region"));
+        await shot(page,"team-create-choice-failure-"+width);
+        throw error;
+      }
       await page.getByRole("button",{name:"Synthetic Second Unit als primär festlegen",exact:true}).click();
       assert.equal(await page.getByRole("checkbox",{name:"Synthetic Private Unit",exact:true}).count(),0);
       await shot(page,"team-create-"+width);
