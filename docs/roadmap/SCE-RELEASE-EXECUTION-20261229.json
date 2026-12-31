@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-31T22:00:13.256Z",
+  "asOf": "2026-12-31T22:15:01.751Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -3028,7 +3028,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2026-12-31T22:00:13.256Z",
+    "asOf": "2026-12-31T22:15:01.751Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -3185,12 +3185,12 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T22:00:13.256Z",
+      "asOf": "2026-12-31T22:15:01.751Z",
       "verifiedStage": "41b49d9d60ec62273c89601c53e5957304f91f23",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
       "originalNotYetStageEvaluation": 0,
-      "additionalCR084": "Not deployed. Prior eccb9349 exact 12/13: Closed More retains layout but never hit testing (Tailwind layered hidden!important), paired mobile repeated LCP 1344/1356ms and 10 relative signals. Repaired retained drawer with aria-hidden+inert; exact nav successor 95f4ae58 run53044132794 11/13 green at 23:00. Remaining actual authenticated and paired evidence pending; native source gate integrated; real device/Expo/independent 9.5 unverified.",
+      "additionalCR084": "Concurrent #1268 merge 1b0b6861 (exact finance tree), new deployment BUILDING and old alias still live; CR084 is merged in partial finance-branch version, not verified deployed or finally accepted. #1237 enhanced native/retained drawer/strict actual tests remains unreleased. No new exception authorized in this goal.",
       "candidates": [
         {
           "crs": [
@@ -3224,8 +3224,8 @@
           "pr": 1237,
           "head": "95f4ae588b3831bb16ce450451940943cd17fbf2",
           "ci": 53044132794,
-          "status": "PUBLISHED_EXACT_DRAWER_NATIVE_SHARED_CSS_CI_PENDING",
-          "note": "Resolved conflict between obsolete six-tab test/docs and existing owner-approved single strategy-goal-task tree (other exact tests already asserted two links). Preserved and strengthened exact authorized destinations, org scope, denied views. Added actual legacy bookmark preservation through existing actor-scoped initiative lookup; inaccessible or missing same fallback; no raw return URL or unvalidated org. Local 50/50 across 8 suites incl auth-layout, mounted navigation, legacy and role tests; scoped lint clean. Exact prior e78c051 authenticated browser passed; new exact CI active. Strict repository lint and independent 9.5 HOLD. Exact run 52880515272 completed: 42/42 seven focused/actual Chromium, actual signed-in desktop/tablet/mobile, integrated build/typecheck green. Route, performance, migration and design governance green; mandatory strict lint only failure, 247 errors/893 warnings at isolated base.\n21:45 CET: 73a3ec8 warm search repeat failure; 58a122c5 actual personal inbox and overlay fixes, local non-browser 41/41 scoped lint green, exact CI pending; no released acceptance.\n22:00 CET: exact 58a122c5 signed-in 390/320 p75 task useful 847/871ms passes; 390 More 103, 390/320 search 110/104ms fails 100ms. Paired run AUTH_RATE_LIMITED; actual meeting title search passed. Native local 108 client, screens +73 canonical read checks green; legacy harness 25 failures and no export/device. No final acceptance.\n22:06 CET: exact 3c03d63f published with local 112 cases and zero-warning scoped lint, actual warm retention and paired auth fixes; exact CI pending. No STAGE delivery.\n22:45 CET: 12/13 exact green; main navigation signed-in step failed, paired candidate shows search and More within 100ms, 320/390 uncached repeat LCP 1344/1356ms; baseline running. Native prepared immutable successor not published.\n23:00: exact predecessor failure confirmed, latest correction 95f4ae58 11/13 green, no STAGE delivery."
+          "status": "EXACT_12_OF_13_GREEN_PAIRED_LCP_HOLD_NEW_STAGE_BASE",
+          "note": "Resolved conflict between obsolete six-tab test/docs and existing owner-approved single strategy-goal-task tree (other exact tests already asserted two links). Preserved and strengthened exact authorized destinations, org scope, denied views. Added actual legacy bookmark preservation through existing actor-scoped initiative lookup; inaccessible or missing same fallback; no raw return URL or unvalidated org. Local 50/50 across 8 suites incl auth-layout, mounted navigation, legacy and role tests; scoped lint clean. Exact prior e78c051 authenticated browser passed; new exact CI active. Strict repository lint and independent 9.5 HOLD. Exact run 52880515272 completed: 42/42 seven focused/actual Chromium, actual signed-in desktop/tablet/mobile, integrated build/typecheck green. Route, performance, migration and design governance green; mandatory strict lint only failure, 247 errors/893 warnings at isolated base.\n21:45 CET: 73a3ec8 warm search repeat failure; 58a122c5 actual personal inbox and overlay fixes, local non-browser 41/41 scoped lint green, exact CI pending; no released acceptance.\n22:00 CET: exact 58a122c5 signed-in 390/320 p75 task useful 847/871ms passes; 390 More 103, 390/320 search 110/104ms fails 100ms. Paired run AUTH_RATE_LIMITED; actual meeting title search passed. Native local 108 client, screens +73 canonical read checks green; legacy harness 25 failures and no export/device. No final acceptance.\n22:06 CET: exact 3c03d63f published with local 112 cases and zero-warning scoped lint, actual warm retention and paired auth fixes; exact CI pending. No STAGE delivery.\n22:45 CET: 12/13 exact green; main navigation signed-in step failed, paired candidate shows search and More within 100ms, 320/390 uncached repeat LCP 1344/1356ms; baseline running. Native prepared immutable successor not published.\n23:00: exact predecessor failure confirmed, latest correction 95f4ae58 11/13 green, no STAGE delivery.\n23:15 CET: exact signed-in nav and native member-work PASS; 12/13 applicable green, paired 390/320 uncached repeat LCP exceeds 1s (1320/1312ms), nine relative signals. Concurrent #1268 STAGE merge; rebase/reconcile exact new base before next CI."
         },
         {
           "crs": [
@@ -3324,8 +3324,8 @@
         "merge": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
         "deployment": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       },
-      "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.\n14:39 CET: #1252 concurrent CR001/052 evaluation exact STAGE 9667f946, 68/82 original deployed, 14 original + CR084 not deployed. PROD verified unchanged at 37713ee. #1240 candidate previously exact CI green, now 24 incoming paths incl 11 overlaps must reconcile before republishing. New actual signed-in financial QA and matched lab authored; not yet published or executed.\n14:45 CET: #1240 draft reconciled/published at 89a313126256c980167f8cbfbf4a21b776cf4d39 directly on latest STAGE 9667f946069b9399777b5b32fa290eb687b687eb (215 paths, zero behind). New source/test and comparative QA gates must pass exact CI. 68/82 deployed evaluation (14 original + CR084 remain); no change to PROD, no final acceptance claim.\n14:49 CET: #1240 exact successor CI 52975566834 running; 167/167 custody + 49 route regressions already green. CR062 next successor d6b092a62b550037e2d1549d80388d244a3abab5 prepared, not published or tested; nearest release stays first.\n14:55 CET: #1253 concurrently delivered CR062 evaluation to STAGE ab220220fdd97c2969f60260d0347e198afd8e64; alias verified READY/health/ACCEPTANCE identity, PROD unchanged. 69/82 original deployed evaluation, 13 original plus CR084 not deployed. Existing #1240 exact build/typecheck/funding/custody/kits and ancillary green; signed-in extended job still running. New concurrent CR062 takes precedence over unpublished local duplicate; reconcile three overlaps, do not duplicate feature.\n21:45 CET: exact STAGE health/diag 200, deployment READY, identity PASS, DB fingerprint unchanged. 82/82 original evaluation scopes, 40 historical independent runtime verifications, CR084 outstanding. Latest exact current branch and compare evidence in checkpoint; no final acceptance.\n22:00 CET: exact STAGE READY and both health endpoints 200, ACCEPTANCE identity PASS, fingerprint unchanged. New CR084 repeat task improvement but warm feedback and paired auth hold; new finance redirect fix CI, immutable reconciled CSS fallback. No new delivery or acceptance.\n22:15 CET: exact STAGE 41b49d9d READY, health and diagnostic 200, ACCEPTANCE identity PASS and unchanged isolated fingerprint; PROD 37713ee unchanged. 82/82 original evaluation scopes, 40 historical independently runtime verified; CR084 not deployed; no new release or final claim. #1237 10/13 applicable CI green, 3 actual authenticated jobs running; #1268 7/8 green, stock-first and exact candidate signed-in finance lab passed execution, paired baseline/strict comparison pending. Exact overlapping tree reconciliation and local document search diagnostics recorded.\n22:30 CET: same exact STAGE 41b49d9d READY, health/diag both 200, isolated ACCEPTANCE identity PASS fingerprint f2b339b5eb5271d1. PROD 37713ee unchanged. No new delivery since #1272, 82/82 original evaluation scopes, 40 historical independently runtime verified, CR084 undeployed; no final acceptance. Both prior paired labs completed and failed hard budgets; published exact reconciled successors on existing PRs only, no new paid runner/service/waiver. #1268 9f092d18 run 53040897225; #1237 eccb9349 run 53041236338. Evidence below.",
-      "currentGitStage": "41b49d9d60ec62273c89601c53e5957304f91f23",
+      "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.\n14:39 CET: #1252 concurrent CR001/052 evaluation exact STAGE 9667f946, 68/82 original deployed, 14 original + CR084 not deployed. PROD verified unchanged at 37713ee. #1240 candidate previously exact CI green, now 24 incoming paths incl 11 overlaps must reconcile before republishing. New actual signed-in financial QA and matched lab authored; not yet published or executed.\n14:45 CET: #1240 draft reconciled/published at 89a313126256c980167f8cbfbf4a21b776cf4d39 directly on latest STAGE 9667f946069b9399777b5b32fa290eb687b687eb (215 paths, zero behind). New source/test and comparative QA gates must pass exact CI. 68/82 deployed evaluation (14 original + CR084 remain); no change to PROD, no final acceptance claim.\n14:49 CET: #1240 exact successor CI 52975566834 running; 167/167 custody + 49 route regressions already green. CR062 next successor d6b092a62b550037e2d1549d80388d244a3abab5 prepared, not published or tested; nearest release stays first.\n14:55 CET: #1253 concurrently delivered CR062 evaluation to STAGE ab220220fdd97c2969f60260d0347e198afd8e64; alias verified READY/health/ACCEPTANCE identity, PROD unchanged. 69/82 original deployed evaluation, 13 original plus CR084 not deployed. Existing #1240 exact build/typecheck/funding/custody/kits and ancillary green; signed-in extended job still running. New concurrent CR062 takes precedence over unpublished local duplicate; reconcile three overlaps, do not duplicate feature.\n21:45 CET: exact STAGE health/diag 200, deployment READY, identity PASS, DB fingerprint unchanged. 82/82 original evaluation scopes, 40 historical independent runtime verifications, CR084 outstanding. Latest exact current branch and compare evidence in checkpoint; no final acceptance.\n22:00 CET: exact STAGE READY and both health endpoints 200, ACCEPTANCE identity PASS, fingerprint unchanged. New CR084 repeat task improvement but warm feedback and paired auth hold; new finance redirect fix CI, immutable reconciled CSS fallback. No new delivery or acceptance.\n22:15 CET: exact STAGE 41b49d9d READY, health and diagnostic 200, ACCEPTANCE identity PASS and unchanged isolated fingerprint; PROD 37713ee unchanged. 82/82 original evaluation scopes, 40 historical independently runtime verified; CR084 not deployed; no new release or final claim. #1237 10/13 applicable CI green, 3 actual authenticated jobs running; #1268 7/8 green, stock-first and exact candidate signed-in finance lab passed execution, paired baseline/strict comparison pending. Exact overlapping tree reconciliation and local document search diagnostics recorded.\n22:30 CET: same exact STAGE 41b49d9d READY, health/diag both 200, isolated ACCEPTANCE identity PASS fingerprint f2b339b5eb5271d1. PROD 37713ee unchanged. No new delivery since #1272, 82/82 original evaluation scopes, 40 historical independently runtime verified, CR084 undeployed; no final acceptance. Both prior paired labs completed and failed hard budgets; published exact reconciled successors on existing PRs only, no new paid runner/service/waiver. #1268 9f092d18 run 53040897225; #1237 eccb9349 run 53041236338. Evidence below.\n23:15 CET: externally merged #1268 at 1b0b6861 (exact finance tree), new deployment BUILDING, stable alias still prior 41b49d9d READY/health+diag 200/ACCEPTANCE PASS. PROD unchanged. No new runtime-delivered CR confirmed. #1237 completed 12/13, hard mobile LCP 1.312/1.320s; actual nav and native auth fixture passed. #1268 seven applicable success, comparative baseline cancelled after external merge. Combined exact tree validated 76 tests, local lint and route tests; full TSC unverified due memory. Re-anchor on new Git STAGE before publishing further candidates; no waiver or PROD change.",
+      "currentGitStage": "1b0b6861f510b443960143e87bacd00d8021202b",
       "currentStageAlias": {
         "deployment": "dpl_Fg7crq8zgQ4gzNmmoMLEP4my6o9M",
         "state": "READY",
@@ -3333,11 +3333,11 @@
         "alias": "stage.sportclubevo.com",
         "signedInHosted": "UNVERIFIED",
         "health": 200,
-        "diag": "200 exact STAGE ACCEPTANCE identity PASS; unchanged isolated database fingerprint",
+        "diag": "200 exact prior STAGE ACCEPTANCE identity PASS; new Git STAGE merge still BUILDING",
         "identity": "PASS",
         "dbFingerprint": "f2b339b5eb5271d1",
-        "probeAt": "2026-12-31T22:00:13.256Z",
-        "verifiedAt": "2026-12-31T22:00:13.256Z",
+        "probeAt": "2026-12-31T22:15:01.751Z",
+        "verifiedAt": "2026-12-31T22:15:01.751Z",
         "diagnostic": 200,
         "databaseFingerprint": "f2b339b5eb5271d1"
       },
@@ -7802,8 +7802,8 @@
         "head": "3e032a5d9cd4e62a38142c05a054c9c6ee90e2a4",
         "base": "41b49d9d60ec62273c89601c53e5957304f91f23",
         "run": 53044135858,
-        "status": "PUBLISHED_EXACT_SHARED_DESKTOP_MEDIA_CI_PENDING",
-        "job": 164239798094,
+        "status": "CONCURRENT_MERGE_BUILDING_COMPARATIVE_GATE_CANCELLED_NO_FINAL_ACCEPTANCE",
+        "job": 164250504364,
         "note": "39a15bad 8/9 applicable green, failed stock-first trainer fixture during denied redirect, no paired finance score. Direct successor only changes script: settle exact /dashboard redirect with DENY still active, assert absence, regrant then validate real reentry. CSS fallback reconciled on exact new tree without branch update; no duplicate CI.\n22:15 CET: 7/8 applicable complete success, existing seven governance workflows green. Actual custody and stock-first/reviewed shortage regressions and candidate finance lab executed green; exact matched baseline and budget comparison pending. Hold prepared CSS fallback pending actual result.\n22:30 CET: prior exact 7/8 passed, all governance green, actual trainer-denial redirect and candidate custody/finance passed; matched baseline 3 hard budgets + 3 relative signals failed. Exact CAS successor 9f092d18 current CI 53040897225: focused custody and funding procurement green (2/8), five governance green at checkpoint. No final acceptance/deploy.",
         "state": "RESPECT_CONCURRENT_REPAIR_NO_DUPLICATE",
         "failedNavJob": 164171977495,
@@ -7896,6 +7896,23 @@
           "applicable": 8,
           "status": "PUBLISHED_EXACT_3_PATH_SHARED_CSS_CI_PENDING",
           "comment": 8266312960
+        },
+        "merge": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
+        "checkpoint2315": {
+          "head": "3e032a5d9cd4e62a38142c05a054c9c6ee90e2a4",
+          "run": 53044135858,
+          "green": 7,
+          "applicable": 8,
+          "cancelled": 1,
+          "actualCustody": "PASS",
+          "stockFirst": "PASS",
+          "candidateLab": "executed",
+          "baseline": "CANCELLED after external merge",
+          "comparison": "SKIPPED",
+          "newDeploymentState": "BUILDING",
+          "verifiedLiveAlias": "41b49d9d60ec62273c89601c53e5957304f91f23",
+          "release": "Observed concurrent merge, no new waiver or final 9.5 acceptance"
         }
       },
       "teamRegistrationIntegrity": {
@@ -7975,6 +7992,15 @@
           "workflow": "two additional steps in existing focused and authenticated jobs; no new runner, original gates preserved; exact CI pending",
           "device": "UNVERIFIED",
           "expo": "UNVERIFIED missing native deps"
+        },
+        "latestExactMain": {
+          "head": "95f4ae588b3831bb16ce450451940943cd17fbf2",
+          "run": 53044132794,
+          "sourceServer": 99,
+          "client": 108,
+          "actualAuthJsTenantFixture": "PASS",
+          "device": "UNVERIFIED",
+          "expo": "UNVERIFIED"
         }
       },
       "concurrentCR073BulkLinks": {
@@ -8089,6 +8115,66 @@
         "integratedApplicableJobsIncludingMatrix": 17,
         "status": "UNPUBLISHED_LOCAL_RESOLUTION_ONLY_NOT_INTEGRATED_CI; re-reconcile exact latest heads before moving any ref",
         "scope": "Preserve finance toggle migration/security scoped drafts, stock-first reservation and order protections, receipt read batching; retain nav focus/drawer/native/current permissions and actual paired performance. No gate reduction or duplicate standalone cleanup."
+      },
+      "previousFifteenMinuteCheckpoint2315": {
+        "asOf": "2026-12-31T22:00:13.256Z",
+        "currentGitStage": "41b49d9d60ec62273c89601c53e5957304f91f23",
+        "verifiedStage": "41b49d9d60ec62273c89601c53e5957304f91f23",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "additionalCR084": "Not deployed. Prior eccb9349 exact 12/13: Closed More retains layout but never hit testing (Tailwind layered hidden!important), paired mobile repeated LCP 1344/1356ms and 10 relative signals. Repaired retained drawer with aria-hidden+inert; exact nav successor 95f4ae58 run53044132794 11/13 green at 23:00. Remaining actual authenticated and paired evidence pending; native source gate integrated; real device/Expo/independent 9.5 unverified."
+      },
+      "externalStageMerge2315": {
+        "pr": 1268,
+        "merge": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "tree": "1ff49a4857cc9bbecc303f8e7b9a91baffdf64c5",
+        "head": "3e032a5d9cd4e62a38142c05a054c9c6ee90e2a4",
+        "commitAt": "2026-12-31T22:12:14Z",
+        "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
+        "state": "BUILDING",
+        "aliasStill": "41b49d9d60ec62273c89601c53e5957304f91f23",
+        "source": "Observed externally; not performed by this goal; exact merge tree matches finance candidate",
+        "scope": [
+          "CR058",
+          "CR059",
+          "CR064",
+          "CR066",
+          "CR084"
+        ],
+        "evidence": "7/8 applicable green, actual custody and stock-first passed, paired exact baseline cancelled and strict comparison skipped; no independent 9.5, no new waiver. Verify exact hosted alias once READY."
+      },
+      "reconciliation2315": {
+        "baseStagePrior": "41b49d9d60ec62273c89601c53e5957304f91f23",
+        "baseStageNow": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "financeTree": "1ff49a4857cc9bbecc303f8e7b9a91baffdf64c5",
+        "navHead": "95f4ae588b3831bb16ce450451940943cd17fbf2",
+        "combinedTree": "e20faa981e1811f297075869ccac6a4f89ae3955",
+        "remoteTreeValidated": true,
+        "status": "UNPUBLISHED_IMMUTABLE_TREE_ONLY; re-anchor exact merged STAGE and preserve all applicable gates; no new branch update",
+        "localValidation": {
+          "focused": 76,
+          "suites": 15,
+          "skipped": 0,
+          "scopeLint": "PASS on reconciled code and final role/test paths",
+          "wholeRepoLint": "PASS on f4a85d32 before final 5 role-related edits; final 5 scope zero warnings",
+          "rootStyleCompilation": "PASS",
+          "prismaGeneration": "PASS",
+          "wholeRepoTypecheck": "UNVERIFIED local heap OOM then killed with 6GB heap; exact CI required",
+          "browser": "unavailable locally; exact prior CI signed-in passed, combined actual not yet executed"
+        },
+        "changes": [
+          "reconciled 35 overlap paths preserving both candidate gates and canonical toggle policy",
+          "fixed missing keyboard-test variable without altering assertions",
+          "added privacy-safe LCP attribution and static waterfall, no threshold/sample changes",
+          "restored tenant/person/baseline/permission scoped role draft and late-response abort, 9 roles/detail tests passed"
+        ],
+        "oldIntegratedReview": {
+          "changed": 494,
+          "exactSame": 339,
+          "advanced": 147,
+          "unrepresented": 8,
+          "disposition": "canonical TeamRegistrationWorkspace supersedes unused wizard and old draft API; role test revealed real current defect restored; historical docs remain on old branch"
+        }
       }
     }
   }
