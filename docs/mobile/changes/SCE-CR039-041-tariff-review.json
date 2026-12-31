@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "module-review",
+    "branding"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Web-only tariff preview controls. No change to pricing, permissions, family records, invoice issuance or API.",
+  "access": "No role, permission, tenant or lookup changes.",
+  "verification": "Mounted pre-hydration regression reproduces predecessor failure, fixed five mounted cases pass; exact signed-in desktop/mobile and scoped role/privacy checks pending. See docs/roadmap/SCE-CR039-041-TARIFF-REVIEW-20261231.md.",
+  "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
+}
