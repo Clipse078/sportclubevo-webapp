@@ -134,9 +134,10 @@ async function main(){
         await page.getByRole("searchbox",{name:"Saison suchen",exact:true}).fill("Synthetic Future Season");
         await page.getByRole("button",{name:"Teams übernehmen",exact:true}).click();
         await page.getByText("Synthetic Sporting Unit · Hauptzuordnung").waitFor();
-        assert.equal(await page.getByRole("checkbox",{name:/Synthetic Inactive/}).isChecked(),false);
-        assert.equal(await page.getByRole("checkbox",{name:/Synthetic Unassigned/}).isChecked(),false);
-        assert.equal(await page.getByRole("checkbox",{name:/Synthetic Secondary/}).isChecked(),true);
+        assert.equal(await page.getByRole("list",{name:"Teams für die Übernahme"}).getByRole("checkbox").count(),0,"Rollover must use toggles");
+        assert.equal(await page.getByRole("switch",{name:/Synthetic Inactive/}).isChecked(),false);
+        assert.equal(await page.getByRole("switch",{name:/Synthetic Unassigned/}).isChecked(),false);
+        assert.equal(await page.getByRole("switch",{name:/Synthetic Secondary/}).isChecked(),true);
         await shot(page,"rollover-review");
         const candidates=await(await page.request.get(rollover)).json();
         const picked=candidates.candidates.find((c:{id:string})=>c.id===secondary);
@@ -203,25 +204,30 @@ async function main(){
       await page.getByPlaceholder("z. B. Frauen 1",{exact:true}).fill("Synthetic Draft "+width);
       await page.getByLabel("Saison auswählen").selectOption(current);
       await shot(page,"team-create-unselected-"+width);
-      const primaryChoice = page.getByTestId("registration-org-unit-"+unit);
-      const secondaryChoice = page.getByTestId("registration-org-unit-"+unit+"-second");
+      const primaryChoice = page.getByRole("switch",{name:"Synthetic Changed Unit",exact:true});
+      const secondaryChoice = page.getByRole("switch",{name:"Synthetic Second Unit",exact:true});
       // Actual DOM inspection of the exact visible choice, never a simulated or forced click.
       // A stable field identifier must still have the correct accessible name.
-      console.log("Team creation choices", JSON.stringify(await page.getByRole("checkbox").evaluateAll(elements=>elements.filter((el): el is HTMLInputElement=>el instanceof HTMLInputElement).map(el=>({
-        id:el.dataset.testid??null,label:el.getAttribute("aria-label"),checked:el.checked,
-        visible:Boolean(el.getBoundingClientRect().width&&el.getBoundingClientRect().height),disabled:el.disabled
+      console.log("Team creation choices", JSON.stringify(await page.getByRole("switch").evaluateAll(elements=>elements.map(el=>({
+        id:el.id,label:el.getAttribute("aria-label"),checked:el.getAttribute("aria-checked"),
+        visible:Boolean(el.getBoundingClientRect().width&&el.getBoundingClientRect().height),disabled:el.hasAttribute("disabled")
       })))));
       try {
         await primaryChoice.waitFor({state:"visible"});
         // Rollover above deliberately renames this unit to verify stale source rejections.
         assert.equal(await primaryChoice.getAttribute("aria-label"),"Synthetic Changed Unit");
-        assert.match(await primaryChoice.ariaSnapshot(),/checkbox "Synthetic Changed Unit"/);
-        await primaryChoice.check();
+        assert.match(await primaryChoice.ariaSnapshot(),/switch "Synthetic Changed Unit"/);
+        assert.equal(await primaryChoice.getAttribute("id"),"registration-org-unit-"+unit);
+        assert.equal(await primaryChoice.getAttribute("aria-checked"),"false");
+        await primaryChoice.focus();
+        await page.keyboard.press("Space");
         assert(await primaryChoice.isChecked());
         await secondaryChoice.waitFor({state:"visible"});
         assert.equal(await secondaryChoice.getAttribute("aria-label"),"Synthetic Second Unit");
-        assert.match(await secondaryChoice.ariaSnapshot(),/checkbox "Synthetic Second Unit"/);
-        await secondaryChoice.check();
+        assert.match(await secondaryChoice.ariaSnapshot(),/switch "Synthetic Second Unit"/);
+        assert.equal(await secondaryChoice.getAttribute("id"),"registration-org-unit-"+unit+"-second");
+        assert.equal(await secondaryChoice.getAttribute("aria-checked"),"false");
+        await secondaryChoice.click();
         assert(await secondaryChoice.isChecked());
       }catch(error){
         console.log("Creation region snapshot",await page.getByRole("region",{name:/Organisationseinheiten/}).ariaSnapshot({timeout:1000}).catch(()=>"missing organisation region"));
@@ -229,7 +235,23 @@ async function main(){
         throw error;
       }
       await page.getByRole("button",{name:"Synthetic Second Unit als primär festlegen",exact:true}).click();
-      assert.equal(await page.getByRole("checkbox",{name:"Synthetic Private Unit",exact:true}).count(),0);
+      assert.equal(await page.getByRole("switch",{name:"Synthetic Private Unit",exact:true}).count(),0);
+      assert.equal(await page.getByRole("checkbox").count(),0,"Team creation must never expose checkboxes");
+      await statusField.selectOption("active");
+      const confirm=page.getByRole("switch",{name:"Ich habe die Angaben und die Sichtbarkeit geprüft und gebe das Team frei.",exact:true});
+      await confirm.waitFor();
+      assert.equal(await page.getByRole("checkbox").count(),0,"Active team review must use toggles");
+      const websiteToggle=page.getByRole("switch",{name:"Auf der Website anzeigen",exact:true});
+      const infoboardToggle=page.getByRole("switch",{name:"Auf dem Infoboard anzeigen",exact:true});
+      assert.equal(await websiteToggle.getAttribute("aria-checked"),"false");
+      assert.equal(await infoboardToggle.getAttribute("aria-checked"),"false");
+      assert.equal(await confirm.getAttribute("aria-checked"),"false");
+      await confirm.click();
+      assert.equal(await confirm.getAttribute("aria-checked"),"true");
+      await statusField.selectOption("draft");
+      await statusField.selectOption("active");
+      assert.equal(await confirm.getAttribute("aria-checked"),"false");
+      await statusField.selectOption("draft");
       await shot(page,"team-create-"+width);
       const draftResponse=page.waitForResponse(response=>response.url()===base+"/api/teams/register"&&response.request().method()==="POST");
       await page.getByRole("button",{name:"Entwurf speichern",exact:true}).click();

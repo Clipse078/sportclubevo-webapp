@@ -6,6 +6,7 @@ import { useId, useMemo, useState } from "react";
 import { Calendar, Building2, Search, X, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import type { EligibleSeason, EligibleOrgUnit } from "./types";
 
 type Props = {
@@ -249,14 +250,12 @@ export default function StepSeasonAndOrgUnit({
                             "bg-[color-mix(in_srgb,var(--sce-primary)_5%,transparent)]",
                         )}
                       >
-                        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-                        <input
-                          type="checkbox"
+                        <label htmlFor={`registration-org-unit-${ou.id}`} className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
+                        <SwitchThumb
+                          id={`registration-org-unit-${ou.id}`}
                           aria-label={ou.name}
-                          data-testid={`registration-org-unit-${ou.id}`}
                           checked={isSelected}
                           onChange={() => onOrgUnitToggle(ou.id)}
-                          className="h-4 w-4 rounded border-[var(--border)] accent-[var(--sce-primary)]"
                           aria-describedby={isPrimary ? `primary-${ou.id}` : undefined}
                         />
 

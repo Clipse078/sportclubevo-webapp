@@ -6,7 +6,7 @@ import { AlertTriangle } from "lucide-react";
 import { ApprovalSceIcon } from "@/components/icons/domain-sce-icon-components";
 import { cn } from "@/lib/cn";
 import { Button, ValidationSummary } from "@/components/ui";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { SwitchToggle } from "@/components/ui/SwitchToggle";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { useToast } from "@/hooks/use-toast";
 
@@ -486,10 +486,10 @@ export default function TeamRegistrationWizard() {
                     <div><dt>Website</dt><dd className="font-semibold">{!draft && form.websiteVisible ? "Sichtbar" : "Nicht sichtbar"}</dd></div>
                     <div><dt>Infoboard</dt><dd className="font-semibold">{!draft && form.infoboardVisible ? "Sichtbar" : "Nicht sichtbar"}</dd></div>
                   </dl>
-                  {!draft && <label className="mt-4 flex items-start gap-2 text-sm">
-                    <SceCheckbox checked={releaseConfirmed} onChange={event => setReleaseConfirmed(event.target.checked)} className="mt-1"/>
-                    Ich habe die Angaben und die Sichtbarkeit geprüft und gebe das Team frei.
-                  </label>}
+                  {!draft && <div className="mt-4">
+                    <SwitchToggle id="team-creation-release-confirmation" checked={releaseConfirmed} onChange={setReleaseConfirmed}
+                      label="Ich habe die Angaben und die Sichtbarkeit geprüft und gebe das Team frei."/>
+                  </div>}
                 </div>
               </section>
             </div>
