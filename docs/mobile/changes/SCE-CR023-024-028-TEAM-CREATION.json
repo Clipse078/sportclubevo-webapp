@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Responsive web admin team creation; existing active creation requests retain their status and explicit channel opt-ins; new draft option is additive. Own active membership mandatory for this admin write.",
+  "access": "Existing TEAMS_MANAGE; no new grants, schema or provider. Canonical serializable own-membership and audit check for registration.",
+  "verification": "HOLD: exact CI, desktop/mobile signed-in, full lint and independent performance/visual acceptance pending.",
+  "backlog": "docs/roadmap/SCE-CR023-024-028-TEAM-CREATION.md"
+}

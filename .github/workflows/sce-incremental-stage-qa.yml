@@ -34,13 +34,13 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}
       - name: Full repository lint (mandatory)
-        if: github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' && matrix.check == 'typecheck'
+        if: (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231') && matrix.check == 'typecheck'
         run: npm run lint
       - name: Install existing Chromium verification dependency
-        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231') && matrix.check == 'typecheck' }}
         run: node_modules/.bin/playwright install --with-deps chromium
       - name: Exact hook transitions and typed browser fixture regression
-        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231') && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
@@ -57,7 +57,7 @@ jobs:
           if(result.testResults.length!==4||tests.length!==7||tests.some(test=>test.status!=="passed"))process.exit(1);
           JS
       - name: Shared state, local navigation and private attendance history regression
-        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231') && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/quality-recovery-state-results.json"
@@ -81,6 +81,22 @@ jobs:
           const tests=result.testResults.flatMap(item=>item.assertionResults);
           if(result.testResults.length!==14||tests.length<77||tests.some(test=>test.status!=="passed"))process.exit(1);
           JS
+
+      - name: Match data isolation and display rotation regression
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/train-shared-state-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            components/admin/matchcenter/__tests__/SfvSpieldetailsDisclosure.test.tsx \
+            components/infoboard/screen2/__tests__/sce-infoboard-r21-screen2-rotation.test.tsx \
+            components/__tests__/react-hook-stability.test.tsx
+          node - "$output" <<'JS'
+          const result=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=result.testResults.flatMap(item=>item.assertionResults);
+          if(result.testResults.length!==3||tests.length!==26||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+
   documentation-authoring-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -105,6 +121,7 @@ jobs:
             lib/tenant-documentation/__tests__/yjs-document.test.ts \
             'app/(admin)/dashboard/dokumentation/__tests__/initial-page-action.test.ts' \
             components/admin/tenant-documentation/__tests__/TenantDocumentationWorkspaceClient.test.tsx
+
   material-catalog:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -140,6 +157,7 @@ jobs:
           if(results.length!==4||cases.length!==10||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Material catalogue: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
           JS
+
   roster-workspace:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -176,6 +194,7 @@ jobs:
           if(results.length!==5||cases.length!==19||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Roster workspace: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
           JS
+
   inventory-report:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -213,6 +232,7 @@ jobs:
           if(results.length!==6||cases.length!==21||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Inventory report: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
           JS
+
   teams-productivity:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -266,6 +286,7 @@ jobs:
             .tmp/cr083-visual/*.png
             test-results/sce-list-selection/*.png
           if-no-files-found: warn
+
   teams-productivity-governance:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -283,6 +304,7 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: env -i PATH="$PATH" HOME="$HOME" CI=true npm run test:route-governance
       - run: env -i PATH="$PATH" HOME="$HOME" CI=true npm run test:performance
+
   teams-productivity-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -344,6 +366,7 @@ jobs:
           name: signed-in-teams-productivity
           path: .tmp/teams-productivity-auth/*.png
           if-no-files-found: warn
+
   material-custody:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -391,6 +414,7 @@ jobs:
           console.log("Stock custody: "+cases.length+" passed, no skips, actual Chromium included.");
           JS
       - run: env -i PATH="$PATH" HOME="$HOME" CI=true npm run test:route-governance
+
   material-custody-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -452,6 +476,7 @@ jobs:
           name: signed-in-material-custody
           path: .tmp/material-custody-auth/*.png
           if-no-files-found: warn
+
   knowledge-discovery:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -490,6 +515,7 @@ jobs:
           if(results.length!==7||cases.length!==56||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Knowledge discovery: "+cases.length+" passed, no skips, actual Chromium included.");
           JS
+
   knowledge-discovery-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -575,6 +601,7 @@ jobs:
             'app/(admin)/dashboard/dokumentation/__tests__/hub-page.test.tsx' \
             'app/(admin)/dashboard/dokumentation/p/[pageId]/__tests__/detail-page.test.tsx' \
             lib/tenant-documentation/__tests__/page-tree-batch.test.ts
+
   knowledge-workspace-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -798,7 +825,6 @@ jobs:
             .tmp/notification-inbox-perf/*-failure.png
           if-no-files-found: warn
 
-
   notification-inbox-performance-baseline:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -872,6 +898,7 @@ jobs:
             .tmp/notification-inbox-perf/baseline.json
             .tmp/notification-inbox-perf/*-failure.png
           if-no-files-found: warn
+
   private-reference-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -896,6 +923,7 @@ jobs:
             components/admin/targets/__tests__/GoalDocumentsSection.test.tsx \
             lib/tasks/__tests__/aufgaben-06d-a1-acceptance.test.ts \
             lib/workspace/__tests__/cr003-private-reference-parity-db.test.ts
+
   private-reference-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -985,6 +1013,7 @@ jobs:
             lib/sce/global-search/__tests__/query.test.ts \
             components/sce/navigation/__tests__/NavigationSearch.test.tsx \
             app/api/sce/search/__tests__/records.integration.test.ts
+
   global-search-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -1071,6 +1100,7 @@ jobs:
             components/admin/persons/__tests__/person-ux-04-membership.test.tsx \
             components/shared/__tests__/PersonPreview.test.tsx \
             lib/people/__tests__/sce-people-team-onboarding-01b-r1-person-overview-projection.test.ts
+
   person-context-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -1154,6 +1184,7 @@ jobs:
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 \
             components/admin/club-development/__tests__/DevelopmentTree.test.tsx \
             components/admin/club-development/__tests__/DevelopmentRowTitle.test.tsx
+
   club-hierarchy-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -1248,6 +1279,7 @@ jobs:
             'app/api/meetings/[id]/participants/[participantId]/__tests__/attendance-edit.test.ts' \
             components/admin/meetings/workspace/__tests__/meeting-sitzungsmodus-focus-experience.test.tsx \
             components/admin/meetings/workspace/__tests__/MeetingCarryForwardPanel.test.tsx
+
   club-workspace-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -1394,10 +1426,11 @@ jobs:
           path: |
             .tmp/club-workspace-perf/baseline.json
           if-no-files-found: warn
+
   teams-seasons-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230'
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1409,7 +1442,10 @@ jobs:
         with:
           node-version: '24'
       - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Full repository lint (mandatory)
+        run: npm run lint
       - name: Focused directory, cockpit, publication, rollover and draft QA
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 \
@@ -1417,6 +1453,7 @@ jobs:
             components/admin/teams/__tests__/TeamCockpitVisibilityBar.test.tsx \
             components/admin/teams/__tests__/TeamCockpitNav.test.tsx \
             components/admin/seasons/__tests__/TeamRolloverPanel.selection.test.tsx \
+            app/api/teams/register/__tests__/route.test.ts \
             lib/teams/__tests__/team-registration-service.test.ts \
             lib/teams/__tests__/team-list-query.test.ts \
             lib/teams/__tests__/team-season-publication.test.ts \
@@ -1425,10 +1462,11 @@ jobs:
             'app/api/public/[tenant]/website/weekplan/__tests__/season-scope.test.ts' \
             'app/api/public/[tenant]/website/weekplan/__tests__/security-disclosure.test.ts'
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --config vitest.planned-primary.config.ts scripts/stage/roster-planned-primary.offline.test.mjs
+
   teams-seasons-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230'
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -1498,10 +1536,11 @@ jobs:
             .tmp/teams-seasons-auth/*.png
             .tmp/teams-seasons-auth/timings.json
           if-no-files-found: warn
+
   memberships-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230'
+      (github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-membership-review-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1525,10 +1564,11 @@ jobs:
             components/admin/persons/__tests__/MembershipCategory*.test.* \
             components/admin/persons/__tests__/person-ux-04-membership.test.tsx \
             app/api/membership-categories/__tests__/route.test.ts
+
   memberships-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230'
+      (github.event.pull_request.head.ref == 'codex/stage-release-memberships-20261230' || (github.event.pull_request.head.ref == 'codex/stage-release-membership-review-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:
@@ -1588,4 +1628,248 @@ jobs:
             .tmp/memberships-auth/*.png
           if-no-files-found: warn
 
+  tariff-review-focused:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.head.ref == 'codex/stage-release-tariff-review-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Tariff linkage, preview and family access
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" node_modules/.bin/vitest run --maxWorkers=1 \
+            lib/finance/invoicing/__tests__/membership-tariff-*.test.ts \
+            'app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-family.test.tsx' \
+            'app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-links.browser.test.ts' \
+            'app/(admin)/dashboard/finance/invoices/__tests__/membership-tariff-link-actions.test.ts'
+
+  tariff-review-authenticated:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.head.ref == 'codex/stage-release-tariff-review-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fca
+          POSTGRES_PASSWORD: fca_dev
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fca -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: node_modules/.bin/playwright install --with-deps chromium
+      - run: bash scripts/stage/feature-build-ci.sh build
+      - name: Disposable PostgreSQL authenticated membership workflows
+        run: |
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 bash -euo pipefail <<'SH'
+          export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
+          export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
+          export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION
+          export SCE_OPERATION_AUTHORIZATION=sce-ds2-07g-verification:local
+          export SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD="$(openssl rand -hex 24)"
+          export AUTH_SECRET="$(openssl rand -hex 32)" NEXTAUTH_URL=http://127.0.0.1:3000 AUTH_TRUST_HOST=true
+          export NEXTAUTH_SECRET="$AUTH_SECRET" APP_BASE_URL=http://127.0.0.1:3000
+          export SCE_CLUBCORNER_LIVE_ENABLED=false SCE_CONSENT_LIVE_ENABLED=false SCE_CONSENT_LIVE_DELIVERY_ENABLED=false SCE_CONSENT_INVITATION_SEND_ENABLED=false SCE_CONSENT_REMINDER_SEND_ENABLED=false
+          npm run ds2-07g:provision-verification-db
+          npm run ds2-07g:seed-verification-fixtures
+          node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-auth-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then break; fi
+            kill -0 "$server" || exit 1
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
+          node_modules/.bin/tsx scripts/stage/tariff-review-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          SH
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-in-tariff-review
+          path: |
+            .tmp/tariff-review-auth/*.png
+          if-no-files-found: warn
+
+  adaptive-navigation-focused:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Repository lint (no warnings)
+        run: npm run lint -- --max-warnings=0
+      - name: Exact route projection, auth gate and actual Chromium viewport test
+        # Run the independent suite even when repository lint fails; failed lint still blocks this job.
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          output="$RUNNER_TEMP/adaptive-navigation-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" \
+            node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/nav/__tests__/adaptive-club-navigation.test.ts \
+            lib/nav/__tests__/sce-club-verein-l2-order.test.ts \
+            lib/club-development/__tests__/resolve-development-hub-legacy-entry.test.ts \
+            'app/(admin)/__tests__/admin-layout-auth-gate.test.ts' \
+            components/sce/navigation/__tests__/adaptive-navigation-surface.test.tsx \
+            components/sce/navigation/__tests__/adaptive-navigation.browser.test.mts \
+            components/sce/navigation/__tests__/NavigationSearch.test.tsx
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results=data.testResults??[];
+          const cases=results.flatMap(result=>result.assertionResults??[]);
+          if(results.length!==7||cases.length!==42||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          console.log("Adaptive navigation: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
+          JS
+
+  adaptive-navigation-authenticated:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fca
+          POSTGRES_PASSWORD: fca_dev
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fca -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - run: node_modules/.bin/playwright install --with-deps chromium
+      - run: bash scripts/stage/feature-build-ci.sh build
+      - name: Disposable signed-in persistent navigation workflows
+        run: |
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 bash -euo pipefail <<'SH'
+          export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
+          export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
+          export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION
+          export SCE_OPERATION_AUTHORIZATION=sce-ds2-07g-verification:local
+          export SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD="$(openssl rand -hex 24)"
+          export AUTH_SECRET="$(openssl rand -hex 32)" NEXTAUTH_URL=http://127.0.0.1:3000 AUTH_TRUST_HOST=true
+          export NEXTAUTH_SECRET="$AUTH_SECRET" APP_BASE_URL=http://127.0.0.1:3000
+          export SCE_CLUBCORNER_LIVE_ENABLED=false SCE_CONSENT_LIVE_ENABLED=false SCE_CONSENT_LIVE_DELIVERY_ENABLED=false SCE_CONSENT_INVITATION_SEND_ENABLED=false SCE_CONSENT_REMINDER_SEND_ENABLED=false
+          npm run ds2-07g:provision-verification-db
+          npm run ds2-07g:seed-verification-fixtures
+          node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-auth-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then break; fi
+            kill -0 "$server" || exit 1
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
+          node_modules/.bin/tsx scripts/stage/adaptive-navigation-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          SH
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-in-adaptive-navigation
+          path: |
+            .tmp/adaptive-navigation-auth/*.png
+            .tmp/adaptive-navigation-auth/timings.json
+          if-no-files-found: warn
+
+  season-funding-procurement-focused:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact candidate
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Mandatory repository lint
+        run: npm run lint
+      - name: Install actual browser
+        if: ${{ !cancelled() }}
+        run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Migrated disposable seasonal funding, canonical finance and actual Chromium review
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          output="$RUNNER_TEMP/funding-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" \
+            node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/finance/__tests__/season-funding-preview.test.ts \
+            lib/finance/__tests__/season-funding-preview-db.test.ts \
+            lib/finance/__tests__/season-funding-persistence-db.test.ts \
+            components/admin/finance/__tests__/SeasonFundingPreview.browser.test.ts \
+            lib/finance/__tests__/finance-07b-commitment-workspace.test.ts \
+            lib/finance/__tests__/finance-07d-approval-policy.test.ts \
+            lib/finance/__tests__/finance-07e-supplier-bill-evidence.test.ts
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results=data.testResults??[];
+          const cases=results.flatMap(result=>result.assertionResults??[]);
+          if(results.length!==7||cases.length<30||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          console.log("Reviewed funding and commitment: "+cases.length+" passed, no skipped cases, disposable migration and actual Chromium included.");
+          JS
 

@@ -8,6 +8,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## SCE control standard — toggles only (product-owner decision, 31 December 2026)
+
+- **No user-facing checkboxes.** Use the canonical `SwitchToggle` / `SwitchThumb` from `components/ui/SwitchToggle.tsx` for every independent Boolean choice, including selected/unselected list rows, membership and team selections, visibility, settings and explicit review/consent confirmations. When native form submission or constraint validation is required, use `NativeSwitch` with visible switch styling and `role="switch"`. A native implementation detail is not permission to render a checkbox.
+- Do not introduce or expand raw checkboxes, `SceCheckbox`, checkbox-shaped controls or user-facing `role="checkbox"`. Existing checkbox-based surfaces are migration debt: replace them with canonical toggles when touching the journey; preserve the underlying selection, disabled, required, bulk, privacy and confirmation semantics. No automatic permission, consent, approval, publication or data change.
+- Every toggle needs a visible meaningful label, accessible switch name, correct checked state, clear disabled state and keyboard/touch activation. For consequential actions the toggle is an explicit, initially-off review confirmation; a separate action commits the selected change. Do not weaken tests or use forced clicks; update selectors only when the actual control changes and verify checked state, keyboard, focus, mobile/desktop and tenant/permission isolation.
+- This supersedes previous checkbox exceptions for bulk selection/consent. Existing governance baseline exceptions are historical migration debt, not permission for new work. Reference: [SCE webapp style guide](docs/design/SCE-WEBAPP-STYLE-GUIDE.md).
+
 ## Club Development contextual create (SCE)
 
 - Contextual create/link on **Ziel** and **Strategie** parent surfaces must use **inline collapsible cards** (`SceClubDevelopmentContextualCreateCollapsibleShell`), not `Dialog` / `SceClubDevelopmentComposerShell` overlays.
@@ -16,9 +23,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Vereinsentwicklung workspace IA (PKG-05)
 
-- Main nav: one **Vereinsentwicklung** hub (`/vereinsleitung/club-entwicklung`) plus the direct **Sitzungen** shortcut (`/vereinsleitung/meetings`); local permission-filtered navigation: **Strategie & Ziele**, **Übersicht**, **Prioritäten**, **Aufgaben**, **Umsetzungsphasen**, **Sitzungen**. Canonical local tree navigation: `lib/club-development/development-tree-navigation.ts`. **Prozesse & Richtlinien** stays reachable at `/vereinsleitung/prozesse` but is not in the menu.
+- Main nav: one **Vereinsentwicklung** hub (`/vereinsleitung/club-entwicklung`) plus the direct **Sitzungen** shortcut (`/vereinsleitung/meetings`); local permission-filtered navigation: **Strategie & Ziele** and **Sitzungen** only. Strategy → goals → tasks, priority, status and backlog are inline in the consolidated tree, not competing tabs. Canonical local tree navigation: `lib/club-development/development-tree-navigation.ts`. **Prozesse & Richtlinien** stays reachable at `/vereinsleitung/prozesse` but is not in the menu.
 - Legacy list routes (`/strategie`, `/targets`, `/vorhaben`, backlog, `/sprints`, `/initiativen`) redirect into consolidated workspaces; detail URLs unchanged.
-- Local view switches use `ansicht` query params and dirty-state discard via `VereinsentwicklungWorkspaceViewNav`.
+- Legacy `ansicht`, `bereiche` and initiative bookmarks are normalized by the scoped hub route, retaining validated organisation and explicit strategy/goal focus; accessible initiative records retain their detail destination. Do not reintroduce dead local tabs.
 
 ## Vereinsentwicklung visual standard (ClubDevelopmentOverview)
 
@@ -30,7 +37,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Verein (Club) L2 navigation order
 
-PO order for Club domain secondary nav (desktop panel + mobile explorer): **Vereinsentwicklung → Organisation → Personen & Teams → Mitgliedschaft → Vereinsbetrieb → Aufgaben → Finanzen → Sponsoring → Dokumente**. Canonical source: `CLUB_TARGET_L2_GROUPS` / `CLUB_VEREIN_L2_LABEL_ORDER` in `lib/nav/nav-ia-v2/target-ia-matrix.ts`. Vereinsentwicklung is a direct hub; its five workspace views live inside it, not as duplicate global child destinations; the direct Sitzungen shortcut remains. Preserve legacy bookmarks and permission gates.
+PO order for Club domain secondary nav (desktop panel + mobile explorer): **Vereinsentwicklung → Organisation → Personen & Teams → Mitgliedschaft → Vereinsbetrieb → Aufgaben → Finanzen → Sponsoring → Dokumente**. Canonical source: `CLUB_TARGET_L2_GROUPS` / `CLUB_VEREIN_L2_LABEL_ORDER` in `lib/nav/nav-ia-v2/target-ia-matrix.ts`. Vereinsentwicklung is a direct strategy → goals → tasks hub with inline priorities and backlog, not duplicate global or local view destinations; the permission-filtered direct Sitzungen shortcut remains. Preserve legacy bookmarks and permission gates.
 
 ## Person avatars in SCE
 

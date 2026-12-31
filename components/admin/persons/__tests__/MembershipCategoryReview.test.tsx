@@ -48,3 +48,26 @@ it("does not expose the read when the catalogue is only readable", () => {
   render(<MembershipCategoryManager initialCategories={[]} canManage={false} />);
   expect(screen.queryByRole("button", { name: "Bestand prüfen" })).not.toBeInTheDocument();
 });
+
+it("separates review reasons, ignores archived candidates and never writes", async () => {
+  const fetch = vi.fn().mockResolvedValue(Response.json({review:result}));
+  vi.stubGlobal("fetch",fetch);
+  render(<MembershipCategoryReview categories={[
+    {legacyType:"ACTIVE_MEMBER", name:"Aktiv A", archivedAt:null},
+    {legacyType:"ACTIVE_MEMBER", name:"Aktiv B", archivedAt:null},
+    {legacyType:"ACTIVE_MEMBER", name:"Alt", archivedAt:"2025-06-01"},
+    {legacyType:"OTHER", name:"Anderer Typ", archivedAt:null},
+  ]}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Bestand prüfen"}));
+  expect(await screen.findByText("Zu prüfen · 3")).toBeVisible();
+  fireEvent.click(screen.getByRole("button",{name:"Ohne Typ · 2"}));
+  expect(screen.getByText("Zu prüfen · 2")).toBeVisible();
+  fireEvent.click(screen.getByText("2 mögliche Typen vergleichen"));
+  expect(screen.getByText("Aktiv A")).toBeInTheDocument();
+  expect(screen.getByText("Aktiv B")).toBeInTheDocument();
+  expect(screen.queryByText("Alt")).toBeNull();
+  expect(screen.queryByText("Anderer Typ")).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:"Typ archiviert · 1"}));
+  expect(screen.getByText("Zu prüfen · 1")).toBeVisible();
+  expect(fetch).toHaveBeenCalledExactlyOnceWith("/api/membership-categories?review=legacy",{cache:"no-store"});
+});

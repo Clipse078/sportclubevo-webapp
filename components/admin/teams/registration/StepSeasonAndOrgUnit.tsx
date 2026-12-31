@@ -6,6 +6,7 @@ import { useId, useMemo, useState } from "react";
 import { Calendar, Building2, Search, X, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import type { EligibleSeason, EligibleOrgUnit } from "./types";
 
 type Props = {
@@ -239,25 +240,26 @@ export default function StepSeasonAndOrgUnit({
                       isSelected && selectedOrgUnitIds[0] === ou.id;
 
                     return (
-                      <label
+                      <div
                         key={ou.id}
                         className={cn(
-                          "flex cursor-pointer items-center gap-3 px-4 py-3",
+                          "flex items-center gap-3 px-4 py-3",
                           "transition-colors hover:bg-[var(--surface-2)]",
                           "first:rounded-t-xl last:rounded-b-xl",
                           isSelected &&
                             "bg-[color-mix(in_srgb,var(--sce-primary)_5%,transparent)]",
                         )}
                       >
-                        <input
-                          type="checkbox"
+                        <label htmlFor={`registration-org-unit-${ou.id}`} className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
+                        <SwitchThumb
+                          id={`registration-org-unit-${ou.id}`}
+                          aria-label={ou.name}
                           checked={isSelected}
                           onChange={() => onOrgUnitToggle(ou.id)}
-                          className="h-4 w-4 rounded border-[var(--border)] accent-[var(--sce-primary)]"
                           aria-describedby={isPrimary ? `primary-${ou.id}` : undefined}
                         />
 
-                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <span className="flex min-w-0 flex-1 items-center gap-2">
                           <span className="truncate text-sm font-medium text-[var(--foreground)]">
                             {ou.name}
                           </span>
@@ -266,7 +268,7 @@ export default function StepSeasonAndOrgUnit({
                               {ou.key}
                             </span>
                           )}
-                        </div>
+                        </span>
 
                         {isPrimary && (
                           <span
@@ -277,6 +279,8 @@ export default function StepSeasonAndOrgUnit({
                             Primär
                           </span>
                         )}
+
+                        </label>
 
                         {isSelected && !isPrimary && (
                           <Button
@@ -293,7 +297,7 @@ export default function StepSeasonAndOrgUnit({
                             Als primär
                           </Button>
                         )}
-                      </label>
+                      </div>
                     );
                   })
                 )}

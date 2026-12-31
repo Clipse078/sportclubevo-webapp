@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode, type RefObject } from "react";
+import { useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ClubCrest, type ClubCrestVisualSize } from "@/components/sporting-activity/ClubCrest";
@@ -28,7 +28,6 @@ export type SceTournamentParticipantTileProps =
       density: TournamentLobbyGridDensity;
       onActivate: () => void;
       disabled?: boolean;
-      triggerRef?: RefObject<HTMLButtonElement | null>;
       testId?: string;
     };
 
@@ -40,7 +39,6 @@ export function SceTournamentParticipantTile(props: SceTournamentParticipantTile
   if (props.variant === "add") {
     return (
       <button
-        ref={props.triggerRef}
         type="button"
         onClick={props.onActivate}
         disabled={props.disabled}

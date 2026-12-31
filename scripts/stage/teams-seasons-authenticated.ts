@@ -46,6 +46,8 @@ async function main(){
     {id:future,key:"qa-2027-28",name:"Synthetic Future Season",startDate:new Date("2027-07-01"),endDate:new Date("2028-06-30")},
   ]});
   await db.orgUnit.create({data:{id:unit,tenantId,key:unit,name:"Synthetic Sporting Unit"}});
+  await db.orgUnit.create({data:{id:unit+"-second",tenantId,key:unit+"-second",name:"Synthetic Second Unit"}});
+  await db.orgUnit.create({data:{id:foreign+"-unit",tenantId:foreign,key:foreign+"-unit",name:"Synthetic Private Unit"}});
   for(const [id,name,owner] of [[team,"Synthetic Red",tenantId],[inactive,"Synthetic Inactive",tenantId],[unassigned,"Synthetic Unassigned",tenantId],
     [secondary,"Synthetic Secondary",tenantId],[foreign,"Synthetic Private Foreign",foreign]]){
     await db.team.create({data:{id,tenantId:owner,name,slug:id,category:"AKTIVE",ageGroup:"Aktive",websiteVisible:true,infoboardVisible:true}});
@@ -132,9 +134,10 @@ async function main(){
         await page.getByRole("searchbox",{name:"Saison suchen",exact:true}).fill("Synthetic Future Season");
         await page.getByRole("button",{name:"Teams übernehmen",exact:true}).click();
         await page.getByText("Synthetic Sporting Unit · Hauptzuordnung").waitFor();
-        assert.equal(await page.getByRole("checkbox",{name:/Synthetic Inactive/}).isChecked(),false);
-        assert.equal(await page.getByRole("checkbox",{name:/Synthetic Unassigned/}).isChecked(),false);
-        assert.equal(await page.getByRole("checkbox",{name:/Synthetic Secondary/}).isChecked(),true);
+        assert.equal(await page.getByRole("list",{name:"Teams für die Übernahme"}).getByRole("checkbox").count(),0,"Rollover must use toggles");
+        assert.equal(await page.getByRole("switch",{name:/Synthetic Inactive/}).isChecked(),false);
+        assert.equal(await page.getByRole("switch",{name:/Synthetic Unassigned/}).isChecked(),false);
+        assert.equal(await page.getByRole("switch",{name:/Synthetic Secondary/}).isChecked(),true);
         await shot(page,"rollover-review");
         const candidates=await(await page.request.get(rollover)).json();
         const picked=candidates.candidates.find((c:{id:string})=>c.id===secondary);
@@ -186,10 +189,91 @@ async function main(){
       assert.deepEqual(marks.map(x=>x.rosterPrimarySeasonId),[current,future]);
       assert.equal(await db.auditLog.count({where:{tenantId,actorUserId:userId,entityType:"PlayerSquadMember",metadataJson:{path:["personId"],equals:person}}}),2);
       await shot(page,"roster-published-"+width);
+      const eligible=await page.request.get(base+"/api/teams/register-eligible-data");
+      assert.equal(eligible.status(),200,await eligible.text());
+      const eligibleBody=await eligible.json();
+      assert(eligible.headers()["cache-control"]?.includes("no-store"));
+      assert(eligibleBody.orgUnits.some((entry:{id:string})=>entry.id===unit));
+      assert(eligibleBody.orgUnits.some((entry:{id:string})=>entry.id===unit+"-second"));
+      assert(!eligibleBody.orgUnits.some((entry:{id:string})=>entry.id===foreign+"-unit"));
+      await page.goto(base+"/dashboard/teams/register");
+      await page.getByRole("heading",{name:"Team erstellen",exact:true}).waitFor();
+      const statusField=page.getByLabel("Status",{exact:true});
+      await statusField.waitFor();
+      assert.equal(await statusField.inputValue(),"draft");
+      await page.getByPlaceholder("z. B. Frauen 1",{exact:true}).fill("Synthetic Draft "+width);
+      await page.getByLabel("Saison auswählen").selectOption(current);
+      await shot(page,"team-create-unselected-"+width);
+      const primaryChoice = page.getByRole("switch",{name:"Synthetic Changed Unit",exact:true});
+      const secondaryChoice = page.getByRole("switch",{name:"Synthetic Second Unit",exact:true});
+      // Actual DOM inspection of the exact visible choice, never a simulated or forced click.
+      // A stable field identifier must still have the correct accessible name.
+      console.log("Team creation choices", JSON.stringify(await page.getByRole("switch").evaluateAll(elements=>elements.map(el=>({
+        id:el.id,label:el.getAttribute("aria-label"),checked:el.getAttribute("aria-checked"),
+        visible:Boolean(el.getBoundingClientRect().width&&el.getBoundingClientRect().height),disabled:el.hasAttribute("disabled")
+      })))));
+      try {
+        await primaryChoice.waitFor({state:"visible"});
+        // Rollover above deliberately renames this unit to verify stale source rejections.
+        assert.equal(await primaryChoice.getAttribute("aria-label"),"Synthetic Changed Unit");
+        assert.match(await primaryChoice.ariaSnapshot(),/switch "Synthetic Changed Unit"/);
+        assert.equal(await primaryChoice.getAttribute("id"),"registration-org-unit-"+unit);
+        assert.equal(await primaryChoice.getAttribute("aria-checked"),"false");
+        await primaryChoice.focus();
+        await page.keyboard.press("Space");
+        assert(await primaryChoice.isChecked());
+        await secondaryChoice.waitFor({state:"visible"});
+        assert.equal(await secondaryChoice.getAttribute("aria-label"),"Synthetic Second Unit");
+        assert.match(await secondaryChoice.ariaSnapshot(),/switch "Synthetic Second Unit"/);
+        assert.equal(await secondaryChoice.getAttribute("id"),"registration-org-unit-"+unit+"-second");
+        assert.equal(await secondaryChoice.getAttribute("aria-checked"),"false");
+        await secondaryChoice.click();
+        assert(await secondaryChoice.isChecked());
+      }catch(error){
+        console.log("Creation region snapshot",await page.getByRole("region",{name:/Organisationseinheiten/}).ariaSnapshot({timeout:1000}).catch(()=>"missing organisation region"));
+        await shot(page,"team-create-choice-failure-"+width);
+        throw error;
+      }
+      await page.getByRole("button",{name:"Synthetic Second Unit als primär festlegen",exact:true}).click();
+      assert.equal(await page.getByRole("switch",{name:"Synthetic Private Unit",exact:true}).count(),0);
+      assert.equal(await page.getByRole("checkbox").count(),0,"Team creation must never expose checkboxes");
+      await statusField.selectOption("active");
+      const confirm=page.getByRole("switch",{name:"Ich habe die Angaben und die Sichtbarkeit geprüft und gebe das Team frei.",exact:true});
+      await confirm.waitFor();
+      assert.equal(await page.getByRole("checkbox").count(),0,"Active team review must use toggles");
+      const websiteToggle=page.getByRole("switch",{name:"Auf der Website anzeigen",exact:true});
+      const infoboardToggle=page.getByRole("switch",{name:"Auf dem Infoboard anzeigen",exact:true});
+      assert.equal(await websiteToggle.getAttribute("aria-checked"),"false");
+      assert.equal(await infoboardToggle.getAttribute("aria-checked"),"false");
+      assert.equal(await confirm.getAttribute("aria-checked"),"false");
+      await confirm.click();
+      assert.equal(await confirm.getAttribute("aria-checked"),"true");
+      await statusField.selectOption("draft");
+      await statusField.selectOption("active");
+      assert.equal(await confirm.getAttribute("aria-checked"),"false");
+      await statusField.selectOption("draft");
+      await shot(page,"team-create-"+width);
+      const draftResponse=page.waitForResponse(response=>response.url()===base+"/api/teams/register"&&response.request().method()==="POST");
+      await page.getByRole("button",{name:"Entwurf speichern",exact:true}).click();
+      const response=await draftResponse;
+      assert.equal(response.status(),201,await response.text());
+      const created=await response.json();
+      const saved=await db.teamSeason.findUniqueOrThrow({where:{id:created.teamSeasonId},include:{orgUnits:true,team:true}});
+      assert.equal(saved.status,"INACTIVE");assert.equal(saved.websiteVisible,false);assert.equal(saved.infoboardVisible,false);
+      assert.equal(saved.team.tenantId,tenantId);assert.equal(saved.team.websiteVisible,false);
+      assert.equal(saved.orgUnits.find(x=>x.isPrimary)?.orgUnitId,unit+"-second");
+      assert.equal(saved.orgUnits.length,2);
+      assert.equal(await db.auditLog.count({where:{tenantId,actorUserId:userId,entityType:"Team",entityId:created.teamId,action:"CREATE"}}),1);
+      const payload={seasonId:current,orgUnitIds:[unit],primaryOrgUnitId:unit,team:{name:"Synthetic Unsafe "+width},
+        participationType:"TRAINING",draft:true,websiteVisible:true,infoboardVisible:false};
+      assert.equal((await page.request.post(base+"/api/teams/register",{data:payload})).status(),400);
+      assert.equal((await page.request.post(base+"/api/teams/register",{data:{...payload,websiteVisible:false,orgUnitIds:[foreign+"-unit"],primaryOrgUnitId:foreign+"-unit"}})).status(),403);
       await page.close();
     }
     const restricted=await browser.newPage();await login(restricted,readOnlyEmail);
     assert.equal((await restricted.request.get(rollover)).status(),403);
+    assert.equal((await restricted.request.get(base+"/api/teams/register-eligible-data")).status(),403);
+    assert.equal((await restricted.request.post(base+"/api/teams/register",{data:{}})).status(),403);
     assert.equal((await restricted.request.patch(publication(),{data:{websiteVisible:true}})).status(),403);
     await restricted.goto(base+planning);assert.equal(await restricted.getByRole("button",{name:"Kader übernehmen"}).count(),0);
     const anon=await browser.newPage();

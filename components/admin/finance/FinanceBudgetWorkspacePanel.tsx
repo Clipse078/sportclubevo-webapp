@@ -49,7 +49,7 @@ import type { BudgetReadinessIssueCode } from "@/lib/finance/budget/budget-appro
 import {
   approveBudgetAction,
   createAnnualBudgetAction,
-  saveBudgetLineAction, readPlan, savePlan, readSeasonFundingPlanningContext,
+  saveBudgetLineAction, readPlan, savePlan, readSeasonFundingPlanningContext, reviewSeasonFundingAction,
   startWorkingRevisionAction,
   type CreateAnnualBudgetActionResult,
 } from "@/app/(admin)/dashboard/finance/budget/actions";
@@ -643,7 +643,7 @@ function BudgetWorkspaceEditor(props: {
           currency={props.workspaceCurrency} locale={props.formattingLocale} />}
       <SeasonFundingPreview key={`${props.snapshot.financeYearId}:${props.snapshot.approvedBaseline?.versionId ?? "none"}`}
         yearId={props.snapshot.financeYearId} baselineId={props.snapshot.approvedBaseline?.versionId ?? null}
-        locale={props.formattingLocale} load={readSeasonFundingPlanningContext} />
+        locale={props.formattingLocale} load={readSeasonFundingPlanningContext} persist={reviewSeasonFundingAction} />
       <details className="rounded-xl border border-[var(--border)] p-3"><summary className="cursor-pointer text-sm font-semibold">{props.formattingLocale.startsWith("de")?"Diagramm nach Konto":"Chart by account"}</summary><AccountChart kind="budget" scope={props.snapshot.financeYearName} currency={props.workspaceCurrency} locale={props.formattingLocale}
 
         rows={props.snapshot.rows.filter(r=>r.semantic==="INCOME"||r.semantic==="EXPENSE").map(r=>({id:r.accountId,name:r.accountName,context:r.reportingGroupName,income:r.semantic==="INCOME",value:draftAmounts[r.accountId]===undefined?r.amountMinor:draftAmounts[r.accountId]!}))}/></details>

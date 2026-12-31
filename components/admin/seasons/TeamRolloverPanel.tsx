@@ -1,7 +1,7 @@
 "use client";
 import { SelectionActions } from "@/components/sce/list-selector/SelectionActions";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { SwitchToggle } from "@/components/ui/SwitchToggle";
+import { SwitchToggle, SwitchThumb } from "@/components/ui/SwitchToggle";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -329,16 +329,16 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
                 onClick={() => setPage(page + 1)}>Nächste</button>
             </nav>
           )}
-          <ul key={JSON.stringify([query, view, start])} className="mt-3 max-h-64 space-y-1 overflow-y-auto">
+          <ul aria-label="Teams für die Übernahme" key={JSON.stringify([query, view, start])} className="mt-3 max-h-64 space-y-1 overflow-y-auto">
             {displayed.map((team) => (
               <li key={team.id}>
-                <label className="flex min-h-11 flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-[var(--surface)]">
-                  <input
-                    type="checkbox"
+                <label htmlFor={`rollover-team-${seasonId}-${team.id}`} className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-[var(--surface)]">
+                  <SwitchThumb
+                    id={`rollover-team-${seasonId}-${team.id}`}
+                    aria-label={`${team.name} übernehmen`}
                     disabled={submitting}
                     checked={selectedIds.has(team.id)}
                     onChange={() => toggleTeam(team.id)}
-                    className="h-4 w-4 rounded border-[var(--border-strong)]"
                   />
                   <span className="min-w-0 flex-[1_1_150px] [overflow-wrap:anywhere]">{team.name}</span>
                   <span className="min-w-0 text-xs [overflow-wrap:anywhere] text-[var(--muted)]">

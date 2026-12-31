@@ -1,0 +1,81 @@
+/** @vitest-environment jsdom */
+import {render,screen,within,fireEvent} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import {useState} from "react";
+import {describe,it,expect,vi,beforeEach} from "vitest";
+import {AdaptiveNavigationSurface,type AdaptiveLabels} from "../AdaptiveNavigationSurface";
+import {buildAppNavigationModelForUser,buildNavigationHref,resolveActiveAppNavigation} from "@/lib/nav/app-navigation-model";
+import {adaptiveClubNavigation} from "@/lib/nav/adaptive-club-navigation";
+import {PERMISSIONS} from "@/lib/permissions/permissions";
+import type {ComponentProps} from "react";
+const labels:AdaptiveLabels={navigation:"Navigation",areas:"Vereinsbereiche",expand:"Navigation ausklappen",collapse:"Navigation einklappen",dashboard:"Dashboard",overview:"Übersicht",personal:"Meine Aufgaben",tasks:"Aufgaben",planning:"Planung",more:"Mehr",mobile:"Mobile Hauptnavigation",close:"Navigation schliessen",submenu:"Untermenü"};
+const mocks=vi.hoisted(()=>({navigate:vi.fn()}));
+vi.mock("@/components/sce/navigation/IntentLink",()=>({default:({href,onClick,...rest}:ComponentProps<"a">)=>
+  <a {...rest} href={href} onClick={e=>{e.preventDefault();onClick?.(e);mocks.navigate(href)}}/>}));
+vi.mock("@/components/design-system/icons/CopperGlyph",()=>({CopperGlyph:()=>null,isCopperIconName:()=>true}));
+beforeEach(()=>{vi.stubGlobal("matchMedia",vi.fn(()=>({matches:true,addEventListener:vi.fn(),removeEventListener:vi.fn()})))});
+function Fixture({rights=Object.values(PERMISSIONS),initial="/dashboard",personal=true}:{rights?:string[];initial?:string;personal?:boolean}){
+  const [url,setUrl]=useState(initial),[moreOpen,setMoreOpen]=useState(false);
+  mocks.navigate.mockImplementation((href:string)=>setUrl(href));
+  const [pathname,query]=url.split("?"),search=new URLSearchParams(query??"season=2026%2F2027");
+  const model=buildAppNavigationModelForUser(rights as never[],"club",{vereinsleitungWorkspace:rights.length>0,personalActionsModule:personal});
+  const hasTasks=rights.includes(PERMISSIONS.TASKS_VIEW);
+  const navigation=adaptiveClubNavigation(model,personal,hasTasks),active=resolveActiveAppNavigation(pathname!,model,search);
+  return <div className="sce-authenticated-sticky-shell-chrome"><AdaptiveNavigationSurface {...{navigation,active,labels,pathname:pathname!,search,moreOpen}}
+    onMoreChange={setMoreOpen} resolveHref={href=>buildNavigationHref(href,search.get("season"))} domainLabel={d=>d.id==="club"?"Verein":d.fallbackLabel}/><button type="button">Inhalt</button></div>;
+}
+describe("CR084 disclosure, route state and accessibility",()=>{
+  it("preserves explicit group through pointer movement, outside clicks and navigation",async()=>{
+    const user=userEvent.setup();render(<Fixture/>);
+    const sidebar=screen.getByRole("complementary",{name:"Navigation"});
+    const club=within(sidebar).getByRole("button",{name:"Verein"});
+    expect(club).toHaveAttribute("aria-expanded","false");
+    await user.click(club);
+    const teams=within(sidebar).getByRole("link",{name:"Personen & Teams"});
+    fireEvent.pointerMove(teams);
+    await user.click(screen.getByRole("button",{name:"Inhalt"}));
+    expect(club).toHaveAttribute("aria-expanded","true");
+    await user.click(teams);
+    expect(club).toHaveAttribute("aria-expanded","true");
+    expect(teams).toHaveAttribute("aria-current","page");
+    expect(teams).toHaveAttribute("href","/dashboard/teams?season=2026%2F2027");
+    expect(within(sidebar).queryByRole("link",{name:"Dashboard"})).toBeVisible();
+  });
+  it("supports keyboard collapse/expand and explicit nested access without hover",async()=>{
+    const user=userEvent.setup();render(<Fixture initial="/dashboard/teams"/>);
+    const sidebar=screen.getByRole("complementary",{name:"Navigation"});
+    const club=within(sidebar).getByRole("button",{name:"Verein"});
+    expect(club).toHaveAttribute("aria-expanded","true");
+    await user.click(within(sidebar).getByRole("button",{name:"Navigation einklappen"}));
+    expect(club).toHaveAttribute("aria-expanded","false");
+    club.focus();await user.keyboard("{Enter}");
+    expect(club).toHaveAttribute("aria-expanded","true");
+    const submenu=within(sidebar).getByRole("button",{name:"Personen & Teams · Untermenü"});
+    await user.click(submenu);
+    expect(within(sidebar).getByRole("link",{name:"Personen"})).toBeVisible();
+    expect(submenu).toHaveAttribute("aria-expanded","true");
+  });
+  it("uses stable mobile slots, closes More on selection or Escape, returns focus",async()=>{
+    const user=userEvent.setup();render(<Fixture/>);
+    const nav=screen.getByRole("navigation",{name:labels.mobile});
+    expect(within(nav).getAllByRole("link").map(x=>x.textContent)).toEqual(["Übersicht","Planung","Aufgaben"]);
+    const more=within(nav).getByRole("button",{name:"Mehr"});await user.click(more);
+    const panel=screen.getByRole("region",{name:"Navigation"});
+    expect(within(panel).getByRole("button",{name:labels.close})).toHaveFocus();
+    const club=within(panel).getByRole("button",{name:"Verein"});await user.click(club);
+    await user.click(within(panel).getByRole("link",{name:"Personen & Teams"}));
+    expect(panel).not.toBeInTheDocument();
+    expect(within(nav).getAllByRole("link").map(x=>x.textContent)).toEqual(["Übersicht","Planung","Aufgaben"]);
+    await user.click(more);await user.keyboard("{Escape}");
+    expect(more).toHaveFocus();
+    expect(more).toHaveAttribute("aria-expanded","false");
+  });
+  it("renders no unauthorized finance/member/team/management links when actor loses grants",async()=>{
+    render(<Fixture rights={[]} personal={true}/>);
+    const sidebar=screen.getByRole("complementary",{name:"Navigation"});
+    expect(within(sidebar).getByRole("link",{name:"Meine Aufgaben"})).toHaveAttribute("href","/dashboard/aufgaben?bereich=meine&season=2026%2F2027");
+    expect(within(sidebar).queryByRole("button",{name:"Verein"})).not.toBeInTheDocument();
+    expect(screen.queryByText("Finanzen")).not.toBeInTheDocument();
+    expect(screen.queryByText("Administration")).not.toBeInTheDocument();
+  });
+});

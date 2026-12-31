@@ -7,15 +7,22 @@ import { expect, it } from "vitest";
 
 const executablePath = process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest = it.skipIf(process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(executablePath));
-function fixture() {
+function fixture(persistence=false) {
   return build({ bundle:true, write:false, platform:"browser", jsx:"automatic", outdir:"funding-synthetic", entryNames:"funding",
     loader:{".module.css":"local-css"},alias:{"@":resolve(".")},define:{"process.env.NODE_ENV":'"production"'},
     stdin:{loader:"tsx",resolveDir:resolve("."),sourcefile:"funding.tsx",contents:`
       import {createRoot} from "react-dom/client";
       import {SeasonFundingPreview} from "@/components/admin/finance/SeasonFundingPreview";
       const base={teamId:"same",name:"Synthetic football team with long display name",seasonId:"s1",seasonName:"2026/27",from:"2027-01-01",through:"2027-06-30",primaryOrgUnit:{id:"org",name:"Synthetic Organisation"},annualShareMinor:40000};
-      const load=async()=>({kind:"ready",baselineId:"base",financeYearName:"2027",currency:"CHF",lines:[{id:"line",name:"Aufwand Material – very long account name",amountMinor:60000}],teams:[{...base,id:"first",state:"ELIGIBLE"},{...base,id:"second",seasonId:"s2",seasonName:"2027/28",from:"2027-07-01",through:"2027-12-31",state:"ELIGIBLE"},...Array.from({length:26},(_,i)=>({...base,id:"inactive-"+i,name:"Inactive synthetic team "+i,state:"SEASON_INACTIVE"}))]});
-      createRoot(document.getElementById("root")).render(<SeasonFundingPreview yearId="year" baselineId="base" locale="de-CH" load={load}/>);
+      const baseline={kind:"ready",baselineId:"base",financeYearName:"2027",currency:"CHF",lines:[{id:"line",name:"Aufwand Material – very long account name",amountMinor:60000}],teams:[{...base,id:"first",state:"ELIGIBLE"},{...base,id:"second",seasonId:"s2",seasonName:"2027/28",from:"2027-07-01",through:"2027-12-31",state:"ELIGIBLE"},...Array.from({length:26},(_,i)=>({...base,id:"inactive-"+i,name:"Inactive synthetic team "+i,state:"SEASON_INACTIVE"}))]};
+      let saved=null;
+      const load=async()=>({...baseline,...(${persistence} ? {contextRevision:"fixture-revision",canReviewFunding:true,saved} : {})});
+      const persist=async(input)=>{
+        if(input.baselineId!=="base"||input.contextRevision!=="fixture-revision"||input.expectedRevision!==(saved?.revision??0)) throw Error("stale");
+        saved={revision:input.expectedRevision+1,reviewedAt:"2026-12-31T01:00:00Z",current:true,drafts:input.drafts};
+        return {ok:true,context:await load()};
+      };
+      createRoot(document.getElementById("root")).render(<SeasonFundingPreview yearId="year" baselineId="base" locale="de-CH" load={load} persist={${persistence} ? persist : undefined}/>);
     `}});
 }
 it("bundles the actual planning preview and responsive CSS without external assets",async()=>{
@@ -63,4 +70,45 @@ browserTest("supports keyboard and touch-sized, responsive local-only planning a
     expect(await region.getByRole("button",{name:/speichern|freigeben|bestellen/i}).count()).toBe(0);
     expect(errors).toEqual([]);
   } finally {await browser.close();}
+},30000);
+
+browserTest("requires explicit review, persists a complete set, reloads the current revision, and never implies spend authority",async()=>{
+  const bundle=await fixture(true), js=bundle.outputFiles.find(file=>file.path.endsWith(".js"))!, css=bundle.outputFiles.find(file=>file.path.endsWith(".css"))!;
+  const browser=await chromium.launch({executablePath,headless:true});
+  try {
+    const page=await browser.newPage({viewport:{width:390,height:850},locale:"de-CH"});
+    const errors:string[]=[]; page.on("pageerror",error=>errors.push(error.message));
+    await page.route("**/*",route=>route.abort());
+    await page.setContent('<!doctype html><html lang="de"><body><main id="root"></main></body></html>');
+    await page.addStyleTag({content:css.text});
+    await page.addScriptTag({content:js.text});
+    const region=page.getByRole("region",{name:"Saisonbudgets planen"});
+    await region.getByRole("button",{name:"Vorschau öffnen"}).click();
+    await region.getByRole("combobox",{name:"Team",exact:true}).selectOption("first");
+    await region.getByRole("combobox",{name:"Aufwandskonto",exact:true}).selectOption("line");
+    await region.getByLabel("Betrag (CHF)").fill("250");
+    await region.getByRole("button",{name:"In Vorschau aufnehmen"}).click();
+    expect(await region.getByText(/Nicht gespeichert, nicht reserviert/).count()).toBe(1);
+    const confirm=region.getByRole("switch",{name:"Ich habe die Zuteilungen geprüft"});
+    const save=region.getByRole("button",{name:"Zuteilungen speichern"});
+    expect(await confirm.getAttribute("aria-checked")).toBe("false");
+    expect(await save.isDisabled()).toBe(true);
+    await confirm.focus(); await page.keyboard.press("Space");
+    expect(await confirm.getAttribute("aria-checked")).toBe("true");
+    expect(await save.isEnabled()).toBe(true);
+    await confirm.click();
+    expect(await save.isDisabled()).toBe(true);
+    expect(await region.getByText(/Nicht gespeichert, nicht reserviert/).count()).toBe(1);
+    await confirm.click();
+    await save.click();
+    await region.getByText(/Geprüfte Zuteilungen · Version 1/).waitFor();
+    expect(await region.getByText(/Keine Aussage zum verfügbaren Bestellbudget/).count()).toBe(1);
+    expect(await region.getByText(/Gespeichert, nicht reserviert/).count()).toBe(1);
+    await region.getByRole("button",{name:"Neu laden"}).click();
+    await region.getByText(/Geprüfte Zuteilungen · Version 1/).waitFor();
+    expect(await region.getByText(/250.*CHF vorgeschlagen/).count()).toBe(1);
+    expect(await region.getByRole("switch",{name:"Ich habe die Zuteilungen geprüft"}).count()).toBe(0);
+    expect(await region.getByRole("checkbox").count()).toBe(0);
+    expect(errors).toEqual([]);
+  }finally{await browser.close();}
 },30000);
