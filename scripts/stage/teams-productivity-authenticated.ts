@@ -163,8 +163,8 @@ async function main(){
     assert(elapsed<=5000,"Cross-device commit-to-render exceeds 5 seconds");
     assert.match(await remoteTasks.innerText(),new RegExp("\\b"+(baselineCount+3)+" offen\\b"));
     const tenant=await db.tenant.findUniqueOrThrow({where:{id:tenantId},select:{timezone:true}});
-    const window=resolveLiveTaskDeadlineWindow(new Date(),tenant.timezone??"Europe/Zurich");
-    const assignedToday=await db.taskAssignee.count({where:{tenantId,userId,assignedAt:{gte:window.todayStart,lt:window.tomorrowStart},task:{tenantId,status:{in:["OPEN","IN_PROGRESS"]}}}});
+    const deadlineWindow=resolveLiveTaskDeadlineWindow(new Date(),tenant.timezone??"Europe/Zurich");
+    const assignedToday=await db.taskAssignee.count({where:{tenantId,userId,assignedAt:{gte:deadlineWindow.todayStart,lt:deadlineWindow.tomorrowStart},task:{tenantId,status:{in:["OPEN","IN_PROGRESS"]}}}});
     assert(assignedToday>0);
     await remoteTasks.getByTestId("personal-task-urgency").getByText(new RegExp("^"+assignedToday+" heute zugewiesene Aufgabe")).waitFor();
     const row=remoteTasks.getByRole("link",{name:/Synthetic remote assignment/});
