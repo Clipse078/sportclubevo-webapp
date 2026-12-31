@@ -10,9 +10,9 @@ export function teamInventorySeasons(group: TeamInventoryGroup) {
 
 /** Select current outstanding units by their verified allocation, never by
  * date inference. Legacy and broken season references remain explicitly unassigned. */
-export function selectTeamInventorySeason(group: TeamInventoryGroup, season: string, today: string): TeamInventoryGroup | null {
+export function selectTeamInventorySeason(group: TeamInventoryGroup, season: string, today: string, verifiedSeasonId = ""): TeamInventoryGroup | null {
   if (!season) return group;
-  if (season !== UNASSIGNED_SEASON && !teamInventorySeasons(group).some(([id]) => id === season)) return null;
+  if (season !== UNASSIGNED_SEASON && verifiedSeasonId!==season && !teamInventorySeasons(group).some(([id]) => id === season)) return null;
   const items: TeamInventoryItem[] = [];
   const until = shiftDay(today,6);
   for (const item of group.items) {

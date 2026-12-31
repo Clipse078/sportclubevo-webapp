@@ -799,7 +799,7 @@ jobs:
   material-custody:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-material-custody-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-seasonal-inventory-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-material-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-material-status-20261230')
+      (github.event.pull_request.head.ref == 'codex/stage-release-material-custody-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-seasonal-inventory-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-material-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-material-status-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-material-season-reconciliation-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -847,7 +847,7 @@ jobs:
   material-custody-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-material-custody-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-seasonal-inventory-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-material-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-material-status-20261230')
+      (github.event.pull_request.head.ref == 'codex/stage-release-material-custody-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-seasonal-inventory-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-material-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-material-status-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-material-season-reconciliation-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -1989,6 +1989,18 @@ jobs:
           if(results.length!==1||tests.length!==3||tests.some(test=>test.status!=="passed"))process.exit(1);
           JS
             rm -f "$auth_output"
+            # The design-system job has no DB. Exercise its two otherwise skipped
+            # real-Prisma requirements cases on this existing loopback service,
+            # and fail if any of the six cases is skipped or does not pass.
+            requirements_output="$(mktemp /tmp/sce-requirements-results.XXXXXX.json)"
+            node_modules/.bin/vitest run --exclude '**/.sce-perf-baseline/**' --maxWorkers=1 --reporter=default --reporter=json --outputFile="$requirements_output" lib/design-system/__tests__/sce-design-system-10-r4-4-anforderungen-runtime-load.test.ts
+            node - "$requirements_output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=data.testResults.flatMap(result=>result.assertionResults);
+          if(data.testResults.length!==1||tests.length!==6||tests.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          console.log("Requirements management: 6 exact cases passed, including real-Prisma load and tenant denial.");
+          JS
+            rm -f "$requirements_output"
           fi
           unset TEST_DATABASE_URL
           npm run ds2-07g:seed-verification-fixtures

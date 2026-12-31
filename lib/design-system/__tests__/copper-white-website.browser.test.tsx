@@ -251,6 +251,20 @@ it.skipIf(!executablePath)("fits a draft display and the designer without openin
     const errors: string[] = [];
     page.on("pageerror", error => errors.push((error.stack || error.message).slice(0,520)));
     await page.addStyleTag({content:css + "\n" + designer.css});
+    // The Vite-only fixture lacks Next's normal browser process bootstrap.
+    // Next 16.5.3 picocolors reads globalThis.process.env (not an imported
+    // process module); install an explicit synthetic, empty host environment
+    // before any bundled Next code evaluates. Never copy CI environment data.
+    await page.evaluate(() => {
+      Object.defineProperty(globalThis, "process", {
+        configurable: true,
+        value: Object.freeze({
+          env: Object.freeze({NODE_ENV:"development"}),
+          stdout: Object.freeze({isTTY:false}),
+          stderr: Object.freeze({isTTY:false}),
+        }),
+      });
+    });
     await page.addScriptTag({content:designer.js});
     await page.getByTestId("mode-btn-preview").waitFor({timeout:5000}).catch(() => {
       throw Error(errors.join(", ") || "Designer did not mount");

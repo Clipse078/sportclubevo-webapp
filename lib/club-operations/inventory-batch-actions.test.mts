@@ -1,13 +1,13 @@
 import {afterAll,beforeAll,beforeEach,describe,it,expect,vi} from "vitest";
 import type {Prisma} from "@prisma/client";
 import {accessMigratedDatabase} from "../../scripts/stage/access-memory.mjs";
-import {readStockBatch,saveStockBatch,findBatchHolders,readTeamStockBatch,saveTeamStockBatch} from "./inventory-batch-actions";
+import {readStockBatch,saveStockBatch,findBatchHolders,readTeamStockBatch,saveTeamStockBatch,readTeamSeasonStockBatch,saveTeamSeasonStockBatch} from "./inventory-batch-actions";
 import {parseBatch,BATCH_LIMIT,type BatchRow} from "./inventory-batch";
 import {inventoryNotices} from "./operation-feedback";
 import type {Inventory} from "./inventory";
 
 const mocks=vi.hoisted(()=>({context:vi.fn(),authority:vi.fn(),refresh:vi.fn(),tx:vi.fn(),read:vi.fn(),
-  person:{findFirst:vi.fn(),findMany:vi.fn()},team:{findFirst:vi.fn()},teamSeason:{findMany:vi.fn()}}));
+  person:{findFirst:vi.fn(),findMany:vi.fn()},team:{findFirst:vi.fn()},teamSeason:{findMany:vi.fn(),findFirst:vi.fn()}}));
 vi.mock("server-only",()=>({}));
 vi.mock("next/navigation",()=>({notFound:()=>{throw Error("denied")},redirect:(href:string)=>{throw Error("redirect:"+href)}}));
 vi.mock("next/cache",()=>({revalidatePath:mocks.refresh}));
@@ -60,6 +60,7 @@ beforeEach(async()=>{
   mocks.tx.mockImplementation((fn,opts)=>db.$transaction(fn,opts));
   mocks.read.mockImplementation((query:TemplateStringsArray|Prisma.Sql,...values:unknown[])=>db.$queryRaw(query,...values));
   mocks.teamSeason.findMany.mockImplementation(args=>db.teamSeason.findMany(args));
+  mocks.teamSeason.findFirst.mockImplementation(args=>db.teamSeason.findFirst(args));
   mocks.team.findFirst.mockImplementation(args=>db.team.findFirst(args));
   mocks.person.findFirst.mockImplementation(args=>db.person.findFirst(args));
   mocks.person.findMany.mockImplementation(args=>db.person.findMany(args));
@@ -245,4 +246,38 @@ it("requires explicit authorized season and person, isolates identical-date allo
   expect(returned.body.lots!.some(l=>l.custody?.id===allocation)).toBe(false);
   expect(returned.body.lots!.some(l=>l.custody?.teamSeasonId==="batch-season-next")).toBe(true);
   expect(returned.body.lots!.find(l=>l.holder===team&&l.due==="2027-01-05"&&!l.custody)?.quantity).toBe(2);
+});
+
+
+it("locks seasonal reconciliation to the exact source allocation before selection and mutation",async()=>{
+  const source="batch-season-a",next="batch-season-next",teamId="batch-team-a";
+  const body=stock("Season scoped",{
+    stock:{total:10,repair:0,loans:{[team]:5}},
+    lots:[{holder:team,quantity:2,due:"2027-01-05",custody:{id:"source-lot",teamSeasonId:source,personId:"batch-person-a"}},
+      {holder:team,quantity:2,due:"2027-01-05",custody:{id:"other-lot",teamSeasonId:next,personId:"batch-person-a"}},
+      {holder:team,quantity:1,due:"2027-01-05"}]
+  });
+  await insert(fixture.db,tenant,"exact-season",1,body);
+  // More than a result page of unrelated loans must not hide the selected season.
+  const unrelated=stock("A unrelated stock");
+  await fixture.db.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action)
+    SELECT ${tenant},'unrelated-'||n,'stock',1,${JSON.stringify(unrelated)}::jsonb,'fixture','Seed' FROM generate_series(1,101) n`;
+  const read=await readTeamSeasonStockBatch(tenant,actor,teamId,source,team,false,"");
+  expect(read).toMatchObject({ok:true,more:false,articles:[{id:"exact-season",quantity:2,legacyQuantity:0,dates:[],allocations:[{id:"source-lot",quantity:2,teamSeasonId:source}]}]});
+  expect(JSON.stringify(read)).not.toMatch(/other-lot|batch-person-a|Shirt/);
+  expect(await readTeamSeasonStockBatch(tenant,actor,teamId,"batch-season-foreign",team,false,"")).toEqual({ok:false});
+  expect(await readTeamSeasonStockBatch(tenant,actor,teamId,source,team,true,"")).toEqual({ok:false});
+  const before=await latest();
+  for(const allocation of ["other-lot",undefined]){
+    const invalid=form([row("exact-season",{action:"return",quantity:1,returnDue:"2027-01-05",allocation})],team,"");
+    expect(await saveTeamSeasonStockBatch(tenant,actor,teamId,source,invalid)).toEqual(fail("holder"));
+  }
+  expect(await latest()).toEqual(before);
+  const transfer=form([row("exact-season",{action:"handover",quantity:1,returnDue:"2027-01-05",allocation:"source-lot"})],team,"2027-08-02","Confirmed scoped rollover");
+  transfer.set("teamSeasonId",next);
+  await expect(saveTeamSeasonStockBatch(tenant,actor,teamId,source,transfer)).rejects.toThrow("redirect:/vereinsleitung/material?sicht=teams&team="+teamId+"&saison="+source+"&notice=batch#inventory");
+  const moved=(await latest()).find(r=>r.id==="exact-season")!;
+  expect(moved.body.stock).toEqual(body.stock);
+  expect(moved.body.lots).toEqual(expect.arrayContaining([expect.objectContaining({quantity:1,custody:expect.objectContaining({id:"source-lot",teamSeasonId:source})}),expect.objectContaining({quantity:2,custody:expect.objectContaining({id:"other-lot",teamSeasonId:next})})]));
+  expect(moved.body.lots?.filter(l=>l.custody?.teamSeasonId===next).reduce((n,l)=>n+l.quantity,0)).toBe(3);
 });

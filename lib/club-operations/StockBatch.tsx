@@ -11,8 +11,8 @@ type Team={id:string;name:string;isActive:boolean};
 type Selection={key:number;article:BatchChoice;quantity:string;action:BatchRow["action"];returnDue:string;allocation?:string};
 const field="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
 const button="fca-button-secondary min-h-11";
-export function StockBatch({teams,people,today,load,lookup,save,initialTeam,lockedTeam=false,initialMode="issue",custodyPeople=people}:{
-  teams:Team[];people:boolean;today:string;initialTeam?:string;lockedTeam?:boolean;initialMode?:Mode;custodyPeople?:boolean;
+export function StockBatch({teams,people,today,load,lookup,save,initialTeam,lockedTeam=false,initialMode="issue",custodyPeople=people,sourceSeasonName=""}:{
+  teams:Team[];people:boolean;today:string;initialTeam?:string;lockedTeam?:boolean;initialMode?:Mode;custodyPeople?:boolean;sourceSeasonName?:string;
   load:(holder:string,issue:boolean,term:string)=>Promise<BatchSearch>;
   lookup:(issue:boolean,term:string)=>Promise<{id:string;name:string}[]>;
   save:OperationAction;
@@ -23,8 +23,9 @@ export function StockBatch({teams,people,today,load,lookup,save,initialTeam,lock
   // Switching mode deliberately starts a new booking, with no stale selections.
   return <section className="min-w-0 space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
     <h2 className="text-lg font-semibold">Sammelbuchung</h2>
+    {sourceSeasonName&&<p role="status" className="rounded-xl bg-[var(--surface-2)] p-3 text-sm"><strong>Quellsaison: {sourceSeasonName}</strong><span className="block">Nur Ausleihen dieser Saison können zurückgenommen oder übergeben werden.</span></p>}
     <div role="group" aria-label="Buchungsart" className="flex flex-wrap gap-2">
-      <button type="button" aria-pressed={issue} disabled={saving||(lockedTeam&&!teams[0]?.isActive)} className={button+(issue?" ring-2 ring-[var(--sce-primary)]":"")} onClick={()=>setMode("issue")}>Ausgabe</button>
+      {!sourceSeasonName&&<button type="button" aria-pressed={issue} disabled={saving||(lockedTeam&&!teams[0]?.isActive)} className={button+(issue?" ring-2 ring-[var(--sce-primary)]":"")} onClick={()=>setMode("issue")}>Ausgabe</button>}
       <button type="button" aria-pressed={mode==="return"} disabled={saving} className={button+(mode==="return"?" ring-2 ring-[var(--sce-primary)]":"")} onClick={()=>setMode("return")}>Rücknahme / Abgleich</button>
       {custodyPeople&&teams.some(t=>t.isActive)&&(!lockedTeam||teams[0]?.isActive)&&<button type="button" aria-pressed={mode==="handover"} disabled={saving} className={button+(mode==="handover"?" ring-2 ring-[var(--sce-primary)]":"")} onClick={()=>setMode("handover")}>Übergabe / Saisonwechsel</button>}
     </div>

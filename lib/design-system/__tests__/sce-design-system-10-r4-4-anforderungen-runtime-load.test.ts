@@ -194,7 +194,7 @@ describe.skipIf(!hasSafeTestDb)(
     });
 
     it("F — tenant isolation on list query", async () => {
-      if (!fixture.tenantId) return;
+      expect(fixture.tenantId, "The preceding real-Prisma fixture must exist").toBeTruthy();
       const otherTenant = await createRequirementTestTenant("r44-other");
       try {
         const foreign = await prisma.requirement.create({

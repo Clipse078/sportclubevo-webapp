@@ -31,8 +31,8 @@ function Urgency({ late, soon, undated }: Pick<TeamInventoryGroup, "late" | "soo
   </div>;
 }
 
-export function TeamInventoryOverview({ result, selected = "", query = "", status = "", page = 1, bookingOpen = false,canHandover=false,season="",today="",load,cockpitPath }: {
-  result: TeamInventoryResult; selected?: string; query?: string; status?: string; page?: number; bookingOpen?: boolean;canHandover?:boolean; season?:string;today?:string;cockpitPath?:string;load?:ComponentProps<typeof InventoryReportDownload>["load"];
+export function TeamInventoryOverview({ result, selected = "", query = "", status = "", page = 1, bookingOpen = false,canHandover=false,season="",today="",load,cockpitPath,verifiedSeason }: {
+  result: TeamInventoryResult; selected?: string; query?: string; status?: string; page?: number; bookingOpen?: boolean;canHandover?:boolean; season?:string;today?:string;cockpitPath?:string;verifiedSeason?:{id:string;name:string};load?:ComponentProps<typeof InventoryReportDownload>["load"];
 }) {
   const viewHref=(params:Record<string,string>)=>{
     if(!cockpitPath)return href(params);
@@ -48,12 +48,15 @@ export function TeamInventoryOverview({ result, selected = "", query = "", statu
     <a className={button + " mt-3"} href={path}>Zum Artikelbestand</a>
   </section>;
   const fullGroup = selected ? result.groups.find(t => t.id === selected) : undefined;
-  const group = fullGroup ? selectTeamInventorySeason(fullGroup,season,today) : undefined;
+  const group = fullGroup ? selectTeamInventorySeason(fullGroup,season,today,verifiedSeason?.id) : undefined;
   if (selected && !fullGroup) return <section className="rounded-2xl border border-[var(--border)] p-4" role="alert">
     <h2 className="font-semibold">Team nicht verfügbar</h2><a className={button + " mt-3"} href={viewHref({})}>{cockpitPath?"Neu laden":"Alle Teams"}</a>
   </section>;
   if (fullGroup && !group) return <section role="alert" className="space-y-3"><p>Saison nicht verfügbar. Bitte Auswahl prüfen.</p><a href={viewHref({team:fullGroup.id})} className={button}>Alle Saisons</a></section>;
   const seasons=fullGroup?teamInventorySeasons(fullGroup):[];
+  if(verifiedSeason&&season===verifiedSeason.id&&!seasons.some(([id])=>id===season))seasons.push([verifiedSeason.id,verifiedSeason.name]);
+  const sourceSeason=season&&season!==UNASSIGNED_SEASON?season:"";
+  const batchParams:Record<string,string>=group?{batch:"1",team:group.id,...(sourceSeason?{saison:sourceSeason}:{})}:{};
   const statusOptions = [
     ["out", "Mit Material"], ["empty", "Ohne Material"], ["late", "Überfällig"],
     ["soon", "Bald fällig"], ["undated", "Ohne Frist"],
@@ -83,8 +86,8 @@ export function TeamInventoryOverview({ result, selected = "", query = "", statu
         <Urgency {...group}/></div>
       <div className="flex flex-wrap gap-2">
         {!bookingOpen&&!season&&group.isActive&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id})} className={button}>Sammelausgabe</a>}
-        {!bookingOpen&&!season&&group.items.some(item=>!item.sample&&item.quantity>0)&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id,modus:"ruecknahme"})} className={button}>Rücknahme / Abgleich</a>}
-        {!bookingOpen&&!season&&canHandover&&group.isActive&&group.items.some(item=>!item.sample&&item.quantity>0)&&<a href={path+"?"+new URLSearchParams({batch:"1",team:group.id,modus:"uebergabe"})} className={button}>Übergabe / Saisonwechsel</a>}
+        {!bookingOpen&&(!season||sourceSeason)&&group.items.some(item=>!item.sample&&item.quantity>0)&&<a href={path+"?"+new URLSearchParams({...batchParams,modus:"ruecknahme"})} className={button}>Rücknahme / Abgleich</a>}
+        {!bookingOpen&&(!season||sourceSeason)&&canHandover&&group.isActive&&group.items.some(item=>!item.sample&&item.quantity>0)&&<a href={path+"?"+new URLSearchParams({...batchParams,modus:"uebergabe"})} className={button}>Übergabe / Saisonwechsel</a>}
         <a href={cockpitPath?href({team:group.id}):path} className={button}>{cockpitPath?"Materialverwaltung öffnen":"Zum Artikelbestand"}</a>
       </div>
     </div> : <div className="flex flex-wrap items-center justify-between gap-2">
