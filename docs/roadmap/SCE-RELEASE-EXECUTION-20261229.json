@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-31T11:44:21.465+01:00",
+  "asOf": "2026-12-31T12:00:00+01:00",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -573,23 +573,23 @@
     {
       "id": "CR019",
       "scope": "Sport programme capabilities per team/season",
-      "registerStatus": "P2 · Partial",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "C",
       "target": "[Team-Cockpit – Unified sporting programme](CR016/team-programme-v1.webp); [Verein konfigurieren – Sport profiles and defaults](CR032/sport-tenant-setup-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Exact season programme/standings controls and sport profile route tested; full sport/season override, actual device and rollover fixture still open. Exact 71771241 CI 52651620847: 540 selected passed (14 Chromium, 181 navigation, 85 material, 74 workspace, 186 team), zero skips in these groups; build/typecheck/native and seven applicable safeguards green. New candidate moves competition and organisation reassignment into the same live authority and serializable audit transaction, rejects omitted/malformed assignments, and adds focused no-skip CI coverage. New head verification and signed-in acceptance remain HOLD; deliberate explicit null/empty clear compatibility retained pending full primary-placement lifecycle acceptance.",
+      "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
+      "verificationRemaining": "Exact season programme/standings controls and sport profile route tested; full sport/season override, actual device and rollover fixture still open. Exact 71771241 CI 52651620847: 540 selected passed (14 Chromium, 181 navigation, 85 material, 74 workspace, 186 team), zero skips in these groups; build/typecheck/native and seven applicable safeguards green. New candidate moves competition and organisation reassignment into the same live authority and serializable audit transaction, rejects omitted/malformed assignments, and adds focused no-skip CI coverage. New head verification and signed-in acceptance remain HOLD; deliberate explicit null/empty clear compatibility retained pending full primary-placement lifecycle acceptance.\n31 Dec 12:00 CET: Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR020",
       "scope": "Central Team-Einstellungen, effective options and private defaults",
-      "registerStatus": "P1 · Partial",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "C",
       "target": "[Team erstellen – Season, organisation and publication defaults](CR023/team-settings-creation-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Mounted effective publication settings and team season service pass; complete central settings with inherited profile options, permissions and authenticated viewport remains. Exact 71771241 CI 52651620847: 540 selected passed (14 Chromium, 181 navigation, 85 material, 74 workspace, 186 team), zero skips in these groups; build/typecheck/native and seven applicable safeguards green. New candidate moves competition and organisation reassignment into the same live authority and serializable audit transaction, rejects omitted/malformed assignments, and adds focused no-skip CI coverage. New head verification and signed-in acceptance remain HOLD; deliberate explicit null/empty clear compatibility retained pending full primary-placement lifecycle acceptance.",
+      "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
+      "verificationRemaining": "Mounted effective publication settings and team season service pass; complete central settings with inherited profile options, permissions and authenticated viewport remains. Exact 71771241 CI 52651620847: 540 selected passed (14 Chromium, 181 navigation, 85 material, 74 workspace, 186 team), zero skips in these groups; build/typecheck/native and seven applicable safeguards green. New candidate moves competition and organisation reassignment into the same live authority and serializable audit transaction, rejects omitted/malformed assignments, and adds focused no-skip CI coverage. New head verification and signed-in acceptance remain HOLD; deliberate explicit null/empty clear compatibility retained pending full primary-placement lifecycle acceptance.\n31 Dec 12:00 CET: Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
@@ -627,10 +627,12 @@
     {
       "id": "CR022",
       "scope": "Sport-aware profiles and configurable defaults",
-      "registerStatus": "P2 · Partial",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "C",
       "target": "[Verein konfigurieren – Sport profiles and defaults](CR032/sport-tenant-setup-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
+      "verificationRemaining": "undefined\n31 Dec 12:00 CET: Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal."
     },
     {
       "id": "CR023",
@@ -681,10 +683,12 @@
     {
       "id": "CR027",
       "scope": "Reusable sport/organisation defaults, visible overrides",
-      "registerStatus": "P2 · Partial",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "C",
       "target": "[Team erstellen – Season, organisation and publication defaults](CR023/team-settings-creation-v1.webp); [Verein konfigurieren – Sport profiles and defaults](CR032/sport-tenant-setup-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
+      "verificationRemaining": "undefined\n31 Dec 12:00 CET: Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal."
     },
     {
       "id": "CR028",
@@ -754,21 +758,23 @@
     {
       "id": "CR032",
       "scope": "Multisport tenant configuration and sport-neutral profiles",
-      "registerStatus": "P2 · Partial",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "C",
       "target": "[Verein konfigurieren – Sport profiles and defaults](CR032/sport-tenant-setup-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Sport-profile route tests pass; full multisport per-team/tenant configuration, neutral defaults, provisioning and visual acceptance remain.",
+      "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
+      "verificationRemaining": "Sport-profile route tests pass; full multisport per-team/tenant configuration, neutral defaults, provisioning and visual acceptance remain.\n31 Dec 12:00 CET: Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
     },
     {
       "id": "CR033",
       "scope": "Tenant self-service sport/club onboarding",
-      "registerStatus": "P2 · Partial",
+      "registerStatus": "STAGE · Live evaluation (quality acceptance open)",
       "package": "C",
       "target": "[Verein konfigurieren – Sport profiles and defaults](CR032/sport-tenant-setup-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
+      "verificationRemaining": "undefined\n31 Dec 12:00 CET: Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal."
     },
     {
       "id": "CR034",
@@ -2999,7 +3005,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2026-12-31T11:44:21.465+01:00",
+    "asOf": "2026-12-31T12:00:00+01:00",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -3156,11 +3162,11 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T11:44:21.465+01:00",
-      "verifiedStage": "cc54681d5a21d572ea3263fda4ac0a55fad3779a",
+      "asOf": "2026-12-31T12:00:00+01:00",
+      "verifiedStage": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
-      "originalNotYetStageEvaluation": 29,
+      "originalNotYetStageEvaluation": 23,
       "additionalCR084": "Draft #1237 exact prior 42 focused including Chromium, signed-in desktop/tablet/mobile, build/typecheck and ancillary governance green; strict repository lint and final measured acceptance HOLD. Unpublished exact integrated ea98ebd30045a7779f15d7286b67c6e0c1b609e3 tree d70978069c4c968df2af850bf40be75028599692 atop ae4c7b076eea6f4ada0afb5dea83637eb3445ba0, verified 34 expected paths, all 10 target design blobs exact, common locale regenerated, exact 43-case gate with keyboard shortcut and mobile More/search signed-in checks. No publication, additional runner or release. Requires current first-six completion and independent acceptance.\n10:45 integrated successor fd061cdbf75655b92554cf62ab67ef8a3ec9672c, tree b470de7e6bff40c5b9621419fe5320ece77d44da; 34 intended source paths, exact 43-case gate retained. Strict zero-warning gate still HOLD (normal lint 321 warnings). Not published.\nReconciled exact unpublished current successor ed8a3ab32ee62f57c22de10b71bcf1ae714851ca tree 8467edb44ef25be5efbd2bc37cc3c2182a619291 atop bb2b38c1a984defa5bd4e098894e6026490a1232; 34 expected paths and all 10 target design blobs preserved. Strict whole-repo lint zero-warning and new exact integration/independent measured acceptance remain HOLD.",
       "candidates": [
         {
@@ -3295,16 +3301,16 @@
         "deployment": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       },
       "notes": "11:15 CET: 53/82 original CRs deployed for evaluation (+3 in #1247 exact STAGE READY), 40 historical independently runtime-verified, 29 plus CR084 not yet deployed, final 9.5 unverified. #1242 exact CI active, tariff mobile performance four holds, functional/build/typecheck green. Implemented unpublished scoped trainer budget successor; exact CI and independent acceptance pending. PROD unchanged; no new paid services/runners, production or FCA operational alias changes. Local executor offline; GitHub and existing CI available.\n11:30 CET: exact #1242 retry reconciled current STAGE, no additional release, route-governance drift detected; see firstSixCandidate.",
-      "currentGitStage": "cc54681d5a21d572ea3263fda4ac0a55fad3779a",
+      "currentGitStage": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20",
       "currentStageAlias": {
-        "deployment": "dpl_2XCaVLpSEtAj195rVN8cRahxWB2z",
+        "deployment": "dpl_8WPxrNZ7M4iMJTcVkxNqNZ2ChJ3K",
         "state": "READY",
-        "sha": "cc54681d5a21d572ea3263fda4ac0a55fad3779a",
+        "sha": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20",
         "alias": "stage.sportclubevo.com",
         "signedInHosted": "UNVERIFIED"
       },
-      "deployedOriginalStageEvaluation": 53,
-      "originalNotYetDeployed": 29,
+      "deployedOriginalStageEvaluation": 59,
+      "originalNotYetDeployed": 23,
       "qualityRecovery": {
         "pr": 1239,
         "head": "84d15d14d3647245b503cc448aa6e6257c9266cd",
@@ -3422,9 +3428,9 @@
       },
       "firstSixCandidate": {
         "pr": 1242,
-        "head": "2102633116cf183529c7e659a66c08baf28b3ddf",
-        "tree": "62c734efb39fd825503b136c737c6b6f8f7a9613",
-        "base": "cc54681d5a21d572ea3263fda4ac0a55fad3779a",
+        "head": "ea4a1f8bf1019e582916b2ce2cde299a5efa9c87",
+        "tree": "98ff833140fab151daa802dc7153b02e0a1de7bc",
+        "base": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20",
         "crs": [
           "CR023",
           "CR024",
@@ -3433,10 +3439,10 @@
           "CR041",
           "CR043"
         ],
-        "status": "EXACT_BUILD_TYPECHECK_FOCUSED_GREEN_ROUTE_DESIGN_HOLD_PERFORMANCE_PENDING",
+        "status": "PUBLISHED_RECONCILED_CI_ACTIVE_PERFORMANCE_AND_INDEPENDENT_ACCEPTANCE_HOLD",
         "previousRun": 52929443834,
         "previousHead": "019d4e64b12157dbf97120b729d520ccf588cd13",
-        "ci": 52948131729,
+        "ci": 52952301377,
         "runtimeAudit": {
           "run": 52910634745,
           "job": 163806971583,
@@ -3979,7 +3985,7 @@
         "latestExactGateCheckpoint": {
           "head": "2102633116cf183529c7e659a66c08baf28b3ddf",
           "run": 52948131729,
-          "status": "EXACT_BUILD_TYPECHECK_FOCUSED_GREEN_ROUTE_DESIGN_HOLD_PERFORMANCE_PENDING",
+          "status": "COMPLETED_FUNCTIONAL_GREEN_COMPARATIVE_HOLD_DESIGN_ROUTE_HOLD",
           "focused": {
             "memberships": 160,
             "tariffs": 90,
@@ -3991,16 +3997,48 @@
             "errors": 0,
             "warnings": 321
           },
-          "routeFailure": 52948131699,
-          "designFailure": {
-            "run": 52948131769,
-            "job": 163930771327,
-            "failed": 5,
-            "passed": 1985,
-            "skipped": 2,
-            "cause": "Removed misleading marker comment uncovered actual noncanonical route. No test weakened."
+          "membershipHolds": [
+            "desktop warm-usable: >10% comparable baseline regression; investigate",
+            "constrained-phone cold-server-lcp: 7/10",
+            "constrained-phone cold-browser-lcp: 9/10",
+            "constrained-phone warm-lcp: missing candidate samples",
+            "constrained-phone cold-server-usable: 7/10",
+            "constrained-phone cold-browser-usable: 7/10",
+            "ultrawide review-usable: >10% comparable baseline regression; investigate"
+          ],
+          "tariffHolds": [
+            "constrained-phone cold-server-lcp: 7/10",
+            "constrained-phone cold-browser-lcp: 9/10",
+            "constrained-phone cold-server-usable: 7/10",
+            "constrained-phone cold-browser-usable: 7/10"
+          ],
+          "teamHolds": [
+            "desktop warm-usable: >10% comparable baseline regression; investigate",
+            "desktop season-usable: >10% comparable baseline regression; investigate",
+            "constrained-phone cold-server-lcp: 7/10",
+            "constrained-phone cold-browser-lcp: 8/10",
+            "constrained-phone warm-lcp: baseline incomplete",
+            "constrained-phone cold-server-usable: 7/10",
+            "constrained-phone cold-browser-usable: 7/10",
+            "ultrawide warm-usable: >10% comparable baseline regression; investigate",
+            "ultrawide season-usable: >10% comparable baseline regression; investigate",
+            "ultrawide organisation-selection: >10% comparable baseline regression; investigate"
+          ],
+          "phone": {
+            "tariffs": {
+              "baselineColdServerLcpP75": 5196,
+              "candidate": 3588,
+              "baselineColdBrowserLcpP75": 2752,
+              "candidateColdBrowser": 2408
+            },
+            "teams": {
+              "baselineColdServerLcpP75": 6236,
+              "candidate": 3708,
+              "baselineColdBrowserLcpP75": 3212,
+              "candidateColdBrowser": 2560
+            }
           },
-          "disposition": "All four focused and communications authenticated passed; three comparative jobs ongoing. Correct real canonical chrome in successor."
+          "disposition": "Mandatory comparative holds persist; no release despite improvements."
         },
         "preparedPayloadSuccessor": {
           "sha": "8af7e4dec8172f4c28b4b8d4c5d656af9ce04541",
@@ -4010,22 +4048,20 @@
           "note": "Versioned compact member-season finance contact transport preserves declared authorized data; focused round-trip and payload fixture tests authored, not run; synthetic JSON sample 238671 to 130692 bytes, actual RSC transfer unmeasured."
         },
         "reconciliation": {
-          "prior": "bb2b38c1a984defa5bd4e098894e6026490a1232",
-          "head": "2102633116cf183529c7e659a66c08baf28b3ddf",
-          "tree": "62c734efb39fd825503b136c737c6b6f8f7a9613",
-          "base": "cc54681d5a21d572ea3263fda4ac0a55fad3779a",
+          "prior": "2102633116cf183529c7e659a66c08baf28b3ddf",
+          "head": "ea4a1f8bf1019e582916b2ce2cde299a5efa9c87",
+          "tree": "98ff833140fab151daa802dc7153b02e0a1de7bc",
+          "base": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20",
           "behind": 0,
-          "stageBlobsPreserved": 9,
-          "workflow": "Append current admission coverage; four admission focused and network policy cases included in existing focused job.",
           "status": "PUBLISHED_CI_ACTIVE",
-          "implementation": "Trim only unused registration SSR metadata (legacy API preserved), remove unused ToastProvider wrapper, defer speculative prefetch on 3g/low positive downlink. Not measured/tested yet."
+          "implementation": "Three semantic merge conflicts reconciled: SSR and optional catalogue load retained, sport presets, standings and reviewed concurrency retained, fresh People-view gate before selecting category labels, restricted responses contain no labels, deferred refresh clears labels if fresh right gone. 117/117 local focused tests across 7 suites, scoped strict lint, mobile impact and diff checks passed; earlier 70/70 and canonical route 234/234 passed. Obsolete prior local build cancelled when base advanced; exact successor CI running. Existing teams job includes merged sport focused and signed-in QA without new runner."
         },
         "preparedCanonicalAndNotificationSuccessor": {
           "head": "6821732f45b740e74461e7e3447bd4ad92ff69da",
           "tree": "142b9859207a0e4c4bd9156c47bac0739410f2d9",
           "base": "2102633116cf183529c7e659a66c08baf28b3ddf",
           "canonicalCommit": "cd290af75b29ee719d53fec2fffe3c5784f6f59f",
-          "status": "UNPUBLISHED_EXACT_LOCAL_CHECKOUT_ROUTE_GOVERNANCE_PASS_DEPENDENCY_INSTALL_ACTIVE",
+          "status": "INCORPORATED_IN_PUBLISHED_RECONCILED_HEAD",
           "localGovernance": {
             "authenticatedVisual": 234,
             "canonical": 234,
@@ -4156,6 +4192,26 @@
           "authenticatedJob": 163916681533,
           "artifact": 18321757050,
           "disposition": "Observed independent concurrent #1247 merge and exact stable STAGE alias READY. 26 focused tests, 0 skip; integrated build/typecheck and authenticated exact private admission, rejected stale/invalid/foreign/unauthorised requests, no guardian/role/membership grant, non-player admission and six responsive screenshots (artifact 18321757050) on exact PR head. Full target, whole repo exact lint, protected hosted runtime, independent measured 9.5 and provider/handoff parity still unverified. No new waiver by this goal."
+        },
+        {
+          "crs": [
+            "CR019",
+            "CR020",
+            "CR022",
+            "CR027",
+            "CR032",
+            "CR033"
+          ],
+          "pr": 1248,
+          "head": "a239f6739882bf426902ee5905d1f34df62a756b",
+          "merge": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20",
+          "deployment": "dpl_8WPxrNZ7M4iMJTcVkxNqNZ2ChJ3K",
+          "alias": "READY_EXACT",
+          "ci": 52950610658,
+          "focused": 174,
+          "focusedJob": 163939183676,
+          "authenticatedJob": 163939184173,
+          "disposition": "Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal."
         }
       ],
       "preparedProcurementDomain": {
@@ -4166,7 +4222,7 @@
           "CR064"
         ],
         "head": "60b51863bd8de5195c7c78233de07697dbbb31c7",
-        "status": "UNPUBLISHED_RECONCILED_EXACT_FIRST_SIX_SUCCESSOR",
+        "status": "UNPUBLISHED_STALE_TO_NEW_STAGE_RECONCILE_BEFORE_PUBLISH",
         "base": "6821732f45b740e74461e7e3447bd4ad92ff69da",
         "integration": "9c79cc0fa69be4f14ff9661e5eae9fefc58e27b3",
         "stock": "10668f74b0fcc0f55f6b0afd525f000d788d2bdf",
@@ -4179,7 +4235,7 @@
         "tree": "7897ebe32bef2987990698c9a1549696962c48b3",
         "base": "6821732f45b740e74461e7e3447bd4ad92ff69da",
         "blobs": 18,
-        "status": "UNPUBLISHED_RECONCILED_EXACT_FIRST_SIX_SUCCESSOR",
+        "status": "UNPUBLISHED_STALE_TO_NEW_STAGE_RECONCILE_BEFORE_PUBLISH",
         "note": "CR084 successor with exact approved target files and prior signed-in test expansions. 18 exact nonworkflow changes, shared QA selectors preserved. Mandatory strict zero-warning lint 321 inherited warnings still blocks, exact performance/native/independent 9.5 unverified."
       }
     }
