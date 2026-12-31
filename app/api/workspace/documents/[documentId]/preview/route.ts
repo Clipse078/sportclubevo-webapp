@@ -14,6 +14,8 @@
 export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
+import {isArticlePhotoMime} from "@/lib/club-operations/article-photo";
+import {cleanDevelopmentReferenceVersionWhere} from "@/lib/workspace/reference/clean-reference-version";
 
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { matchesWorkspaceDeliveryTenant } from "@/lib/workspace/access/document-delivery-scope";
@@ -76,9 +78,11 @@ export async function GET(
   }
 
   const { documentId } = await params;
-  const versionQuery = resolveWorkspaceVersionIdQuery(
-    new URL(request.url).searchParams,
-  );
+  const query=new URL(request.url).searchParams;
+  const photoValues=query.getAll("materialPhoto");
+  const strictPhoto=photoValues.length===1&&photoValues[0]==="1";
+  const versionQuery = resolveWorkspaceVersionIdQuery(query);
+  if(photoValues.length&&(!strictPhoto||versionQuery.mode!=="historical"))return privateJson({error:"Vorschau ist derzeit nicht verfügbar."},{status:404});
 
   if (versionQuery.mode === "invalid") {
     return privateJson(
@@ -95,7 +99,7 @@ export async function GET(
       actor: access.actor,
       documentId,
       operation: "PREVIEW",
-      breakGlass: "allowed",
+      breakGlass: strictPhoto?"disallowed":"allowed",
     });
   } catch (error) {
     if (error instanceof WorkspaceAuthorizationError) {
@@ -134,6 +138,9 @@ export async function GET(
       );
     }
 
+    const pinnedVersionId=document.versionId;
+    const photoActive=async()=>!strictPhoto||Boolean(await prisma.workspaceDocumentVersion.findFirst({where:{...cleanDevelopmentReferenceVersionWhere(tenant.id),id:pinnedVersionId,documentId},select:{id:true}}));
+    if(strictPhoto&&(!isArticlePhotoMime(document.mimeType,document.sizeBytes)||!await photoActive()))return privateJson({error:"Vorschau ist derzeit nicht verfügbar."},{status:404});
     try {
       await assertWorkspaceVersionSafeForDelivery(prisma, {
         tenantId: tenant.id,
@@ -141,6 +148,7 @@ export async function GET(
         documentId: document.documentId,
         operation: "PREVIEW",
         actorUserId: access.actorUserId,
+        ...(strictPhoto?{requireCleanScan:true as const}:{}),
       });
     } catch (error) {
       if (error instanceof WorkspaceContentDeliveryBlockedError) {
@@ -179,18 +187,18 @@ export async function GET(
     }
 
     // Reject storage MIME drift before any inline bytes can reach the browser.
-    if (!matchesWorkspaceInlinePreviewMime(document.mimeType, downloadResult.contentType)) {
+    if (!matchesWorkspaceInlinePreviewMime(document.mimeType, downloadResult.contentType)||strictPhoto&&downloadResult.sizeBytes!==document.sizeBytes) {
       cancelWorkspaceContentStream(downloadResult.stream);
       return privateJson({error:"Vorschau ist derzeit nicht verfügbar."},{status:415});
     }
     try {
-      if (!await revalidateWorkspaceContentDelivery(access,tenant,documentId,"PREVIEW")) {
+      if (!await revalidateWorkspaceContentDelivery(access,tenant,documentId,"PREVIEW",strictPhoto)||!await photoActive()) {
         cancelWorkspaceContentStream(downloadResult.stream);
         return privateJson({error:"Dokument nicht gefunden."},{status:404});
       }
       await assertWorkspaceVersionSafeForDelivery(prisma, {
         tenantId:tenant.id,workspaceDocumentVersionId:document.versionId,documentId:document.documentId,
-        operation:"PREVIEW", actorUserId:access.actorUserId,
+        operation:"PREVIEW", actorUserId:access.actorUserId,...(strictPhoto?{requireCleanScan:true as const}:{}),
       });
     } catch(error) {
       cancelWorkspaceContentStream(downloadResult.stream);

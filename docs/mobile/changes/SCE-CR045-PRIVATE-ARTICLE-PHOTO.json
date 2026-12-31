@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "schedule",
+    "membership",
+    "module-review",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Private clean pinned existing Workspace image association and web catalogue thumbnail only.",
+  "access": "Existing Material and current Workspace view/normal ACL, exact clean active image and version, no break-glass, no public access or new upload.",
+  "verification": "Exact signed-in disposable local HTTPS storage, desktop/mobile article picker and thumbnail, replacement/detachment, scan and ACL denial."
+}

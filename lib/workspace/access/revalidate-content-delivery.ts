@@ -16,6 +16,7 @@ export async function revalidateWorkspaceContentDelivery(
   tenant: {id:string;status:string},
   documentId: string,
   operation: "PREVIEW" | "DOWNLOAD",
+  normalOnly=false,
 ): Promise<boolean> {
   const fresh = await requireWorkspaceApiActor(PERMISSIONS.WORKSPACE_VIEW, {fresh:true});
   if (!fresh.ok || !matchesWorkspaceDeliveryTenant(fresh,tenant) ||
@@ -23,7 +24,7 @@ export async function revalidateWorkspaceContentDelivery(
       fresh.session.user?.id !== initial.session.user?.id ||
       fresh.session.user?.activeMembershipId !== initial.session.user?.activeMembershipId) return false;
   try {
-    await assertWorkspaceDocumentReadWithOptionalBreakGlass({actor:fresh.actor,documentId,operation,breakGlass:"allowed"});
+    await assertWorkspaceDocumentReadWithOptionalBreakGlass({actor:fresh.actor,documentId,operation,breakGlass:normalOnly?"disallowed":"allowed"});
     return true;
   } catch(error) {
     if (error instanceof WorkspaceAuthorizationError) return false;
