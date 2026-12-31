@@ -3,6 +3,7 @@ import { inventoryNotices as notices } from "@/lib/club-operations/operation-fee
 import { OperationForm } from "@/lib/club-operations/OperationForm";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
+import IntentLink from "@/components/sce/navigation/IntentLink";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { prisma } from "@/lib/db/prisma";
 import { inventoryContext,operationTime } from "@/lib/club-operations/access";
