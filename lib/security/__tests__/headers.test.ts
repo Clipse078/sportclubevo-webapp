@@ -128,6 +128,14 @@ describe("browser security headers", () => {
     ]);
   });
 
+  it("opens only the stage/local material scanner route to same-origin camera permission", () => {
+    for(const APP_ENV of ["stage","local"]){
+      const rules=buildSecurityHeaderRules({NODE_ENV:"production",APP_ENV});
+      expect(rules.filter(r=>r.headers.some(h=>h.key==="Permissions-Policy"&&h.value.includes("camera=(self)")))).toEqual([{source:"/vereinsleitung/material",headers:[{key:"Permissions-Policy",value:"camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=(), browsing-topics=()"}]}]);
+    }
+    for(const APP_ENV of ["prod","production","test",undefined])expect(buildSecurityHeaderRules({NODE_ENV:"production",APP_ENV}).some(r=>r.headers.some(h=>h.key==="Permissions-Policy"&&h.value.includes("camera=(self)")))).toBe(false);
+  });
+
   it("keeps the complete restrictive global control set", () => {
     const headers = globalHeaders({
       NODE_ENV: "production",

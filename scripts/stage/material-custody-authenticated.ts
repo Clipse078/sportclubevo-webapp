@@ -372,7 +372,11 @@ async function main(){
     assert(await shortageReviewer.getByRole("radio",{name:"Genehmigen und ausgeben"}).isDisabled());
     await shortageReviewer.getByRole("status").filter({hasText:/7 reserviert.*Es fehlen 2 Stück/}).waitFor();
     await prepareRace(shortageReviewer,"Synthetic zero-stock shortage",shortageOwner===page?userId:reviewerId,1);
-    await shortageReviewer.getByRole("switch",{name:/Fehlmenge von 1 Stück/}).check();
+    const zeroToggle=shortageReviewer.getByRole("switch",{name:/Fehlmenge von 1 Stück/});
+    assert.equal(await zeroToggle.getAttribute("aria-checked"),"false");
+    await zeroToggle.focus();await shortageReviewer.keyboard.press("Space");
+    assert.equal(await zeroToggle.getAttribute("aria-checked"),"true");
+    assert.equal(await shortageReviewer.locator('[name="shortageExpected"]').inputValue(),"1");
     await shortageReviewer.getByRole("button",{name:"Einreichen",exact:true}).click();
     await shortageReviewer.getByRole("heading",{name:"Synthetic zero-stock shortage",exact:true}).waitFor();
     const zeroId=new URL(shortageReviewer.url()).searchParams.get("item");assert(zeroId);

@@ -3,7 +3,7 @@
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { reviewerLabels } from "../reviewer-labels";
 import {PersonPicker} from "./PersonPicker";
-import {useEffect,useMemo,useRef,useState,useTransition} from "react";
+import {useEffect,useId,useMemo,useRef,useState,useTransition} from "react";
 
 type Option={id:string;name:string};
 type Prefill={article:string;team:string;quantity:number;due:string;teamSeasonId?:string;custodian?:Option};
@@ -37,6 +37,7 @@ export function MaterialFields({articles:stored,teams:groups,today,initial,loadA
   const [id,select]=useState(initial?.article??"");
   const [amount,setAmount]=useState(String(initial?.quantity??1));
   const [reviewedKey,setReviewedKey]=useState("");
+  const reviewSwitchId=useId();
   const teamOptions=useMemo(()=>reviewerLabels(teams,"Team"),[teams]);
   const stockOptions=useMemo(()=>reviewerLabels(articles,"Artikel"),[articles]);
   const current=articles.find(a=>a.id===id);
@@ -87,7 +88,7 @@ export function MaterialFields({articles:stored,teams:groups,today,initial,loadA
         {missing>0&&<div className="sm:col-span-2 space-y-2">
           <div className="flex min-h-11 items-center justify-between gap-3">
             <span>Fehlmenge von {missing} Stück zur Beschaffungsprüfung einreichen</span>
-            <SwitchThumb id="material-shortage-review" aria-label={`Fehlmenge von ${missing} Stück zur Beschaffungsprüfung einreichen`} checked={reviewed}
+            <SwitchThumb id={reviewSwitchId} aria-label={`Fehlmenge von ${missing} Stück zur Beschaffungsprüfung einreichen`} checked={reviewed}
               onChange={checked=>setReviewedKey(checked?reviewKey:"")}/>
           </div>
           {reviewed&&<><input type="hidden" name="shortageReview" value="yes"/><input type="hidden" name="shortageExpected" value={missing}/></>}

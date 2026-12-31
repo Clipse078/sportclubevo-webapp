@@ -32,8 +32,8 @@ function Urgency({ late, soon, undated }: Pick<TeamInventoryGroup, "late" | "soo
   </div>;
 }
 
-export function TeamInventoryOverview({ result, selected = "", query = "", status = "", page = 1, bookingOpen = false,canHandover=false,season="",today="",load,cockpitPath,verifiedSeason }: {
-  result: TeamInventoryResult; selected?: string; query?: string; status?: string; page?: number; bookingOpen?: boolean;canHandover?:boolean; season?:string;today?:string;cockpitPath?:string;verifiedSeason?:{id:string;name:string};load?:ComponentProps<typeof InventoryReportDownload>["load"];
+export function TeamInventoryOverview({ result, selected = "", query = "", status = "", page = 1, bookingOpen = false,canHandover=false,season="",today="",load,cockpitPath,verifiedSeason,eligibleSeasons=[] }: {
+  result: TeamInventoryResult; selected?: string; query?: string; status?: string; page?: number; bookingOpen?: boolean;canHandover?:boolean; season?:string;today?:string;cockpitPath?:string;verifiedSeason?:{id:string;name:string};eligibleSeasons?:{id:string;name:string}[];load?:ComponentProps<typeof InventoryReportDownload>["load"];
 }) {
   const viewHref=(params:Record<string,string>)=>{
     if(!cockpitPath)return href(params);
@@ -55,6 +55,7 @@ export function TeamInventoryOverview({ result, selected = "", query = "", statu
   </section>;
   if (fullGroup && !group) return <section role="alert" className="space-y-3"><p>Saison nicht verfügbar. Bitte Auswahl prüfen.</p><a href={viewHref({team:fullGroup.id})} className={button}>Alle Saisons</a></section>;
   const seasons=fullGroup?teamInventorySeasons(fullGroup):[];
+  if(fullGroup)for(const s of eligibleSeasons)if(!seasons.some(([id])=>id===s.id))seasons.push([s.id,s.name]);
   if(verifiedSeason&&season===verifiedSeason.id&&!seasons.some(([id])=>id===season))seasons.push([verifiedSeason.id,verifiedSeason.name]);
   const sourceSeason=season&&season!==UNASSIGNED_SEASON?season:"";
   const batchParams:Record<string,string>=group?{batch:"1",team:group.id,...(sourceSeason?{saison:sourceSeason}:{})}:{};
