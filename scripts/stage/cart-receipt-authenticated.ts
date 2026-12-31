@@ -170,7 +170,10 @@ async function main(){
     const physicalBefore=await db.$queryRaw`SELECT id,revision,body FROM "ClubOperation" WHERE tenant=${tenantId} AND kind='stock' ORDER BY id,revision`;
     for(const width of [1440,390]){await fit(admin,width);await admin.screenshot({path:".tmp/cart-receipt-auth/receipt-"+width+".png",fullPage:true});}
     await Promise.all([admin,another].map(p=>p.getByRole("button",{name:"Wareneingang zuordnen",exact:true}).click()));
-    await Promise.all([admin,another].map(p=>p.getByText(/Wareneingang zugeordnet\.|Wareneingang geändert/).first().waitFor()));
+    await Promise.all([admin,another].map(p=>p.getByText(/Wareneingang zugeordnet\.|Wareneingang geändert|Zuordnung nicht gespeichert/).first().waitFor()));
+    const feedback=await Promise.all([admin,another].map(async p=>({success:await p.getByText("Wareneingang zugeordnet.",{exact:true}).count(),stale:await p.getByText(/Wareneingang geändert|Zuordnung nicht gespeichert/).count()})));
+    assert.equal(feedback.reduce((n,x)=>n+x.success,0),1,"Exactly one manager sees successful attribution");
+    assert.equal(feedback.reduce((n,x)=>n+x.stale,0),1,"The conflicting manager sees a stale message, not a server error");
     const currentRows=await db.$queryRaw<{id:string;revision:number;body:{teamId:string;lines:{id:string;receiptLinks?:{stockRevision:number;reviewStockRevision:number;quantity:number}[]}[]}}[]>`SELECT DISTINCT ON(id) id,revision,body FROM "ClubOperation" WHERE tenant=${tenantId} AND kind='request' AND body->>'type'='team-material-cart-v1' ORDER BY id,revision DESC`;
     const winners=currentRows.filter(c=>c.body.lines.some(l=>l.receiptLinks?.some(r=>r.stockRevision===3)));assert.equal(winners.length,1,"Only one cart may claim the single physical receipt");
     const winner=winners[0],links=winner.body.lines.find(l=>l.id==="cart-ball")?.receiptLinks;

@@ -2712,7 +2712,7 @@ jobs:
           node-version: '24'
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
-      - run: env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 lib/club-operations/cart-receipt-evidence.test.mts lib/club-operations/supplier-draft.test.mts lib/club-operations/team-order-fulfilment.test.mts lib/club-operations/team-order-cart.test.mts lib/club-operations/inventory-tracking.test.mts lib/club-operations/team-kit.test.mts lib/club-operations/team-material-access.test.mts lib/club-operations/approval-actions.test.mts
+      - run: env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 lib/club-operations/cart-receipt-evidence.test.mts lib/club-operations/mutation-conflict.test.mts lib/club-operations/supplier-draft.test.mts lib/club-operations/team-order-fulfilment.test.mts lib/club-operations/team-order-cart.test.mts lib/club-operations/inventory-tracking.test.mts lib/club-operations/team-kit.test.mts lib/club-operations/team-material-access.test.mts lib/club-operations/approval-actions.test.mts
       - run: bash scripts/stage/feature-build-ci.sh build
       - name: Disposable signed-in physical receipt matching and explicit cart handoff
         run: |
