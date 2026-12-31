@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useSfvSpieldetails } from "./use-sfv-spieldetails";
 import type { SfvSpieldetailsPayload } from "@/lib/matchcenter/sfv-spieldetails-presentation";
@@ -48,7 +48,14 @@ function defaultSpieldetailsTab(payload: SfvSpieldetailsPayload): SpieldetailsPa
   return "verlauf";
 }
 
-export default function SfvSpieldetailsSurface({
+export default function SfvSpieldetailsSurface(props: Props) {
+  if (!props.enabled) return null;
+  return <MatchSpieldetailsSurface key={props.matchId} {...props} />;
+}
+
+// Match identity owns the loading and initial-tab state. Switching matches
+// unmounts the previous data even before a new request resolves.
+function MatchSpieldetailsSurface({
   matchId,
   enabled,
   matchBrief,
@@ -62,7 +69,7 @@ export default function SfvSpieldetailsSurface({
   const panelId = useId();
   const tabListId = useId();
   const [activeTab, setActiveTab] = useState<SpieldetailsPanelTab>("verlauf");
-  const initialTabForMatchRef = useRef<string | null>(null);
+  const [hasInitialTab, setHasInitialTab] = useState(false);
   const {
     loadState,
     payload,
@@ -79,19 +86,10 @@ export default function SfvSpieldetailsSurface({
     fetchTimeoutMs,
   });
 
-  useEffect(() => {
-    if (!payload) return;
-    if (initialTabForMatchRef.current === matchId) return;
+  if (payload && !hasInitialTab) {
+    setHasInitialTab(true);
     setActiveTab(defaultSpieldetailsTab(payload));
-    initialTabForMatchRef.current = matchId;
-  }, [matchId, payload]);
-
-  useEffect(() => {
-    if (initialTabForMatchRef.current !== matchId) {
-      initialTabForMatchRef.current = null;
-      setActiveTab("verlauf");
-    }
-  }, [matchId]);
+  }
 
   const tabIds = useMemo(
     () => ({

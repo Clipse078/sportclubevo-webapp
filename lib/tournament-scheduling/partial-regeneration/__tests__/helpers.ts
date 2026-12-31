@@ -1,3 +1,4 @@
+import { optimiseTournamentSchedule } from "../../schedule-optimiser/optimise";
 import type { TournamentFixtureScheduleAssignment } from "../../schedule-optimiser/types";
 import {
   optimiserInput,
@@ -17,7 +18,6 @@ export function assignmentsFromOptimiser(
 export function buildBaselineFromInput(
   input: ReturnType<typeof optimiserInput>,
 ): TournamentFixtureScheduleAssignment[] {
-  const { optimiseTournamentSchedule } = require("../../schedule-optimiser/optimise");
   const initial = optimiseTournamentSchedule(input);
   return assignmentsFromOptimiser(initial);
 }

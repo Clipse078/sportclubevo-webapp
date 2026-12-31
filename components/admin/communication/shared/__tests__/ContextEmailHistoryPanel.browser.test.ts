@@ -194,8 +194,8 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     await page.getByRole("button",{name:"manager",exact:true}).click();
     expect(await reply.count()).toBe(1);
     await reply.press("Enter");
-    await page.getByRole("checkbox").waitFor();
-    expect(await page.getByRole("checkbox").isChecked()).toBe(false);
+    await page.getByRole("switch").waitFor();
+    expect(await page.getByRole("switch").isChecked()).toBe(false);
     expect(await page.getByRole("textbox",{name:"Betreff"}).inputValue()).toBe("Re: Vereinbarung");
     expect(await page.getByRole("textbox",{name:"Nachricht",exact:true}).inputValue()).toBe("");
     mkdirSync("test-results/sce-list-selection",{recursive:true});
@@ -207,7 +207,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     await page.setViewportSize({width:320,height:900});
     const draft=page.getByRole("textbox",{name:"Nachricht",exact:true});
     await draft.fill("Lokaler Entwurf");
-    await page.getByRole("checkbox").check();
+    await page.getByRole("switch").check();
     const refresh=page.getByRole("button",{name:"Aktualisieren",exact:true});
     const reveal=page.getByRole("button",{name:"Neue Antwort anzeigen"});
     expect(await reveal.count()).toBe(0);
@@ -219,7 +219,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     await reveal.waitFor();
     expect(await participants.inputValue()).toBe(outgoing);
     expect(await draft.inputValue()).toBe("Lokaler Entwurf");
-    expect(await page.getByRole("checkbox").isChecked()).toBe(true);
+    expect(await page.getByRole("switch").isChecked()).toBe(true);
     expect(await refresh.evaluate(el=>el===document.activeElement)).toBe(true);
     expect(await page.getByText("Aktualisierte Antwort").count()).toBe(0);
     expect(await page.getByRole("button",{name:"Ausgang",exact:true}).getAttribute("aria-pressed")).toBe("true");
@@ -244,7 +244,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     expect(await page.getByText("Aktualisierte Antwort").count()).toBe(0);
     await page.getByText("2 von 3 auf dieser Seite",{exact:false}).waitFor();
     expect(await draft.inputValue()).toBe("Lokaler Entwurf");
-    expect(await page.getByRole("checkbox").isChecked()).toBe(true);
+    expect(await page.getByRole("switch").isChecked()).toBe(true);
     await page.getByRole("button",{name:"Alle",exact:true}).click();
     await page.getByText("Aktualisierte Antwort").waitFor();
     // Only accelerate the long check delays. Intersection, React and focus
@@ -317,7 +317,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     expect(await page.evaluate("window.updates")).toBe(Number(before)+1);
     expect(await page.getByRole("button",{name:"Ausgang",exact:true}).evaluate(el=>el===document.activeElement)).toBe(true);
     expect(await draft.inputValue()).toBe("Lokaler Entwurf");
-    expect(await page.getByRole("checkbox").isChecked()).toBe(true);
+    expect(await page.getByRole("switch").isChecked()).toBe(true);
     await reveal.press("Enter");
     await page.getByText("Antwort aus dem Verlauf").waitFor();
     await auto.scrollIntoViewIfNeeded();
@@ -327,7 +327,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
     await page.getByText(/Anhang gesperrt/).waitFor();
     expect(await reveal.count()).toBe(0);
     expect(await draft.inputValue()).toBe("Lokaler Entwurf");
-    expect(await page.getByRole("checkbox").isChecked()).toBe(true);
+    expect(await page.getByRole("switch").isChecked()).toBe(true);
     await tick(20000);
     await page.getByText("Anfrage 1",{exact:true}).waitFor();
     await auto.press("Enter");
@@ -356,7 +356,7 @@ browserTest("shared contextual email workspace: long history, attachments, keybo
       await page.getByRole("button",{name:"manager",exact:true}).click();
       await reply.first().press("Enter");
       if (operation==="review") {
-        await page.getByRole("checkbox").check();
+        await page.getByRole("switch").check();
         await draft.fill("Nur Test");
         await page.getByRole("button",{name:"Nachricht prüfen"}).press("Enter");
       }

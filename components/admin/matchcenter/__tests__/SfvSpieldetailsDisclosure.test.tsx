@@ -2,9 +2,10 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import SfvSpieldetailsDisclosure from "../SfvSpieldetailsDisclosure";
+import SfvSpieldetailsSurface from "../SfvSpieldetailsSurface";
 import type { SfvSpieldetailsMatchBrief } from "@/lib/matchcenter/sfv-spieldetails-match-brief";
 
 const BRIEF: SfvSpieldetailsMatchBrief = {
@@ -24,6 +25,38 @@ const BRIEF: SfvSpieldetailsMatchBrief = {
 describe("SfvSpieldetailsDisclosure", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("cancels and isolates a previous match while loading the next one", async () => {
+    const calls: {url: string; signal: AbortSignal | null | undefined; resolve: (res: Response) => void}[] = [];
+    vi.stubGlobal("fetch",vi.fn((url:string, init:RequestInit)=>new Promise<Response>(resolve=>{
+      calls.push({url,signal:init.signal,resolve});
+    })));
+    const result = (name:string)=>({
+      status:200,
+      json:async()=>({payload:{
+        starters:[], bench:[], goals:[], cards:[], substitutions:[],
+        timeline:[{sortKey:12000,minuteLabel:"12'",side:"HOME",kind:"goal",primaryText:name,secondaryText:"Tor",scoreAfterLabel:"1:0"}],
+        rosterHome:[],rosterAway:[],sectionStatus:{starters:"empty",bench:"empty",goals:"available",cards:"empty",substitutions:"empty",timeline:"available"},
+        officialReportText:null,officialReportUrl:null,loadState:"complete",sectionErrors:[],
+      }}),
+    }) as Response;
+    const view=(id:string)=><SfvSpieldetailsSurface matchId={id} enabled autoLoad matchBrief={BRIEF} />;
+    const {rerender}=render(view("synthetic-a"));
+    await waitFor(()=>expect(calls.length).toBe(1));
+    await act(async()=>calls[0].resolve(result("Previous match event")));
+    expect(screen.getByText("Previous match event")).toBeVisible();
+    rerender(view("synthetic-b"));
+    expect(screen.queryByText("Previous match event")).not.toBeInTheDocument();
+    await waitFor(()=>expect(calls.length).toBe(2));
+    rerender(view("synthetic-c"));
+    expect(calls[1].signal?.aborted).toBe(true);
+    await waitFor(()=>expect(calls.length).toBe(3));
+    await act(async()=>calls[1].resolve(result("Late previous match event")));
+    expect(screen.queryByText("Late previous match event")).not.toBeInTheDocument();
+    await act(async()=>calls[2].resolve(result("Current match event")));
+    expect(screen.getByText("Current match event")).toBeVisible();
+    vi.unstubAllGlobals();
   });
 
   it("loads on expand and renders starters", async () => {

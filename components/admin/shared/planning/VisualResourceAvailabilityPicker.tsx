@@ -21,7 +21,7 @@
  */
 
 import { PitchGlyph } from "@/components/design-system/icons/PitchGlyph";
-import { useMemo, useCallback, useState, useEffect } from "react";
+import { useMemo, useCallback, useState } from "react";
 import { Check, Star, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { PitchVisual, type PitchVisualState } from "./PitchVisual";
@@ -34,11 +34,7 @@ import type {
   FacilityGroup,
   ResourceAvailabilityAnnotation,
 } from "@/components/admin/training/FacilityResourceSelector";
-import {
-  RESOURCE_CARD_PITCH_SELECTED_CLASSES,
-  RESOURCE_CARD_PITCH_SELECTED_SUMMARY_CLASSES,
-  RESOURCE_SEMANTIC_PITCH_ICON_CLASS,
-} from "./resource-card-selection-style";
+import { RESOURCE_CARD_PITCH_SELECTED_CLASSES, RESOURCE_CARD_PITCH_SELECTED_SUMMARY_CLASSES } from "./resource-card-selection-style";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -232,9 +228,13 @@ function ResourceCard({
   const isNeutral = !annotation;
   const isSharedSelection = isSelected && isOccupied;
 
-  useEffect(() => {
-    if (isSelected || !isOccupied) setPendingOccupiedConfirm(false);
-  }, [isSelected, isOccupied, resourceId]);
+  const [previousResourceId, setPreviousResourceId] = useState(resourceId);
+  if (previousResourceId !== resourceId) {
+    setPreviousResourceId(resourceId);
+    setPendingOccupiedConfirm(false);
+  } else if ((isSelected || !isOccupied) && pendingOccupiedConfirm) {
+    setPendingOccupiedConfirm(false);
+  }
 
   const handleClick = useCallback(() => {
     if (disabled) return;

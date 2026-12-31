@@ -7,6 +7,8 @@ import { chromium } from "playwright";
 import { compile } from "tailwindcss";
 import { expect, it } from "vitest";
 
+type FixtureWindow = typeof window & { show(props?: Record<string,unknown>): void; paths: string[]; leave(): void; };
+
 const binary = process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest = it.skipIf(process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(binary));
 
@@ -18,7 +20,7 @@ browserTest("tournament scope, reset, search navigation and compact layout",asyn
     define:{"process.env.NODE_ENV":'"production"'},
     plugins:[{name:"tournament-fixtures",setup(builder){
       builder.onResolve({filter:/^next\/(link|navigation)$|\/(management-tournament-presentation|sporting-activity-design|sporting-activity-presentation\/compact|matchcenter\/management-view|training\/date-range|planning-hub\/planner-url|domain-sce-icon-components|EmptyState|TurniereManagementRow|TurniereManagementMonthCalendar|TurniereManagementHeaderMenu)$/},args=>({path:args.path,namespace:"fixture"}));
-      builder.onLoad({filter:/.*/,namespace:"fixture"},args=>({loader:"jsx",resolveDir:resolve("."),contents:`
+      builder.onLoad({filter:/.*/,namespace:"fixture"},()=>({loader:"jsx",resolveDir:resolve("."),contents:`
         export const useRouter=()=>({push:window.navigate});
         export const buildPlanningHubHref=()=>"/week",resolveTrainingWeekWindow=()=>({param:"2030-09"}),TRAINING_DEFAULT_TIMEZONE="Europe/Zurich";
         export const buildTurniereManagementActivityPresentation=()=>null,formatSportingActivityCompactAgendaSecondaryLine=()=>"",buildTournamentOrganiserClubIdentity=()=>null,matchDayKeyInTimezone=()=>null;
@@ -69,8 +71,8 @@ browserTest("tournament scope, reset, search navigation and compact layout",asyn
     await page.addStyleTag({content:styles});
     await page.addScriptTag({content:bundle.outputFiles[0]!.text});
 
-    const show=(props:Record<string,unknown>={})=>page.evaluate(p=>(window as any).show(p),props);
-    const paths=()=>page.evaluate(()=>(window as any).paths.splice(0) as string[]);
+    const show=(props:Record<string,unknown>={})=>page.evaluate(p=>(window as FixtureWindow).show(p),props);
+    const paths=()=>page.evaluate(()=>(window as FixtureWindow).paths.splice(0));
     const query=async()=>{
       const history=await paths();
       expect(history).toHaveLength(1);
@@ -166,7 +168,7 @@ browserTest("tournament scope, reset, search navigation and compact layout",asyn
     await page.evaluate(()=>document.getElementById("root")!.setAttribute("data-sce-theme","dark"));
     expect(await bg()).toBe("none");
     await search.fill("Cup 4");
-    await page.evaluate(()=>(window as any).leave());
+    await page.evaluate(()=>(window as FixtureWindow).leave());
     await page.clock.fastForward(500);
     expect(await paths()).toEqual([]);
     expect(errors).toEqual([]);
@@ -198,7 +200,7 @@ browserTest("tournament scope, reset, search navigation and compact layout",asyn
       await page.goto(url);
       await page.addStyleTag({content:styles});
       await page.addScriptTag({content:bundle.outputFiles[0]!.text});
-      await page.evaluate(()=>(window as any).show({teamFilter:"a"}));
+      await page.evaluate(()=>(window as FixtureWindow).show({teamFilter:"a"}));
       await page.locator("article").first().waitFor();
       await page.bringToFront();
       const before=await page.evaluate(()=>({w:innerWidth,dpr:devicePixelRatio}));

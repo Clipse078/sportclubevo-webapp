@@ -8,6 +8,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## SCE control standard — toggles only (product-owner decision, 31 December 2026)
+
+- **No user-facing checkboxes.** Use the canonical `SwitchToggle` / `SwitchThumb` from `components/ui/SwitchToggle.tsx` for every independent Boolean choice, including selected/unselected list rows, membership and team selections, visibility, settings and explicit review/consent confirmations. When native form submission or constraint validation is required, use `NativeSwitch` with visible switch styling and `role="switch"`. A native implementation detail is not permission to render a checkbox.
+- Do not introduce or expand raw checkboxes, `SceCheckbox`, checkbox-shaped controls or user-facing `role="checkbox"`. Existing checkbox-based surfaces are migration debt: replace them with canonical toggles when touching the journey; preserve the underlying selection, disabled, required, bulk, privacy and confirmation semantics. No automatic permission, consent, approval, publication or data change.
+- Every toggle needs a visible meaningful label, accessible switch name, correct checked state, clear disabled state and keyboard/touch activation. For consequential actions the toggle is an explicit, initially-off review confirmation; a separate action commits the selected change. Do not weaken tests or use forced clicks; update selectors only when the actual control changes and verify checked state, keyboard, focus, mobile/desktop and tenant/permission isolation.
+- This supersedes previous checkbox exceptions for bulk selection/consent. Existing governance baseline exceptions are historical migration debt, not permission for new work. Reference: [SCE webapp style guide](docs/design/SCE-WEBAPP-STYLE-GUIDE.md).
+
 ## Club Development contextual create (SCE)
 
 - Contextual create/link on **Ziel** and **Strategie** parent surfaces must use **inline collapsible cards** (`SceClubDevelopmentContextualCreateCollapsibleShell`), not `Dialog` / `SceClubDevelopmentComposerShell` overlays.

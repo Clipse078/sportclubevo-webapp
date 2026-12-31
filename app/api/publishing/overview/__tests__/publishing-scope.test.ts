@@ -23,14 +23,16 @@ function source(model:typeof m.news,prefix:string){
     updatedAt:new Date(2026,10,1,0,0,-Math.floor(i/5)),publishedAt:null,scheduledAt:null,
     authorName:"Editorial",authorPerson:{displayName:"Private"},status:i%4===0?"DRAFT":"PUBLISHED",
   }));
-  const filtered=(where:any)=>rows.filter(r=>r.tenantId===where.tenantId&&(!where.status||where.status===r.status));
+  type CursorCondition = {updatedAt: Date | {lt: Date}; id?: {lt: string}};
+  type FixtureWhere = {tenantId: string; status?: string; OR?: CursorCondition[]};
+  const filtered=(where:FixtureWhere)=>rows.filter(r=>r.tenantId===where.tenantId&&(!where.status||where.status===r.status));
   model.groupBy.mockImplementation(({where})=>{
     const matches=filtered(where);
     return [...new Set(matches.map(r=>r.status))].map(status=>({status,_count:{_all:matches.filter(r=>r.status===status).length}}));
   });
   model.findMany.mockImplementation(({where,take,skip=0})=>{
-    const hits=filtered(where).filter(r=>!where.OR||where.OR.some((c:any)=>{
-      if(c.updatedAt.lt)return r.updatedAt<c.updatedAt.lt;
+    const hits=filtered(where).filter(r=>!where.OR||where.OR.some((c:CursorCondition)=>{
+      if(!(c.updatedAt instanceof Date))return r.updatedAt<c.updatedAt.lt;
       return +r.updatedAt===+c.updatedAt&&(!c.id||r.id<c.id.lt);
     }));
     return hits.slice(skip,skip+take);
@@ -113,12 +115,12 @@ it.each(["limit=NaN","offset=Infinity","offset=1.5","after=bad","limit=-9"])("re
 
 it("preserves mixed rights without exposing page drafts or editorial links",async()=>{
   role("news.manage","website.view");
-  const overview=await (await get("limit=50")).json();
+  const overview: {items: {type:string;status:string;editHref:string}[];meta:{total:number};context:unknown;counts:{pages:{DRAFT:number}}}=await (await get("limit=50")).json();
   expect(overview.meta.total).toBe(232);
   expect(overview.context).toMatchObject({canManageNews:true,canManagePages:false});
   expect(overview.counts.pages.DRAFT).toBe(0);
-  expect(overview.items.some((r:any)=>r.type==="news"&&r.status==="DRAFT"&&r.editHref)).toBe(true);
-  const pages=overview.items.filter((r:any)=>r.type==="page");
+  expect(overview.items.some(r=>r.type==="news"&&r.status==="DRAFT"&&r.editHref)).toBe(true);
+  const pages=overview.items.filter(r=>r.type==="page");
   expect(pages.length).toBeGreaterThan(0);
   for(const row of pages)expect(row).toMatchObject({status:"PUBLISHED",editHref:"",authorDisplay:null});
   m.pages.findMany.mockClear();
