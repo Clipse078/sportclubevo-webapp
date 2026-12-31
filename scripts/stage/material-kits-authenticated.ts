@@ -115,23 +115,39 @@ async function main(){
     await page.goto(base+path+"?sicht=teams&team="+team+"&saison=foreign-season");
     assert.equal(await page.getByRole("region",{name:"Team-Kit-Ziele"}).count(),0);
     // Camera hardware is simulated; actual local QR decoder and video lifecycle run.
-    const qrPng=await QRCode.toDataURL("SCE-STOCK:1:custody-fixture-ball",{width:360,margin:3,errorCorrectionLevel:"M"});
-    await page.addInitScript((png)=>{
+    const qr=QRCode.create("SCE-STOCK:1:custody-fixture-ball",{errorCorrectionLevel:"M"});
+    const modules={size:qr.modules.size,data:Array.from(qr.modules.data)};
+    await page.addInitScript((matrix)=>{
       Object.defineProperty(window,"BarcodeDetector",{value:undefined,configurable:true});
       const testWindow=window as Window & {fixtureCamera?:MediaStream};
       Object.defineProperty(navigator.mediaDevices,"getUserMedia",{configurable:true,value:async()=>{
-        const canvas=document.createElement("canvas");canvas.width=360;canvas.height=360;
-        const ctx=canvas.getContext("2d")!;const image=new Image();image.src=png;await image.decode();
-        ctx.drawImage(image,0,0);
-        const stream=canvas.captureStream(12);testWindow.fixtureCamera=stream;
-        const timer=setInterval(()=>{if(stream.getTracks().every(track=>track.readyState==="ended")){clearInterval(timer);return;}ctx.drawImage(image,0,0);},80);
+        const scale=10,margin=4;
+        const canvas=document.createElement("canvas");canvas.width=(matrix.size+2*margin)*scale;canvas.height=canvas.width;
+        const ctx=canvas.getContext("2d")!;
+        const draw=()=>{
+          ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.fillStyle="#000";
+          for(let y=0;y<matrix.size;y++)for(let x=0;x<matrix.size;x++){
+            if(matrix.data[y*matrix.size+x])ctx.fillRect((x+margin)*scale,(y+margin)*scale,scale,scale);
+          }
+        };
+        draw();
+        const stream=canvas.captureStream(0);testWindow.fixtureCamera=stream;
+        const track=stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack;
+        const timer=setInterval(()=>{if(track.readyState==="ended"){clearInterval(timer);return;}draw();track.requestFrame();},80);
         return stream;
       }});
-    },qrPng);
+    },modules);
     await page.goto(base+path+"?sicht=katalog");
     const scanner=page.getByRole("region",{name:"Artikel scannen"});
     await scanner.getByRole("button",{name:"Kamera öffnen"}).click();
-    await scanner.getByRole("link",{name:"Inventur öffnen"}).waitFor();
+    try{await scanner.getByRole("link",{name:"Inventur öffnen"}).waitFor();}
+    catch(error){
+      const camera=await page.evaluate(()=>{const v=document.querySelector("video");return {readyState:v?.readyState,paused:v?.paused,width:v?.videoWidth,height:v?.videoHeight,time:v?.currentTime,tracks:(window as Window & {fixtureCamera?:MediaStream}).fixtureCamera?.getTracks().map(t=>t.readyState)};});
+      console.log("Synthetic camera diagnostic",camera,await scanner.textContent());
+      await page.screenshot({path:".tmp/material-kits-auth/camera-diagnostic.png",fullPage:true});
+      throw error;
+    }
     assert((await scanner.getByRole("link",{name:"Inventur öffnen"}).getAttribute("href"))?.includes("custody-fixture-ball"));
     await page.waitForFunction(()=>{const stream=(window as Window & {fixtureCamera?:MediaStream}).fixtureCamera;return Boolean(stream?.getTracks().every(track=>track.readyState==="ended"));});
     assert.equal(await scanner.getByRole("button",{name:"Kamera öffnen"}).count(),1);

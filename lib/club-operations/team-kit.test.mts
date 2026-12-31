@@ -1,10 +1,24 @@
 import {describe,it,expect} from "vitest";
+import QRCode from "qrcode";
+import {decodeStockQr} from "./stock-qr-decoder";
 import {stockQr,parseStockCode,normalizeBarcode} from "./stock-identification";
 import {withKitTarget,teamKitRow,kitTargets} from "./team-kit";
 import {book,stocktake,type Inventory} from "./inventory";
 const item:Inventory={title:"Fixture",category:"",location:"",note:"",minimum:0,archived:false,detail:"",stock:{total:12,repair:1,loans:{"team:t":5}},lots:[{holder:"team:t",quantity:2,due:"2027-01-01",custody:{id:"a",teamSeasonId:"s1",personId:"p"}},{holder:"team:t",quantity:2,due:"2027-01-01",custody:{id:"b",teamSeasonId:"s2",personId:"p"}},{holder:"team:t",quantity:1,due:""}]};
 describe("scoped stock codes",()=>{
   it("round trips a local article QR",()=>expect(parseStockCode(stockQr("a-1"))).toEqual({kind:"id",value:"a-1"}));
+  it("decodes the real QR raster locally, rejects an empty frame",()=>{
+    const code=stockQr("a-1"),matrix=QRCode.create(code,{errorCorrectionLevel:"M"}).modules,scale=8,margin=4;
+    const width=(matrix.size+2*margin)*scale,data=new Uint8ClampedArray(width*width*4).fill(255);
+    for(let y=0;y<matrix.size;y++)for(let x=0;x<matrix.size;x++)if(matrix.data[y*matrix.size+x]){
+      for(let dy=0;dy<scale;dy++)for(let dx=0;dx<scale;dx++){
+        const offset=4*((y*scale+margin*scale+dy)*width+x*scale+margin*scale+dx);
+        data[offset]=data[offset+1]=data[offset+2]=0;
+      }
+    }
+    expect(decodeStockQr({width,height:width,data,colorSpace:"srgb"})).toBe(code);
+    data.fill(255);expect(decodeStockQr({width,height:width,data,colorSpace:"srgb"})).toBeUndefined();
+  });
   it("normalizes exact barcode without changing leading zeroes",()=>expect(normalizeBarcode(" 001abc ")).toBe("001ABC"));
   it.each(["https://evil.test/a","SCE-STOCK:1:../x","SCE-STOCK:2:abc","a","a b","x".repeat(151)])("rejects invalid input %s",v=>expect(parseStockCode(v)).toBeNull());
   it("rejects invalid QR ids",()=>expect(()=>stockQr("a/b")).toThrow());

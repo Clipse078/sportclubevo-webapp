@@ -31,12 +31,14 @@ export function StockScanner({lookup}:{lookup:(code:string)=>Promise<Match|null>
         stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
         if(closed){stop();return;}
         const element=video.current;if(!element){stop();return;}
-        element.srcObject=stream;await element.play();
-        const jsqr=(await import("jsqr")).default;
+        element.muted=true;element.srcObject=stream;await element.play();
+        const {decodeStockQr}=await import("./stock-qr-decoder");
+        if(closed)return;
         const Barcode=(window as unknown as {BarcodeDetector?:DetectorConstructor}).BarcodeDetector;
         let detector:Detector|undefined;
         try{if(Barcode)detector=new Barcode({formats:["qr_code","ean_13","ean_8","code_128","code_39","upc_a","upc_e"]});}catch{/* QR fallback */}
         const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});
+        if(!ctx)throw Error("canvas");
         async function tick(){
           if(closed||!element||!ctx)return;
           let value:string|undefined;
@@ -46,10 +48,10 @@ export function StockScanner({lookup}:{lookup:(code:string)=>Promise<Match|null>
               if(!value){
                 const scale=Math.min(1,640/element.videoWidth);canvas.width=Math.max(1,Math.round(element.videoWidth*scale));canvas.height=Math.max(1,Math.round(element.videoHeight*scale));
                 ctx.drawImage(element,0,0,canvas.width,canvas.height);
-                value=jsqr(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height)?.data;
+                value=decodeStockQr(ctx.getImageData(0,0,canvas.width,canvas.height));
               }
             }
-          }catch{/* retry next frame */}
+          }catch{if(!closed){stop();setError("Kamerabild nicht lesbar. Code manuell eingeben.");setCamera(false);}return;}
           if(closed)return;
           if(value){stop();void findRef.current(value);return;}
           timer=setTimeout(()=>void tick(),220);
