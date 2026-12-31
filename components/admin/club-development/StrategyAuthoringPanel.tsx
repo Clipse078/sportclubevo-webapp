@@ -6,7 +6,6 @@ import TaskDescriptionContent from "@/components/admin/aufgaben/TaskDescriptionC
 import { storedTaskDescriptionIsEmpty } from "@/lib/tasks/task-description";
 import {
   useCallback,
-  useEffect,
   useMemo,
   useState,
   useTransition,
@@ -78,7 +77,11 @@ function narrativeSnapshot(dto: ClubStrategyAuthoringDto) {
   };
 }
 
-export default function StrategyAuthoringPanel({
+export default function StrategyAuthoringPanel(props:Props) {
+  return <StrategyAuthoringDraft key={props.initial.id ?? "new-strategy"} {...props}/>;
+}
+
+function StrategyAuthoringDraft({
   initial,
   titleInHeading = false,
   canManage,
@@ -118,7 +121,9 @@ export default function StrategyAuthoringPanel({
   const [pendingSave, startSave] = useTransition();
   const [documentReferences, setDocumentReferences] = useState(initial.documentReferences);
 
-  useEffect(() => {
+  const [previousInput,setPreviousInput]=useState({initial,editing});
+  if(previousInput.initial!==initial || previousInput.editing!==editing) {
+    setPreviousInput({initial,editing});
     if (!editing) {
       setStrategyTitle(initial.title?.trim() || (initial.scopeOrgUnitLabels[0] ? "Strategie "+initial.scopeOrgUnitLabels[0] : "Strategie"));
       setOrgScope(initialOrgScopeFromAuthoring(initial));
@@ -144,7 +149,7 @@ export default function StrategyAuthoringPanel({
     if (!editing) {
       setDocumentReferences(initial.documentReferences);
     }
-  }, [initial, editing]);
+  }
 
   const handleDocumentReferencesChanged = useCallback(
     (refs: ClubStrategyDocumentReferenceDto[]) => {

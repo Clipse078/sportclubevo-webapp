@@ -6,7 +6,7 @@ import { build } from "esbuild";
 import { chromium } from "playwright";
 import { expect, it } from "vitest";
 
-type FixtureWindow = Window & { show(mode: string): void; };
+type FixtureWindow = typeof window & { show(mode: string): void; };
 
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE||chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(executablePath));

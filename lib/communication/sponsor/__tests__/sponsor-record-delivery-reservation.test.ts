@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { reserveSponsorRecordDelivery } from "@/lib/communication/sponsor/sponsor-record-delivery-reservation";
 
-type ReservedFixtureRow = {id:string; toAddresses:string[]; attachments?:{recordDocumentSetV1:string}; status:string};
+type ReservedFixtureRow = {id:string; toAddresses:string[]; replyToAddress:string; attachments?:{recordDocumentSetV1:string}; status:string};
 
 const mocks=vi.hoisted(()=>({review:vi.fn(),sender:vi.fn(),existing:vi.fn(),guard:vi.fn(),defaults:vi.fn(),upsert:vi.fn(),createMany:vi.fn(),attachmentRows:vi.fn(),linkMany:vi.fn(),transaction:vi.fn()}));
 vi.mock("@/lib/communication/sponsor/sponsor-record-message-review",()=>({reviewSponsorRecordMessage:mocks.review}));

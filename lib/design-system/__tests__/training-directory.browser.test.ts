@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 import { compile } from "tailwindcss";
 import { expect, it } from "vitest";
 
-type FixtureWindow = Window & { show(query: string, manager?: boolean): void; navigations: string[]; };
+type FixtureWindow = typeof window & { show(query: string, manager?: boolean): void; navigations: string[]; };
 
 const binary = process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest = it.skipIf(process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(binary));
@@ -86,7 +86,7 @@ browserTest("training directory preserves scope, grouped totals and keyboard acc
     const rail=page.getByTestId("training-filter-rail");
     const list=page.getByTestId("training-list");
     const reset=page.getByTestId("training-filter-reset");
-    const show=(query:string,manager=true)=>page.evaluate(([q,m])=>(window as FixtureWindow).show(q,m),[query,manager]);
+    const show=(query:string,manager=true)=>page.evaluate(({query,manager})=>(window as FixtureWindow).show(query,manager),{query,manager});
     const initial="archived=1&seriesSearch=U12&seriesTeam=t0&seriesSort=WEEKDAY&page=2";
     await show(initial);
     await list.waitFor();

@@ -106,9 +106,9 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await compose.waitFor();
     expect(await page.evaluate(()=> (window as FixtureWindow).loadCount)).toBe(0);
     await compose.press("Enter");
-    const first=page.getByRole("checkbox").first();
+    const first=page.getByRole("switch").first();
     await first.waitFor();
-    expect(await page.getByRole("checkbox").count()).toBe(20);
+    expect(await page.getByRole("switch").count()).toBe(20);
     expect(await first.isChecked()).toBe(false);
     const unloadPrevented=()=>page.evaluate(()=>{
       const event=new Event("beforeunload",{cancelable:true});
@@ -116,7 +116,8 @@ browserTest("record message composer: explicit scoped review, responsive and rec
       return event.defaultPrevented;
     });
     expect(await unloadPrevented()).toBe(false);
-    expect(await first.getAttribute("data-sce-checkbox")).toBe("true");
+    expect(await first.getAttribute("role")).toBe("switch");
+    expect(await page.getByRole("checkbox").count()).toBe(0);
     const search=page.getByRole("searchbox",{name:"Adressen suchen"});
     const subject=page.getByRole("textbox",{name:"Betreff"});
     const body=page.getByRole("textbox",{name:"Nachricht",exact:true});
@@ -127,7 +128,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     expect(await unloadPrevented()).toBe(true);
     await search.fill("contact40");
     await page.getByText("1 ausserhalb dieser Seite ausgewählt").waitFor();
-    const filtered=page.getByRole("checkbox");
+    const filtered=page.getByRole("switch");
     expect(await filtered.count()).toBe(1);
     await filtered.check();
     await subject.fill(" Vertrag ");
@@ -148,7 +149,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await recipients.evaluate(el=>el.scrollTop=el.scrollHeight);
     await page.getByRole("button",{name:"Weiter",exact:true}).press("Enter");
     await page.getByText("2 ausserhalb dieser Seite ausgewählt").waitFor();
-    await page.waitForFunction(()=>document.activeElement===document.querySelector('input[type="checkbox"]'));
+    await page.waitForFunction(()=>document.activeElement===document.querySelector('input[role="switch"]'));
     expect(await recipients.evaluate(el=>el.scrollTop)).toBe(0);
     await review.click();
     const preview=page.getByRole("region",{name:"Geprüfte Nachricht"});
@@ -161,7 +162,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
       await page.setViewportSize({width,height:900});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
       expect((await review.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-      const label=page.getByRole("checkbox").first().locator("..");
+      const label=page.getByRole("switch").first().locator("..");
       expect((await label.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       if(width===320||width===1180){
         mkdirSync("test-results/sce-list-selection",{recursive:true});
@@ -172,12 +173,12 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     expect(await body.evaluate(el=>el===document.activeElement)).toBe(true);
     expect(await body.inputValue()).toBe(" Beispielnachricht ");
     expect(await page.evaluate(()=>(window as FixtureWindow).requests.length)).toBe(1);
-    // Canonical checkbox keeps a visible focus-within row outline even when
+    // Canonical toggle keeps a visible focus-within row outline even when
     // forced-colors removes decorative box shadows.
     await page.emulateMedia({forcedColors:"active",reducedMotion:"reduce"});
-    const currentCheckbox=page.getByRole("checkbox").first();
-    await currentCheckbox.focus();
-    const outline=await currentCheckbox.locator("..").evaluate(el=>({style:getComputedStyle(el).outlineStyle,width:parseFloat(getComputedStyle(el).outlineWidth)}));
+    const currentSwitch=page.getByRole("switch").first();
+    await currentSwitch.focus();
+    const outline=await currentSwitch.locator("..").evaluate(el=>({style:getComputedStyle(el).outlineStyle,width:parseFloat(getComputedStyle(el).outlineWidth)}));
     expect(outline.style).not.toBe("none");
     expect(outline.width).toBeGreaterThanOrEqual(2);
     await page.emulateMedia({forcedColors:"none",reducedMotion:"reduce"});
@@ -223,13 +224,13 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     expect(await review.isDisabled()).toBe(true);
     expect(await search.evaluate(el=>el===document.activeElement)).toBe(true);
     // Explicit 25-address safety cap: selected addresses remain removable.
-    for(let i=0;i<20;i++) await page.getByRole("checkbox").nth(i).check();
+    for(let i=0;i<20;i++) await page.getByRole("switch").nth(i).check();
     await page.getByRole("button",{name:"Weiter",exact:true}).click();
-    for(let i=0;i<5;i++) await page.getByRole("checkbox").nth(i).check();
-    expect(await page.getByRole("checkbox").nth(5).isDisabled()).toBe(true);
-    expect(await page.getByRole("checkbox").nth(0).isEnabled()).toBe(true);
-    await page.getByRole("checkbox").nth(0).uncheck();
-    expect(await page.getByRole("checkbox").nth(5).isEnabled()).toBe(true);
+    for(let i=0;i<5;i++) await page.getByRole("switch").nth(i).check();
+    expect(await page.getByRole("switch").nth(5).isDisabled()).toBe(true);
+    expect(await page.getByRole("switch").nth(0).isEnabled()).toBe(true);
+    await page.getByRole("switch").nth(0).uncheck();
+    expect(await page.getByRole("switch").nth(5).isEnabled()).toBe(true);
     await page.getByText("Ausgewählte Adressen anzeigen",{exact:true}).press("Enter");
     const selection=page.getByRole("list",{name:"Ausgewählte Adressen",exact:true});
     await selection.waitFor();
@@ -277,7 +278,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     expect(await editor.evaluate(el=>el===document.activeElement)).toBe(true);
     expect(await subject.inputValue()).toBe("Re: Vertrag");
     expect(await body.inputValue()).toBe("");
-    expect(await page.getByRole("checkbox").count()).toBe(1);
+    expect(await page.getByRole("switch").count()).toBe(1);
     expect(await first.isChecked()).toBe(false);
     expect(await search.count()).toBe(0);
     await body.fill("Rückmeldung");
@@ -303,13 +304,13 @@ browserTest("record message composer: explicit scoped review, responsive and rec
       await page.getByRole("button",{name:"Entwurf verwerfen",exact:true}).click();
       await confirmation.getByRole("button",{name:"Entwurf endgültig verwerfen"}).press("Enter");
       await search.waitFor();
-      expect(await page.getByRole("checkbox",{checked:true}).count()).toBe(0);
+      expect(await page.getByRole("switch",{checked:true}).count()).toBe(0);
       expect(await unloadPrevented()).toBe(false);
     };
     await page.evaluate(()=>{(window as FixtureWindow).deny=true});
     await page.getByRole("button",{name:"Adressen neu laden"}).click();
     await page.getByRole("alert").filter({hasText:"Berechtigung fehlt."}).waitFor();
-    expect(await page.getByRole("checkbox").count()).toBe(0);
+    expect(await page.getByRole("switch").count()).toBe(0);
     expect(await preview.count()).toBe(0);
     expect(await body.inputValue()).toBe("Rückmeldung");
     await page.evaluate(()=>{(window as FixtureWindow).deny=false});
@@ -324,7 +325,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await page.evaluate(()=>{(window as FixtureWindow).changed=true});
     await reply.press("Enter");
     await page.getByText(/Absenderadresse ist aktuell nicht auswählbar/).waitFor();
-    expect(await page.getByRole("checkbox").count()).toBe(0);
+    expect(await page.getByRole("switch").count()).toBe(0);
     expect(await review.isDisabled()).toBe(true);
     expect(await page.evaluate(()=>(window as FixtureWindow).requests.length)).toBe(1);
     await discard();
@@ -373,7 +374,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await page.getByText(/Keine auswählbaren Adressen/).waitFor();
     expect(await search.count()).toBe(0);
     expect(await review.isDisabled()).toBe(true);
-    expect(await page.getByRole("checkbox").count()).toBe(0);
+    expect(await page.getByRole("switch").count()).toBe(0);
     // Simulate stalled read-only server actions. Preserve work while
     // loading, ignore old responses even after a successful second review.
     await page.clock.install();
@@ -409,7 +410,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await page.evaluate(()=>{(window as FixtureWindow).deny=true;});
     await page.getByRole("button",{name:"Adressen neu laden"}).press("Enter");
     await page.getByText("Berechtigung fehlt.").waitFor();
-    expect(await page.getByRole("checkbox").count()).toBe(0);
+    expect(await page.getByRole("switch").count()).toBe(0);
     expect(await preview.count()).toBe(0);
     expect(await review.isDisabled()).toBe(true);
     expect(await body.inputValue()).toBe("Neue Fassung");
@@ -451,9 +452,9 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await render("/delivery");
     await compose.press("Enter");
     await first.press("Space");
-    await page.getByRole("checkbox").nth(1).press("Space");
+    await page.getByRole("switch").nth(1).press("Space");
     await body.fill("Vertrag prüfen " + "x".repeat(180));
-    const documentBox=page.getByRole("checkbox",{name:/Vertrag-/});
+    const documentBox=page.getByRole("switch",{name:/Vertrag-/});
     expect(await documentBox.isChecked()).toBe(false);
     await documentBox.press("Space");
     const signed=page.getByRole("region",{name:"Versand prüfen"});
@@ -469,7 +470,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await page.evaluate("window.changedFile=false");
     await page.getByRole("button",{name:"Adressen neu laden"}).press("Enter");
     await first.press("Space");
-    await page.getByRole("checkbox").nth(1).press("Space");
+    await page.getByRole("switch").nth(1).press("Space");
     await review.press("Enter");
     await signed.waitFor();
     expect(await signed.evaluate(el=>el===document.activeElement)).toBe(true);
@@ -662,9 +663,9 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await picker.getByRole("heading",{name:"Kontakte von Alpha Sponsor"}).waitFor();
     const pickerSearch=picker.getByRole("searchbox");
     await pickerSearch.fill("contact2@");
-    await picker.getByRole("checkbox").check();
+    await picker.getByRole("switch").check();
     await pickerSearch.fill("contact3@");
-    await picker.getByRole("checkbox").check();
+    await picker.getByRole("switch").check();
     await picker.getByRole("button",{name:"Fertig"}).click();
     expect(await page.getByRole("button",{name:"contact2@example.test aus Auswahl entfernen"}).count()).toBe(1);
     await body.fill("Sponsor-specific review");
@@ -680,13 +681,13 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await page.getByRole("button",{name:"Entwurf verwerfen",exact:true}).click();
     await page.getByRole("button",{name:"Entwurf endgültig verwerfen"}).click();
     await page.getByRole("button",{name:"Antwort vorbereiten für contact2@example.test"}).click();
-    await picker.getByRole("checkbox").waitFor();
-    expect(await picker.getByRole("checkbox").count()).toBe(1);
-    await picker.getByRole("checkbox").check();
+    await picker.getByRole("switch").waitFor();
+    expect(await picker.getByRole("switch").count()).toBe(1);
+    await picker.getByRole("switch").check();
     await body.fill("Antworttext");
     await page.getByRole("button",{name:"Neue Konversation",exact:true}).click();
     await pickerSearch.fill("contact3@");
-    await picker.getByRole("checkbox").check();
+    await picker.getByRole("switch").check();
     await picker.getByRole("button",{name:"Fertig"}).click();
     await review.click();
     await page.getByRole("region",{name:"Geprüfte Nachricht"}).waitFor();

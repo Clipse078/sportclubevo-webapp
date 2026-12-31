@@ -1,7 +1,7 @@
 "use client";
 
-import { type ComponentProps, useContext, useEffect, useRef, useState } from "react";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { type ComponentProps, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {
   MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES, MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE,
   MAX_COMMUNICATION_ATTACHMENT_TOTAL_BYTES,
@@ -76,26 +76,42 @@ export function RecordDeliveryComposer(props:Props) {
   return <DeliveryScope key={props.recovery.namespace} {...props}/>;
 }
 
+const STORAGE_BLOCKED = Symbol("record-recovery-unavailable");
+type RecoverySnapshot = string | null | typeof STORAGE_BLOCKED;
+function readRecoverySnapshot(namespace:string): RecoverySnapshot {
+  if(!/^[a-f0-9]{64}$/.test(namespace)) return STORAGE_BLOCKED;
+  try { return sessionStorage.getItem(storageKey(namespace)); }
+  catch { return STORAGE_BLOCKED; }
+}
+function subscribeRecovery(onChange:()=>void) {
+  window.addEventListener("storage",onChange);
+  return ()=>window.removeEventListener("storage",onChange);
+}
+const serverRecoverySnapshot=()=>undefined;
+
 function DeliveryScope(props:Props) {
+  const snapshot=useSyncExternalStore<RecoverySnapshot|undefined>(
+    subscribeRecovery,()=>readRecoverySnapshot(props.recovery.namespace),serverRecoverySnapshot,
+  );
+  if(snapshot===undefined) return <p role="status">Versandstatus wird geladen …</p>;
+  return <RecoveryState {...props} initialSnapshot={snapshot}/>;
+}
+
+function RecoveryState({initialSnapshot,...props}:Props&{initialSnapshot:RecoverySnapshot}) {
   const key=storageKey(props.recovery.namespace);
-  const [pending,setPending]=useState<string|null>();
-  const [blocked,setBlocked]=useState(false);
-  useEffect(()=>{
-    try {
-      if(!/^[a-f0-9]{64}$/.test(props.recovery.namespace)) {setBlocked(true);return}
-      setPending(sessionStorage.getItem(key));
-    } catch {setBlocked(true)}
-  },[key,props.recovery.namespace]);
-  if(blocked) return <>
+  // Keep the mount's recovery decision stable. The active editor owns the
+  // in-flight confirmation; its own storage write must not unmount it.
+  // remember()/forget() still validate the exact current receipt atomically.
+  const [pending,setPending]=useState(initialSnapshot);
+  if(pending===STORAGE_BLOCKED) return <>
     <p role="alert">Versand gesperrt. Der Versandstatus kann in diesem Tab nicht gesichert werden.</p>
     {props.children}
   </>;
-  if(pending===undefined) return <p role="status">Versandstatus wird geladen …</p>;
   if(pending===null) return <DeliveryEditor {...props}/>;
   return <>
     <Restored raw={pending} recovery={props.recovery} finish={()=>{
       if(forget(key,pending)) setPending(null);
-      else setBlocked(true);
+      else setPending(STORAGE_BLOCKED);
     }}/>
     {props.children}
   </>;
@@ -184,7 +200,7 @@ function DeliveryEditor({ command, recovery, upload, documents = [], ...props }:
     {uploads.map((file,i)=><button key={i} type="button" className={button+" max-w-full [overflow-wrap:anywhere]"}
       onClick={()=>setUploads(previous=>previous.filter((_,index)=>index!==i))}>{file.name} · Entfernen</button>)}
     {documents.map(file => <label key={file.id} className="flex min-h-11 items-center gap-3 px-2 py-1 text-sm focus-within:outline-2 focus-within:outline-[var(--sce-primary)]">
-      <SceCheckbox checked={selected.some(item=>item.id===file.id && sameFile(item,file))}
+      <NativeSwitch checked={selected.some(item=>item.id===file.id && sameFile(item,file))}
         onChange={event=>{
           const checked=event.target.checked;
           setSelected(previous=>{

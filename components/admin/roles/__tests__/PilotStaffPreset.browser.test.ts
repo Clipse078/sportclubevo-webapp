@@ -8,7 +8,7 @@ import { chromium } from "playwright";
 import { expect, it } from "vitest";
 import { PILOT_STAFF_PERMISSION_KEYS } from "@/lib/roles/pilot-staff-preset";
 
-type FixtureWindow = Window & { posts: {permissionKeys: string[]; name: string; isActive: boolean}[]; rejectNext: boolean; show(mode: "full" | "partial" | "empty"): void; };
+type FixtureWindow = typeof window & { posts: {permissionKeys: string[]; name: string; isActive: boolean}[]; rejectNext: boolean; show(mode: "full" | "partial" | "empty"): void; };
 
 const executable = process.env.SCE_FIXTURE_CHROMIUM_EXECUTABLE;
 const browserTest = it.skipIf(!executable && !process.env.GITHUB_ACTIONS && !existsSync(chromium.executablePath()));

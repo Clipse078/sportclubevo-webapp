@@ -29,11 +29,12 @@ export function usePlanningHubCalendarZeit(
     serverUrlState.calendarZeit,
   );
 
-  const weekAnchor = serverUrlState.week ?? "";
-
-  useEffect(() => {
+  const serverKey=JSON.stringify([serverUrlState.week,serverUrlState.plan,serverUrlState.perspective,serverUrlState.calendarZeit]);
+  const [previousServerKey,setPreviousServerKey]=useState(serverKey);
+  if (previousServerKey!==serverKey) {
+    setPreviousServerKey(serverKey);
     setCalendarZeitState(serverUrlState.calendarZeit);
-  }, [weekAnchor, serverUrlState.plan, serverUrlState.perspective, serverUrlState.calendarZeit]);
+  }
 
   useEffect(() => {
     function onPopState() {

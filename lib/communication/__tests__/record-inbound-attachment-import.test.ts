@@ -30,7 +30,7 @@ const args={...input,storage:{upload:mocks.upload,download:mocks.download,delete
 
 type AttachmentFixture = {
   id:string; tenantId:string; storageKey:string; sourceType:string; lifecycleStatus:string; scanStatus:string;
-  createdByUserId:string|null; checksumSha256:string; ingestionMetadata:{inboundMessageId:string};
+  createdByUserId:string|null; checksumSha256:string; ingestionMetadata:{inboundMessageId:string;providerMessageId:string};
   _count:{messageLinks:number;platformCommunicationLinks:number;communicationCenterMessageLinks:number;personalSignatureAssetLinks:number;clubMeldungLinks:number};
 };
 let rows:AttachmentFixture[];

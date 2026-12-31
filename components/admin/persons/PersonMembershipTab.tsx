@@ -214,18 +214,23 @@ function MembershipFormDialog({
 }) {
   const [values, setValues] = useState<MembershipFormValues>(initialValues);
 
-  const [categories, setCategories] = useState<CategoryRow[]>([]);
-  const [suggestion, setSuggestion] = useState<MembershipCategorySuggestion | null>(null);
-  const [categoryError, setCategoryError] = useState(false);
-  const [suggestionUnavailable, setSuggestionUnavailable] = useState(false);
   const [requestedDay, setRequestedDay] = useState(initialValues.startsAt);
-  const [confirmedDay, setConfirmedDay] = useState<string | null>(null);
   const [requestRevision, setRequestRevision] = useState(0);
-  const [loadingCategory, setLoadingCategory] = useState(false);
+  const requestKey = JSON.stringify([suggestForPersonId ?? null,requestedDay,requestRevision]);
+  const [catalog,setCatalog]=useState<{
+    key:string; categories:CategoryRow[]; suggestion:MembershipCategorySuggestion|null;
+    suggestionUnavailable:boolean; confirmedDay:string|null; error:boolean;
+  }|null>(null);
+  const currentCatalog=catalog?.key===requestKey && !existingCategory ? catalog : null;
+  const categories=currentCatalog?.categories??[];
+  const suggestion=currentCatalog?.suggestion??null;
+  const categoryError=currentCatalog?.error??false;
+  const suggestionUnavailable=currentCatalog?.suggestionUnavailable??false;
+  const confirmedDay=currentCatalog?.confirmedDay??null;
+  const loadingCategory=!existingCategory && currentCatalog===null;
   useEffect(() => {
     if (existingCategory) return;
     const controller = new AbortController();
-    setLoadingCategory(true);setCategoryError(false);setSuggestion(null);setConfirmedDay(null);setSuggestionUnavailable(false);
     const catalogUrl = "/api/membership-categories";
     const url = suggestForPersonId ? `${catalogUrl}?suggestFor=${encodeURIComponent(suggestForPersonId)}&onDate=${encodeURIComponent(requestedDay)}` : catalogUrl;
     fetch(url, { signal: controller.signal }).then(async response => {
@@ -233,19 +238,19 @@ function MembershipFormDialog({
       return response.json();
     }).then(data => {
       if (controller.signal.aborted) return;
-      setSuggestionUnavailable(data.suggestionUnavailable === true);
-      setConfirmedDay(requestedDay);
-      if (Array.isArray(data.categories)) setCategories(data.categories.filter((row: CategoryRow) => !row.archivedAt));
-      if (suggestForPersonId && typeof data.suggestion?.categoryId === "string" &&
+      const suggestion = suggestForPersonId && typeof data.suggestion?.categoryId === "string" &&
           typeof data.suggestion.orgUnitName === "string" &&
-          (data.suggestion.source === "team" || data.suggestion.source === "organisation")) {
-        setSuggestion(data.suggestion);
-      }
+          (data.suggestion.source === "team" || data.suggestion.source === "organisation")
+        ? data.suggestion : null;
+      setCatalog({key:requestKey,suggestion,suggestionUnavailable:data.suggestionUnavailable===true,
+        confirmedDay:requestedDay,error:false,
+        categories:Array.isArray(data.categories)?data.categories.filter((row:CategoryRow)=>!row.archivedAt):[]});
     }).catch(() => {
-      if (!controller.signal.aborted) setCategoryError(true);
-    }).finally(() => {if(!controller.signal.aborted) setLoadingCategory(false);});
+      if (!controller.signal.aborted) setCatalog({key:requestKey,categories:[],suggestion:null,
+        suggestionUnavailable:false,confirmedDay:null,error:true});
+    });
     return () => controller.abort();
-  }, [existingCategory, suggestForPersonId, requestedDay, requestRevision]);
+  }, [existingCategory, suggestForPersonId, requestedDay, requestKey]);
 
   const options = categories.filter(row => !editing || row.legacyType === initialValues.membershipType);
   const suggestedCategory = suggestion && values.startsAt === confirmedDay
@@ -316,6 +321,7 @@ function MembershipFormDialog({
             }}
             className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--sce-primary)]"
           >
+            {loadingCategory && values.categoryId && <option value={"category:"+values.categoryId}>Gewählter Typ wird geprüft…</option>}
             {options.map(row => <option key={row.id} value={"category:" + row.id}>{row.name}</option>)}
             {MEMBERSHIP_TYPE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>

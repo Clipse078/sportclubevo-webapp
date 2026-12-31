@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 import { compile } from "tailwindcss";
 import { expect, it } from "vitest";
 
-type FixtureWindow = Window & { show(query: string, teams?: Record<string,string>): void; query: string; };
+type FixtureWindow = typeof window & { show(query: string, teams?: Record<string,string>): void; query: string; };
 
 const binary = process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest = it.skipIf(process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(binary));
