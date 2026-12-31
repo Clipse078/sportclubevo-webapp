@@ -25,15 +25,16 @@ export function usePlanningHubCalendarZeit(
   urlState: PlanningHubUrlState;
   setCalendarZeit: (zeit: PlanningHubCalendarZeitParam) => void;
 } {
-  const [calendarZeit, setCalendarZeitState] = useState<PlanningHubCalendarZeitParam | undefined>(
-    serverUrlState.calendarZeit,
-  );
-
-  const weekAnchor = serverUrlState.week ?? "";
-
-  useEffect(() => {
-    setCalendarZeitState(serverUrlState.calendarZeit);
-  }, [weekAnchor, serverUrlState.plan, serverUrlState.perspective, serverUrlState.calendarZeit]);
+  const scope = JSON.stringify([
+    serverUrlState.week ?? "", serverUrlState.plan, serverUrlState.perspective, serverUrlState.calendarZeit, timeZone,
+  ]);
+  const [selection, setSelection] = useState({scope, value: serverUrlState.calendarZeit});
+  if (selection.scope !== scope) {
+    setSelection({scope, value:serverUrlState.calendarZeit});
+  }
+  const setCalendarZeitState = useCallback((value: PlanningHubCalendarZeitParam | undefined) => {
+    setSelection({scope, value});
+  }, [scope]);
 
   useEffect(() => {
     function onPopState() {
@@ -42,7 +43,7 @@ export function usePlanningHubCalendarZeit(
     }
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [timeZone]);
+  }, [timeZone, setCalendarZeitState]);
 
   const setCalendarZeit = useCallback(
     (zeit: PlanningHubCalendarZeitParam) => {
@@ -51,10 +52,10 @@ export function usePlanningHubCalendarZeit(
       const href = hrefForCalendarZeit(serverUrlState, zeit);
       window.history.pushState({ planningHubZeit: canonical ?? "ganz" }, "", href);
     },
-    [serverUrlState],
+    [serverUrlState, setCalendarZeitState],
   );
 
-  const urlState = mergeCalendarZeitIntoUrlState(serverUrlState, calendarZeit);
+  const urlState = mergeCalendarZeitIntoUrlState(serverUrlState, selection.value);
 
   return { urlState, setCalendarZeit };
 }

@@ -46,6 +46,9 @@ jobs:
           chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
           test -x "$chromium"
           env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" node_modules/.bin/vitest run --maxWorkers=1 \
+            lib/communication/providers/resend/__tests__/received-record-attachments.test.ts \
+            lib/communication/__tests__/record-inbound-attachment-import.test.ts \
+            components/__tests__/release-view-state.test.tsx \
             components/admin/roles/__tests__/PilotStaffPreset.browser.test.ts \
             components/ui/dashboard/__tests__/PersonalDashboardScope.browser.test.ts \
             lib/design-system/__tests__/personal-calendar-chromium.test.ts \
