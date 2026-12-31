@@ -544,7 +544,7 @@ export default function TournamentCreateForm({
         tenantClubName,
         tenantLogoUrl,
       }),
-    [participants, tenantClubName, tenantLogoUrl],
+    [participantsWithTeamAgeGroups, tenantClubName, tenantLogoUrl],
   );
 
   const ownTeamIdentities = useMemo(
@@ -567,7 +567,7 @@ export default function TournamentCreateForm({
         tenantClubName,
         tenantLogoUrl,
       }),
-    [participants, tenantClubName, tenantLogoUrl],
+    [participantsWithTeamAgeGroups, tenantClubName, tenantLogoUrl],
   );
 
   const resourceDressingRoomPresentationByLocalId = useMemo(

@@ -76,15 +76,18 @@ export default function MediaAssetDetailDrawer({
     setActiveTab("meta");
   }, [asset?.id]);
 
+  const assetId = asset?.id;
   useEffect(() => {
-    if (!asset || activeTab !== "usage") return;
+    if (!assetId || activeTab !== "usage") return;
+    const controller = new AbortController();
     setUsagesLoading(true);
-    fetch(`/api/media/${asset.id}/usage`)
+    fetch(`/api/media/${assetId}/usage`, { signal: controller.signal })
       .then((r) => r.json())
-      .then((d) => setUsages(d.usages ?? []))
-      .catch(() => setUsages([]))
-      .finally(() => setUsagesLoading(false));
-  }, [asset?.id, activeTab]);
+      .then((d) => { if (!controller.signal.aborted) setUsages(d.usages ?? []); })
+      .catch(() => { if (!controller.signal.aborted) setUsages([]); })
+      .finally(() => { if (!controller.signal.aborted) setUsagesLoading(false); });
+    return () => controller.abort();
+  }, [assetId, activeTab]);
 
   async function handleSave() {
     if (!asset) return;

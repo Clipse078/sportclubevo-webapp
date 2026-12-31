@@ -106,7 +106,7 @@ export function PreviewFrameScreen1({
     }
     window.addEventListener("message", receiveCommand);
     return () => window.removeEventListener("message", receiveCommand);
-  }, [pageCount]);
+  }, [pageCount, updateSelectedKey]);
 
   return (
     <PhysicalInfoboardViewport>

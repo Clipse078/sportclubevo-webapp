@@ -65,9 +65,10 @@ export function useTenantDocCollaboration(input: {
     setSaveStatus("saving");
   }, [input.canEdit, input.enabled]);
 
+  const { canEdit, clientId, displayName, enabled, getContentJson, pageId } = input;
   const sync = useCallback(
     async (markDisconnected?: boolean) => {
-      if (!input.enabled) return;
+      if (!enabled) return;
       if (syncingRef.current) return;
       syncingRef.current = true;
 
@@ -75,7 +76,7 @@ export function useTenantDocCollaboration(input: {
         const sentGeneration = changeGeneration.current;
         const sentVector = Y.encodeStateVector(ydoc);
         const update =
-          dirtyRef.current && input.canEdit
+          dirtyRef.current && canEdit
             ? toBase64(
                 lastSyncedStateVectorRef.current
                   ? Y.encodeStateAsUpdate(ydoc, lastSyncedStateVectorRef.current)
@@ -85,16 +86,16 @@ export function useTenantDocCollaboration(input: {
         const stateVector = toBase64(sentVector);
 
         const response = await fetch(
-          `/api/tenant-documentation/pages/${input.pageId}/collaboration`,
+          `/api/tenant-documentation/pages/${pageId}/collaboration`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              clientId: input.clientId,
-              displayName: input.displayName,
+              clientId: clientId,
+              displayName: displayName,
               updateBase64: update,
               stateVectorBase64: stateVector,
-              contentJson: dirtyRef.current ? input.getContentJson?.() : undefined,
+              contentJson: dirtyRef.current ? getContentJson?.() : undefined,
               snapshotProtocol: "yjs-v1",
               markDisconnected: markDisconnected === true,
             }),
@@ -137,12 +138,12 @@ export function useTenantDocCollaboration(input: {
       }
     },
     [
-      input.canEdit,
-      input.clientId,
-      input.displayName,
-      input.enabled,
-      input.getContentJson,
-      input.pageId,
+      canEdit,
+      clientId,
+      displayName,
+      enabled,
+      getContentJson,
+      pageId,
       ydoc,
     ],
   );

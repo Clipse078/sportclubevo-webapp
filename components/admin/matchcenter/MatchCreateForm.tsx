@@ -191,11 +191,7 @@ export default function MatchCreateForm({
     endAt: scheduleInterval?.endAt,
   });
 
-  function getEffectiveOpponentDisplayName(): string {
-    const override = opponentName.trim();
-    if (selectedExternalClub) return override || selectedExternalClub.name;
-    return override;
-  }
+  const effectiveOpponentDisplayName = opponentName.trim() || selectedExternalClub?.name || "";
 
   const buildPayload = useCallback((): MatchComposerDraftPayload => {
     const resources: MatchComposerDraftPayload["resources"] = [];
@@ -283,12 +279,12 @@ export default function MatchCreateForm({
     if (!resumeDraft) return "Spiel erstellen";
     return resolveMatchComposerTitleForResume(
       persistedBaseline?.teamDisplayName,
-      getEffectiveOpponentDisplayName(),
+      effectiveOpponentDisplayName,
     );
-  }, [persistedBaseline?.teamDisplayName, resumeDraft, opponentName, selectedExternalClub]);
+  }, [persistedBaseline?.teamDisplayName, resumeDraft, effectiveOpponentDisplayName]);
 
   const identityPreview = useMemo(() => {
-    const opponentClubName = selectedExternalClub?.name ?? getEffectiveOpponentDisplayName() ?? "Gegner";
+    const opponentClubName = selectedExternalClub?.name ?? (effectiveOpponentDisplayName || "Gegner");
     const opponentTeamName = selectedExternalClub ? "" : opponentName.trim();
     return buildMatchCreatePreviewClubPair({
       tenantClubName,
@@ -300,7 +296,7 @@ export default function MatchCreateForm({
       opponentExternalClubId: selectedExternalClub?.id ?? null,
       opponentExternalLogoUrl: selectedExternalClub?.logoUrl ?? null,
     });
-  }, [tenantClubName, tenantLogoUrl, selectedTeam, homeAway, opponentName, selectedExternalClub]);
+  }, [tenantClubName, tenantLogoUrl, selectedTeam, homeAway, opponentName, selectedExternalClub, effectiveOpponentDisplayName]);
 
   const composerDraft = useMemo(() => buildPayload(), [buildPayload]);
 
@@ -465,7 +461,7 @@ export default function MatchCreateForm({
       <p className="mb-4 text-sm text-[var(--text-2)]">
         Prüfen Sie die Spielidentität, bevor Sie das Spiel erstellen oder zur Freigabe einreichen.
       </p>
-      {selectedTeam && getEffectiveOpponentDisplayName() && startAt ? (
+      {selectedTeam && effectiveOpponentDisplayName && startAt ? (
         <div className="mb-5 space-y-3" data-testid="match-create-identity-preview">
           <MatchClubPair pair={identityPreview} density="planner" />
           <div className="grid gap-3 text-sm sm:grid-cols-2">
@@ -674,7 +670,7 @@ export default function MatchCreateForm({
               homeCode={homeDressingResourceId}
               awayCode={awayDressingResourceId}
               homeDisplayName={selectedTeam?.name ?? "Heim"}
-              awayDisplayName={getEffectiveOpponentDisplayName() || "Gast"}
+              awayDisplayName={effectiveOpponentDisplayName || "Gast"}
               canManage
               facilityGroups={dressingRoomFacilityGroups}
               dressingRoomAvailability={dressingRoomAvailability}

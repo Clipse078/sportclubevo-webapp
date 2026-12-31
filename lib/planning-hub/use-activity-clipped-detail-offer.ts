@@ -17,6 +17,7 @@ export function useActivityClippedDetailOffer(
 ): boolean {
   const [domOffer, setDomOffer] = useState<boolean | null>(null);
 
+  const { blockWidthPx, blockHeightPx, compact, layoutWidthPx, layoutHeightPx } = geometry;
   useEffect(() => {
     const node = rootRef.current;
     if (!node) return;
@@ -27,7 +28,7 @@ export function useActivityClippedDetailOffer(
         return;
       }
       setDomOffer(
-        resolveActivityClippedDetailOffer(geometry, {
+        resolveActivityClippedDetailOffer({ blockWidthPx, blockHeightPx, compact, layoutWidthPx, layoutHeightPx }, {
           blockWidthPx: clipping.blockWidthPx,
           blockHeightPx: clipping.blockHeightPx,
           contentOverflow: clipping.contentOverflow,
@@ -41,7 +42,7 @@ export function useActivityClippedDetailOffer(
     const observer = new ResizeObserver(() => measure());
     observer.observe(node);
     return () => observer.disconnect();
-  }, [rootRef, geometry.blockWidthPx, geometry.blockHeightPx, geometry.compact, geometry.layoutWidthPx, geometry.layoutHeightPx]);
+  }, [rootRef, blockWidthPx, blockHeightPx, compact, layoutWidthPx, layoutHeightPx]);
 
   if (domOffer !== null) return domOffer;
   return resolveActivityClippedDetailOffer(geometry, null);

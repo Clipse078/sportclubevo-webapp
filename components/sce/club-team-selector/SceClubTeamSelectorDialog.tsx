@@ -112,7 +112,7 @@ export function SceClubTeamSelectorDialog({
     fetchAllSelectableClubs({ signal: controller.signal })
       .then((loaded) => {
         if (controller.signal.aborted) return;
-        setClubs(applyClubSelectorFilters(loaded, filters));
+        setClubs(loaded);
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
@@ -125,10 +125,11 @@ export function SceClubTeamSelectorDialog({
     return () => controller.abort();
   }, [open, mode]);
 
+  const eligibleClubs = useMemo(() => applyClubSelectorFilters(clubs, filters), [clubs, filters]);
   const visibleClubs = useMemo(() => {
-    const filtered = filterSelectableClubsBySearch(clubs, search);
+    const filtered = filterSelectableClubsBySearch(eligibleClubs, search);
     return sortSelectableClubsDeterministic(filtered);
-  }, [clubs, search]);
+  }, [eligibleClubs, search]);
 
   const visibleTenantTeams = useMemo(() => {
     const filtered = applyTeamSelectorFilters(tenantTeams, filters);
@@ -285,7 +286,7 @@ export function SceClubTeamSelectorDialog({
             </div>
           ) : visibleClubs.length === 0 ? (
             <div className="space-y-2 text-sm text-[var(--text-2)]" data-testid={`${testIdPrefix}-empty`}>
-              {clubs.length === 0 ? (
+              {eligibleClubs.length === 0 ? (
                 <p>Keine Vereine verfügbar.</p>
               ) : (
                 <>

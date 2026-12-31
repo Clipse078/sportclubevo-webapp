@@ -250,7 +250,7 @@ function ScopedMeetingAgendaTimerProvider({ scope, canManage, agendaItems, displ
     setState((s) =>
       cues.reduce((acc, cue) => markChimeMilestone(acc, chimeMilestoneSecondFromCue(cue)), s),
     );
-  }, [remainingSec, state.chimeEnabled, state.phase, state.activeTopicHasStarted, state.activeAgendaItemId, state.chimedMilestonesByTopicId]);
+  }, [remainingSec, state]);
 
   useEffect(() => {
     const milestone = resolveTimerLiveRegionMilestone(presentation, lifecycle, remainingSec);

@@ -614,15 +614,10 @@ export default function VeranstaltungCreateForm({
       tabs: [],
     };
   }, [
-    audience,
     buildPayload,
     composerTitle,
     draftId,
-    recurrence,
-    schedule,
-    seasonId,
     t,
-    title,
   ]);
 
   const handleComposerSuccess = useCallback(

@@ -33,12 +33,13 @@ export function MembershipContactReview({entries,tenantId,canBulkReview=false,ca
   if(result==="DENIED")setChecked([]);
   setState(result);setBusy(false);
  },[ids,tenantId,canBulkReview,canSyncCsvRoutes]);
+ const invalidateReview=useCallback(()=>{generation.current++},[]);
  useEffect(()=>{
   let canceled=false;
   // StrictMode replay and navigation must not start duplicate or stale requests.
   queueMicrotask(()=>{if(!canceled)void refresh()});
-  return()=>{canceled=true;generation.current++};
- },[refresh]);
+  return()=>{canceled=true;invalidateReview()};
+ },[refresh,invalidateReview]);
  const summary=campaignContactSummary(checked);
  const complete=state==="COMPLETE"&&checked.length===ids.length;
  const scope=complete?summary.ready+summary.automatic+summary.held:entries.filter(e=>e.inScope).length;

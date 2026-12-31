@@ -126,11 +126,12 @@ export default function MediaLibraryDAM() {
 
   // ── Handlers ─────────────────────────────────────────────────────────────────
 
+  const selectedAssetId = selectedAsset?.id;
   useEffect(() => {
-    if (selectedAsset && !detailLoading && window.matchMedia?.("(max-width: 1279px)").matches) {
+    if (selectedAssetId && !detailLoading && window.matchMedia?.("(max-width: 1279px)").matches) {
       detailPanel.current?.focus();
     }
-  }, [selectedAsset?.id, detailLoading]);
+  }, [selectedAssetId, detailLoading]);
 
   function closeDetail() {
     setSelectedAsset(null);

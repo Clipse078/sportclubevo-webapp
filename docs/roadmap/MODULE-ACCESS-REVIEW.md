@@ -1257,3 +1257,15 @@ Existing Material authority and independent current Workspace view/ordinary acti
 
 ## CR063 · Physical receipt evidence and explicit team handoff (31 December 2026)
 Existing Material + teams + people authorities can assign actual already-recorded canonical quantity stock receipts, after a pinned explicit shortage review, to the exact current trainer cart without booking stock again. Exact current cart revision and historical receipt delta are validated; cumulative attribution of a receipt across latest carts is bounded by its actual physical quantity in the serializable transaction, and one cart line cannot repeat the same movement. Existing explicit stock issue is separate; assigned receipt evidence remains in the append-only cart history. No supplier commitment, invoice, budget, order submission or new stock movement via the evidence action. [Delivery record](SCE-CR063-PHYSICAL-RECEIPT-EVIDENCE-20261231.md).
+
+### CR061 · supplier quote approval preview
+
+Material+Teams and existing Finance VIEW/ADMIN plus canonical commitment-policy read authorization, with explicit commitment source DENY respected. Exact current stock-first grouped choices and supplier version rechecked at evaluation; no new financial permission, approval, reservation, commitment, stock or persisted quotation.
+
+### CR064 · Documentary receipt-to-approved-bill matching
+
+Current Material+Teams+People and Finance VIEW/ADMIN are required, including live tenant-level denial and non-impersonated session. A distinct namespaced documentary subtype in the existing ClubOperation request history has no owner/reviewer/cartState, is excluded from trainer cart and generic form workflows, and is written once for the exact historical receipt attribution. The canonical bill must be independently approved or paid in the same tenant; lock and recheck exact approval timestamp and status, and validate the physical receipt delta and latest cart. Read current bill status, retaining void history. No financial amount stored in the link, new permission, stock revision, invoice update, commitment, actual, payment, or allocation. The finance allocation target remains open.
+
+### CR059 · Nominal receipt bill / commitment comparison
+
+Material+Teams+People and Finance VIEW/ADMIN plus exact commitment VIEW (canonical `canViewFinanceCommitments`), current own active tenant, no impersonation, fresh source DENY respected before/after the read transaction. The exact existing documentary receipt reference must still point to independently approved or paid same-tenant bill; only existing same-tenant active/fulfilled approved or approval-not-required commitments. No access to actuals or automatic role grant. Pure whole-document nominal comparison; no economic evidence/commitment/actual/stock/cart write, no reservation, automatic matching, tax allocation or financial posting.

@@ -29,8 +29,12 @@ import { StockScanner,StockQrLabel } from "@/lib/club-operations/StockScanner";
 import {loadCartReceiptEvidence,saveCartReceiptEvidence} from "@/lib/club-operations/cart-receipt-actions";
 import {fulfilTeamOrderLine,confirmTeamOrderShortage} from "@/lib/club-operations/team-order-fulfilment-actions";
 import {readTeamOrderReview} from "@/lib/club-operations/team-order-review";
+import {canMatchReceiptBill} from "@/lib/club-operations/receipt-bill-actions";
+import {ReceiptBillRegister} from "@/lib/club-operations/ReceiptBillRegister";
+import {canReviewReceiptBillVariance} from "@/lib/club-operations/receipt-bill-variance-reader";
+import {ReceiptBillVariance} from "@/lib/club-operations/ReceiptBillVariance";
 import { SupplierDraftWorkspace } from "@/lib/club-operations/SupplierDraftWorkspace";
-import { canPreviewSupplierDraft,loadSupplierDraft,previewSupplierDraft,loadReviewedSupplierDraft,previewReviewedSupplierDraft } from "@/lib/club-operations/supplier-draft-actions";
+import { canPreviewSupplierDraft,loadSupplierDraft,previewSupplierDraft,loadReviewedSupplierDraft,previewReviewedSupplierDraft,previewSupplierQuotePolicy } from "@/lib/club-operations/supplier-draft-actions";
 import {OrderRuleFields} from "@/lib/club-operations/OrderRuleFields";
 import {saveOrderRule} from "@/lib/club-operations/order-rule-actions";
 import {orderRule} from "@/lib/club-operations/order-rule";
@@ -58,6 +62,21 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const id=pick("item"),creating=pick("new")==="1"&&!id,notice=pick("notice");
   const teamView=pick("sicht")==="teams";
   if(pick("sicht")==="teambedarf"&&!id&&!creating&&pick("batch")!=="1"){
+    if(pick("belege")==="1"){
+      if(!await canMatchReceiptBill(t,user))notFound();
+      const cartId=pick("belegCart"),articleId=pick("belegArtikel"),revision=pick("belegZugang");
+      const selected=cartId||articleId||revision?{cartId,articleId,stockRevision:Number(revision)}:null;
+      if(pick("vergleich")==="1"){
+        if(!selected||!await canReviewReceiptBillVariance(t,user))notFound();
+        const href=path+"?"+new URLSearchParams({sicht:"teambedarf",belege:"1",belegCart:cartId,belegArtikel:articleId,belegZugang:revision});
+        return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Rechnung und Finanzverpflichtung vergleichen",primaryAction:<a className={button} href={href}>Zum Rechnungsbeleg</a>}}>
+          <ReceiptBillVariance tenant={t} user={user} receipt={selected} search={pick("vergleichSuche").trim()} commitmentId={pick("verpflichtung")||null}/>
+        </SceWorkspaceChrome>;
+      }
+      return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Wareneingang und Rechnungsbelege",primaryAction:<a className={button} href={path+"?sicht=teambedarf"}>Zum Teambedarf</a>}}>
+        <ReceiptBillRegister tenant={t} user={user} selected={selected} search={pick("belegSuche").trim()} notice={pick("belegNotice")}/>
+      </SceWorkspaceChrome>;
+    }
     const receiptCart=pick("eingang"),receiptArticle=pick("artikel");
     if(receiptCart){
       const evidence=await loadCartReceiptEvidence(ctx.t,ctx.user,receiptCart,receiptArticle);
@@ -75,6 +94,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     const notice=pick("cartNotice");
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Team-Materialbedarf",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}><div className="space-y-4">
       <InventoryViewNav teams={false} showTeams={ctx.teams} showTeamDemand teamDemand/>
+      {await canMatchReceiptBill(t,user)&&<a className={button} href={path+"?sicht=teambedarf&belege=1"}>Wareneingang und Rechnungsbelege</a>}
       <p className="text-sm">Lager zuerst: verfügbare Artikel direkt ausgeben. Freie Mengen sind Momentaufnahmen, keine Reservierung oder Budgetfreigabe.</p>
       {notice==="issued"?<p role="status">Lagerausgabe gespeichert.</p>:notice==="shortage"?<p role="status">Fehlmenge für die Lieferantenplanung geprüft.</p>:["stale","invalid"].includes(notice)?<p role="alert">Ausgabe nicht gespeichert. Bitte prüfen und neu laden.</p>:null}
       {rows===null?<p role="alert">Bedarf nicht verfügbar.</p>:rows.length===0?<p className={panel}>Kein offener Teambedarf.</p>:rows.map(row=><article className={panel+" space-y-3"} key={row.id}>
@@ -102,7 +122,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Lieferantenentwürfe",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}>
       <div className="space-y-4"><InventoryViewNav teams={false} showTeams={ctx.teams} supplierDraft showSupplierDraft/>
         <nav aria-label="Bedarfsquelle" className="flex flex-wrap gap-2"><a className={reviewed?button:primary} aria-current={!reviewed?"page":undefined} href={path+"?sicht=lieferanten"}>Kit-Planung</a><a className={reviewed?primary:button} aria-current={reviewed?"page":undefined} href={path+"?sicht=lieferanten&quelle=geprueft"}>Geprüfte Team-Fehlmengen</a></nav>
-        {source?<SupplierDraftWorkspace key={reviewed?"reviewed":"kit"} reviewed={reviewed} lines={source.lines} suppliers={source.suppliers} preview={(reviewed?previewReviewedSupplierDraft:previewSupplierDraft).bind(null,t,user)}/>:<p role="alert">Bedarf nicht verfügbar. Es werden keine unvollständigen Zahlen angezeigt.</p>}
+        {source?<SupplierDraftWorkspace key={reviewed?"reviewed":"kit"} reviewed={reviewed} lines={source.lines} suppliers={source.suppliers} preview={(reviewed?previewReviewedSupplierDraft:previewSupplierDraft).bind(null,t,user)} quotePreview={previewSupplierQuotePolicy.bind(null,t,user,reviewed)}/>:<p role="alert">Bedarf nicht verfügbar. Es werden keine unvollständigen Zahlen angezeigt.</p>}
       </div>
     </SceWorkspaceChrome>;
   }
