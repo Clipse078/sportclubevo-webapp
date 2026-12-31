@@ -31,6 +31,8 @@ import {fulfilTeamOrderLine,confirmTeamOrderShortage} from "@/lib/club-operation
 import {readTeamOrderReview} from "@/lib/club-operations/team-order-review";
 import {canMatchReceiptBill} from "@/lib/club-operations/receipt-bill-actions";
 import {ReceiptBillRegister} from "@/lib/club-operations/ReceiptBillRegister";
+import {canReviewReceiptBillVariance} from "@/lib/club-operations/receipt-bill-variance-reader";
+import {ReceiptBillVariance} from "@/lib/club-operations/ReceiptBillVariance";
 import { SupplierDraftWorkspace } from "@/lib/club-operations/SupplierDraftWorkspace";
 import { canPreviewSupplierDraft,loadSupplierDraft,previewSupplierDraft,loadReviewedSupplierDraft,previewReviewedSupplierDraft,previewSupplierQuotePolicy } from "@/lib/club-operations/supplier-draft-actions";
 import {OrderRuleFields} from "@/lib/club-operations/OrderRuleFields";
@@ -64,6 +66,13 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
       if(!await canMatchReceiptBill(t,user))notFound();
       const cartId=pick("belegCart"),articleId=pick("belegArtikel"),revision=pick("belegZugang");
       const selected=cartId||articleId||revision?{cartId,articleId,stockRevision:Number(revision)}:null;
+      if(pick("vergleich")==="1"){
+        if(!selected||!await canReviewReceiptBillVariance(t,user))notFound();
+        const href=path+"?"+new URLSearchParams({sicht:"teambedarf",belege:"1",belegCart:cartId,belegArtikel:articleId,belegZugang:revision});
+        return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Rechnung und Finanzverpflichtung vergleichen",primaryAction:<a className={button} href={href}>Zum Rechnungsbeleg</a>}}>
+          <ReceiptBillVariance tenant={t} user={user} receipt={selected} search={pick("vergleichSuche").trim()} commitmentId={pick("verpflichtung")||null}/>
+        </SceWorkspaceChrome>;
+      }
       return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Wareneingang und Rechnungsbelege",primaryAction:<a className={button} href={path+"?sicht=teambedarf"}>Zum Teambedarf</a>}}>
         <ReceiptBillRegister tenant={t} user={user} selected={selected} search={pick("belegSuche").trim()} notice={pick("belegNotice")}/>
       </SceWorkspaceChrome>;
