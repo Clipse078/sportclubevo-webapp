@@ -170,7 +170,7 @@ export async function stockHistory(tenant:string, actor:string, id:string, revis
       (s.body#>>'{stock,total}')::float8 AS total,(s.body#>>'{stock,repair}')::float8 AS repair,
       COALESCE((SELECT SUM(value::numeric) FROM jsonb_each_text(s.body#>'{stock,loans}')),0)::float8 AS borrowed,
       ARRAY(SELECT label FROM (VALUES ('title','Artikel'),('category','Kategorie'),('variant','Variante'),
-        ('location','Standort'),('barcode','Barcode'),('trackingMode','Bestandsart'),('serialNumber','Seriennummer'),('kitTargets','Kit-Ziele'),('minimum','Mindestbestand'),('responsible','Verantwortung'),('note','Notiz')) AS f(key,label)
+        ('location','Standort'),('barcode','Barcode'),('trackingMode','Bestandsart'),('serialNumber','Seriennummer'),('kitTargets','Kit-Ziele'),('orderRule','Trainerkatalog / Bestelllimit'),('minimum','Mindestbestand'),('responsible','Verantwortung'),('note','Notiz')) AS f(key,label)
         WHERE prior.id IS NOT NULL AND coalesce(s.body->>f.key,'')<>coalesce(prior.body->>f.key,'')) AS fields
     FROM "ClubOperation" s LEFT JOIN "ClubOperation" prior ON prior.tenant=s.tenant AND prior.kind=s.kind
       AND prior.id=s.id AND prior.revision=s.revision-1

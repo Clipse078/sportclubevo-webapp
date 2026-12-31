@@ -8,7 +8,7 @@ const rows=[{id:"ball",revision:3,body:item}];
 const catalogue=cartCatalogue(rows,"t","s");
 describe("team-season planning cart",()=>{
   it("projects only the exact configured team-season and safe article data",()=>{
-    expect(catalogue).toEqual([{id:"ball",revision:3,title:"Ball",category:"Training",gap:5,free:2,maximum:5}]);
+    expect(catalogue).toEqual([{id:"ball",revision:3,title:"Ball",category:"Training",gap:5,free:2,maximum:5,source:"kit"}]);
     expect(cartCatalogue(rows,"t","other")).toEqual([]);
     expect(JSON.stringify(catalogue)).not.toContain("Private");
     expect(cartCatalogue([{...rows[0],body:{...item,archived:true}}],"t","s")).toEqual([]);
