@@ -8,9 +8,19 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: STAGE-baseline
+            ref: 'adc2bd1a69d8a23dea74f30128b32e6d0430b8ee'
+          - label: tariff-candidate
+            ref: '78179d2618258824d6920706ad6498aed9e46dfe'
+    name: lint (${{ matrix.label }})
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ matrix.ref }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -33,6 +43,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: repository-lint-results
+          name: repository-lint-results-${{ matrix.label }}
           path: ${{ runner.temp }}/sce-lint.json
           if-no-files-found: warn
