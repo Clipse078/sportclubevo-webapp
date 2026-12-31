@@ -52,6 +52,7 @@ export default async function TeamAdministrationPage({ params }: Props) {
         teamSeasons={team.teamSeasons.map((teamSeason) => ({
           id: teamSeason.id,
           displayName: teamSeason.displayName,
+          status: teamSeason.status,
           season: { name: teamSeason.season.name },
         }))}
       />
