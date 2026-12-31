@@ -1,4 +1,5 @@
 import { effectiveSportOffer } from "@/lib/tenant-runtime/sport-offer-profile";
+import {canUseTeamOrderCart} from "@/lib/club-operations/team-order-cart-actions";
 import { canViewTeamMaterial } from "@/lib/club-operations/team-material-access";
 import type { ReactNode } from "react";
 import TeamCockpitNav from "@/components/admin/teams/TeamCockpitNav";
@@ -28,7 +29,7 @@ export default async function TeamCockpitLayout({
 }: LayoutProps) {
   const { teamId } = await params;
   const { team, canManage, canDelete, canViewAttendance,tenantId,viewerId } = await requireTeamCockpitAccess(teamId);
-  const showMaterial=await canViewTeamMaterial(tenantId,viewerId);
+  const showMaterial=await canViewTeamMaterial(tenantId,viewerId)||Boolean(team.currentTeamSeasonId&&await canUseTeamOrderCart(tenantId,viewerId,team.id,team.currentTeamSeasonId));
 
   const displayTitle = buildTeamCockpitDisplayTitle(team);
   const seasonStatus = !team.isActive ? "Archiviert" : !team.currentTeamSeasonId ? "Nicht zugeordnet" :
