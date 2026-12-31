@@ -16,15 +16,9 @@ import {
 } from "@/lib/workspace/access/move-impact";
 import {
   buildDocumentAccessChain,
-  buildFolderAccessChain,
-  folderNodeFromGraph,
   type WorkspaceResourceGraph,
 } from "@/lib/workspace/access/resource-graph";
-import type { WorkspaceResourceAccessNode } from "@/lib/workspace/access/types";
-import {
-  computeEffectiveAccessPaths,
-  WorkspaceAccessBroadeningError,
-} from "@/lib/workspace/access/effective-access";
+import { WorkspaceAccessBroadeningError } from "@/lib/workspace/access/effective-access";
 import {
   canWorkspaceEdit,
   type WorkspaceActorContext,
@@ -48,20 +42,6 @@ function cloneGraphWithDocumentFolder(
   }
   documents.set(documentId, { ...existing, folderId: newFolderId });
   return { ...graph, documents };
-}
-
-function folderAncestorNodes(
-  graph: WorkspaceResourceGraph,
-  folderId: string | null,
-): WorkspaceResourceAccessNode[] {
-  if (!folderId) {
-    return [];
-  }
-  const chain = buildFolderAccessChain(graph, folderId);
-  if (!chain) {
-    return [];
-  }
-  return [...chain.ancestors, chain.resource];
 }
 
 function deny(
@@ -122,13 +102,6 @@ export function evaluateWorkspaceDocumentMove(input: {
     );
   }
 
-  if (documentMeta.folderId === newFolderId) {
-    return allow("ALLOWED_NO_ACCESS_CHANGE", {
-      ...baseImpact,
-      accessChange: "NONE",
-    });
-  }
-
   try {
     assertForeignParentRejected({
       resourceTenantId: actor.graph.tenantId,
@@ -152,6 +125,13 @@ export function evaluateWorkspaceDocumentMove(input: {
       baseImpact,
       "Edit access on the document is required.",
     );
+  }
+
+  if (documentMeta.folderId === newFolderId) {
+    return allow("ALLOWED_NO_ACCESS_CHANGE", {
+      ...baseImpact,
+      accessChange: "NONE",
+    });
   }
 
   if (newFolderId) {
@@ -187,55 +167,18 @@ export function evaluateWorkspaceDocumentMove(input: {
   }
 
   try {
-    validateMoveDoesNotWidenEffectiveAccess({
+    const change = validateMoveDoesNotWidenEffectiveAccess({
       resourceChainBefore: beforeChain,
       resourceChainAfter: afterChain,
     });
+    if (change === "REDUCTION") {
+      return allow("ALLOWED_ACCESS_REDUCTION", { ...baseImpact, accessChange: "REDUCTION" });
+    }
   } catch (error) {
-    if (
-      error instanceof WorkspaceMoveValidationError ||
-      error instanceof WorkspaceAccessBroadeningError
-    ) {
-      return deny(
-        "DENIED_ACCESS_WIDENING",
-        { ...baseImpact, accessChange: "WOULD_WIDEN" },
-        error.message,
-      );
+    if (error instanceof WorkspaceMoveValidationError || error instanceof WorkspaceAccessBroadeningError) {
+      return deny("DENIED_ACCESS_WIDENING", { ...baseImpact, accessChange: "WOULD_WIDEN" }, error.message);
     }
     throw error;
-  }
-
-  let beforePaths;
-  let afterPaths;
-  try {
-    beforePaths = computeEffectiveAccessPaths(beforeChain);
-    afterPaths = computeEffectiveAccessPaths(afterChain);
-  } catch (error) {
-    if (error instanceof WorkspaceAccessBroadeningError) {
-      return deny(
-        "DENIED_ACCESS_WIDENING",
-        { ...baseImpact, accessChange: "WOULD_WIDEN" },
-        error.message,
-      );
-    }
-    throw error;
-  }
-
-  const beforeCount = beforePaths[0]?.requiredAudiences.length ?? 0;
-  const afterCount = afterPaths[0]?.requiredAudiences.length ?? 0;
-
-  if (afterCount > beforeCount) {
-    return allow("ALLOWED_ACCESS_REDUCTION", {
-      ...baseImpact,
-      accessChange: "REDUCTION",
-    });
-  }
-
-  if (afterCount < beforeCount) {
-    return allow("ALLOWED_ACCESS_REDUCTION", {
-      ...baseImpact,
-      accessChange: "REDUCTION",
-    });
   }
 
   return allow("ALLOWED_NO_ACCESS_CHANGE", {

@@ -52,6 +52,12 @@ describe("workspace document move stale source and audit guard",()=>{
     expect(mocks.updateMany).not.toHaveBeenCalled();
     expect(mocks.audit).not.toHaveBeenCalled();
   });
+  it("requires source edit authorization even for a single-file same-folder no-op",async()=>{
+    mocks.authorize.mockImplementationOnce(()=>{throw new WorkspaceMoveValidationError("denied")});
+    await expect(moveWorkspaceDocument({...input,newFolderId:"source",expectedSourceFolderId:undefined})).rejects.toMatchObject({code:"MOVE_DENIED"});
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+  });
   it("preserves the existing single-move contract when expected source is omitted, while guarding the observed source",async()=>{
     const single={...input,expectedSourceFolderId:undefined};
     expect(await moveWorkspaceDocument(single)).toEqual({documentId:"doc",folderId:"target"});

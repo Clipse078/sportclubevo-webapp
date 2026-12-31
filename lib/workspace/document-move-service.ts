@@ -101,10 +101,6 @@ export async function moveWorkspaceDocument(input: {
     );
   }
 
-  if (existing.folderId === newFolderId) {
-    return { documentId: existing.id, folderId: existing.folderId };
-  }
-
   if (newFolderId) {
     const destination = await prisma.workspaceFolder.findFirst({
       where: {
@@ -137,6 +133,10 @@ export async function moveWorkspaceDocument(input: {
       );
     }
     throw error;
+  }
+
+  if (existing.folderId === newFolderId) {
+    return { documentId: existing.id, folderId: existing.folderId };
   }
 
   const duplicate = await prisma.workspaceDocument.findFirst({

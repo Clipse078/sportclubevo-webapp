@@ -7,7 +7,7 @@
   "impact": "follow-up",
   "compatibility": "unchanged",
   "reason": "Web authorized folder selection supports an explicit, bounded sequential batch move. Existing API adds optional source precondition without changing single-file clients.",
-  "access": "Existing tenant, document edit, target edit, no-widening, lifecycle, name conflict and move audit checks. Stale source guarded. No grant, provider or new endpoint.",
-  "verification": "Focused plan, mounted and service tests and disposable signed-in editor/denied browser checks. Native/device and hosted-runtime acceptance remain open.",
+  "access": "Existing tenant, document edit, target edit, no-widening, lifecycle, name conflict and move audit checks. Stale source guarded. No grant, provider or new endpoint. Shared move ACL now compares actual audience predicates and permission levels for document and folder subtree moves; no widening by count equivalence.",
+  "verification": "Focused plan, mounted and service tests and disposable signed-in editor/denied browser checks. Native/device and hosted-runtime acceptance remain open. Shared move-containment, legacy workspace authorization and explicit-revocation suites plus actual widened-destination preview/write denial and reduction verification.",
   "backlog": "docs/roadmap/SCE-CR073-BOUNDED-BATCH-MOVE-20261231.md"
 }

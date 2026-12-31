@@ -5,7 +5,6 @@
 import { WorkspaceResourceType } from "@prisma/client";
 
 import {
-  buildChainAfterMove,
   assertForeignParentRejected,
   assertNoFolderCycle,
   validateMoveDoesNotWidenEffectiveAccess,
@@ -19,14 +18,9 @@ import {
 import {
   buildDocumentAccessChain,
   buildFolderAccessChain,
-  folderNodeFromGraph,
   type WorkspaceResourceGraph,
 } from "@/lib/workspace/access/resource-graph";
-import type { WorkspaceResourceAccessNode } from "@/lib/workspace/access/types";
-import {
-  computeEffectiveAccessPaths,
-  WorkspaceAccessBroadeningError,
-} from "@/lib/workspace/access/effective-access";
+import { WorkspaceAccessBroadeningError } from "@/lib/workspace/access/effective-access";
 import {
   canWorkspaceEdit,
   type WorkspaceActorContext,
@@ -94,48 +88,6 @@ function documentsInFolderSubtree(
     }
   }
   return ids;
-}
-
-function folderAncestorNodes(
-  graph: WorkspaceResourceGraph,
-  folderId: string | null,
-): WorkspaceResourceAccessNode[] {
-  if (!folderId) {
-    return [];
-  }
-
-  const nodes: WorkspaceResourceAccessNode[] = [];
-  const visited = new Set<string>();
-  let currentId: string | null = folderId;
-
-  while (currentId) {
-    if (visited.has(currentId)) {
-      return [];
-    }
-    visited.add(currentId);
-    const node = folderNodeFromGraph(graph, currentId);
-    if (!node) {
-      return [];
-    }
-    nodes.unshift(node);
-    currentId = graph.folders.get(currentId)?.parentId ?? null;
-  }
-
-  return nodes;
-}
-
-function accessPathsStrictness(pathCount: number): number {
-  return pathCount;
-}
-
-function classifyEnvelopeChange(input: {
-  beforeAudienceCount: number;
-  afterAudienceCount: number;
-}): "NONE" | "REDUCTION" {
-  if (input.afterAudienceCount > input.beforeAudienceCount) {
-    return "REDUCTION";
-  }
-  return "NONE";
 }
 
 function deny(
@@ -293,22 +245,10 @@ export function evaluateWorkspaceFolderMove(input: {
       );
     }
 
-    let afterChain;
-    if (resource.type === WorkspaceResourceType.FOLDER) {
-      const resourceNode = folderNodeFromGraph(graphAfter, resource.id);
-      if (!resourceNode) {
-        return deny(
-          "DENIED_MALFORMED_GRAPH",
-          baseImpact,
-          "Workspace authorization graph is malformed.",
-        );
-      }
-      const parentId = graphAfter.folders.get(resource.id)?.parentId ?? null;
-      const ancestors = folderAncestorNodes(graphAfter, parentId);
-      afterChain = buildChainAfterMove(resourceNode, ancestors);
-    } else {
-      afterChain = buildDocumentAccessChain(graphAfter, resource.id);
-    }
+    const afterChain =
+      resource.type === WorkspaceResourceType.FOLDER
+        ? buildFolderAccessChain(graphAfter, resource.id)
+        : buildDocumentAccessChain(graphAfter, resource.id);
 
     if (!afterChain) {
       return deny(
@@ -319,50 +259,15 @@ export function evaluateWorkspaceFolderMove(input: {
     }
 
     try {
-      validateMoveDoesNotWidenEffectiveAccess({
+      if (validateMoveDoesNotWidenEffectiveAccess({
         resourceChainBefore: beforeChain,
         resourceChainAfter: afterChain,
-      });
+      }) === "REDUCTION") anyReduction = true;
     } catch (error) {
-      if (
-        error instanceof WorkspaceMoveValidationError ||
-        error instanceof WorkspaceAccessBroadeningError
-      ) {
-        return deny("DENIED_ACCESS_WIDENING", {
-          ...baseImpact,
-          accessChange: "WOULD_WIDEN",
-        }, error.message);
+      if (error instanceof WorkspaceMoveValidationError || error instanceof WorkspaceAccessBroadeningError) {
+        return deny("DENIED_ACCESS_WIDENING", { ...baseImpact, accessChange: "WOULD_WIDEN" }, error.message);
       }
       throw error;
-    }
-
-    let beforePaths;
-    let afterPaths;
-    try {
-      beforePaths = computeEffectiveAccessPaths(beforeChain);
-      afterPaths = computeEffectiveAccessPaths(afterChain);
-    } catch (error) {
-      if (error instanceof WorkspaceAccessBroadeningError) {
-        return deny("DENIED_ACCESS_WIDENING", {
-          ...baseImpact,
-          accessChange: "WOULD_WIDEN",
-        }, error.message);
-      }
-      throw error;
-    }
-    const beforeCount = accessPathsStrictness(
-      beforePaths[0]?.requiredAudiences.length ?? 0,
-    );
-    const afterCount = accessPathsStrictness(
-      afterPaths[0]?.requiredAudiences.length ?? 0,
-    );
-    if (
-      classifyEnvelopeChange({
-        beforeAudienceCount: beforeCount,
-        afterAudienceCount: afterCount,
-      }) === "REDUCTION"
-    ) {
-      anyReduction = true;
     }
   }
 

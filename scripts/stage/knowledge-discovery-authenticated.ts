@@ -52,6 +52,7 @@ async function verifyBatchMove(browser:Browser, deniedPage:Page) {
     ["knowledge-move-c","Mobile A",source2],["knowledge-move-d","Mobile B",source2],
     ["knowledge-move-e","A partial",source3],["knowledge-move-f","B conflict",source3],["knowledge-move-g","C untouched",source3],
     ["knowledge-move-dup","B conflict",target],
+    ["knowledge-move-reduce-a","Reduction A",wider],["knowledge-move-reduce-b","Reduction B",wider],
   ] as const;
   for(const [id,name,folderId] of rows)await db.workspaceDocument.create({data:{id,tenantId,name,folderId}});
   const page=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH"});
@@ -75,9 +76,21 @@ async function verifyBatchMove(browser:Browser, deniedPage:Page) {
     await page.setViewportSize({width,height:900});
     const dialog=await openBatch(source,2);
     if(width===1440){
+      // Check the real server response before the UI assertion: both preview and write
+      // must reject a destination with an additional recipient, at equal predicate count.
+      const impact=await page.request.post(base+"/api/workspace/documents/"+ids[0]+"/move-impact",{data:{folderId:wider,expectedSourceFolderId:source}});
+      assert.equal(impact.status(),200,await impact.text());
+      const deniedImpact=await impact.json();
+      assert.equal(deniedImpact.allowed,false,JSON.stringify(deniedImpact));
+      assert.equal(deniedImpact.impact.outcome,"DENIED_ACCESS_WIDENING");
+      const rejected=await page.request.post(base+"/api/workspace/documents/"+ids[0]+"/move",{data:{folderId:wider,expectedSourceFolderId:source}});
+      assert.equal(rejected.status(),403,await rejected.text());
+      assert.equal(await getFolder(ids[0]),source);
+      assert.equal(await auditCount([...ids]),0);
+      console.log("Real move ACL: preview and write both reject additional recipient, no audit or DB mutation.");
       await dialog.getByLabel("Zielordner",{exact:true}).selectOption(wider);
       await dialog.getByRole("button",{name:"Zugriff prüfen",exact:true}).click();
-      await dialog.getByText("Mindestens eine Datei kann nicht verschoben werden. Es wurden keine Dateien verschoben.",{exact:true}).waitFor();
+      await dialog.getByText("Mindestens eine Datei kann nicht verschoben werden. Es wurden keine Dateien verschoben.",{exact:true}).waitFor().catch(async error=>{console.log("Denied preview dialog: "+await dialog.innerText());await page.screenshot({path:".tmp/knowledge-discovery-auth/move-denial-failure.png",fullPage:true});throw error;});
       assert.equal(await dialog.getByRole("button",{name:"Verschieben bestätigen",exact:true}).count(),0);
       for(const id of ids)assert.equal(await getFolder(id),source);
     }
@@ -94,6 +107,22 @@ async function verifyBatchMove(browser:Browser, deniedPage:Page) {
     await dialog.getByRole("button",{name:"Schliessen und aktualisieren",exact:true}).click();
     await dialog.waitFor({state:"hidden"});
   }
+  // Removing a real OR audience is a reduction even though each path has one predicate.
+  await deniedPage.goto(base+path+"?folder="+wider);
+  await deniedPage.getByText("Reduction A",{exact:true}).first().waitFor();
+  const reduction=await openBatch(wider,2);
+  await reduction.getByLabel("Zielordner",{exact:true}).selectOption(target);
+  await reduction.getByRole("button",{name:"Zugriff prüfen",exact:true}).click();
+  await reduction.getByText("Zugriff für 2 Dateien geprüft.",{exact:true}).waitFor();
+  await reduction.getByText("Bei 2 Dateien kann sich der Zugriff verringern.",{exact:true}).waitFor();
+  await reduction.getByRole("button",{name:"Verschieben bestätigen",exact:true}).click();
+  await reduction.getByText("2 von 2 Dateien verschoben.",{exact:true}).waitFor();
+  assert.equal(await auditCount(["knowledge-move-reduce-a","knowledge-move-reduce-b"]),2);
+  await reduction.getByRole("button",{name:"Schliessen und aktualisieren",exact:true}).click();
+  await deniedPage.goto(base+path+"?document=knowledge-move-reduce-a");
+  assert.equal(await deniedPage.getByText("Reduction A",{exact:true}).count(),0);
+  assert.equal(await deniedPage.getByTestId("workspace-document-inspector").count(),0);
+  console.log("Real move ACL: precise reduction warning and prior recipient denied after confirmed narrowing.");
   // Same-file visibility/authorization cannot be inferred or widened by the batch preview or write.
   for(const endpoint of ["move-impact","move"]){
     const response=await deniedPage.request.post(base+"/api/workspace/documents/knowledge-move-e/"+endpoint,{data:{folderId:target,expectedSourceFolderId:source3}});

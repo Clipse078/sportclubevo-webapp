@@ -570,6 +570,10 @@ jobs:
             components/admin/workspace/__tests__/WorkspaceBatchMoveDialog.test.tsx \
             lib/workspace/__tests__/workspace-batch-move.test.ts \
             lib/workspace/__tests__/document-move-source-guard.test.ts \
+            lib/workspace/access/__tests__/move-containment.test.ts \
+            lib/workspace/access/__tests__/w01-sentinel.test.ts \
+            lib/workspace/access/__tests__/w02-r1-sentinel.test.ts \
+            lib/workspace/access/__tests__/explicit-revocation.test.ts \
             components/admin/workspace/__tests__/WorkspaceFolderTreePanel.runtime-boundary.test.tsx \
             components/admin/workspace/__tests__/WorkspaceCollaboration.test.tsx \
             app/api/workspace/favorites/__tests__/collaboration-routes.test.ts \
@@ -579,7 +583,7 @@ jobs:
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==10||cases.length<76||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==14||cases.length<152||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Knowledge discovery: "+cases.length+" passed, no skips, actual Chromium included.");
           JS
   knowledge-discovery-authenticated:
