@@ -370,7 +370,8 @@ async function main(){
     // One broken member of the bounded page must still hide the whole register,
     // not silently return a partial result. This mutation is of a disposable fixture only.
     const corrupted=await db.materialSupplierOrder.findUniqueOrThrow({where:{tenantId_id:{tenantId,id:"archive-order-0"}}});
-    await db.materialSupplierOrder.update({where:{tenantId_id:{tenantId,id:corrupted.id}},data:{body:{schema:0}}});
+    // Retain the required envelope version but omit the order and allocation evidence.
+    await db.materialSupplierOrder.update({where:{tenantId_id:{tenantId,id:corrupted.id}},data:{body:{schema:1}}});
     await admin.goto(base+path+"?sicht=lieferanten&quelle=geprueft&bestellseite=10");
     const registerAlert=admin.getByText("Bestellregister nicht vollständig verfügbar. Keine neue Zuordnung möglich.",{exact:true});
     await registerAlert.waitFor();assert.equal(await registerAlert.getAttribute("role"),"alert");
