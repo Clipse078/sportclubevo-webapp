@@ -1,0 +1,12 @@
+{
+  "areas": [
+    "module-review",
+    "team"
+  ],
+  "impact": "web-only",
+  "compatibility": "additive",
+  "reason": "Web team programme month navigation and read-only sporting summaries reuse existing scope and shared services.",
+  "access": "Existing team cockpit access, tenant/current-season scope and manager-only link; no new native access or API.",
+  "verification": "Exact focused and signed-in six-width QA pending; see docs/roadmap/SCE-CR016-TEAM-PROGRAMME-20261231.md.",
+  "backlog": "docs/roadmap/SCE-CHANGE-REQUEST-REGISTER.md"
+}

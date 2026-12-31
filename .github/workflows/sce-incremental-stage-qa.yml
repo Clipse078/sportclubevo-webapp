@@ -192,6 +192,9 @@ jobs:
             lib/teams/__tests__/team-directory-analytics-reader.test.ts \
             lib/teams/__tests__/team-directory-analytics.test.ts \
             components/admin/teams/__tests__/TeamsOverviewGrid.browser.test.ts \
+            lib/teams/__tests__/team-programme-workspace.test.ts \
+            components/admin/teams/overview/__tests__/TeamProgrammePanels.test.tsx \
+            'app/(admin)/dashboard/teams/[teamId]/__tests__/tournament-only.test.tsx' \
             components/admin/teams/__tests__/TeamsOverviewGrid.test.tsx \
             lib/tasks/__tests__/my-open-tasks-personal-actions.test.ts \
             lib/tasks/__tests__/live-task-deadline-window.test.ts \
@@ -1349,7 +1352,7 @@ jobs:
   teams-seasons-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230'
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-programme-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1380,7 +1383,7 @@ jobs:
   teams-seasons-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230'
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-seasons-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-programme-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:

@@ -27,6 +27,7 @@ type Props = {
   previousMonthHref: string;
   nextMonthHref: string;
   todayHref?: string;
+  initialDayKey?: string;
 };
 
 const KIND_ARIA: Record<ProgrammeItem["kind"], string> = {
@@ -68,6 +69,7 @@ export default function ProgrammeCalendarView({
   previousMonthHref,
   nextMonthHref,
   todayHref,
+  initialDayKey,
 }: Props) {
   const monthStart = parseMonthParamToGridDate(monthParam);
   const yearMonth =
@@ -80,7 +82,7 @@ export default function ProgrammeCalendarView({
 
   const byDay = useMemo(() => groupProgrammeItemsByDay(items, timeZone), [items, timeZone]);
 
-  const [selectedDayKey, setSelectedDayKey] = useState(todayKey);
+  const [selectedDayKey, setSelectedDayKey] = useState(initialDayKey&&initialDayKey.startsWith(monthParam+"-")?initialDayKey:todayKey);
   const handleSelectDay = useCallback((dayKey: string) => {
     setSelectedDayKey(dayKey);
   }, []);
