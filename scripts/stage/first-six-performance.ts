@@ -18,7 +18,7 @@ type Mode = "baseline" | "candidate";
 type Device = { name: string; width: number; height: number; mobile: boolean };
 type Samples = Record<string, number[]>;
 type Vitals = { lcp: number; cls: number; events: number[]; longTasks: number[] };
-type PerfWindow = Window & { __firstSixVitals?: Vitals };
+type PerfWindow = Window & { __firstSixVitals?: Vitals; __firstSixLcpObserver?: PerformanceObserver };
 type MetricSummary = { n: number; median: number; p75: number; p95: number; max: number };
 type Evidence = { samples: Samples; errors: string[]; summary?: Record<string, MetricSummary> };
 
@@ -152,7 +152,7 @@ async function open(browser: Browser, device: Device) {
     (window as PerfWindow).__firstSixVitals = metrics;
     for (const type of ["largest-contentful-paint", "layout-shift", "event", "longtask"]) {
       try {
-        new PerformanceObserver(list => {
+        const observer = new PerformanceObserver(list => {
           for (const entry of list.getEntries()) {
             if (type === "largest-contentful-paint") metrics.lcp = entry.startTime;
             if (type === "layout-shift") {
@@ -162,7 +162,9 @@ async function open(browser: Browser, device: Device) {
             if (type === "event" && (entry as PerformanceEntry & { interactionId?: number }).interactionId) metrics.events.push(entry.duration);
             if (type === "longtask") metrics.longTasks.push(entry.duration);
           }
-        }).observe({ type, buffered: true, ...(type === "event" ? { durationThreshold: 16 } : {}) });
+        });
+        observer.observe({ type, buffered: true, ...(type === "event" ? { durationThreshold: 16 } : {}) });
+        if (type === "largest-contentful-paint") (window as PerfWindow).__firstSixLcpObserver = observer;
       } catch { /* unavailable measurements are not scored */ }
     }
   });
@@ -195,11 +197,13 @@ async function navMetrics(page: Page, samples: Samples, prefix: string) {
   await page.waitForTimeout(600);
   // Observe a genuine buffered paint if the browser has not reported one yet.
   // Absent samples remain missing/HOLD; never synthesize a timing.
-  await page.waitForFunction(() => ((window as PerfWindow).__firstSixVitals?.lcp ?? 0) > 0, undefined, { timeout: 1500 }).catch(() => undefined);
+  await page.waitForFunction(() => ((window as PerfWindow).__firstSixVitals?.lcp ?? 0) > 0, undefined, { timeout: 3500, polling: 100 }).catch(() => undefined);
   const observed = await page.evaluate(() => {
     const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
     const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
-    return { vitals: (window as PerfWindow).__firstSixVitals, ttfb: nav.responseStart - nav.requestStart,
+    const vitals = (window as PerfWindow).__firstSixVitals;
+    for (const entry of (window as PerfWindow).__firstSixLcpObserver?.takeRecords() ?? []) if (vitals) vitals.lcp = entry.startTime;
+    return { vitals, visible: document.visibilityState === "visible", fcp: performance.getEntriesByName("first-contentful-paint","paint")[0]?.startTime ?? 0, ttfb: nav.responseStart - nav.requestStart,
       requests: 1 + resources.length, transfer: nav.transferSize + resources.reduce((sum, entry) => sum + entry.transferSize, 0),
       documentBytes: nav.transferSize, responseEnd: nav.responseEnd, navigationTtfb: nav.responseStart,
       domReady: nav.domContentLoadedEventEnd, decodedDocumentBytes: nav.decodedBodySize,
@@ -207,7 +211,11 @@ async function navMetrics(page: Page, samples: Samples, prefix: string) {
       jsBytes: resources.filter(entry => entry.initiatorType === "script" || /\.js(\?|$)/.test(entry.name)).reduce((sum, entry) => sum + entry.transferSize, 0) };
   });
   if (observed.vitals?.lcp) record(samples, prefix + "-lcp", observed.vitals.lcp);
-  else record(samples,prefix+"-lcp-missing",1);
+  else {
+    record(samples,prefix+"-lcp-missing",1);
+    if(!observed.visible)record(samples,prefix+"-lcp-missing-hidden",1);
+    if(observed.fcp)record(samples,prefix+"-lcp-missing-fcp",observed.fcp);
+  }
   if (observed.vitals) record(samples, prefix + "-cls", observed.vitals.cls);
   for (const [metric, value] of Object.entries({ ttfb: observed.ttfb, requests: observed.requests, transfer: observed.transfer, cacheHits: observed.cacheHits, jsBytes: observed.jsBytes, documentBytes: observed.documentBytes, responseEnd: observed.responseEnd, navigationTtfb: observed.navigationTtfb, domReady: observed.domReady, decodedDocumentBytes: observed.decodedDocumentBytes })) record(samples, prefix + "-" + metric, value);
 }

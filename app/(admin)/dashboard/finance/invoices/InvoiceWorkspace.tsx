@@ -2,6 +2,7 @@
 import type { Edits } from "./FeeGrid";
 import dynamic from "next/dynamic";
 import {FeeDesk} from "./FeeDesk";
+import { useFeeWorkflow } from "./FeeWorkflow";
 import {lazy,Suspense} from "react";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
@@ -165,6 +166,7 @@ export function InvoiceWorkspace({
   day,
 }: Props) {
   const router = useRouter();
+  const { enterFamily } = useFeeWorkflow();
   const fees=useMemo(()=>{
     if(!memberSeason) return null;
     const batch=("Mitgliederbeitrag "+memberSeason).toLowerCase().replace(/\s+/g," ");
@@ -639,7 +641,7 @@ export function InvoiceWorkspace({
           setup={t=>{if(t&&rules.length<40&&!rules.some(r=>r.name===t.name))setRules([...rules,t]);showRates(true)}}
           list={()=>{search("");go("list")}}
           manual={p=>{custom(true);setSelected(p?[p]:[]);setAutomatic(!!p);setBatchMode(true);setEdit(p?.key??"");setTerms({...terms,batch:"Mitgliederbeitrag "+memberSeason,service:memberSeason,title:"Mitgliederbeitrag"})}}
-          family={canReviewFamily ? ps=>{seedFamily(ps);setFamilyMode(true);showRates(!saved.length)} : undefined}
+          family={canReviewFamily ? ps=>{enterFamily();seedFamily(ps);setFamilyMode(true);showRates(!saved.length)} : undefined}
           prepare={(ps,t)=>{
             fail("");
             if(!account||!issuerSchema.safeParse(account).success){go("profile");return}

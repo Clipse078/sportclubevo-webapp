@@ -1,0 +1,1677 @@
+{
+  "revision": "0f73ff1b50674315ae6447184996ff63e9e2df16",
+  "workflowRun": 52910634745,
+  "job": 163806971583,
+  "asOf": "2026-12-31T06:54:18+01:00",
+  "base": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
+  "manifestAndLockUnchangedFromStage": true,
+  "disposition": "HOLD; affected dependency entries; applicability and compatible remediation require review",
+  "counts": {
+    "info": 0,
+    "low": 0,
+    "moderate": 6,
+    "high": 51,
+    "critical": 3,
+    "total": 60
+  },
+  "severe": [
+    {
+      "name": "@auth/core",
+      "severity": "high",
+      "isDirect": false,
+      "range": "*",
+      "nodes": [
+        "node_modules/@auth/core"
+      ],
+      "effects": [
+        "next-auth"
+      ],
+      "fixAvailable": {
+        "name": "next-auth",
+        "version": "1.12.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        "nodemailer"
+      ]
+    },
+    {
+      "name": "@prisma/config",
+      "severity": "high",
+      "isDirect": false,
+      "range": ">=6.13.0-dev.1",
+      "nodes": [
+        "node_modules/@prisma/config"
+      ],
+      "effects": [
+        "prisma"
+      ],
+      "fixAvailable": true,
+      "via": [
+        "deepmerge-ts",
+        "effect"
+      ]
+    },
+    {
+      "name": "@tiptap/core",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.0.0-next.0 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/core"
+      ],
+      "effects": [
+        "@tiptap/extension-blockquote",
+        "@tiptap/extension-bold",
+        "@tiptap/extension-bubble-menu",
+        "@tiptap/extension-code",
+        "@tiptap/extension-code-block",
+        "@tiptap/extension-collaboration",
+        "@tiptap/extension-collaboration-caret",
+        "@tiptap/extension-document",
+        "@tiptap/extension-floating-menu",
+        "@tiptap/extension-hard-break",
+        "@tiptap/extension-heading",
+        "@tiptap/extension-horizontal-rule",
+        "@tiptap/extension-italic",
+        "@tiptap/extension-link",
+        "@tiptap/extension-list",
+        "@tiptap/extension-paragraph",
+        "@tiptap/extension-strike",
+        "@tiptap/extension-text",
+        "@tiptap/extension-underline",
+        "@tiptap/extensions",
+        "@tiptap/react"
+      ],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 1193728,
+          "title": "Tiptap: Quadratic ReDoS in block and inline Markdown attribute parsing",
+          "severity": "high",
+          "range": ">=3.7.0 <3.30.5",
+          "url": "https://github.com/advisories/GHSA-j95f-988m-3j2f"
+        },
+        {
+          "source": 1250963,
+          "title": "Tiptap: mergeAttributes() turns an own __proto__ key into inherited executable DOM attributes",
+          "severity": "moderate",
+          "range": ">=3.0.0-next.0 <3.30.4",
+          "url": "https://github.com/advisories/GHSA-cp6q-959q-f8rh"
+        }
+      ]
+    },
+    {
+      "name": "@tiptap/extension-blockquote",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-blockquote"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-bold",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-bold"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-bubble-menu",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-bubble-menu"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-bullet-list",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-bullet-list"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/extension-list"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-code",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-code"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-code-block",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-code-block"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-collaboration",
+      "severity": "high",
+      "isDirect": true,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-collaboration"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-collaboration-caret",
+      "severity": "high",
+      "isDirect": true,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-collaboration-caret"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-document",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-document"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-dropcursor",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-dropcursor"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/extensions"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-floating-menu",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-floating-menu"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-gapcursor",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-gapcursor"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/extensions"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-hard-break",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-hard-break"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-heading",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-heading"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-horizontal-rule",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-horizontal-rule"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-italic",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-italic"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-link",
+      "severity": "high",
+      "isDirect": true,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-link"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-list",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-list"
+      ],
+      "effects": [
+        "@tiptap/extension-bullet-list",
+        "@tiptap/extension-list-item",
+        "@tiptap/extension-list-keymap",
+        "@tiptap/extension-ordered-list",
+        "@tiptap/extension-task-item",
+        "@tiptap/extension-task-list"
+      ],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-list-item",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-list-item"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/extension-list"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-list-keymap",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-list-keymap"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/extension-list"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-ordered-list",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-ordered-list"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/extension-list"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-paragraph",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-paragraph"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-placeholder",
+      "severity": "high",
+      "isDirect": true,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-placeholder"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/extensions"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-strike",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-strike"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-task-item",
+      "severity": "high",
+      "isDirect": true,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-task-item"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/extension-list"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-task-list",
+      "severity": "high",
+      "isDirect": true,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-task-list"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/extension-list"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-text",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-text"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extension-underline",
+      "severity": "high",
+      "isDirect": true,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extension-underline"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/extensions",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/extensions"
+      ],
+      "effects": [
+        "@tiptap/extension-dropcursor",
+        "@tiptap/extension-gapcursor",
+        "@tiptap/extension-placeholder"
+      ],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "@tiptap/react",
+      "severity": "high",
+      "isDirect": true,
+      "range": "3.22.4 - 3.30.4",
+      "nodes": [
+        "node_modules/@tiptap/react"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@tiptap/core"
+      ]
+    },
+    {
+      "name": "cross-spawn",
+      "severity": "critical",
+      "isDirect": false,
+      "range": "7.0.0 - 7.1.0",
+      "nodes": [
+        "node_modules/cross-spawn"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 1250823,
+          "title": "cross-spawn: Command injection on Windows when spawning batch files",
+          "severity": "critical",
+          "range": ">=7.0.0 <7.1.0",
+          "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m"
+        },
+        {
+          "source": 1251546,
+          "title": "cross-spawn: Argument injection on Windows via backslashes before a double quote",
+          "severity": "high",
+          "range": ">=7.0.4 <7.1.0",
+          "url": "https://github.com/advisories/GHSA-m6qr-m48x-3xhh"
+        },
+        {
+          "source": 1251581,
+          "title": "cross-spawn: Command injection on Windows when the command is not a plain program name or path",
+          "severity": "high",
+          "range": ">=7.0.0 <7.1.1",
+          "url": "https://github.com/advisories/GHSA-w3gc-668g-rf8f"
+        }
+      ]
+    },
+    {
+      "name": "deepmerge-ts",
+      "severity": "high",
+      "isDirect": false,
+      "range": "<8.0.0",
+      "nodes": [
+        "node_modules/deepmerge-ts"
+      ],
+      "effects": [
+        "@prisma/config"
+      ],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 1145093,
+          "title": "DeepmergeTS has stack exhaustion when merging recursive object graphs",
+          "severity": "high",
+          "range": "<8.0.0",
+          "url": "https://github.com/advisories/GHSA-ggr8-5vv4-36mx"
+        }
+      ]
+    },
+    {
+      "name": "domutils",
+      "severity": "high",
+      "isDirect": false,
+      "range": "<=4.0.2",
+      "nodes": [
+        "node_modules/domutils"
+      ],
+      "effects": [
+        "htmlparser2"
+      ],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 1254456,
+          "title": "domutils: Many nodes from deeply nested or wide documents cause excessive CPU use in removeSubsets()",
+          "severity": "high",
+          "range": ">=1.3.0 <=4.0.2",
+          "url": "https://github.com/advisories/GHSA-42h4-gpjh-8xhf"
+        },
+        {
+          "source": 1254457,
+          "title": "domutils: Deeply nested documents make find() and findAll() take quadratic time",
+          "severity": "moderate",
+          "range": ">=3.1.0 <=4.0.2",
+          "url": "https://github.com/advisories/GHSA-qx47-vpjg-465w"
+        },
+        {
+          "source": 1254458,
+          "title": "domutils: Deeply nested documents overflow the call stack during text extraction",
+          "severity": "moderate",
+          "range": ">=1.1.0 <=4.0.2",
+          "url": "https://github.com/advisories/GHSA-f3vc-4w2g-4762"
+        },
+        {
+          "source": 1254459,
+          "title": "domutils: Deeply nested documents overflow the call stack in findOne(), existsOne() and getElementById()",
+          "severity": "moderate",
+          "range": ">=1.0.0 <=4.0.2",
+          "url": "https://github.com/advisories/GHSA-5pwf-qwq7-cwxj"
+        },
+        {
+          "source": 1254460,
+          "title": "domutils: Comparing the positions of deeply nested nodes takes quadratic time",
+          "severity": "moderate",
+          "range": ">=1.5.0 <=4.0.2",
+          "url": "https://github.com/advisories/GHSA-pvqx-4ghw-x6gp"
+        },
+        {
+          "source": 1254538,
+          "title": "domutils: Nested feed items multiply media objects in getFeed()",
+          "severity": "high",
+          "range": ">=2.8.0 <=4.0.2",
+          "url": "https://github.com/advisories/GHSA-67qx-9g9r-35qr"
+        }
+      ]
+    },
+    {
+      "name": "effect",
+      "severity": "high",
+      "isDirect": false,
+      "range": "<=3.22.0",
+      "nodes": [
+        "node_modules/effect"
+      ],
+      "effects": [
+        "@prisma/config"
+      ],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 1248071,
+          "title": "Effect: ReDoS in Schema.TemplateLiteral compiled regex",
+          "severity": "high",
+          "range": "<=3.22.0",
+          "url": "https://github.com/advisories/GHSA-7589-6fvf-x4pw"
+        }
+      ]
+    },
+    {
+      "name": "fast-uri",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.0.0 - 3.1.8",
+      "nodes": [
+        "node_modules/fast-uri"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 1124064,
+          "title": "fast-uri vulnerable to host confusion via literal backslash authority delimiter",
+          "severity": "high",
+          "range": ">=3.0.0 <=3.1.3",
+          "url": "https://github.com/advisories/GHSA-v2hh-gcrm-f6hx"
+        },
+        {
+          "source": 1130720,
+          "title": "fast-uri vulnerable to host confusion via backslash authority introducer",
+          "severity": "high",
+          "range": ">=3.0.0 <3.1.5",
+          "url": "https://github.com/advisories/GHSA-7p8r-x3mc-p8w7"
+        },
+        {
+          "source": 1145559,
+          "title": "fast-uri vulnerable to path traversal via percent-encoded dot segments",
+          "severity": "high",
+          "range": ">=3.0.0 <=3.1.0",
+          "url": "https://github.com/advisories/GHSA-q3j6-qgpj-74h6"
+        },
+        {
+          "source": 1153168,
+          "title": "fast-uri vulnerable to host confusion via percent-encoded authority delimiters",
+          "severity": "high",
+          "range": ">=3.0.0 <=3.1.1",
+          "url": "https://github.com/advisories/GHSA-v39h-62p7-jpjc"
+        },
+        {
+          "source": 1158524,
+          "title": "fast-uri vulnerable to server-side request forgery via malformed IPv6 normalization",
+          "severity": "high",
+          "range": ">=3.0.0 <3.1.6",
+          "url": "https://github.com/advisories/GHSA-f65p-4m7j-42xc"
+        },
+        {
+          "source": 1158530,
+          "title": "fast-uri vulnerable to host confusion via percent-encoded scheme normalization",
+          "severity": "high",
+          "range": ">=3.0.0 <3.1.6",
+          "url": "https://github.com/advisories/GHSA-jqff-g426-hqxp"
+        },
+        {
+          "source": 1204921,
+          "title": "fast-uri vulnerable to host confusion via failed IDN canonicalization",
+          "severity": "high",
+          "range": ">=3.0.0 <3.1.3",
+          "url": "https://github.com/advisories/GHSA-4c8g-83qw-93j6"
+        },
+        {
+          "source": 1239943,
+          "title": "fast-uri vulnerable to authority injection via an unvalidated port in serialize",
+          "severity": "high",
+          "range": ">=3.0.0 <3.1.7",
+          "url": "https://github.com/advisories/GHSA-qw65-cvwx-89v3"
+        },
+        {
+          "source": 1240091,
+          "title": "fast-uri vulnerable to inconsistent host case normalization via percent-encoded octets",
+          "severity": "moderate",
+          "range": ">=3.0.0 <3.1.8",
+          "url": "https://github.com/advisories/GHSA-hrr3-gc8f-f4qj"
+        },
+        {
+          "source": 1243098,
+          "title": "fast-uri vulnerable to URI scheme spoofing via percent-encoded scheme decoding",
+          "severity": "moderate",
+          "range": ">=3.0.0 <3.1.9",
+          "url": "https://github.com/advisories/GHSA-w74x-v6f9-j3xg"
+        },
+        {
+          "source": 1243101,
+          "title": "fast-uri vulnerable to improper path equivalence in relative reference normalization",
+          "severity": "low",
+          "range": ">=3.0.0 <3.1.9",
+          "url": "https://github.com/advisories/GHSA-xhq7-xmqj-769h"
+        },
+        {
+          "source": 1243107,
+          "title": "fast-uri vulnerable to scheme injection via an unescaped first-segment colon in suffix references",
+          "severity": "low",
+          "range": ">=3.0.0 <3.1.9",
+          "url": "https://github.com/advisories/GHSA-333x-w4r6-6crp"
+        }
+      ]
+    },
+    {
+      "name": "fast-xml-parser",
+      "severity": "critical",
+      "isDirect": true,
+      "range": "<=5.12.0",
+      "nodes": [
+        "node_modules/fast-xml-parser"
+      ],
+      "effects": [],
+      "fixAvailable": {
+        "name": "fast-xml-parser",
+        "version": "5.12.2",
+        "isSemVerMajor": false
+      },
+      "via": [
+        {
+          "source": 1113153,
+          "title": "fast-xml-parser has RangeError DoS Numeric Entities Bug",
+          "severity": "high",
+          "range": ">=5.0.9 <=5.3.3",
+          "url": "https://github.com/advisories/GHSA-37qj-frw5-hhjh"
+        },
+        {
+          "source": 1113568,
+          "title": "fast-xml-parser has an entity encoding bypass via regex injection in DOCTYPE entity names",
+          "severity": "critical",
+          "range": ">=5.0.0 <5.3.5",
+          "url": "https://github.com/advisories/GHSA-m7jm-9gc2-mpf2"
+        },
+        {
+          "source": 1113569,
+          "title": "fast-xml-parser affected by DoS through entity expansion in DOCTYPE (no expansion limit)",
+          "severity": "high",
+          "range": ">=5.0.0 <5.3.6",
+          "url": "https://github.com/advisories/GHSA-jmr7-xgp7-cmfj"
+        },
+        {
+          "source": 1114153,
+          "title": "fast-xml-parser has stack overflow in XMLBuilder with preserveOrder",
+          "severity": "low",
+          "range": ">=5.0.0 <5.3.8",
+          "url": "https://github.com/advisories/GHSA-fj3w-jwp8-x2g3"
+        },
+        {
+          "source": 1115339,
+          "title": "fast-xml-parser affected by numeric entity expansion bypassing all entity expansion limits (incomplete fix for CVE-2026-26278)",
+          "severity": "high",
+          "range": ">=5.0.0 <5.5.6",
+          "url": "https://github.com/advisories/GHSA-8gc5-j5rx-235r"
+        },
+        {
+          "source": 1116307,
+          "title": "Entity Expansion Limits Bypassed When Set to Zero Due to JavaScript Falsy Evaluation in fast-xml-parser",
+          "severity": "moderate",
+          "range": ">=5.0.0 <5.5.7",
+          "url": "https://github.com/advisories/GHSA-jp2q-39xq-3w4g"
+        },
+        {
+          "source": 1246029,
+          "title": "fast-xml-parser: Quadratic CPU consumption scanning unterminated stop-node tags",
+          "severity": "low",
+          "range": "<=5.11.2",
+          "url": "https://github.com/advisories/GHSA-474x-hrwr-fgx4"
+        },
+        {
+          "source": 1247788,
+          "title": "fast-xml-parser XMLBuilder: XML Comment and CDATA Injection via Unescaped Delimiters",
+          "severity": "moderate",
+          "range": ">=5.0.0 <5.7.0",
+          "url": "https://github.com/advisories/GHSA-gh4j-gqv2-49f6"
+        },
+        {
+          "source": 1251098,
+          "title": "fast-xml-parser: Quadratic-time (ReDoS-class) denial of service in XMLValidator attribute scanner, default options",
+          "severity": "moderate",
+          "range": "<=5.12.0",
+          "url": "https://github.com/advisories/GHSA-7cfw-w2rf-f3jc"
+        }
+      ]
+    },
+    {
+      "name": "hono",
+      "severity": "high",
+      "isDirect": false,
+      "range": "<=4.13.24",
+      "nodes": [
+        "node_modules/hono"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 1117915,
+          "title": "Hono has CSS Declaration Injection via Style Object Values in JSX SSR",
+          "severity": "moderate",
+          "range": "<4.12.18",
+          "url": "https://github.com/advisories/GHSA-qp7p-654g-cw7p"
+        },
+        {
+          "source": 1118963,
+          "title": "Hono has improper validation of NumericDate claims (exp, nbf, iat) in JWT verify()",
+          "severity": "low",
+          "range": "<4.12.18",
+          "url": "https://github.com/advisories/GHSA-hm8q-7f3q-5f36"
+        },
+        {
+          "source": 1118964,
+          "title": "Hono's Cache Middleware ignores Vary: Authorization / Vary: Cookie leading to cross-user cache leakage",
+          "severity": "moderate",
+          "range": "<4.12.18",
+          "url": "https://github.com/advisories/GHSA-p77w-8qqv-26rm"
+        },
+        {
+          "source": 1118982,
+          "title": "Hono: bodyLimit() can be bypassed for chunked / unknown-length requests",
+          "severity": "moderate",
+          "range": "<4.12.16",
+          "url": "https://github.com/advisories/GHSA-9vqf-7f2p-gf9v"
+        },
+        {
+          "source": 1118983,
+          "title": "hono/jsx has Unvalidated JSX Tag Names that May Allow HTML Injection",
+          "severity": "moderate",
+          "range": "<4.12.16",
+          "url": "https://github.com/advisories/GHSA-69xw-7hcm-h432"
+        },
+        {
+          "source": 1120082,
+          "title": "Hono: IP Restriction bypasses static deny rules for non-canonical IPv6 ",
+          "severity": "moderate",
+          "range": "<4.12.21",
+          "url": "https://github.com/advisories/GHSA-xrhx-7g5j-rcj5"
+        },
+        {
+          "source": 1120083,
+          "title": "Hono: Cookie helper does not sanitize sameSite and priority, allowing Set-Cookie injection",
+          "severity": "moderate",
+          "range": "<4.12.21",
+          "url": "https://github.com/advisories/GHSA-3hrh-pfw6-9m5x"
+        },
+        {
+          "source": 1120084,
+          "title": "Hono: JWT middleware accepts any Authorization scheme, not only Bearer",
+          "severity": "moderate",
+          "range": "<4.12.21",
+          "url": "https://github.com/advisories/GHSA-f577-qrjj-4474"
+        },
+        {
+          "source": 1120085,
+          "title": "Hono: app.mount() strips mount prefix using undecoded path, causing incorrect routing for percent-encoded paths",
+          "severity": "moderate",
+          "range": "<4.12.21",
+          "url": "https://github.com/advisories/GHSA-2gcr-mfcq-wcc3"
+        },
+        {
+          "source": 1121418,
+          "title": "hono Improperly Handles JSX Attribute Names Allows HTML Injection in hono/jsx SSR",
+          "severity": "moderate",
+          "range": "<4.12.14",
+          "url": "https://github.com/advisories/GHSA-458j-xx4x-4375"
+        },
+        {
+          "source": 1123997,
+          "title": "hono: Body Limit Middleware can be bypassed on AWS Lambda by understating `Content-Length`",
+          "severity": "moderate",
+          "range": "<4.12.25",
+          "url": "https://github.com/advisories/GHSA-rv63-4mwf-qqc2"
+        },
+        {
+          "source": 1123998,
+          "title": "hono: Lambda@Edge adapter keeps only the last value of a repeated request header, dropping the rest",
+          "severity": "moderate",
+          "range": "<4.12.25",
+          "url": "https://github.com/advisories/GHSA-wgpf-jwqj-8h8p"
+        },
+        {
+          "source": 1123999,
+          "title": "hono: CORS Middleware reflects any Origin with credentials when `origin` defaults to the wildcard",
+          "severity": "high",
+          "range": "<4.12.25",
+          "url": "https://github.com/advisories/GHSA-88fw-hqm2-52qc"
+        },
+        {
+          "source": 1124000,
+          "title": "hono: Path traversal in `serve-static` on Windows via encoded backslash (`%5C`)",
+          "severity": "moderate",
+          "range": "<4.12.25",
+          "url": "https://github.com/advisories/GHSA-wwfh-h76j-fc44"
+        },
+        {
+          "source": 1124001,
+          "title": "hono: AWS Lambda adapter merges multiple `Set-Cookie` headers into one value, dropping cookies on ALB single-header and Lattice",
+          "severity": "moderate",
+          "range": "<4.12.25",
+          "url": "https://github.com/advisories/GHSA-j6c9-x7qj-28xf"
+        },
+        {
+          "source": 1124005,
+          "title": "Hono: API Gateway v1 adapter can drop a distinct repeated request header value during de-duplication",
+          "severity": "moderate",
+          "range": ">=4.3.3 <4.12.27",
+          "url": "https://github.com/advisories/GHSA-xgm2-5f3f-mvvc"
+        },
+        {
+          "source": 1124009,
+          "title": "hono/jsx does not isolate context per request, leading to cross-request data disclosure",
+          "severity": "moderate",
+          "range": ">=4.11.8 <4.12.27",
+          "url": "https://github.com/advisories/GHSA-hvrm-45r6-mjfj"
+        },
+        {
+          "source": 1124010,
+          "title": "Hono: Server-Side XSS via JSX Escaping Bypass in cx() Utility",
+          "severity": "moderate",
+          "range": ">=4.0.0 <4.12.27",
+          "url": "https://github.com/advisories/GHSA-w62v-xxxg-mg59"
+        },
+        {
+          "source": 1130733,
+          "title": "Hono: ReDoS in CORS middleware via Access-Control-Request-Headers",
+          "severity": "moderate",
+          "range": "<4.12.34",
+          "url": "https://github.com/advisories/GHSA-8j4g-w8fx-2239"
+        },
+        {
+          "source": 1138771,
+          "title": "Hono: `memo()` retains SSR output across requests, leading to cross-user data disclosure",
+          "severity": "moderate",
+          "range": ">=3.8.0 <4.12.34",
+          "url": "https://github.com/advisories/GHSA-f23p-vx2j-j53r"
+        },
+        {
+          "source": 1138772,
+          "title": "Hono: Proxy Helper does not remove response headers listed in the `Connection` header",
+          "severity": "low",
+          "range": ">=4.7.0 <4.12.34",
+          "url": "https://github.com/advisories/GHSA-79qm-7rj5-m7r9"
+        },
+        {
+          "source": 1138773,
+          "title": "Hono: Algorithmic Complexity DoS in Language Middleware",
+          "severity": "moderate",
+          "range": ">=4.12.0 <4.12.34",
+          "url": "https://github.com/advisories/GHSA-54fx-42gc-7vw4"
+        },
+        {
+          "source": 1193729,
+          "title": "Hono: Incomplete fix for CVE-2026-39408: `toSSG()` still writes files outside the output directory",
+          "severity": "moderate",
+          "range": "<4.13.5",
+          "url": "https://github.com/advisories/GHSA-gqvv-2mrq-wpjv"
+        },
+        {
+          "source": 1193730,
+          "title": "Hono: Unbounded dot-notation nesting in `parseBody()` can cause memory exhaustion",
+          "severity": "moderate",
+          "range": "<4.13.5",
+          "url": "https://github.com/advisories/GHSA-g6gw-c38x-mqfc"
+        },
+        {
+          "source": 1193731,
+          "title": "Hono: Query parser reads parameters after the URL fragment, causing cache-key and proxy interpretation differentials",
+          "severity": "moderate",
+          "range": "<4.13.5",
+          "url": "https://github.com/advisories/GHSA-crvj-82cr-hjcx"
+        },
+        {
+          "source": 1240640,
+          "title": "hono/jsx renders plain strings unescaped in boundary components, leading to XSS",
+          "severity": "moderate",
+          "range": "<4.13.7",
+          "url": "https://github.com/advisories/GHSA-hxh3-vqpv-xpqv"
+        },
+        {
+          "source": 1242595,
+          "title": "Hono: `serveStatic` decodes the request path a second time, leading to bypass of middleware on static paths",
+          "severity": "moderate",
+          "range": ">=4.12.4 <4.13.11",
+          "url": "https://github.com/advisories/GHSA-5r4p-p66f-jhc7"
+        },
+        {
+          "source": 1246368,
+          "title": "Hono: `mount()` and `app.mount()` can forward a path that bypasses middleware scoped inside the mount prefix",
+          "severity": "moderate",
+          "range": "<4.13.16",
+          "url": "https://github.com/advisories/GHSA-4m76-xfj5-7975"
+        },
+        {
+          "source": 1246369,
+          "title": "Hono: RegExpRouter skips wildcard middleware for some route sets and for paths with an encoded line terminator",
+          "severity": "moderate",
+          "range": ">=4.1.4 <=4.13.15",
+          "url": "https://github.com/advisories/GHSA-h7mg-cq63-vhpq"
+        },
+        {
+          "source": 1246373,
+          "title": "Hono: `csrf()` does not check requests sent by hyperlink auditing (`text/ping`)",
+          "severity": "moderate",
+          "range": "<4.13.16",
+          "url": "https://github.com/advisories/GHSA-46wx-v44x-9hh2"
+        },
+        {
+          "source": 1246374,
+          "title": "Hono: `validator('form')` skips validation for `multipart/form-data` requests with extra parameters",
+          "severity": "moderate",
+          "range": ">=4.5.1 <=4.13.15",
+          "url": "https://github.com/advisories/GHSA-4h7h-rv7c-7m2v"
+        },
+        {
+          "source": 1250776,
+          "title": "Hono: `css` helper does not escape a closing tag split between the template and an interpolated value, allowing HTML injection",
+          "severity": "low",
+          "range": ">=3.12.0 <=4.13.15",
+          "url": "https://github.com/advisories/GHSA-3gg2-335m-rxc6"
+        },
+        {
+          "source": 1254461,
+          "title": "Hono: AWS Lambda adapters put the `Host` header into the request URL without a check, leading to path confusion behind an Application Load Balancer",
+          "severity": "low",
+          "range": "<4.13.26",
+          "url": "https://github.com/advisories/GHSA-fchq-xxfc-3c5m"
+        }
+      ]
+    },
+    {
+      "name": "html-to-text",
+      "severity": "high",
+      "isDirect": false,
+      "range": ">=3.0.0",
+      "nodes": [
+        "node_modules/html-to-text"
+      ],
+      "effects": [
+        "mailparser"
+      ],
+      "fixAvailable": true,
+      "via": [
+        "htmlparser2"
+      ]
+    },
+    {
+      "name": "htmlparser2",
+      "severity": "high",
+      "isDirect": false,
+      "range": "3.4.0 - 10.1.0",
+      "nodes": [
+        "node_modules/htmlparser2"
+      ],
+      "effects": [
+        "html-to-text"
+      ],
+      "fixAvailable": true,
+      "via": [
+        "domutils"
+      ]
+    },
+    {
+      "name": "mailparser",
+      "severity": "high",
+      "isDirect": true,
+      "range": "2.0.0 - 3.15.10",
+      "nodes": [
+        "node_modules/mailparser"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "html-to-text",
+        "nodemailer"
+      ]
+    },
+    {
+      "name": "mysql2",
+      "severity": "high",
+      "isDirect": false,
+      "range": "<=3.24.6",
+      "nodes": [
+        "node_modules/mysql2"
+      ],
+      "effects": [
+        "prisma"
+      ],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 1153173,
+          "title": "MySQL2: Auth Plugin Downgrade to mysql_clear_password Leaks Plaintext Credentials",
+          "severity": "high",
+          "range": "<3.22.0",
+          "url": "https://github.com/advisories/GHSA-3f6p-5ww8-9rcr"
+        },
+        {
+          "source": 1158532,
+          "title": "MySQL2: Unbounded zlib inflate in compressed MySQL protocol handler allows decompression-bomb DoS",
+          "severity": "moderate",
+          "range": "<=3.23.0",
+          "url": "https://github.com/advisories/GHSA-rgwj-5xj2-c3m3"
+        },
+        {
+          "source": 1253786,
+          "title": "mysql2: SQL injection under the server's NO_BACKSLASH_ESCAPES SQL mode",
+          "severity": "high",
+          "range": "<=3.24.6",
+          "url": "https://github.com/advisories/GHSA-f763-mv98-7rv9"
+        }
+      ]
+    },
+    {
+      "name": "next",
+      "severity": "critical",
+      "isDirect": true,
+      "range": "16.0.0 - 16.4.4",
+      "nodes": [
+        "node_modules/next"
+      ],
+      "effects": [],
+      "fixAvailable": {
+        "name": "next",
+        "version": "16.5.3",
+        "isSemVerMajor": false
+      },
+      "via": [
+        {
+          "source": 1240609,
+          "title": "Next.js: Remote Code Execution in next/og ImageResponse",
+          "severity": "critical",
+          "range": ">=16.2.0 <16.3.6",
+          "url": "https://github.com/advisories/GHSA-vcvr-r3jv-pc5j"
+        },
+        {
+          "source": 1241489,
+          "title": "Next.js: Pending `use cache` fill can leak Draft Mode content into regular responses and persisted pages",
+          "severity": "moderate",
+          "range": ">=16.3.0 <16.3.8",
+          "url": "https://github.com/advisories/GHSA-3w37-wq28-93x7"
+        },
+        {
+          "source": 1241490,
+          "title": "Next.js has cache poisoning of SSG and ISR pages in self-hosted applications",
+          "severity": "moderate",
+          "range": ">=16.0.0 <16.3.8",
+          "url": "https://github.com/advisories/GHSA-4jqv-mc3x-m676"
+        },
+        {
+          "source": 1241492,
+          "title": "Next.js has information disclosure in development server's Model Context Protocol endpoint",
+          "severity": "low",
+          "range": ">=16.0.0 <16.3.8",
+          "url": "https://github.com/advisories/GHSA-39w2-rjm5-chcv"
+        },
+        {
+          "source": 1241493,
+          "title": "Next.js has information disclosure in App Router metadata image routes via dynamicParams bypass",
+          "severity": "moderate",
+          "range": ">=16.0.0 <16.3.8",
+          "url": "https://github.com/advisories/GHSA-f87g-xv8r-7p7x"
+        },
+        {
+          "source": 1241495,
+          "title": "Next.js has cache poisoning in SSG/ISR rendering that leads to cross-user content substitution and persistent denial of service",
+          "severity": "moderate",
+          "range": ">=16.0.0 <16.3.8",
+          "url": "https://github.com/advisories/GHSA-mcj8-r9mp-w47p"
+        },
+        {
+          "source": 1241496,
+          "title": "Next.js has Server-Side Request Forgery in Image Optimization",
+          "severity": "high",
+          "range": ">=16.0.0 <16.3.8",
+          "url": "https://github.com/advisories/GHSA-cjq9-62q9-8jv4"
+        },
+        {
+          "source": 1242816,
+          "title": "Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used",
+          "severity": "critical",
+          "range": ">=16.0.0 <=16.4.0",
+          "url": "https://github.com/advisories/GHSA-2464-fhr4-w9xw"
+        },
+        {
+          "source": 1242818,
+          "title": "Next.js: Denial of Service in App Router using Server Actions",
+          "severity": "high",
+          "range": ">=16.0.0 <=16.4.0",
+          "url": "https://github.com/advisories/GHSA-p3m5-59mp-jv5r"
+        },
+        {
+          "source": 1242825,
+          "title": "next.js cache leak across root param values in nested 'use cache' functions",
+          "severity": "moderate",
+          "range": ">=16.3.0 <16.3.8",
+          "url": "https://github.com/advisories/GHSA-h694-7cp9-m8p3"
+        },
+        {
+          "source": 1242859,
+          "title": "Next.js: Unauthenticated Remote Code Execution in `use cache` functions returning typed arrays",
+          "severity": "critical",
+          "range": ">=16.0.0 <=16.4.0",
+          "url": "https://github.com/advisories/GHSA-673q-mjm6-r5xr"
+        },
+        {
+          "source": 1247486,
+          "title": "Next.js: Information disclosure across root params when a 'use cache' function is called through unstable_cache()",
+          "severity": "moderate",
+          "range": ">=16.3.0 <=16.4.4",
+          "url": "https://github.com/advisories/GHSA-mfr8-8qww-v76h"
+        },
+        {
+          "source": 1247712,
+          "title": "Next.js: Cache leak across root param values in nested 'use cache' functions via delayed inner stream metadata",
+          "severity": "moderate",
+          "range": ">=16.2.0 <=16.4.4",
+          "url": "https://github.com/advisories/GHSA-vc7v-qv4w-wrv8"
+        },
+        {
+          "source": 1248078,
+          "title": "Next.js: SVG rejection bypass in the image optimization",
+          "severity": "moderate",
+          "range": ">=16.0.0 <=16.4.4",
+          "url": "https://github.com/advisories/GHSA-7qx7-33qx-rqx2"
+        },
+        {
+          "source": 1248080,
+          "title": "Next.js: HttpOnly cookie exposure through internal response header on Next.js Edge runtime routes",
+          "severity": "moderate",
+          "range": ">=16.0.0 <=16.4.4",
+          "url": "https://github.com/advisories/GHSA-f3mh-rxg3-f5g2"
+        },
+        {
+          "source": 1248083,
+          "title": "Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses",
+          "severity": "moderate",
+          "range": ">=16.0.0 <=16.4.4",
+          "url": "https://github.com/advisories/GHSA-pc58-hwjq-p385"
+        },
+        {
+          "source": 1248084,
+          "title": "Next.js: Cross-user cache disclosure and poisoning in Next.js use cache with binary arguments",
+          "severity": "moderate",
+          "range": ">=16.0.0 <=16.4.4",
+          "url": "https://github.com/advisories/GHSA-rhh4-g77r-r9qj"
+        }
+      ]
+    },
+    {
+      "name": "next-auth",
+      "severity": "high",
+      "isDirect": true,
+      "range": "<=0.0.0-semantically-released || 1.1.0 - 1.5.0 || >=2.0.0-beta.0",
+      "nodes": [
+        "node_modules/next-auth"
+      ],
+      "effects": [],
+      "fixAvailable": {
+        "name": "next-auth",
+        "version": "1.12.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        "@auth/core",
+        "nodemailer"
+      ]
+    },
+    {
+      "name": "nodemailer",
+      "severity": "high",
+      "isDirect": true,
+      "range": "<=10.1.3",
+      "nodes": [
+        "node_modules/mailparser/node_modules/nodemailer",
+        "node_modules/nodemailer"
+      ],
+      "effects": [
+        "@auth/core",
+        "mailparser",
+        "next-auth"
+      ],
+      "fixAvailable": {
+        "name": "nodemailer",
+        "version": "11.4.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        {
+          "source": 1115470,
+          "title": "Nodemailer has SMTP command injection due to unsanitized `envelope.size` parameter",
+          "severity": "low",
+          "range": "<8.0.4",
+          "url": "https://github.com/advisories/GHSA-c7w3-x93f-qmm8"
+        },
+        {
+          "source": 1116270,
+          "title": "Nodemailer Vulnerable to SMTP Command Injection via CRLF in Transport name Option (EHLO/HELO) ",
+          "severity": "moderate",
+          "range": "<=8.0.4",
+          "url": "https://github.com/advisories/GHSA-vvjj-xcjg-gr5g"
+        },
+        {
+          "source": 1120795,
+          "title": "Nodemailer: CRLF injection in Nodemailer List-* header comments allows arbitrary message header injection",
+          "severity": "moderate",
+          "range": "<=8.0.8",
+          "url": "https://github.com/advisories/GHSA-268h-hp4c-crq3"
+        },
+        {
+          "source": 1120796,
+          "title": "Nodemailer jsonTransport bypasses disableFileAccess and disableUrlAccess during message normalization",
+          "severity": "moderate",
+          "range": "<=8.0.8",
+          "url": "https://github.com/advisories/GHSA-wqvq-jvpq-h66f"
+        },
+        {
+          "source": 1158513,
+          "title": "Nodemailer: Message-level raw option bypasses disableFileAccess/disableUrlAccess, enabling arbitrary file read and full-response SSRF in the delivered message",
+          "severity": "high",
+          "range": "<=9.0.0",
+          "url": "https://github.com/advisories/GHSA-p6gq-j5cr-w38f"
+        },
+        {
+          "source": 1193741,
+          "title": "Nodemailer: resolveContent() on a MailMessage bypasses disableFileAccess/disableUrlAccess when called with the legacy signature",
+          "severity": "moderate",
+          "range": "<=9.1.0",
+          "url": "https://github.com/advisories/GHSA-8m3c-c648-2xjj"
+        },
+        {
+          "source": 1193770,
+          "title": "Nodemailer: IDN/Punycode domain allow-list bypass leads to email delivery to an attacker-controlled domain",
+          "severity": "moderate",
+          "range": "<9.1.0",
+          "url": "https://github.com/advisories/GHSA-wmmp-3585-3rmp"
+        },
+        {
+          "source": 1193778,
+          "title": "Nodemailer: Quadratic (O(n²)) time complexity in addressparser allows remote denial of service via a crafted address list",
+          "severity": "high",
+          "range": "<9.1.0",
+          "url": "https://github.com/advisories/GHSA-2x7j-588g-ccc2"
+        },
+        {
+          "source": 1193779,
+          "title": "Nodemailer: Recipient-domain validation bypass via RFC 5322 comment mis-parsing leads to email delivery to an attacker-controlled domain",
+          "severity": "moderate",
+          "range": ">=6.9.16 <9.1.0",
+          "url": "https://github.com/advisories/GHSA-cc9r-2j5m-2m83"
+        },
+        {
+          "source": 1239931,
+          "title": "Nodemailer: Process-global DNS cache reuses TLS `servername` across transports, enabling cross-tenant SMTP credential disclosure",
+          "severity": "moderate",
+          "range": ">=5.0.0 <10.0.2",
+          "url": "https://github.com/advisories/GHSA-6vj9-mwq6-2f5v"
+        },
+        {
+          "source": 1240033,
+          "title": "Nodemailer: Nested structured recipient arrays bypass the parser depth limit and cause stack exhaustion DoS",
+          "severity": "moderate",
+          "range": "<10.0.2",
+          "url": "https://github.com/advisories/GHSA-8vvx-rff5-p5rq"
+        },
+        {
+          "source": 1240114,
+          "title": "Nodemailer: Quadratic backtracking in the addressparser free-text fallback allows remote denial of service",
+          "severity": "high",
+          "range": "<=10.0.5",
+          "url": "https://github.com/advisories/GHSA-v53p-9fqp-m79j"
+        },
+        {
+          "source": 1241195,
+          "title": "Nodemailer: Improper TLS Certificate Validation in OAuth2 Token Fetch Enables Credential Interception",
+          "severity": "high",
+          "range": "<=8.0.7",
+          "url": "https://github.com/advisories/GHSA-r7g4-qg5f-qqm2"
+        },
+        {
+          "source": 1242826,
+          "title": "Nodemailer: Quadratic (O(n^2)) DKIM header unfolding lets a large folded header cause remote denial of service during signing",
+          "severity": "moderate",
+          "range": ">=3.0.0 <=10.0.9",
+          "url": "https://github.com/advisories/GHSA-39m8-27wv-hr27"
+        },
+        {
+          "source": 1243091,
+          "title": "Nodemailer: A nested comment ends early in addressparser, releasing the rest of the comment as a recipient",
+          "severity": "moderate",
+          "range": ">=3.0.0 <10.1.4",
+          "url": "https://github.com/advisories/GHSA-8c8m-p3m8-cjg8"
+        },
+        {
+          "source": 1243092,
+          "title": "Nodemailer: A \";\" inside a quoted string or comment ends an address group early in addressparser, turning display text into a recipient",
+          "severity": "moderate",
+          "range": ">=3.0.0 <10.1.4",
+          "url": "https://github.com/advisories/GHSA-m943-m63m-w62w"
+        },
+        {
+          "source": 1243093,
+          "title": "Nodemailer: A \">\" inside a quoted local part ends an angle-addr early in addressparser, delivering to a domain the header does not name",
+          "severity": "moderate",
+          "range": ">=3.0.0 <10.1.4",
+          "url": "https://github.com/advisories/GHSA-85x2-q946-cp5h"
+        },
+        {
+          "source": 1243442,
+          "title": "Nodemailer: Quadratic backtracking in SMTP AUTH mechanism detection regexes allows pre-auth remote denial of service",
+          "severity": "moderate",
+          "range": ">=3.0.0 <=10.0.12",
+          "url": "https://github.com/advisories/GHSA-4ffr-jq9g-5ffx"
+        },
+        {
+          "source": 1243443,
+          "title": "Nodemailer: RFC 5322 comment inside an angle-bracket address is never stripped",
+          "severity": "moderate",
+          "range": ">=3.0.0 <=10.0.12",
+          "url": "https://github.com/advisories/GHSA-g73g-hqqh-jr95"
+        },
+        {
+          "source": 1243444,
+          "title": "Nodemailer: Quadratic (O(n^2)) SMTP client reply parsing lets a malicious server or MITM cause a pre-auth remote denial of service",
+          "severity": "moderate",
+          "range": ">=3.0.0 <=10.0.9",
+          "url": "https://github.com/advisories/GHSA-4g23-2xm8-66gc"
+        }
+      ]
+    },
+    {
+      "name": "papaparse",
+      "severity": "high",
+      "isDirect": true,
+      "range": "<5.7.1",
+      "nodes": [
+        "node_modules/papaparse"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 1253784,
+          "title": "PapaParse: quadratic-time quoted CSV parsing causes denial of service",
+          "severity": "high",
+          "range": "<5.7.1",
+          "url": "https://github.com/advisories/GHSA-2m3w-6mh6-8j3w"
+        }
+      ]
+    },
+    {
+      "name": "prisma",
+      "severity": "high",
+      "isDirect": true,
+      "range": "6.13.0-dev.1 - 7.10.0 || 8.1.0-dev.1 - 8.1.0-dev.6",
+      "nodes": [
+        "node_modules/prisma"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        "@prisma/config",
+        "@prisma/dev",
+        "mysql2"
+      ]
+    },
+    {
+      "name": "prosemirror-view",
+      "severity": "high",
+      "isDirect": false,
+      "range": "<1.42.3",
+      "nodes": [
+        "node_modules/prosemirror-view"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 1241270,
+          "title": "ProseMirror has a XSS vulnerability in prosemirror-view's paste handling",
+          "severity": "high",
+          "range": "<1.42.3",
+          "url": "https://github.com/advisories/GHSA-c8x8-7fp4-3x9w"
+        }
+      ]
+    },
+    {
+      "name": "sharp",
+      "severity": "high",
+      "isDirect": false,
+      "range": "<0.35.5",
+      "nodes": [
+        "node_modules/sharp"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 1241331,
+          "title": "sharp : Vulnerability in librsvg dependency CVE-2026-96889",
+          "severity": "high",
+          "range": "<0.35.5",
+          "url": "https://github.com/advisories/GHSA-wq5f-xc86-pv6w"
+        }
+      ]
+    },
+    {
+      "name": "source-map-js",
+      "severity": "high",
+      "isDirect": false,
+      "range": "1.0.0 - 1.2.1",
+      "nodes": [
+        "node_modules/source-map-js"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 1241209,
+          "title": "source-map-js allows event-loop denial of service through indexed source-map section offsets",
+          "severity": "high",
+          "range": ">=1.0.0 <1.2.2",
+          "url": "https://github.com/advisories/GHSA-68fv-2mgg-jv7q"
+        }
+      ]
+    },
+    {
+      "name": "undici",
+      "severity": "high",
+      "isDirect": false,
+      "range": "<=6.29.0",
+      "nodes": [
+        "node_modules/undici"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 1239934,
+          "title": "undici vulnerable to Denial of Service via unhandled error in WebSocket permessage-deflate decompression",
+          "severity": "moderate",
+          "range": ">=6.25.0 <6.28.1",
+          "url": "https://github.com/advisories/GHSA-3wwx-pv8p-q78v"
+        },
+        {
+          "source": 1240039,
+          "title": "undici vulnerable to downstream response splitting via retry interceptor",
+          "severity": "low",
+          "range": "<6.28.1",
+          "url": "https://github.com/advisories/GHSA-r53p-7pc4-xj5r"
+        },
+        {
+          "source": 1240042,
+          "title": "undici vulnerable to Denial of Service via unrequested WebSocket subprotocol",
+          "severity": "high",
+          "range": ">=6.7.0 <6.28.1",
+          "url": "https://github.com/advisories/GHSA-rfgv-xxqx-mfg5"
+        },
+        {
+          "source": 1243079,
+          "title": "undici vulnerable to Denial of Service via unbounded memory in the EventSource parser",
+          "severity": "moderate",
+          "range": ">=6.5.0 <6.29.1",
+          "url": "https://github.com/advisories/GHSA-4qv8-2p9j-2685"
+        },
+        {
+          "source": 1243114,
+          "title": "undici vulnerable to Denial of Service via unhandled error on excessive content-encodings",
+          "severity": "high",
+          "range": ">=6.23.0 <6.29.1",
+          "url": "https://github.com/advisories/GHSA-xjj6-f33q-929c"
+        },
+        {
+          "source": 1243476,
+          "title": "undici vulnerable to TLS certificate validation bypass via dropped tls options in Agent",
+          "severity": "high",
+          "range": ">=4.0.0 <6.29.1",
+          "url": "https://github.com/advisories/GHSA-2m5v-pch6-74hx"
+        },
+        {
+          "source": 1243479,
+          "title": "undici vulnerable to Denial of Service via TLS 1.2 certificate-changing renegotiation",
+          "severity": "high",
+          "range": ">=4.2.1 <6.29.1",
+          "url": "https://github.com/advisories/GHSA-qrxm-fqhp-jwvm"
+        },
+        {
+          "source": 1243482,
+          "title": "undici WebSocket client vulnerable to Denial of Service via unbounded automatic PONG buffering",
+          "severity": "moderate",
+          "range": ">=5.15.0 <6.29.1",
+          "url": "https://github.com/advisories/GHSA-9fm3-97px-rjf6"
+        }
+      ]
+    },
+    {
+      "name": "zod",
+      "severity": "high",
+      "isDirect": true,
+      "range": "<4.6.6",
+      "nodes": [
+        "node_modules/zod"
+      ],
+      "effects": [],
+      "fixAvailable": true,
+      "via": [
+        {
+          "source": 1243066,
+          "title": "Zod can exhaust memory while validating oversized constrained collections",
+          "severity": "high",
+          "range": "<4.6.6",
+          "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5"
+        }
+      ]
+    }
+  ]
+}

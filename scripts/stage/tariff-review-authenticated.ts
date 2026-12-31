@@ -156,6 +156,15 @@ async function main(){
     assert(!(await aggregate.innerText()).includes("Synthetic Family"),"Aggregate review must not disclose family names");
     await familyPage.getByRole("button",{name:"Familienrechnung",exact:true}).click();
     const family=familyPage.getByRole("region",{name:"Familienbeitragsvorschau"});
+    const familyHeading=family.getByRole("heading",{name:"Familie · 2026/27",exact:true});
+    await familyHeading.waitFor();
+    await familyPage.waitForFunction(()=>document.activeElement?.textContent==="Familie · 2026/27");
+    assert.equal(await familyPanel.evaluate(el=>el.open),false,"Entering named family workflow collapses aggregate review");
+    await familySummary.click();
+    await aggregate.getByText("4 Personen in der Auswahl",{exact:true}).waitFor();
+    assert.equal(await familyPanel.getByRole("switch",{name:"Familienbeziehungen prüfen"}).getAttribute("aria-checked"),"true","Reopening aggregate keeps the selected family review");
+    await familySummary.click();
+    assert.equal(await familyPanel.evaluate(el=>el.open),false);
     for(const name of ["Adult","Child A","Child B"]){
       await family.getByLabel("Mitglieder suchen").fill("Synthetic Family "+name);
       await family.getByRole("button",{name:new RegExp("Synthetic Family "+name)}).click();

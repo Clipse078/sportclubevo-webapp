@@ -31,6 +31,18 @@ jobs:
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - name: Check web runtime source discovery boundary
+        if: github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck'
+        run: |
+          set -euo pipefail
+          # Server-only scripts, native app and audit snapshots are excluded
+          # from Tailwind discovery; ensure no web runtime import crosses it.
+          if git grep -l -E "(from[[:space:]]*['\"]|import\(['\"])(@/|(\.\./)+)(scripts/|prisma/|apps/mobile/|audit-packages/)" -- app components lib hooks i18n ':!**/__tests__/**'; then
+            echo "HOLD: verify the imported source before excluding it from web utility discovery"
+            exit 1
+          else
+            test "$?" = 1
+          fi
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}
       - name: Full repository lint (mandatory)
@@ -178,6 +190,80 @@ jobs:
             console.error("HOLD: high/critical runtime dependency findings require applicability review and remediation or documented owner-approved disposition");
             process.exitCode=1;
           }
+          JS
+
+      - name: Prepare uncommitted compatible security update for review
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/first-six-runtime-advisories.json"
+          test -s "$report"
+          count="$(node -e 'const r=require(process.argv[1]);process.stdout.write(String((r.metadata?.vulnerabilities?.critical||0)+(r.metadata?.vulnerabilities?.high||0)))' "$report")"
+          if [ "$count" = 0 ]; then exit 0; fi
+          # Static applicability inventory, restricted to tracked source paths.
+          # Only filenames are printed (not source text or config values).
+          for pattern in 'next-auth/providers/' 'nodemailer' 'mailparser' 'fast-xml-parser' 'next/og' 'dangerouslyAllowSVG' 'use cache' 'papaparse' 'prosemirror-view' 'undici'; do
+            printf 'SCE_SECURITY_SOURCE %s\n' "$pattern"
+            git grep -l -F "$pattern" -- app lib components scripts auth.ts next.config.ts next.config.mjs || test "$?" = 1
+          done
+          direct_mail=used
+          if git grep -l -F 'nodemailer' -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs'; then
+            direct_mail=used
+          else
+            grep_status=$?
+            test "$grep_status" = 1
+            direct_mail=no-tracked-source-reference
+          fi
+          echo "SCE_DIRECT_MAIL_SOURCE $direct_mail"
+          # This is an uncommitted resolution proposal, not the tested candidate.
+          # Run in an isolated temp directory with no repository credentials,
+          # no package lifecycle scripts, no forced or major audit upgrades,
+          # no deployed app, no database, and no writes to the checkout.
+          proposal="$(mktemp -d "$RUNNER_TEMP/sce-lock-proposal.XXXXXX")"
+          trap 'rm -rf "$proposal"' EXIT
+          cp package.json package-lock.json "$proposal/"
+          cp package-lock.json "$proposal/original-lock.json"
+          cd "$proposal"
+          npm_safe() {
+            env -i PATH="$PATH" HOME="$HOME" CI=true npm_config_userconfig=/dev/null timeout 150 npm "$@"
+          }
+          npm_safe view next-auth dist-tags --json
+          npm_safe view next-auth@beta version peerDependencies dependencies --json || true
+          npm_safe view @auth/core@latest version peerDependencies --json || true
+          npm_safe view mailparser@latest version dependencies --json || true
+          npm_safe pkg set 'dependencies.next=16.5.3' 'devDependencies.eslint-config-next=16.5.3' 'dependencies.fast-xml-parser=5.12.2' 'overrides.@vercel/blob.undici=6.29.1'
+          if [ "$direct_mail" = no-tracked-source-reference ]; then
+            # Credentials-only auth declares nodemailer as an optional peer.
+            # Propose removing an unused direct pin; do not change mailparser's
+            # own dependency or disable npm peer checks. Actual review/QA required.
+            npm_safe pkg delete dependencies.nodemailer 'devDependencies.@types/nodemailer'
+          fi
+          npm_safe install --package-lock-only --ignore-scripts --no-audit --no-fund
+          status=0
+          npm_safe audit fix --package-lock-only --ignore-scripts --no-fund --json > audit-fix.json || status=$?
+          test "$status" = 0 || test "$status" = 1
+          status=0
+          npm_safe audit --omit=dev --ignore-scripts --json > proposal-audit.json || status=$?
+          test "$status" = 0 || test "$status" = 1
+          node <<'JS'
+          const fs=require("node:fs"), crypto=require("node:crypto");
+          const sha=data=>crypto.createHash("sha256").update(data).digest("hex");
+          const originalText=fs.readFileSync("original-lock.json","utf8");
+          const original=JSON.parse(originalText);
+          const lockText=fs.readFileSync("package-lock.json","utf8");
+          const lock=JSON.parse(lockText);
+          const manifest=JSON.parse(fs.readFileSync("package.json","utf8"));
+          const audit=JSON.parse(fs.readFileSync("proposal-audit.json","utf8"));
+          if(audit.error||!audit.metadata?.vulnerabilities||!audit.vulnerabilities)throw Error("Unverified proposal audit");
+          console.log("SCE_SECURITY_PROPOSAL_AUDIT "+JSON.stringify({ counts:audit.metadata.vulnerabilities, severe:Object.values(audit.vulnerabilities).filter(x=>["critical","high"].includes(x.severity)).map(x=>({name:x.name,range:x.range,fixAvailable:x.fixAvailable})) }));
+          const {packages,...top}=lock;
+          const keys=Object.keys(packages);
+          const changed=keys.filter(k=>JSON.stringify(packages[k])!==JSON.stringify(original.packages[k]));
+          console.log("SCE_SECURITY_PROPOSAL_MANIFEST "+JSON.stringify({dependencies:manifest.dependencies,devDependencies:manifest.devDependencies,overrides:manifest.overrides}));
+          console.log("SCE_SECURITY_PROPOSAL_HEADER "+JSON.stringify({originalSha256:sha(originalText),proposalSha256:sha(lockText),top,entries:keys.length,changed:changed.length}));
+          for(let i=0;i<keys.length;i+=60)console.log("SCE_SECURITY_PROPOSAL_ORDER "+JSON.stringify(keys.slice(i,i+60)));
+          for(const key of changed)console.log("SCE_SECURITY_PROPOSAL_ENTRY "+JSON.stringify([key,packages[key]]));
+          console.log("SCE_SECURITY_PROPOSAL_END "+sha(lockText));
           JS
 
   documentation-authoring-focused:

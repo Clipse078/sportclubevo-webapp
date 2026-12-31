@@ -1,5 +1,5 @@
 "use client";
-import {useState,useMemo} from "react";
+import {useState,useMemo,useEffect,useRef} from "react";
 import {PersonAvatar} from "@/components/shared/PersonAvatar";
 import {type Contact,money,debtorSchema} from "@/lib/finance/invoicing/model";
 import type {Tariff} from "@/lib/finance/invoicing/pricing";
@@ -11,6 +11,12 @@ import styles from "./invoices.module.css";
 export function FamilyFees({seed=[],tenantId,people,rules,season,due,done,canSave,onSaved}:{seed?:Contact[];canSave:boolean;onSaved:(v:Tariff[])=>void;tenantId:string;people:Contact[];rules:Tariff[];season:string;due:string;done:()=>void}){
  const defaults=rules.find(t=>t.familyDefaults?.season===season)?.familyDefaults;
  const [notice,tell]=useState("");
+ const headingRef=useRef<HTMLHeadingElement>(null);
+ useEffect(()=>{
+  // The launch button is removed when this lazy workspace opens. Recover
+  // keyboard focus only if the user has not already moved it elsewhere.
+  if(document.activeElement===document.body)headingRef.current?.focus();
+ },[]);
  const [roles,assign]=useState(()=>new Map<string,Household["members"][number]["role"]>(rules.map(r=>[r.name,r.familyDefaults?.season===season?r.familyDefaults.role:"normal"] as const)));
  const [draft,set]=useState<Household>({season,due,guardian:"",members:seed.map(p=>{
  const ts=choices(p,rules);
@@ -68,7 +74,7 @@ export function FamilyFees({seed=[],tenantId,people,rules,season,due,done,canSav
  const valid=!!calc?.net&&payer&&recipients.every(p=>p&&debtorSchema.safeParse(p.debtor).success)&&calc.invoices.every(i=>i.items.length<=5);
  return <fieldset className={styles.household} disabled={busy}>
  <section className={styles.card} aria-label="Familienbeitragsvorschau">
- <div className={styles.bar}><h2>{review?"Vorschau":"Familie"} · {season}</h2><strong>{calc?money(calc.net):draft.members.length+" ausgewählt"}</strong></div>
+ <div className={styles.bar}><h2 ref={headingRef} tabIndex={-1} className="scroll-mt-24">{review?"Vorschau":"Familie"} · {season}</h2><strong>{calc?money(calc.net):draft.members.length+" ausgewählt"}</strong></div>
  {!review&&<>
 
  <label>Mitglieder suchen<input type="search" value={q} onChange={e=>search(e.target.value)} placeholder="Elternteil oder Kind hinzufügen"/></label>
