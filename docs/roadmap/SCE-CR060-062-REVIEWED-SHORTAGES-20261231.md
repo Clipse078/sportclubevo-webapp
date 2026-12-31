@@ -1,0 +1,5 @@
+# CR060/062 · Reviewed cart shortages → supplier preview
+
+The manager now explicitly confirms remaining quantity-SKU shortages only after available loan stock is exhausted, under exact current trainer, cart and article revisions. The trainer sees the reviewed planning quantity. The supplier workspace offers separate Kit planning and Reviewed team shortages modes; the latter includes only explicitly reviewed currently eligible quantities for active trainer/team-season and subtracts current free stock once across all visible reviewed carts. No combined total with kit planning; no double counting. Preview checks exact cart, stock and canonical active Finance supplier versions; stale data fails closed. A stock issue clears the affected line's prior shortage review. All output is planning only; no purchase order, reservation, payment, funding or actual mutation.
+
+Remaining: persistent supplier order, finance commitment and receipt lifecycle, cancellation/consumables, independent visual/9.5 and hosted protected evaluation. No schema migration, new service, native capability or PROD change.

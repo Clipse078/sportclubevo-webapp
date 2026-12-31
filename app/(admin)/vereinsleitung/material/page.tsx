@@ -23,10 +23,10 @@ import { parseCatalogFilter } from "@/lib/club-operations/stock-catalog";
 import { StockCatalog } from "@/lib/club-operations/StockCatalog";
 import { materialCameraEvaluation } from "@/lib/security/headers";
 import { StockScanner,StockQrLabel } from "@/lib/club-operations/StockScanner";
-import {fulfilTeamOrderLine} from "@/lib/club-operations/team-order-fulfilment-actions";
+import {fulfilTeamOrderLine,confirmTeamOrderShortage} from "@/lib/club-operations/team-order-fulfilment-actions";
 import {readTeamOrderReview} from "@/lib/club-operations/team-order-review";
 import { SupplierDraftWorkspace } from "@/lib/club-operations/SupplierDraftWorkspace";
-import { canPreviewSupplierDraft,loadSupplierDraft,previewSupplierDraft } from "@/lib/club-operations/supplier-draft-actions";
+import { canPreviewSupplierDraft,loadSupplierDraft,previewSupplierDraft,loadReviewedSupplierDraft,previewReviewedSupplierDraft } from "@/lib/club-operations/supplier-draft-actions";
 import {OrderRuleFields} from "@/lib/club-operations/OrderRuleFields";
 import {saveOrderRule} from "@/lib/club-operations/order-rule-actions";
 import {orderRule} from "@/lib/club-operations/order-rule";
@@ -59,12 +59,14 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Team-Materialbedarf",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}><div className="space-y-4">
       <InventoryViewNav teams={false} showTeams={ctx.teams} showTeamDemand teamDemand/>
       <p className="text-sm">Lager zuerst: verfügbare Artikel direkt ausgeben. Freie Mengen sind Momentaufnahmen, keine Reservierung oder Budgetfreigabe.</p>
-      {notice==="issued"?<p role="status">Lagerausgabe gespeichert.</p>:["stale","invalid"].includes(notice)?<p role="alert">Ausgabe nicht gespeichert. Bitte prüfen und neu laden.</p>:null}
+      {notice==="issued"?<p role="status">Lagerausgabe gespeichert.</p>:notice==="shortage"?<p role="status">Fehlmenge für die Lieferantenplanung geprüft.</p>:["stale","invalid"].includes(notice)?<p role="alert">Ausgabe nicht gespeichert. Bitte prüfen und neu laden.</p>:null}
       {rows===null?<p role="alert">Bedarf nicht verfügbar.</p>:rows.length===0?<p className={panel}>Kein offener Teambedarf.</p>:rows.map(row=><article className={panel+" space-y-3"} key={row.id}>
         <div className="flex flex-wrap justify-between gap-2"><h2 className="font-semibold">{row.team} · {row.season}</h2><span data-sce-status-tone={row.current?"waiting":"danger"}>{row.current?"Zur Materialprüfung":"Saison prüfen"}</span></div>
         {row.custodian?<p className="text-sm">Verantwortlich: {row.custodian.name}</p>:<p className="text-sm">Keine bestätigte Ausgabe-Zuständigkeit.</p>}
         {row.lines.map(line=><section key={line.id} aria-label={line.title} className="space-y-2 border-t border-[var(--border)] pt-3 min-w-0"><div className="flex flex-wrap justify-between gap-2"><strong>{line.title}</strong><span>{line.quantity} beantragt · {line.issued} ausgegeben · {line.remaining} offen</span></div>
           {line.remaining>0&&<p className="text-sm">{!line.eligible?"Artikel oder Kit-Ziel prüfen":line.consumable?"Verbrauchsmaterial separat prüfen":`Lager frei ${line.free} · ${line.missing} Bedarf ausser Lager`}</p>}
+          {line.reviewedShortage>0&&<p className="text-sm">Geprüfte Planungsmenge: {line.reviewedShortage} · keine Budgetfreigabe</p>}
+          {row.current&&row.custodian&&line.canRoute&&line.maximum===0&&line.missing>0&&line.reviewedShortage!==line.missing&&<OperationForm action={confirmTeamOrderShortage.bind(null,ctx.t,ctx.user,row.id,row.revision,line.id,line.revision,row.custodian.id)}><button className={button}>Fehlmenge für Planung prüfen</button></OperationForm>}
           {row.current&&row.custodian&&line.maximum>0&&<OperationForm action={fulfilTeamOrderLine.bind(null,ctx.t,ctx.user,row.id,row.revision,line.id,line.revision,row.custodian.id)} className="flex flex-wrap items-end gap-3">
             <label className="min-w-0 flex-1">Ausgabemenge<input className="block min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3" name="quantity" type="number" min={1} max={line.maximum} defaultValue={line.maximum} required/></label>
             <label className="min-w-0 flex-1">Rückgabedatum<input className="block min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3" name="due" type="date" min={ctx.today} required/></label>
@@ -75,11 +77,13 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   }
   if(pick("sicht")==="lieferanten"&&!id&&!creating&&pick("batch")!=="1"){
     if(!await canPreviewSupplierDraft(t,user))notFound();
-    const source=await loadSupplierDraft(t,user);
+    const reviewed=pick("quelle")==="geprueft";
+    const source=reviewed?await loadReviewedSupplierDraft(t,user):await loadSupplierDraft(t,user);
     if(!await canPreviewSupplierDraft(t,user))notFound();
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Lieferantenentwürfe",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}>
       <div className="space-y-4"><InventoryViewNav teams={false} showTeams={ctx.teams} supplierDraft showSupplierDraft/>
-        {source?<SupplierDraftWorkspace lines={source.lines} suppliers={source.suppliers} preview={previewSupplierDraft.bind(null,t,user)}/>:<p role="alert">Bedarf nicht verfügbar. Es werden keine unvollständigen Zahlen angezeigt.</p>}
+        <nav aria-label="Bedarfsquelle" className="flex flex-wrap gap-2"><a className={reviewed?button:primary} aria-current={!reviewed?"page":undefined} href={path+"?sicht=lieferanten"}>Kit-Planung</a><a className={reviewed?primary:button} aria-current={reviewed?"page":undefined} href={path+"?sicht=lieferanten&quelle=geprueft"}>Geprüfte Team-Fehlmengen</a></nav>
+        {source?<SupplierDraftWorkspace key={reviewed?"reviewed":"kit"} reviewed={reviewed} lines={source.lines} suppliers={source.suppliers} preview={(reviewed?previewReviewedSupplierDraft:previewSupplierDraft).bind(null,t,user)}/>:<p role="alert">Bedarf nicht verfügbar. Es werden keine unvollständigen Zahlen angezeigt.</p>}
       </div>
     </SceWorkspaceChrome>;
   }

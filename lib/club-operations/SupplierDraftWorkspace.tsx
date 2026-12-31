@@ -4,7 +4,7 @@ import type {Choice,DemandLine,SupplierParty,SupplierDraft} from "./supplier-dra
 type Result={ok:true;groups:SupplierDraft}|{ok:false;message:string};
 const input="min-h-11 w-full min-w-0 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base";
 const key=(row:DemandLine)=>row.article+":"+row.teamSeasonId;
-export function SupplierDraftWorkspace({lines,suppliers,preview}:{lines:DemandLine[];suppliers:SupplierParty[];preview:(choices:Choice[])=>Promise<Result>}){
+export function SupplierDraftWorkspace({lines,suppliers,preview,reviewed=false}:{lines:DemandLine[];suppliers:SupplierParty[];reviewed?:boolean;preview:(choices:Choice[])=>Promise<Result>}){
   const [query,setQuery]=useState("");const [page,setPage]=useState(0);
   const [quantities,setQuantities]=useState<Record<string,string>>({});
   const [parties,setParties]=useState<Record<string,string>>({});
@@ -18,18 +18,18 @@ export function SupplierDraftWorkspace({lines,suppliers,preview}:{lines:DemandLi
   });
   function submit(){
     if(!valid||pending)return;
-    const choices=selected.map(l=>({article:l.article,revision:l.revision,teamSeasonId:l.teamSeasonId,quantity:Number(quantities[key(l)]),supplierId:parties[l.article],supplierVersion:suppliers.find(s=>s.id===parties[l.article])!.version}));
+    const choices=selected.map(l=>({article:l.article,revision:l.revision,teamSeasonId:l.teamSeasonId,quantity:Number(quantities[key(l)]),supplierId:parties[l.article],supplierVersion:suppliers.find(s=>s.id===parties[l.article])!.version,...(l.cartId?{cartId:l.cartId,cartRevision:l.cartRevision}:{})}));
     startTransition(async()=>{try{setResult(await preview(choices))}catch{setResult({ok:false,message:"Vorschau nicht verfügbar. Bitte erneut versuchen."})}});
   }
   return <section className="min-w-0 space-y-4" aria-label="Lieferantenentwurf">
-    <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm">Planungsentwurf aus aktiven Kit-Zielen. Zuerst vorhandenen Lagerbestand einplanen. Keine Budgetfreigabe, Bestellung, Reservierung oder Buchung.</p>
+    <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm">{reviewed?"Planungsentwurf aus ausdrücklich geprüften Team-Fehlmengen.":"Planungsentwurf aus aktiven Kit-Zielen."} Zuerst vorhandenen Lagerbestand einplanen. Keine Budgetfreigabe, Bestellung, Reservierung oder Buchung.</p>
     {!suppliers.length&&<p role="status" className="rounded-xl border border-[var(--border)] p-4">Keine aktiven Lieferanten im Finanzmodul vorhanden.</p>}
     <div className="flex flex-wrap items-center gap-3"><input aria-label="Bedarf suchen" type="search" value={query} maxLength={100} onChange={e=>{setQuery(e.target.value);setPage(0)}} className={input+" sm:max-w-xs"} placeholder="Artikel, Team, Saison"/><strong>{matches.length} Bedarfslinien</strong></div>
-    {!matches.length&&<p className="rounded-xl border border-[var(--border)] p-4">Kein ungedeckter Kit-Bedarf in dieser Ansicht.</p>}
+    {!matches.length&&<p className="rounded-xl border border-[var(--border)] p-4">{reviewed?"Keine geprüften ungedeckten Team-Fehlmengen.":"Kein ungedeckter Kit-Bedarf in dieser Ansicht."}</p>}
     <div className="space-y-2">{matches.slice(page*25,page*25+25).map(row=>{
       const id=key(row),over=(totals.get(row.article)??0)>row.net;
       return <article key={id} className="grid min-w-0 gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem] [overflow-wrap:anywhere]">
-        <div><h3 className="font-semibold">{row.title}</h3><p className="text-sm text-[var(--text-2)]">{row.team} · {row.season}</p><p className="text-sm">Ziel-Lücke {row.shortage} · Lager frei {row.free} · Nettobedarf Artikel {row.net}</p>{over&&<p role="alert" data-sce-status-tone="danger">Nettobedarf überschritten</p>}</div>
+        <div><h3 className="font-semibold">{row.title}</h3><p className="text-sm text-[var(--text-2)]">{row.team} · {row.season}</p><p className="text-sm">{reviewed?"Geprüfter Bedarf":"Ziel-Lücke"} {row.shortage} · Lager frei {row.free} · Nettobedarf Artikel {row.net}</p>{over&&<p role="alert" data-sce-status-tone="danger">Nettobedarf überschritten</p>}</div>
         <label className="min-w-0">Lieferant<select aria-label={"Lieferant "+row.title+" "+row.team+" "+row.season} className={input+" mt-1"} disabled={pending||!suppliers.length} value={parties[row.article]??""} onChange={e=>{setParties(p=>({...p,[row.article]:e.target.value}));setResult(null)}}><option value="">Auswählen</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <label>Menge<input aria-label={"Menge "+row.title+" "+row.team+" "+row.season} type="number" min={0} max={row.shortage} step={1} value={quantities[id]??"0"} disabled={pending||!suppliers.length} onChange={e=>{setQuantities(q=>({...q,[id]:e.target.value}));setResult(null)}} className={input+" mt-1"}/></label>
       </article>;

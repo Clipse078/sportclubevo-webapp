@@ -4,9 +4,11 @@ import { inventoryContext } from "./access";
 import { currentOperationAuthority } from "./mutation-authority";
 import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
-import { buildSupplierDraft,demandLines,type Choice,type SupplierParty,type DemandLine } from "./supplier-draft";
+import {currentTrainerAllocationWhere} from "@/lib/teams/current-trainer-scope";
+import {validOrderCart,type TeamOrderCart} from "./team-order-cart";
+import { buildSupplierDraft,demandLines,reviewedDemandLines,type Choice,type SupplierParty,type DemandLine } from "./supplier-draft";
 import type {Inventory} from "./inventory";
-import type {Prisma} from "@prisma/client";
+import {Prisma} from "@prisma/client";
 async function authority(db:Prisma.TransactionClient,t:string,user:string){
   if(!await currentOperationAuthority(db,t,user,{material:true,teams:true}))return false;
   const tenant=await db.tenant.findFirst({where:{id:t,status:"ACTIVE"},select:{key:true}});
@@ -38,6 +40,40 @@ export async function previewSupplierDraft(t:string,user:string,choices:Choice[]
   if(!Array.isArray(choices)||choices.length>100||!await canPreviewSupplierDraft(t,user))return {ok:false as const,message:"Berechtigung oder Auswahl prüfen."};
   const result=await prisma.$transaction(async tx=>{
     const source=await snapshot(tx,t,user);
+    if(!source)return {ok:false as const,message:"Bedarf nicht verfügbar."};
+    try{return {ok:true as const,groups:buildSupplierDraft(source.lines,source.suppliers,choices)}}catch{return {ok:false as const,message:"Bedarf, Lagerbestand oder Lieferant geändert. Bitte neu laden und prüfen."};}
+  },{isolationLevel:"RepeatableRead"});
+  return await canPreviewSupplierDraft(t,user)?result:{ok:false as const,message:"Berechtigung geändert."};
+}
+
+async function reviewedSnapshot(db:Prisma.TransactionClient,t:string,user:string):Promise<Snapshot|null>{
+  if(!await authority(db,t,user))return null;
+  const [carts,suppliers,tenant]=await Promise.all([
+    db.$queryRaw<{id:string;revision:number;body:TeamOrderCart}[]>`SELECT id,revision,body FROM (SELECT DISTINCT ON(id) id,revision,body FROM "ClubOperation" WHERE tenant=${t} AND kind='request' ORDER BY id,revision DESC) latest WHERE body->>'type'='team-material-cart-v1' AND body->>'cartState'='reviewed' LIMIT 501`,
+    db.clubFinanceParty.findMany({where:{tenantId:t,supplier:true,archived:false},select:{id:true,name:true,version:true},orderBy:[{name:"asc"},{id:"asc"}],take:501}),
+    db.tenant.findUnique({where:{id:t},select:{key:true}})
+  ]);
+  if(!tenant||carts.length>500||suppliers.length>500||carts.some(c=>!validOrderCart(c.body)))return null;
+  const selected=carts.filter(c=>c.body.lines.some(l=>l.reviewedShortage));
+  if(!selected.length)return {lines:[],suppliers};
+  const [trainers,seasons]=await Promise.all([
+    db.trainerTeamMember.findMany({where:{OR:selected.map(c=>currentTrainerAllocationWhere({tenantId:t,tenantKey:tenant.key,userId:c.body.orderOwner,teamId:c.body.teamId,teamSeasonId:c.body.teamSeasonId}))},select:{teamSeasonId:true,person:{select:{userId:true}}}}),
+    db.teamSeason.findMany({where:{id:{in:selected.map(c=>c.body.teamSeasonId)},status:"ACTIVE",team:{tenantId:t,isActive:true}},select:{id:true,teamId:true,team:{select:{name:true}},season:{select:{name:true}}}})
+  ]);
+  const current=selected.filter(c=>trainers.filter(a=>a.teamSeasonId===c.body.teamSeasonId&&a.person.userId===c.body.orderOwner).length===1);
+  const ids=[...new Set(current.flatMap(c=>c.body.lines.filter(l=>l.reviewedShortage).map(l=>l.id)))];
+  const rows=ids.length?await db.$queryRaw<{id:string;revision:number;body:Inventory}[]>`SELECT DISTINCT ON(id) id,revision,body FROM "ClubOperation" WHERE tenant=${t} AND kind='stock' AND id IN (${Prisma.join(ids)}) ORDER BY id,revision DESC`:[];
+  try{return {suppliers,lines:reviewedDemandLines(rows,seasons.map(s=>({id:s.id,teamId:s.teamId,team:s.team.name,season:s.season.name})),current)}}catch{return null;}
+}
+export async function loadReviewedSupplierDraft(t:string,user:string){
+  if(!await canPreviewSupplierDraft(t,user))return null;
+  const result=await prisma.$transaction(tx=>reviewedSnapshot(tx,t,user),{isolationLevel:"RepeatableRead"});
+  return await canPreviewSupplierDraft(t,user)?result:null;
+}
+export async function previewReviewedSupplierDraft(t:string,user:string,choices:Choice[]){
+  if(!Array.isArray(choices)||choices.length>100||!await canPreviewSupplierDraft(t,user))return {ok:false as const,message:"Berechtigung oder Auswahl prüfen."};
+  const result=await prisma.$transaction(async tx=>{
+    const source=await reviewedSnapshot(tx,t,user);
     if(!source)return {ok:false as const,message:"Bedarf nicht verfügbar."};
     try{return {ok:true as const,groups:buildSupplierDraft(source.lines,source.suppliers,choices)}}catch{return {ok:false as const,message:"Bedarf, Lagerbestand oder Lieferant geändert. Bitte neu laden und prüfen."};}
   },{isolationLevel:"RepeatableRead"});
