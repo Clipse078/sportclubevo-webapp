@@ -89,13 +89,15 @@ describe("CR084 disclosure, route state and accessibility",()=>{
     await user.click(club);
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("region",{name:labels.navigation})).not.toBeInTheDocument();
-    expect(panel).toHaveAttribute("hidden");
+    expect(panel).toHaveAttribute("aria-hidden","true");
+    expect(panel).not.toHaveAttribute("hidden");
     expect(panel).toHaveAttribute("inert");
     expect(more).toHaveFocus();
     await user.click(more);
     expect(screen.getByRole("region",{name:labels.navigation})).toBe(panel);
     expect(club).toHaveAttribute("aria-expanded","true");
     expect(panel).not.toHaveAttribute("inert");
+    expect(panel).not.toHaveAttribute("aria-hidden");
     await user.keyboard("{Escape}");
     view.rerender(<Fixture rights={[]}/>);
     await user.click(more);

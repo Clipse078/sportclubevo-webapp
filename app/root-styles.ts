@@ -3,4 +3,4 @@ import "./globals.css";
 import "./warm-layout.css";
 import "./status-colors.css";
 
-export const rootStyles: string[] = [];
+export const rootStyles: {href:string;media?:string}[] = [];

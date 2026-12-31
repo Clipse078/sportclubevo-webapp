@@ -185,7 +185,7 @@ export function AdaptiveNavigationSurface(props:Props){
       <NavigationTree {...treeProps} compact={compact} onExpand={expandTree} onNavigate={noAction}/>
     </aside>
     {keepMore&&<section key="more-drawer" className="sce-adaptive-mobile-more" id={drawerId} aria-label={labels.navigation}
-      hidden={!moreOpen} inert={!moreOpen}
+      aria-hidden={!moreOpen?true:undefined} inert={!moreOpen}
       onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();closeMore()}}}>
       <div className="sce-adaptive-mobile-heading"><h2>{labels.more}</h2>
         <button type="button" className="sce-adaptive-toggle" ref={close} aria-label={labels.close} onClick={()=>closeMore()}><X size={22}/></button>
