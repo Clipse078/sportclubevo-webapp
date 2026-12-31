@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { prisma } from "@/lib/db/prisma";
-import { inventoryContext } from "@/lib/club-operations/access";
+import { inventoryContext,operationTime } from "@/lib/club-operations/access";
 import {currentOperationAuthority} from "@/lib/club-operations/mutation-authority";
 import { findHolders, saveInventory, stockHistory, resolveStockScan } from "@/lib/club-operations/inventory-actions";
 import { available } from "@/lib/club-operations/workflows";
@@ -26,6 +26,7 @@ import {ArticlePhotoPanel} from "@/lib/club-operations/ArticlePhoto";
 import { StockCatalog } from "@/lib/club-operations/StockCatalog";
 import { materialCameraEvaluation } from "@/lib/security/headers";
 import { StockScanner,StockQrLabel } from "@/lib/club-operations/StockScanner";
+import {loadCartReceiptEvidence,saveCartReceiptEvidence} from "@/lib/club-operations/cart-receipt-actions";
 import {fulfilTeamOrderLine,confirmTeamOrderShortage} from "@/lib/club-operations/team-order-fulfilment-actions";
 import {readTeamOrderReview} from "@/lib/club-operations/team-order-review";
 import { SupplierDraftWorkspace } from "@/lib/club-operations/SupplierDraftWorkspace";
@@ -57,6 +58,19 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const id=pick("item"),creating=pick("new")==="1"&&!id,notice=pick("notice");
   const teamView=pick("sicht")==="teams";
   if(pick("sicht")==="teambedarf"&&!id&&!creating&&pick("batch")!=="1"){
+    const receiptCart=pick("eingang"),receiptArticle=pick("artikel");
+    if(receiptCart){
+      const evidence=await loadCartReceiptEvidence(ctx.t,ctx.user,receiptCart,receiptArticle);
+      const notice=pick("receiptNotice");
+      return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Wareneingang zuordnen",primaryAction:<a className={button} href={path+"?sicht=teambedarf"}>Zum Teambedarf</a>}}><div className="space-y-4">
+        <p className="text-sm">Bereits gebuchte physische Zugänge einem geprüften Teambedarf zuordnen. Keine neue Bestandsbuchung, Reservierung oder Finanzfreigabe.</p>
+        {notice==="linked"?<p role="status">Wareneingang zugeordnet.</p>:["stale","invalid"].includes(notice)?<p role="alert">Zuordnung nicht gespeichert. Bitte neu laden.</p>:null}
+        {evidence?<section className={panel}><h2 className="font-semibold">{evidence.title}</h2><p>{evidence.planned} geprüfter Bedarf · {evidence.linked} Wareneingang zugeordnet · {Math.max(0,(evidence.planned??0)-evidence.linked)} ohne Zuordnung</p>
+          {!evidence.choices.length?<p>Keine weiteren passenden unzugeordneten Zugänge.</p>:evidence.choices.map(receipt=><article key={receipt.stockRevision} className="space-y-2 border-t border-[var(--border)] pt-3"><h3 className="font-medium">Zugang · {operationTime(ctx.zone).format(new Date(receipt.changed))}</h3><p>{receipt.received} gebucht · {receipt.allocated} bereits zugeordnet · maximal {receipt.maximum} für diesen Bedarf</p><OperationForm action={saveCartReceiptEvidence.bind(null,ctx.t,ctx.user,receiptCart,receiptArticle,evidence.revision,receipt.stockRevision)} className="flex flex-wrap items-end gap-2"><label className="min-w-0 flex-1">Zuordnungsmenge<input className="block min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3" type="number" name="quantity" min={1} max={receipt.maximum} defaultValue={receipt.maximum} required/></label><button className={primary}>Wareneingang zuordnen</button></OperationForm></article>)}
+          <a className={button} href={path+"?sicht=teambedarf"}>Zur Lagerausgabe</a>
+        </section>:<p role="alert">Keine aktuelle geprüfte Bedarfszuordnung verfügbar.</p>}
+      </div></SceWorkspaceChrome>;
+    }
     const rows=await readTeamOrderReview(ctx);
     const notice=pick("cartNotice");
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Team-Materialbedarf",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}><div className="space-y-4">
@@ -68,8 +82,10 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
         {row.custodian?<p className="text-sm">Verantwortlich: {row.custodian.name}</p>:<p className="text-sm">Keine bestätigte Ausgabe-Zuständigkeit.</p>}
         {row.lines.map(line=><section key={line.id} aria-label={line.title} className="space-y-2 border-t border-[var(--border)] pt-3 min-w-0"><div className="flex flex-wrap justify-between gap-2"><strong>{line.title}</strong><span>{line.quantity} beantragt · {line.issued} ausgegeben · {line.remaining} offen</span></div>
           {line.remaining>0&&<p className="text-sm">{!line.eligible?"Artikel oder Kit-Ziel prüfen":line.consumable?"Verbrauchsmaterial separat prüfen":`Lager frei ${line.free} · ${line.missing} Bedarf ausser Lager`}</p>}
-          {line.reviewedShortage>0&&<p className="text-sm">Geprüfte Planungsmenge: {line.reviewedShortage} · keine Budgetfreigabe</p>}
-          {row.current&&row.custodian&&line.canRoute&&line.maximum===0&&line.missing>0&&line.reviewedShortage!==line.missing&&<OperationForm action={confirmTeamOrderShortage.bind(null,ctx.t,ctx.user,row.id,row.revision,line.id,line.revision,row.custodian.id)}><button className={button}>Fehlmenge für Planung prüfen</button></OperationForm>}
+          {line.reviewedShortage>0&&<p className="text-sm">Geprüfte Planungsmenge: {line.reviewedShortage} · {line.receiptPlanQuantity} Wareneingang zugeordnet · keine Budgetfreigabe</p>}
+          {line.receiptQuantity>0&&<p className="text-sm">{line.receiptQuantity} physische Zugänge insgesamt zugeordnet (keine Reservierung)</p>}
+          {row.current&&row.custodian&&line.reviewedShortage>0&&line.reviewedStockRevision>0&&<a className={button} href={path+"?"+new URLSearchParams({sicht:"teambedarf",eingang:row.id,artikel:line.id})}>Wareneingang zuordnen</a>}
+          {row.current&&row.custodian&&line.canRoute&&line.maximum===0&&line.missing>0&&(line.reviewedShortage!==line.missing||!line.reviewedStockRevision)&&<OperationForm action={confirmTeamOrderShortage.bind(null,ctx.t,ctx.user,row.id,row.revision,line.id,line.revision,row.custodian.id)}><button className={button}>Fehlmenge für Planung prüfen</button></OperationForm>}
           {row.current&&row.custodian&&line.maximum>0&&<OperationForm action={fulfilTeamOrderLine.bind(null,ctx.t,ctx.user,row.id,row.revision,line.id,line.revision,row.custodian.id)} className="flex flex-wrap items-end gap-3">
             <label className="min-w-0 flex-1">Ausgabemenge<input className="block min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3" name="quantity" type="number" min={1} max={line.maximum} defaultValue={line.maximum} required/></label>
             <label className="min-w-0 flex-1">Rückgabedatum<input className="block min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3" name="due" type="date" min={ctx.today} required/></label>

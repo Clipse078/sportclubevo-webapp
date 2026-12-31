@@ -31,7 +31,7 @@ export async function readTeamOrderReview(ctx:Awaited<ReturnType<typeof inventor
       const current=Boolean(valid&&scope.team.isActive&&scope.season.isActive&&scope.status==="ACTIVE");
       const candidates=trainers.filter(t=>t.teamSeasonId===c.body.teamSeasonId&&t.person.userId===c.body.orderOwner);
       const custodian=current&&candidates.length===1?candidates[0].person:null;
-      return {id:c.id,revision:c.revision,changed:c.changed.toISOString(),team:valid?scope.team.name:"Team prüfen",season:valid?scope.season.name:"Saison prüfen",current,custodian:custodian?{id:custodian.id,name:[custodian.firstName,custodian.lastName].join(" ")}:null,lines:c.body.lines.map(l=>({id:l.id,title:l.title,quantity:l.quantity,issued:l.issued??0,reviewedShortage:l.reviewedShortage??0,...lineStock(c.body,l,stockById.get(l.id))}))};
+      return {id:c.id,revision:c.revision,changed:c.changed.toISOString(),team:valid?scope.team.name:"Team prüfen",season:valid?scope.season.name:"Saison prüfen",current,custodian:custodian?{id:custodian.id,name:[custodian.firstName,custodian.lastName].join(" ")}:null,lines:c.body.lines.map(l=>({id:l.id,title:l.title,quantity:l.quantity,issued:l.issued??0,reviewedShortage:l.reviewedShortage??0,reviewedStockRevision:l.reviewedStockRevision??0,receiptQuantity:(l.receiptLinks??[]).reduce((n,r)=>n+r.quantity,0),receiptPlanQuantity:(l.receiptLinks??[]).filter(r=>r.reviewStockRevision===l.reviewedStockRevision).reduce((n,r)=>n+r.quantity,0),...lineStock(c.body,l,stockById.get(l.id))}))};
     });
   },{isolationLevel:"RepeatableRead"});
   const fresh=await inventoryContext();

@@ -1,5 +1,7 @@
 # SportClubEvo · Change-request register
 
+**31 December 2026 update:** [Per-CR STAGE evaluation release ledger (82 original CRs)](SCE-STAGE-EVALUATION-20261231.md). Original scope and historical statuses below are preserved.
+
 29 December 2026 · **82 requests · 81 outstanding · 1 verified live** · [Current priority list](#8-execution-order-and-gates) · [Verification after reconnect](#verification-after-reconnect)
 
 Design briefs on the scoped drafts · [Notifications](https://github.com/Clipse078/sportclubevo-webapp/blob/d51a7b1e782b4b67547e208a5f237fdcd26a127e/docs/roadmap/SCE-CR080-NOTIFICATIONS.md) · [Search](https://github.com/Clipse078/sportclubevo-webapp/blob/6fcc90cd4f28246038d71743a2f33fe4cddb9829/docs/roadmap/SCE-CR081-SEARCH.md) · [Person previews](https://github.com/Clipse078/sportclubevo-webapp/blob/937e74b7a4f6294fcf8ca81262e5cfcf6db630bb/docs/design/CR082-person-preview.md). The corresponding relative links in the tables resolve after integration.
