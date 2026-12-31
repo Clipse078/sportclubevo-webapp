@@ -1299,3 +1299,6 @@ All five requirement events now share canonical self/guardian responder authorit
 ### CR081 · Meeting title search
 
 Fresh active own tenant context and current Vereinsleitung workspace plus meetings.view/manage; actor permissions/role keys are intersected with current API authority. Exact canonical creator/user/organisation/restricted role/org/group predicate before bounded PostgreSQL candidates and canonical canSeeEntity after read. No protocol, description, participants, location or attachment data, no new permission or write; explicit source only. [Delivery record](SCE-CR081-MEETING-SEARCH-20261231.md).
+### CR082 · Training participant person cards
+
+Existing TRAININGS_VIEW/MANAGE and canonical tenant/team-season roster reads remain the authority. Active stable Person ID enables the shared card for already displayed name/avatar/trainer role or participation label only; inactive/legacy rows remain plain. No new profile link or lookup, permission/grant, contact data, write, migration or external provider. [Delivery record](SCE-CR082-TRAINING-PERSON-PREVIEW-20261231.md).
