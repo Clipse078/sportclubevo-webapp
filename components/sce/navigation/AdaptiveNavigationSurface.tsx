@@ -102,17 +102,16 @@ function NavigationTree({navigation,active,pathname,search,resolveHref,domainLab
 export function AdaptiveNavigationSurface(props:Props){
   const {navigation,active,pathname,search,resolveHref,labels,moreOpen,onMoreChange}=props;
   const wide=useSyncExternalStore(subscribe,wideSnapshot,serverWide);
-  const [mode,setMode]=useState<"auto"|"expanded"|"collapsed">("auto");
+  const [mode,setMode]=useState<"auto"|"expanded"|"collapsed"|"header-expanded">("auto");
   const compact=mode==="collapsed"||(mode==="auto"&&!wide);
   const aside=useRef<HTMLElement>(null),more=useRef<HTMLButtonElement>(null),close=useRef<HTMLButtonElement>(null);
-  const drawerId=useId(),sidebarId=useId(),restoreAfterHeaderExpand=useRef(false);
+  const drawerId=useId(),sidebarId=useId();
   useEffect(()=>{
-    if(!compact&&restoreAfterHeaderExpand.current){
-      restoreAfterHeaderExpand.current=false;
+    if(mode==="header-expanded"){
       aside.current?.querySelector<HTMLButtonElement>(".sce-adaptive-toggle")?.focus({preventScroll:true});
     }
-  },[compact]);
-  function expandFromHeader(){restoreAfterHeaderExpand.current=true;setMode("expanded");}
+  },[mode]);
+  function expandFromHeader(){setMode("header-expanded");}
   useEffect(()=>{
     const chrome=aside.current?.closest(".sce-authenticated-sticky-shell-chrome");
     if(!chrome)return;
@@ -161,7 +160,7 @@ export function AdaptiveNavigationSurface(props:Props){
   const personalActive=personalShortcutActive(pathname,search,navigation.personal);
   const tasksActive=Boolean(active.activeDestinationKey==="aufgaben"&&navigation.shortcuts.some(item=>item.key==="personal"));
   const focusNav=active.activeDomainId==="dashboard"||active.activeDomainId==="planning"||tasksActive;
-  return <>{props.renderHeader?.({compact,expand:expandFromHeader,sidebarId})}<div className="sce-adaptive-navigation" data-mode={mode} data-more-open={moreOpen?"true":"false"}>
+  return <>{props.renderHeader?.({compact,expand:expandFromHeader,sidebarId})}<div className="sce-adaptive-navigation" data-mode={mode==="header-expanded"?"expanded":mode} data-more-open={moreOpen?"true":"false"}>
     <aside key="persistent-sidebar" id={sidebarId} className="sce-adaptive-sidebar" ref={aside} data-compact={compact?"true":"false"} aria-label={labels.navigation}>
       <div className="sce-adaptive-sidebar-heading">
         <span className="sce-adaptive-label">{labels.navigation}</span>
