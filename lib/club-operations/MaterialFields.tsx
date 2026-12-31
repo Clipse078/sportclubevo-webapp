@@ -1,6 +1,6 @@
 "use client";
 
-import { NativeSwitch } from "@/components/ui/SwitchToggle";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { reviewerLabels } from "../reviewer-labels";
 import {PersonPicker} from "./PersonPicker";
 import {useEffect,useMemo,useRef,useState,useTransition} from "react";
@@ -52,12 +52,7 @@ export function MaterialFields({articles:stored,teams:groups,today,initial,loadA
       {pending||options===undefined?<p role="status">Bestand wird geladen …</p>:<>
         <p role="alert">Bestand nicht verfügbar. Bitte Berechtigung und Verbindung prüfen.</p>
         <button type="button" onClick={load} className="min-h-11 font-semibold underline">Erneut versuchen</button>
-        {missing>0&&<div className="sm:col-span-2 space-y-2">
-          <label className="flex min-h-11 items-center gap-3"><NativeSwitch name="shortageReview" value="yes" checked={reviewed}
-            onChange={e=>setReviewedKey(e.target.checked?reviewKey:"")}/>Fehlmenge von {missing} Stück zur Beschaffungsprüfung einreichen</label>
-          {reviewed&&<input type="hidden" name="shortageExpected" value={missing}/>}
-          <p className="text-sm">Verfügbarer Bestand wird reserviert. Keine Bestellung oder Ausgabe ohne weitere Prüfung.</p>
-        </div>}
+
       </>}
     </div>:!id&&(!articles.length||!teams.length)?
       <p className="py-2" role="status">{!articles.length?"Keine aktiven Artikel vorhanden.":"Keine aktiven Teams vorhanden."}</p>:
@@ -89,6 +84,15 @@ export function MaterialFields({articles:stored,teams:groups,today,initial,loadA
           Number.isSafeInteger(remaining)&&Number(amount)>0&&remaining<0?
           "Es fehlen "+(-remaining)+" Stück. Menge reduzieren, Fehlmenge prüfen oder Entwurf speichern.":
           current.free+" verfügbar. Erst die Genehmigung bucht die Ausleihe."}</p>
+        {missing>0&&<div className="sm:col-span-2 space-y-2">
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <span>Fehlmenge von {missing} Stück zur Beschaffungsprüfung einreichen</span>
+            <SwitchThumb id="material-shortage-review" aria-label={`Fehlmenge von ${missing} Stück zur Beschaffungsprüfung einreichen`} checked={reviewed}
+              onChange={checked=>setReviewedKey(checked?reviewKey:"")}/>
+          </div>
+          {reviewed&&<><input type="hidden" name="shortageReview" value="yes"/><input type="hidden" name="shortageExpected" value={missing}/></>}
+          <p className="text-sm">Verfügbarer Bestand wird reserviert. Keine Bestellung oder Ausgabe ohne weitere Prüfung.</p>
+        </div>}
       </>}
     </div>}
   </details>;

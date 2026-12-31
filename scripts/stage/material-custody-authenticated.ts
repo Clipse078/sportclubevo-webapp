@@ -331,9 +331,12 @@ async function main(){
     await Promise.all([prepareRace(page,shortageTitles[0],reviewerId,9),prepareRace(reviewer,shortageTitles[1],userId,9)]);
     await Promise.all(contenders.map(async candidate=>{
       const toggle=candidate.getByRole("switch",{name:/Fehlmenge von 2 Stück/});
-      assert.equal(await toggle.isChecked(),false);
+      assert.equal(await toggle.getAttribute("aria-checked"),"false");
       assert.equal(await candidate.locator('[name="quantity"]').evaluate(e=>(e as HTMLInputElement).validity.valid),false);
-      await toggle.check();
+      await toggle.focus();
+      await candidate.keyboard.press("Space");
+      assert.equal(await toggle.getAttribute("aria-checked"),"true");
+      assert.equal(await candidate.locator('[name="shortageReview"]').inputValue(),"yes");
       assert.equal(await candidate.locator('[name="shortageExpected"]').inputValue(),"2");
       assert.equal(await candidate.locator('[name="quantity"]').evaluate(e=>(e as HTMLInputElement).validity.valid),true);
       assert.equal(await candidate.getByRole("checkbox").count(),0);

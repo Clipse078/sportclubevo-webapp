@@ -47,12 +47,18 @@ browserTest("requester can correct stock shortages and omit material without sen
     expect(await valid()).toBe(false);
     await page.locator('[name="teamSeasonId"] option[value="blue-season"]').waitFor({state:"attached"});
     const shortage=page.getByRole("switch",{name:/Fehlmenge von 2 Stück/});
-    await shortage.check();
+    expect(await shortage.getAttribute("aria-checked")).toBe("false");
+    await shortage.focus();
+    await page.keyboard.press("Space");
+    expect(await shortage.getAttribute("aria-checked")).toBe("true");
+    expect(await page.locator('[name="shortageReview"]').inputValue()).toBe("yes");
     expect(await valid()).toBe(true);
     expect(await page.locator('[name="shortageExpected"]').inputValue()).toBe("2");
     await page.getByRole("spinbutton").fill("6");
     expect(await valid()).toBe(false);
     expect(await page.locator('[name="shortageExpected"]').count()).toBe(0);
+    expect(await page.locator('[name="shortageReview"]').count()).toBe(0);
+    expect(await page.getByRole("switch",{name:/Fehlmenge von 3 Stück/}).getAttribute("aria-checked")).toBe("false");
     await page.getByRole("spinbutton").fill("5");
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
       await page.setViewportSize({width,height:850});
