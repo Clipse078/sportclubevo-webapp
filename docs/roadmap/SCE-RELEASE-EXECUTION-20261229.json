@@ -3185,12 +3185,12 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T19:29:03.962Z",
+      "asOf": "2026-12-31T19:46:29.506Z",
       "verifiedStage": "41b49d9d60ec62273c89601c53e5957304f91f23",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
       "originalNotYetStageEvaluation": 0,
-      "additionalCR084": "Not deployed. Combined CR084+team+CR083 exact 238d9c6 all applicable integrated and strict lint plus desktop/mobile functional jobs green. Current STAGE CR073 successor 424ba61 published; all applicable exact reruns and independent 9.5/hosted/native acceptance still HOLD.",
+      "additionalCR084": "Not deployed. 424ba61 current STAGE successor all 12 applicable exact jobs green incl strict lint, signed-in desktop/mobile nav, team/registration/knowledge/productivity; e9e3bc6 published intent-loaded immediate search, mobile focus return, repeated warm timing gate. Independent 9.5/hosted/native acceptance HOLD.",
       "candidates": [
         {
           "crs": [
@@ -5820,25 +5820,16 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "at": "2026-12-31T19:29:03.962Z",
-        "local": "20:30 CET checkpoint (recorded shortly before)",
+        "at": "2026-12-31T19:46:29.506Z",
+        "local": "20:45 CET",
         "confirmedDistinctOriginalDeploymentScope": 82,
         "independentlyRuntimeVerifiedHistorical": 40,
         "originalRemaining": [],
         "additional": "CR084 not deployed; CR083 evaluation scope verified earlier",
         "stage": "41b49d9d60ec62273c89601c53e5957304f91f23",
         "prod": "37713ee237691d704203c840f2fc1fa5850a32bf",
-        "newStageDeliveries": [
-          {
-            "pr": 1272,
-            "cr": "CR073 follow-up",
-            "sha": "41b49d9d60ec62273c89601c53e5957304f91f23",
-            "focused": 58,
-            "run": 53023302770,
-            "verifiedAt": "2026-12-31T19:25:57.493Z"
-          }
-        ],
-        "releaseFocus": "New CR073 follow-up delivered for evaluation, no new distinct original CR. Combined navigation/team all ten exact predecessor jobs green; latest CR073 successor published tests pending. External order missing import corrected on current base. Finance functional/catalogue gates pass, paired comparator pending; integrated comparison red and concurrent focus repair being tested. Independent final 9.5, hosted signed-in, device acceptance and cold performance remain HOLD. No new waiver or paid capacity, PROD unchanged."
+        "newStageDeliveries": [],
+        "releaseFocus": "Exact STAGE and PROD refs unchanged. Latest stable alias health verified 20:25:57 CET; no additional deploy. CR084+team all 12 exact jobs green, next intent search/focus/performance commit published. External order repeat 6/6 p75 budgets passed, later actual draft review timeout; finance functional green and cold/repeat/mobile comparator still fails. No new waiver, no PROD or paid runner. Independent final acceptance unverified."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -5888,7 +5879,7 @@
         "head": "3d59c1b8442a89cd444acf4d13241cdc2dd3857c",
         "run": 53021825769,
         "actualJob": 164176656416,
-        "state": "CATALOGUE_BOUNDARY_AND_ALL_EXACT_FUNCTIONAL_STEPS_GREEN_BASELINE_COMPARATOR_RUNNING",
+        "state": "ALL_FUNCTIONAL_GATES_GREEN_COMPARATOR_FAILED",
         "nextHead": "a1db39a3e46eec0f284219fb385db2d49187ccb4",
         "performance": {
           "uncachedMobileFunding": {
@@ -5954,8 +5945,141 @@
         "catalogPublished": "3d59c1b8442a89cd444acf4d13241cdc2dd3857c",
         "reconciledPrepared": "64813c8310a5346c5d5888abf5be57c486749bd8",
         "base": "41b49d9d60ec62273c89601c53e5957304f91f23",
-        "reconciledPreparedState": "UNPUBLISHED_WHILE_EXISTING_EXACT_PAIRED_COMPARATOR_RUNNING",
-        "catalogEvidence": "31 direct/generic consumers, 17 Finance entry routes, zero outside/unresolved, known dynamic generic labels import; generated DE namespace parity, mounted 2/2. Core 7+77+26+233 passed; exact build/typecheck, focused/custody/kits and signed-in candidate all green. Current STAGE CR073 successor has 16 exact paths plus common DE regenerated 44,684 chars; Finance bytes unchanged. No assumed cold benefit, unchanged absolute and relative gate."
+        "reconciledPreparedState": "Not published: next source improvement to Finance tab intent prefetch and shared search intent under investigation; 75KB shared render-blocking CSS known critical bottleneck.",
+        "catalogEvidence": "31 direct/generic consumers, 17 Finance entry routes, zero outside/unresolved, known dynamic generic labels import; generated DE namespace parity, mounted 2/2. Core 7+77+26+233 passed; exact build/typecheck, focused/custody/kits and signed-in candidate all green. Current STAGE CR073 successor has 16 exact paths plus common DE regenerated 44,684 chars; Finance bytes unchanged. No assumed cold benefit, unchanged absolute and relative gate.",
+        "comparisonRun": 53021825769,
+        "comparisonJob": 164176656416,
+        "exactComparison": {
+          "uncached390": {
+            "fundingColdLcp": 2552,
+            "fundingRepeatLcp": 2348,
+            "fundingRepeatUseful": 2399.53,
+            "materialColdLcp": 2076,
+            "materialRepeatLcp": 2072,
+            "materialRepeatUseful": 2170.56
+          },
+          "warm390": {
+            "funding": [
+              564,
+              575.82
+            ],
+            "material": [
+              260,
+              351.51
+            ]
+          },
+          "transfer": {
+            "funding": [
+              560702,
+              488918
+            ],
+            "material": [
+              433948,
+              405283
+            ]
+          },
+          "issues": [
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "cold LCP",
+              "reason": "budget",
+              "after": 2552,
+              "target": 2500
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat LCP",
+              "reason": "budget",
+              "after": 2348,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat useful route",
+              "reason": "budget",
+              "after": 2399.5290200000018,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat LCP",
+              "reason": "budget",
+              "after": 2072,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat useful route",
+              "reason": "budget",
+              "after": 2170.5646179999967,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "cold LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 216,
+              "after": 280
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "funding",
+              "width": 1440,
+              "metric": "repeat LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 124,
+              "after": 376
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "funding",
+              "width": 1440,
+              "metric": "repeat useful route",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 107.04978499999561,
+              "after": 361.21573799999896
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "funding",
+              "width": 3440,
+              "metric": "repeat LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 140,
+              "after": 416
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "funding",
+              "width": 3440,
+              "metric": "repeat useful route",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 107.98328299997956,
+              "after": 848.2887819999887
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "repeat LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 116,
+              "after": 128
+            }
+          ]
+        }
       },
       "latestNavigationExactEvidence": {
         "pr": 1237,
@@ -5974,11 +6098,11 @@
         "nextStatus": "Concurrent exact repair fixed NativeSwitch props, design system test role and resource day memo; integrated typecheck PASS, lint ratchet PASS, strict zero-warning repository lint still fails. Build/auth/design pending. No duplicate changes. Prior e0a80eb CI recorded 2 errors and 290 warnings, 2 design test failures; no gate bypass.",
         "newRecovery": "26 changed paths including exact remaining lint code paths, canonical AGENTS toggle-only, actual touched recipient/document switches, authorized portal fixture and 14 additional existing regression suites; CI running; stage advanced after publish, reconcile before merge",
         "failure": "NativeSwitch unsupported className prop; five announcement ticker cases need await actual RAF; derived resource day memo compiler violation.",
-        "currentHead": "424ba61efd8f5f07c3bb57700cff7c730f6d2cf4",
+        "currentHead": "e9e3bc629ff8f510e0c3920ce943d151ccb2876f",
         "currentRun": 53016820189,
-        "currentStatus": "CURRENT_CR073_RECONCILED_PUBLISHED_EXACT_QA_PENDING",
-        "previousExact": "131aa33ff90f35d410ec30b615564d21a575aba8",
-        "previousExactRun": 53016820189,
+        "currentStatus": "PUBLISHED_EXACT_NEXT_GATE_PENDING",
+        "previousExact": "424ba61efd8f5f07c3bb57700cff7c730f6d2cf4",
+        "previousExactRun": 53025062385,
         "previousActualJob": 164160054148,
         "previousArtifact": 18351162513,
         "actualSyntheticTimings": {
@@ -6002,7 +6126,10 @@
         "focusedJob": 164183027200,
         "authenticatedJob": 164183027272,
         "artifact": 18353149726,
-        "evidence": "Exact 238d9c6 all ten applicable integrated build/typecheck and strict lint (zero warnings), 94 navigation + search, 92 registration, 198+11 team, 7 physical rollover, 81 task/productivity, actual signed-in team/productivity/navigation/registration and six-width checks all green. Counts may overlap. No final independent acceptance."
+        "evidence": "Exact 238d9c6 all ten applicable integrated build/typecheck and strict lint (zero warnings), 94 navigation + search, 92 registration, 198+11 team, 7 physical rollover, 81 task/productivity, actual signed-in team/productivity/navigation/registration and six-width checks all green. Counts may overlap. No final independent acceptance.",
+        "previousExactApplicable": 12,
+        "previousExactOutcome": "All 12 applicable exact jobs green; strict lint and real signed-in isolated team/registration/navigation/productivity/knowledge green.",
+        "nextScope": "Immediate stable search trigger, intent-loaded dialog with retryable load failure, focus safety, 96 focused test gate, 30 repeats per interaction and width, <=100ms hard budget, no weakening. No execution/score claim yet."
       },
       "concurrentCR061QuotePolicy": {
         "pr": 1260,
@@ -6062,7 +6189,25 @@
         "performanceCandidate": "16e5d5ab8c30d7f6f4f0b01fda0c63cf818cfbd5",
         "failedRun": 53023869106,
         "failedTypecheckJob": 164183454636,
-        "failure": "TS2304 missing canonical IntentLink import. Fixed import, reconciled all current CR073 paths and preserved workflow gates. Exact previous single signed-in capture/receipt ~819/816ms, ten-order page 1736.84ms; prior 67+6+9 green, 101 orders/501 commitments, immutable financial/stock ledgers and schema invalidations. Five repeated transitions each direction on 1440/390 constrained/3440 p75 <=1000 gate retained; no test or independent score claim."
+        "failure": "TS2304 missing canonical IntentLink import. Fixed import, reconciled all current CR073 paths and preserved workflow gates. Exact previous single signed-in capture/receipt ~819/816ms, ten-order page 1736.84ms; prior 67+6+9 green, 101 orders/501 commitments, immutable financial/stock ledgers and schema invalidations. Five repeated transitions each direction on 1440/390 constrained/3440 p75 <=1000 gate retained; no test or independent score claim.",
+        "currentHead": "b3ea91db12528748181bd60a0543ebe08052a46b",
+        "currentRun": 53024762191,
+        "currentStatus": "BUILD_TYPECHECK_AND_PAGINATION_BUDGET_GREEN_ACTUAL_LATER_DRAFT_REVIEW_TIMEOUT",
+        "repeatP75ms": {
+          "desktop1440": [
+            664.22,
+            338.61
+          ],
+          "mobile390": [
+            689.9,
+            376.61
+          ],
+          "desktop3440": [
+            664.61,
+            318.25
+          ]
+        },
+        "currentFailure": "Actual receipt-bill-auth job 164186531071: later Entwurf prüfen button disabled/timeout after 9/9 receipt/handoff unit cases. Investigate actual valid form state, do not force or skip."
       },
       "concurrentCR058CrossYear": {
         "pr": 1264,
