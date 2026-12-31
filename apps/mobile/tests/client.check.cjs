@@ -18,7 +18,7 @@ function fixture(options={}){
    case '/api/mobile/club':body=options.brand||member;status=options.status||200;break;
    case '/api/public/red/website/design-system':body={tenant:club,data:{designSystem:{colors:{primary:'#aa33cc'}}}};break;
    case '/api/public/red/website/events':body={tenant:options.wrong?{key:'blue'}:club,data:{events:[]}};break;
-   case '/api/mobile/work':body={tenantId:options.wrong?'other':'t1',userId:'u1',membership:'a',items:[]};break;
+   case '/api/mobile/work':body={tenantId:options.wrong?'other':'t1',userId:'u1',membership:'a',items:[],...options.work};break;
    default:throw Error(path)
   }
   return {ok:status===200,status,json:async()=>body,url}
@@ -79,4 +79,20 @@ test('sends only a versioned command, no note on participation',async()=>{
 test('missing scoped route fails closed',async()=>{
  const api=client(async(url)=>({ok:!url.endsWith('/work'),status:404,url,json:async()=>url.endsWith('session')?{user}:member}));
  await assert.rejects(api.load(),{code:404})
+});
+
+const readOnlyCapabilities={guardianSchedule:false,commands:false,readOnlyTasks:true};
+const selfEvent={id:'reply:TRAINING:e:self',title:'Training',label:'Ich · Team',version:'v',startAt:'2027-01-03T10:00:00Z',actions:[]};
+const ownTask={id:'task:t',title:'Eigene Aufgabe',label:'Meine Aufgabe',version:'v',state:'OPEN',actions:[]};
+test('connected read-only contract displays own schedule and personal tasks without action count',async()=>{
+ const data=await fixture({work:{capabilities:readOnlyCapabilities,items:[selfEvent,ownTask]}}).api.load();
+ assert.deepEqual(data.capabilities,readOnlyCapabilities);assert.equal(data.events.length,1);
+ assert.deepEqual(data.readOnlyTasks.map(x=>x.id),['task:t']);assert.equal(data.inbox.length,0);assert.equal(data.count,0);
+});
+test('read-only contract refuses accidental command or child projections',async()=>{
+ await assert.rejects(fixture({work:{capabilities:readOnlyCapabilities,items:[{...selfEvent,actions:['YES']}]}}).api.load(),{code:502});
+ await assert.rejects(fixture({work:{capabilities:readOnlyCapabilities,items:[{...selfEvent,id:'reply:TRAINING:e:child'}]}}).api.load(),{code:409});
+});
+test('read-only contract refuses malformed capability negotiation',async()=>{
+ await assert.rejects(fixture({work:{capabilities:{commands:false},items:[selfEvent]}}).api.load(),{code:502});
 });
