@@ -1,0 +1,5456 @@
+{
+  "asOf": "2026-12-31T12:30:00+01:00",
+  "run": 52952301377,
+  "head": "ea4a1f8bf1019e582916b2ce2cde299a5efa9c87",
+  "baseline": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20",
+  "disposition": "HOLD; baseline superseded, no final acceptance",
+  "memberships": {
+    "journey": "memberships",
+    "dataset": {
+      "syntheticPersons": 1005,
+      "memberships": 1010,
+      "categories": 6,
+      "teams": 1,
+      "organisationUnits": 2
+    },
+    "checks": [
+      {
+        "device": "desktop",
+        "metric": "cold-server-lcp",
+        "budget": 2500,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 3548,
+          "p75": 3572,
+          "p95": 3608,
+          "max": 3608
+        },
+        "candidate": {
+          "n": 5,
+          "median": 1584,
+          "p75": 1608,
+          "p95": 1724,
+          "max": 1724
+        },
+        "score": 10,
+        "deltaPercent": -54.983202687569985
+      },
+      {
+        "device": "desktop",
+        "metric": "cold-browser-lcp",
+        "budget": 2500,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 544,
+          "p75": 544,
+          "p95": 548,
+          "max": 548
+        },
+        "candidate": {
+          "n": 5,
+          "median": 536,
+          "p75": 540,
+          "p95": 560,
+          "max": 560
+        },
+        "score": 10,
+        "deltaPercent": -0.7352941176470562
+      },
+      {
+        "device": "desktop",
+        "metric": "warm-lcp",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 392,
+          "p75": 396,
+          "p95": 408,
+          "max": 428
+        },
+        "candidate": {
+          "n": 30,
+          "median": 92,
+          "p75": 104,
+          "p95": 436,
+          "max": 504
+        },
+        "score": 10,
+        "deltaPercent": -73.73737373737373
+      },
+      {
+        "device": "desktop",
+        "metric": "cold-server-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 3589.453121999999,
+          "p75": 3614.614891999998,
+          "p95": 3655.8572029999923,
+          "max": 3655.8572029999923
+        },
+        "candidate": {
+          "n": 5,
+          "median": 1642.5594969999947,
+          "p75": 1644.8261019999918,
+          "p95": 1763.9020690000034,
+          "max": 1763.9020690000034
+        },
+        "score": 9.5,
+        "deltaPercent": -51.75134117512721
+      },
+      {
+        "device": "desktop",
+        "metric": "cold-browser-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 585.0803069999965,
+          "p75": 593.9599130000006,
+          "p95": 597.1936989999958,
+          "max": 597.1936989999958
+        },
+        "candidate": {
+          "n": 5,
+          "median": 580.1796429999995,
+          "p75": 583.6407139999937,
+          "p95": 612.8959630000027,
+          "max": 612.8959630000027
+        },
+        "score": 10,
+        "deltaPercent": 2.629341874554325
+      },
+      {
+        "device": "desktop",
+        "metric": "cold-server-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "desktop",
+        "metric": "cold-browser-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "desktop",
+        "metric": "warm-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 393.5703349999967,
+          "p75": 395.8813139999984,
+          "p95": 415.137877000001,
+          "max": 424.5412729999953
+        },
+        "candidate": {
+          "n": 30,
+          "median": 117.2614889999968,
+          "p75": 126.59252999999444,
+          "p95": 455.51416599999357,
+          "max": 507.6217949999991
+        },
+        "score": 10,
+        "deltaPercent": 9.725994961426387
+      },
+      {
+        "device": "desktop",
+        "metric": "warm-ttfb",
+        "budget": 300,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 27.70000000006985,
+          "p75": 31.400000000023283,
+          "p95": 39.40000000002328,
+          "max": 39.5
+        },
+        "candidate": {
+          "n": 30,
+          "median": 27,
+          "p75": 31,
+          "p95": 71.5,
+          "max": 107.69999999995343
+        },
+        "score": 10,
+        "deltaPercent": -1.2738853503916792
+      },
+      {
+        "device": "desktop",
+        "metric": "warm-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 30,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "desktop",
+        "metric": "search-usable",
+        "budget": 500,
+        "percentile": "p95",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 16.507299999997485,
+          "p75": 18.260974999997416,
+          "p95": 19.77936200000113,
+          "max": 20.55992199999855
+        },
+        "candidate": {
+          "n": 30,
+          "median": 15.848286000000371,
+          "p75": 17.764986999995017,
+          "p95": 20.128842999998596,
+          "max": 67.45535799999197
+        },
+        "score": 10,
+        "deltaPercent": 1.7668972335783462
+      },
+      {
+        "device": "desktop",
+        "metric": "review-api",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 104.44872100000066,
+          "p75": 187.68947900000057,
+          "p95": 231.46883000000162,
+          "max": 302.04575399999885
+        },
+        "candidate": {
+          "n": 30,
+          "median": 101.73181700000714,
+          "p75": 185.36886099999901,
+          "p95": 205.01686099999642,
+          "max": 223.22572500000024
+        },
+        "score": 10,
+        "deltaPercent": -1.236413469932196
+      },
+      {
+        "device": "desktop",
+        "metric": "review-usable",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 113.65969800000312,
+          "p75": 198.54877500000293,
+          "p95": 240.38649799999985,
+          "max": 315.3662409999997
+        },
+        "candidate": {
+          "n": 30,
+          "median": 113.94059100000595,
+          "p75": 195.41270300000178,
+          "p95": 221.25590199999715,
+          "max": 235.95275499999843
+        },
+        "score": 10,
+        "deltaPercent": -1.5794970278719234
+      },
+      {
+        "device": "desktop",
+        "metric": "review-filter-usable",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 40.581414999993285,
+          "p75": 43.92234499999904,
+          "p95": 47.64835099999618,
+          "max": 51.50741799999378
+        },
+        "candidate": {
+          "n": 30,
+          "median": 40.932473999997455,
+          "p75": 46.97033899999224,
+          "p95": 48.302215999996406,
+          "max": 48.4900140000027
+        },
+        "score": 10,
+        "deltaPercent": 6.9395065313413
+      },
+      {
+        "device": "desktop",
+        "metric": "cold-server-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 5,
+          "median": 37,
+          "p75": 37,
+          "p95": 37,
+          "max": 37
+        },
+        "baseline": {
+          "n": 5,
+          "median": 24,
+          "p75": 52,
+          "p95": 52,
+          "max": 52
+        },
+        "deltaPercent": -28.846153846153843
+      },
+      {
+        "device": "desktop",
+        "metric": "cold-browser-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 5,
+          "median": 57,
+          "p75": 57,
+          "p95": 57,
+          "max": 57
+        },
+        "baseline": {
+          "n": 5,
+          "median": 30,
+          "p75": 72,
+          "p95": 72,
+          "max": 72
+        },
+        "deltaPercent": -20.833333333333336
+      },
+      {
+        "device": "desktop",
+        "metric": "warm-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 30,
+          "median": 37,
+          "p75": 38,
+          "p95": 42,
+          "max": 42
+        },
+        "baseline": {
+          "n": 30,
+          "median": 30,
+          "p75": 72,
+          "p95": 72,
+          "max": 72
+        },
+        "deltaPercent": -47.22222222222222
+      },
+      {
+        "device": "desktop",
+        "metric": "interaction-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 30,
+          "median": 55,
+          "p75": 55,
+          "p95": 55,
+          "max": 55
+        },
+        "baseline": {
+          "n": 30,
+          "median": 27,
+          "p75": 55,
+          "p95": 55,
+          "max": 55
+        },
+        "deltaPercent": 0
+      },
+      {
+        "device": "desktop",
+        "metric": "scroll-frame",
+        "budget": 20,
+        "percentile": "p95",
+        "candidate": {
+          "n": 301,
+          "median": 16.699999999999818,
+          "p75": 16.700000000000045,
+          "p95": 16.799999999999727,
+          "max": 16.800000000000182
+        },
+        "baseline": {
+          "n": 301,
+          "median": 16.699999999999818,
+          "p75": 16.700000000000045,
+          "p95": 16.700000000000728,
+          "max": 16.800000000000182
+        }
+      },
+      {
+        "device": "desktop",
+        "metric": "event-timing-proxy",
+        "budget": 200,
+        "percentile": "p75",
+        "candidate": {
+          "n": 125,
+          "median": 16,
+          "p75": 24,
+          "p95": 24,
+          "max": 32
+        },
+        "baseline": {
+          "n": 127,
+          "median": 24,
+          "p75": 24,
+          "p95": 24,
+          "max": 24
+        }
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-server-lcp",
+        "budget": 2500,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 6116,
+          "p75": 6236,
+          "p95": 6240,
+          "max": 6240
+        },
+        "candidate": {
+          "n": 5,
+          "median": 4092,
+          "p75": 4096,
+          "p95": 4132,
+          "max": 4132
+        },
+        "score": 7,
+        "deltaPercent": -34.31686978832585
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-browser-lcp",
+        "budget": 2500,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 2868,
+          "p75": 2932,
+          "p95": 2952,
+          "max": 2952
+        },
+        "candidate": {
+          "n": 5,
+          "median": 2428,
+          "p75": 2836,
+          "p95": 2900,
+          "max": 2900
+        },
+        "score": 7,
+        "deltaPercent": -3.2742155525238736
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-server-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 6177.945684999984,
+          "p75": 6273.75648500002,
+          "p95": 6296.707747000037,
+          "max": 6296.707747000037
+        },
+        "candidate": {
+          "n": 5,
+          "median": 4159.145783000044,
+          "p75": 4198.624433000019,
+          "p95": 4381.803237000015,
+          "max": 4381.803237000015
+        },
+        "score": 7,
+        "deltaPercent": -30.411201963634838
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-browser-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 2929.471584999992,
+          "p75": 2997.6663289999706,
+          "p95": 3022.5825289999775,
+          "max": 3022.5825289999775
+        },
+        "candidate": {
+          "n": 5,
+          "median": 2524.094062999997,
+          "p75": 2879.891590000014,
+          "p95": 2968.444432999997,
+          "max": 2968.444432999997
+        },
+        "score": 7,
+        "deltaPercent": -1.7911205229487082
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-server-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-browser-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "warm-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 572.186057999992,
+          "p75": 594.8971929999534,
+          "p95": 639.0617020000063,
+          "max": 687.2747519999975
+        },
+        "candidate": {
+          "n": 30,
+          "median": 578.3849770000088,
+          "p75": 600.1236520000384,
+          "p95": 635.0686749999877,
+          "max": 640.7925379999797
+        },
+        "score": 10,
+        "deltaPercent": -0.6248265210576753
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "warm-ttfb",
+        "budget": 300,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 60.10000000009313,
+          "p75": 60.199999999953434,
+          "p95": 60.200000000186265,
+          "max": 86.19999999995343
+        },
+        "candidate": {
+          "n": 30,
+          "median": 60.10000000009313,
+          "p75": 60.199999999953434,
+          "p95": 60.200000000186265,
+          "max": 84.9000000001397
+        },
+        "score": 10,
+        "deltaPercent": 0
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "warm-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 30,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "search-usable",
+        "budget": 500,
+        "percentile": "p95",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 52.10855000000447,
+          "p75": 59.53740500001004,
+          "p95": 67.31403000000864,
+          "max": 79.85671199997887
+        },
+        "candidate": {
+          "n": 30,
+          "median": 52.74802699999418,
+          "p75": 58.78082699998049,
+          "p95": 66.39082299999427,
+          "max": 73.66116099996725
+        },
+        "score": 10,
+        "deltaPercent": -1.371492688841025
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "review-api",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 136.02289399999427,
+          "p75": 152.27504299997236,
+          "p95": 186.04149099998176,
+          "max": 197.90300700004445
+        },
+        "candidate": {
+          "n": 30,
+          "median": 135.39615099999355,
+          "p75": 159.05347400001483,
+          "p95": 213.6417740000179,
+          "max": 234.51138100001845
+        },
+        "score": 10,
+        "deltaPercent": 4.451439228977061
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "review-usable",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 174.87729499998386,
+          "p75": 194.8178809999954,
+          "p95": 246.95575400005328,
+          "max": 248.31187400000636
+        },
+        "candidate": {
+          "n": 30,
+          "median": 186.82249799999408,
+          "p75": 216.94436100003077,
+          "p95": 255.77864300002693,
+          "max": 285.5525320000015
+        },
+        "score": 10,
+        "deltaPercent": 11.357520103627404
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "review-filter-usable",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 91.02482500000042,
+          "p75": 98.51928800001042,
+          "p95": 114.14753200003179,
+          "max": 120.6874850000022
+        },
+        "candidate": {
+          "n": 30,
+          "median": 100.62085599999409,
+          "p75": 105.40661200002069,
+          "p95": 127.51827599998796,
+          "max": 128.82975700002862
+        },
+        "score": 10,
+        "deltaPercent": 6.990838179838987
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-server-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 5,
+          "median": 37,
+          "p75": 37,
+          "p95": 57,
+          "max": 57
+        },
+        "baseline": {
+          "n": 5,
+          "median": 52,
+          "p75": 52,
+          "p95": 52,
+          "max": 52
+        },
+        "deltaPercent": -28.846153846153843
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-browser-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 5,
+          "median": 37,
+          "p75": 37,
+          "p95": 37,
+          "max": 37
+        },
+        "baseline": {
+          "n": 5,
+          "median": 52,
+          "p75": 52,
+          "p95": 52,
+          "max": 52
+        },
+        "deltaPercent": -28.846153846153843
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "warm-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 30,
+          "median": 37,
+          "p75": 37,
+          "p95": 57,
+          "max": 57
+        },
+        "baseline": {
+          "n": 30,
+          "median": 52,
+          "p75": 52,
+          "p95": 72,
+          "max": 72
+        },
+        "deltaPercent": -28.846153846153843
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "interaction-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 30,
+          "median": 55,
+          "p75": 55,
+          "p95": 55,
+          "max": 55
+        },
+        "baseline": {
+          "n": 30,
+          "median": 55,
+          "p75": 55,
+          "p95": 55,
+          "max": 55
+        },
+        "deltaPercent": 0
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "scroll-frame",
+        "budget": 20,
+        "percentile": "p95",
+        "candidate": {
+          "n": 301,
+          "median": 16.699999999999818,
+          "p75": 16.699999999999818,
+          "p95": 16.800000000000182,
+          "max": 16.800000000000182
+        },
+        "baseline": {
+          "n": 301,
+          "median": 16.699999999999818,
+          "p75": 16.700000000000728,
+          "p95": 16.799999999999272,
+          "max": 16.80000000000109
+        }
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "event-timing-proxy",
+        "budget": 200,
+        "percentile": "p75",
+        "candidate": {
+          "n": 203,
+          "median": 16,
+          "p75": 40,
+          "p95": 56,
+          "max": 64
+        },
+        "baseline": {
+          "n": 192,
+          "median": 16,
+          "p75": 40,
+          "p95": 48,
+          "max": 56
+        }
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-server-lcp",
+        "budget": 2500,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 3612,
+          "p75": 3688,
+          "p95": 3720,
+          "max": 3720
+        },
+        "candidate": {
+          "n": 5,
+          "median": 1564,
+          "p75": 1680,
+          "p95": 1704,
+          "max": 1704
+        },
+        "score": 10,
+        "deltaPercent": -54.4468546637744
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-browser-lcp",
+        "budget": 2500,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 552,
+          "p75": 552,
+          "p95": 568,
+          "max": 568
+        },
+        "candidate": {
+          "n": 5,
+          "median": 544,
+          "p75": 548,
+          "p95": 552,
+          "max": 552
+        },
+        "score": 10,
+        "deltaPercent": -0.7246376811594235
+      },
+      {
+        "device": "ultrawide",
+        "metric": "warm-lcp",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 400,
+          "p75": 416,
+          "p95": 432,
+          "max": 448
+        },
+        "candidate": {
+          "n": 30,
+          "median": 104,
+          "p75": 120,
+          "p95": 404,
+          "max": 464
+        },
+        "score": 10,
+        "deltaPercent": -71.15384615384616
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-server-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 3656.071653000021,
+          "p75": 3726.0058050000225,
+          "p95": 3756.111468999996,
+          "max": 3756.111468999996
+        },
+        "candidate": {
+          "n": 5,
+          "median": 1606.0952370000305,
+          "p75": 1732.0273099999758,
+          "p95": 1733.0681899999618,
+          "max": 1733.0681899999618
+        },
+        "score": 9.5,
+        "deltaPercent": -53.86004371000834
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-browser-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 588.0256700000027,
+          "p75": 596.8239889999968,
+          "p95": 618.9571329999599,
+          "max": 618.9571329999599
+        },
+        "candidate": {
+          "n": 5,
+          "median": 587.3815729999915,
+          "p75": 591.3740059999982,
+          "p95": 592.6312270000344,
+          "max": 592.6312270000344
+        },
+        "score": 10,
+        "deltaPercent": -4.253268053044179
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-server-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-browser-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "ultrawide",
+        "metric": "warm-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 404.27029800001765,
+          "p75": 416.2934740000055,
+          "p95": 443.5696519999765,
+          "max": 469.9237650000141
+        },
+        "candidate": {
+          "n": 30,
+          "median": 121.64535800000886,
+          "p75": 137.98969899996882,
+          "p95": 422.1200620000018,
+          "max": 481.70458199997665
+        },
+        "score": 10,
+        "deltaPercent": -4.835675728324141
+      },
+      {
+        "device": "ultrawide",
+        "metric": "warm-ttfb",
+        "budget": 300,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 33.299999999813735,
+          "p75": 36.800000000046566,
+          "p95": 41.199999999953434,
+          "max": 48.800000000046566
+        },
+        "candidate": {
+          "n": 30,
+          "median": 30.100000000093132,
+          "p75": 35.199999999953434,
+          "p95": 71.4000000001397,
+          "max": 72.60000000009313
+        },
+        "score": 10,
+        "deltaPercent": -4.347826087204099
+      },
+      {
+        "device": "ultrawide",
+        "metric": "warm-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 30,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "ultrawide",
+        "metric": "search-usable",
+        "budget": 500,
+        "percentile": "p95",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 16.115639000025112,
+          "p75": 17.139426000008825,
+          "p95": 19.003925000026356,
+          "max": 23.1430340000079
+        },
+        "candidate": {
+          "n": 30,
+          "median": 16.018118000007235,
+          "p75": 16.493971000018064,
+          "p95": 17.946165999979712,
+          "max": 19.43317900004331
+        },
+        "score": 10,
+        "deltaPercent": -5.566002812814597
+      },
+      {
+        "device": "ultrawide",
+        "metric": "review-api",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 88.3342399999965,
+          "p75": 96.02688899997156,
+          "p95": 124.20060199999716,
+          "max": 126.33934400003636
+        },
+        "candidate": {
+          "n": 30,
+          "median": 85.58754200005205,
+          "p75": 95.84832400002051,
+          "p95": 119.93818699999247,
+          "max": 130.1093239999609
+        },
+        "score": 10,
+        "deltaPercent": -0.18595312397458041
+      },
+      {
+        "device": "ultrawide",
+        "metric": "review-usable",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 98.53982000000542,
+          "p75": 107.45122699998319,
+          "p95": 137.0028020000318,
+          "max": 137.54433000000427
+        },
+        "candidate": {
+          "n": 30,
+          "median": 96.79282100003911,
+          "p75": 106.93710400001146,
+          "p95": 136.45741099998122,
+          "max": 145.1051499999594
+        },
+        "score": 10,
+        "deltaPercent": -0.47847103688430925
+      },
+      {
+        "device": "ultrawide",
+        "metric": "review-filter-usable",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 38.37759200000437,
+          "p75": 41.64321500004735,
+          "p95": 46.27454300003592,
+          "max": 46.96506399998907
+        },
+        "candidate": {
+          "n": 30,
+          "median": 39.71238799998537,
+          "p75": 45.52504100004444,
+          "p95": 49.571607999969274,
+          "max": 86.81076800002484
+        },
+        "score": 10,
+        "deltaPercent": 9.321628985640707
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-server-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 5,
+          "median": 37,
+          "p75": 37,
+          "p95": 37,
+          "max": 37
+        },
+        "baseline": {
+          "n": 5,
+          "median": 52,
+          "p75": 52,
+          "p95": 52,
+          "max": 52
+        },
+        "deltaPercent": -28.846153846153843
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-browser-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 5,
+          "median": 57,
+          "p75": 57,
+          "p95": 57,
+          "max": 57
+        },
+        "baseline": {
+          "n": 5,
+          "median": 72,
+          "p75": 72,
+          "p95": 72,
+          "max": 72
+        },
+        "deltaPercent": -20.833333333333336
+      },
+      {
+        "device": "ultrawide",
+        "metric": "warm-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 30,
+          "median": 38,
+          "p75": 41,
+          "p95": 57,
+          "max": 57
+        },
+        "baseline": {
+          "n": 30,
+          "median": 72,
+          "p75": 72,
+          "p95": 72,
+          "max": 72
+        },
+        "deltaPercent": -43.05555555555556
+      },
+      {
+        "device": "ultrawide",
+        "metric": "interaction-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 30,
+          "median": 55,
+          "p75": 55,
+          "p95": 55,
+          "max": 55
+        },
+        "baseline": {
+          "n": 30,
+          "median": 55,
+          "p75": 55,
+          "p95": 55,
+          "max": 55
+        },
+        "deltaPercent": 0
+      },
+      {
+        "device": "ultrawide",
+        "metric": "scroll-frame",
+        "budget": 20,
+        "percentile": "p95",
+        "candidate": {
+          "n": 301,
+          "median": 16.699999999999818,
+          "p75": 16.699999999999818,
+          "p95": 16.799999999999955,
+          "max": 16.800000000000182
+        },
+        "baseline": {
+          "n": 301,
+          "median": 16.699999999999818,
+          "p75": 16.700000000000045,
+          "p95": 16.700000000000728,
+          "max": 16.800000000000182
+        }
+      },
+      {
+        "device": "ultrawide",
+        "metric": "event-timing-proxy",
+        "budget": 200,
+        "percentile": "p75",
+        "candidate": {
+          "n": 130,
+          "median": 24,
+          "p75": 24,
+          "p95": 24,
+          "max": 32
+        },
+        "baseline": {
+          "n": 129,
+          "median": 24,
+          "p75": 24,
+          "p95": 24,
+          "max": 24
+        }
+      }
+    ],
+    "holds": [
+      "constrained-phone cold-server-lcp: 7/10",
+      "constrained-phone cold-browser-lcp: 7/10",
+      "constrained-phone warm-lcp: missing candidate samples",
+      "constrained-phone cold-server-usable: 7/10",
+      "constrained-phone cold-browser-usable: 7/10",
+      "constrained-phone review-usable: >10% comparable baseline regression; investigate"
+    ],
+    "unverified": [
+      "field INP/CWV, independent visual feedback-to-paint timing and hosted cold starts",
+      "physical device/compositor and accessibility review",
+      "query-level attribution and server concurrency under physical load",
+      "30 comparable ordinary write confirmations",
+      "real target screenshot comparison and independent UI/UX/workflow/overall ratings",
+      "320px narrow and customer-theme review"
+    ],
+    "diagnostics": {
+      "desktop": {
+        "baseline": {
+          "server-process-ready": {
+            "n": 5,
+            "median": 312.6769179999974,
+            "p75": 312.94134800000757,
+            "p95": 313.6832609999983,
+            "max": 313.6832609999983
+          },
+          "cold-server-db-statements": {
+            "n": 5,
+            "median": 24,
+            "p75": 52,
+            "p95": 52,
+            "max": 52
+          },
+          "cold-server-db-rows": {
+            "n": 5,
+            "median": 527,
+            "p75": 1051,
+            "p95": 1051,
+            "max": 1051
+          },
+          "cold-server-db-exec-ms": {
+            "n": 5,
+            "median": 2.4037439999992785,
+            "p75": 3.761065000002418,
+            "p95": 4.11599699999806,
+            "max": 4.11599699999806
+          },
+          "cold-server-ttfb": {
+            "n": 5,
+            "median": 3019.1999999999534,
+            "p75": 3025.5999999999767,
+            "p95": 3084.600000000093,
+            "max": 3084.600000000093
+          },
+          "cold-server-requests": {
+            "n": 5,
+            "median": 38,
+            "p75": 38,
+            "p95": 38,
+            "max": 38
+          },
+          "cold-server-transfer": {
+            "n": 5,
+            "median": 598870,
+            "p75": 598873,
+            "p95": 599102,
+            "max": 599102
+          },
+          "cold-server-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-server-jsBytes": {
+            "n": 5,
+            "median": 402940,
+            "p75": 402940,
+            "p95": 402940,
+            "max": 402940
+          },
+          "cold-server-documentBytes": {
+            "n": 5,
+            "median": 15036,
+            "p75": 15036,
+            "p95": 15275,
+            "max": 15275
+          },
+          "cold-server-responseEnd": {
+            "n": 5,
+            "median": 3123.29999999993,
+            "p75": 3163.899999999907,
+            "p95": 3191.8000000000466,
+            "max": 3191.8000000000466
+          },
+          "cold-server-navigationTtfb": {
+            "n": 5,
+            "median": 3023.5,
+            "p75": 3027.5999999999767,
+            "p95": 3087.3000000000466,
+            "max": 3087.3000000000466
+          },
+          "cold-server-domReady": {
+            "n": 5,
+            "median": 3270.79999999993,
+            "p75": 3303.8000000000466,
+            "p95": 3308.8000000000466,
+            "max": 3308.8000000000466
+          },
+          "cold-server-decodedDocumentBytes": {
+            "n": 5,
+            "median": 69722,
+            "p75": 69722,
+            "p95": 69722,
+            "max": 69722
+          },
+          "cold-browser-db-statements": {
+            "n": 5,
+            "median": 30,
+            "p75": 72,
+            "p95": 72,
+            "max": 72
+          },
+          "cold-browser-db-rows": {
+            "n": 5,
+            "median": 530,
+            "p75": 1316,
+            "p95": 1316,
+            "max": 1316
+          },
+          "cold-browser-db-exec-ms": {
+            "n": 5,
+            "median": 2.5482190000002447,
+            "p75": 2.9066800000000512,
+            "p95": 3.30317500000001,
+            "max": 3.30317500000001
+          },
+          "cold-browser-ttfb": {
+            "n": 5,
+            "median": 46.59999999997672,
+            "p75": 53.40000000002328,
+            "p95": 56.70000000006985,
+            "max": 56.70000000006985
+          },
+          "cold-browser-requests": {
+            "n": 5,
+            "median": 38,
+            "p75": 38,
+            "p95": 38,
+            "max": 38
+          },
+          "cold-browser-transfer": {
+            "n": 5,
+            "median": 598500,
+            "p75": 598738,
+            "p95": 598738,
+            "max": 598738
+          },
+          "cold-browser-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-browser-jsBytes": {
+            "n": 5,
+            "median": 402940,
+            "p75": 402940,
+            "p95": 402940,
+            "max": 402940
+          },
+          "cold-browser-documentBytes": {
+            "n": 5,
+            "median": 14664,
+            "p75": 14903,
+            "p95": 14903,
+            "max": 14903
+          },
+          "cold-browser-responseEnd": {
+            "n": 5,
+            "median": 88.20000000006985,
+            "p75": 92.5,
+            "p95": 112.79999999993015,
+            "max": 112.79999999993015
+          },
+          "cold-browser-navigationTtfb": {
+            "n": 5,
+            "median": 48.20000000006985,
+            "p75": 54.59999999997672,
+            "p95": 58.40000000002328,
+            "max": 58.40000000002328
+          },
+          "cold-browser-domReady": {
+            "n": 5,
+            "median": 244.59999999997672,
+            "p75": 246.30000000004657,
+            "p95": 252.90000000002328,
+            "max": 252.90000000002328
+          },
+          "cold-browser-decodedDocumentBytes": {
+            "n": 5,
+            "median": 69632,
+            "p75": 69632,
+            "p95": 69632,
+            "max": 69632
+          },
+          "warm-db-statements": {
+            "n": 30,
+            "median": 30,
+            "p75": 72,
+            "p95": 72,
+            "max": 72
+          },
+          "warm-db-rows": {
+            "n": 30,
+            "median": 530,
+            "p75": 1316,
+            "p95": 1316,
+            "max": 1316
+          },
+          "warm-db-exec-ms": {
+            "n": 30,
+            "median": 2.134820000000218,
+            "p75": 2.6615090000022974,
+            "p95": 2.9525239999975383,
+            "max": 3.532200999999077
+          },
+          "interaction-db-statements": {
+            "n": 30,
+            "median": 27,
+            "p75": 55,
+            "p95": 55,
+            "max": 55
+          },
+          "interaction-db-rows": {
+            "n": 30,
+            "median": 520,
+            "p75": 1044,
+            "p95": 1044,
+            "max": 1044
+          },
+          "interaction-db-exec-ms": {
+            "n": 30,
+            "median": 3.9602170000016486,
+            "p75": 117.12472799999796,
+            "p95": 146.06970900000488,
+            "max": 158.21371399999998
+          }
+        },
+        "candidate": {
+          "server-process-ready": {
+            "n": 5,
+            "median": 312.4260750000103,
+            "p75": 313.10155600000144,
+            "p95": 313.65357499999664,
+            "max": 313.65357499999664
+          },
+          "cold-server-db-statements": {
+            "n": 5,
+            "median": 37,
+            "p75": 37,
+            "p95": 37,
+            "max": 37
+          },
+          "cold-server-db-rows": {
+            "n": 5,
+            "median": 788,
+            "p75": 788,
+            "p95": 788,
+            "max": 788
+          },
+          "cold-server-db-exec-ms": {
+            "n": 5,
+            "median": 2.3412649999991118,
+            "p75": 3.8291049999997995,
+            "p95": 4.210310000000391,
+            "max": 4.210310000000391
+          },
+          "cold-server-ttfb": {
+            "n": 5,
+            "median": 1078.3000000000466,
+            "p75": 1098,
+            "p95": 1138.1000000000931,
+            "max": 1138.1000000000931
+          },
+          "cold-server-requests": {
+            "n": 5,
+            "median": 37,
+            "p75": 37,
+            "p95": 37,
+            "max": 37
+          },
+          "cold-server-transfer": {
+            "n": 5,
+            "median": 541932,
+            "p75": 541932,
+            "p95": 542068,
+            "max": 542068
+          },
+          "cold-server-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-server-jsBytes": {
+            "n": 5,
+            "median": 348047,
+            "p75": 348047,
+            "p95": 348047,
+            "max": 348047
+          },
+          "cold-server-documentBytes": {
+            "n": 5,
+            "median": 14571,
+            "p75": 14571,
+            "p95": 14707,
+            "max": 14707
+          },
+          "cold-server-responseEnd": {
+            "n": 5,
+            "median": 1172,
+            "p75": 1186.5999999999767,
+            "p95": 1291,
+            "max": 1291
+          },
+          "cold-server-navigationTtfb": {
+            "n": 5,
+            "median": 1079.8000000000466,
+            "p75": 1099.2999999999302,
+            "p95": 1140,
+            "max": 1140
+          },
+          "cold-server-domReady": {
+            "n": 5,
+            "median": 1294.8000000000466,
+            "p75": 1315.9000000000233,
+            "p95": 1428,
+            "max": 1428
+          },
+          "cold-server-decodedDocumentBytes": {
+            "n": 5,
+            "median": 64868,
+            "p75": 64868,
+            "p95": 64868,
+            "max": 64868
+          },
+          "cold-browser-db-statements": {
+            "n": 5,
+            "median": 57,
+            "p75": 57,
+            "p95": 57,
+            "max": 57
+          },
+          "cold-browser-db-rows": {
+            "n": 5,
+            "median": 1053,
+            "p75": 1053,
+            "p95": 1053,
+            "max": 1053
+          },
+          "cold-browser-db-exec-ms": {
+            "n": 5,
+            "median": 2.3891950000006545,
+            "p75": 2.461608000000979,
+            "p95": 2.6542280000012397,
+            "max": 2.6542280000012397
+          },
+          "cold-browser-ttfb": {
+            "n": 5,
+            "median": 41.5,
+            "p75": 41.59999999997672,
+            "p95": 41.70000000006985,
+            "max": 41.70000000006985
+          },
+          "cold-browser-requests": {
+            "n": 5,
+            "median": 37,
+            "p75": 37,
+            "p95": 37,
+            "max": 37
+          },
+          "cold-browser-transfer": {
+            "n": 5,
+            "median": 541744,
+            "p75": 541744,
+            "p95": 541744,
+            "max": 541744
+          },
+          "cold-browser-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-browser-jsBytes": {
+            "n": 5,
+            "median": 348047,
+            "p75": 348047,
+            "p95": 348047,
+            "max": 348047
+          },
+          "cold-browser-documentBytes": {
+            "n": 5,
+            "median": 14383,
+            "p75": 14383,
+            "p95": 14383,
+            "max": 14383
+          },
+          "cold-browser-responseEnd": {
+            "n": 5,
+            "median": 63.5,
+            "p75": 64.29999999993015,
+            "p95": 65.5,
+            "max": 65.5
+          },
+          "cold-browser-navigationTtfb": {
+            "n": 5,
+            "median": 42.90000000002328,
+            "p75": 42.90000000002328,
+            "p95": 43,
+            "max": 43
+          },
+          "cold-browser-domReady": {
+            "n": 5,
+            "median": 242.59999999997672,
+            "p75": 243,
+            "p95": 268.29999999993015,
+            "max": 268.29999999993015
+          },
+          "cold-browser-decodedDocumentBytes": {
+            "n": 5,
+            "median": 64778,
+            "p75": 64778,
+            "p95": 64778,
+            "max": 64778
+          },
+          "warm-db-statements": {
+            "n": 30,
+            "median": 37,
+            "p75": 38,
+            "p95": 42,
+            "max": 42
+          },
+          "warm-db-rows": {
+            "n": 30,
+            "median": 788,
+            "p75": 789,
+            "p95": 793,
+            "max": 793
+          },
+          "warm-db-exec-ms": {
+            "n": 30,
+            "median": 1.8488460000007763,
+            "p75": 2.1106819999995423,
+            "p95": 2.9763480000005984,
+            "max": 3.743263999998817
+          },
+          "interaction-db-statements": {
+            "n": 30,
+            "median": 55,
+            "p75": 55,
+            "p95": 55,
+            "max": 55
+          },
+          "interaction-db-rows": {
+            "n": 30,
+            "median": 1044,
+            "p75": 1044,
+            "p95": 1044,
+            "max": 1044
+          },
+          "interaction-db-exec-ms": {
+            "n": 30,
+            "median": 3.9214780000002065,
+            "p75": 117.27787900000021,
+            "p95": 117.7167089999939,
+            "max": 118.64930900000081
+          }
+        }
+      },
+      "constrained-phone": {
+        "baseline": {
+          "server-process-ready": {
+            "n": 5,
+            "median": 311.00121800001943,
+            "p75": 311.4860950000002,
+            "p95": 313.82064900000114,
+            "max": 313.82064900000114
+          },
+          "cold-server-db-statements": {
+            "n": 5,
+            "median": 52,
+            "p75": 52,
+            "p95": 52,
+            "max": 52
+          },
+          "cold-server-db-rows": {
+            "n": 5,
+            "median": 1051,
+            "p75": 1051,
+            "p95": 1051,
+            "max": 1051
+          },
+          "cold-server-db-exec-ms": {
+            "n": 5,
+            "median": 3.1726030000018,
+            "p75": 3.806735000001936,
+            "p95": 4.18781399999807,
+            "max": 4.18781399999807
+          },
+          "cold-server-ttfb": {
+            "n": 5,
+            "median": 3328.3000000000466,
+            "p75": 3442.100000000093,
+            "p95": 3459.7000000001863,
+            "max": 3459.7000000001863
+          },
+          "cold-server-requests": {
+            "n": 5,
+            "median": 35,
+            "p75": 35,
+            "p95": 35,
+            "max": 35
+          },
+          "cold-server-transfer": {
+            "n": 5,
+            "median": 586112,
+            "p75": 586112,
+            "p95": 586113,
+            "max": 586113
+          },
+          "cold-server-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-server-jsBytes": {
+            "n": 5,
+            "median": 402940,
+            "p75": 402940,
+            "p95": 402940,
+            "max": 402940
+          },
+          "cold-server-documentBytes": {
+            "n": 5,
+            "median": 15036,
+            "p75": 15036,
+            "p95": 15036,
+            "max": 15036
+          },
+          "cold-server-responseEnd": {
+            "n": 5,
+            "median": 3438.8000000000466,
+            "p75": 3566.899999999907,
+            "p95": 3569.5,
+            "max": 3569.5
+          },
+          "cold-server-navigationTtfb": {
+            "n": 5,
+            "median": 3330.8000000000466,
+            "p75": 3444.600000000093,
+            "p95": 3461.100000000093,
+            "max": 3461.100000000093
+          },
+          "cold-server-domReady": {
+            "n": 5,
+            "median": 5610.099999999977,
+            "p75": 5767.899999999907,
+            "p95": 5782.800000000047,
+            "max": 5782.800000000047
+          },
+          "cold-server-decodedDocumentBytes": {
+            "n": 5,
+            "median": 69722,
+            "p75": 69722,
+            "p95": 69722,
+            "max": 69722
+          },
+          "cold-browser-db-statements": {
+            "n": 5,
+            "median": 52,
+            "p75": 52,
+            "p95": 52,
+            "max": 52
+          },
+          "cold-browser-db-rows": {
+            "n": 5,
+            "median": 1051,
+            "p75": 1051,
+            "p95": 1051,
+            "max": 1051
+          },
+          "cold-browser-db-exec-ms": {
+            "n": 5,
+            "median": 2.7215470000001005,
+            "p75": 2.8017810000028476,
+            "p95": 3.0452949999980774,
+            "max": 3.0452949999980774
+          },
+          "cold-browser-ttfb": {
+            "n": 5,
+            "median": 66.80000000004657,
+            "p75": 70.39999999990687,
+            "p95": 132.5,
+            "max": 132.5
+          },
+          "cold-browser-requests": {
+            "n": 5,
+            "median": 35,
+            "p75": 35,
+            "p95": 35,
+            "max": 35
+          },
+          "cold-browser-transfer": {
+            "n": 5,
+            "median": 585740,
+            "p75": 585741,
+            "p95": 585979,
+            "max": 585979
+          },
+          "cold-browser-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-browser-jsBytes": {
+            "n": 5,
+            "median": 402940,
+            "p75": 402940,
+            "p95": 402940,
+            "max": 402940
+          },
+          "cold-browser-documentBytes": {
+            "n": 5,
+            "median": 14664,
+            "p75": 14664,
+            "p95": 14903,
+            "max": 14903
+          },
+          "cold-browser-responseEnd": {
+            "n": 5,
+            "median": 154.80000000004657,
+            "p75": 171,
+            "p95": 334.69999999995343,
+            "max": 334.69999999995343
+          },
+          "cold-browser-navigationTtfb": {
+            "n": 5,
+            "median": 69,
+            "p75": 71.69999999995343,
+            "p95": 135,
+            "max": 135
+          },
+          "cold-browser-domReady": {
+            "n": 5,
+            "median": 2426.8000000000466,
+            "p75": 2480.600000000093,
+            "p95": 2536.9000000000233,
+            "max": 2536.9000000000233
+          },
+          "cold-browser-decodedDocumentBytes": {
+            "n": 5,
+            "median": 69632,
+            "p75": 69632,
+            "p95": 69632,
+            "max": 69632
+          },
+          "warm-db-statements": {
+            "n": 30,
+            "median": 52,
+            "p75": 52,
+            "p95": 72,
+            "max": 72
+          },
+          "warm-db-rows": {
+            "n": 30,
+            "median": 1051,
+            "p75": 1051,
+            "p95": 1316,
+            "max": 1316
+          },
+          "warm-db-exec-ms": {
+            "n": 30,
+            "median": 2.2447149999979956,
+            "p75": 2.676738999999543,
+            "p95": 3.631898999999976,
+            "max": 3.6843840000019554
+          },
+          "interaction-db-statements": {
+            "n": 30,
+            "median": 55,
+            "p75": 55,
+            "p95": 55,
+            "max": 55
+          },
+          "interaction-db-rows": {
+            "n": 30,
+            "median": 1044,
+            "p75": 1044,
+            "p95": 1044,
+            "max": 1044
+          },
+          "interaction-db-exec-ms": {
+            "n": 30,
+            "median": 4.2412130000002435,
+            "p75": 4.845619000001534,
+            "p95": 5.805254999999306,
+            "max": 6.168761999998424
+          },
+          "warm-lcp-missing": {
+            "n": 5,
+            "median": 1,
+            "p75": 1,
+            "p95": 1,
+            "max": 1
+          },
+          "warm-lcp-missing-fcp": {
+            "n": 5,
+            "median": 212,
+            "p75": 224,
+            "p95": 244,
+            "max": 244
+          }
+        },
+        "candidate": {
+          "server-process-ready": {
+            "n": 5,
+            "median": 310.9016300000076,
+            "p75": 312.48572900000727,
+            "p95": 313.3764460000093,
+            "max": 313.3764460000093
+          },
+          "cold-server-db-statements": {
+            "n": 5,
+            "median": 37,
+            "p75": 37,
+            "p95": 57,
+            "max": 57
+          },
+          "cold-server-db-rows": {
+            "n": 5,
+            "median": 788,
+            "p75": 788,
+            "p95": 1053,
+            "max": 1053
+          },
+          "cold-server-db-exec-ms": {
+            "n": 5,
+            "median": 2.8000250000013693,
+            "p75": 3.213048000001436,
+            "p95": 5.755012000001443,
+            "max": 5.755012000001443
+          },
+          "cold-server-ttfb": {
+            "n": 5,
+            "median": 1249,
+            "p75": 1271.5,
+            "p95": 1281.5,
+            "max": 1281.5
+          },
+          "cold-server-requests": {
+            "n": 5,
+            "median": 36,
+            "p75": 36,
+            "p95": 36,
+            "max": 36
+          },
+          "cold-server-transfer": {
+            "n": 5,
+            "median": 533054,
+            "p75": 533054,
+            "p95": 533054,
+            "max": 533054
+          },
+          "cold-server-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-server-jsBytes": {
+            "n": 5,
+            "median": 348047,
+            "p75": 348047,
+            "p95": 348047,
+            "max": 348047
+          },
+          "cold-server-documentBytes": {
+            "n": 5,
+            "median": 14571,
+            "p75": 14571,
+            "p95": 14571,
+            "max": 14571
+          },
+          "cold-server-responseEnd": {
+            "n": 5,
+            "median": 1387.2000000001863,
+            "p75": 1387.7000000001863,
+            "p95": 1395.6999999999534,
+            "max": 1395.6999999999534
+          },
+          "cold-server-navigationTtfb": {
+            "n": 5,
+            "median": 1250.3000000000466,
+            "p75": 1275,
+            "p95": 1286.9000000001397,
+            "max": 1286.9000000001397
+          },
+          "cold-server-domReady": {
+            "n": 5,
+            "median": 3515.899999999907,
+            "p75": 3516.600000000093,
+            "p95": 3554.600000000093,
+            "max": 3554.600000000093
+          },
+          "cold-server-decodedDocumentBytes": {
+            "n": 5,
+            "median": 64868,
+            "p75": 64868,
+            "p95": 64868,
+            "max": 64868
+          },
+          "cold-browser-db-statements": {
+            "n": 5,
+            "median": 37,
+            "p75": 37,
+            "p95": 37,
+            "max": 37
+          },
+          "cold-browser-db-rows": {
+            "n": 5,
+            "median": 788,
+            "p75": 788,
+            "p95": 788,
+            "max": 788
+          },
+          "cold-browser-db-exec-ms": {
+            "n": 5,
+            "median": 2.0011219999996683,
+            "p75": 2.1826430000000983,
+            "p95": 2.39310199999818,
+            "max": 2.39310199999818
+          },
+          "cold-browser-ttfb": {
+            "n": 5,
+            "median": 60.199999999953434,
+            "p75": 60.39999999990687,
+            "p95": 62.10000000009313,
+            "max": 62.10000000009313
+          },
+          "cold-browser-requests": {
+            "n": 5,
+            "median": 36,
+            "p75": 36,
+            "p95": 36,
+            "max": 36
+          },
+          "cold-browser-transfer": {
+            "n": 5,
+            "median": 532730,
+            "p75": 532730,
+            "p95": 532866,
+            "max": 532866
+          },
+          "cold-browser-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-browser-jsBytes": {
+            "n": 5,
+            "median": 348047,
+            "p75": 348047,
+            "p95": 348047,
+            "max": 348047
+          },
+          "cold-browser-documentBytes": {
+            "n": 5,
+            "median": 14247,
+            "p75": 14247,
+            "p95": 14383,
+            "max": 14383
+          },
+          "cold-browser-responseEnd": {
+            "n": 5,
+            "median": 142.9000000001397,
+            "p75": 143,
+            "p95": 145.0999999998603,
+            "max": 145.0999999998603
+          },
+          "cold-browser-navigationTtfb": {
+            "n": 5,
+            "median": 62.89999999990687,
+            "p75": 63,
+            "p95": 64.19999999995343,
+            "max": 64.19999999995343
+          },
+          "cold-browser-domReady": {
+            "n": 5,
+            "median": 2317.6999999999534,
+            "p75": 2322.5,
+            "p95": 2371.1999999999534,
+            "max": 2371.1999999999534
+          },
+          "cold-browser-decodedDocumentBytes": {
+            "n": 5,
+            "median": 64778,
+            "p75": 64778,
+            "p95": 64778,
+            "max": 64778
+          },
+          "warm-db-statements": {
+            "n": 30,
+            "median": 37,
+            "p75": 37,
+            "p95": 57,
+            "max": 57
+          },
+          "warm-db-rows": {
+            "n": 30,
+            "median": 788,
+            "p75": 788,
+            "p95": 1053,
+            "max": 1053
+          },
+          "warm-db-exec-ms": {
+            "n": 30,
+            "median": 1.7342910000015763,
+            "p75": 1.991414999999506,
+            "p95": 2.3746470000014597,
+            "max": 3.410374999997657
+          },
+          "interaction-db-statements": {
+            "n": 30,
+            "median": 55,
+            "p75": 55,
+            "p95": 55,
+            "max": 55
+          },
+          "interaction-db-rows": {
+            "n": 30,
+            "median": 1044,
+            "p75": 1044,
+            "p95": 1044,
+            "max": 1044
+          },
+          "interaction-db-exec-ms": {
+            "n": 30,
+            "median": 4.2879150000017034,
+            "p75": 4.624780000000101,
+            "p95": 4.914139000001342,
+            "max": 5.430674000000181
+          },
+          "warm-lcp-missing": {
+            "n": 6,
+            "median": 1,
+            "p75": 1,
+            "p95": 1,
+            "max": 1
+          },
+          "warm-lcp-missing-fcp": {
+            "n": 6,
+            "median": 224,
+            "p75": 240,
+            "p95": 252,
+            "max": 252
+          }
+        }
+      },
+      "ultrawide": {
+        "baseline": {
+          "server-process-ready": {
+            "n": 5,
+            "median": 311.6478210000205,
+            "p75": 312.01238099997863,
+            "p95": 313.8007820000057,
+            "max": 313.8007820000057
+          },
+          "cold-server-db-statements": {
+            "n": 5,
+            "median": 52,
+            "p75": 52,
+            "p95": 52,
+            "max": 52
+          },
+          "cold-server-db-rows": {
+            "n": 5,
+            "median": 1051,
+            "p75": 1051,
+            "p95": 1051,
+            "max": 1051
+          },
+          "cold-server-db-exec-ms": {
+            "n": 5,
+            "median": 3.629712999999356,
+            "p75": 4.55813599999874,
+            "p95": 5.0847380000004705,
+            "max": 5.0847380000004705
+          },
+          "cold-server-ttfb": {
+            "n": 5,
+            "median": 3086.6999999999534,
+            "p75": 3143,
+            "p95": 3155.100000000093,
+            "max": 3155.100000000093
+          },
+          "cold-server-requests": {
+            "n": 5,
+            "median": 38,
+            "p75": 38,
+            "p95": 38,
+            "max": 38
+          },
+          "cold-server-transfer": {
+            "n": 5,
+            "median": 598868,
+            "p75": 598869,
+            "p95": 598871,
+            "max": 598871
+          },
+          "cold-server-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-server-jsBytes": {
+            "n": 5,
+            "median": 402940,
+            "p75": 402940,
+            "p95": 402940,
+            "max": 402940
+          },
+          "cold-server-documentBytes": {
+            "n": 5,
+            "median": 15036,
+            "p75": 15036,
+            "p95": 15036,
+            "max": 15036
+          },
+          "cold-server-responseEnd": {
+            "n": 5,
+            "median": 3187.5,
+            "p75": 3248.600000000093,
+            "p95": 3281.0999999998603,
+            "max": 3281.0999999998603
+          },
+          "cold-server-navigationTtfb": {
+            "n": 5,
+            "median": 3089.399999999907,
+            "p75": 3144.600000000093,
+            "p95": 3158.899999999907,
+            "max": 3158.899999999907
+          },
+          "cold-server-domReady": {
+            "n": 5,
+            "median": 3308.1999999999534,
+            "p75": 3378.5,
+            "p95": 3408,
+            "max": 3408
+          },
+          "cold-server-decodedDocumentBytes": {
+            "n": 5,
+            "median": 69722,
+            "p75": 69722,
+            "p95": 69722,
+            "max": 69722
+          },
+          "cold-browser-db-statements": {
+            "n": 5,
+            "median": 72,
+            "p75": 72,
+            "p95": 72,
+            "max": 72
+          },
+          "cold-browser-db-rows": {
+            "n": 5,
+            "median": 1316,
+            "p75": 1316,
+            "p95": 1316,
+            "max": 1316
+          },
+          "cold-browser-db-exec-ms": {
+            "n": 5,
+            "median": 3.2067230000029667,
+            "p75": 3.6014409999988857,
+            "p95": 3.958764999999403,
+            "max": 3.958764999999403
+          },
+          "cold-browser-ttfb": {
+            "n": 5,
+            "median": 54.199999999953434,
+            "p75": 60.199999999953434,
+            "p95": 60.300000000046566,
+            "max": 60.300000000046566
+          },
+          "cold-browser-requests": {
+            "n": 5,
+            "median": 38,
+            "p75": 38,
+            "p95": 38,
+            "max": 38
+          },
+          "cold-browser-transfer": {
+            "n": 5,
+            "median": 598497,
+            "p75": 598497,
+            "p95": 598498,
+            "max": 598498
+          },
+          "cold-browser-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-browser-jsBytes": {
+            "n": 5,
+            "median": 402940,
+            "p75": 402940,
+            "p95": 402940,
+            "max": 402940
+          },
+          "cold-browser-documentBytes": {
+            "n": 5,
+            "median": 14664,
+            "p75": 14664,
+            "p95": 14664,
+            "max": 14664
+          },
+          "cold-browser-responseEnd": {
+            "n": 5,
+            "median": 105.19999999995343,
+            "p75": 109.9000000001397,
+            "p95": 117.39999999990687,
+            "max": 117.39999999990687
+          },
+          "cold-browser-navigationTtfb": {
+            "n": 5,
+            "median": 55.89999999990687,
+            "p75": 61.39999999990687,
+            "p95": 62,
+            "max": 62
+          },
+          "cold-browser-domReady": {
+            "n": 5,
+            "median": 241.60000000009313,
+            "p75": 257.80000000004657,
+            "p95": 269.80000000004657,
+            "max": 269.80000000004657
+          },
+          "cold-browser-decodedDocumentBytes": {
+            "n": 5,
+            "median": 69632,
+            "p75": 69632,
+            "p95": 69632,
+            "max": 69632
+          },
+          "warm-db-statements": {
+            "n": 30,
+            "median": 72,
+            "p75": 72,
+            "p95": 72,
+            "max": 72
+          },
+          "warm-db-rows": {
+            "n": 30,
+            "median": 1316,
+            "p75": 1316,
+            "p95": 1316,
+            "max": 1316
+          },
+          "warm-db-exec-ms": {
+            "n": 30,
+            "median": 2.754438999998456,
+            "p75": 2.96047500000077,
+            "p95": 3.599729000001389,
+            "max": 3.9603930000021137
+          },
+          "interaction-db-statements": {
+            "n": 30,
+            "median": 55,
+            "p75": 55,
+            "p95": 55,
+            "max": 55
+          },
+          "interaction-db-rows": {
+            "n": 30,
+            "median": 1044,
+            "p75": 1044,
+            "p95": 1044,
+            "max": 1044
+          },
+          "interaction-db-exec-ms": {
+            "n": 30,
+            "median": 3.693547999999282,
+            "p75": 3.8835010000002512,
+            "p95": 4.060866999998325,
+            "max": 4.645866000001661
+          }
+        },
+        "candidate": {
+          "server-process-ready": {
+            "n": 5,
+            "median": 310.194421000022,
+            "p75": 311.07554099999834,
+            "p95": 312.5448289999622,
+            "max": 312.5448289999622
+          },
+          "cold-server-db-statements": {
+            "n": 5,
+            "median": 37,
+            "p75": 37,
+            "p95": 37,
+            "max": 37
+          },
+          "cold-server-db-rows": {
+            "n": 5,
+            "median": 788,
+            "p75": 788,
+            "p95": 788,
+            "max": 788
+          },
+          "cold-server-db-exec-ms": {
+            "n": 5,
+            "median": 2.687795000000733,
+            "p75": 3.2777079999996204,
+            "p95": 3.373392000000422,
+            "max": 3.373392000000422
+          },
+          "cold-server-ttfb": {
+            "n": 5,
+            "median": 1068,
+            "p75": 1144.3000000000466,
+            "p95": 1171.8999999999069,
+            "max": 1171.8999999999069
+          },
+          "cold-server-requests": {
+            "n": 5,
+            "median": 37,
+            "p75": 37,
+            "p95": 37,
+            "max": 37
+          },
+          "cold-server-transfer": {
+            "n": 5,
+            "median": 541932,
+            "p75": 541932,
+            "p95": 541932,
+            "max": 541932
+          },
+          "cold-server-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-server-jsBytes": {
+            "n": 5,
+            "median": 348047,
+            "p75": 348047,
+            "p95": 348047,
+            "max": 348047
+          },
+          "cold-server-documentBytes": {
+            "n": 5,
+            "median": 14571,
+            "p75": 14571,
+            "p95": 14571,
+            "max": 14571
+          },
+          "cold-server-responseEnd": {
+            "n": 5,
+            "median": 1161,
+            "p75": 1247.4000000001397,
+            "p95": 1250.2999999998137,
+            "max": 1250.2999999998137
+          },
+          "cold-server-navigationTtfb": {
+            "n": 5,
+            "median": 1069.5999999998603,
+            "p75": 1145.7000000001863,
+            "p95": 1174.0999999998603,
+            "max": 1174.0999999998603
+          },
+          "cold-server-domReady": {
+            "n": 5,
+            "median": 1258.8000000000466,
+            "p75": 1386.5999999998603,
+            "p95": 1391.1000000000931,
+            "max": 1391.1000000000931
+          },
+          "cold-server-decodedDocumentBytes": {
+            "n": 5,
+            "median": 64868,
+            "p75": 64868,
+            "p95": 64868,
+            "max": 64868
+          },
+          "cold-browser-db-statements": {
+            "n": 5,
+            "median": 57,
+            "p75": 57,
+            "p95": 57,
+            "max": 57
+          },
+          "cold-browser-db-rows": {
+            "n": 5,
+            "median": 1053,
+            "p75": 1053,
+            "p95": 1053,
+            "max": 1053
+          },
+          "cold-browser-db-exec-ms": {
+            "n": 5,
+            "median": 2.589637999999468,
+            "p75": 2.640104000001884,
+            "p95": 2.8004790000004505,
+            "max": 2.8004790000004505
+          },
+          "cold-browser-ttfb": {
+            "n": 5,
+            "median": 44.89999999990687,
+            "p75": 46.39999999990687,
+            "p95": 46.800000000046566,
+            "max": 46.800000000046566
+          },
+          "cold-browser-requests": {
+            "n": 5,
+            "median": 37,
+            "p75": 37,
+            "p95": 37,
+            "max": 37
+          },
+          "cold-browser-transfer": {
+            "n": 5,
+            "median": 541744,
+            "p75": 541744,
+            "p95": 541744,
+            "max": 541744
+          },
+          "cold-browser-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-browser-jsBytes": {
+            "n": 5,
+            "median": 348047,
+            "p75": 348047,
+            "p95": 348047,
+            "max": 348047
+          },
+          "cold-browser-documentBytes": {
+            "n": 5,
+            "median": 14383,
+            "p75": 14383,
+            "p95": 14383,
+            "max": 14383
+          },
+          "cold-browser-responseEnd": {
+            "n": 5,
+            "median": 69,
+            "p75": 72.0999999998603,
+            "p95": 75.5999999998603,
+            "max": 75.5999999998603
+          },
+          "cold-browser-navigationTtfb": {
+            "n": 5,
+            "median": 46.89999999990687,
+            "p75": 47.699999999953434,
+            "p95": 47.800000000046566,
+            "max": 47.800000000046566
+          },
+          "cold-browser-domReady": {
+            "n": 5,
+            "median": 246.89999999990687,
+            "p75": 248.10000000009313,
+            "p95": 248.5999999998603,
+            "max": 248.5999999998603
+          },
+          "cold-browser-decodedDocumentBytes": {
+            "n": 5,
+            "median": 64778,
+            "p75": 64778,
+            "p95": 64778,
+            "max": 64778
+          },
+          "warm-db-statements": {
+            "n": 30,
+            "median": 38,
+            "p75": 41,
+            "p95": 57,
+            "max": 57
+          },
+          "warm-db-rows": {
+            "n": 30,
+            "median": 789,
+            "p75": 792,
+            "p95": 1053,
+            "max": 1053
+          },
+          "warm-db-exec-ms": {
+            "n": 30,
+            "median": 1.6635440000000017,
+            "p75": 1.8400609999980588,
+            "p95": 2.773270000001503,
+            "max": 2.832275000001573
+          },
+          "interaction-db-statements": {
+            "n": 30,
+            "median": 55,
+            "p75": 55,
+            "p95": 55,
+            "max": 55
+          },
+          "interaction-db-rows": {
+            "n": 30,
+            "median": 1044,
+            "p75": 1044,
+            "p95": 1044,
+            "max": 1044
+          },
+          "interaction-db-exec-ms": {
+            "n": 30,
+            "median": 3.651214999998956,
+            "p75": 3.933202999999594,
+            "p95": 4.2725020000007135,
+            "max": 4.332844999999907
+          }
+        }
+      }
+    }
+  },
+  "tariffs": {
+    "journey": "tariffs",
+    "dataset": {
+      "syntheticPersons": 1002,
+      "memberships": 2003,
+      "categories": 3,
+      "teams": 0,
+      "organisationUnits": 1
+    },
+    "checks": [
+      {
+        "device": "desktop",
+        "metric": "cold-server-lcp",
+        "budget": 2500,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 2760,
+          "p75": 2840,
+          "p95": 2868,
+          "max": 2868
+        },
+        "candidate": {
+          "n": 5,
+          "median": 1440,
+          "p75": 1480,
+          "p95": 1496,
+          "max": 1496
+        },
+        "score": 10,
+        "deltaPercent": -47.887323943661976
+      },
+      {
+        "device": "desktop",
+        "metric": "cold-browser-lcp",
+        "budget": 2500,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 548,
+          "p75": 556,
+          "p95": 568,
+          "max": 568
+        },
+        "candidate": {
+          "n": 5,
+          "median": 540,
+          "p75": 540,
+          "p95": 540,
+          "max": 540
+        },
+        "score": 10,
+        "deltaPercent": -2.877697841726623
+      },
+      {
+        "device": "desktop",
+        "metric": "warm-lcp",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 372,
+          "p75": 384,
+          "p95": 408,
+          "max": 428
+        },
+        "candidate": {
+          "n": 30,
+          "median": 372,
+          "p75": 384,
+          "p95": 412,
+          "max": 420
+        },
+        "score": 10,
+        "deltaPercent": 0
+      },
+      {
+        "device": "desktop",
+        "metric": "cold-server-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 2762.4598350000015,
+          "p75": 2914.544155999989,
+          "p95": 2932.3562970000057,
+          "max": 2932.3562970000057
+        },
+        "candidate": {
+          "n": 5,
+          "median": 1489.7051539999957,
+          "p75": 1523.4298259999923,
+          "p95": 1542.4424659999931,
+          "max": 1542.4424659999931
+        },
+        "score": 10,
+        "deltaPercent": -47.39921381388702
+      },
+      {
+        "device": "desktop",
+        "metric": "cold-browser-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 579.7614050000002,
+          "p75": 625.1499630000035,
+          "p95": 626.7986530000053,
+          "max": 626.7986530000053
+        },
+        "candidate": {
+          "n": 5,
+          "median": 587.5576319999964,
+          "p75": 589.5697380000056,
+          "p95": 592.8932270000078,
+          "max": 592.8932270000078
+        },
+        "score": 10,
+        "deltaPercent": -5.409301031155412
+      },
+      {
+        "device": "desktop",
+        "metric": "cold-server-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "desktop",
+        "metric": "cold-browser-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "desktop",
+        "metric": "warm-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 450.90028599998914,
+          "p75": 456.90665400000034,
+          "p95": 489.32207800000015,
+          "max": 512.9650219999894
+        },
+        "candidate": {
+          "n": 30,
+          "median": 420.01907500000016,
+          "p75": 432.1889310000006,
+          "p95": 444.9405730000035,
+          "max": 500.83241600000474
+        },
+        "score": 10,
+        "deltaPercent": -9.069998472457364
+      },
+      {
+        "device": "desktop",
+        "metric": "warm-ttfb",
+        "budget": 300,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 25,
+          "p75": 27.400000000023283,
+          "p95": 30.900000000023283,
+          "max": 36.39999999990687
+        },
+        "candidate": {
+          "n": 30,
+          "median": 20.900000000023283,
+          "p75": 22.70000000006985,
+          "p95": 37.800000000046566,
+          "max": 41.699999999953434
+        },
+        "score": 10,
+        "deltaPercent": -17.153284671348324
+      },
+      {
+        "device": "desktop",
+        "metric": "warm-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 30,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "desktop",
+        "metric": "disclosure-usable",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 94.88352899999882,
+          "p75": 98.45938499999465,
+          "p95": 201.34547400000156,
+          "max": 203.3272109999998
+        },
+        "candidate": {
+          "n": 30,
+          "median": 88.8694450000039,
+          "p75": 91.45339800000147,
+          "p95": 193.34888499999943,
+          "max": 193.73790200000076
+        },
+        "score": 10,
+        "deltaPercent": -7.115611173067515
+      },
+      {
+        "device": "desktop",
+        "metric": "preview-usable",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 123.01461600000039,
+          "p75": 124.71612099999948,
+          "p95": 226.85419200000615,
+          "max": 227.94821699999738
+        },
+        "candidate": {
+          "n": 30,
+          "median": 120.38206299999729,
+          "p75": 122.60356000001775,
+          "p95": 224.38179200000013,
+          "max": 226.5551100000157
+        },
+        "score": 10,
+        "deltaPercent": -1.693895691305003
+      },
+      {
+        "device": "desktop",
+        "metric": "cold-server-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 5,
+          "median": 51,
+          "p75": 51,
+          "p95": 51,
+          "max": 51
+        },
+        "baseline": {
+          "n": 5,
+          "median": 39,
+          "p75": 69,
+          "p95": 69,
+          "max": 69
+        },
+        "deltaPercent": -26.086956521739136
+      },
+      {
+        "device": "desktop",
+        "metric": "cold-browser-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 5,
+          "median": 71,
+          "p75": 71,
+          "p95": 71,
+          "max": 71
+        },
+        "baseline": {
+          "n": 5,
+          "median": 45,
+          "p75": 73,
+          "p95": 73,
+          "max": 73
+        },
+        "deltaPercent": -2.73972602739726
+      },
+      {
+        "device": "desktop",
+        "metric": "warm-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 30,
+          "median": 71,
+          "p75": 71,
+          "p95": 71,
+          "max": 71
+        },
+        "baseline": {
+          "n": 30,
+          "median": 45,
+          "p75": 73,
+          "p95": 73,
+          "max": 73
+        },
+        "deltaPercent": -2.73972602739726
+      },
+      {
+        "device": "desktop",
+        "metric": "interaction-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 30,
+          "median": 167,
+          "p75": 167,
+          "p95": 167,
+          "max": 167
+        },
+        "baseline": {
+          "n": 30,
+          "median": 167,
+          "p75": 167,
+          "p95": 167,
+          "max": 167
+        },
+        "deltaPercent": 0
+      },
+      {
+        "device": "desktop",
+        "metric": "scroll-frame",
+        "budget": 20,
+        "percentile": "p95",
+        "candidate": {
+          "n": 301,
+          "median": 16.699999999999818,
+          "p75": 16.699999999999818,
+          "p95": 16.700000000000728,
+          "max": 16.800000000000182
+        },
+        "baseline": {
+          "n": 301,
+          "median": 16.699999999999818,
+          "p75": 16.699999999999818,
+          "p95": 16.700000000000728,
+          "max": 16.800000000000182
+        }
+      },
+      {
+        "device": "desktop",
+        "metric": "event-timing-proxy",
+        "budget": 200,
+        "percentile": "p75",
+        "candidate": {
+          "n": 300,
+          "median": 24,
+          "p75": 24,
+          "p95": 24,
+          "max": 32
+        },
+        "baseline": {
+          "n": 300,
+          "median": 24,
+          "p75": 24,
+          "p95": 24,
+          "max": 24
+        }
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-server-lcp",
+        "budget": 2500,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 4988,
+          "p75": 5020,
+          "p95": 5160,
+          "max": 5160
+        },
+        "candidate": {
+          "n": 5,
+          "median": 3584,
+          "p75": 3592,
+          "p95": 3616,
+          "max": 3616
+        },
+        "score": 7,
+        "deltaPercent": -28.44621513944223
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-browser-lcp",
+        "budget": 2500,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 2736,
+          "p75": 2744,
+          "p95": 2804,
+          "max": 2804
+        },
+        "candidate": {
+          "n": 5,
+          "median": 2408,
+          "p75": 2428,
+          "p95": 2844,
+          "max": 2844
+        },
+        "score": 9,
+        "deltaPercent": -11.51603498542274
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "warm-lcp",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 204,
+          "p75": 224,
+          "p95": 548,
+          "max": 552
+        },
+        "candidate": {
+          "n": 30,
+          "median": 208,
+          "p75": 216,
+          "p95": 828,
+          "max": 848
+        },
+        "score": 10,
+        "deltaPercent": -3.57142857142857
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-server-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 5089.521285999974,
+          "p75": 5174.069060999987,
+          "p95": 5214.742916999967,
+          "max": 5214.742916999967
+        },
+        "candidate": {
+          "n": 5,
+          "median": 3762.5252289999917,
+          "p75": 3788.876511999988,
+          "p95": 3792.3705600000103,
+          "max": 3792.3705600000103
+        },
+        "score": 7,
+        "deltaPercent": -27.27598233774955
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-browser-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 2918.327461000008,
+          "p75": 2921.287522999977,
+          "p95": 2932.3023739999917,
+          "max": 2932.3023739999917
+        },
+        "candidate": {
+          "n": 5,
+          "median": 2458.108630999981,
+          "p75": 2465.615927000006,
+          "p95": 2964.8927759999933,
+          "max": 2964.8927759999933
+        },
+        "score": 7,
+        "deltaPercent": 1.1114270577609275
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-server-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-browser-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "warm-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 575.6520040000032,
+          "p75": 592.981128000014,
+          "p95": 687.377610000025,
+          "max": 702.9483430000255
+        },
+        "candidate": {
+          "n": 30,
+          "median": 571.137143000029,
+          "p75": 592.7283690000186,
+          "p95": 887.574706000014,
+          "max": 906.971309000015
+        },
+        "score": 10,
+        "deltaPercent": 29.12476244316158
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "warm-ttfb",
+        "budget": 300,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 60.09999999997672,
+          "p75": 60.10000000009313,
+          "p95": 60.20000000006985,
+          "max": 60.20000000006985
+        },
+        "candidate": {
+          "n": 30,
+          "median": 60.09999999997672,
+          "p75": 60.10000000009313,
+          "p95": 61.199999999953434,
+          "max": 66.80000000004657
+        },
+        "score": 10,
+        "deltaPercent": 0
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "warm-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 30,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "disclosure-usable",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 200.8337649999885,
+          "p75": 287.5357270000095,
+          "p95": 339.6101689999923,
+          "max": 341.64415000000736
+        },
+        "candidate": {
+          "n": 30,
+          "median": 255.8560619999771,
+          "p75": 273.9338369999896,
+          "p95": 292.77439899998717,
+          "max": 298.30001499998616
+        },
+        "score": 10,
+        "deltaPercent": -4.730504324431129
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "preview-usable",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 245.9922610000067,
+          "p75": 265.58617899997625,
+          "p95": 360.09462799999164,
+          "max": 365.3564340000157
+        },
+        "candidate": {
+          "n": 30,
+          "median": 223.02770999999484,
+          "p75": 238.1561829999846,
+          "p95": 291.6268080000009,
+          "max": 300.658156999998
+        },
+        "score": 10,
+        "deltaPercent": -10.328096177020607
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-server-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 5,
+          "median": 51,
+          "p75": 51,
+          "p95": 51,
+          "max": 51
+        },
+        "baseline": {
+          "n": 5,
+          "median": 53,
+          "p75": 53,
+          "p95": 53,
+          "max": 53
+        },
+        "deltaPercent": -3.7735849056603765
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "cold-browser-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 5,
+          "median": 51,
+          "p75": 51,
+          "p95": 51,
+          "max": 51
+        },
+        "baseline": {
+          "n": 5,
+          "median": 53,
+          "p75": 53,
+          "p95": 53,
+          "max": 53
+        },
+        "deltaPercent": -3.7735849056603765
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "warm-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 30,
+          "median": 71,
+          "p75": 71,
+          "p95": 71,
+          "max": 71
+        },
+        "baseline": {
+          "n": 30,
+          "median": 73,
+          "p75": 73,
+          "p95": 73,
+          "max": 73
+        },
+        "deltaPercent": -2.73972602739726
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "interaction-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 30,
+          "median": 167,
+          "p75": 167,
+          "p95": 167,
+          "max": 167
+        },
+        "baseline": {
+          "n": 30,
+          "median": 167,
+          "p75": 167,
+          "p95": 167,
+          "max": 167
+        },
+        "deltaPercent": 0
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "scroll-frame",
+        "budget": 20,
+        "percentile": "p95",
+        "candidate": {
+          "n": 301,
+          "median": 16.699999999999818,
+          "p75": 16.699999999999818,
+          "p95": 16.799999999999727,
+          "max": 16.800000000000182
+        },
+        "baseline": {
+          "n": 301,
+          "median": 16.699999999999818,
+          "p75": 16.699999999999818,
+          "p95": 16.799999999999727,
+          "max": 16.800000000000182
+        }
+      },
+      {
+        "device": "constrained-phone",
+        "metric": "event-timing-proxy",
+        "budget": 200,
+        "percentile": "p75",
+        "candidate": {
+          "n": 270,
+          "median": 16,
+          "p75": 48,
+          "p95": 64,
+          "max": 88
+        },
+        "baseline": {
+          "n": 268,
+          "median": 16,
+          "p75": 32,
+          "p95": 64,
+          "max": 80
+        }
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-server-lcp",
+        "budget": 2500,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 2804,
+          "p75": 2836,
+          "p95": 2864,
+          "max": 2864
+        },
+        "candidate": {
+          "n": 5,
+          "median": 1444,
+          "p75": 1460,
+          "p95": 1484,
+          "max": 1484
+        },
+        "score": 10,
+        "deltaPercent": -48.51904090267983
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-browser-lcp",
+        "budget": 2500,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 580,
+          "p75": 588,
+          "p95": 588,
+          "max": 588
+        },
+        "candidate": {
+          "n": 5,
+          "median": 560,
+          "p75": 580,
+          "p95": 624,
+          "max": 624
+        },
+        "score": 10,
+        "deltaPercent": -1.3605442176870763
+      },
+      {
+        "device": "ultrawide",
+        "metric": "warm-lcp",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 396,
+          "p75": 396,
+          "p95": 408,
+          "max": 416
+        },
+        "candidate": {
+          "n": 30,
+          "median": 380,
+          "p75": 396,
+          "p95": 412,
+          "max": 440
+        },
+        "score": 10,
+        "deltaPercent": 0
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-server-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 2863.104080000019,
+          "p75": 2878.364133999974,
+          "p95": 2928.0009849999915,
+          "max": 2928.0009849999915
+        },
+        "candidate": {
+          "n": 5,
+          "median": 1467.5261600000085,
+          "p75": 1497.9723029999877,
+          "p95": 1510.9693110000226,
+          "max": 1510.9693110000226
+        },
+        "score": 10,
+        "deltaPercent": -48.39587422474767
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-browser-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 644.4297079999815,
+          "p75": 645.0061069999938,
+          "p95": 647.8148619999993,
+          "max": 647.8148619999993
+        },
+        "candidate": {
+          "n": 5,
+          "median": 598.5984820000012,
+          "p75": 612.128229999973,
+          "p95": 652.7762789999833,
+          "max": 652.7762789999833
+        },
+        "score": 10,
+        "deltaPercent": 0.7658695857434727
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-server-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-browser-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 5,
+        "baseline": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 5,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "ultrawide",
+        "metric": "warm-usable",
+        "budget": 2000,
+        "percentile": "p95",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 447.64716599998064,
+          "p75": 454.5651099999668,
+          "p95": 463.433406999975,
+          "max": 463.91524499998195
+        },
+        "candidate": {
+          "n": 30,
+          "median": 426.22228299995186,
+          "p75": 431.5162400000263,
+          "p95": 447.98280899995007,
+          "max": 449.96520499995677
+        },
+        "score": 10,
+        "deltaPercent": -3.333941353094072
+      },
+      {
+        "device": "ultrawide",
+        "metric": "warm-ttfb",
+        "budget": 300,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 26.600000000093132,
+          "p75": 28.0999999998603,
+          "p95": 31.199999999953434,
+          "max": 31.199999999953434
+        },
+        "candidate": {
+          "n": 30,
+          "median": 21.800000000046566,
+          "p75": 23.800000000046566,
+          "p95": 36.199999999953434,
+          "max": 39.9000000001397
+        },
+        "score": 10,
+        "deltaPercent": -15.302491102616056
+      },
+      {
+        "device": "ultrawide",
+        "metric": "warm-cls",
+        "budget": 0.05,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "candidate": {
+          "n": 30,
+          "median": 0,
+          "p75": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "score": 10,
+        "deltaPercent": null
+      },
+      {
+        "device": "ultrawide",
+        "metric": "disclosure-usable",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 96.84243999997852,
+          "p75": 192.50155300000915,
+          "p95": 200.16840900003444,
+          "max": 207.546044000017
+        },
+        "candidate": {
+          "n": 30,
+          "median": 88.84532400005264,
+          "p75": 92.43020300002536,
+          "p95": 192.89193599997088,
+          "max": 202.21569899999304
+        },
+        "score": 10,
+        "deltaPercent": -51.984697494871135
+      },
+      {
+        "device": "ultrawide",
+        "metric": "preview-usable",
+        "budget": 1000,
+        "percentile": "p75",
+        "minimum": 30,
+        "baseline": {
+          "n": 30,
+          "median": 125.04483400000026,
+          "p75": 128.78305999998702,
+          "p95": 242.83323799999198,
+          "max": 244.59291000000667
+        },
+        "candidate": {
+          "n": 30,
+          "median": 125.35987300000852,
+          "p75": 127.6818520000088,
+          "p95": 224.96505400002934,
+          "max": 227.1433759999927
+        },
+        "score": 10,
+        "deltaPercent": -0.8550876178732847
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-server-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 5,
+          "median": 51,
+          "p75": 51,
+          "p95": 67,
+          "max": 67
+        },
+        "baseline": {
+          "n": 5,
+          "median": 68,
+          "p75": 69,
+          "p95": 69,
+          "max": 69
+        },
+        "deltaPercent": -26.086956521739136
+      },
+      {
+        "device": "ultrawide",
+        "metric": "cold-browser-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 5,
+          "median": 71,
+          "p75": 71,
+          "p95": 71,
+          "max": 71
+        },
+        "baseline": {
+          "n": 5,
+          "median": 73,
+          "p75": 73,
+          "p95": 73,
+          "max": 73
+        },
+        "deltaPercent": -2.73972602739726
+      },
+      {
+        "device": "ultrawide",
+        "metric": "warm-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 30,
+          "median": 71,
+          "p75": 71,
+          "p95": 71,
+          "max": 71
+        },
+        "baseline": {
+          "n": 30,
+          "median": 73,
+          "p75": 73,
+          "p95": 73,
+          "max": 73
+        },
+        "deltaPercent": -2.73972602739726
+      },
+      {
+        "device": "ultrawide",
+        "metric": "interaction-db-statements",
+        "percentile": "p75",
+        "candidate": {
+          "n": 30,
+          "median": 167,
+          "p75": 167,
+          "p95": 167,
+          "max": 167
+        },
+        "baseline": {
+          "n": 30,
+          "median": 167,
+          "p75": 167,
+          "p95": 167,
+          "max": 167
+        },
+        "deltaPercent": 0
+      },
+      {
+        "device": "ultrawide",
+        "metric": "scroll-frame",
+        "budget": 20,
+        "percentile": "p95",
+        "candidate": {
+          "n": 301,
+          "median": 16.699999999999818,
+          "p75": 16.699999999999818,
+          "p95": 16.700000000000728,
+          "max": 16.800000000000182
+        },
+        "baseline": {
+          "n": 301,
+          "median": 16.699999999999818,
+          "p75": 16.700000000000045,
+          "p95": 16.799999999999727,
+          "max": 16.800000000000182
+        }
+      },
+      {
+        "device": "ultrawide",
+        "metric": "event-timing-proxy",
+        "budget": 200,
+        "percentile": "p75",
+        "candidate": {
+          "n": 300,
+          "median": 32,
+          "p75": 32,
+          "p95": 32,
+          "max": 40
+        },
+        "baseline": {
+          "n": 300,
+          "median": 32,
+          "p75": 32,
+          "p95": 32,
+          "max": 40
+        }
+      }
+    ],
+    "holds": [
+      "constrained-phone cold-server-lcp: 7/10",
+      "constrained-phone cold-browser-lcp: 9/10",
+      "constrained-phone cold-server-usable: 7/10",
+      "constrained-phone cold-browser-usable: 7/10",
+      "constrained-phone warm-usable: >10% comparable baseline regression; investigate"
+    ],
+    "unverified": [
+      "field INP/CWV, independent visual feedback-to-paint timing and hosted cold starts",
+      "physical device/compositor and accessibility review",
+      "query-level attribution and server concurrency under physical load",
+      "30 comparable ordinary write confirmations",
+      "real target screenshot comparison and independent UI/UX/workflow/overall ratings",
+      "320px narrow and customer-theme review"
+    ],
+    "diagnostics": {
+      "desktop": {
+        "baseline": {
+          "server-process-ready": {
+            "n": 5,
+            "median": 209.31929899999977,
+            "p75": 209.72250099999656,
+            "p95": 210.04541700000118,
+            "max": 210.04541700000118
+          },
+          "cold-server-db-statements": {
+            "n": 5,
+            "median": 39,
+            "p75": 69,
+            "p95": 69,
+            "max": 69
+          },
+          "cold-server-db-rows": {
+            "n": 5,
+            "median": 3039,
+            "p75": 3081,
+            "p95": 3081,
+            "max": 3081
+          },
+          "cold-server-db-exec-ms": {
+            "n": 5,
+            "median": 153.7904050000011,
+            "p75": 155.40744600000198,
+            "p95": 175.10353399999894,
+            "max": 175.10353399999894
+          },
+          "cold-server-ttfb": {
+            "n": 5,
+            "median": 2198.0999999999767,
+            "p75": 2218.5,
+            "p95": 2240.5999999999767,
+            "max": 2240.5999999999767
+          },
+          "cold-server-requests": {
+            "n": 5,
+            "median": 48,
+            "p75": 48,
+            "p95": 48,
+            "max": 48
+          },
+          "cold-server-transfer": {
+            "n": 5,
+            "median": 709904,
+            "p75": 709966,
+            "p95": 709967,
+            "max": 709967
+          },
+          "cold-server-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-server-jsBytes": {
+            "n": 5,
+            "median": 496009,
+            "p75": 496009,
+            "p95": 496009,
+            "max": 496009
+          },
+          "cold-server-documentBytes": {
+            "n": 5,
+            "median": 26715,
+            "p75": 26783,
+            "p95": 26783,
+            "max": 26783
+          },
+          "cold-server-responseEnd": {
+            "n": 5,
+            "median": 2561.600000000093,
+            "p75": 2595.100000000093,
+            "p95": 2620.79999999993,
+            "max": 2620.79999999993
+          },
+          "cold-server-navigationTtfb": {
+            "n": 5,
+            "median": 2199.4000000000233,
+            "p75": 2221.70000000007,
+            "p95": 2244.5,
+            "max": 2244.5
+          },
+          "cold-server-domReady": {
+            "n": 5,
+            "median": 2579.600000000093,
+            "p75": 2609.3000000000466,
+            "p95": 2636.0999999999767,
+            "max": 2636.0999999999767
+          },
+          "cold-server-decodedDocumentBytes": {
+            "n": 5,
+            "median": 539842,
+            "p75": 539975,
+            "p95": 539975,
+            "max": 539975
+          },
+          "cold-browser-db-statements": {
+            "n": 5,
+            "median": 45,
+            "p75": 73,
+            "p95": 73,
+            "max": 73
+          },
+          "cold-browser-db-rows": {
+            "n": 5,
+            "median": 3042,
+            "p75": 3082,
+            "p95": 3082,
+            "max": 3082
+          },
+          "cold-browser-db-exec-ms": {
+            "n": 5,
+            "median": 166.158007,
+            "p75": 173.8601879999951,
+            "p95": 190.76307800000222,
+            "max": 190.76307800000222
+          },
+          "cold-browser-ttfb": {
+            "n": 5,
+            "median": 33,
+            "p75": 33.70000000006985,
+            "p95": 37.09999999997672,
+            "max": 37.09999999997672
+          },
+          "cold-browser-requests": {
+            "n": 5,
+            "median": 48,
+            "p75": 48,
+            "p95": 48,
+            "max": 48
+          },
+          "cold-browser-transfer": {
+            "n": 5,
+            "median": 709713,
+            "p75": 709846,
+            "p95": 709850,
+            "max": 709850
+          },
+          "cold-browser-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-browser-jsBytes": {
+            "n": 5,
+            "median": 496009,
+            "p75": 496009,
+            "p95": 496009,
+            "max": 496009
+          },
+          "cold-browser-documentBytes": {
+            "n": 5,
+            "median": 26527,
+            "p75": 26663,
+            "p95": 26663,
+            "max": 26663
+          },
+          "cold-browser-responseEnd": {
+            "n": 5,
+            "median": 294.19999999995343,
+            "p75": 299.0999999999767,
+            "p95": 337.9000000000233,
+            "max": 337.9000000000233
+          },
+          "cold-browser-navigationTtfb": {
+            "n": 5,
+            "median": 34.40000000002328,
+            "p75": 35.10000000009313,
+            "p95": 38.40000000002328,
+            "max": 38.40000000002328
+          },
+          "cold-browser-domReady": {
+            "n": 5,
+            "median": 310,
+            "p75": 313.4000000000233,
+            "p95": 351.4000000000233,
+            "max": 351.4000000000233
+          },
+          "cold-browser-decodedDocumentBytes": {
+            "n": 5,
+            "median": 539795,
+            "p75": 539885,
+            "p95": 539885,
+            "max": 539885
+          },
+          "warm-db-statements": {
+            "n": 30,
+            "median": 45,
+            "p75": 73,
+            "p95": 73,
+            "max": 73
+          },
+          "warm-db-rows": {
+            "n": 30,
+            "median": 3042,
+            "p75": 3082,
+            "p95": 3082,
+            "max": 3082
+          },
+          "warm-db-exec-ms": {
+            "n": 30,
+            "median": 119.3732630000004,
+            "p75": 129.59637899999734,
+            "p95": 136.11487000000216,
+            "max": 144.74354299999914
+          },
+          "interaction-db-statements": {
+            "n": 30,
+            "median": 167,
+            "p75": 167,
+            "p95": 167,
+            "max": 167
+          },
+          "interaction-db-rows": {
+            "n": 30,
+            "median": 2238,
+            "p75": 2238,
+            "p95": 2238,
+            "max": 2238
+          },
+          "interaction-db-exec-ms": {
+            "n": 30,
+            "median": 11.21220299999959,
+            "p75": 11.979640000000018,
+            "p95": 13.77224699999988,
+            "max": 14.178587000000334
+          }
+        },
+        "candidate": {
+          "server-process-ready": {
+            "n": 5,
+            "median": 207.91369400000258,
+            "p75": 209.3784659999983,
+            "p95": 210.59684299999208,
+            "max": 210.59684299999208
+          },
+          "cold-server-db-statements": {
+            "n": 5,
+            "median": 51,
+            "p75": 51,
+            "p95": 51,
+            "max": 51
+          },
+          "cold-server-db-rows": {
+            "n": 5,
+            "median": 3059,
+            "p75": 3059,
+            "p95": 3059,
+            "max": 3059
+          },
+          "cold-server-db-exec-ms": {
+            "n": 5,
+            "median": 7.469693000006373,
+            "p75": 146.8246120000017,
+            "p95": 165.79313199999888,
+            "max": 165.79313199999888
+          },
+          "cold-server-ttfb": {
+            "n": 5,
+            "median": 830.4000000000233,
+            "p75": 841.4000000000233,
+            "p95": 851.4000000000233,
+            "max": 851.4000000000233
+          },
+          "cold-server-requests": {
+            "n": 5,
+            "median": 42,
+            "p75": 42,
+            "p95": 42,
+            "max": 42
+          },
+          "cold-server-transfer": {
+            "n": 5,
+            "median": 648068,
+            "p75": 648311,
+            "p95": 648462,
+            "max": 648462
+          },
+          "cold-server-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-server-jsBytes": {
+            "n": 5,
+            "median": 446673,
+            "p75": 446673,
+            "p95": 446673,
+            "max": 446673
+          },
+          "cold-server-documentBytes": {
+            "n": 5,
+            "median": 21781,
+            "p75": 22024,
+            "p95": 22175,
+            "max": 22175
+          },
+          "cold-server-responseEnd": {
+            "n": 5,
+            "median": 1095.5,
+            "p75": 1118.3000000000466,
+            "p95": 1231.9000000000233,
+            "max": 1231.9000000000233
+          },
+          "cold-server-navigationTtfb": {
+            "n": 5,
+            "median": 832.3000000000466,
+            "p75": 842.7000000000698,
+            "p95": 853.1000000000931,
+            "max": 853.1000000000931
+          },
+          "cold-server-domReady": {
+            "n": 5,
+            "median": 1182.9000000000233,
+            "p75": 1217.3000000000466,
+            "p95": 1241.5999999999767,
+            "max": 1241.5999999999767
+          },
+          "cold-server-decodedDocumentBytes": {
+            "n": 5,
+            "median": 224947,
+            "p75": 225080,
+            "p95": 225080,
+            "max": 225080
+          },
+          "cold-browser-db-statements": {
+            "n": 5,
+            "median": 71,
+            "p75": 71,
+            "p95": 71,
+            "max": 71
+          },
+          "cold-browser-db-rows": {
+            "n": 5,
+            "median": 3082,
+            "p75": 3082,
+            "p95": 3082,
+            "max": 3082
+          },
+          "cold-browser-db-exec-ms": {
+            "n": 5,
+            "median": 9.086090999995577,
+            "p75": 163.27978799999892,
+            "p95": 170.08411100000376,
+            "max": 170.08411100000376
+          },
+          "cold-browser-ttfb": {
+            "n": 5,
+            "median": 31.29999999993015,
+            "p75": 32,
+            "p95": 35.199999999953434,
+            "max": 35.199999999953434
+          },
+          "cold-browser-requests": {
+            "n": 5,
+            "median": 42,
+            "p75": 42,
+            "p95": 42,
+            "max": 42
+          },
+          "cold-browser-transfer": {
+            "n": 5,
+            "median": 648134,
+            "p75": 648134,
+            "p95": 648134,
+            "max": 648134
+          },
+          "cold-browser-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-browser-jsBytes": {
+            "n": 5,
+            "median": 446673,
+            "p75": 446673,
+            "p95": 446673,
+            "max": 446673
+          },
+          "cold-browser-documentBytes": {
+            "n": 5,
+            "median": 21847,
+            "p75": 21847,
+            "p95": 21847,
+            "max": 21847
+          },
+          "cold-browser-responseEnd": {
+            "n": 5,
+            "median": 148.59999999997672,
+            "p75": 300.30000000004657,
+            "p95": 303.9000000000233,
+            "max": 303.9000000000233
+          },
+          "cold-browser-navigationTtfb": {
+            "n": 5,
+            "median": 32.89999999990687,
+            "p75": 33.60000000009313,
+            "p95": 36.39999999990687,
+            "max": 36.39999999990687
+          },
+          "cold-browser-domReady": {
+            "n": 5,
+            "median": 271.39999999990687,
+            "p75": 309.5,
+            "p95": 315.69999999995343,
+            "max": 315.69999999995343
+          },
+          "cold-browser-decodedDocumentBytes": {
+            "n": 5,
+            "median": 224990,
+            "p75": 224990,
+            "p95": 224990,
+            "max": 224990
+          },
+          "warm-db-statements": {
+            "n": 30,
+            "median": 71,
+            "p75": 71,
+            "p95": 71,
+            "max": 71
+          },
+          "warm-db-rows": {
+            "n": 30,
+            "median": 3082,
+            "p75": 3082,
+            "p95": 3082,
+            "max": 3082
+          },
+          "warm-db-exec-ms": {
+            "n": 30,
+            "median": 8.306548999997176,
+            "p75": 125.22340799999802,
+            "p95": 136.75680799999918,
+            "max": 144.59759900000154
+          },
+          "interaction-db-statements": {
+            "n": 30,
+            "median": 167,
+            "p75": 167,
+            "p95": 167,
+            "max": 167
+          },
+          "interaction-db-rows": {
+            "n": 30,
+            "median": 2238,
+            "p75": 2238,
+            "p95": 2238,
+            "max": 2238
+          },
+          "interaction-db-exec-ms": {
+            "n": 30,
+            "median": 11.070345999998608,
+            "p75": 11.791248999996242,
+            "p95": 12.46607799999856,
+            "max": 12.70329700000093
+          }
+        }
+      },
+      "constrained-phone": {
+        "baseline": {
+          "server-process-ready": {
+            "n": 5,
+            "median": 207.26753900002223,
+            "p75": 207.86887900001602,
+            "p95": 210.03934000001755,
+            "max": 210.03934000001755
+          },
+          "cold-server-db-statements": {
+            "n": 5,
+            "median": 53,
+            "p75": 53,
+            "p95": 53,
+            "max": 53
+          },
+          "cold-server-db-rows": {
+            "n": 5,
+            "median": 3059,
+            "p75": 3059,
+            "p95": 3059,
+            "max": 3059
+          },
+          "cold-server-db-exec-ms": {
+            "n": 5,
+            "median": 8.329068999995798,
+            "p75": 8.876471999998103,
+            "p95": 12.51469000000543,
+            "max": 12.51469000000543
+          },
+          "cold-server-ttfb": {
+            "n": 5,
+            "median": 2361.6999999999534,
+            "p75": 2393.70000000007,
+            "p95": 2490.6999999999534,
+            "max": 2490.6999999999534
+          },
+          "cold-server-requests": {
+            "n": 5,
+            "median": 36,
+            "p75": 38,
+            "p95": 38,
+            "max": 38
+          },
+          "cold-server-transfer": {
+            "n": 5,
+            "median": 542779,
+            "p75": 561966,
+            "p95": 561966,
+            "max": 561966
+          },
+          "cold-server-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-server-jsBytes": {
+            "n": 5,
+            "median": 343818,
+            "p75": 362676,
+            "p95": 362676,
+            "max": 362676
+          },
+          "cold-server-documentBytes": {
+            "n": 5,
+            "median": 26783,
+            "p75": 26783,
+            "p95": 26783,
+            "max": 26783
+          },
+          "cold-server-responseEnd": {
+            "n": 5,
+            "median": 2984.79999999993,
+            "p75": 2992.20000000007,
+            "p95": 3102.6999999999534,
+            "max": 3102.6999999999534
+          },
+          "cold-server-navigationTtfb": {
+            "n": 5,
+            "median": 2364.399999999907,
+            "p75": 2395.20000000007,
+            "p95": 2492.29999999993,
+            "max": 2492.29999999993
+          },
+          "cold-server-domReady": {
+            "n": 5,
+            "median": 4685.599999999977,
+            "p75": 4735.199999999953,
+            "p95": 4867.899999999907,
+            "max": 4867.899999999907
+          },
+          "cold-server-decodedDocumentBytes": {
+            "n": 5,
+            "median": 539975,
+            "p75": 539975,
+            "p95": 539975,
+            "max": 539975
+          },
+          "cold-browser-db-statements": {
+            "n": 5,
+            "median": 53,
+            "p75": 53,
+            "p95": 53,
+            "max": 53
+          },
+          "cold-browser-db-rows": {
+            "n": 5,
+            "median": 3059,
+            "p75": 3059,
+            "p95": 3059,
+            "max": 3059
+          },
+          "cold-browser-db-exec-ms": {
+            "n": 5,
+            "median": 6.4467510000031325,
+            "p75": 8.345191000007617,
+            "p95": 8.523502000000008,
+            "max": 8.523502000000008
+          },
+          "cold-browser-ttfb": {
+            "n": 5,
+            "median": 60,
+            "p75": 60.09999999997672,
+            "p95": 60.10000000009313,
+            "max": 60.10000000009313
+          },
+          "cold-browser-requests": {
+            "n": 5,
+            "median": 38,
+            "p75": 38,
+            "p95": 38,
+            "max": 38
+          },
+          "cold-browser-transfer": {
+            "n": 5,
+            "median": 561232,
+            "p75": 561596,
+            "p95": 561846,
+            "max": 561846
+          },
+          "cold-browser-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-browser-jsBytes": {
+            "n": 5,
+            "median": 362676,
+            "p75": 362676,
+            "p95": 362676,
+            "max": 362676
+          },
+          "cold-browser-documentBytes": {
+            "n": 5,
+            "median": 26413,
+            "p75": 26413,
+            "p95": 26663,
+            "max": 26663
+          },
+          "cold-browser-responseEnd": {
+            "n": 5,
+            "median": 434.0999999999767,
+            "p75": 519.8000000000466,
+            "p95": 563.1999999999534,
+            "max": 563.1999999999534
+          },
+          "cold-browser-navigationTtfb": {
+            "n": 5,
+            "median": 61.60000000009313,
+            "p75": 62.09999999997672,
+            "p95": 62.300000000046566,
+            "max": 62.300000000046566
+          },
+          "cold-browser-domReady": {
+            "n": 5,
+            "median": 2405,
+            "p75": 2429.3000000000466,
+            "p95": 2457.0999999998603,
+            "max": 2457.0999999998603
+          },
+          "cold-browser-decodedDocumentBytes": {
+            "n": 5,
+            "median": 539885,
+            "p75": 539885,
+            "p95": 539885,
+            "max": 539885
+          },
+          "warm-db-statements": {
+            "n": 30,
+            "median": 73,
+            "p75": 73,
+            "p95": 73,
+            "max": 73
+          },
+          "warm-db-rows": {
+            "n": 30,
+            "median": 3082,
+            "p75": 3082,
+            "p95": 3082,
+            "max": 3082
+          },
+          "warm-db-exec-ms": {
+            "n": 30,
+            "median": 6.014005000004545,
+            "p75": 6.313553000001775,
+            "p95": 7.23656199999823,
+            "max": 10.609078999999838
+          },
+          "interaction-db-statements": {
+            "n": 30,
+            "median": 167,
+            "p75": 167,
+            "p95": 167,
+            "max": 167
+          },
+          "interaction-db-rows": {
+            "n": 30,
+            "median": 2238,
+            "p75": 2238,
+            "p95": 2238,
+            "max": 2238
+          },
+          "interaction-db-exec-ms": {
+            "n": 30,
+            "median": 11.787125000008018,
+            "p75": 13.259881000003588,
+            "p95": 14.31079800000225,
+            "max": 14.363007000007201
+          }
+        },
+        "candidate": {
+          "server-process-ready": {
+            "n": 5,
+            "median": 207.1366449999914,
+            "p75": 209.3442240000004,
+            "p95": 209.7525190000306,
+            "max": 209.7525190000306
+          },
+          "cold-server-db-statements": {
+            "n": 5,
+            "median": 51,
+            "p75": 51,
+            "p95": 51,
+            "max": 51
+          },
+          "cold-server-db-rows": {
+            "n": 5,
+            "median": 3059,
+            "p75": 3059,
+            "p95": 3059,
+            "max": 3059
+          },
+          "cold-server-db-exec-ms": {
+            "n": 5,
+            "median": 7.388355999995838,
+            "p75": 7.8720439999979135,
+            "p95": 7.943739000002097,
+            "max": 7.943739000002097
+          },
+          "cold-server-ttfb": {
+            "n": 5,
+            "median": 901,
+            "p75": 905.8000000000466,
+            "p95": 941.1000000000931,
+            "max": 941.1000000000931
+          },
+          "cold-server-requests": {
+            "n": 5,
+            "median": 38,
+            "p75": 38,
+            "p95": 39,
+            "max": 39
+          },
+          "cold-server-transfer": {
+            "n": 5,
+            "median": 592446,
+            "p75": 592446,
+            "p95": 605403,
+            "max": 605403
+          },
+          "cold-server-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-server-jsBytes": {
+            "n": 5,
+            "median": 399986,
+            "p75": 399986,
+            "p95": 412943,
+            "max": 412943
+          },
+          "cold-server-documentBytes": {
+            "n": 5,
+            "median": 22024,
+            "p75": 22024,
+            "p95": 22024,
+            "max": 22024
+          },
+          "cold-server-responseEnd": {
+            "n": 5,
+            "median": 1439.2000000000698,
+            "p75": 1451.2000000000698,
+            "p95": 1476.5,
+            "max": 1476.5
+          },
+          "cold-server-navigationTtfb": {
+            "n": 5,
+            "median": 902.7000000000698,
+            "p75": 907.8000000000466,
+            "p95": 942.4000000001397,
+            "max": 942.4000000001397
+          },
+          "cold-server-domReady": {
+            "n": 5,
+            "median": 3256.5,
+            "p75": 3265.600000000093,
+            "p95": 3275.600000000093,
+            "max": 3275.600000000093
+          },
+          "cold-server-decodedDocumentBytes": {
+            "n": 5,
+            "median": 225080,
+            "p75": 225080,
+            "p95": 225080,
+            "max": 225080
+          },
+          "cold-browser-db-statements": {
+            "n": 5,
+            "median": 51,
+            "p75": 51,
+            "p95": 51,
+            "max": 51
+          },
+          "cold-browser-db-rows": {
+            "n": 5,
+            "median": 3059,
+            "p75": 3059,
+            "p95": 3059,
+            "max": 3059
+          },
+          "cold-browser-db-exec-ms": {
+            "n": 5,
+            "median": 6.857912000003125,
+            "p75": 8.10287100000096,
+            "p95": 10.531078999998499,
+            "max": 10.531078999998499
+          },
+          "cold-browser-ttfb": {
+            "n": 5,
+            "median": 60.199999999953434,
+            "p75": 60.299999999813735,
+            "p95": 80.69999999995343,
+            "max": 80.69999999995343
+          },
+          "cold-browser-requests": {
+            "n": 5,
+            "median": 33,
+            "p75": 34,
+            "p95": 39,
+            "max": 39
+          },
+          "cold-browser-transfer": {
+            "n": 5,
+            "median": 498699,
+            "p75": 513199,
+            "p95": 605226,
+            "max": 605226
+          },
+          "cold-browser-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-browser-jsBytes": {
+            "n": 5,
+            "median": 306416,
+            "p75": 320916,
+            "p95": 412943,
+            "max": 412943
+          },
+          "cold-browser-documentBytes": {
+            "n": 5,
+            "median": 21847,
+            "p75": 21847,
+            "p95": 21847,
+            "max": 21847
+          },
+          "cold-browser-responseEnd": {
+            "n": 5,
+            "median": 354.5,
+            "p75": 358.0999999999767,
+            "p95": 361.5,
+            "max": 361.5
+          },
+          "cold-browser-navigationTtfb": {
+            "n": 5,
+            "median": 62.39999999990687,
+            "p75": 62.59999999997672,
+            "p95": 83.5,
+            "max": 83.5
+          },
+          "cold-browser-domReady": {
+            "n": 5,
+            "median": 2306.0999999999767,
+            "p75": 2312.5999999999767,
+            "p95": 2383.8000000000466,
+            "max": 2383.8000000000466
+          },
+          "cold-browser-decodedDocumentBytes": {
+            "n": 5,
+            "median": 224990,
+            "p75": 224990,
+            "p95": 224990,
+            "max": 224990
+          },
+          "warm-db-statements": {
+            "n": 30,
+            "median": 71,
+            "p75": 71,
+            "p95": 71,
+            "max": 71
+          },
+          "warm-db-rows": {
+            "n": 30,
+            "median": 3082,
+            "p75": 3082,
+            "p95": 3082,
+            "max": 3082
+          },
+          "warm-db-exec-ms": {
+            "n": 30,
+            "median": 6.17365599999539,
+            "p75": 7.259666000001744,
+            "p95": 8.857635999997001,
+            "max": 11.130745000005845
+          },
+          "interaction-db-statements": {
+            "n": 30,
+            "median": 167,
+            "p75": 167,
+            "p95": 167,
+            "max": 167
+          },
+          "interaction-db-rows": {
+            "n": 30,
+            "median": 2238,
+            "p75": 2238,
+            "p95": 2238,
+            "max": 2238
+          },
+          "interaction-db-exec-ms": {
+            "n": 30,
+            "median": 11.620679999998174,
+            "p75": 12.525950000004741,
+            "p95": 13.553356000005806,
+            "max": 13.6131010000081
+          }
+        }
+      },
+      "ultrawide": {
+        "baseline": {
+          "server-process-ready": {
+            "n": 5,
+            "median": 207.77607800002443,
+            "p75": 207.86258700001054,
+            "p95": 208.26296000002185,
+            "max": 208.26296000002185
+          },
+          "cold-server-db-statements": {
+            "n": 5,
+            "median": 68,
+            "p75": 69,
+            "p95": 69,
+            "max": 69
+          },
+          "cold-server-db-rows": {
+            "n": 5,
+            "median": 3080,
+            "p75": 3081,
+            "p95": 3081,
+            "max": 3081
+          },
+          "cold-server-db-exec-ms": {
+            "n": 5,
+            "median": 6.9062770000018645,
+            "p75": 8.71410699999251,
+            "p95": 10.185068000011597,
+            "max": 10.185068000011597
+          },
+          "cold-server-ttfb": {
+            "n": 5,
+            "median": 2150.899999999907,
+            "p75": 2155.5,
+            "p95": 2212.8000000000466,
+            "max": 2212.8000000000466
+          },
+          "cold-server-requests": {
+            "n": 5,
+            "median": 48,
+            "p75": 48,
+            "p95": 48,
+            "max": 48
+          },
+          "cold-server-transfer": {
+            "n": 5,
+            "median": 709969,
+            "p75": 709969,
+            "p95": 709972,
+            "max": 709972
+          },
+          "cold-server-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-server-jsBytes": {
+            "n": 5,
+            "median": 496009,
+            "p75": 496009,
+            "p95": 496009,
+            "max": 496009
+          },
+          "cold-server-documentBytes": {
+            "n": 5,
+            "median": 26783,
+            "p75": 26783,
+            "p95": 26783,
+            "max": 26783
+          },
+          "cold-server-responseEnd": {
+            "n": 5,
+            "median": 2395.600000000093,
+            "p75": 2413.5,
+            "p95": 2448.4000000001397,
+            "max": 2448.4000000001397
+          },
+          "cold-server-navigationTtfb": {
+            "n": 5,
+            "median": 2152.6999999999534,
+            "p75": 2156.6999999999534,
+            "p95": 2214.2000000001863,
+            "max": 2214.2000000001863
+          },
+          "cold-server-domReady": {
+            "n": 5,
+            "median": 2496.3000000000466,
+            "p75": 2551.2000000001863,
+            "p95": 2569.5999999998603,
+            "max": 2569.5999999998603
+          },
+          "cold-server-decodedDocumentBytes": {
+            "n": 5,
+            "median": 539975,
+            "p75": 539975,
+            "p95": 539975,
+            "max": 539975
+          },
+          "cold-browser-db-statements": {
+            "n": 5,
+            "median": 73,
+            "p75": 73,
+            "p95": 73,
+            "max": 73
+          },
+          "cold-browser-db-rows": {
+            "n": 5,
+            "median": 3082,
+            "p75": 3082,
+            "p95": 3082,
+            "max": 3082
+          },
+          "cold-browser-db-exec-ms": {
+            "n": 5,
+            "median": 7.972505000001547,
+            "p75": 9.024554000003263,
+            "p95": 10.435911999997188,
+            "max": 10.435911999997188
+          },
+          "cold-browser-ttfb": {
+            "n": 5,
+            "median": 34.5999999998603,
+            "p75": 37.299999999813735,
+            "p95": 39.39999999990687,
+            "max": 39.39999999990687
+          },
+          "cold-browser-requests": {
+            "n": 5,
+            "median": 48,
+            "p75": 48,
+            "p95": 48,
+            "max": 48
+          },
+          "cold-browser-transfer": {
+            "n": 5,
+            "median": 709846,
+            "p75": 709848,
+            "p95": 709850,
+            "max": 709850
+          },
+          "cold-browser-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-browser-jsBytes": {
+            "n": 5,
+            "median": 496009,
+            "p75": 496009,
+            "p95": 496009,
+            "max": 496009
+          },
+          "cold-browser-documentBytes": {
+            "n": 5,
+            "median": 26663,
+            "p75": 26663,
+            "p95": 26663,
+            "max": 26663
+          },
+          "cold-browser-responseEnd": {
+            "n": 5,
+            "median": 165.19999999995343,
+            "p75": 166.20000000018626,
+            "p95": 167.5,
+            "max": 167.5
+          },
+          "cold-browser-navigationTtfb": {
+            "n": 5,
+            "median": 36,
+            "p75": 38.799999999813735,
+            "p95": 40.800000000046566,
+            "max": 40.800000000046566
+          },
+          "cold-browser-domReady": {
+            "n": 5,
+            "median": 290.20000000018626,
+            "p75": 291.70000000018626,
+            "p95": 295.5,
+            "max": 295.5
+          },
+          "cold-browser-decodedDocumentBytes": {
+            "n": 5,
+            "median": 539885,
+            "p75": 539885,
+            "p95": 539885,
+            "max": 539885
+          },
+          "warm-db-statements": {
+            "n": 30,
+            "median": 73,
+            "p75": 73,
+            "p95": 73,
+            "max": 73
+          },
+          "warm-db-rows": {
+            "n": 30,
+            "median": 3082,
+            "p75": 3082,
+            "p95": 3082,
+            "max": 3082
+          },
+          "warm-db-exec-ms": {
+            "n": 30,
+            "median": 7.356764999991356,
+            "p75": 7.84223799999927,
+            "p95": 10.005158999998457,
+            "max": 10.859524000004967
+          },
+          "interaction-db-statements": {
+            "n": 30,
+            "median": 167,
+            "p75": 167,
+            "p95": 167,
+            "max": 167
+          },
+          "interaction-db-rows": {
+            "n": 30,
+            "median": 2238,
+            "p75": 2238,
+            "p95": 2238,
+            "max": 2238
+          },
+          "interaction-db-exec-ms": {
+            "n": 30,
+            "median": 10.965925999998944,
+            "p75": 11.142891000001327,
+            "p95": 11.657297000001563,
+            "max": 11.676440999992337
+          }
+        },
+        "candidate": {
+          "server-process-ready": {
+            "n": 5,
+            "median": 207.25662800000282,
+            "p75": 207.4399229999981,
+            "p95": 208.97614400001476,
+            "max": 208.97614400001476
+          },
+          "cold-server-db-statements": {
+            "n": 5,
+            "median": 51,
+            "p75": 51,
+            "p95": 67,
+            "max": 67
+          },
+          "cold-server-db-rows": {
+            "n": 5,
+            "median": 3059,
+            "p75": 3059,
+            "p95": 3081,
+            "max": 3081
+          },
+          "cold-server-db-exec-ms": {
+            "n": 5,
+            "median": 6.931525999994847,
+            "p75": 7.489303000007567,
+            "p95": 7.662483999996766,
+            "max": 7.662483999996766
+          },
+          "cold-server-ttfb": {
+            "n": 5,
+            "median": 778.3999999999069,
+            "p75": 822.1999999999534,
+            "p95": 825,
+            "max": 825
+          },
+          "cold-server-requests": {
+            "n": 5,
+            "median": 42,
+            "p75": 42,
+            "p95": 42,
+            "max": 42
+          },
+          "cold-server-transfer": {
+            "n": 5,
+            "median": 648311,
+            "p75": 648311,
+            "p95": 648311,
+            "max": 648311
+          },
+          "cold-server-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-server-jsBytes": {
+            "n": 5,
+            "median": 446673,
+            "p75": 446673,
+            "p95": 446673,
+            "max": 446673
+          },
+          "cold-server-documentBytes": {
+            "n": 5,
+            "median": 22024,
+            "p75": 22024,
+            "p95": 22024,
+            "max": 22024
+          },
+          "cold-server-responseEnd": {
+            "n": 5,
+            "median": 1031.6000000000931,
+            "p75": 1056.3000000000466,
+            "p95": 1060.0999999998603,
+            "max": 1060.0999999998603
+          },
+          "cold-server-navigationTtfb": {
+            "n": 5,
+            "median": 780.8000000000466,
+            "p75": 825.5,
+            "p95": 827.3999999999069,
+            "max": 827.3999999999069
+          },
+          "cold-server-domReady": {
+            "n": 5,
+            "median": 1102.4000000001397,
+            "p75": 1162.1999999999534,
+            "p95": 1172.5,
+            "max": 1172.5
+          },
+          "cold-server-decodedDocumentBytes": {
+            "n": 5,
+            "median": 225080,
+            "p75": 225080,
+            "p95": 225080,
+            "max": 225080
+          },
+          "cold-browser-db-statements": {
+            "n": 5,
+            "median": 71,
+            "p75": 71,
+            "p95": 71,
+            "max": 71
+          },
+          "cold-browser-db-rows": {
+            "n": 5,
+            "median": 3082,
+            "p75": 3082,
+            "p95": 3082,
+            "max": 3082
+          },
+          "cold-browser-db-exec-ms": {
+            "n": 5,
+            "median": 7.985363999998299,
+            "p75": 8.025088000000324,
+            "p95": 8.104948000007425,
+            "max": 8.104948000007425
+          },
+          "cold-browser-ttfb": {
+            "n": 5,
+            "median": 31.799999999813735,
+            "p75": 33,
+            "p95": 34.300000000046566,
+            "max": 34.300000000046566
+          },
+          "cold-browser-requests": {
+            "n": 5,
+            "median": 42,
+            "p75": 42,
+            "p95": 42,
+            "max": 42
+          },
+          "cold-browser-transfer": {
+            "n": 5,
+            "median": 647983,
+            "p75": 648134,
+            "p95": 648134,
+            "max": 648134
+          },
+          "cold-browser-cacheHits": {
+            "n": 5,
+            "median": 0,
+            "p75": 0,
+            "p95": 0,
+            "max": 0
+          },
+          "cold-browser-jsBytes": {
+            "n": 5,
+            "median": 446673,
+            "p75": 446673,
+            "p95": 446673,
+            "max": 446673
+          },
+          "cold-browser-documentBytes": {
+            "n": 5,
+            "median": 21696,
+            "p75": 21847,
+            "p95": 21847,
+            "max": 21847
+          },
+          "cold-browser-responseEnd": {
+            "n": 5,
+            "median": 151.19999999995343,
+            "p75": 158.30000000004657,
+            "p95": 196.30000000004657,
+            "max": 196.30000000004657
+          },
+          "cold-browser-navigationTtfb": {
+            "n": 5,
+            "median": 33,
+            "p75": 34.199999999953434,
+            "p95": 35.5,
+            "max": 35.5
+          },
+          "cold-browser-domReady": {
+            "n": 5,
+            "median": 270,
+            "p75": 271.20000000018626,
+            "p95": 305.39999999990687,
+            "max": 305.39999999990687
+          },
+          "cold-browser-decodedDocumentBytes": {
+            "n": 5,
+            "median": 224990,
+            "p75": 224990,
+            "p95": 224990,
+            "max": 224990
+          },
+          "warm-db-statements": {
+            "n": 30,
+            "median": 71,
+            "p75": 71,
+            "p95": 71,
+            "max": 71
+          },
+          "warm-db-rows": {
+            "n": 30,
+            "median": 3082,
+            "p75": 3082,
+            "p95": 3082,
+            "max": 3082
+          },
+          "warm-db-exec-ms": {
+            "n": 30,
+            "median": 6.89908099999775,
+            "p75": 7.6565150000078575,
+            "p95": 8.439798999999766,
+            "max": 9.270455999996557
+          },
+          "interaction-db-statements": {
+            "n": 30,
+            "median": 167,
+            "p75": 167,
+            "p95": 167,
+            "max": 167
+          },
+          "interaction-db-rows": {
+            "n": 30,
+            "median": 2238,
+            "p75": 2238,
+            "p95": 2238,
+            "max": 2238
+          },
+          "interaction-db-exec-ms": {
+            "n": 30,
+            "median": 11.000872000004165,
+            "p75": 11.227776000005179,
+            "p95": 11.489176000000953,
+            "max": 11.852419000002556
+          }
+        }
+      }
+    }
+  },
+  "team": "Functional script stopped at unconfirmed mandatory review toggle; repaired script not executed.",
+  "jobs": [
+    {
+      "name": "integrated (build)",
+      "status": "completed",
+      "conclusion": "success",
+      "id": 163944727451
+    },
+    {
+      "name": "memberships-focused",
+      "status": "completed",
+      "conclusion": "success",
+      "id": 163944727770
+    },
+    {
+      "name": "tariff-review-focused",
+      "status": "completed",
+      "conclusion": "success",
+      "id": 163944727803
+    },
+    {
+      "name": "integrated (typecheck)",
+      "status": "completed",
+      "conclusion": "success",
+      "id": 163944727815
+    },
+    {
+      "name": "team-communications-focused",
+      "status": "completed",
+      "conclusion": "success",
+      "id": 163944727834
+    },
+    {
+      "name": "memberships-authenticated",
+      "status": "completed",
+      "conclusion": "failure",
+      "id": 163944727913
+    },
+    {
+      "name": "teams-seasons-authenticated",
+      "status": "completed",
+      "conclusion": "failure",
+      "id": 163944727996
+    },
+    {
+      "name": "tariff-review-authenticated",
+      "status": "completed",
+      "conclusion": "failure",
+      "id": 163944728061
+    },
+    {
+      "name": "team-communications-authenticated",
+      "status": "completed",
+      "conclusion": "success",
+      "id": 163944728130
+    },
+    {
+      "name": "teams-seasons-focused",
+      "status": "completed",
+      "conclusion": "success",
+      "id": 163944728329
+    }
+  ]
+}
