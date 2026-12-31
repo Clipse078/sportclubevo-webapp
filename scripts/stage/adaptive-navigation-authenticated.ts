@@ -60,6 +60,10 @@ async function main(){
         assert(await side.isVisible());
       }
       await geometry(252);await viewportEvidence(page,"desktop-expanded");
+      for(const width of [1280,1920,1440]){
+        await page.setViewportSize({width,height:900});
+        await geometry(252);await viewportEvidence(page,"desktop-expanded-"+width);
+      }
       if(await club.getAttribute("aria-expanded")!=="true")await club.click();
       const people=side.getByRole("link",{name:"Personen & Teams",exact:true});
       await people.waitFor();const href=await people.getAttribute("href");assert(href&&href.startsWith("/dashboard/"));
@@ -84,11 +88,14 @@ async function main(){
       assert(await searchTrigger.evaluate(el=>el===document.activeElement),"Search must return focus to its trigger");
       await geometry(72);
 
+      for(const width of [1920,1440,1280]){
+        await page.setViewportSize({width,height:900});await geometry(72);await viewportEvidence(page,"desktop-collapsed-"+width);
+      }
       for(const width of [1024,768]){
         await page.setViewportSize({width,height:900});await geometry(72);await viewportEvidence(page,"tablet-"+width);
       }
       await side.getByRole("button",{name:"Navigation ausklappen"}).click();await geometry(252);
-      for(const width of [390,320]){
+      for(const width of [390,320,360,430]){
         await page.setViewportSize({width,height:844});
         const mobile=page.getByRole("navigation",{name:"Mobile Hauptnavigation"});
         const more=mobile.getByRole("button",{name:"Mehr"});await more.waitFor();
@@ -112,6 +119,7 @@ async function main(){
         await drawer.waitFor({state:"detached"});assert(await more.evaluate(el=>document.activeElement===el));
         const personal=mobile.getByRole("link",{name:"Aufgaben",exact:true});
         await personal.click();await page.waitForURL(u=>u.pathname==="/dashboard/aufgaben"&&u.searchParams.get("bereich")==="meine");
+        await main.getByTestId("personal-actions-inbox").waitFor({state:"visible"});
         assert.equal(await personal.getAttribute("aria-current"),"page");
         await viewportEvidence(page,"mobile-personal-"+width);
       }

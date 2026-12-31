@@ -104,15 +104,14 @@ export default function PlanningHubResourceDayView({
   const manipulation = usePlanningHubManipulation();
   const { visibleRange: userVisibleRange } = useWeekplannerVisibleTimeRange();
   const isDressingCategory = urlState.resourceCategory === "dressing";
-  const filtered = applyPlanningHubFilters(week, urlState);
-  const weekDayKeys = filtered.days.map((d) => d.dayKey);
-  const selectedDay = resolvePlanningHubResourceDay(weekDayKeys, urlState.day, todayDayKey);
-  const day = filtered.days.find((d) => d.dayKey === selectedDay) ?? filtered.days[0];
-
-  const segmentRows = useMemo(() => {
+  const { filtered, selectedDay, segmentRows } = useMemo(() => {
+    const filtered = applyPlanningHubFilters(week, urlState);
+    const weekDayKeys = filtered.days.map((d) => d.dayKey);
+    const selectedDay = resolvePlanningHubResourceDay(weekDayKeys, urlState.day, todayDayKey);
+    const day = filtered.days.find((d) => d.dayKey === selectedDay) ?? filtered.days[0];
     const segments = day ? buildResourceSegmentsForDay(day.items, urlState.resourceCategory) : [];
-    return groupSegmentsByResource(segments);
-  }, [day, urlState.resourceCategory]);
+    return { filtered, selectedDay, segmentRows: groupSegmentsByResource(segments) };
+  }, [week, urlState, todayDayKey]);
 
   const timelineGroups = useMemo(() => {
     const catalog = resourceCatalogGroups

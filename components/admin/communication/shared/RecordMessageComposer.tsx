@@ -530,7 +530,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
                   return <li key={candidate.email} className="min-w-0">
                     <label className="flex min-h-11 min-w-0 cursor-pointer items-start gap-3 px-3 py-2 hover:bg-[var(--surface-2)] focus-within:outline-2 focus-within:outline-offset-[-2px] focus-within:outline-[var(--sce-color-focus)]">
                       <NativeSwitch checked={checked} disabled={!checked&&selected.length>=maxRecipients}
-                        onChange={()=>toggle(candidate.email)} className="mt-1" />
+                        onChange={()=>toggle(candidate.email)} />
                       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                         <span className="block text-sm font-medium">{candidate.email}</span>
                         <span className="block text-xs text-[var(--text-2)]">{candidate.labels.join(" · ")}</span>
