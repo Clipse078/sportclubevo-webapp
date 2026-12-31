@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-31T21:30:00.000Z",
+  "asOf": "2026-12-31T21:45:00.000Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -3028,7 +3028,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2026-12-31T21:06:00.000Z",
+    "asOf": "2026-12-31T21:45:00.000Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -3185,12 +3185,12 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T21:30:00.000Z",
+      "asOf": "2026-12-31T21:45:00.000Z",
       "verifiedStage": "41b49d9d60ec62273c89601c53e5957304f91f23",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
       "originalNotYetStageEvaluation": 0,
-      "additionalCR084": "Not deployed. 3c03d63f run53038348434 12/13 green, all seven governance green, authenticated candidate 480 feedback samples + 68 paired docs/360 paired actions, four hard paired failures and eleven signals. Task shortcut p75 870.31/415.76ms, More 93.15/88.43ms, search open106.48/108.32ms (390/320). Exact successor eccb9349, 53041236338 existing CI pending; full strict gates retained, no final 9.5.",
+      "additionalCR084": "Not deployed. Exact eccb9349 run 53041236338: 12/13 applicable complete green. Main signed-in navigation step failed (artifact 18360763611, exact logs pending); separate paired candidate artifact 18360264507 confirms remaining uncached repeated LCP hard failure (320 1344ms, 390 1356ms); all paired search/More p75 under 100ms, exact matched baseline pending. No final acceptance.",
       "candidates": [
         {
           "crs": [
@@ -3224,8 +3224,8 @@
           "pr": 1237,
           "head": "eccb934937e1022f41281abe8e35b0f921b5b7c8",
           "ci": 53041236338,
-          "status": "PUBLISHED_EXACT_SHARED_PERFORMANCE_RECOVERY_CI_PENDING",
-          "note": "Resolved conflict between obsolete six-tab test/docs and existing owner-approved single strategy-goal-task tree (other exact tests already asserted two links). Preserved and strengthened exact authorized destinations, org scope, denied views. Added actual legacy bookmark preservation through existing actor-scoped initiative lookup; inaccessible or missing same fallback; no raw return URL or unvalidated org. Local 50/50 across 8 suites incl auth-layout, mounted navigation, legacy and role tests; scoped lint clean. Exact prior e78c051 authenticated browser passed; new exact CI active. Strict repository lint and independent 9.5 HOLD. Exact run 52880515272 completed: 42/42 seven focused/actual Chromium, actual signed-in desktop/tablet/mobile, integrated build/typecheck green. Route, performance, migration and design governance green; mandatory strict lint only failure, 247 errors/893 warnings at isolated base.\n21:45 CET: 73a3ec8 warm search repeat failure; 58a122c5 actual personal inbox and overlay fixes, local non-browser 41/41 scoped lint green, exact CI pending; no released acceptance.\n22:00 CET: exact 58a122c5 signed-in 390/320 p75 task useful 847/871ms passes; 390 More 103, 390/320 search 110/104ms fails 100ms. Paired run AUTH_RATE_LIMITED; actual meeting title search passed. Native local 108 client, screens +73 canonical read checks green; legacy harness 25 failures and no export/device. No final acceptance.\n22:06 CET: exact 3c03d63f published with local 112 cases and zero-warning scoped lint, actual warm retention and paired auth fixes; exact CI pending. No STAGE delivery."
+          "status": "EXACT_12_OF_13_GREEN_AUTH_AND_LCP_HOLD",
+          "note": "Resolved conflict between obsolete six-tab test/docs and existing owner-approved single strategy-goal-task tree (other exact tests already asserted two links). Preserved and strengthened exact authorized destinations, org scope, denied views. Added actual legacy bookmark preservation through existing actor-scoped initiative lookup; inaccessible or missing same fallback; no raw return URL or unvalidated org. Local 50/50 across 8 suites incl auth-layout, mounted navigation, legacy and role tests; scoped lint clean. Exact prior e78c051 authenticated browser passed; new exact CI active. Strict repository lint and independent 9.5 HOLD. Exact run 52880515272 completed: 42/42 seven focused/actual Chromium, actual signed-in desktop/tablet/mobile, integrated build/typecheck green. Route, performance, migration and design governance green; mandatory strict lint only failure, 247 errors/893 warnings at isolated base.\n21:45 CET: 73a3ec8 warm search repeat failure; 58a122c5 actual personal inbox and overlay fixes, local non-browser 41/41 scoped lint green, exact CI pending; no released acceptance.\n22:00 CET: exact 58a122c5 signed-in 390/320 p75 task useful 847/871ms passes; 390 More 103, 390/320 search 110/104ms fails 100ms. Paired run AUTH_RATE_LIMITED; actual meeting title search passed. Native local 108 client, screens +73 canonical read checks green; legacy harness 25 failures and no export/device. No final acceptance.\n22:06 CET: exact 3c03d63f published with local 112 cases and zero-warning scoped lint, actual warm retention and paired auth fixes; exact CI pending. No STAGE delivery.\n22:45 CET: 12/13 exact green; main navigation signed-in step failed, paired candidate shows search and More within 100ms, 320/390 uncached repeat LCP 1344/1356ms; baseline running. Native prepared immutable successor not published."
         },
         {
           "crs": [
@@ -3336,8 +3336,8 @@
         "diag": "200 exact STAGE ACCEPTANCE identity PASS; unchanged isolated database fingerprint",
         "identity": "PASS",
         "dbFingerprint": "f2b339b5eb5271d1",
-        "probeAt": "2026-12-31T21:29:44.053Z",
-        "verifiedAt": "2026-12-31T21:29:44.053Z",
+        "probeAt": "2026-12-31T21:44:52.104Z",
+        "verifiedAt": "2026-12-31T21:44:52.104Z",
         "diagnostic": 200,
         "databaseFingerprint": "f2b339b5eb5271d1"
       },
@@ -5822,8 +5822,8 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2026-12-31T21:00:00.000Z",
-        "localTime": "2026-12-31T22:00:00+01:00",
+        "asOf": "2026-12-31T21:45:00.000Z",
+        "localTime": "2026-12-31T22:45:00+01:00",
         "stageSha": "41b49d9d60ec62273c89601c53e5957304f91f23",
         "prodSha": "37713ee237691d704203c840f2fc1fa5850a32bf",
         "newStageDeliveries": 0,
@@ -5832,7 +5832,7 @@
         "originalNotYetDeployed": 0,
         "additionalCR084": "not deployed",
         "finalIndependentAcceptance": "unverified",
-        "work": "#1237 mobile task p75 847/871ms now under 1s; 390 More and 390/320 search exceed 100ms; paired lab rate-limited, fix legitimate auth lifecycle. #1268 balanced CSS candidate 8/9 green but trainer denied redirect interrupted regrant; successor 66de1344 CI 53037176117. Prepared immutable finance route split 9f092d18: 60 pass, 65% smaller lightweight gz source, exact base verified, no branch update. 108 native client and simulated screens +73 canonical read tests pass, legacy command harness 25 failures and Expo missing; no device acceptance. STAGE health/diag 200 and READY, PROD unchanged. No new release, waiver, paid service, hosted migration or FCA alias mutation."
+        "work": "Exact navigation 12/13 green, authenticated main workflow failed; matched candidate lab 68 document and 360 action results captured, baseline pending. Mobile repeated uncached LCP 1344/1356ms (320/390) vs 1s; search open p75 67.3/90.2ms and More 56.2/56.0ms now within 100ms. Finance 7/8 green; all actual custody and reviewed stock-first regressions passed; exact 72-observation candidate funding LCP/useful 1320/1337.6ms and material 960/1043.8ms, 1s gate; baseline pending. Native canonical source verification 99/99, 108/108 client, scoped lint/TSC, impact record, existing-job real member-work step, immutable prepared successor fe760a28, unpublished. Expo and real device unverified. Stage exact READY/health+diag 200, PROD unchanged; no new release or waiver."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -7415,6 +7415,32 @@
           },
           "scope": "Same finance root stylesheet delivery 7 paths without unrelated switch changes, closed native search and explicitly opened phone More retain layout only while hidden/inert/visibility/pointer exclusion, actual browser checks for modality and closed focus, exact SQL plan fix and extra fail-closed fixtures. Existing all sample counts/budgets retained.",
           "noFinalAcceptance": true
+        },
+        "checkpoint2245": {
+          "head": "eccb934937e1022f41281abe8e35b0f921b5b7c8",
+          "run": 53041236338,
+          "green": 12,
+          "applicable": 13,
+          "job": 164240968581,
+          "mainSignedIn": "FAIL; exact assertion logs pending",
+          "artifact": 18360763611,
+          "pairedCandidate": 18360264507,
+          "documentSamples": 68,
+          "actionSamples": 360,
+          "uncachedRepeatMobileLcpMs": {
+            "320": 1344,
+            "390": 1356
+          },
+          "searchOpenP75Ms": {
+            "320": 67.3,
+            "390": 90.2
+          },
+          "moreOpenP75Ms": {
+            "320": 56.2,
+            "390": 56
+          },
+          "baseline": "running",
+          "release": "HOLD"
         }
       },
       "concurrentCR061QuotePolicy": {
@@ -7754,7 +7780,7 @@
         "head": "9f092d18636ce74c3103a90614414280cb3f5f57",
         "base": "41b49d9d60ec62273c89601c53e5957304f91f23",
         "run": 53040897225,
-        "status": "PUBLISHED_EXACT_ROUTE_CSS_FALLBACK_CI_PENDING",
+        "status": "EXACT_7_OF_8_GREEN_CANDIDATE_MOBILE_BUDGET_FAILURE_BASELINE_PENDING",
         "job": 164239798094,
         "note": "39a15bad 8/9 applicable green, failed stock-first trainer fixture during denied redirect, no paired finance score. Direct successor only changes script: settle exact /dashboard redirect with DENY still active, assert absence, regrant then validate real reentry. CSS fallback reconciled on exact new tree without branch update; no duplicate CI.\n22:15 CET: 7/8 applicable complete success, existing seven governance workflows green. Actual custody and stock-first/reviewed shortage regressions and candidate finance lab executed green; exact matched baseline and budget comparison pending. Hold prepared CSS fallback pending actual result.\n22:30 CET: prior exact 7/8 passed, all governance green, actual trainer-denial redirect and candidate custody/finance passed; matched baseline 3 hard budgets + 3 relative signals failed. Exact CAS successor 9f092d18 current CI 53040897225: focused custody and funding procurement green (2/8), five governance green at checkpoint. No final acceptance/deploy.",
         "state": "RESPECT_CONCURRENT_REPAIR_NO_DUPLICATE",
@@ -7792,7 +7818,30 @@
           "paths": 15,
           "state": "PUBLISHED_EXACT_CI_PENDING"
         },
-        "coordinationComment": 8265822265
+        "coordinationComment": 8265822265,
+        "checkpoint2245": {
+          "head": "9f092d18636ce74c3103a90614414280cb3f5f57",
+          "run": 53040897225,
+          "green": 7,
+          "applicable": 8,
+          "job": 164239798094,
+          "artifact": 18360479758,
+          "observations": 72,
+          "interactionProfiles": 12,
+          "uncachedMobileFundingLcpUseful": [
+            1320,
+            1337.6
+          ],
+          "uncachedMobileMaterialLcpUseful": [
+            960,
+            1043.8
+          ],
+          "budgetMs": 1000,
+          "actualCustody": "PASS",
+          "actualStockFirst": "PASS",
+          "baseline": "running",
+          "release": "HOLD"
+        }
       },
       "teamRegistrationIntegrity": {
         "pr": 1238,
@@ -7852,6 +7901,25 @@
           "legacyServerHarness": "FAIL 25/25 before assertions: harness removes only export async and expects legacy command-enabled route; canonical route is read-only and 405 commands. Do not reactivate commands or suppress failure.",
           "expo": "FAIL missing local native packages; no Expo export or device acceptance",
           "scope": "No native change, no hosted data. Synthetic source/client evidence only."
+        },
+        "canonicalPrepared2245": {
+          "head": "fe760a28ef7c9f79d579b1a9a5c1743c9767d987",
+          "tree": "51d1c0bb1a4bc5a464eaa8f079e13f7da6537c30",
+          "parent": "eccb934937e1022f41281abe8e35b0f921b5b7c8",
+          "state": "UNPUBLISHED immutable prepared successor; no ref moved",
+          "server": 99,
+          "client": 108,
+          "memberWork": 26,
+          "priorMemberSnapshot": 4,
+          "branding": 20,
+          "privacy": 49,
+          "legacyProposal": "explicit isolated checkout only; old 25-case write-enabled proposal unchanged and not counted",
+          "lint": "PASS",
+          "scopedTypecheck": "PASS",
+          "mobileImpact": "PASS",
+          "workflow": "two additional steps in existing focused and authenticated jobs; no new runner, original gates preserved; exact CI pending",
+          "device": "UNVERIFIED",
+          "expo": "UNVERIFIED missing native deps"
         }
       },
       "concurrentCR073BulkLinks": {
@@ -7923,6 +7991,19 @@
           "publishedWith": "eccb934937e1022f41281abe8e35b0f921b5b7c8",
           "limits": "Disposable PGlite only, no physical hosted search/independent 9.5 claim."
         }
+      },
+      "previousFifteenMinuteCheckpoint2245": {
+        "asOf": "2026-12-31T21:00:00.000Z",
+        "localTime": "2026-12-31T22:00:00+01:00",
+        "stageSha": "41b49d9d60ec62273c89601c53e5957304f91f23",
+        "prodSha": "37713ee237691d704203c840f2fc1fa5850a32bf",
+        "newStageDeliveries": 0,
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "not deployed",
+        "finalIndependentAcceptance": "unverified",
+        "work": "#1237 mobile task p75 847/871ms now under 1s; 390 More and 390/320 search exceed 100ms; paired lab rate-limited, fix legitimate auth lifecycle. #1268 balanced CSS candidate 8/9 green but trainer denied redirect interrupted regrant; successor 66de1344 CI 53037176117. Prepared immutable finance route split 9f092d18: 60 pass, 65% smaller lightweight gz source, exact base verified, no branch update. 108 native client and simulated screens +73 canonical read tests pass, legacy command harness 25 failures and Expo missing; no device acceptance. STAGE health/diag 200 and READY, PROD unchanged. No new release, waiver, paid service, hosted migration or FCA alias mutation."
       }
     }
   }
