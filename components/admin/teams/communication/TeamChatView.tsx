@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui";
+import Link from "next/link";
+import TeamWorkspaceFormalComposer from "./TeamWorkspaceFormalComposer";
+import type { TeamCommunicationWorkspaceData, TeamWorkspaceDraft } from "@/lib/communication/team/team-workspace-draft-types";
 import type { TeamChatMessageDto, TeamChatReplyPreviewDto } from "@/lib/communication/team/team-chat-service";
 import type { TeamCommunicationEngagementSummary } from "@/lib/communication/team/team-formal-communication-service";
 import { TeamChatComposer } from "@/components/admin/teams/communication/TeamChatComposer";
@@ -44,6 +47,7 @@ type Props = {
   focusCommunicationId?: string | null;
   initialUnreadCount: number;
   focusEngagementSummary?: TeamCommunicationEngagementSummary | null;
+  workspace?: TeamCommunicationWorkspaceData;
 };
 
 function senderLabel(message: TeamChatMessageDto): string {
@@ -70,13 +74,18 @@ export default function TeamChatView({
   focusCommunicationId,
   initialUnreadCount,
   focusEngagementSummary,
+  workspace,
 }: Props) {
   const [messages, setMessages] = useState(initialMessages);
   const [olderCursor, setOlderCursor] = useState(initialOlderCursor);
   const [hasMoreOlder, setHasMoreOlder] = useState(initialHasMoreOlder);
   const [replyTo, setReplyTo] = useState<TeamChatReplyPreviewDto | null>(null);
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
-  const [composerMode, setComposerMode] = useState<ComposerMode>("MESSAGE");
+  const [composerMode, setComposerMode] = useState<ComposerMode>(workspace?.draftOnly ? "ANNOUNCEMENT" : "MESSAGE");
+  const [drafts, setDrafts] = useState(workspace?.drafts ?? []);
+  function onDraftSaved(draft: TeamWorkspaceDraft) {
+    setDrafts(current => [draft, ...current.filter(item => item.id !== draft.id)].slice(0, 25));
+  }
   const [pending, startTransition] = useTransition();
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -95,10 +104,10 @@ export default function TeamChatView({
       const el = document.querySelector(`[data-communication-id="${focusCommunicationId}"]`);
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
       el?.classList.add("ring-2", "ring-[var(--accent)]");
-    } else {
+    } else if (!workspace?.draftOnly) {
       scrollToEnd();
     }
-  }, [focusCommunicationId, scrollToEnd]);
+  }, [focusCommunicationId, scrollToEnd, workspace?.draftOnly]);
 
   const refreshAfterSend = useCallback(() => {
     setReplyTo(null);
@@ -110,7 +119,8 @@ export default function TeamChatView({
     : undefined;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col" data-testid="team-chat-view">
+    <div className={workspace ? "grid min-w-0 w-full gap-4 " + (workspace.documents !== null ? "xl:grid-cols-[minmax(0,1fr)_minmax(220px,0.38fr)]" : "") : "mx-auto w-full max-w-2xl"} data-testid="team-chat-view">
+      <div className="min-w-0 space-y-3">
       <div className="flex flex-col gap-3 px-1 pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold text-[var(--foreground)]">Team-Kommunikation</h2>
@@ -128,6 +138,7 @@ export default function TeamChatView({
         ) : null}
       </div>
 
+      {workspace?.draftOnly && canSend && <p role="status" data-testid="team-workspace-draft-only" className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm">In dieser Testumgebung können Entwürfe gespeichert werden. Veröffentlichung und Versand sind gesperrt.</p>}
       {canSend ? (
         <div
           className="mb-3 flex flex-wrap gap-2"
@@ -144,7 +155,7 @@ export default function TeamChatView({
               ["DATE_POLL", "Terminumfrage"],
               ["REQUEST", "Helfereinsatz"],
             ] as const
-          ).map(([mode, label]) => (
+          ).filter(([mode]) => !workspace?.draftOnly || mode === "ANNOUNCEMENT" || mode === "ALERT").map(([mode, label]) => (
             <Button
               key={mode}
               type="button"
@@ -325,7 +336,12 @@ export default function TeamChatView({
         />
       ) : null}
 
-      {canSend && composerMode === "ANNOUNCEMENT" ? (
+      {canSend && workspace && (composerMode === "ANNOUNCEMENT" || composerMode === "ALERT") ? (
+        <TeamWorkspaceFormalComposer key={composerMode} teamId={teamId} mode={composerMode} teamName={workspace.teamName}
+          seasonName={workspace.seasonName} draftOnly={workspace.draftOnly} drafts={drafts} onSaved={onDraftSaved} onPublished={() => void refreshAfterSend()}/>
+      ) : null}
+
+      {canSend && !workspace && composerMode === "ANNOUNCEMENT" ? (
         <TeamFormalCommunicationComposer
           teamId={teamId}
           mode="ANNOUNCEMENT"
@@ -334,7 +350,7 @@ export default function TeamChatView({
         />
       ) : null}
 
-      {canSend && composerMode === "ALERT" ? (
+      {canSend && !workspace && composerMode === "ALERT" ? (
         <TeamFormalCommunicationComposer
           teamId={teamId}
           mode="ALERT"
@@ -375,6 +391,23 @@ export default function TeamChatView({
           }}
         />
       ) : null}
+      </div>
+      {workspace && workspace.documents !== null && (
+        <aside aria-label="Teamdokumente" data-testid="team-workspace-documents" className="min-w-0 self-start overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+          <h3 className="border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-base font-semibold">Teamdokumente</h3>
+          <div className="space-y-3 p-4">
+            {workspace.documents.length === 0 ? <p className="text-sm text-[var(--text-2)]">Keine Dokumente vorhanden.</p> :
+              <ul className="divide-y divide-[var(--border)]">{workspace.documents.map(doc => <li key={doc.id}>
+                <Link prefetch={false} data-testid={"team-workspace-document-"+doc.id} className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2 text-sm hover:underline"
+                  href={"/dashboard/teams/"+encodeURIComponent(teamId)+"/dokumente?documentId="+encodeURIComponent(doc.id)}>
+                  <span className="min-w-0 break-words font-medium">{doc.title}</span><span className="text-xs text-[var(--text-2)]">Privat</span>
+                </Link>
+              </li>)}</ul>}
+            <Link prefetch={false} className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--sce-primary)] hover:underline"
+              href={"/dashboard/teams/"+encodeURIComponent(teamId)+"/dokumente"}>{workspace.canManageDocuments ? "Dokumente verwalten" : "Alle Dokumente"}</Link>
+          </div>
+        </aside>
+      )}
     </div>
   );
 }

@@ -254,6 +254,31 @@ describe("SCE-COMM-04 team communication foundation", () => {
     expect(mocks.emitNotifications).not.toHaveBeenCalled();
   });
 
+  it("hides private drafts from the shared feed and requires owner and confirmation for workspace publication", async () => {
+    mocks.platformCommunication.findMany.mockResolvedValue([]);
+    await listTeamCommunications({ tenantId: "tenant-a", teamId: "team-1" });
+    expect(mocks.platformCommunication.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ status: { in: ["PUBLISHED", "ARCHIVED"] } }),
+    }));
+    const updatedAt = new Date("2026-12-01T10:00:00Z");
+    mocks.platformCommunication.findFirst.mockResolvedValue({
+      id: "draft", tenantId: "tenant-a", status: "DRAFT", kind: "ANNOUNCEMENT", updatedAt,
+      createdByUserId: "owner", orchestrationMetaJson: { teamWorkspaceDraft: true, audiencePreset: "ALL" },
+      bodyText: "Private", contextRef: { kind: "TEAM", teamId: "team-1" }, audienceSpecJson: teamAudienceSpecForPreset("team-1"),
+      conversation: { teamId: "team-1" },
+    });
+    const input = { tenantId: "tenant-a", teamId: "team-1", communicationId: "draft", senderUserId: "owner" };
+    await expect(publishTeamCommunication(input)).rejects.toThrow("Bitte neu laden");
+    await expect(publishTeamCommunication({ ...input, senderUserId: "other", expectedWorkspaceDraft: { revision: updatedAt.toISOString(), expectedAccounts: 1 } })).rejects.toThrow("Bitte neu laden");
+    expect(mocks.platformCommunication.updateMany).not.toHaveBeenCalled();
+    mocks.resolveCommunicationRecipientsForDispatch.mockResolvedValue({
+      core: { metadata: { audienceFingerprint: "fp", resolvedAt: updatedAt.toISOString() } },
+      pipeline: { deliveryTargets: [{ subjectPersonId: "p1", deliveryUserId: "u1", channel: "IN_APP", capturedAt: updatedAt.toISOString(), viaGuardianSubstitution: false }] },
+    });
+    await expect(publishTeamCommunication({ ...input, expectedWorkspaceDraft: { revision: updatedAt.toISOString(), expectedAccounts: 2 } })).rejects.toThrow("Empfängerzahl");
+    expect(mocks.platformCommunicationRecipientSnapshot.createMany).not.toHaveBeenCalled();
+  });
+
   it("archive requires exact current tenant, revision and status, with no audit on a stale update", async () => {
     const updatedAt = new Date("2026-12-01T10:00:00Z");
     mocks.platformCommunication.findFirst.mockResolvedValue({

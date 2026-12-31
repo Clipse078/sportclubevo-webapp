@@ -5,6 +5,7 @@ type Props = {
   teamId: string;
   documents: TeamDocumentListItem[];
   canManageDocuments: boolean;
+  initialDocumentId?: string | null;
 };
 
 /**
@@ -14,10 +15,12 @@ export default function TeamDocumentsView({
   teamId,
   documents,
   canManageDocuments,
+  initialDocumentId,
 }: Props) {
   return (
     <TeamDocumentsClientShell
       teamId={teamId}
+      initialDocumentId={initialDocumentId}
       documents={documents}
       canManageDocuments={canManageDocuments}
     />

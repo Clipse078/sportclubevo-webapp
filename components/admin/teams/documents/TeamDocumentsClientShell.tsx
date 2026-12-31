@@ -40,6 +40,7 @@ type Props = {
   teamId: string;
   documents: TeamDocumentListItem[];
   canManageDocuments: boolean;
+  initialDocumentId?: string | null;
 };
 
 function DocumentUploader({ name }: { name: string }) {
@@ -417,13 +418,14 @@ export default function TeamDocumentsClientShell({
   teamId,
   documents,
   canManageDocuments,
+  initialDocumentId,
 }: Props) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [search, setSearch] = useState("");
-  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null);
+  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(initialDocumentId ?? null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState(false);
