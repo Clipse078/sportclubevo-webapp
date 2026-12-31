@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect,useId,useRef,useState,useSyncExternalStore} from "react";
+import {useEffect,useId,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
 import {ChevronDown,ChevronRight,PanelLeftClose,PanelLeftOpen,X} from "lucide-react";
 import {CopperGlyph,isCopperIconName} from "@/components/design-system/icons/CopperGlyph";
 import Link from "@/components/sce/navigation/IntentLink";
@@ -13,6 +13,7 @@ type Props={
   navigation:ReturnType<typeof adaptiveClubNavigation>; active:ActiveAppNavigation; pathname:string; search:URLSearchParams;
   resolveHref:(href:string)=>string; domainLabel:(domain:NavigationDomain)=>string; labels:AdaptiveLabels;
   moreOpen:boolean; onMoreChange:(open:boolean)=>void;
+  renderHeader?:(rail:{compact:boolean;expand:()=>void;sidebarId:string})=>ReactNode;
 };
 function Icon({name}:{name:string}){return <CopperGlyph name={isCopperIconName(name)?name:"more"} size={20}/>;}
 const media="(min-width: 1200px)";
@@ -104,7 +105,14 @@ export function AdaptiveNavigationSurface(props:Props){
   const [mode,setMode]=useState<"auto"|"expanded"|"collapsed">("auto");
   const compact=mode==="collapsed"||(mode==="auto"&&!wide);
   const aside=useRef<HTMLElement>(null),more=useRef<HTMLButtonElement>(null),close=useRef<HTMLButtonElement>(null);
-  const drawerId=useId();
+  const drawerId=useId(),sidebarId=useId(),restoreAfterHeaderExpand=useRef(false);
+  useEffect(()=>{
+    if(!compact&&restoreAfterHeaderExpand.current){
+      restoreAfterHeaderExpand.current=false;
+      aside.current?.querySelector<HTMLButtonElement>(".sce-adaptive-toggle")?.focus({preventScroll:true});
+    }
+  },[compact]);
+  function expandFromHeader(){restoreAfterHeaderExpand.current=true;setMode("expanded");}
   useEffect(()=>{
     const chrome=aside.current?.closest(".sce-authenticated-sticky-shell-chrome");
     if(!chrome)return;
@@ -153,8 +161,8 @@ export function AdaptiveNavigationSurface(props:Props){
   const personalActive=personalShortcutActive(pathname,search,navigation.personal);
   const tasksActive=Boolean(active.activeDestinationKey==="aufgaben"&&navigation.shortcuts.some(item=>item.key==="personal"));
   const focusNav=active.activeDomainId==="dashboard"||active.activeDomainId==="planning"||tasksActive;
-  return <div className="sce-adaptive-navigation" data-mode={mode} data-more-open={moreOpen?"true":"false"}>
-    <aside key="persistent-sidebar" className="sce-adaptive-sidebar" ref={aside} data-compact={compact?"true":"false"} aria-label={labels.navigation}>
+  return <>{props.renderHeader?.({compact,expand:expandFromHeader,sidebarId})}<div className="sce-adaptive-navigation" data-mode={mode} data-more-open={moreOpen?"true":"false"}>
+    <aside key="persistent-sidebar" id={sidebarId} className="sce-adaptive-sidebar" ref={aside} data-compact={compact?"true":"false"} aria-label={labels.navigation}>
       <div className="sce-adaptive-sidebar-heading">
         <span className="sce-adaptive-label">{labels.navigation}</span>
         <button type="button" className="sce-adaptive-toggle" aria-label={compact?labels.expand:labels.collapse}
@@ -165,7 +173,7 @@ export function AdaptiveNavigationSurface(props:Props){
     </aside>
     {moreOpen&&<section key="more-drawer" className="sce-adaptive-mobile-more" id={drawerId} aria-label={labels.navigation}
       onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();closeMore()}}}>
-      <div className="sce-adaptive-mobile-heading"><h2>{labels.navigation}</h2>
+      <div className="sce-adaptive-mobile-heading"><h2>{labels.more}</h2>
         <button type="button" className="sce-adaptive-toggle" ref={close} aria-label={labels.close} onClick={()=>closeMore()}><X size={22}/></button>
       </div>
       <NavigationTree {...props} mobile compact={false} onExpand={()=>{}} onNavigate={()=>closeMore(false)}/>
@@ -183,5 +191,5 @@ export function AdaptiveNavigationSurface(props:Props){
         aria-expanded={moreOpen} aria-controls={moreOpen?drawerId:undefined}
         onClick={()=>moreOpen?closeMore():onMoreChange(true)}><Icon name="more"/><span>{labels.more}</span></button>
     </nav>
-  </div>;
+  </div></>;
 }

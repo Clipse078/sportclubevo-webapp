@@ -22,7 +22,8 @@ function Fixture({rights=Object.values(PERMISSIONS),initial="/dashboard",persona
   const hasTasks=rights.includes(PERMISSIONS.TASKS_VIEW);
   const navigation=adaptiveClubNavigation(model,personal,hasTasks),active=resolveActiveAppNavigation(pathname!,model,search);
   return <div className="sce-authenticated-sticky-shell-chrome"><AdaptiveNavigationSurface {...{navigation,active,labels,pathname:pathname!,search,moreOpen}}
-    onMoreChange={setMoreOpen} resolveHref={href=>buildNavigationHref(href,search.get("season"))} domainLabel={d=>d.id==="club"?"Verein":d.fallbackLabel}/><button type="button">Inhalt</button></div>;
+    onMoreChange={setMoreOpen} resolveHref={href=>buildNavigationHref(href,search.get("season"))} domainLabel={d=>d.id==="club"?"Verein":d.fallbackLabel}
+    renderHeader={({compact,expand,sidebarId})=><header>{compact&&<button type="button" aria-controls={sidebarId} onClick={expand}>Navigation öffnen</button>}</header>}/><button type="button">Inhalt</button></div>;
 }
 describe("CR084 disclosure, route state and accessibility",()=>{
   it("preserves explicit group through pointer movement, outside clicks and navigation",async()=>{
@@ -49,6 +50,13 @@ describe("CR084 disclosure, route state and accessibility",()=>{
     await user.click(within(sidebar).getByRole("button",{name:"Navigation einklappen"}));
     expect(club).toHaveAttribute("aria-expanded","false");
     club.focus();await user.keyboard("{Enter}");
+    expect(club).toHaveAttribute("aria-expanded","true");
+    await user.click(within(sidebar).getByRole("button",{name:"Navigation einklappen"}));
+    const opener=screen.getByRole("button",{name:"Navigation öffnen"});
+    expect(opener).toHaveAttribute("aria-controls",sidebar.id);
+    opener.focus();await user.keyboard("{Enter}");
+    expect(screen.queryByRole("button",{name:"Navigation öffnen"})).not.toBeInTheDocument();
+    expect(within(sidebar).getByRole("button",{name:"Navigation einklappen"})).toHaveFocus();
     expect(club).toHaveAttribute("aria-expanded","true");
     const submenu=within(sidebar).getByRole("button",{name:"Personen & Teams · Untermenü"});
     await user.click(submenu);
