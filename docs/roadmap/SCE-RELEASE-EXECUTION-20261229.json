@@ -3185,12 +3185,12 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T19:46:29.506Z",
+      "asOf": "2026-12-31T19:59:29.433Z",
       "verifiedStage": "41b49d9d60ec62273c89601c53e5957304f91f23",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
       "originalNotYetStageEvaluation": 0,
-      "additionalCR084": "Not deployed. 424ba61 current STAGE successor all 12 applicable exact jobs green incl strict lint, signed-in desktop/mobile nav, team/registration/knowledge/productivity; e9e3bc6 published intent-loaded immediate search, mobile focus return, repeated warm timing gate. Independent 9.5/hosted/native acceptance HOLD.",
+      "additionalCR084": "Not deployed. e9e3bc6 exact 11/12 applicable jobs green; actual signed-in reached all role/size/focus assertions and 16x30 samples, failed constrained 320/390 More/search feedback budgets. 0b9a919 source repair published exact gates pending. Real-user/device, matched baseline and independent final 9.5 remain HOLD.",
       "candidates": [
         {
           "crs": [
@@ -3336,8 +3336,8 @@
         "diag": "200 exact STAGE ACCEPTANCE identity PASS; unchanged isolated database fingerprint",
         "identity": "PASS",
         "dbFingerprint": "f2b339b5eb5271d1",
-        "probeAt": "2026-12-31T19:25:57.493Z",
-        "verifiedAt": "2026-12-31T19:25:57.493Z"
+        "probeAt": "2026-12-31T19:58:18Z",
+        "verifiedAt": "2026-12-31T19:58:18Z"
       },
       "deployedOriginalStageEvaluation": 82,
       "originalNotYetDeployed": 0,
@@ -5820,8 +5820,8 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "at": "2026-12-31T19:46:29.506Z",
-        "local": "20:45 CET",
+        "at": "2026-12-31T19:59:29.433Z",
+        "local": "21:00 CET checkpoint (recorded shortly before)",
         "confirmedDistinctOriginalDeploymentScope": 82,
         "independentlyRuntimeVerifiedHistorical": 40,
         "originalRemaining": [],
@@ -5829,7 +5829,7 @@
         "stage": "41b49d9d60ec62273c89601c53e5957304f91f23",
         "prod": "37713ee237691d704203c840f2fc1fa5850a32bf",
         "newStageDeliveries": [],
-        "releaseFocus": "Exact STAGE and PROD refs unchanged. Latest stable alias health verified 20:25:57 CET; no additional deploy. CR084+team all 12 exact jobs green, next intent search/focus/performance commit published. External order repeat 6/6 p75 budgets passed, later actual draft review timeout; finance functional green and cold/repeat/mobile comparator still fails. No new waiver, no PROD or paid runner. Independent final acceptance unverified."
+        "releaseFocus": "No new STAGE delivery in interval; exact stable alias READY, health/identity 200 PASS at 20:58 CET. Three concrete source amendments published. CR084 mobile 4/16 feedback budget fail, 12/16 score 10; next render-cost fix exact CI queued. CR066 hydration guard exact build/typecheck green, signed-in rerun active. Finance exact comparator red, intent-only contextual links and diagnostic CSS candidate in CI; search focused green. Executor retry 502 disconnected, continue independent via GitHub. PROD unchanged, no new waiver or paid service. Final 9.5 and real-user/native acceptance unverified."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -5876,10 +5876,10 @@
         "evidence": "Integrated build/typecheck green, disposable real Auth.js signed-in desktop/mobile stock-first → reviewed shortages → actual receipt → concurrent attribution → explicit handoff green. No migration or direct expenditure. Hosted health and identity PASS, isolated acceptance database, invitations DRY_RUN. Full order, financial matching and final independent 9.5 unverified."
       },
       "latestFinanceExactEvidence": {
-        "head": "3d59c1b8442a89cd444acf4d13241cdc2dd3857c",
-        "run": 53021825769,
+        "head": "93e97a34d4c071f356798b92cd7e78aa3f4934e2",
+        "run": 53028473816,
         "actualJob": 164176656416,
-        "state": "ALL_FUNCTIONAL_GATES_GREEN_COMPARATOR_FAILED",
+        "state": "PUBLISHED_CR073_RECONCILED_INTENT_PREFETCH_CSS_DIAGNOSTIC_QA_ACTIVE",
         "nextHead": "a1db39a3e46eec0f284219fb385db2d49187ccb4",
         "performance": {
           "uncachedMobileFunding": {
@@ -6079,6 +6079,30 @@
               "after": 128
             }
           ]
+        },
+        "nextScope": "Finance visible context tab prefetch only on user intent with active route not prefetched; preserve all other contexts and route permission projection. Source/test shared first intent search improvement. Exact 35 custody suites including IntentLink and context tabs, existing stricter no-skip gate and exact meeting/global signed-in jobs, separate post-measurement CSS coverage. No assumed performance improvement.",
+        "latestExactIntegratedComparison": {
+          "head": "9daf2a206cc54d5ea0449efd511cde5d0ca3b223",
+          "run": 53024180369,
+          "job": 164184497343,
+          "uncached390Funding": [
+            2364,
+            2418.13
+          ],
+          "uncached390Material": [
+            2088,
+            2173.95
+          ],
+          "warm390Funding": [
+            556,
+            584.46
+          ],
+          "warm390Material": [
+            252,
+            373.28
+          ],
+          "issueCount": 21,
+          "critical": "75KB shared CSS and framework still dominate; no threshold relaxation."
         }
       },
       "latestNavigationExactEvidence": {
@@ -6098,9 +6122,9 @@
         "nextStatus": "Concurrent exact repair fixed NativeSwitch props, design system test role and resource day memo; integrated typecheck PASS, lint ratchet PASS, strict zero-warning repository lint still fails. Build/auth/design pending. No duplicate changes. Prior e0a80eb CI recorded 2 errors and 290 warnings, 2 design test failures; no gate bypass.",
         "newRecovery": "26 changed paths including exact remaining lint code paths, canonical AGENTS toggle-only, actual touched recipient/document switches, authorized portal fixture and 14 additional existing regression suites; CI running; stage advanced after publish, reconcile before merge",
         "failure": "NativeSwitch unsupported className prop; five announcement ticker cases need await actual RAF; derived resource day memo compiler violation.",
-        "currentHead": "e9e3bc629ff8f510e0c3920ce943d151ccb2876f",
-        "currentRun": 53016820189,
-        "currentStatus": "PUBLISHED_EXACT_NEXT_GATE_PENDING",
+        "currentHead": "0b9a919d7b55ab4cd2a73726c2f73678d3889795",
+        "currentRun": 53029274959,
+        "currentStatus": "PUBLISHED_MOBILE_FEEDBACK_COST_REDUCTION_EXACT_QA_PENDING",
         "previousExact": "424ba61efd8f5f07c3bb57700cff7c730f6d2cf4",
         "previousExactRun": 53025062385,
         "previousActualJob": 164160054148,
@@ -6129,7 +6153,166 @@
         "evidence": "Exact 238d9c6 all ten applicable integrated build/typecheck and strict lint (zero warnings), 94 navigation + search, 92 registration, 198+11 team, 7 physical rollover, 81 task/productivity, actual signed-in team/productivity/navigation/registration and six-width checks all green. Counts may overlap. No final independent acceptance.",
         "previousExactApplicable": 12,
         "previousExactOutcome": "All 12 applicable exact jobs green; strict lint and real signed-in isolated team/registration/navigation/productivity/knowledge green.",
-        "nextScope": "Immediate stable search trigger, intent-loaded dialog with retryable load failure, focus safety, 96 focused test gate, 30 repeats per interaction and width, <=100ms hard budget, no weakening. No execution/score claim yet."
+        "nextScope": "Immediate stable search trigger, intent-loaded dialog with retryable load failure, focus safety, 96 focused test gate, 30 repeats per interaction and width, <=100ms hard budget, no weakening. No execution/score claim yet.",
+        "failedHead": "e9e3bc629ff8f510e0c3920ce943d151ccb2876f",
+        "failedRun": 53027656898,
+        "failedJob": 164196060693,
+        "failedArtifact": 18355931471,
+        "exactFocused": 96,
+        "exactApplicablePassed": 11,
+        "measuredRepeats": [
+          {
+            "name": "desktop 1440 collapse",
+            "samples": 30,
+            "median": 38.31687899999997,
+            "p75": 42.59334099999978,
+            "worst": 58.34597699999995,
+            "budget": 100,
+            "labScore": 10
+          },
+          {
+            "name": "desktop 1440 expand",
+            "samples": 30,
+            "median": 53.487051000000065,
+            "p75": 54.8539669999991,
+            "worst": 62.48617000000013,
+            "budget": 100,
+            "labScore": 10
+          },
+          {
+            "name": "desktop 1440 search open",
+            "samples": 30,
+            "median": 54.13848399999915,
+            "p75": 56.96937000000071,
+            "worst": 72.55582799999866,
+            "budget": 100,
+            "labScore": 10
+          },
+          {
+            "name": "desktop 1440 search close",
+            "samples": 30,
+            "median": 23.241754000000583,
+            "p75": 24.490020999999615,
+            "worst": 32.473846000000776,
+            "budget": 100,
+            "labScore": 10
+          },
+          {
+            "name": "desktop 3440 collapse",
+            "samples": 30,
+            "median": 36.268355000000156,
+            "p75": 40.93931100000191,
+            "worst": 67.87097200000062,
+            "budget": 100,
+            "labScore": 10
+          },
+          {
+            "name": "desktop 3440 expand",
+            "samples": 30,
+            "median": 52.5265330000002,
+            "p75": 54.66466200000286,
+            "worst": 63.85140700000193,
+            "budget": 100,
+            "labScore": 10
+          },
+          {
+            "name": "desktop 3440 search open",
+            "samples": 30,
+            "median": 55.94104000000152,
+            "p75": 57.905259999999544,
+            "worst": 101.63356999999996,
+            "budget": 100,
+            "labScore": 10
+          },
+          {
+            "name": "desktop 3440 search close",
+            "samples": 30,
+            "median": 24.211121000000276,
+            "p75": 26.780994000000646,
+            "worst": 43.03255600000011,
+            "budget": 100,
+            "labScore": 10
+          },
+          {
+            "name": "mobile 390 More open",
+            "samples": 30,
+            "median": 95.96197500000198,
+            "p75": 101.4502250000005,
+            "worst": 150.75321299999996,
+            "budget": 100,
+            "labScore": 8
+          },
+          {
+            "name": "mobile 390 More close",
+            "samples": 30,
+            "median": 57.97406400000182,
+            "p75": 62.577384000000166,
+            "worst": 76.67780300000231,
+            "budget": 100,
+            "labScore": 10
+          },
+          {
+            "name": "mobile 390 search open",
+            "samples": 30,
+            "median": 115.78489999999874,
+            "p75": 134.8331450000005,
+            "worst": 194.80155599999853,
+            "budget": 100,
+            "labScore": 7
+          },
+          {
+            "name": "mobile 390 search close",
+            "samples": 30,
+            "median": 65.78236599999946,
+            "p75": 75.59090799999831,
+            "worst": 100.29769400000077,
+            "budget": 100,
+            "labScore": 10
+          },
+          {
+            "name": "mobile 320 More open",
+            "samples": 30,
+            "median": 99.12655400000222,
+            "p75": 102.70262199999706,
+            "worst": 110.48843800000031,
+            "budget": 100,
+            "labScore": 8
+          },
+          {
+            "name": "mobile 320 More close",
+            "samples": 30,
+            "median": 54.90093599999818,
+            "p75": 57.058694999999716,
+            "worst": 80.51984699999593,
+            "budget": 100,
+            "labScore": 10
+          },
+          {
+            "name": "mobile 320 search open",
+            "samples": 30,
+            "median": 115.03301600000123,
+            "p75": 122.96848999999929,
+            "worst": 138.5681540000005,
+            "budget": 100,
+            "labScore": 7
+          },
+          {
+            "name": "mobile 320 search close",
+            "samples": 30,
+            "median": 63.501617000001715,
+            "p75": 66.95725799999491,
+            "worst": 93.06574399999954,
+            "budget": 100,
+            "labScore": 10
+          }
+        ],
+        "measuredOneShot": {
+          "desktopTeamsUseful": 882.28,
+          "desktopFirstSearch": 53.38,
+          "mobile390More": 144.17,
+          "mobile390TasksUseful": 2082.16
+        },
+        "note": "Actual local synthetic desktop 8/8 and mobile close 4/4 meet 9.5 lab thresholds, mobile 320/390 More open 102.70/101.45ms and search open 122.97/134.83ms fail 100ms hard budget. Current repair retains authorized local quick-link DOM in native closed dialog, clears remote results; avoids unnecessary flushSync when no underlay; memoizes tree inputs to prevent hidden desktop render on More, adds regression; unchanged 30-sample/hard budgets; exact suite 97 expected. No hosted/real-user/native or paired baseline claim."
       },
       "concurrentCR061QuotePolicy": {
         "pr": 1260,
@@ -6177,7 +6360,7 @@
         "previousRun": 53003861659,
         "previousJob": 164116535525,
         "previousArtifact": 18352325241,
-        "currentJob": 164158159242,
+        "currentJob": 164197524530,
         "previousExact": "38576eb5f8f5abad79cbf6e02a808b83682229ea",
         "previousExactRun": 53021241619,
         "previousExactJob": 164174778375,
@@ -6190,9 +6373,9 @@
         "failedRun": 53023869106,
         "failedTypecheckJob": 164183454636,
         "failure": "TS2304 missing canonical IntentLink import. Fixed import, reconciled all current CR073 paths and preserved workflow gates. Exact previous single signed-in capture/receipt ~819/816ms, ten-order page 1736.84ms; prior 67+6+9 green, 101 orders/501 commitments, immutable financial/stock ledgers and schema invalidations. Five repeated transitions each direction on 1440/390 constrained/3440 p75 <=1000 gate retained; no test or independent score claim.",
-        "currentHead": "b3ea91db12528748181bd60a0543ebe08052a46b",
-        "currentRun": 53024762191,
-        "currentStatus": "BUILD_TYPECHECK_AND_PAGINATION_BUDGET_GREEN_ACTUAL_LATER_DRAFT_REVIEW_TIMEOUT",
+        "currentHead": "89160f683bc4509165b69c64d4bf252ac65c19b2",
+        "currentRun": 53028103800,
+        "currentStatus": "INTEGRATED_BUILD_TYPECHECK_GREEN_SIGNED_IN_RERUN_ACTIVE",
         "repeatP75ms": {
           "desktop1440": [
             664.22,
@@ -6207,7 +6390,8 @@
             318.25
           ]
         },
-        "currentFailure": "Actual receipt-bill-auth job 164186531071: later Entwurf prüfen button disabled/timeout after 9/9 receipt/handoff unit cases. Investigate actual valid form state, do not force or skip."
+        "currentFailure": "Actual receipt-bill-auth job 164186531071: later Entwurf prüfen button disabled/timeout after 9/9 receipt/handoff unit cases. Investigate actual valid form state, do not force or skip.",
+        "repair": "Prevent controlled supplier draft fields accepting interactions before React hydration, assert mirrored supplier and exactly two selected before real review. Earlier b3ea91d measured 6/6 repeat pagination p75 < 1000ms; later two-cart review disabled timeout; suspected hydration race, not yet proven."
       },
       "concurrentCR058CrossYear": {
         "pr": 1264,
