@@ -39,6 +39,29 @@ jobs:
       - name: Install existing Chromium verification dependency
         if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' && matrix.check == 'typecheck' }}
         run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Typed fixture and service regression
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" node_modules/.bin/vitest run --maxWorkers=1 \
+            components/admin/roles/__tests__/PilotStaffPreset.browser.test.ts \
+            components/ui/dashboard/__tests__/PersonalDashboardScope.browser.test.ts \
+            lib/design-system/__tests__/personal-calendar-chromium.test.ts \
+            lib/design-system/__tests__/planner-day.browser.test.ts \
+            lib/design-system/__tests__/planner-week-filters.browser.test.ts \
+            lib/design-system/__tests__/sponsor-price-options.browser.test.ts \
+            lib/design-system/__tests__/tournament-directory.browser.test.ts \
+            lib/design-system/__tests__/training-directory.browser.test.ts \
+            lib/notifications/__tests__/aufgaben-06g10-requirement-notification-reminder-polish.test.ts \
+            lib/notifications/__tests__/aufgaben-06g4-requirement-notifications.test.ts \
+            lib/tournaments/composer/__tests__/tournament-composer-planning-assistant-r4.test.ts \
+            lib/communication/__tests__/sce-comm-inbox-02-flexible-inbox-views.test.tsx \
+            lib/communication/sponsor/__tests__/sponsor-record-delivery-dispatch.test.ts \
+            lib/communication/sponsor/__tests__/sponsor-record-delivery-reservation.test.ts \
+            lib/finance/__tests__/allocations.test.ts \
+            app/api/publishing/overview/__tests__/publishing-scope.test.ts
       - name: Exact hook transitions and typed browser fixture regression
         if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' && matrix.check == 'typecheck' }}
         run: |

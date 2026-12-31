@@ -40,7 +40,7 @@ it("requires management rights, a matching draft, a current expense limit and te
     stored: unknown;
   const tx = {
     financeBudgetVersion: {
-      updateMany: ({ where }: any) => {
+      updateMany: ({ where }: {where:unknown}) => {
         expect(where).toEqual({
           id: "draft",
           budget: { tenantId: "club" },
@@ -49,7 +49,7 @@ it("requires management rights, a matching draft, a current expense limit and te
         });
         return { count };
       },
-      update: ({ data }: any) => {
+      update: ({ data }: {data:{allocations:unknown}}) => {
         stored = data.allocations;
       },
     },
@@ -59,7 +59,7 @@ it("requires management rights, a matching draft, a current expense limit and te
       ],
     },
     team: {
-      findMany: ({ where }: any) => {
+      findMany: ({ where }: {where:unknown}) => {
         expect(where).toMatchObject({ tenantId: "club", isActive: true });
         return allowed ? [{ id: "u", name: "Official" }] : [];
       },
