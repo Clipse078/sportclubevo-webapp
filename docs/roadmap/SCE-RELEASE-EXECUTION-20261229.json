@@ -3011,7 +3011,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2026-12-31T14:16:00+01:00",
+    "asOf": "2026-12-31T14:05:23.053Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -3168,7 +3168,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T13:55:47.102Z",
+      "asOf": "2026-12-31T14:05:23.053Z",
       "verifiedStage": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -4919,7 +4919,7 @@
             "tree": "dd0f060f8f67c656544aeedc18c5dc8292dec74f",
             "base": "9667f946069b9399777b5b32fa290eb687b687eb",
             "parent": "b8303694f351fec8ab258d5dca4dd53bf40b9674",
-            "status": "EXACT_FUNCTIONAL_CI_PARTIALLY_GREEN_NEW_STAGE_REBASE_REQUIRED",
+            "status": "EXACT_AUTHENTICATED_CUSTODY_FAILED_SUPERSEDED_BY_REPAIR",
             "pr": 1240,
             "paths": 215,
             "behind": 0,
@@ -4927,8 +4927,8 @@
             "scope": "All 24 incoming #1252 paths reconciled, 11 true overlaps (5 line conflicts), 10 exact incoming unchanged blobs plus deliberate tracking/reservation semantic reconciliation. Preserve stock count physical reserved units, exact one serialized loan/hold, consumable excluded from custody holds, draft/UI/approval and queue reviewed, canonical serial labels, tests of malicious quantities/consumable holds and actual signed-in serial preservation. Existing custody runner extended, no new runner. New authenticated Finance allocation/attribution, trainer own-team and live denial; paired exact-base budget/material lab and local reset only. 215 changed paths directly vs exact STAGE, 0 behind, no dropped previous path. Prior green not claimed for new SHA. No new waiver, independent hosted target/performance and 9.5 HOLD.",
             "run": 52975566834,
             "latestEvidence": {
-              "status": "CI_IN_PROGRESS",
-              "asOf": "2026-12-31T13:55:47.102Z",
+              "status": "FAILURE",
+              "asOf": "2026-12-31T14:05:23.053Z",
               "custody": {
                 "passed": 167,
                 "suites": 26,
@@ -4946,9 +4946,23 @@
               "fundingFocused": "PASS",
               "materialKitsAuth": "PASS",
               "ancillary": "All applicable green",
-              "auth": "IN_PROGRESS",
-              "remaining": "Actual finance signed-in/paired lab and independent acceptance HOLD; concurrent CR062 rebase required (10 incoming paths, 3 overlaps)."
+              "auth": "FAIL: exact signed-in simultaneous shortage request: Prisma P2010, PostgreSQL 40001/adapter TransactionWriteConflict escaped stale alert; single atomic DB reservation and isolated losing write verified, but loser feedback failed. Physical funding 9/9 green. Finance UI/performance not reached.",
+              "remaining": "Superseded by repaired supplier-reconciled draft; no deployment or waiver.",
+              "authJob": 164021835407
             }
+          },
+          "reconciledSupplierSuccessor": {
+            "head": "f58ef94e943d1d2c2d64081fb62c4fc592919eb5",
+            "tree": "a174b214fd4c19cb2d85291374f903a4d3eda560",
+            "base": "ab220220fdd97c2969f60260d0347e198afd8e64",
+            "parent": "89a313126256c980167f8cbfbf4a21b776cf4d39",
+            "pr": 1240,
+            "run": 52978295691,
+            "paths": 223,
+            "behind": 0,
+            "status": "PUBLISHED_DRAFT_EXACT_CI_PENDING",
+            "scope": "All ten incoming CR062 #1253 paths reconciled without dropping any of 215 prior candidate paths; separate independently entitled Bestellungen and Lieferantenentwürfe routes, exact submitted request hold credit scoped to same article/team-season, validated tenant-bound request provenance and fail-closed unknowns, no personal data returned. Fixed actual Prisma P2010/raw SQLSTATE 40001 adapter concurrency escape with bounded explicit conflict classification; new direct and action regression cases plus authenticated original race unchanged. Added 3 existing focused suites and original supplier desktop/mobile regression to existing runner, no new runner/service, no weakening or waiver. Auth fixture credit, same stock-first net, stale supplier, no ledger writes and live revocation. Funding UI/performance and final independent acceptance not yet verified.",
+            "latestEvidence": "New CI queued/in progress; prior SHA build/typecheck, custody 167/167 plus 49 route, focused funding, kits and all applicable ancillary green, physical 9, exact signed-in shortage feedback failed. Never infer exact successor green."
           }
         },
         "supplierSuccessor": {
