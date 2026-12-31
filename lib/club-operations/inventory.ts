@@ -11,7 +11,7 @@ export function validCustody(c:unknown):c is CustodyAllocation {
 }
 export type Inventory = {
   title: string; category: string; location: string; variant?: string; note: string;
-  responsible?: string; barcode?:string; trackingMode?:TrackingMode; serialNumber?:string; kitTargets?:{teamSeasonId:string;minimum:number;target:number}[]; minimum: number; archived: boolean; stock: Stock;
+  responsible?: string; barcode?:string; trackingMode?:TrackingMode; serialNumber?:string; kitTargets?:{teamSeasonId:string;minimum:number;target:number}[]; orderRule?:import("./order-rule").OrderRule; minimum: number; archived: boolean; stock: Stock;
   lots?: InventoryLot[];
   detail: string; batchId?: string; lastCount?: string; movementNote?: string; sample?: boolean;
 };

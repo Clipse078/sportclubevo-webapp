@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "schedule",
+    "membership",
+    "module-review",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Per-tenant stock-article publication and quantity rule for existing own-team planning cart; no mobile API or native capability.",
+  "access": "Existing material and team authority rechecked in transaction, trainer exact own active current allocation. Only explicit safe catalogue data, no financial rights or general user grants.",
+  "verification": "Exact signed-in admin publication/disable and trainer stale/limit/privacy checks, desktop/mobile. Native ordering and independent acceptance remain open."
+}

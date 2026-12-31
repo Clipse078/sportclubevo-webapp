@@ -1,16 +1,26 @@
 import {teamKitRow,kitTargets} from "./team-kit";
-import type {Inventory} from "./inventory";
-export type CartArticle={id:string;revision:number;title:string;category:string;gap:number;free:number;maximum:number};
+import {loans,type Inventory} from "./inventory";
+import {orderRule} from "./order-rule";
+import {assertTracking} from "./inventory-tracking";
+import {available} from "./workflows";
+export type CartArticle={id:string;revision:number;title:string;category:string;gap:number|null;free:number;maximum:number;source:"kit"|"catalogue"};
 export type CartChoice={id:string;revision:number;quantity:number};
 export type CartLine=CartArticle&{quantity:number;missing:number};
 export type TeamOrderCart={type:"team-material-cart-v1";orderOwner:string;teamId:string;teamSeasonId:string;cartState:"submitted"|"withdrawn";lines:CartLine[]};
 export const cartId=/^cart-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export function cartCatalogue(rows:{id:string;revision:number;body:Inventory}[],team:string,season:string):CartArticle[]{
   return rows.flatMap(({id,revision,body})=>{
-    // Only explicitly configured kit articles for this exact season are offered.
-    if(body.archived||body.sample||body.trackingMode==="consumable"||!kitTargets(body).some(t=>t.teamSeasonId===season))return [];
-    const kit=teamKitRow(body,team,season);
-    return kit.shortage?[{id,revision,title:[body.title,body.variant,body.serialNumber].filter(Boolean).join(" · "),category:body.category,gap:kit.shortage,free:kit.free,maximum:kit.shortage}]:[];
+    if(body.archived||body.sample)return [];
+    const rule=orderRule(body);
+    const targeted=body.trackingMode!=="consumable"&&kitTargets(body).some(t=>t.teamSeasonId===season);
+    if(!targeted&&!rule)return [];
+    const title=[body.title,body.variant,targeted?body.serialNumber:undefined].filter(Boolean).join(" · ");
+    if(targeted){
+      const kit=teamKitRow(body,team,season),maximum=Math.min(kit.shortage,rule?.limit??kit.shortage);
+      return maximum?[{id,revision,title,category:body.category,gap:kit.shortage,free:kit.free,maximum,source:"kit" as const}]:[];
+    }
+    assertTracking(body);loans(body);
+    return rule?[{id,revision,title,category:body.category,gap:null,free:available(body.stock),maximum:rule.limit,source:"catalogue" as const}]:[];
   }).sort((a,b)=>a.title.localeCompare(b.title,"de"));
 }
 const positive=(n:unknown):n is number=>typeof n==="number"&&Number.isSafeInteger(n)&&n>0&&n<=9999999;
