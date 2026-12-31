@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-31T22:15:01.751Z",
+  "asOf": "2026-12-31T22:19:18.161Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -1444,9 +1444,17 @@
       "package": "G",
       "target": "[Trainer self-service – Catalogue and one-cart request](CR057/trainer-order-v1.webp); [Finance – Seasonal team budgets and economic commitments](CR058/finance-budget-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Annual allocation and read-only seasonal funding planning preview isolated regression passes. Persistent approved season funding slices, trainer-scoped usable totals, real concurrency and actuals remain.\n31 Dec 02:20 CET: New isolated actual functionality draft #1240 f2a30938, 19 files, 869 additions/144 deletions. Additive reviewed season funding plan/slices tied to approved annual baseline, valid period/annual team and account limits, exact context and revision, stable slice IDs, explicit canonical review toggle + separate save, current own membership/manage+approve/denial authority and atomic audit. Selected consolidated commitment/policy/evidence serializable changes verified against exact STAGE predecessors. Existing CR058 target verified. No hosted migration, reservation, booked actual, supplier receipt matching, trainer usable total or payment. CI 52877742376 queued; actual migrated fixture and Chromium tests authored, physical concurrency and signed-in acceptance still HOLD.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
+      "implementationVerification": "CONCURRENT_STAGE_EVALUATION_EXACT_ALIAS_READY_FINAL_HOLD",
+      "verificationRemaining": "Annual allocation and read-only seasonal funding planning preview isolated regression passes. Persistent approved season funding slices, trainer-scoped usable totals, real concurrency and actuals remain.\n31 Dec 02:20 CET: New isolated actual functionality draft #1240 f2a30938, 19 files, 869 additions/144 deletions. Additive reviewed season funding plan/slices tied to approved annual baseline, valid period/annual team and account limits, exact context and revision, stable slice IDs, explicit canonical review toggle + separate save, current own membership/manage+approve/denial authority and atomic audit. Selected consolidated commitment/policy/evidence serializable changes verified against exact STAGE predecessors. Existing CR058 target verified. No hosted migration, reservation, booked actual, supplier receipt matching, trainer usable total or payment. CI 52877742376 queued; actual migrated fixture and Chromium tests authored, physical concurrency and signed-in acceptance still HOLD.\n31 Dec 23:19 CET: Observed concurrent #1268 deployment READY on stable isolated STAGE alias at exact merge 1b0b6861f510b443960143e87bacd00d8021202b, deployment dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa. Both health and diagnostic 200, ACCEPTANCE identity PASS, fingerprint f2b339b5eb5271d1; actual prior exact finance candidate 7/8 applicable CI success (build/typecheck, strict lint, signed-in material/custody/stock-first and candidate lab), baseline cancelled by merge and comparison skipped. Candidate 390 uncached repeat funding LCP/useful p75 1292/1287.66ms, material 912/999.54ms; funding 1s gate HOLD. No new waiver authorized in this goal; final independent 9.5 and hosted signed-in acceptance unverified.",
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md",
+      "concurrentEvaluation1268": {
+        "pr": 1268,
+        "head": "3e032a5d9cd4e62a38142c05a054c9c6ee90e2a4",
+        "merge": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
+        "probeAt": "2026-12-31T22:19:18.161Z",
+        "acceptance": "HOLD"
+      }
     },
     {
       "id": "CR059",
@@ -1455,10 +1463,18 @@
       "package": "G",
       "target": "[Trainer self-service – Catalogue and one-cart request](CR057/trainer-order-v1.webp); [Finance – Seasonal team budgets and economic commitments](CR058/finance-budget-v1.webp); [Material – Stock-first fulfilment and supplier order queue](CR060/material-order-queue-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Existing generic commitment lifecycle tests pass. Atomic stock reservations, seasonal team funding, price/tax variance and receipt reconciliation remain. 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim. 30 Dec 06:03 CET: exact 42e6797c CI 52676716797 passed 617 selected regressions (14 Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team), zero skips in these groups, all three compile jobs and seven applicable safety workflows green; two branch-specific workflows skipped. New candidate requires commitment view on supplier bill evidence reads/writes, moves link and policy changes plus strict audit into serializable transactions, rejects malformed policy input and maps conflict errors. Six new focused regression cases authored; four finance suites added to mandatory draft QA. New-head CI and authenticated acceptance pending; material-specific thresholds and actual receipt reconciliation remain HOLD. Exact 5897083c CI 52684222901: 665 selected passes (14 Chromium, 184 navigation, 16 migrated global search, 101 material, 74 workspace, 228 team, 48 finance), zero skips in these groups; all three compile jobs and seven applicable safeguards passed. Two branch-specific workflows skipped. New candidate makes commitment creation, editing, submission, approval, activation, cancellation and draft deletion serializable; rejects duplicate submission and view-only activation, validates calendar dates and maps serialization conflicts to reload. Five regression cases authored; six mandatory finance suites. Exact new-head verification pending. Not a stock reservation, supplier receipt, physical PostgreSQL concurrency or authenticated acceptance claim.\n31 Dec 02:20 CET: New isolated actual functionality draft #1240 f2a30938, 19 files, 869 additions/144 deletions. Additive reviewed season funding plan/slices tied to approved annual baseline, valid period/annual team and account limits, exact context and revision, stable slice IDs, explicit canonical review toggle + separate save, current own membership/manage+approve/denial authority and atomic audit. Selected consolidated commitment/policy/evidence serializable changes verified against exact STAGE predecessors. Existing CR058 target verified. No hosted migration, reservation, booked actual, supplier receipt matching, trainer usable total or payment. CI 52877742376 queued; actual migrated fixture and Chromium tests authored, physical concurrency and signed-in acceptance still HOLD.\n31 Dec 18:00 CET: scoped CR059 nominal variance independently deployed to STAGE #1262 exact b96623d, 70 tests and actual role/browser evidence; full reservations, attributable actuals, tax and independent 9.5 remain HOLD.",
+      "implementationVerification": "CONCURRENT_STAGE_EVALUATION_EXACT_ALIAS_READY_FINAL_HOLD",
+      "verificationRemaining": "Existing generic commitment lifecycle tests pass. Atomic stock reservations, seasonal team funding, price/tax variance and receipt reconciliation remain. 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim. 30 Dec 06:03 CET: exact 42e6797c CI 52676716797 passed 617 selected regressions (14 Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team), zero skips in these groups, all three compile jobs and seven applicable safety workflows green; two branch-specific workflows skipped. New candidate requires commitment view on supplier bill evidence reads/writes, moves link and policy changes plus strict audit into serializable transactions, rejects malformed policy input and maps conflict errors. Six new focused regression cases authored; four finance suites added to mandatory draft QA. New-head CI and authenticated acceptance pending; material-specific thresholds and actual receipt reconciliation remain HOLD. Exact 5897083c CI 52684222901: 665 selected passes (14 Chromium, 184 navigation, 16 migrated global search, 101 material, 74 workspace, 228 team, 48 finance), zero skips in these groups; all three compile jobs and seven applicable safeguards passed. Two branch-specific workflows skipped. New candidate makes commitment creation, editing, submission, approval, activation, cancellation and draft deletion serializable; rejects duplicate submission and view-only activation, validates calendar dates and maps serialization conflicts to reload. Five regression cases authored; six mandatory finance suites. Exact new-head verification pending. Not a stock reservation, supplier receipt, physical PostgreSQL concurrency or authenticated acceptance claim.\n31 Dec 02:20 CET: New isolated actual functionality draft #1240 f2a30938, 19 files, 869 additions/144 deletions. Additive reviewed season funding plan/slices tied to approved annual baseline, valid period/annual team and account limits, exact context and revision, stable slice IDs, explicit canonical review toggle + separate save, current own membership/manage+approve/denial authority and atomic audit. Selected consolidated commitment/policy/evidence serializable changes verified against exact STAGE predecessors. Existing CR058 target verified. No hosted migration, reservation, booked actual, supplier receipt matching, trainer usable total or payment. CI 52877742376 queued; actual migrated fixture and Chromium tests authored, physical concurrency and signed-in acceptance still HOLD.\n31 Dec 18:00 CET: scoped CR059 nominal variance independently deployed to STAGE #1262 exact b96623d, 70 tests and actual role/browser evidence; full reservations, attributable actuals, tax and independent 9.5 remain HOLD.\n31 Dec 23:19 CET: Observed concurrent #1268 deployment READY on stable isolated STAGE alias at exact merge 1b0b6861f510b443960143e87bacd00d8021202b, deployment dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa. Both health and diagnostic 200, ACCEPTANCE identity PASS, fingerprint f2b339b5eb5271d1; actual prior exact finance candidate 7/8 applicable CI success (build/typecheck, strict lint, signed-in material/custody/stock-first and candidate lab), baseline cancelled by merge and comparison skipped. Candidate 390 uncached repeat funding LCP/useful p75 1292/1287.66ms, material 912/999.54ms; funding 1s gate HOLD. No new waiver authorized in this goal; final independent 9.5 and hosted signed-in acceptance unverified.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md",
-      "latestVerificationBatch": "SCE-VERIFY-COMMITMENT-LIFECYCLE-20261230.md"
+      "latestVerificationBatch": "SCE-VERIFY-COMMITMENT-LIFECYCLE-20261230.md",
+      "concurrentEvaluation1268": {
+        "pr": 1268,
+        "head": "3e032a5d9cd4e62a38142c05a054c9c6ee90e2a4",
+        "merge": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
+        "probeAt": "2026-12-31T22:19:18.161Z",
+        "acceptance": "HOLD"
+      }
     },
     {
       "id": "CR060",
@@ -1507,10 +1523,18 @@
       "package": "G",
       "target": "[Finance – Supplier invoice and receipt matching](CR064/supplier-invoice-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Existing supplier-bill evidence linkage tests pass. Explicit receipt/line match, seasonal allocation and booked actual reconciliation remain. 30 Dec 06:03 CET: exact 42e6797c CI 52676716797 passed 617 selected regressions (14 Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team), zero skips in these groups, all three compile jobs and seven applicable safety workflows green; two branch-specific workflows skipped. New candidate requires commitment view on supplier bill evidence reads/writes, moves link and policy changes plus strict audit into serializable transactions, rejects malformed policy input and maps conflict errors. Six new focused regression cases authored; four finance suites added to mandatory draft QA. New-head CI and authenticated acceptance pending; material-specific thresholds and actual receipt reconciliation remain HOLD. Exact 5897083c CI 52684222901: 665 selected passes (14 Chromium, 184 navigation, 16 migrated global search, 101 material, 74 workspace, 228 team, 48 finance), zero skips in these groups; all three compile jobs and seven applicable safeguards passed. Two branch-specific workflows skipped. New candidate makes commitment creation, editing, submission, approval, activation, cancellation and draft deletion serializable; rejects duplicate submission and view-only activation, validates calendar dates and maps serialization conflicts to reload. Five regression cases authored; six mandatory finance suites. Exact new-head verification pending. Not a stock reservation, supplier receipt, physical PostgreSQL concurrency or authenticated acceptance claim.\n31 Dec 02:20 CET: New isolated actual functionality draft #1240 f2a30938, 19 files, 869 additions/144 deletions. Additive reviewed season funding plan/slices tied to approved annual baseline, valid period/annual team and account limits, exact context and revision, stable slice IDs, explicit canonical review toggle + separate save, current own membership/manage+approve/denial authority and atomic audit. Selected consolidated commitment/policy/evidence serializable changes verified against exact STAGE predecessors. Existing CR058 target verified. No hosted migration, reservation, booked actual, supplier receipt matching, trainer usable total or payment. CI 52877742376 queued; actual migrated fixture and Chromium tests authored, physical concurrency and signed-in acceptance still HOLD.",
+      "implementationVerification": "CONCURRENT_STAGE_EVALUATION_EXACT_ALIAS_READY_FINAL_HOLD",
+      "verificationRemaining": "Existing supplier-bill evidence linkage tests pass. Explicit receipt/line match, seasonal allocation and booked actual reconciliation remain. 30 Dec 06:03 CET: exact 42e6797c CI 52676716797 passed 617 selected regressions (14 Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team), zero skips in these groups, all three compile jobs and seven applicable safety workflows green; two branch-specific workflows skipped. New candidate requires commitment view on supplier bill evidence reads/writes, moves link and policy changes plus strict audit into serializable transactions, rejects malformed policy input and maps conflict errors. Six new focused regression cases authored; four finance suites added to mandatory draft QA. New-head CI and authenticated acceptance pending; material-specific thresholds and actual receipt reconciliation remain HOLD. Exact 5897083c CI 52684222901: 665 selected passes (14 Chromium, 184 navigation, 16 migrated global search, 101 material, 74 workspace, 228 team, 48 finance), zero skips in these groups; all three compile jobs and seven applicable safeguards passed. Two branch-specific workflows skipped. New candidate makes commitment creation, editing, submission, approval, activation, cancellation and draft deletion serializable; rejects duplicate submission and view-only activation, validates calendar dates and maps serialization conflicts to reload. Five regression cases authored; six mandatory finance suites. Exact new-head verification pending. Not a stock reservation, supplier receipt, physical PostgreSQL concurrency or authenticated acceptance claim.\n31 Dec 02:20 CET: New isolated actual functionality draft #1240 f2a30938, 19 files, 869 additions/144 deletions. Additive reviewed season funding plan/slices tied to approved annual baseline, valid period/annual team and account limits, exact context and revision, stable slice IDs, explicit canonical review toggle + separate save, current own membership/manage+approve/denial authority and atomic audit. Selected consolidated commitment/policy/evidence serializable changes verified against exact STAGE predecessors. Existing CR058 target verified. No hosted migration, reservation, booked actual, supplier receipt matching, trainer usable total or payment. CI 52877742376 queued; actual migrated fixture and Chromium tests authored, physical concurrency and signed-in acceptance still HOLD.\n31 Dec 23:19 CET: Observed concurrent #1268 deployment READY on stable isolated STAGE alias at exact merge 1b0b6861f510b443960143e87bacd00d8021202b, deployment dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa. Both health and diagnostic 200, ACCEPTANCE identity PASS, fingerprint f2b339b5eb5271d1; actual prior exact finance candidate 7/8 applicable CI success (build/typecheck, strict lint, signed-in material/custody/stock-first and candidate lab), baseline cancelled by merge and comparison skipped. Candidate 390 uncached repeat funding LCP/useful p75 1292/1287.66ms, material 912/999.54ms; funding 1s gate HOLD. No new waiver authorized in this goal; final independent 9.5 and hosted signed-in acceptance unverified.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md",
-      "latestVerificationBatch": "SCE-VERIFY-COMMITMENT-LIFECYCLE-20261230.md"
+      "latestVerificationBatch": "SCE-VERIFY-COMMITMENT-LIFECYCLE-20261230.md",
+      "concurrentEvaluation1268": {
+        "pr": 1268,
+        "head": "3e032a5d9cd4e62a38142c05a054c9c6ee90e2a4",
+        "merge": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
+        "probeAt": "2026-12-31T22:19:18.161Z",
+        "acceptance": "HOLD"
+      }
     },
     {
       "id": "CR065",
@@ -1529,8 +1553,16 @@
       "package": "G",
       "target": "[Material – Stock-first fulfilment and supplier order queue](CR060/material-order-queue-v1.webp); [Finance – Supplier invoice and receipt matching](CR064/supplier-invoice-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "DRAFT_CI_PENDING_LOCAL_DOMAIN_PASS",
-      "verificationRemaining": "31 Dec 18:00 CET: #1263 e37cd0db exact STAGE b96623d. Actual external order/backorder workflow, additive immutable tenant order/receipt claims, canonical current receipt/bill references and toggles. Six pure local cases green; integrated auth/migration/security/performance/independent acceptance and scalability still HOLD."
+      "implementationVerification": "CONCURRENT_STAGE_EVALUATION_EXACT_ALIAS_READY_FINAL_HOLD",
+      "verificationRemaining": "31 Dec 18:00 CET: #1263 e37cd0db exact STAGE b96623d. Actual external order/backorder workflow, additive immutable tenant order/receipt claims, canonical current receipt/bill references and toggles. Six pure local cases green; integrated auth/migration/security/performance/independent acceptance and scalability still HOLD.\n31 Dec 23:19 CET: Observed concurrent #1268 deployment READY on stable isolated STAGE alias at exact merge 1b0b6861f510b443960143e87bacd00d8021202b, deployment dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa. Both health and diagnostic 200, ACCEPTANCE identity PASS, fingerprint f2b339b5eb5271d1; actual prior exact finance candidate 7/8 applicable CI success (build/typecheck, strict lint, signed-in material/custody/stock-first and candidate lab), baseline cancelled by merge and comparison skipped. Candidate 390 uncached repeat funding LCP/useful p75 1292/1287.66ms, material 912/999.54ms; funding 1s gate HOLD. No new waiver authorized in this goal; final independent 9.5 and hosted signed-in acceptance unverified.",
+      "concurrentEvaluation1268": {
+        "pr": 1268,
+        "head": "3e032a5d9cd4e62a38142c05a054c9c6ee90e2a4",
+        "merge": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
+        "probeAt": "2026-12-31T22:19:18.161Z",
+        "acceptance": "HOLD"
+      }
     },
     {
       "id": "CR067",
@@ -3015,20 +3047,28 @@
         "mobile-expanded"
       ],
       "targetApproval": "Michael approved v2 design targets 2026-12-29",
-      "implementationStatus": "ISOLATED_DRAFT_PR_1237",
-      "implementationVerification": "EXACT_AUTHENTICATED_PASS_FOCUSED_LINT_HOLD",
-      "verificationRemaining": "Exact candidate 9ecb12c1: build, typecheck, native-client and seven applicable safeguards passed; Chromium discovered all 11 suites, 13 cases passed and CR084 failed at line 93 (tablet focus restoration). A local isolated Chromium reproduction confirms that CSS hiding the focused phone control resets activeElement to BODY before the media-query event. Candidate corrects that fallback without stealing visible header focus. New exact-head Chromium, authenticated role journeys, accessibility, performance and 9.5 acceptance remain HOLD. Exact 49dcb822 CI run 52633634495 subsequently passed all 14 actual Chromium cases across 11 suites including focus fix, 181 targeted regression cases, 85 material and 74 workspace cases, all without skips. Build/typecheck/native-client and seven applicable safeguards passed. No signed-in or 9.5 acceptance. Exact predecessor 968ca0e0 CI 52691233548: 705 selected cases passed (14 actual Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team, 88 finance), zero skipped in these seven groups, all three compile jobs and seven applicable safety workflows green. Two separate branch-specific workflows skipped. Signed-in acceptance remains HOLD.\n31 Dec 00:59 CET: isolated candidate PR #1237 on adc2bd1a, local 30/31 pass; one pre-existing old club-development link expectation mismatch retained in exact CI; 5 earlier auth cases blocked by missing local Prisma. Scoped lint/mobile impact/whitespace pass. Full lint/build/typecheck, actual Chromium, synthetic signed-in admin/restricted reader, visual/real-user/accessibility/performance and independent 9.5 gates pending.\n31 Dec 01:15 CET: Integrated build/typecheck and actual authenticated browser passed. Unique layout selector corrected; full lint remained mandatory (247 errors, 893 warnings). Focused 36/37; existing workspace L2 order expected six entries but actual two; retain regression until product/navigation contract resolved. No independent visual/performance 9.5.\n31 Dec 01:30 CET: current /vereinsleitung/club-entwicklung page deliberately redirects legacy ansicht/bereiche/initiativeId query to unified strategy/goal tree; the retained six-link L2 test conflicts with current routing. Do not ship dead links or weaken tests; reconcile product contract and functional authorized views.",
+      "implementationStatus": "STAGE_EVALUATION_DEPLOYED_PARTIAL_ADAPTIVE_NAVIGATION; FOLLOW_UP_DRAFT_PR_1237",
+      "implementationVerification": "CONCURRENT_STAGE_ALIAS_READY_FINAL_ACCEPTANCE_HOLD",
+      "verificationRemaining": "Exact candidate 9ecb12c1: build, typecheck, native-client and seven applicable safeguards passed; Chromium discovered all 11 suites, 13 cases passed and CR084 failed at line 93 (tablet focus restoration). A local isolated Chromium reproduction confirms that CSS hiding the focused phone control resets activeElement to BODY before the media-query event. Candidate corrects that fallback without stealing visible header focus. New exact-head Chromium, authenticated role journeys, accessibility, performance and 9.5 acceptance remain HOLD. Exact 49dcb822 CI run 52633634495 subsequently passed all 14 actual Chromium cases across 11 suites including focus fix, 181 targeted regression cases, 85 material and 74 workspace cases, all without skips. Build/typecheck/native-client and seven applicable safeguards passed. No signed-in or 9.5 acceptance. Exact predecessor 968ca0e0 CI 52691233548: 705 selected cases passed (14 actual Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team, 88 finance), zero skipped in these seven groups, all three compile jobs and seven applicable safety workflows green. Two separate branch-specific workflows skipped. Signed-in acceptance remains HOLD.\n31 Dec 00:59 CET: isolated candidate PR #1237 on adc2bd1a, local 30/31 pass; one pre-existing old club-development link expectation mismatch retained in exact CI; 5 earlier auth cases blocked by missing local Prisma. Scoped lint/mobile impact/whitespace pass. Full lint/build/typecheck, actual Chromium, synthetic signed-in admin/restricted reader, visual/real-user/accessibility/performance and independent 9.5 gates pending.\n31 Dec 01:15 CET: Integrated build/typecheck and actual authenticated browser passed. Unique layout selector corrected; full lint remained mandatory (247 errors, 893 warnings). Focused 36/37; existing workspace L2 order expected six entries but actual two; retain regression until product/navigation contract resolved. No independent visual/performance 9.5.\n31 Dec 01:30 CET: current /vereinsleitung/club-entwicklung page deliberately redirects legacy ansicht/bereiche/initiativeId query to unified strategy/goal tree; the retained six-link L2 test conflicts with current routing. Do not ship dead links or weaken tests; reconcile product contract and functional authorized views.\n31 Dec 23:19 CET: Observed concurrent #1268 deployment READY on stable isolated STAGE alias at exact merge 1b0b6861f510b443960143e87bacd00d8021202b, deployment dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa. Both health and diagnostic 200, ACCEPTANCE identity PASS, fingerprint f2b339b5eb5271d1; actual prior exact finance candidate 7/8 applicable CI success (build/typecheck, strict lint, signed-in material/custody/stock-first and candidate lab), baseline cancelled by merge and comparison skipped. Candidate 390 uncached repeat funding LCP/useful p75 1292/1287.66ms, material 912/999.54ms; funding 1s gate HOLD. No new waiver authorized in this goal; final independent 9.5 and hosted signed-in acceptance unverified.\nFull navigation successor #1237 95f4ae58 exact signed-in functional and native member-work green, 12/13 applicable CI; paired mobile uncached repeat 1312/1320ms (320/390), hard 1s gate HOLD. Consolidated successor 9f4f44c963cdf7085d2f30a6c1039e965b750f84 on exact current STAGE, integrated CI 53047727247; no independent 9.5 claim.",
       "verificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md",
       "candidate": {
         "pr": 1237,
         "head": "e78c051e1a810af38317a24b742f446c206b9a24",
         "base": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
         "workflow": 52867915389
+      },
+      "concurrentEvaluation1268": {
+        "pr": 1268,
+        "merge": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
+        "probeAt": "2026-12-31T22:19:18.161Z",
+        "acceptance": "HOLD",
+        "note": "Partial adaptive navigation evaluation; full enhanced successor remains draft."
       }
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2026-12-31T22:15:01.751Z",
+    "asOf": "2026-12-31T22:19:18.161Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -3185,12 +3225,12 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T22:15:01.751Z",
-      "verifiedStage": "41b49d9d60ec62273c89601c53e5957304f91f23",
+      "asOf": "2026-12-31T22:19:18.161Z",
+      "verifiedStage": "1b0b6861f510b443960143e87bacd00d8021202b",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
       "originalNotYetStageEvaluation": 0,
-      "additionalCR084": "Concurrent #1268 merge 1b0b6861 (exact finance tree), new deployment BUILDING and old alias still live; CR084 is merged in partial finance-branch version, not verified deployed or finally accepted. #1237 enhanced native/retained drawer/strict actual tests remains unreleased. No new exception authorized in this goal.",
+      "additionalCR084": "Concurrent partial CR084 evaluation deployed and health/identity verified, exact #1268 merge. Final independent 9.5 and full enhanced native/retained drawer successor HOLD.",
       "candidates": [
         {
           "crs": [
@@ -3324,20 +3364,20 @@
         "merge": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
         "deployment": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       },
-      "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.\n14:39 CET: #1252 concurrent CR001/052 evaluation exact STAGE 9667f946, 68/82 original deployed, 14 original + CR084 not deployed. PROD verified unchanged at 37713ee. #1240 candidate previously exact CI green, now 24 incoming paths incl 11 overlaps must reconcile before republishing. New actual signed-in financial QA and matched lab authored; not yet published or executed.\n14:45 CET: #1240 draft reconciled/published at 89a313126256c980167f8cbfbf4a21b776cf4d39 directly on latest STAGE 9667f946069b9399777b5b32fa290eb687b687eb (215 paths, zero behind). New source/test and comparative QA gates must pass exact CI. 68/82 deployed evaluation (14 original + CR084 remain); no change to PROD, no final acceptance claim.\n14:49 CET: #1240 exact successor CI 52975566834 running; 167/167 custody + 49 route regressions already green. CR062 next successor d6b092a62b550037e2d1549d80388d244a3abab5 prepared, not published or tested; nearest release stays first.\n14:55 CET: #1253 concurrently delivered CR062 evaluation to STAGE ab220220fdd97c2969f60260d0347e198afd8e64; alias verified READY/health/ACCEPTANCE identity, PROD unchanged. 69/82 original deployed evaluation, 13 original plus CR084 not deployed. Existing #1240 exact build/typecheck/funding/custody/kits and ancillary green; signed-in extended job still running. New concurrent CR062 takes precedence over unpublished local duplicate; reconcile three overlaps, do not duplicate feature.\n21:45 CET: exact STAGE health/diag 200, deployment READY, identity PASS, DB fingerprint unchanged. 82/82 original evaluation scopes, 40 historical independent runtime verifications, CR084 outstanding. Latest exact current branch and compare evidence in checkpoint; no final acceptance.\n22:00 CET: exact STAGE READY and both health endpoints 200, ACCEPTANCE identity PASS, fingerprint unchanged. New CR084 repeat task improvement but warm feedback and paired auth hold; new finance redirect fix CI, immutable reconciled CSS fallback. No new delivery or acceptance.\n22:15 CET: exact STAGE 41b49d9d READY, health and diagnostic 200, ACCEPTANCE identity PASS and unchanged isolated fingerprint; PROD 37713ee unchanged. 82/82 original evaluation scopes, 40 historical independently runtime verified; CR084 not deployed; no new release or final claim. #1237 10/13 applicable CI green, 3 actual authenticated jobs running; #1268 7/8 green, stock-first and exact candidate signed-in finance lab passed execution, paired baseline/strict comparison pending. Exact overlapping tree reconciliation and local document search diagnostics recorded.\n22:30 CET: same exact STAGE 41b49d9d READY, health/diag both 200, isolated ACCEPTANCE identity PASS fingerprint f2b339b5eb5271d1. PROD 37713ee unchanged. No new delivery since #1272, 82/82 original evaluation scopes, 40 historical independently runtime verified, CR084 undeployed; no final acceptance. Both prior paired labs completed and failed hard budgets; published exact reconciled successors on existing PRs only, no new paid runner/service/waiver. #1268 9f092d18 run 53040897225; #1237 eccb9349 run 53041236338. Evidence below.\n23:15 CET: externally merged #1268 at 1b0b6861 (exact finance tree), new deployment BUILDING, stable alias still prior 41b49d9d READY/health+diag 200/ACCEPTANCE PASS. PROD unchanged. No new runtime-delivered CR confirmed. #1237 completed 12/13, hard mobile LCP 1.312/1.320s; actual nav and native auth fixture passed. #1268 seven applicable success, comparative baseline cancelled after external merge. Combined exact tree validated 76 tests, local lint and route tests; full TSC unverified due memory. Re-anchor on new Git STAGE before publishing further candidates; no waiver or PROD change.",
+      "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.\n14:39 CET: #1252 concurrent CR001/052 evaluation exact STAGE 9667f946, 68/82 original deployed, 14 original + CR084 not deployed. PROD verified unchanged at 37713ee. #1240 candidate previously exact CI green, now 24 incoming paths incl 11 overlaps must reconcile before republishing. New actual signed-in financial QA and matched lab authored; not yet published or executed.\n14:45 CET: #1240 draft reconciled/published at 89a313126256c980167f8cbfbf4a21b776cf4d39 directly on latest STAGE 9667f946069b9399777b5b32fa290eb687b687eb (215 paths, zero behind). New source/test and comparative QA gates must pass exact CI. 68/82 deployed evaluation (14 original + CR084 remain); no change to PROD, no final acceptance claim.\n14:49 CET: #1240 exact successor CI 52975566834 running; 167/167 custody + 49 route regressions already green. CR062 next successor d6b092a62b550037e2d1549d80388d244a3abab5 prepared, not published or tested; nearest release stays first.\n14:55 CET: #1253 concurrently delivered CR062 evaluation to STAGE ab220220fdd97c2969f60260d0347e198afd8e64; alias verified READY/health/ACCEPTANCE identity, PROD unchanged. 69/82 original deployed evaluation, 13 original plus CR084 not deployed. Existing #1240 exact build/typecheck/funding/custody/kits and ancillary green; signed-in extended job still running. New concurrent CR062 takes precedence over unpublished local duplicate; reconcile three overlaps, do not duplicate feature.\n21:45 CET: exact STAGE health/diag 200, deployment READY, identity PASS, DB fingerprint unchanged. 82/82 original evaluation scopes, 40 historical independent runtime verifications, CR084 outstanding. Latest exact current branch and compare evidence in checkpoint; no final acceptance.\n22:00 CET: exact STAGE READY and both health endpoints 200, ACCEPTANCE identity PASS, fingerprint unchanged. New CR084 repeat task improvement but warm feedback and paired auth hold; new finance redirect fix CI, immutable reconciled CSS fallback. No new delivery or acceptance.\n22:15 CET: exact STAGE 41b49d9d READY, health and diagnostic 200, ACCEPTANCE identity PASS and unchanged isolated fingerprint; PROD 37713ee unchanged. 82/82 original evaluation scopes, 40 historical independently runtime verified; CR084 not deployed; no new release or final claim. #1237 10/13 applicable CI green, 3 actual authenticated jobs running; #1268 7/8 green, stock-first and exact candidate signed-in finance lab passed execution, paired baseline/strict comparison pending. Exact overlapping tree reconciliation and local document search diagnostics recorded.\n22:30 CET: same exact STAGE 41b49d9d READY, health/diag both 200, isolated ACCEPTANCE identity PASS fingerprint f2b339b5eb5271d1. PROD 37713ee unchanged. No new delivery since #1272, 82/82 original evaluation scopes, 40 historical independently runtime verified, CR084 undeployed; no final acceptance. Both prior paired labs completed and failed hard budgets; published exact reconciled successors on existing PRs only, no new paid runner/service/waiver. #1268 9f092d18 run 53040897225; #1237 eccb9349 run 53041236338. Evidence below.\n23:15 CET: externally merged #1268 at 1b0b6861 (exact finance tree), new deployment BUILDING, stable alias still prior 41b49d9d READY/health+diag 200/ACCEPTANCE PASS. PROD unchanged. No new runtime-delivered CR confirmed. #1237 completed 12/13, hard mobile LCP 1.312/1.320s; actual nav and native auth fixture passed. #1268 seven applicable success, comparative baseline cancelled after external merge. Combined exact tree validated 76 tests, local lint and route tests; full TSC unverified due memory. Re-anchor on new Git STAGE before publishing further candidates; no waiver or PROD change.\n23:19 CET: exact concurrent #1268 stable STAGE READY and both health endpoints HTTP 200, ACCEPTANCE identity PASS, unchanged isolated database fingerprint. 82 original evaluation scopes plus partial CR084 evaluation available, 40 historical independently runtime-verified originals; final acceptance not established. 23:22 CET: #1237 exact integrated successor 9f4f44c963cdf7085d2f30a6c1039e965b750f84 published on existing draft based on current STAGE; existing 17 applicable CI jobs running. No new evaluation exception or PROD change.",
       "currentGitStage": "1b0b6861f510b443960143e87bacd00d8021202b",
       "currentStageAlias": {
-        "deployment": "dpl_Fg7crq8zgQ4gzNmmoMLEP4my6o9M",
+        "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
         "state": "READY",
-        "sha": "41b49d9d60ec62273c89601c53e5957304f91f23",
+        "sha": "1b0b6861f510b443960143e87bacd00d8021202b",
         "alias": "stage.sportclubevo.com",
         "signedInHosted": "UNVERIFIED",
         "health": 200,
-        "diag": "200 exact prior STAGE ACCEPTANCE identity PASS; new Git STAGE merge still BUILDING",
+        "diag": "200 exact new STAGE ACCEPTANCE identity PASS",
         "identity": "PASS",
         "dbFingerprint": "f2b339b5eb5271d1",
-        "probeAt": "2026-12-31T22:15:01.751Z",
-        "verifiedAt": "2026-12-31T22:15:01.751Z",
+        "probeAt": "2026-12-31T22:19:18.161Z",
+        "verifiedAt": "2026-12-31T22:19:18.161Z",
         "diagnostic": 200,
         "databaseFingerprint": "f2b339b5eb5271d1"
       },
@@ -7802,7 +7842,7 @@
         "head": "3e032a5d9cd4e62a38142c05a054c9c6ee90e2a4",
         "base": "41b49d9d60ec62273c89601c53e5957304f91f23",
         "run": 53044135858,
-        "status": "CONCURRENT_MERGE_BUILDING_COMPARATIVE_GATE_CANCELLED_NO_FINAL_ACCEPTANCE",
+        "status": "CONCURRENT_EVALUATION_DEPLOYMENT_READY_FINAL_HOLD",
         "job": 164250504364,
         "note": "39a15bad 8/9 applicable green, failed stock-first trainer fixture during denied redirect, no paired finance score. Direct successor only changes script: settle exact /dashboard redirect with DENY still active, assert absence, regrant then validate real reentry. CSS fallback reconciled on exact new tree without branch update; no duplicate CI.\n22:15 CET: 7/8 applicable complete success, existing seven governance workflows green. Actual custody and stock-first/reviewed shortage regressions and candidate finance lab executed green; exact matched baseline and budget comparison pending. Hold prepared CSS fallback pending actual result.\n22:30 CET: prior exact 7/8 passed, all governance green, actual trainer-denial redirect and candidate custody/finance passed; matched baseline 3 hard budgets + 3 relative signals failed. Exact CAS successor 9f092d18 current CI 53040897225: focused custody and funding procurement green (2/8), five governance green at checkpoint. No final acceptance/deploy.",
         "state": "RESPECT_CONCURRENT_REPAIR_NO_DUPLICATE",
@@ -7910,9 +7950,18 @@
           "candidateLab": "executed",
           "baseline": "CANCELLED after external merge",
           "comparison": "SKIPPED",
-          "newDeploymentState": "BUILDING",
-          "verifiedLiveAlias": "41b49d9d60ec62273c89601c53e5957304f91f23",
-          "release": "Observed concurrent merge, no new waiver or final 9.5 acceptance"
+          "newDeploymentState": "READY",
+          "verifiedLiveAlias": "1b0b6861f510b443960143e87bacd00d8021202b",
+          "release": "Observed concurrent merge, no new waiver or final 9.5 acceptance",
+          "candidateFundingP75": [
+            1292,
+            1287.661
+          ],
+          "candidateMaterialP75": [
+            912,
+            999.543
+          ],
+          "probeAt": "2026-12-31T22:19:18.161Z"
         }
       },
       "teamRegistrationIntegrity": {
@@ -8131,7 +8180,7 @@
         "head": "3e032a5d9cd4e62a38142c05a054c9c6ee90e2a4",
         "commitAt": "2026-12-31T22:12:14Z",
         "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
-        "state": "BUILDING",
+        "state": "CONCURRENT_EVALUATION_DEPLOYMENT_READY_FINAL_HOLD",
         "aliasStill": "41b49d9d60ec62273c89601c53e5957304f91f23",
         "source": "Observed externally; not performed by this goal; exact merge tree matches finance candidate",
         "scope": [
@@ -8141,7 +8190,13 @@
           "CR066",
           "CR084"
         ],
-        "evidence": "7/8 applicable green, actual custody and stock-first passed, paired exact baseline cancelled and strict comparison skipped; no independent 9.5, no new waiver. Verify exact hosted alias once READY."
+        "evidence": "7/8 applicable green, actual custody and stock-first passed, paired exact baseline cancelled and strict comparison skipped; no independent 9.5, no new waiver. Verify exact hosted alias once READY.",
+        "aliasVerified": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "probeAt": "2026-12-31T22:19:18.161Z",
+        "health": 200,
+        "diag": 200,
+        "identity": "PASS",
+        "dbFingerprint": "f2b339b5eb5271d1"
       },
       "reconciliation2315": {
         "baseStagePrior": "41b49d9d60ec62273c89601c53e5957304f91f23",
@@ -8175,6 +8230,30 @@
           "unrepresented": 8,
           "disposition": "canonical TeamRegistrationWorkspace supersedes unused wizard and old draft API; role test revealed real current defect restored; historical docs remain on old branch"
         }
+      },
+      "additionalCR084StageEvaluation": 1,
+      "reconciliation2322": {
+        "head": "9f4f44c963cdf7085d2f30a6c1039e965b750f84",
+        "tree": "e0bf193e6ab79bb70faff72d7d68a37c8dce7c9c",
+        "base": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "parents": [
+          "1b0b6861f510b443960143e87bacd00d8021202b",
+          "95f4ae588b3831bb16ce450451940943cd17fbf2"
+        ],
+        "pr": 1237,
+        "ci": 53047727247,
+        "applicableJobs": 17,
+        "status": "PUBLISHED_EXISTING_DRAFT_PR_EXACT_REANCHORED_CI_ACTIVE",
+        "local": {
+          "focused": 95,
+          "suites": 17,
+          "skipped": 0,
+          "roleRoute15": "PASS",
+          "scopedStrictLint": "PASS",
+          "earlierCombinedWholeRepoStrictLint": "PASS",
+          "fullTypecheck": "UNVERIFIED executor memory limit"
+        },
+        "scope": "Reconciled on exact new STAGE tree with 52 tree entries. Preserve both actual candidate gates and toggle-only. Person/tenant/baseline/permission scoped role drafts, stale reply abort and session-checked expectedTenant precondition. Matched lab supports actual adaptive baseline semantics and attributes LCP without changing thresholds. Documented Turbopack graph trial and blocking root-link priority; exact measured comparison required. No new paid runner or separate release branch."
       }
     }
   }
