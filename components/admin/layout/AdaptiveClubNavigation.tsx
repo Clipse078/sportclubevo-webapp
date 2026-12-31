@@ -2,6 +2,7 @@
 
 import {Suspense,useCallback,useEffect,useMemo,useState} from "react";
 import dynamic from "next/dynamic";
+import {PanelLeftOpen} from "lucide-react";
 import {usePathname,useRouter,useSearchParams} from "next/navigation";
 import {useTranslations} from "next-intl";
 import {buildAppNavigationModelForUser,buildNavigationHref,resolveActiveAppNavigation} from "@/lib/nav/app-navigation-model";
@@ -38,16 +39,18 @@ function Inner({permissionKeys,navCapabilities,clubName,logoUrl,firstName,lastNa
   const labels:AdaptiveLabels={navigation:t("drawerTitle"),areas:t("adaptive.areas"),expand:t("adaptive.expand"),collapse:t("adaptive.collapse"),
     dashboard:t("domains.dashboard"),overview:t("adaptive.overview"),personal:t("adaptive.personal"),tasks:t("adaptive.tasks"),
     planning:t("domains.planning"),more:t("more"),mobile:t("mobilePrimaryNavAria"),close:t("closeDrawer"),submenu:t("adaptive.submenu")};
-  return <>
-    <header className="sce-global-app-header sce-adaptive-header" data-testid="sce-global-navigation">
-      <SceTenantContextRail displayClubName={clubName??"SportClubEvo"} logoUrl={logoUrl} platformWorkspace={false}
-        homeHref={nav.dashboard?resolveHref(nav.dashboard.href):undefined}/>
+  return <AdaptiveNavigationSurface navigation={nav} {...{active,pathname,search,resolveHref,domainLabel,labels,moreOpen}} onMoreChange={setMoreOpen}
+    renderHeader={({compact,expand,sidebarId})=><header className="sce-global-app-header sce-adaptive-header" data-testid="sce-global-navigation">
+      <div className="sce-adaptive-header-start">
+        <SceTenantContextRail displayClubName={clubName??"SportClubEvo"} logoUrl={logoUrl} platformWorkspace={false}
+          homeHref={nav.dashboard?resolveHref(nav.dashboard.href):undefined}/>
+        {compact&&<button type="button" className="sce-adaptive-header-expand" data-testid="sce-adaptive-header-expand"
+          aria-controls={sidebarId} aria-expanded={false} onClick={expand}><PanelLeftOpen size={18} aria-hidden="true"/>{labels.expand}</button>}
+      </div>
       <SceGlobalUtilities platformWorkspace={false} {...{firstName,lastName,email,imageUrl}}
         trailingSlot={<NavigationSearch key={pathname} domains={model.domains} permissionKeys={permissionKeys} domainLabel={domainLabel} resolveHref={resolveHref}
           navigate={href=>router.push(href)} beforeOpen={()=>setMoreOpen(false)}/>}/>
-    </header>
-    <AdaptiveNavigationSurface navigation={nav} {...{active,pathname,search,resolveHref,domainLabel,labels,moreOpen}} onMoreChange={setMoreOpen}/>
-  </>;
+    </header>}/>;
 }
 export default function AdaptiveClubNavigation(props:Props){
   return <Suspense fallback={null}><Inner {...props}/></Suspense>;

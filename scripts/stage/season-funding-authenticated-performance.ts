@@ -83,7 +83,7 @@ async function screenshot(page:Page,name:string){
   // viewport image from the synthetic loopback-only candidate so independent
   // visual QA can inspect evidence even when the local executor is disconnected.
   // No operational account, external request, secret, or provider is involved.
-  if(mode==="candidate"&&/^(review|attribution|trainer)-(390|1440)$/.test(name)){
+  if(mode==="candidate"&&/^(review|attribution|trainer|summary)-(390|1440)$/.test(name)){
     assert.equal(new URL(page.url()).origin,base);
     let image=await page.screenshot({type:"jpeg",quality:50,fullPage:false});
     if(image.length>140000)image=await page.screenshot({type:"jpeg",quality:30,fullPage:false});
@@ -256,6 +256,15 @@ async function main(){
       assert.equal(slices.length,1);assert.equal(slices[0].teamSeasonId,seasonId(0));assert.equal(slices[0].amountMinor,25000);
       const allocation=page.getByRole("region",{name:"Verpflichtungen und gebuchte Beträge"});
       await allocation.getByRole("button",{name:"Abstimmung öffnen"}).click();
+      const summary=allocation.getByRole("region",{name:"Saisonbudget-Übersicht"});
+      await summary.getByTestId("funding-summary-approved").waitFor();
+      assert.match(await summary.getByTestId("funding-summary-approved").innerText(),/250/);
+      assert.match(await summary.getByTestId("funding-summary-remainder").innerText(),/250/);
+      assert.equal(await summary.getByRole("meter").getAttribute("aria-valuenow"),"0");
+      await allocation.getByRole("combobox",{name:"Team und Saison für Ansicht"}).selectOption(seasonId(0));
+      assert.match(await allocation.getByText(/Gesamtsummen oben bleiben unverändert/).innerText(),/Synthetic Funding Team 00/);
+      assert.match(await summary.getByTestId("funding-summary-approved").innerText(),/250/);
+      await allocation.getByRole("combobox",{name:"Team und Saison für Ansicht"}).selectOption("");
       await allocation.getByRole("combobox",{name:"Position"}).selectOption(commitmentId);
       const amount=allocation.getByLabel(/Synthetic Funding Team 00.*max/);
       await amount.fill("99");
@@ -266,6 +275,10 @@ async function main(){
       for(const width of [360,390,430,1280,1440,1920]){await fit(page,width);await assigned.scrollIntoViewIfNeeded();await assertSwitchVisual(assigned,true);await screenshot(page,"attribution-"+width);}
       assert.equal(await allocation.getByRole("checkbox").count(),0);
       await submit.click();await allocation.getByText("Zuordnung gespeichert. Keine neue Buchung oder Zahlung erstellt.").waitFor();
+      assert.match(await summary.getByTestId("funding-summary-committed").innerText(),/100/);
+      assert.match(await summary.getByTestId("funding-summary-remainder").innerText(),/150/);
+      assert.equal(await summary.getByRole("meter").getAttribute("aria-valuenow"),"40");
+      for(const width of [390,1440]){await fit(page,width);await summary.scrollIntoViewIfNeeded();await screenshot(page,"summary-"+width);}
       const linked=await db.$queryRaw<{amountMinor:number;fundingSliceId:string}[]>`SELECT "amountMinor","fundingSliceId" FROM "FinanceSeasonCommitmentAllocation" WHERE "tenantId"=${tenantId} AND "commitmentId"=${commitmentId}`;
       assert.equal(linked.length,1);assert.equal(linked[0].amountMinor,10000);assert.equal(linked[0].fundingSliceId,slices[0].id);
       assert.equal(await db.financeActualEntry.count({where:{tenantId,financeYearId:year}}),0);

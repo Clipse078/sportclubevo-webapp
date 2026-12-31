@@ -47,6 +47,13 @@ async function main(){
   await db.tenantMembership.create({data:{tenantId,userId:readerId,isActive:true}});
   await db.userRole.create({data:{tenantId,userId:readerId,roleId:role.id}});
   await db.person.create({data:{id:readerId+"-person",tenantId,userId:readerId,firstName:"Navigation",lastName:"Reader"}});
+  const seasons=await db.season.findMany({where:{isActive:true},select:{id:true}});
+  assert(seasons.length>0,"Expected active synthetic verification season");
+  for(const suffix of ["A","B","C"]){
+    const teamId="nav-fixture-team-"+suffix,title="Synthetic Navigation Team "+suffix;
+    await db.team.create({data:{id:teamId,tenantId,slug:teamId,name:title,category:"JUNIOREN",isActive:true}});
+    for(const season of seasons)await db.teamSeason.create({data:{id:teamId+"-"+season.id,teamId,seasonId:season.id,displayName:title,status:"ACTIVE"}});
+  }
   mkdirSync(out,{recursive:true});
   const browser=await chromium.launch({headless:true});
   const timings:{name:string;elapsedMs:number}[]=[];
@@ -79,7 +86,9 @@ async function main(){
       await people.waitFor();const href=await people.getAttribute("href");assert(href&&href.startsWith("/dashboard/"));
       await people.hover();await page.locator("#sce-workspace-main").click({position:{x:5,y:5}});assert.equal(await club.getAttribute("aria-expanded"),"true");
       const started=performance.now();await people.click();await page.waitForURL(u=>u.pathname===new URL(href,base).pathname);
-      await main.waitFor();timings.push({name:"desktop people navigation",elapsedMs:performance.now()-started});
+      await main.getByRole("heading",{name:"Teams",exact:true}).waitFor();
+      await main.getByText("Synthetic Navigation Team A",{exact:true}).first().waitFor();
+      timings.push({name:"desktop people useful Teams content",elapsedMs:performance.now()-started});
       assert.equal(await club.getAttribute("aria-expanded"),"true");
       assert(["page","location"].includes((await people.getAttribute("aria-current"))??"")||await people.locator("..").getAttribute("data-active")==="true");
       await viewportEvidence(page,"desktop-context");
@@ -107,13 +116,21 @@ async function main(){
       for(const width of [1024,768]){
         await page.setViewportSize({width,height:900});await geometry(72);await viewportEvidence(page,"tablet-"+width);
       }
-      await side.getByRole("button",{name:"Navigation ausklappen"}).click();await geometry(252);
+      const headerExpand=page.getByTestId("sce-adaptive-header-expand");
+      await headerExpand.waitFor();assert.equal(await headerExpand.innerText(),"Navigation ausklappen");
+      await headerExpand.focus();await page.keyboard.press("Enter");await geometry(252);
+      await headerExpand.waitFor({state:"detached"});
+      await page.waitForFunction(()=>document.activeElement?.getAttribute("aria-label")==="Navigation einklappen");
       for(const width of [390,320,360,430]){
         await page.setViewportSize({width,height:844});
         const mobile=page.getByRole("navigation",{name:"Mobile Hauptnavigation"});
         const more=mobile.getByRole("button",{name:"Mehr"});await more.waitFor();
         assert.equal(await side.isVisible(),false);
         assert.deepEqual(await mobile.getByRole("link").allTextContents(),["Übersicht","Planung","Aufgaben"]);
+        await mobile.getByRole("link",{name:"Übersicht"}).click();
+        await page.waitForURL(u=>u.pathname==="/dashboard");
+        await main.getByText("Mein Tag",{exact:true}).first().waitFor();
+        assert.equal(await headerExpand.isVisible(),false);
         await viewportEvidence(page,"mobile-"+width);
         const moreStarted=performance.now();
         await more.click();const drawer=page.getByRole("region",{name:"Navigation"});await drawer.waitFor();

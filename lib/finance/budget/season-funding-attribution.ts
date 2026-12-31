@@ -43,3 +43,22 @@ export function fundingUsage(approvedMinor: number, shares: readonly { amountMin
   if (!Number.isSafeInteger(attributedRemainderMinor) || attributedRemainderMinor < 0) return null;
   return { approvedMinor, bookedMinor, committedMinor, attributedRemainderMinor };
 }
+
+/** Complete, same-currency reviewed plan totals. A duplicate, inconsistent or
+ * unsafe minor-unit row must never turn into an apparently usable total. */
+export type FundingPlanTotals = Pick<BoundFundingRow,"approvedMinor"|"bookedMinor"|"committedMinor"|"attributedRemainderMinor">;
+export function summarizeFundingPlan(rows: readonly BoundFundingRow[]): FundingPlanTotals | null {
+  const total: FundingPlanTotals={approvedMinor:0,bookedMinor:0,committedMinor:0,attributedRemainderMinor:0};
+  const seen=new Set<string>();
+  for(const row of rows){
+    if(!row.id||seen.has(row.id)||row.amountMinor!==row.approvedMinor||
+      ![row.approvedMinor,row.bookedMinor,row.committedMinor,row.attributedRemainderMinor].every(value=>Number.isSafeInteger(value)&&value>=0)||
+      row.approvedMinor<=0||row.bookedMinor+row.committedMinor+row.attributedRemainderMinor!==row.approvedMinor) return null;
+    seen.add(row.id);
+    for(const key of ["approvedMinor","bookedMinor","committedMinor","attributedRemainderMinor"] as const){
+      total[key]+=row[key];
+      if(!Number.isSafeInteger(total[key]))return null;
+    }
+  }
+  return total;
+}

@@ -19,7 +19,11 @@ html[data-meeting-sitzungsmodus-focus]:has([data-sce-adaptive-club]) { --sce-ada
   display:flex; align-items:center; justify-content:space-between; gap:0.5rem;
   min-height:var(--topnav-height); padding-inline:clamp(0.5rem,1.5vw,1.5rem);
 }
-.sce-adaptive-header .sce-global-tenant-context-row { flex: 1; min-width: 0; max-width: min(36rem,60vw); }
+.sce-adaptive-header-start { display:flex; min-width:0; flex:1; align-items:center; gap:clamp(.5rem,1.5vw,1.25rem); }
+.sce-adaptive-header .sce-global-tenant-context-row { flex:0 1 auto; min-width:0; max-width:min(36rem,60vw); }
+.sce-adaptive-header-expand { display:none; align-items:center; gap:.5rem; flex-shrink:0; min-height:44px; padding-inline:.75rem; color:var(--foreground); background:var(--surface-2); border:1px solid var(--border); border-radius:.625rem; font-weight:600; font-size:.8125rem; white-space:nowrap; }
+.sce-adaptive-header-expand:focus-visible { outline:2px solid var(--sce-primary); outline-offset:2px; }
+@media (min-width:768px) { .sce-adaptive-header-expand {display:inline-flex;} }
 .sce-adaptive-header .sce-global-header-utilities { flex-shrink:0; }
 @media (min-width:1200px) {
   .sce-adaptive-header button[aria-keyshortcuts] {
@@ -89,7 +93,11 @@ html[data-meeting-sitzungsmodus-focus]:has([data-sce-adaptive-club]) { --sce-ada
   [data-sce-adaptive-club] .sce-adaptive-header { --topnav-height:3.75rem; }
   .sce-adaptive-mobile-more { display:block; width:100%; padding:0.75rem 1rem; border-inline-end:0;
     height:calc(100dvh - var(--sce-adaptive-chrome-height) - var(--sce-mobile-bottom-nav-height) - env(safe-area-inset-bottom,0px)); }
-  .sce-adaptive-mobile-heading {font-size:1.125rem; color:var(--foreground);}
+  .sce-adaptive-mobile-heading {font-size:1.5rem; color:var(--foreground);}
+  .sce-adaptive-mobile-more .sce-adaptive-groups {border:1px solid var(--border); border-radius:.875rem; padding:.25rem;}
+  .sce-adaptive-mobile-more .sce-adaptive-groups>li+li {border-top:1px solid var(--border);}
+  .sce-adaptive-mobile-tabs .sce-mobile-bottom-nav-item span {font-size:.6875rem; font-weight:500; line-height:1.2;}
+  .sce-adaptive-mobile-tabs :is([aria-current],[data-active="true"]) span {font-weight:650;}
   html:has([data-sce-adaptive-club] .sce-adaptive-navigation[data-more-open="true"]) { overflow:hidden; }
   [data-sce-adaptive-club]:has(.sce-adaptive-navigation[data-more-open="true"]) .sce-app-main-with-mobile-nav { visibility:hidden; }
 }

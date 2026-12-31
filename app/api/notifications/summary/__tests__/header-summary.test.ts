@@ -24,7 +24,7 @@ it("limits initial badge to one authorised unread count and no message rows", as
     tenantId: "club-a", recipientUserId: "person-a", readAt: null,
     deliveries: { some: { channel: "IN_APP", status: "SENT" } },
     OR: [{ snoozedUntil: null }, { snoozedUntil: { lte: expect.any(Date) } }],
-    AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { AND: [{ type: { notIn: ["TASK_ASSIGNED", "SUBTASK_ASSIGNED", "TASK_DUE_SOON", "TASK_OVERDUE", "TASK_DEADLINE_CHANGED", "TASK_REMINDER", "TASK_MENTION", "TASK_COMMENT"] } }, { OR: [{ entityType: null }, { entityType: { not: "TASK" } }] }] }, { type: { not: "REQUIREMENT_CHANGED" } }],
+    AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { AND: [{ type: { notIn: ["TASK_ASSIGNED", "SUBTASK_ASSIGNED", "TASK_DUE_SOON", "TASK_OVERDUE", "TASK_DEADLINE_CHANGED", "TASK_REMINDER", "TASK_MENTION", "TASK_COMMENT"] } }, { OR: [{ entityType: null }, { entityType: { not: "TASK" } }] }] }, { AND: [{ type: { notIn: ["REQUIREMENT_ASSIGNED", "REQUIREMENT_REMINDER", "REQUIREMENT_OVERDUE", "REQUIREMENT_CHANGED", "REQUIREMENT_CANCELLED"] } }, { OR: [{ entityType: null }, { entityType: { not: "REQUIREMENT" } }] }] }],
   } });
   expect(db.findMany).not.toHaveBeenCalled();
 });
@@ -35,7 +35,7 @@ it("retains the latest messages on normal open", async () => {
     where: { tenantId: "club-a", recipientUserId: "person-a",
       deliveries: { some: { channel: "IN_APP", status: "SENT" } },
       OR: [{ snoozedUntil: null }, { snoozedUntil: { lte: expect.any(Date) } }],
-      AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { AND: [{ type: { notIn: ["TASK_ASSIGNED", "SUBTASK_ASSIGNED", "TASK_DUE_SOON", "TASK_OVERDUE", "TASK_DEADLINE_CHANGED", "TASK_REMINDER", "TASK_MENTION", "TASK_COMMENT"] } }, { OR: [{ entityType: null }, { entityType: { not: "TASK" } }] }] }, { type: { not: "REQUIREMENT_CHANGED" } }] },
+      AND: [{ type: { notIn: ["TARGET_ASSIGNED", "STRATEGY_ASSIGNED"] } }, { AND: [{ type: { notIn: ["TASK_ASSIGNED", "SUBTASK_ASSIGNED", "TASK_DUE_SOON", "TASK_OVERDUE", "TASK_DEADLINE_CHANGED", "TASK_REMINDER", "TASK_MENTION", "TASK_COMMENT"] } }, { OR: [{ entityType: null }, { entityType: { not: "TASK" } }] }] }, { AND: [{ type: { notIn: ["REQUIREMENT_ASSIGNED", "REQUIREMENT_REMINDER", "REQUIREMENT_OVERDUE", "REQUIREMENT_CHANGED", "REQUIREMENT_CANCELLED"] } }, { OR: [{ entityType: null }, { entityType: { not: "REQUIREMENT" } }] }] }] },
     select: { id: true, type: true, category: true, title: true, body: true, href: true,
       entityType: true, entityId: true, assignmentTargetId: true, assignmentStrategyId: true,
       taskNoticeTaskId: true, readAt: true, snoozedUntil: true, createdAt: true, updatedAt: true,
