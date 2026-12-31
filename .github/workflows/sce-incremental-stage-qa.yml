@@ -168,7 +168,7 @@ jobs:
   teams-productivity:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-teams-productivity-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230')
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-productivity-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-task-priority-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -179,6 +179,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Confirm exact candidate
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
       - name: Team analytics and task snapshot including responsive Chromium
@@ -239,7 +243,7 @@ jobs:
   teams-productivity-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-teams-productivity-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230')
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-productivity-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-task-priority-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -264,6 +268,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Confirm exact candidate
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
       - run: bash scripts/stage/feature-build-ci.sh build

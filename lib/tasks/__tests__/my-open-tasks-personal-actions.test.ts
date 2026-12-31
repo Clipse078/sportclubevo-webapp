@@ -105,7 +105,7 @@ describe("SCE-HOTFIX-LOGIN-01 R6 — listMyOpenTasksForPersonalActions", () => {
 
 describe("CR083 current task snapshot", () => {
   it("uses the same tenant/assignee/status predicate and one consistent snapshot", async () => {
-    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([{ count: 251, overdueCount: 12, dueTodayCount: 6,
+    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([{ count: 251, overdueCount: 12, dueTodayCount: 6, assignedTodayCount: 19,
       id: "urgent", title: "Urgent", status: TaskStatus.IN_PROGRESS,
       priority: "HIGH", dueAt: new Date("2026-12-01"), createdAt: new Date("2026-11-01"),
       parentTaskId: "restricted-parent", assignedAt: new Date("2026-12-29T09:00:00Z"),
@@ -120,16 +120,16 @@ describe("CR083 current task snapshot", () => {
     expect(call.slice(1)).toEqual(expect.arrayContaining([todayStart,tomorrowStart,ctx.tenantId,ctx.userId,TaskStatus.OPEN,TaskStatus.IN_PROGRESS]));
     expect(prisma.task.count).not.toHaveBeenCalled();
     expect(prisma.task.findMany).not.toHaveBeenCalled();
-    expect(snapshot).toMatchObject({ count: 251, overdueCount: 12, dueTodayCount: 6 });
+    expect(snapshot).toMatchObject({ count: 251, overdueCount: 12, dueTodayCount: 6, assignedTodayCount: 19 });
     expect(snapshot.tasks[0]).toMatchObject({
-      id: "urgent", status: TaskStatus.IN_PROGRESS, parentTask: null, assignedAt: "2026-12-29T09:00:00.000Z",
+      id: "urgent", status: TaskStatus.IN_PROGRESS, priority: "HIGH", parentTask: null, assignedAt: "2026-12-29T09:00:00.000Z",
     });
   });
   it("returns a truthful zero snapshot when the single statement finds no assignments", async () => {
     vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([]);
     const todayStart = new Date("2026-12-28T23:00:00Z");
     const tomorrowStart = new Date("2026-12-29T23:00:00Z");
-    expect(await loadMyOpenTaskSnapshot(ctx, 5, { todayStart, tomorrowStart })).toEqual({ count: 0, overdueCount: 0, dueTodayCount: 0, tasks: [] });
+    expect(await loadMyOpenTaskSnapshot(ctx, 5, { todayStart, tomorrowStart })).toEqual({ count: 0, overdueCount: 0, dueTodayCount: 0, assignedTodayCount: 0, tasks: [] });
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
   });
 });
