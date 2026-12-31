@@ -2,7 +2,8 @@ import { buildPersonalInboxFilterHref } from "@/lib/personal-actions/aufgaben-sc
 import { withTaskReturnTo } from "@/lib/tasks/task-navigation";
 import Link from "@/components/sce/navigation/IntentLink";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, ChevronUp, ChevronsUp } from "lucide-react";
+import { taskPriorityVisual } from "@/lib/tasks/task-priority-visual";
 import { cn } from "@/lib/cn";
 import { getTranslations } from "next-intl/server";
 import { SCE_WORKSPACE_RECORD_ROW_CLASS } from "@/lib/sce/sce-workspace-surface-styles";
@@ -26,12 +27,23 @@ export async function PersonalTasksPreview({ previewItems, totalCount, urgency, 
   const list = hasItems ? (
     <ul className={embedded ? "divide-y divide-[var(--border)]" : "space-y-2"} data-testid="personal-tasks-preview-list">
       {previewItems.map((item) => {
+        const priority = item.priority ? taskPriorityVisual(item.priority) : null;
+        const PriorityIcon = item.priority === "URGENT" ? ChevronsUp : ChevronUp;
+        const metadata = [item.subtitle, item.workflowStatus ? t(item.workflowStatus === "OPEN" ? "statusOpen" : "statusInProgress") : null, item.assignedToday ? t("assignedToday") : null, item.metaLine].filter(Boolean).join(" · ");
         const inner = (
           <div className="min-w-0 flex-1 basis-32 [overflow-wrap:anywhere]">
             <p className="text-sm font-semibold text-[var(--foreground)]">{item.title}</p>
-            {item.subtitle || item.metaLine || item.workflowStatus || item.assignedToday ? (
+            {priority || metadata ? (
               <p className="mt-1 text-xs leading-relaxed text-[var(--text-2)]">
-                {[item.subtitle, item.workflowStatus ? t(item.workflowStatus === "OPEN" ? "statusOpen" : "statusInProgress") : null, item.assignedToday ? t("assignedToday") : null, item.metaLine].filter(Boolean).join(" · ")}
+                {priority && item.priority ? (
+                  <span data-testid="personal-task-priority" data-priority={item.priority}
+                    className={cn("inline-flex items-center gap-1 align-middle font-medium", priority.className)}>
+                    <PriorityIcon className="size-3.5 shrink-0" data-icon-tone="inherit" aria-hidden />
+                    {t(item.priority === "URGENT" ? "priorityUrgent" : "priorityHigh")}
+                  </span>
+                ) : null}
+                {priority && metadata ? " · " : null}
+                {metadata}
               </p>
             ) : null}
           </div>
@@ -86,13 +98,16 @@ export async function PersonalTasksPreview({ previewItems, totalCount, urgency, 
   if (embedded) {
     return (
       <div data-testid="personal-tasks-preview">
-        {urgency && (urgency.overdueCount > 0 || urgency.dueTodayCount > 0) ? (
+        {urgency && (urgency.overdueCount > 0 || urgency.dueTodayCount > 0 || (urgency.assignedTodayCount ?? 0) > 0) ? (
           <p role="status" className="flex flex-wrap gap-x-3 gap-y-1 pb-2 text-sm font-medium tabular-nums" data-testid="personal-task-urgency">
             {urgency.overdueCount > 0 ? (
               <span className="text-[var(--sce-danger)]">{t("overdueCount", { count: urgency.overdueCount })}</span>
             ) : null}
             {urgency.dueTodayCount > 0 ? (
               <span className="text-[var(--text-2)]">{t("dueTodayCount", { count: urgency.dueTodayCount })}</span>
+            ) : null}
+            {(urgency.assignedTodayCount ?? 0) > 0 ? (
+              <span className="text-[var(--text-2)]">{t("assignedTodayCount", { count: urgency.assignedTodayCount ?? 0 })}</span>
             ) : null}
           </p>
         ) : null}

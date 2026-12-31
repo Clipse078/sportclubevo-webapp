@@ -1,0 +1,15 @@
+{
+  "areas": [
+    "module-review",
+    "schedule",
+    "membership",
+    "privacy",
+    "native"
+  ],
+  "impact": "follow-up",
+  "compatibility": "unchanged",
+  "reason": "Web personal task card adds canonical elevated priority ordering/label and exact tenant-local assigned-today count without an API contract or native endpoint change.",
+  "access": "Existing own-account active tenant membership and current tasks.view plus exact tenant-qualified assignee predicate and authorized parent references; no new data grant or query.",
+  "verification": "Exact focused migrated DB, mounted responsive browser and signed-in two-context priority and assignment refresh QA. No native/device acceptance claim.",
+  "backlog": "docs/roadmap/SCE-CR083-MY-TASKS.md"
+}

@@ -213,31 +213,34 @@ export async function loadMyOpenTaskSnapshot(
   ctx: TaskServiceContext,
   limit: number,
   deadlineWindow: Pick<LiveTaskDeadlineWindow, "todayStart" | "tomorrowStart">,
-): Promise<{ count: number; overdueCount: number; dueTodayCount: number; tasks: (PersonalTaskDto & { assignedAt: string })[] }> {
+): Promise<{ count: number; overdueCount: number; dueTodayCount: number; assignedTodayCount: number; tasks: (PersonalTaskDto & { assignedAt: string })[] }> {
   const where = myOpenAssigneeTaskWhere(ctx);
   const { todayStart, tomorrowStart } = deadlineWindow;
   // A single statement provides a consistent exact aggregate and bounded
   // preview. Drive from the tenant/account assignment relation, not every club
   // task. Window aggregates are computed before LIMIT; an empty result is zero.
-  const rows = await prisma.$queryRaw<(PersonalActionTaskRow & { assignedAt: Date; count: number; overdueCount: number; dueTodayCount: number })[]>`
+  const rows = await prisma.$queryRaw<(PersonalActionTaskRow & { assignedAt: Date; count: number; overdueCount: number; dueTodayCount: number; assignedTodayCount: number })[]>`
     SELECT t."id", t."title", t."status", t."priority", t."dueAt", t."createdAt",
       t."parentTaskId", a."assignedAt",
       (COUNT(*) OVER ())::int AS "count",
       (COUNT(*) FILTER (WHERE t."dueAt" < ${todayStart}) OVER ())::int AS "overdueCount",
-      (COUNT(*) FILTER (WHERE t."dueAt" >= ${todayStart} AND t."dueAt" < ${tomorrowStart}) OVER ())::int AS "dueTodayCount"
+      (COUNT(*) FILTER (WHERE t."dueAt" >= ${todayStart} AND t."dueAt" < ${tomorrowStart}) OVER ())::int AS "dueTodayCount",
+      (COUNT(*) FILTER (WHERE a."assignedAt" >= ${todayStart} AND a."assignedAt" < ${tomorrowStart}) OVER ())::int AS "assignedTodayCount"
     FROM "TaskAssignee" a
     JOIN "Task" t ON t."id" = a."taskId" AND t."tenantId" = a."tenantId"
     WHERE a."tenantId" = ${where.tenantId} AND a."userId" = ${ctx.userId}
       AND t."status" IN (${OPEN_STATUSES[0]}::"TaskStatus", ${OPEN_STATUSES[1]}::"TaskStatus")
-    ORDER BY CASE WHEN t."dueAt" < ${tomorrowStart} THEN 0
-      WHEN a."assignedAt" >= ${todayStart} AND a."assignedAt" < ${tomorrowStart} THEN 1
-      ELSE 2 END,
+    ORDER BY CASE WHEN t."dueAt" < ${todayStart} THEN 0
+      WHEN t."dueAt" < ${tomorrowStart} THEN 1
+      WHEN a."assignedAt" >= ${todayStart} AND a."assignedAt" < ${tomorrowStart} THEN 2
+      WHEN t."dueAt" IS NOT NULL THEN 3 ELSE 4 END,
+      CASE t."priority" WHEN 'URGENT' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'NORMAL' THEN 2 ELSE 3 END,
       CASE WHEN t."dueAt" < ${tomorrowStart} THEN t."dueAt" END ASC NULLS LAST,
       CASE WHEN a."assignedAt" >= ${todayStart} AND a."assignedAt" < ${tomorrowStart} THEN a."assignedAt" END DESC NULLS LAST,
       t."dueAt" ASC NULLS LAST, a."assignedAt" DESC, t."id" ASC
     LIMIT ${Math.min(DASHBOARD_OPEN_TASK_CANDIDATE_CAP, Math.max(1, limit))}
   `;
-  const {count, overdueCount, dueTodayCount} = rows[0] ?? {count:0, overdueCount:0, dueTodayCount:0};
+  const {count, overdueCount, dueTodayCount, assignedTodayCount} = rows[0] ?? {count:0, overdueCount:0, dueTodayCount:0, assignedTodayCount:0};
 
   const parentIds = [...new Set(rows.flatMap((row) =>
     row.parentTaskId ? [row.parentTaskId] : [],
@@ -248,6 +251,7 @@ export async function loadMyOpenTaskSnapshot(
     count,
     overdueCount,
     dueTodayCount,
+    assignedTodayCount,
     tasks: rows.map((row) => ({
       ...mapRowToPersonalTaskDto(ctx, row, row.parentTaskId ? parentById.get(row.parentTaskId) ?? null : null),
       assignedAt: row.assignedAt.toISOString(),
