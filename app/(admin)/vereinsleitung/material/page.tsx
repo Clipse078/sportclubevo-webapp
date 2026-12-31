@@ -135,11 +135,19 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   if(pick("sicht")==="lieferanten"&&!id&&!creating&&pick("batch")!=="1"){
     if(!await canPreviewSupplierDraft(t,user))notFound();
     const reviewed=pick("quelle")==="geprueft";
-    const source=reviewed?await loadReviewedSupplierDraft(t,user):await loadSupplierDraft(t,user);
-    const mayManageOrders=reviewed&&await canManageExternalOrders(t,user);
     const pageParam=pick("bestellseite");
     const orderPage=/^[1-9]\d{0,7}$/.test(pageParam)?Number(pageParam):1;
-    const orderRegister=mayManageOrders?await loadExternalOrderRegister(t,user,orderPage):null;
+    // These two read paths have independent fresh authority checks; overlap them
+    // without broadening the projection, preloading other pages or caching access.
+    const [source,orderScope]=await Promise.all([
+      reviewed?loadReviewedSupplierDraft(t,user):loadSupplierDraft(t,user),
+      (async()=>{
+        const mayManageOrders=reviewed&&await canManageExternalOrders(t,user);
+        const orderRegister=mayManageOrders?await loadExternalOrderRegister(t,user,orderPage):null;
+        return {mayManageOrders,orderRegister};
+      })(),
+    ]);
+    const {mayManageOrders,orderRegister}=orderScope;
     const registerHref=(n:number)=>path+"?sicht=lieferanten&quelle=geprueft&bestellseite="+n+"#bestellregister";
     if(!await canPreviewSupplierDraft(t,user))notFound();
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Lieferantenentwürfe",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}>
@@ -149,9 +157,9 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
         {orderRegister?<div id="bestellregister" className="space-y-3">
           {orderRegister.orders.length?<SupplierOrderRegister orders={orderRegister.orders} record={recordSupplierDelivery.bind(null,t,user)}/>:<p role="status">{orderPage===1?"Noch keine externe Bestellung intern zugeordnet.":"Keine Bestellungen auf dieser Seite."}</p>}
           {(orderPage>1||orderRegister.hasNext)&&<nav aria-label="Bestellseiten" className="flex flex-wrap items-center gap-3">
-            {orderPage>1&&<a className={button} href={registerHref(orderRegister.orders.length?orderPage-1:1)}>{orderRegister.orders.length?"Zurück":"Zur ersten Seite"}</a>}
+            {orderPage>1&&<IntentLink prefetch={false} className={button} href={registerHref(orderRegister.orders.length?orderPage-1:1)}>{orderRegister.orders.length?"Zurück":"Zur ersten Seite"}</IntentLink>}
             <span aria-current="page">Seite {orderPage}</span>
-            {orderRegister.hasNext&&<a className={button} href={registerHref(orderPage+1)}>Weiter</a>}
+            {orderRegister.hasNext&&<IntentLink prefetch={false} className={button} href={registerHref(orderPage+1)}>Weiter</IntentLink>}
           </nav>}
         </div>:mayManageOrders?<p role="alert">Bestellregister nicht vollständig verfügbar. Keine neue Zuordnung möglich.</p>:null}
       </div>

@@ -368,6 +368,47 @@ async function main(){
     assert.equal(await orderRegion.getByRole("article").count(),10);
     assert.equal(await orderCard.count(),0);
     console.log("SCE_ORDER_TIMING",JSON.stringify({operation:"ten-order-page-visible",elapsedMs:performance.now()-pageStarted}));
+    // Actual useful-content timing, not URL-only. Keep the preceding one-shot
+    // measurement and every authorization assertion. Repeat both directions at
+    // the three required widths; phone uses the existing 4x / Fast 4G lab profile.
+    const navigationBudgets: {width:number;direction:string;samples:number[];p75:number}[]=[];
+    const cdp=await admin.context().newCDPSession(admin);
+    try {
+      for(const width of [1440,390,3440]){
+        await fit(admin,width);
+        const constrained=width===390;
+        await cdp.send("Emulation.setCPUThrottlingRate",{rate:constrained?4:1});
+        await cdp.send("Network.emulateNetworkConditions",{
+          offline:false,latency:constrained?150:0,
+          downloadThroughput:constrained?1600000/8:-1,uploadThroughput:constrained?750000/8:-1,
+        });
+        const samples:Record<string,number[]>={next:[],previous:[]};
+        for(let repeat=0;repeat<5;repeat++){
+          let started=performance.now();
+          await pages.getByRole("link",{name:"Weiter",exact:true}).click();
+          await pages.getByText("Seite 11",{exact:true}).waitFor();
+          await orderCard.getByRole("link",{name:"Rechnungsverknüpfung prüfen"}).waitFor();
+          assert.equal(await orderRegion.getByRole("article").count(),1);
+          samples.next.push(performance.now()-started);
+          started=performance.now();
+          await pages.getByRole("link",{name:"Zurück",exact:true}).click();
+          await pages.getByText("Seite 10",{exact:true}).waitFor();
+          await orderRegion.getByRole("article").last().waitFor();
+          assert.equal(await orderRegion.getByRole("article").count(),10);
+          assert.equal(await orderCard.count(),0);
+          samples.previous.push(performance.now()-started);
+        }
+        for(const [direction,values] of Object.entries(samples)){
+          const p75=[...values].sort((a,b)=>a-b)[Math.ceil(values.length*0.75)-1];
+          navigationBudgets.push({width,direction,samples:values,p75});
+        }
+      }
+    } finally {
+      await cdp.send("Emulation.setCPUThrottlingRate",{rate:1});
+      await cdp.send("Network.emulateNetworkConditions",{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+      await cdp.detach();
+    }
+    for(const sample of navigationBudgets)console.log("SCE_ORDER_REPEAT_TIMING",JSON.stringify({...sample,cache:"request interception, no HTTP cache; authenticated in-app client transition",dataset:{orders:101,commitments:501},budget:1000}));
     // One broken member of the bounded page must still hide the whole register,
     // not silently return a partial result. This mutation is of a disposable fixture only.
     const corrupted=await db.materialSupplierOrder.findUniqueOrThrow({where:{tenantId_id:{tenantId,id:"archive-order-0"}}});
@@ -385,6 +426,8 @@ async function main(){
     await admin.goto(base+path+"?sicht=lieferanten&quelle=geprueft&bestellseite=10");
     await pages.getByText("Seite 10",{exact:true}).waitFor();
     assert.equal(await orderRegion.getByRole("article").count(),10);
+    // Do not let performance hide a functional or security assertion above.
+    assert(navigationBudgets.length===6&&navigationBudgets.every(v=>v.samples.length===5&&v.p75<=1000),"Order register repeat useful-content budget: "+JSON.stringify(navigationBudgets));
     console.log("PASS signed-in external order, exact approved commitment, explicit deny, partial backorder and canonical documentary approved supplier bill reference: physical evidence retained, stale void and pending denied, concurrent duplicate rejected, finance/stock/cart untouched, trainer and explicit finance deny isolated, void history retained, desktop/mobile.");
   }finally{await browser.close();}
 }
