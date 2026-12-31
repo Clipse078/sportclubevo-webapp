@@ -134,3 +134,8 @@ Scope includes unused private helper and test binding removal, explicit public c
 ### 31 December — exact visual evidence and discoverable collapsed navigation
 
 Exact signed-in browser job 164149645987 produced nine synthetic responsive screenshots and timings. The desktop context capture had only the shell and loading placeholder; the earlier 84ms URL/shell timing is **not** useful-content navigation. The collapsed rail also lacked the approved target's visible labeled reopen action. Add a header action with the same rail state, keyboard/focus restoration to the existing collapse control, and hide it on phones. Align More heading, group boundary and bottom-label legibility with the target. Actual QA seeds explicitly synthetic team rows, requires visible loaded Teams content before timing/review, captures mobile Dashboard before More, and tests labeled tablet reopening and focus. Keep all previous assertions, no changed permission or route, no final independent acceptance claim.
+
+
+### Integrated mobile delivery review
+
+The 390px order route acquired two additional font requests (17,788 and 16,060 bytes) in the combined browser trace. Use the existing variable Inter body face for adaptive mobile tab labels only, retaining the 500/650 weights, labelled controls, icon sizes and branded header. Load the search dialog on explicit intent. Recheck the collapsed and More targets at 320/360/390/430, keyboard entry and focus restoration, transfer sizes and first-use timings. No independent score or performance pass claimed.

@@ -173,11 +173,13 @@ export async function loadExternalOrderRegister(t:string,user:string,page=1):Pro
     // exact same tenant/transaction, per-order limits and fail-closed replay apply.
     const states=await readOrderStates(tx,t,rows);
     if(!states)return null;
+    const cartIds=[...new Set([...states.values()].flatMap(state=>state.complete?[]:state.allocations.map(a=>a.cartId)))];
+    const pageCarts=new Map((await latestReceiptCarts(tx,t,cartIds)).map(cart=>[cart.id,cart] as const));
     const orders:OrderSummary[]=[];
     for(const row of rows){
       const state=states.get(row.id);
       if(!state)return null;
-      const summary=await summarizeOrder(tx,t,row,state);
+      const summary=await summarizeOrder(tx,t,row,state,pageCarts);
       if(!summary)return null;
       orders.push(summary);
     }
@@ -258,10 +260,17 @@ async function readOrderState(db:Prisma.TransactionClient,t:string,row:OrderRow)
 }
 /** Only existing, explicit cart receipt attributions are eligible. The immutable
  * stock delta is rechecked; no physical stock movement is repeated. */
-async function canonicalReceiptChoices(db:Prisma.TransactionClient,t:string,state:SupplierOrderState):Promise<ReceiptChoice[]>{
+type ReceiptCart={id:string;revision:number;body:TeamOrderCart};
+async function latestReceiptCarts(db:Prisma.TransactionClient,t:string,cartIds:string[]):Promise<ReceiptCart[]>{
+  if(!cartIds.length)return [];
+  return db.$queryRaw<{id:string;revision:number;body:TeamOrderCart}[]>`SELECT DISTINCT ON(id) id,revision,body FROM "ClubOperation" WHERE tenant=${t} AND kind='request' AND id IN (${Prisma.join(cartIds)}) ORDER BY id,revision DESC`;
+}
+async function canonicalReceiptChoices(db:Prisma.TransactionClient,t:string,state:SupplierOrderState,pageCarts?:ReadonlyMap<string,ReceiptCart>):Promise<ReceiptChoice[]>{
   if(state.complete)return [];
   const cartIds=[...new Set(state.allocations.map(a=>a.cartId))];
-  const carts=await db.$queryRaw<{id:string;revision:number;body:TeamOrderCart}[]>`SELECT DISTINCT ON(id) id,revision,body FROM "ClubOperation" WHERE tenant=${t} AND kind='request' AND id IN (${Prisma.join(cartIds)}) ORDER BY id,revision DESC`;
+  // Isolate each order even when its page shares one transaction-local read.
+  // Mutations omit the page snapshot and always validate the current carts.
+  const carts=pageCarts?cartIds.flatMap(id=>{const row=pageCarts.get(id);return row?[row]:[]}):await latestReceiptCarts(db,t,cartIds);
   if(carts.some(c=>!validOrderCart(c.body)))return [];
   const candidates:ReceiptChoice[]=[];
   for(const a of state.allocations){
@@ -289,8 +298,8 @@ async function canonicalReceiptChoices(db:Prisma.TransactionClient,t:string,stat
     return before&&after&&receiptDelta(before,after)>=c.quantity;
   });
 }
-async function summarizeOrder(db:Prisma.TransactionClient,t:string,row:OrderRow,state:SupplierOrderState):Promise<OrderSummary|null>{
-  const receipts=await canonicalReceiptChoices(db,t,state);
+async function summarizeOrder(db:Prisma.TransactionClient,t:string,row:OrderRow,state:SupplierOrderState,pageCarts:ReadonlyMap<string,ReceiptCart>):Promise<OrderSummary|null>{
+  const receipts=await canonicalReceiptChoices(db,t,state,pageCarts);
 
   const physical=state.order.receiptEvidence.map(r=>({...r,articleId:r.article}));
   const refs=physical.length?await db.$queryRaw<{id:string;body:unknown}[]> `SELECT id,body FROM "ClubOperation" WHERE tenant=${t} AND kind='request' AND body->>'type'='team-material-receipt-bill-v1' AND id IN (${Prisma.join(physical.map(receiptBillKey))})`:[];

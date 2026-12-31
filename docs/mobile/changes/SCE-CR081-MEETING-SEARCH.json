@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "module-review",
+    "privacy",
+    "schedule"
+  ],
+  "impact": "follow-up",
+  "compatibility": "unchanged",
+  "reason": "Explicit authorized meeting-title search via existing search endpoint and canonical internal detail route; adds typed result kind only.",
+  "access": "Existing board workspace and live meeting view/manage permissions, canonical tenant/creator/user/restricted role/org/group scope before limit and after read.",
+  "verification": "Exact migrated synthetic integration and signed-in desktop/mobile candidate; no native claim.",
+  "backlog": "docs/roadmap/SCE-CR081-SEARCH.md"
+}

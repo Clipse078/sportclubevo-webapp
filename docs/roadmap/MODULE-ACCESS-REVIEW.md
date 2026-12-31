@@ -1306,3 +1306,13 @@ All five requirement events now share canonical self/guardian responder authorit
 
 
 Exact candidate 8ad0c5fc (job 164142416164) passed all signed-in functional regressions but failed the original uncached 390px repeat LCP/useful budgets: funding 2376/2416ms, material 2084/2162ms versus 1000ms. Warm mobile repeat funding 572/604ms and material 264/364ms; four relative warm signals require repeat. Candidate transfer funding 487463 bytes vs baseline 560607; shared ~75KB stylesheet remains on the critical path. Exclude static public assets, GitHub configuration, root markdown and lockfile from utility discovery (application/component/library sources unchanged), retain all original performance criteria and current target summary checks. No final acceptance claim.
+
+### CR081 · Meeting title search
+
+Fresh active own tenant context and current Vereinsleitung workspace plus meetings.view/manage; actor permissions/role keys are intersected with current API authority. Exact canonical creator/user/organisation/restricted role/org/group predicate before bounded PostgreSQL candidates and canonical canSeeEntity after read. No protocol, description, participants, location or attachment data, no new permission or write; explicit source only. [Delivery record](SCE-CR081-MEETING-SEARCH-20261231.md).
+
+The integrated CR066 register loads the latest tenant cart revisions once per visible page within its repeatable-read transaction. Each order receives only its allocated carts. Receipt mutations read fresh evidence in their own transaction. Page links disable speculative prefetch. CR084 loads search on explicit activation or the existing keyboard shortcut. CR081 meeting access checks and permission-filtered search hints remain intact.
+
+### CR082 · Training participant person cards
+
+Existing TRAININGS_VIEW/MANAGE and canonical tenant/team-season roster reads remain the authority. Active stable Person ID enables the shared card for already displayed name/avatar/trainer role or participation label only; inactive/legacy rows remain plain. No new profile link or lookup, permission/grant, contact data, write, migration or external provider. [Delivery record](SCE-CR082-TRAINING-PERSON-PREVIEW-20261231.md).

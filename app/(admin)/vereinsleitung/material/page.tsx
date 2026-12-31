@@ -1,3 +1,4 @@
+import IntentLink from "@/components/sce/navigation/IntentLink";
 import { reviewerLabels } from "@/lib/reviewer-labels";
 import { inventoryNotices as notices } from "@/lib/club-operations/operation-feedback";
 import { OperationForm } from "@/lib/club-operations/OperationForm";
@@ -181,9 +182,9 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
         {orderRegister?<div id="bestellregister" className="space-y-3">
           {orderRegister.orders.length?<SupplierOrderRegister orders={orderRegister.orders} record={recordSupplierDelivery.bind(null,t,user)}/>:<p role="status">{orderPage===1?"Noch keine externe Bestellung intern zugeordnet.":"Keine Bestellungen auf dieser Seite."}</p>}
           {(orderPage>1||orderRegister.hasNext)&&<nav aria-label="Bestellseiten" className="flex flex-wrap items-center gap-3">
-            {orderPage>1&&<a className={button} href={registerHref(orderRegister.orders.length?orderPage-1:1)}>{orderRegister.orders.length?"Zurück":"Zur ersten Seite"}</a>}
+            {orderPage>1&&<IntentLink prefetch={false} className={button} href={registerHref(orderRegister.orders.length?orderPage-1:1)}>{orderRegister.orders.length?"Zurück":"Zur ersten Seite"}</IntentLink>}
             <span aria-current="page">Seite {orderPage}</span>
-            {orderRegister.hasNext&&<a className={button} href={registerHref(orderPage+1)}>Weiter</a>}
+            {orderRegister.hasNext&&<IntentLink prefetch={false} className={button} href={registerHref(orderPage+1)}>Weiter</IntentLink>}
           </nav>}
         </div>:mayManageOrders?<p role="alert">Bestellregister nicht vollständig verfügbar. Keine neue Zuordnung möglich.</p>:null}
       </div>

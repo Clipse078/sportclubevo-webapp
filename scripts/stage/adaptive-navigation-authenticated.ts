@@ -111,7 +111,11 @@ async function main(){
       await geometry(72);
 
       for(const width of [1920,1440,1280]){
-        await page.setViewportSize({width,height:900});await geometry(72);await viewportEvidence(page,"desktop-collapsed-"+width);
+        await page.setViewportSize({width,height:900});await geometry(72);
+        const brand=await page.getByTestId("sce-tenant-home-link").boundingBox();
+        const opener=await page.getByTestId("sce-adaptive-header-expand").boundingBox();
+        assert(brand&&opener&&opener.x>=brand.x+brand.width-1&&opener.x-brand.x-brand.width<=28,"Collapsed opener must stay adjacent to the club identity");
+        await viewportEvidence(page,"desktop-collapsed-"+width);
       }
       for(const width of [1024,768]){
         await page.setViewportSize({width,height:900});await geometry(72);await viewportEvidence(page,"tablet-"+width);
@@ -136,6 +140,9 @@ async function main(){
         await more.click();const drawer=page.getByRole("region",{name:"Navigation"});await drawer.waitFor();
         timings.push({name:"mobile "+width+" More visible",elapsedMs:performance.now()-moreStarted});
         assert.equal(await main.isVisible(),false);
+        for(const row of await drawer.locator(".sce-adaptive-groups>li>.sce-adaptive-row").all()){
+          const box=await row.boundingBox();assert(box&&box.height>=56,"Mobile domain row target height");
+        }
         await viewportEvidence(page,"mobile-more-"+width);
         // Opening global search from More dismisses the mobile navigation and
         // restores the actual workspace after the search dialog is closed.

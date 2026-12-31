@@ -1,7 +1,7 @@
 "use client";
 
 import {Suspense,useCallback,useEffect,useMemo,useState} from "react";
-import dynamic from "next/dynamic";
+import {NavigationSearchLauncher} from "@/components/sce/navigation/NavigationSearchLauncher";
 import {PanelLeftOpen} from "lucide-react";
 import {usePathname,useRouter,useSearchParams} from "next/navigation";
 import {useTranslations} from "next-intl";
@@ -13,7 +13,6 @@ import {PERMISSIONS,type PermissionKey} from "@/lib/permissions/permissions";
 import {AdaptiveNavigationSurface,type AdaptiveLabels} from "@/components/sce/navigation/AdaptiveNavigationSurface";
 import {SceGlobalUtilities} from "@/components/sce/navigation/SceGlobalUtilities";
 import {SceTenantContextRail} from "@/components/sce/navigation/SceTenantIdentityBar";
-const NavigationSearch=dynamic(()=>import("@/components/sce/navigation/NavigationSearch").then(m=>m.NavigationSearch));
 
 type Props={permissionKeys:string[];navCapabilities?:NavCapabilityContext;clubName?:string;logoUrl?:string|null;
   firstName:string;lastName:string;email:string;imageUrl?:string|null};
@@ -48,7 +47,7 @@ function Inner({permissionKeys,navCapabilities,clubName,logoUrl,firstName,lastNa
           aria-controls={sidebarId} aria-expanded={false} onClick={expand}><PanelLeftOpen size={18} aria-hidden="true"/>{labels.expand}</button>}
       </div>
       <SceGlobalUtilities platformWorkspace={false} {...{firstName,lastName,email,imageUrl}}
-        trailingSlot={<NavigationSearch key={pathname} domains={model.domains} permissionKeys={permissionKeys} domainLabel={domainLabel} resolveHref={resolveHref}
+        trailingSlot={<NavigationSearchLauncher key={pathname} domains={model.domains} permissionKeys={permissionKeys} domainLabel={domainLabel} resolveHref={resolveHref}
           navigate={href=>router.push(href)} beforeOpen={()=>setMoreOpen(false)}/>}/>
     </header>}/>;
 }

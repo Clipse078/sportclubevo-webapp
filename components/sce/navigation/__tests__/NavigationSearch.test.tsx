@@ -91,6 +91,7 @@ describe("SCE search dialog", () => {
     { kind: "people", query: "Personen Müller", title: "Fixture person", href: "/dashboard/persons/person", wrong: "/dashboard/teams/person" },
     { kind: "documents", query: "Dokument Budget", title: "Fixture document", href: "/dashboard/workspace?document=doc", wrong: "/dashboard/workspace?document=doc&version=unsafe" },
     { kind: "orgUnits", query: "Organisation Finance", title: "Fixture unit", href: "/dashboard/org-units/unit", wrong: "/dashboard/persons/unit" },
+    { kind: "meetings", query: "Sitzung Planung", title: "Fixture meeting", href: "/vereinsleitung/meetings/plan", wrong: "/vereinsleitung/meetings/plan/protokoll" },
     { kind: "teams", query: "Team F2", title: "Fixture team", href: "/dashboard/teams/team", wrong: "/dashboard/persons/team" },
   ])("opens an authorized $kind result and rejects a cross-kind route", async ({ kind, query, title, href, wrong }) => {
     const result = { kind, title, href, reference: null, status: null };
