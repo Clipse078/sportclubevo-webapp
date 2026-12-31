@@ -20,7 +20,7 @@ assert.equal(process.env.DATABASE_URL, url); assert.equal(process.env.DIRECT_URL
 const pool = new Pool({connectionString:url});
 const db = new PrismaClient({adapter:new PrismaPg(pool)});
 const id = "communication-qa-team", season = "communication-qa-season", docId = "communication-qa-doc";
-const reader = "communication-qa-reader", sender = "communication-qa-sender", recipient = "communication-qa-recipient";
+const reader = "communication-qa-reader", sender = "communication-qa-sender", recipient = "communication-qa-recipient", trainer = "communication-qa-trainer";
 const subject = "Synthetic private announcement", body = "Synthetic communication workspace draft — not a real message.";
 const path = "/dashboard/teams/"+id+"/kommunikation";
 async function login(page: Page, loginEmail = email) {
@@ -51,6 +51,9 @@ async function main() {
   await actor(recipient,[PERMISSIONS.COMMUNICATION_TEAM_VIEW]);
   await db.person.create({data:{id:recipient+"-person",tenantId,userId:recipient,firstName:"Synthetic",lastName:"Adult",isPlayer:true,isActive:true,dateOfBirth:new Date("1990-01-01")}});
   await db.playerSquadMember.create({data:{teamSeasonId:id+"-current",personId:recipient+"-person",status:"ACTIVE"}});
+  await actor(trainer,[PERMISSIONS.COMMUNICATION_TEAM_VIEW]);
+  await db.person.create({data:{id:trainer+"-person",tenantId,userId:trainer,firstName:"Synthetic",lastName:"Trainer",isTrainer:true,isActive:true,dateOfBirth:new Date("1990-01-01")}});
+  await db.trainerTeamMember.create({data:{teamSeasonId:id+"-current",personId:trainer+"-person",status:"ACTIVE"}});
   mkdirSync(out,{recursive:true});
   const browser=await chromium.launch({headless:true});
   try {
@@ -83,8 +86,20 @@ async function main() {
     assert.equal(await page.getByTestId("team-workspace-audience-select").inputValue(),"PLAYERS");
     const publish=page.getByTestId("team-workspace-publish");
     assert(await publish.isDisabled());
-    await page.getByTestId("team-workspace-preview").click();
-    await page.waitForFunction(()=>document.querySelector('[data-testid="team-workspace-audience-count"]')?.textContent==="1");
+    async function preview(preset: string, expected: number) {
+      await page.getByTestId("team-workspace-audience-select").selectOption(preset);
+      await page.getByTestId("team-workspace-preview").click();
+      await page.waitForFunction(()=> {
+        const count=document.querySelector('[data-testid="team-workspace-audience-count"]')?.textContent;
+        return !!count && /^\d+$/.test(count) || !!document.querySelector('[data-testid="team-workspace-formal-composer"] [role="alert"]');
+      });
+      const count=await page.getByTestId("team-workspace-audience-count").textContent();
+      const error=await page.getByTestId("team-workspace-formal-composer").getByRole("alert").allTextContents();
+      assert.equal(count,String(expected),preset+" preview: "+JSON.stringify(error));
+    }
+    await preview("TRAINERS_STAFF",1);
+    await preview("ALL",2);
+    await preview("PLAYERS",1);
     assert(await publish.isEnabled());
     for(const width of [1920,1440,1280,430,390,360]){
       await page.setViewportSize({width,height:900});
@@ -112,8 +127,7 @@ async function main() {
     assert.equal(await other.getByTestId("team-workspace-draft-"+draft.id).count(),0);
     assert.equal(await other.getByTestId("team-workspace-documents").count(),0);
     await other.close();
-    await page.getByTestId("team-workspace-preview").click();
-    await page.waitForFunction(()=>document.querySelector('[data-testid="team-workspace-audience-count"]')?.textContent==="1");
+    await preview("PLAYERS",1);
     await publish.click();
     await page.waitForTimeout(1500);
     const published=await db.platformCommunication.findUniqueOrThrow({where:{id:draft.id}});

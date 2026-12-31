@@ -64,7 +64,7 @@ it("passes the canonical preset, exclusion and safeguards and counts unique acco
   expect(await previewTeamWorkspaceAudience(actor, "PLAYERS")).toEqual({ accounts: 2, viaGuardian: 1 });
   expect(m.resolve).toHaveBeenCalledWith(expect.objectContaining({ tenantId: "tenant", senderActor: { userId: "author" },
     context: { kind: "TEAM", teamId: "team" }, channel: "IN_APP", category: "TEAM_OPERATIONAL", mode: "PREVIEW" }),
-    expect.objectContaining({ structuralExclusionSelectors: { roleKeys: ["trainer"], teamIds: ["team"] } }));
+    expect.objectContaining({ structuralExclusionSelectors: { teamTrainerIds: ["team"] } }));
 });
 it("refuses invalid preset, oversized or blank drafts without touching storage", async () => {
   await expect(previewTeamWorkspaceAudience(actor, "ALL_CLUB")).rejects.toThrow();

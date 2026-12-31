@@ -11,6 +11,8 @@ export type StructuralAudienceSelectors = {
   wholeOrganisation?: boolean;
   orgUnitIds?: string[];
   teamIds?: string[];
+  /** Actual current-season trainer/staff allocation, not an account role. */
+  teamTrainerIds?: string[];
   roleIds?: string[];
   /** Canonical role keys (TargetGroup rule leaf type `roleKeys`). */
   roleKeys?: string[];
@@ -21,6 +23,7 @@ export function structuralSelectorsAreEmpty(selectors: StructuralAudienceSelecto
   return (
     (selectors.orgUnitIds?.length ?? 0) === 0 &&
     (selectors.teamIds?.length ?? 0) === 0 &&
+    (selectors.teamTrainerIds?.length ?? 0) === 0 &&
     (selectors.roleIds?.length ?? 0) === 0 &&
     (selectors.roleKeys?.length ?? 0) === 0
   );
