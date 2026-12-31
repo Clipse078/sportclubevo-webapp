@@ -116,7 +116,7 @@ function SelectorSession({
     [enabledSet],
   );
 
-  const resetPending = useCallback(() => setPending(new Map()), []);
+  const resetPending = useCallback(() => setPending(new Map()), [setPending]);
   const queryState = useSceListSelectorQuery({
     open,
     enabledTypes,
@@ -138,10 +138,9 @@ function SelectorSession({
     unavailable.has(key) ? [] : [available.get(key) ?? pick],
   );
   // Discard revoked choices permanently, even after switching to a different search.
-  useEffect(() => {
-    if (!open || pendingPicks.length === pending.size) return;
+  if (open && pendingPicks.length !== pending.size) {
     setPending(new Map(pendingPicks.map(pick => [sceSelectorPickKey(pick.type, pick.id), pick])));
-  }, [open, pendingPicks, pending.size]);
+  }
 
   useEffect(() => {
     if (!open) return undefined;
@@ -153,11 +152,15 @@ function SelectorSession({
     return () => window.clearTimeout(handle);
   }, [open]);
 
-  useEffect(() => {
-    // Reset keyboard focus when the result set changes (APG listbox guidance).
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional focus reset on new results
+  const [previousResults, setPreviousResults] = useState({
+    category: queryState.category, query: queryState.query, groups: queryState.groups,
+  });
+  if (previousResults.category !== queryState.category ||
+      previousResults.query !== queryState.query ||
+      previousResults.groups !== queryState.groups) {
+    setPreviousResults({ category: queryState.category, query: queryState.query, groups: queryState.groups });
     setFocusIndex(0);
-  }, [queryState.category, queryState.query, queryState.groups]);
+  }
 
   function isCommitted(type: SceSelectorSourceType, id: string): boolean {
     return committedKeys?.has(sceSelectorPickKey(type, id)) ?? false;

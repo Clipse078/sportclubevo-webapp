@@ -6,11 +6,11 @@ import "@testing-library/jest-dom/vitest";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { buildFinanceTabNavigationConfig } from "@/lib/finance/finance-tab-config";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import SceContextTabs from "../SceContextTabs";
 import { buildActivityTabNavigationConfig } from "@/lib/activity-navigation/configs";
 import { SceContextDirtyGuardProvider } from "@/lib/context-tabs/ContextDirtyNavigationContext";
-import { SceContextTabProvider } from "@/lib/context-tabs/use-context-detail-tab";
+import { SceContextTabProvider, SceLocalContextTabProvider } from "@/lib/context-tabs/use-context-detail-tab";
 import { SCE_ACTIVITY_NAV_TABLIST_CLASS } from "@/lib/sce/workspace/sce-workspace-layout";
 
 const push = vi.fn();
@@ -46,6 +46,33 @@ function renderMatchNav(tab = "uebersicht", clientOnlyTabs = false) {
 }
 
 describe("SCE-UI-ROLLOUT-01B — SceContextTabs", () => {
+  it("preserves local composer state without reading the URL router", () => {
+    const config = buildActivityTabNavigationConfig({kind:"MATCH", matchSquadAvailable:true});
+    const first = config.defaultTab;
+    render(<SceLocalContextTabProvider config={config}><SceContextTabs config={config} localNavigation /></SceLocalContextTabProvider>);
+    const active = screen.getByRole("tab", {selected:true});
+    expect(active).toHaveAttribute("id", `sce-context-tab-${first}`);
+    const other = screen.getAllByRole("tab").find(tab => tab !== active)!;
+    fireEvent.click(other);
+    expect(other).toHaveAttribute("aria-selected","true");
+    expect(usePathname).not.toHaveBeenCalled();
+    expect(useSearchParams).not.toHaveBeenCalled();
+    expect(useRouter).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("renders a standalone URL-backed tab strip using its own provider", () => {
+    vi.mocked(usePathname).mockReturnValue("/dashboard/matchcenter/m1");
+    vi.mocked(useSearchParams).mockReturnValue(new URLSearchParams("tab=uebersicht") as ReturnType<typeof useSearchParams>);
+    const config=buildActivityTabNavigationConfig({kind:"MATCH",matchSquadAvailable:true});
+    render(<SceContextTabs config={config} />);
+    expect(screen.getByRole("tab",{name:"Übersicht"})).toHaveAttribute("aria-selected","true");
+    const other=screen.getAllByRole("tab").find(tab=>tab.getAttribute("aria-selected")==="false")!;
+    expect(other.getAttribute("href")).toContain("/dashboard/matchcenter/m1?tab=");
+    expect(usePathname).toHaveBeenCalled();
+  });
+
+
   it("fits permitted Finance routes around the current tab and removes Mehr when all fit", () => {
     let resize = () => {};
     vi.stubGlobal("ResizeObserver", class {

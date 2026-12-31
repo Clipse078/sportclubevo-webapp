@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -62,47 +62,46 @@ export function FinanceScenarioAssumptionDialog({
   const effectiveDateSupported =
     kind === "PERCENT_CHANGE" || kind === "EXCLUDE_ACCOUNT";
 
-  useEffect(() => {
-    if (!open) return;
-    setError(null);
-    if (existing) {
-      setAccountId(existing.financialAccountId);
-      setKind(existing.kind);
-      if (existing.kind === "PERCENT_CHANGE" && existing.percentBasisPoints !== null) {
-        setPercentInput(formatScenarioPercentFromBasisPoints(existing.percentBasisPoints));
+  const [lastDialog,setLastDialog]=useState<{open:boolean;existing:FinanceScenarioAssumptionDialogProps["existing"];scenarioId:string;financeYearId:string}|null>(null);
+  if(!lastDialog || lastDialog.open!==open || lastDialog.existing!==existing || lastDialog.scenarioId!==scenarioId || lastDialog.financeYearId!==financeYearId) {
+    setLastDialog({open,existing,scenarioId,financeYearId});
+    if(open) {
+      setError(null);
+      if (existing) {
+        setAccountId(existing.financialAccountId);
+        setKind(existing.kind);
+        if (existing.kind === "PERCENT_CHANGE" && existing.percentBasisPoints !== null) {
+          setPercentInput(formatScenarioPercentFromBasisPoints(existing.percentBasisPoints));
+        } else {
+          setPercentInput("");
+        }
+        if (existing.kind === "DELTA_AMOUNT" && existing.amountMinorDelta !== null) {
+          setAmountInput(scenarioAssumptionAmountDraftFromMinor(existing.amountMinorDelta));
+        } else if (existing.kind === "ABSOLUTE_AMOUNT" && existing.absoluteAmountMinor !== null) {
+          setAmountInput(scenarioAssumptionAmountDraftFromMinor(existing.absoluteAmountMinor));
+        } else {
+          setAmountInput("");
+        }
+        if (existing.effectiveFromDateIso) {
+          setScopeMode("FROM_DATE");
+          setEffectiveFromDateIso(existing.effectiveFromDateIso);
+        } else {
+          setScopeMode("FULL_FORECAST");
+          setEffectiveFromDateIso("");
+        }
       } else {
+        setAccountId("");
+        setKind("PERCENT_CHANGE");
         setPercentInput("");
-      }
-      if (existing.kind === "DELTA_AMOUNT" && existing.amountMinorDelta !== null) {
-        setAmountInput(scenarioAssumptionAmountDraftFromMinor(existing.amountMinorDelta));
-      } else if (existing.kind === "ABSOLUTE_AMOUNT" && existing.absoluteAmountMinor !== null) {
-        setAmountInput(scenarioAssumptionAmountDraftFromMinor(existing.absoluteAmountMinor));
-      } else {
         setAmountInput("");
-      }
-      if (existing.effectiveFromDateIso) {
-        setScopeMode("FROM_DATE");
-        setEffectiveFromDateIso(existing.effectiveFromDateIso);
-      } else {
         setScopeMode("FULL_FORECAST");
         setEffectiveFromDateIso("");
       }
-    } else {
-      setAccountId("");
-      setKind("PERCENT_CHANGE");
-      setPercentInput("");
-      setAmountInput("");
-      setScopeMode("FULL_FORECAST");
-      setEffectiveFromDateIso("");
     }
-  }, [open, existing]);
-
-  useEffect(() => {
-    if (!effectiveDateSupported && scopeMode === "FROM_DATE") {
-      setScopeMode("FULL_FORECAST");
-      setEffectiveFromDateIso("");
-    }
-  }, [kind, effectiveDateSupported, scopeMode]);
+  } else if (!effectiveDateSupported && scopeMode === "FROM_DATE") {
+    setScopeMode("FULL_FORECAST");
+    setEffectiveFromDateIso("");
+  }
 
   const accountOptions = useMemo(
     () =>

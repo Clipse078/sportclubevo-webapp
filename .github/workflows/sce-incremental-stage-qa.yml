@@ -33,6 +33,113 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}
+      - name: Install existing Chromium verification dependency
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' && matrix.check == 'typecheck' }}
+        run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Exact hook transitions and typed browser fixture regression
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          output="$RUNNER_TEMP/quality-recovery-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" NEWS_NATIVE_ZOOM=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            components/__tests__/react-hook-stability.test.tsx \
+            components/admin/communication/shared/__tests__/RecordMessageComposer.browser.test.ts \
+            lib/design-system/__tests__/website-news-directory.browser.test.ts \
+            components/admin/publishing/__tests__/PublishingCenter.browser.test.ts
+          node - "$output" <<'JS'
+          const result=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=result.testResults.flatMap(item=>item.assertionResults);
+          if(result.testResults.length!==4||tests.length!==7||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+      - name: Shared state, local navigation and private attendance history regression
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/quality-recovery-state-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            components/sce/context-tabs/__tests__/SceContextTabs.test.tsx \
+            components/sce/activity-composer/__tests__/SceActivityComposer.test.tsx \
+            components/admin/teams/__tests__/TeamAttendancePlayerDrawer.test.tsx \
+            components/admin/teams/__tests__/TeamAttendanceSection.test.tsx \
+            components/admin/club-development/__tests__/SprintClosePanel.test.tsx \
+            components/admin/club-development/__tests__/change-priority.test.ts \
+            components/admin/aufgaben/__tests__/TaskOrgVisibilityFields.selection.test.tsx \
+            components/admin/shared/__tests__/TeamSearchablePicker.input-padding.test.tsx \
+            components/admin/shared/__tests__/TeamSeasonSearchablePicker.test.tsx \
+            components/admin/shared/__tests__/TeamSeasonSearchablePicker.input-padding.test.tsx \
+            components/admin/matchcenter/__tests__/MatchCreateForm.test.tsx \
+            components/admin/matchcenter/__tests__/MatchCreateForm.guided-r2.test.tsx \
+            components/admin/tournamentcenter/__tests__/TournamentCreateForm.test.tsx \
+            components/__tests__/react-hook-stability.test.tsx
+          node - "$output" <<'JS'
+          const result=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=result.testResults.flatMap(item=>item.assertionResults);
+          if(result.testResults.length!==14||tests.length<77||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+
+      - name: Match data isolation and display rotation regression
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/train-shared-state-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            components/admin/matchcenter/__tests__/SfvSpieldetailsDisclosure.test.tsx \
+            components/infoboard/screen2/__tests__/sce-infoboard-r21-screen2-rotation.test.tsx \
+            components/__tests__/react-hook-stability.test.tsx
+          node - "$output" <<'JS'
+          const result=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=result.testResults.flatMap(item=>item.assertionResults);
+          if(result.testResults.length!==3||tests.length!==26||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+
+      - name: Core release recovery and tenant-scoped regression
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          output="$RUNNER_TEMP/core-recovery-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            hooks/__tests__/use-facility-availability.test.tsx \
+            components/admin/planner/__tests__/WeekPlannerWorkspace.facility-groups-sync.test.tsx \
+            components/admin/planner/__tests__/WeekPlannerWorkspace.empty-state.test.tsx \
+            lib/communication/__tests__/sponsor-record-roundtrip.test.ts \
+            components/admin/communication/shared/__tests__/ContextEmailHistoryPanel.browser.test.ts \
+            lib/design-system/__tests__/sponsor-combined-workspace.browser.test.ts \
+            lib/ui/__tests__/use-scoped-url-search.test.tsx \
+            components/admin/club-meldungen/__tests__/ClubMeldungReporterForm.test.tsx \
+            components/admin/tournamentcenter/__tests__/TournamentCreateForm.02d-r6-flow.test.tsx \
+            components/admin/tournamentcenter/__tests__/TournamentCreateForm.02d-r7-real-flow.test.tsx \
+            components/admin/tournamentcenter/__tests__/TournamentCreateForm.02d-r8-stage-fca.test.tsx \
+            lib/tournaments/composer/__tests__/tournament-composer-ds06-r3-schedule-recommendation.test.ts \
+            lib/tournaments/composer/__tests__/tournament-composer-02d-r8-real-runtime.test.ts \
+            components/sce/club-team-selector/__tests__/SceClubTeamSelectorDialog.test.tsx \
+            components/sce/list-selector/__tests__/SceListSelectorPanel.test.tsx \
+            components/sce/list-selector/__tests__/SceChipMultiSelectorField.scope.test.tsx \
+            components/sce/list-selector/__tests__/InlinePeople.scope.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubCalendarClippedDetail.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubResourcePitchGroups.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubResourcePitchGroupsR3.test.tsx \
+            components/admin/planning-hub/__tests__/PlanningHubVisibleTimeRangeControl.test.tsx \
+            lib/planning-hub/__tests__/weekplanner-visible-time-range.test.ts \
+            components/infoboard/v2/__tests__/InboardDesignerCanvas.test.tsx \
+            components/infoboard/screen1/__tests__/AnnouncementTicker.test.tsx \
+            lib/org/__tests__/use-org-unit-contextual-preview.test.ts \
+            components/admin/meetings/workspace/__tests__/MeetingAgendaTimerProvider.chime.test.tsx \
+            components/admin/meetings/workspace/__tests__/MeetingWorkspaceSectionNavigation.test.tsx \
+            lib/training/__tests__/sce-activity-create-01d.test.ts \
+            lib/training/__tests__/sce-activity-create-01d-r1.test.ts \
+            lib/training/__tests__/sce-activity-create-01d-r2.test.ts \
+            lib/sce/activity-composer/__tests__/sce-activity-create-01e-r6.test.tsx \
+            components/admin/club-development/__tests__/SprintBulkTaskPlanningPanel.test.tsx
+          node - "$output" <<'JS'
+          const result=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=result.testResults.flatMap(item=>item.assertionResults);
+          if(result.testResults.length!==32||tests.length<233||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
+
   documentation-authoring-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -300,7 +407,7 @@ jobs:
   material-custody:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-material-custody-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-seasonal-inventory-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-material-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-material-status-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-material-season-reconciliation-20261231')
+      (github.event.pull_request.head.ref == 'codex/stage-release-material-custody-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-seasonal-inventory-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-material-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-material-status-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-material-season-reconciliation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -314,11 +421,17 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
       - name: Actual Chromium and atomic stock custody
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           set -euo pipefail
           chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
           test -x "$chromium"
           output="$RUNNER_TEMP/custody-results.json"
+          extra=()
+          if [[ "$HEAD_REF" == "codex/stage-release-season-funding-20261231" ]]; then
+            extra=(lib/club-operations/reservations.test.mts lib/club-operations/stock-catalog.test.mts lib/club-operations/stock-catalog-reader.test.mts lib/club-operations/inventory-report.test.mts lib/club-operations/StockMovement.browser.test.mts lib/club-operations/StockCatalog.browser.test.mts lib/club-operations/InventoryReport.browser.test.mts lib/club-operations/material-order-queue-reader.test.mts lib/club-operations/inventory-tracking.test.mts lib/club-operations/supplier-draft.test.mts lib/club-operations/team-order-cart.test.mts lib/club-operations/order-rule.test.mts lib/club-operations/team-order-fulfilment.test.mts components/sce/navigation/__tests__/NavigationSearch.test.tsx lib/club-operations/access.test.mts lib/club-operations/team-kit.test.mts components/admin/facilities/__tests__/FacilitySportIcons.test.tsx components/admin/meetings/__tests__/MeetingLocationGlyph.test.tsx)
+          fi
           env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" \
             node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
             lib/club-operations/StockBatch.browser.test.mts \
@@ -335,19 +448,21 @@ jobs:
             lib/club-operations/MaterialFields.browser.test.mts \
             lib/club-operations/approval-actions.test.mts \
             lib/club-operations/workflows.test.mts \
-            lib/club-operations/templates.test.mts
+            lib/club-operations/templates.test.mts "${extra[@]}"
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==15||cases.length<97||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          const procurement=process.env.HEAD_REF==='codex/stage-release-season-funding-20261231';
+          if(results.length!==(procurement?33:15)||cases.length<(procurement?227:97)||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Stock custody: "+cases.length+" passed, no skips, actual Chromium included.");
           JS
       - run: env -i PATH="$PATH" HOME="$HOME" CI=true npm run test:route-governance
+
   material-custody-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-material-custody-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-seasonal-inventory-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-material-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-material-status-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-material-season-reconciliation-20261231')
+      (github.event.pull_request.head.ref == 'codex/stage-release-material-custody-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-seasonal-inventory-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-team-material-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-material-status-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-material-season-reconciliation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -376,8 +491,10 @@ jobs:
       - run: node_modules/.bin/playwright install --with-deps chromium
       - run: bash scripts/stage/feature-build-ci.sh build
       - name: Disposable signed-in application and confirmed custody workflow
+        env:
+          FUNDING_PHYSICAL: ${{ github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' }}
         run: |
-          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 bash -euo pipefail <<'SH'
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 FUNDING_PHYSICAL="$FUNDING_PHYSICAL" bash -euo pipefail <<'SH'
           export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
           export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
           export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION
@@ -387,6 +504,18 @@ jobs:
           export NEXTAUTH_SECRET="$AUTH_SECRET" APP_BASE_URL=http://127.0.0.1:3000
           export SCE_CLUBCORNER_LIVE_ENABLED=false SCE_CONSENT_LIVE_ENABLED=false SCE_CONSENT_LIVE_DELIVERY_ENABLED=false SCE_CONSENT_INVITATION_SEND_ENABLED=false SCE_CONSENT_REMINDER_SEND_ENABLED=false
           npm run ds2-07g:provision-verification-db
+          if [ "$FUNDING_PHYSICAL" = true ]; then
+            physical_output="$(mktemp /tmp/sce-funding-physical.XXXXXX.json)"
+            SCE_SEASON_FUNDING_PHYSICAL_DB=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$physical_output" lib/finance/__tests__/season-funding-persistence-db.test.ts
+            node - "$physical_output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results=data.testResults??[];
+          const cases=results.flatMap(result=>result.assertionResults??[]);
+          if(results.length!==1||cases.length!==9||cases.some(c=>c.status!=="passed")||!cases.some(c=>c.title.includes("independent physical PostgreSQL sessions"))||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          console.log("Exact physical funding: "+cases.length+" passed, independent PostgreSQL sessions, no skips.");
+          JS
+            rm -f "$physical_output"
+          fi
           npm run ds2-07g:seed-verification-fixtures
           node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-auth-server.log 2>&1 &
           server=$!
@@ -398,6 +527,12 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
           node_modules/.bin/tsx scripts/stage/material-custody-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          if [ "$FUNDING_PHYSICAL" = true ]; then
+            node_modules/.bin/tsx scripts/stage/material-tracking-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+            node_modules/.bin/tsx scripts/stage/supplier-draft-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+            node_modules/.bin/tsx scripts/stage/team-order-cart-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+            node_modules/.bin/tsx scripts/stage/order-rule-authenticated.ts || { tail -80 /tmp/sce-auth-server.log; exit 1; }
+          fi
           SH
       - uses: actions/upload-artifact@v4
         if: always()
@@ -405,10 +540,95 @@ jobs:
           name: signed-in-material-custody
           path: .tmp/material-custody-auth/*.png
           if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        with:
+          name: procurement-tracking-regression
+          path: .tmp/material-tracking-auth/*.png
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        with:
+          name: procurement-supplier-regression
+          path: .tmp/supplier-draft-auth/*.png
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        with:
+          name: procurement-trainer-cart-regression
+          path: .tmp/team-order-cart-auth/*.png
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        with:
+          name: procurement-order-rule-regression
+          path: .tmp/order-rule-auth/*.png
+          if-no-files-found: warn
+      - name: Exact signed-in stock-first and reviewed shortages regressions (fresh disposable fixtures)
+        if: github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        run: |
+          bash scripts/stage/season-funding-qa-run.sh cart
+          bash scripts/stage/season-funding-qa-run.sh shortage
+          bash scripts/stage/season-funding-qa-run.sh search
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 lib/club-operations/article-photo.test.mts 'app/api/workspace/documents/[documentId]/preview/__tests__/route.test.ts'
+          bash scripts/stage/season-funding-qa-run.sh photo
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 lib/club-operations/cart-receipt-evidence.test.mts lib/club-operations/mutation-conflict.test.mts
+          bash scripts/stage/season-funding-qa-run.sh receipt
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        with:
+          name: procurement-stock-first-and-reviewed-shortages
+          path: |
+            .tmp/team-order-fulfilment-auth/*.png
+            .tmp/team-shortage-auth/*.png
+            .tmp/global-search-auth/*.png
+            .tmp/material-photo-auth/*.png
+            .tmp/cart-receipt-auth/*.png
+          if-no-files-found: warn
+      - name: Exact candidate signed-in finance UI and critical-path lab
+        if: github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        run: bash scripts/stage/season-funding-qa-run.sh candidate
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        with:
+          name: funding-candidate-qa
+          path: .tmp/season-funding-ui/
+          if-no-files-found: warn
+      # Use the already provisioned runner; no new runner or cloud database.
+      # Check out the exact PR base SHA; carry only the identical synthetic measurement harness.
+      - uses: actions/checkout@v4
+        if: github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .sce-funding-baseline
+          persist-credentials: false
+      - name: Exact baseline same fixture and lab
+        if: github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        run: |
+          cp scripts/stage/season-funding-authenticated-performance.ts scripts/stage/season-funding-qa-run.sh .sce-funding-baseline/scripts/stage/
+          cd .sce-funding-baseline
+          bash scripts/stage/feature-build-ci.sh install
+          bash scripts/stage/feature-build-ci.sh build
+          bash scripts/stage/season-funding-qa-run.sh baseline
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        with:
+          name: funding-baseline-qa
+          path: .sce-funding-baseline/.tmp/season-funding-ui/
+          if-no-files-found: warn
+      - name: Compare exact funding and material lab budgets
+        if: github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node scripts/stage/season-funding-qa-compare.mjs .sce-funding-baseline/.tmp/season-funding-ui/measurements.json .tmp/season-funding-ui/measurements.json "$BASE_SHA" "$HEAD_SHA"
+
   material-kits-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/stage-release-team-kits-scan-20261231'
+      (github.event.pull_request.head.ref == 'codex/stage-release-team-kits-scan-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -2298,6 +2518,55 @@ jobs:
           path: .tmp/workspace-preview-auth/*.png
           if-no-files-found: warn
 
+  season-funding-procurement-focused:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-core-20261231'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm exact candidate
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Mandatory repository lint
+        run: npm run lint
+      - name: Install actual browser
+        if: ${{ !cancelled() }}
+        run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Migrated disposable seasonal funding, canonical finance and actual Chromium review
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          output="$RUNNER_TEMP/funding-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" \
+            node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/finance/__tests__/season-funding-preview.test.ts \
+            lib/finance/__tests__/season-funding-preview-db.test.ts \
+            lib/finance/__tests__/season-funding-persistence-db.test.ts \
+            lib/finance/__tests__/own-team-budget.test.ts \
+            components/admin/finance/__tests__/SeasonFundingPreview.browser.test.ts \
+            lib/finance/__tests__/finance-07b-commitment-workspace.test.ts \
+            lib/finance/__tests__/finance-07d-approval-policy.test.ts \
+            lib/finance/__tests__/finance-07e-supplier-bill-evidence.test.ts
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results=data.testResults??[];
+          const cases=results.flatMap(result=>result.assertionResults??[]);
+          if(results.length!==8||cases.length<35||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          console.log("Reviewed funding and commitment: "+cases.length+" passed, no skipped cases, disposable migration and actual Chromium included.");
+          JS
+
   supplier-draft-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -2680,7 +2949,6 @@ jobs:
           name: signed-in-material-photo
           path: .tmp/material-photo-auth/*.png
           if-no-files-found: warn
-
 
   cart-receipt-authenticated:
     if: >-

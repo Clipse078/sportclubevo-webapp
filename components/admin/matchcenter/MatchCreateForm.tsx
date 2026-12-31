@@ -151,19 +151,24 @@ export default function MatchCreateForm({
 
   const selectedTeam = useMemo(() => teamOptions.find((t) => t.id === teamId) ?? null, [teamId, teamOptions]);
 
-  useEffect(() => {
-    if (serverHydrated?.publication) return;
-    const defaults = resolveMatchPublicationDefaultsForCreate(homeAway);
+  function handleHomeAwayChange(next: "HOME" | "AWAY") {
+    if (next === homeAway) return;
+    setHomeAway(next);
+    // Preserve the saved explicit publication choices for resumed drafts.
+    if (serverHydrated?.publication || persistedBaseline) return;
+    const defaults = resolveMatchPublicationDefaultsForCreate(next);
     setWebsiteVisible(defaults.websiteVisible);
     setInfoboardVisible(defaults.infoboardVisible);
     setWochenplanVisible(defaults.wochenplanVisible);
     setHomepageVisible(defaults.homepageVisible);
     setTeamPageVisible(defaults.teamPageVisible);
-  }, [homeAway, serverHydrated?.publication]);
+  }
 
-  useEffect(() => {
-    if (activeSeasonId) setSeasonId(activeSeasonId);
-  }, [activeSeasonId]);
+  const [previousActiveSeasonId, setPreviousActiveSeasonId] = useState(activeSeasonId);
+  if (previousActiveSeasonId !== activeSeasonId) {
+    setPreviousActiveSeasonId(activeSeasonId);
+    if (activeSeasonId && !persistedBaseline) setSeasonId(activeSeasonId);
+  }
 
   const scheduleInterval = useMemo(() => {
     if (!startAt) return null;
@@ -299,7 +304,7 @@ export default function MatchCreateForm({
 
   const composerDraft = useMemo(() => buildPayload(), [buildPayload]);
 
-  const definition = useMemo((): SceActivityCreateDefinition<
+  const baseDefinition = useMemo((): SceActivityCreateDefinition<
     MatchComposerDraftPayload,
     { eventId: string; outcome: string },
     MatchCreateTabId
@@ -412,6 +417,12 @@ export default function MatchCreateForm({
       setSeasonId(hydrated.seasonId);
       setTeamId(hydrated.teamId);
       setHomeAway(hydrated.homeAway);
+      const publication = hydrated.publication ?? resolveMatchPublicationDefaultsForCreate(hydrated.homeAway);
+      setWebsiteVisible(publication.websiteVisible);
+      setInfoboardVisible(publication.infoboardVisible);
+      setHomepageVisible(publication.homepageVisible);
+      setWochenplanVisible(publication.wochenplanVisible);
+      setTeamPageVisible(publication.teamPageVisible);
       setLocation(hydrated.location);
       setOpponentName(hydrated.opponentName);
       setSelectedExternalClub(
@@ -543,7 +554,7 @@ export default function MatchCreateForm({
         <MatchCreateMatchupSelector
           pair={identityPreview}
           homeAway={homeAway}
-          onHomeAwayChange={setHomeAway}
+          onHomeAwayChange={handleHomeAwayChange}
           teamOptions={teamOptions}
           teamId={teamId}
           onTeamIdChange={setTeamId}
@@ -738,7 +749,7 @@ export default function MatchCreateForm({
     </PlanningEditorSection>
   );
 
-  definition.tabs = [
+  const definition: typeof baseDefinition = { ...baseDefinition, tabs: [
     {
       key: "teams",
       label: "Teams",
@@ -756,7 +767,7 @@ export default function MatchCreateForm({
     },
     { key: "spielbetrieb", label: "Spielbetrieb", render: () => spielbetriebPanel },
     { key: "uebersicht", label: "Übersicht", render: () => uebersichtPanel },
-  ];
+  ] };
 
   return (
     <div data-testid="match-create-form">

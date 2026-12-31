@@ -1,4 +1,4 @@
-import { available } from "./workflows";
+import { available, reserved } from "./workflows";
 import type { Stock } from "./workflows";
 import { loans, shiftDay } from "./inventory";
 import type { Inventory } from "./inventory";
@@ -14,10 +14,10 @@ export type ReportFilter = { status: ReportStatus; query: string };
 export type StockReportSource = { id: string; body: unknown };
 export type StockReportRow = {
   id: string; title: string; variant: string; category: string; location: string; sample: boolean;
-  archived: boolean; total: number; free: number; issued: number; repair: number; minimum: number;
+  archived: boolean; total: number; free: number; issued: number; reserved: number; repair: number; minimum: number;
   late: number; soon: number; undated: number; lastCount: string | null;
 };
-export type ReportTotals = { articles: number; total: number; free: number; issued: number; repair: number; low: number; late: number; uncounted: number };
+export type ReportTotals = { articles: number; total: number; free: number; issued: number; reserved: number; repair: number; low: number; late: number; uncounted: number };
 export type StockReportResult = { ok: true; day: string; rows: StockReportRow[]; totals: ReportTotals } |
   { ok: false; reason: "limit" | "integrity" };
 
@@ -50,8 +50,9 @@ function readRow(source: StockReportSource, today: string): StockReportRow {
   if (!stock.loans || typeof stock.loans !== "object" || Array.isArray(stock.loans)) throw Error("Bestand prüfen");
   const free = count(available(stock));
   const total = count(stock.total), repair = count(stock.repair), minimum = count(body.minimum);
-  const issued = count(total - repair - free);
-  if (body.archived && (issued || repair)) throw Error("Archivbestand prüfen");
+  const held = count(reserved(stock));
+  const issued = count(total - repair - free - held);
+  if (body.archived && (issued || held || repair)) throw Error("Archivbestand prüfen");
   if (body.lots != null && !Array.isArray(body.lots)) throw Error("Ausleihe prüfen");
   const entries = loans({ stock, lots: (body.lots ?? undefined) as Inventory["lots"] });
   let late = 0, soon = 0, undated = 0;
@@ -69,7 +70,7 @@ function readRow(source: StockReportSource, today: string): StockReportRow {
   if (!title.trim()) throw Error("Artikel prüfen");
   return { id: source.id, title, variant: text(body.variant, 60, true), category: text(body.category, 70, true),
     location: text(body.location, 100, true), sample: body.sample === true, archived: body.archived,
-    total, free, issued, repair, minimum, late, soon, undated, lastCount };
+    total, free, issued, reserved: held, repair, minimum, late, soon, undated, lastCount };
 }
 export function buildStockReport(sources: readonly StockReportSource[], today: string, filter: ReportFilter): StockReportResult {
   if (sources.length > STOCK_REPORT_LIMIT) return { ok: false, reason: "limit" };
@@ -90,9 +91,9 @@ export function buildStockReport(sources: readonly StockReportSource[], today: s
       if (filter.status === "uncounted" && row.lastCount) return false;
       return [row.title, row.variant, row.category, row.location].some(value => value.toLocaleLowerCase("de-CH").includes(term));
     }).sort((a,b) => a.title.localeCompare(b.title, "de-CH") || a.variant.localeCompare(b.variant, "de-CH") || a.id.localeCompare(b.id));
-    const totals: ReportTotals = { articles: rows.length, total: 0, free: 0, issued: 0, repair: 0, low: 0, late: 0, uncounted: 0 };
+    const totals: ReportTotals = { articles: rows.length, total: 0, free: 0, issued: 0, reserved: 0, repair: 0, low: 0, late: 0, uncounted: 0 };
     for (const row of rows) {
-      for (const key of ["total", "free", "issued", "repair", "late"] as const) totals[key] = count(totals[key] + row[key]);
+      for (const key of ["total", "free", "issued", "reserved", "repair", "late"] as const) totals[key] = count(totals[key] + row[key]);
       if (row.free <= row.minimum) totals.low++;
       if (!row.lastCount) totals.uncounted++;
     }
@@ -108,8 +109,8 @@ function csvCell(value: string | number) {
 }
 export function exportStockCsv(report: Extract<StockReportResult, { ok: true }>) {
   const headers = ["Stichtag","Artikel","Variante","Kategorie","Standort","Testartikel","Status","Gesamt","Verfügbar",
-    "Ausgegeben","Reparatur","Mindestbestand","Überfällig","Nächste 7 Tage","Ohne Frist","Letzte Inventur"];
+    "Ausgegeben","Reserviert","Reparatur","Mindestbestand","Überfällig","Nächste 7 Tage","Ohne Frist","Letzte Inventur"];
   const records = report.rows.map(row => [report.day,row.title,row.variant,row.category,row.location,row.sample?"Ja":"Nein",row.archived?"Archiv":"Aktiv",
-    row.total,row.free,row.issued,row.repair,row.minimum,row.late,row.soon,row.undated,row.lastCount??""]);
+    row.total,row.free,row.issued,row.reserved,row.repair,row.minimum,row.late,row.soon,row.undated,row.lastCount??""]);
   return "\uFEFF" + [headers, ...records].map(row => row.map(csvCell).join(";")).join("\r\n") + "\r\n";
 }

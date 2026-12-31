@@ -63,6 +63,15 @@ Owner approved the local 2–4, 3–1 and 0–0 examples on 13 December 2026 (4b
 
 Use the configured tenant logo in its original colours and proportions. Keep a visible club name and use initials when the logo is absent or unavailable. Make room for wide, tall and transparent marks. The shared shell has no fixed pitch, stadium or discipline motif. Keep sport-specific imagery within the relevant tenant content. Use neutral slate for account initials and reserve copper for emphasis and interaction.
 
+## Toggle-only interaction standard · 31 December 2026
+
+The product owner requires **toggles, never checkboxes** across SportClubEvo, including independent multi-selection rows and approval/consent review. Use canonical labelled `SwitchToggle` or inline `SwitchThumb`; for native form semantics, use `NativeSwitch` (visually a toggle with accessible switch role). No raw checkbox, direct `SceCheckbox`, checkbox visual or user-facing checkbox role in new or revised UI. Existing legacy checkboxes must be migrated as the corresponding workflows are changed.
+
+- Use clear on/off or selected/unselected labels; preserve independent and bulk selection, clear/reset, keyboard, focus, disabled and required behaviour. No selection based on visual colour alone.
+- For consequential actions (publication, consent, review, finance), default confirmation off, disclose the effect and require a separate explicit commit action. Changing reviewed inputs invalidates confirmation.
+- Check desktop, phone, touch and keyboard, native form submission/validation if applicable, accessible names and switch state, focus, long labels and tenant themes. Report actual workflow evidence. Do not weaken tests, grant permissions, auto-confirm or mutate stored values during migration.
+- Historic DS checkbox allowlists exist only for legacy migration tracking. The stronger rule in AGENTS.md is authoritative for changed and new product UI.
+
 ## Layout and interactions
 
 - Start with PageShell, SceWorkspaceChrome or the established list pattern, and [SceContextTabs](SCE-CONTEXT-TABS-STANDARD.md). The Finance reference uses a centred 1180px workspace, 16px panel gaps and roughly 20–26px panel insets. Keep the main action level with the title.

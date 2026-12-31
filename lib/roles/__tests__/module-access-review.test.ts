@@ -219,6 +219,7 @@ const reviewedPermissions = [
   "tasks.manage",
   "tasks.view",
   "tasks.view_all",
+  "teams.budget.view",
   "teams.delete",
   "teams.manage",
   "teams.view",
@@ -260,6 +261,12 @@ describe("Module access release review", () => {
       item.key, ...(item.children ?? []).map(child => child.key),
     ])).sort()).toEqual(reviewedDestinations);
     expect([...new Set(Object.values(PERMISSIONS))].sort()).toEqual([...new Set(reviewedPermissions)].sort());
+  });
+
+  it("does not automatically grant own-team budget access to the board pilot or generic team-reader navigation", () => {
+    expect(FCA_VEREINSLEITUNG_CONTRIBUTOR_PILOT_ROLE.permissionKeys).not.toContain(PERMISSIONS.TEAMS_BUDGET_VIEW);
+    expect(FCA_BOARD_MODULE_READ_KEYS).not.toContain(PERMISSIONS.TEAMS_BUDGET_VIEW);
+    expect(getVisibleNavSections([PERMISSIONS.TEAMS_BUDGET_VIEW]).flatMap(section=>section.items)).toEqual(getVisibleNavSections([]).flatMap(section=>section.items));
   });
 
   it("exposes board read modules without enabling privileged administration", () => {

@@ -43,7 +43,7 @@ export async function createTemplateUnitResolver(input: {
       input.tournamentId,
       participantId,
     );
-    let effective = resolveEffectivePlayingUnits(participant, persisted);
+    const effective = resolveEffectivePlayingUnits(participant, persisted);
     unitsByParticipant.set(participantId, effective);
     return effective;
   }

@@ -135,7 +135,7 @@ test("a directory lookup that outlives its permission returns no people", async 
 
 test("history bounds the page, conceals raw account identifiers and rechecks directory access", async () => {
   const rows = Array.from({length:21},(_,i) => ({
-    revision:21-i,changed:new Date("2026-12-25T12:00:00Z"),total:21-i,repair:0,borrowed:0,fields:[],
+    revision:21-i,changed:new Date("2026-12-25T12:00:00Z"),total:21-i,repair:0,borrowed:0,reserved:0,fields:[],
     action:"Zugang",actor:"other-account",holder:i%2?"person:test":"team:alpha",note:null,
   }));
   db.read.mockResolvedValue(rows);

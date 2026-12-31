@@ -4,7 +4,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -48,10 +47,12 @@ export function PlanningHubPlannerWeekProvider({
     [serverWeek],
   );
 
-  useEffect(() => {
+  const [sourceWeek, setSourceWeek] = useState(normalizedServerWeek);
+  if (sourceWeek !== normalizedServerWeek) {
+    setSourceWeek(normalizedServerWeek);
     setReconciledWeek(null);
     setPlannerSyncWarning(null);
-  }, [normalizedServerWeek]);
+  }
 
   const week = reconciledWeek ?? normalizedServerWeek;
 

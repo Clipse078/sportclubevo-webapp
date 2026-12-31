@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import type {
   SceActivityComposerContainerMode,
   SceActivityComposerResolvedPresentation,
@@ -22,31 +22,16 @@ export function resolveComposerPresentation(
   return "overlay";
 }
 
+function subscribeViewport(notify:()=>void) {
+  window.addEventListener("resize",notify);
+  return ()=>window.removeEventListener("resize",notify);
+}
+function getViewportWidth() { return window.innerWidth; }
+function getServerViewportWidth() { return Number.POSITIVE_INFINITY; }
+
 export function useComposerResponsivePresentation(
   containerMode: SceActivityComposerContainerMode,
 ): SceActivityComposerResolvedPresentation {
-  const [presentation, setPresentation] = useState<SceActivityComposerResolvedPresentation>(() =>
-    typeof window === "undefined"
-      ? containerMode === "page"
-        ? "page"
-        : "overlay"
-      : resolveComposerPresentation(containerMode, window.innerWidth),
-  );
-
-  useEffect(() => {
-    if (containerMode === "page") {
-      setPresentation("page");
-      return;
-    }
-
-    function sync() {
-      setPresentation(resolveComposerPresentation(containerMode, window.innerWidth));
-    }
-
-    sync();
-    window.addEventListener("resize", sync);
-    return () => window.removeEventListener("resize", sync);
-  }, [containerMode]);
-
-  return presentation;
+  const width=useSyncExternalStore(subscribeViewport,getViewportWidth,getServerViewportWidth);
+  return resolveComposerPresentation(containerMode,width);
 }

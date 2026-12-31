@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Plus, X, ChevronDown, Mail, LockKeyhole } from "lucide-react";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { MAX_EMAIL_BODY_LENGTH, MAX_EMAIL_SUBJECT_LENGTH } from "@/lib/communication/constants";
 
 type Candidate = { email: string; labels: string[] };
@@ -457,7 +457,7 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
                 <ul ref={recipientList} aria-label="Bekannte Empfänger" tabIndex={-1} className="mt-2 max-h-56 divide-y divide-[var(--border)] overflow-y-auto">
                   {visible.map(candidate=><li key={candidate.email} className="min-w-0">
                     <label className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2 rounded-lg p-2 hover:bg-[var(--surface-2)] focus-within:outline-2 focus-within:outline-[var(--sce-primary)]">
-                      <SceCheckbox checked={selected.includes(candidate.email)} disabled={!selected.includes(candidate.email)&&selected.length>=maxRecipients} onChange={()=>toggle(candidate.email)} className="mt-1" />
+                      <NativeSwitch checked={selected.includes(candidate.email)} disabled={!selected.includes(candidate.email)&&selected.length>=maxRecipients} onChange={()=>toggle(candidate.email)} />
                       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><span className="block text-sm font-semibold">{candidateName(candidate)}</span><span className="block text-xs text-[var(--text-2)]">{candidate.email}</span>
                       {candidate.labels.length>1&&<span className="block text-xs text-[var(--text-2)]">{candidate.labels.join(" · ")}</span>}</span>
                     </label>
@@ -529,8 +529,8 @@ export function RecordMessageComposer({ loadRecipients, reviewDraft, maxRecipien
                   const checked=selected.includes(candidate.email);
                   return <li key={candidate.email} className="min-w-0">
                     <label className="flex min-h-11 min-w-0 cursor-pointer items-start gap-3 px-3 py-2 hover:bg-[var(--surface-2)] focus-within:outline-2 focus-within:outline-offset-[-2px] focus-within:outline-[var(--sce-color-focus)]">
-                      <SceCheckbox checked={checked} disabled={!checked&&selected.length>=maxRecipients}
-                        onChange={()=>toggle(candidate.email)} className="mt-1" />
+                      <NativeSwitch checked={checked} disabled={!checked&&selected.length>=maxRecipients}
+                        onChange={()=>toggle(candidate.email)} />
                       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                         <span className="block text-sm font-medium">{candidate.email}</span>
                         <span className="block text-xs text-[var(--text-2)]">{candidate.labels.join(" · ")}</span>

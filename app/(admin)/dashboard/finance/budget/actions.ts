@@ -23,7 +23,11 @@ import {
   createAnnualBudgetForYear,
   type CreateAnnualBudgetResult,
 } from "@/lib/finance/services/finance-annual-budget-service";
-import { loadSeasonFundingPlanningContext } from "@/lib/finance/budget/season-funding-preview-server";
+import { loadSeasonFundingPlanningContext, saveReviewedSeasonFunding } from "@/lib/finance/budget/season-funding-preview-server";
+import { loadFundingAttribution, assignFundingAttribution } from "@/lib/finance/budget/season-funding-attribution-server";
+import type { FundingAssignmentInput, FundingBalanceSnapshot } from "@/lib/finance/budget/season-funding-attribution";
+import { resolveFinanceIdentity } from "@/lib/finance/server/finance-identity";
+import type { SaveSeasonFundingInput } from "@/lib/finance/budget/season-funding-preview";
 import { loadFinanceActionContext } from "@/lib/finance/server/finance-page-context";
 
 export type FinanceBudgetActionResult =
@@ -157,4 +161,40 @@ export async function savePlan(
           : "Speichern fehlgeschlagen. Bitte erneut versuchen.",
     };
   }
+}
+
+export async function reviewSeasonFundingAction(input: SaveSeasonFundingInput) {
+  try {
+    const { session, ctx } = await resolveFinanceIdentity("action");
+    const membershipId = session.user.activeMembershipId;
+    if (!membershipId) throw new FinanceDomainError("FINANCE_FORBIDDEN", "Kein Zugriff auf die Saisonbudget-Freigabe.", 403);
+    const context = await saveReviewedSeasonFunding(prisma, { tenantId: ctx.tenantId, userId: ctx.userId, membershipId }, input);
+    revalidatePath("/dashboard/finance/budget");
+    return { ok: true as const, context };
+  } catch (error) {
+    return { ok: false as const, error: error instanceof FinanceDomainError ? error.message : "Zuteilungen konnten nicht gespeichert werden. Bitte neu laden." };
+  }
+}
+
+export async function readFundingAttributionAction(financeYearId:string,baselineId:string):Promise<FundingBalanceSnapshot>{
+  try {
+    const {session,ctx}=await resolveFinanceIdentity("action");
+    const membershipId=session.user.activeMembershipId;
+    if(!membershipId)return {kind:"unavailable",reason:"AUTHORITY"};
+    return await loadFundingAttribution(prisma,{tenantId:ctx.tenantId,userId:ctx.userId,membershipId},financeYearId,baselineId);
+  }catch(error){
+    if(error instanceof FinanceDomainError&&error.status===403)return {kind:"unavailable",reason:"AUTHORITY"};
+    throw error;
+  }
+}
+export async function assignFundingAttributionAction(kind:"commitment"|"actual",input:FundingAssignmentInput){
+  try{
+    const {session,ctx}=await resolveFinanceIdentity("action");
+    const membershipId=session.user.activeMembershipId;
+    if(!membershipId)throw new FinanceDomainError("FINANCE_FORBIDDEN","Kein Zugriff auf die saisonale Abstimmung.",403);
+    const snapshot=await assignFundingAttribution(prisma,{tenantId:ctx.tenantId,userId:ctx.userId,membershipId},kind,input);
+    revalidatePath("/dashboard/finance/budget");
+    revalidatePath("/dashboard/finance/commitments");
+    return {ok:true as const,snapshot};
+  }catch(error){return {ok:false as const,error:error instanceof FinanceDomainError?error.message:"Abstimmung nicht bestätigt. Bitte neu laden."};}
 }

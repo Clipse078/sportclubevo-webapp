@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test, vi } from "vitest";
 import Operations from "./Operations";
 import { requestNotices } from "./operation-feedback";
+import { concurrentOperation } from "./concurrent-operation";
 
 // Render the real detail page and exercise its bound action. Keep Prisma and
 // the session synthetic. This suite never needs a connection or credentials.
@@ -25,8 +26,8 @@ vi.mock("./access", () => ({
   inventoryContext: m.access, activeAdmin: (tenant:string) => ({tenant}),
   operationTime: () => new Intl.DateTimeFormat("de-CH", { timeZone: "UTC" }),
 }));
-vi.mock("./mutation-authority",()=>({
-  currentOperationAuthority:m.authority,concurrentOperation:(error:{code?:string})=>error.code==="P2034",
+vi.mock("./mutation-authority",async()=>({
+  currentOperationAuthority:m.authority,concurrentOperation:(await import("./concurrent-operation")).concurrentOperation,
 }));
 vi.mock("./OperationForm", () => ({
   OperationForm({action, children}: {action: NonNullable<typeof m.action>; children:ReactNode}) {
@@ -223,8 +224,11 @@ test("revocation in the transaction or an interrupted decision cannot book stock
   expect(m.authority.mock.calls[0].slice(1)).toEqual(["fixture","b",{material:true,teams:true,people:true}]);
   expect(m.authority.mock.calls[2].slice(1)).toEqual(["fixture","a",{material:true,teams:true,people:true}]);
   m.read.mockResolvedValueOnce([{revision:3,body:pending}]).mockResolvedValueOnce([article]);
-  m.transaction.mockRejectedValueOnce({code:"P2034"});
-  expect(await send(decision())).toMatchObject({stale:true});
+  for(const conflict of [{code:"P2034"},{code:"P2010",meta:{code:"40001"}},{code:"P2010",meta:{driverAdapterError:{cause:{kind:"TransactionWriteConflict",originalCode:"40001"}}}}]){
+    if(conflict.code!=="P2034")m.read.mockResolvedValueOnce([{revision:3,body:pending}]).mockResolvedValueOnce([article]);
+    m.transaction.mockRejectedValueOnce(conflict);
+    expect(await send(decision())).toMatchObject({stale:true});
+  }
   expect(m.write).not.toHaveBeenCalled();
   expect(m.refresh).not.toHaveBeenCalled();
 });
@@ -255,4 +259,73 @@ test.each(["season","person"] as const)("revoked or foreign %s prevents the atom
   m.read.mockResolvedValueOnce([{revision:3,body:pending}]).mockResolvedValueOnce([article]);
   expect(await send(decision())).toMatchObject({stale:true});
   expect(m.write).not.toHaveBeenCalled();
+});
+
+test("submission reserves only its exact quantity in the same serializable request mutation",async()=>{
+  m.access.mockResolvedValue({...ctx,teams:true,people:true});
+  const draft={...pending,state:"draft"};
+  await show(draft);
+  m.read.mockResolvedValueOnce([{revision:3,body:draft}]).mockResolvedValueOnce([article]).mockResolvedValueOnce([article]);
+  await expect(send(data({action:"submitted"}))).rejects.toThrow("redirect");
+  expect(m.transaction.mock.calls[0][1]).toEqual({isolationLevel:"Serializable"});
+  expect(m.write).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(m.write.mock.calls[0][4])).toMatchObject({state:"submitted",material:{reservationId:item}});
+  expect(JSON.parse(m.write.mock.calls[1][4])).toMatchObject({stock:{loans:{},reservations:{[item]:2}}});
+});
+const heldArticle={...article,body:{...article.body,stock:{...article.body.stock,reservations:{[item]:2,"other-request":3}}}};
+const heldPending={...pending,material:{...pending.material,reservationId:item}};
+test("approval consumes only the matching reservation and does not touch another request",async()=>{
+  m.access.mockResolvedValue({...ctx,user:"b",teams:true,people:true});
+  await show(heldPending);
+  m.read.mockResolvedValueOnce([{revision:3,body:heldPending}]).mockResolvedValueOnce([heldArticle]);
+  await expect(send(decision())).rejects.toThrow("redirect");
+  expect(JSON.parse(m.write.mock.calls[0][4]).material.reservationId).toBeUndefined();
+  expect(JSON.parse(m.write.mock.calls[1][4])).toMatchObject({stock:{loans:{"team:junior":2},reservations:{"other-request":3}}});
+});
+test.each(["returned","rejected","withdrawn"])("held request %s releases only its own quantity even after material authority revocation",async target=>{
+  const actor=target==="withdrawn"?"a":"b";
+  m.access.mockResolvedValue({...ctx,user:actor});
+  await show(heldPending);
+  m.read.mockResolvedValueOnce([{revision:3,body:heldPending}]).mockResolvedValueOnce([heldArticle]);
+  const form=target==="withdrawn"?data({action:"withdrawn"}):data({action:"review",decision:target,reason:"Nicht benötigt"});
+  await expect(send(form)).rejects.toThrow("redirect");
+  expect(JSON.parse(m.write.mock.calls[0][4]).material.reservationId).toBeUndefined();
+  expect(JSON.parse(m.write.mock.calls[1][4])).toMatchObject({stock:{loans:{},reservations:{"other-request":3}}});
+});
+test("a stock CAS collision rolls back the request reservation before refresh",async()=>{
+  m.access.mockResolvedValue({...ctx,teams:true,people:true});
+  const draft={...pending,state:"draft"};
+  await show(draft);
+  m.read.mockResolvedValueOnce([{revision:3,body:draft}]).mockResolvedValueOnce([article]).mockResolvedValueOnce([article]);
+  m.write.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+  expect(await send(data({action:"submitted"}))).toMatchObject({stale:true});
+  expect(m.refresh).not.toHaveBeenCalled();
+  await expect(m.transaction.mock.results[0].value).rejects.toBeInstanceOf(Error);
+});
+
+test.each([6,0])("explicit shortage submission at %s free units persists the exact split",async free=>{
+  m.access.mockResolvedValue({...ctx,teams:true,people:true});
+  const draft={...pending,state:"draft",material:{...pending.material,quantity:8}};
+  const stock={...article,body:{...article.body,stock:{...article.body.stock,total:free}}};
+  await show(draft);
+  m.read.mockResolvedValueOnce([{revision:3,body:draft}]).mockResolvedValueOnce([stock]).mockResolvedValueOnce([stock]);
+  await expect(send(data({action:"submitted",shortageReview:"yes",shortageExpected:String(8-free)}))).rejects.toThrow("redirect");
+  expect(m.transaction.mock.calls[0][1]).toEqual({isolationLevel:"Serializable"});
+  expect(m.write).toHaveBeenCalledTimes(free?2:1);
+  expect(JSON.parse(m.write.mock.calls[0][4])).toMatchObject({state:"submitted",material:{shortage:{reservedAtSubmission:free,missingAtSubmission:8-free}}});
+  if(free)expect(JSON.parse(m.write.mock.calls[1][4])).toMatchObject({stock:{loans:{},reservations:{[item]:free}}});
+});
+test.each([{}, {shortageReview:"yes",shortageExpected:"3"}])("unreviewed or stale shortage does not persist a request or stock revision",async fields=>{
+  m.access.mockResolvedValue({...ctx,teams:true,people:true});
+  const draft={...pending,state:"draft",material:{...pending.material,quantity:8}};
+  await show(draft);
+  m.read.mockResolvedValueOnce([{revision:3,body:draft}]).mockResolvedValueOnce([article]);
+  expect(await send(data({action:"submitted",...fields} as Record<string,string>))).toMatchObject({message:requestNotices.stock});
+  expect(m.write).not.toHaveBeenCalled();
+});
+
+test("raw driver conflict classification never converts an integrity or unknown failure into a stale success",()=>{
+  expect(concurrentOperation({code:"P2010",meta:{code:"40P01"}})).toBe(true);
+  expect(concurrentOperation({code:"P2010",meta:{driverAdapterError:{cause:{kind:"TransactionWriteConflict"}}}})).toBe(true);
+  for(const e of [null,{}, {code:"P2010",meta:{code:"23503"}}, {code:"P2010",meta:{message:"40001"}}, {code:"P2002"}, {code:"P2010"}])expect(concurrentOperation(e)).toBe(false);
 });

@@ -30,8 +30,8 @@ type MeetingDetailPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export default async function MeetingDetailPage({ params }: MeetingDetailPageProps) {
-  // Durations only, scoped to this render in an isolated Preview.
+async function loadMeetingDetail({ params }: MeetingDetailPageProps) {
+  // Measure the authenticated server data load, only in an isolated Preview.
   const start = capacityPreview() ? performance.now() : null;
   const phases: Record<string, number> = {};
   const mark = (key: string) => {
@@ -142,6 +142,23 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
   const agendaLinkedTaskCounts = Object.fromEntries(countAgendaLinkedTasksByAgendaId(linkedTasks));
   const initialAgendaLinkedTasks = serializeAgendaLinkedTaskSummaries(linkedTasks);
 
+  return {
+    sessionUserId: session.user.id, tenantId, tenant, slug, dbMeeting, subEntities,
+    pageTitle, fmtCfg, canManage, actorPersonId, approvalWorkspaceData, canDelete,
+    initialPendenzenOpenCount, initialPendenzenOverdueCount, taskPanelLocale,
+    meetingTaskCreateView, meetingTaskCreate, agendaLinkedTaskCounts, initialAgendaLinkedTasks,
+    meetingActionOrigins, timing: start === null ? null : { phases, startup: dashboardStartup() },
+  };
+}
+
+export default async function MeetingDetailPage(props: MeetingDetailPageProps) {
+  const {
+    sessionUserId, tenantId, tenant, slug, dbMeeting, subEntities,
+    pageTitle, fmtCfg, canManage, actorPersonId, approvalWorkspaceData, canDelete,
+    initialPendenzenOpenCount, initialPendenzenOverdueCount, taskPanelLocale,
+    meetingTaskCreateView, meetingTaskCreate, agendaLinkedTaskCounts, initialAgendaLinkedTasks,
+    meetingActionOrigins, timing,
+  } = await loadMeetingDetail(props);
   const detailPage = (
     <DetailPagePattern
       className="meeting-detail-outer-chrome [&_[data-meeting-workspace-detail-header]_h1]:sr-only"
@@ -165,11 +182,11 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
         initialPendenzenOpenCount={initialPendenzenOpenCount}
         initialPendenzenOverdueCount={initialPendenzenOverdueCount}
         timerScope={
-          canManage && session.user?.id
+          canManage && sessionUserId
             ? {
                 meetingId: dbMeeting.id,
                 tenantId,
-                userId: session.user.id,
+                userId: sessionUserId,
               }
             : null
         }
@@ -199,8 +216,8 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
       <MeetingWorkspaceDirtyShell>
         <div
           data-meeting-detail-outer-chrome
-          data-sce-meeting-ms={start === null ? undefined : JSON.stringify(phases)}
-          data-sce-startup-ms={start === null ? undefined : dashboardStartup()}
+          data-sce-meeting-ms={timing ? JSON.stringify(timing.phases) : undefined}
+          data-sce-startup-ms={timing?.startup}
         >{detailPage}</div>
       </MeetingWorkspaceDirtyShell>
     </PageShell>
