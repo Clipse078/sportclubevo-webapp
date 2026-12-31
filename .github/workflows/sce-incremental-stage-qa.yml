@@ -1030,6 +1030,7 @@ jobs:
             node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
             lib/nav/__tests__/adaptive-club-navigation.test.ts \
             lib/nav/__tests__/sce-club-verein-l2-order.test.ts \
+            lib/club-development/__tests__/resolve-development-hub-legacy-entry.test.ts \
             'app/(admin)/__tests__/admin-layout-auth-gate.test.ts' \
             components/sce/navigation/__tests__/adaptive-navigation-surface.test.tsx \
             components/sce/navigation/__tests__/adaptive-navigation.browser.test.mts \
@@ -1038,7 +1039,7 @@ jobs:
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==6||cases.length!==37||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==7||cases.length!==42||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Adaptive navigation: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
           JS
   adaptive-navigation-authenticated:

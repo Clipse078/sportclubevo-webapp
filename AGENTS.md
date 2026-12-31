@@ -16,9 +16,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Vereinsentwicklung workspace IA (PKG-05)
 
-- Main nav: one **Vereinsentwicklung** hub (`/vereinsleitung/club-entwicklung`) plus the direct **Sitzungen** shortcut (`/vereinsleitung/meetings`); local permission-filtered navigation: **Strategie & Ziele**, **Übersicht**, **Prioritäten**, **Aufgaben**, **Umsetzungsphasen**, **Sitzungen**. Canonical local tree navigation: `lib/club-development/development-tree-navigation.ts`. **Prozesse & Richtlinien** stays reachable at `/vereinsleitung/prozesse` but is not in the menu.
+- Main nav: one **Vereinsentwicklung** hub (`/vereinsleitung/club-entwicklung`) plus the direct **Sitzungen** shortcut (`/vereinsleitung/meetings`); local permission-filtered navigation: **Strategie & Ziele** and **Sitzungen** only. Strategy → goals → tasks, priority, status and backlog are inline in the consolidated tree, not competing tabs. Canonical local tree navigation: `lib/club-development/development-tree-navigation.ts`. **Prozesse & Richtlinien** stays reachable at `/vereinsleitung/prozesse` but is not in the menu.
 - Legacy list routes (`/strategie`, `/targets`, `/vorhaben`, backlog, `/sprints`, `/initiativen`) redirect into consolidated workspaces; detail URLs unchanged.
-- Local view switches use `ansicht` query params and dirty-state discard via `VereinsentwicklungWorkspaceViewNav`.
+- Legacy `ansicht`, `bereiche` and initiative bookmarks are normalized by the scoped hub route, retaining validated organisation and explicit strategy/goal focus; accessible initiative records retain their detail destination. Do not reintroduce dead local tabs.
 
 ## Vereinsentwicklung visual standard (ClubDevelopmentOverview)
 
@@ -30,7 +30,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Verein (Club) L2 navigation order
 
-PO order for Club domain secondary nav (desktop panel + mobile explorer): **Vereinsentwicklung → Organisation → Personen & Teams → Mitgliedschaft → Vereinsbetrieb → Aufgaben → Finanzen → Sponsoring → Dokumente**. Canonical source: `CLUB_TARGET_L2_GROUPS` / `CLUB_VEREIN_L2_LABEL_ORDER` in `lib/nav/nav-ia-v2/target-ia-matrix.ts`. Vereinsentwicklung is a direct hub; its five workspace views live inside it, not as duplicate global child destinations; the direct Sitzungen shortcut remains. Preserve legacy bookmarks and permission gates.
+PO order for Club domain secondary nav (desktop panel + mobile explorer): **Vereinsentwicklung → Organisation → Personen & Teams → Mitgliedschaft → Vereinsbetrieb → Aufgaben → Finanzen → Sponsoring → Dokumente**. Canonical source: `CLUB_TARGET_L2_GROUPS` / `CLUB_VEREIN_L2_LABEL_ORDER` in `lib/nav/nav-ia-v2/target-ia-matrix.ts`. Vereinsentwicklung is a direct strategy → goals → tasks hub with inline priorities and backlog, not duplicate global or local view destinations; the permission-filtered direct Sitzungen shortcut remains. Preserve legacy bookmarks and permission gates.
 
 ## Person avatars in SCE
 
