@@ -8,6 +8,7 @@ import { lookupPeople } from "./lookup-people";
 import { inventoryContext, operationTime } from "./access";
 import {currentOperationAuthority, concurrentOperation} from "./mutation-authority";
 import {available} from "./workflows";
+import { normalizeBarcode, parseStockCode } from "./stock-identification";
 import { reviewerLabels } from "../reviewer-labels";
 import type { MovementPage } from "./inventory";
 import { book, stocktake, moves, onLoan, requiresReason, type Inventory } from "./inventory";
@@ -30,7 +31,7 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
   const value=(key:string)=>String(data.get(key)??"").trim();
   const fail=(msg:keyof typeof notices)=>operationFailure(data,notices,msg,path+"?notice="+msg+(rev?"&item="+id:"")+"#inventory");
   for(const key of ["action","holder","confirmCount","quantity","total","minimum","due","previousDue","returnDue","movementNote",
-    "responsible","title","location","category","variant","note"]){
+    "responsible","title","location","category","variant","note","barcode"]){
     const fields=data.getAll(key);
     if(fields.length>1 || fields.some(x=>typeof x!=="string" || x.includes("\0")))return fail("invalid");
   }
@@ -61,6 +62,11 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
   if(action==="edit") {
     b.title=value("title"); b.category=value("category"); b.variant=value("variant"); b.location=value("location");
     b.minimum=number("minimum"); b.note=value("note");
+    if(data.has("barcode")){
+      const raw=value("barcode"),code=normalizeBarcode(raw);
+      if(raw&&!code)return fail("barcode");
+      if(code)b.barcode=code;else delete b.barcode;
+    }
     if(!b.title||b.title.length>100||b.category.length>70||b.variant.length>60||b.note.length>1600||b.location.length>100) return fail("invalid");
     if(!old)b.stock.total=number("total");
     if(!Number.isSafeInteger(b.minimum)||!Number.isSafeInteger(b.stock.total))return fail("invalid");
@@ -115,6 +121,10 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
           await tx.team.findFirst({where:{...where,id:activeHolder.slice(5)},select:{id:true}});
         if(!active)return 0;
       }
+      if(action==="edit"&&b.barcode){
+        const duplicates=await tx.$queryRaw<{id:string}[]>`SELECT id FROM (SELECT DISTINCT ON (id) id,body FROM "ClubOperation" WHERE tenant=${t} AND kind='stock' ORDER BY id,revision DESC) latest WHERE id<>${id} AND upper(body->>'barcode')=${b.barcode} LIMIT 1`;
+        if(duplicates.length)return -1;
+      }
       return tx.$executeRaw`
         INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action)
         VALUES(${t},${id},'stock',${rev+1},${JSON.stringify(b)}::jsonb,${user},${label}) ON CONFLICT DO NOTHING`;
@@ -123,6 +133,7 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
     if(concurrentOperation(error))return fail("stale");
     throw error;
   }
+  if(ok===-1)return fail("barcode");
   if(!ok) return fail("stale");
   revalidatePath(path);
   redirect(path+"?item="+id+"#inventory");
@@ -143,7 +154,7 @@ export async function stockHistory(tenant:string, actor:string, id:string, revis
       (s.body#>>'{stock,total}')::float8 AS total,(s.body#>>'{stock,repair}')::float8 AS repair,
       COALESCE((SELECT SUM(value::numeric) FROM jsonb_each_text(s.body#>'{stock,loans}')),0)::float8 AS borrowed,
       ARRAY(SELECT label FROM (VALUES ('title','Artikel'),('category','Kategorie'),('variant','Variante'),
-        ('location','Standort'),('minimum','Mindestbestand'),('responsible','Verantwortung'),('note','Notiz')) AS f(key,label)
+        ('location','Standort'),('barcode','Barcode'),('kitTargets','Kit-Ziele'),('minimum','Mindestbestand'),('responsible','Verantwortung'),('note','Notiz')) AS f(key,label)
         WHERE prior.id IS NOT NULL AND coalesce(s.body->>f.key,'')<>coalesce(prior.body->>f.key,'')) AS fields
     FROM "ClubOperation" s LEFT JOIN "ClubOperation" prior ON prior.tenant=s.tenant AND prior.kind=s.kind
       AND prior.id=s.id AND prior.revision=s.revision-1
@@ -176,4 +187,18 @@ export async function stockHistory(tenant:string, actor:string, id:string, revis
       previousFree:previous?.revision===row.revision-1?free(previous):null
     };
   }),next:rows[20]?.revision??null};
+}
+
+export async function resolveStockScan(tenant:string,actor:string,raw:string):Promise<{id:string;label:string}|null>{
+  const ctx=await inventoryContext(),code=parseStockCode(raw);
+  if(ctx.t!==tenant||ctx.user!==actor||!code||!await currentOperationAuthority(prisma,tenant,actor,{material:true}))return null;
+  const rows=await prisma.$queryRaw<{id:string;body:Inventory}[]>`
+    SELECT id,body FROM (SELECT DISTINCT ON (id) id,body FROM "ClubOperation"
+      WHERE tenant=${tenant} AND kind='stock' AND (${code.kind}<>'id' OR id=${code.value}) ORDER BY id,revision DESC) latest
+    WHERE NOT (body @> '{"archived":true}'::jsonb) AND NOT (body @> '{"sample":true}'::jsonb)
+      AND (${code.kind}='id' OR upper(body->>'barcode')=${code.value}) LIMIT 2`;
+  const end=await inventoryContext();
+  if(rows.length!==1||end.t!==tenant||end.user!==actor||!await currentOperationAuthority(prisma,tenant,actor,{material:true}))return null;
+  const row=rows[0];
+  return {id:row.id,label:[row.body.title,row.body.variant].filter(Boolean).join(" ")};
 }
