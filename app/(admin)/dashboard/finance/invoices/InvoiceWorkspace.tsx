@@ -39,7 +39,7 @@ import {
   type Extra,
 } from "@/lib/finance/invoicing/pricing";
 import { Tariffs, Extras } from "./TariffEditor";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { NativeSwitch, SwitchThumb } from "@/components/ui/SwitchToggle";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import {
   dateLabel,
@@ -857,7 +857,7 @@ export function InvoiceWorkspace({
                   <div className={styles.scroll}>
                     {candidates.slice(0, limit).map((p) => (
                       <label key={p.key} className={styles.person}>
-                        <SceCheckbox
+                        <NativeSwitch
                           checked={selected.some((s) => s.key === p.key)}
                           onChange={() => {
                             toggle(p);
@@ -961,7 +961,7 @@ export function InvoiceWorkspace({
                   <p>{updating.name || "Manueller Kontakt"} · Änderungen gelten nur für diesen Lauf.</p>
                   {automatic && updating.key.startsWith("member:") && (
                     <label className={styles.person}>
-                      <SceCheckbox
+                      <NativeSwitch
                         checked={!!updating.family}
                         onChange={(e) =>
                           setSelected(
@@ -1194,7 +1194,8 @@ export function InvoiceWorkspace({
               )}
               {visible.slice(0, limit).map((r) => (
                 <article key={r.id} className={styles.row}>
-                  <SceCheckbox
+                  <SwitchThumb
+                    id={`invoice-select-${r.id}`}
                     aria-label={r.number + " auswählen"}
                     checked={selectedIds.has(r.id)}
                     disabled={r.status !== "OPEN" || !!r.dispatch}

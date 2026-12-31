@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {
   SceInlineMultiPersonPicker,
   type SceInlineMultiPersonChip,
@@ -33,8 +33,8 @@ export function SponsorContractReminderFields({
       </p>
       <div className="flex flex-wrap gap-x-4 gap-y-2">
         {options.map((month) => (
-          <label key={month} className="flex items-center gap-1.5 text-sm">
-            <SceCheckbox
+          <label key={month} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+            <NativeSwitch
               checked={monthsBefore.includes(month)}
               onChange={(event) => onChange(event.target.checked
                 ? [...monthsBefore, month]

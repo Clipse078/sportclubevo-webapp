@@ -7,6 +7,7 @@
 import { type ReactNode, useCallback, useEffect } from "react";
 import {
   FloatingPortal,
+  FloatingFocusManager,
   autoUpdate,
   flip,
   offset,
@@ -24,6 +25,7 @@ type WorkspaceFloatingContextMenuProps = {
   ariaLabel: string;
   children: ReactNode;
   className?: string;
+  presentation?: "menu" | "dialog";
 };
 
 export function WorkspaceFloatingContextMenu({
@@ -33,6 +35,7 @@ export function WorkspaceFloatingContextMenu({
   ariaLabel,
   children,
   className = "",
+  presentation = "menu",
 }: WorkspaceFloatingContextMenuProps) {
   const { refs, floatingStyles, context } = useFloating({
     open,
@@ -61,23 +64,22 @@ export function WorkspaceFloatingContextMenu({
   );
 
   const dismiss = useDismiss(context, { outsidePressEvent: "pointerdown" });
-  const role = useRole(context, { role: "menu" });
+  const role = useRole(context, { role: presentation });
   const { getFloatingProps } = useInteractions([dismiss, role]);
 
   if (!open) return null;
 
-  return (
-    <FloatingPortal>
+  const content = (
       <div
         ref={setFloatingRef}
         style={floatingStyles}
-        role="menu"
+        role={presentation}
         aria-label={ariaLabel}
         className={`z-[80] w-56 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1 shadow-lg ${className}`}
         {...getFloatingProps()}
       >
         {children}
       </div>
-    </FloatingPortal>
   );
+  return <FloatingPortal>{presentation === "dialog" ? <FloatingFocusManager context={context} modal={false} returnFocus>{content}</FloatingFocusManager> : content}</FloatingPortal>;
 }

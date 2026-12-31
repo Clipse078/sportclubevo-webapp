@@ -249,20 +249,23 @@ async function main(){
       const page=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH"});
       await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
       await login(page,email);
-      await page.goto(base+route);
       // CR058: both planning destinations are reachable from the top of the
       // authorized annual workspace by ordinary keyboard fragment navigation.
       // Separate from the unchanged paired timing samples and real funding save.
       const jumpNav=page.getByRole("navigation",{name:"Saisonbudget-Navigation",exact:true});
       for(const width of [1440,390]){
         await fit(page,width);
-        await jumpNav.scrollIntoViewIfNeeded();
+        await page.goto(base+route,{waitUntil:"load"});
+        // Resolve against the current hydrated DOM after navigation, not an
+        // element handle captured before the streamed workspace was replaced.
+        await jumpNav.waitFor({state:"visible"});
+        await jumpNav.evaluate(node=>node.scrollIntoView({block:"center"}));
         assert(await jumpNav.isVisible());
         await page.screenshot({path:output+"/funding-jump-links-"+width+".png"});
         for(const [label,id] of [["Saisonbudgets planen","finance-season-funding"],["Saisonbudget über Finanzjahre","finance-cross-year-funding"]]){
           const link=jumpNav.getByRole("link",{name:label,exact:true});
           assert.equal(await link.getAttribute("href"),"#"+id);
-          await link.focus();await page.keyboard.press("Enter");
+          await link.press("Enter");
           await page.waitForFunction(hash=>location.hash==="#"+hash,id);
           const target=page.locator("#"+id);
           await target.waitFor();

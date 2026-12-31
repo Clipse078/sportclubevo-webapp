@@ -21,6 +21,7 @@ async function styles() {
   const sources = [
     ...["SquadPages", "MatchSquadBatch", "MatchAvailabilityStatusBadge"].map(name => resolve(folder, name + ".tsx")),
     resolve("components/sce/forms/SceCheckbox.tsx"),
+    resolve("components/ui/SwitchToggle.tsx"),
     resolve("components/sce/list-selector/SelectionActions.tsx"),
     resolve("components/admin/shared/AdminAvatar.tsx"),
     resolve("components/admin/shared/AccountAvatar.tsx"),
@@ -82,6 +83,8 @@ browserTest("review covers all eligible filtered changes and preserves off-scree
     await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
     const search = page.getByRole("searchbox");
     await search.waitFor();
+    expect(await page.getByRole("checkbox").count()).toBe(0);
+    expect(await page.getByRole("switch").count()).toBe(12);
     for (const width of widths) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 1080 });
       const result = await page.evaluate(() => ({
@@ -107,6 +110,7 @@ browserTest("review covers all eligible filtered changes and preserves off-scree
     await page.getByRole("button", { name: "Auswahl prüfen" }).tap();
     await page.getByRole("heading", { name: "Änderungen prüfen" }).waitFor();
     expect(await page.getByRole("checkbox").count()).toBe(0);
+    expect(await page.getByRole("switch").count()).toBe(0);
     expect(await page.locator("input[type=hidden]").inputValue()).toBe("");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.getByRole("button", { name: "43 Spieler aufbieten" }).press("Enter");

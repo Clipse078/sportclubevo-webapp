@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";
 import type { MatchcenterMatchSummary } from "@/lib/matchcenter/types";
 import type { MatchcenterOperationalAssessment } from "@/lib/matchcenter/operational-state";
@@ -20,6 +20,7 @@ import {
 import { SceProgrammeActivityCardShell } from "@/components/sporting-activity/SceProgrammeActivityCardShell";
 import SpieleMatchRowContextMenu from "./SpieleMatchRowContextMenu";
 import SpieleManagementMatchPreparationPanel from "./SpieleManagementMatchPreparationPanel";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { cn } from "@/lib/cn";
 
 const LIST_ROW_CARD_CLASS = "border-0 bg-transparent p-0 shadow-none";
@@ -97,6 +98,7 @@ export default function SpieleManagementMatchRow({
   isSelected = false,
   onToggleSelect,
 }: Props) {
+  const selectionId = useId();
   const [pendingMatch, setPendingMatch] = useState<MatchcenterMatchSummary | null>(null);
 
   const handleLiveMatchChange = useCallback((next: MatchcenterMatchSummary) => {
@@ -199,14 +201,13 @@ export default function SpieleManagementMatchRow({
       data-sce-activity-card-layout="horizontal-full-width"
     >
       {isSelecting ? (
-        <label className="relative z-[2] flex min-h-11 items-center gap-2">
-          <input
-            type="checkbox"
+        <label htmlFor={selectionId} className="relative z-[2] flex min-h-11 items-center gap-2 cursor-pointer">
+          <SwitchThumb
+            id={selectionId}
             checked={isSelected}
             disabled={!canManage || !onToggleSelect}
             aria-label={`Auswählen · ${buildFixtureAccessibleLabel(scePresentation)}`}
             onChange={() => onToggleSelect?.(match.id)}
-            className="h-5 w-5 shrink-0 rounded border-[var(--border)] accent-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)]"
             data-testid={`spiele-select-${match.id}`}
           />
           <span className="text-xs text-[var(--muted)]">Auswählen</span>

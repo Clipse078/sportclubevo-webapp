@@ -6,6 +6,7 @@ import { useId, useMemo, useState } from "react";
 import { Calendar, Search, X, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import type { EligibleSeason, EligibleOrgUnit } from "./types";
 
 type Props = {
@@ -38,6 +39,7 @@ export default function StepSeasonAndOrgUnit({
   const [orgUnitSearch, setOrgUnitSearch] = useState("");
   const searchId = useId();
   const seasonSelectId = useId();
+  const unitControlId = useId();
 
   const filteredOrgUnits = useMemo(() => {
     if (!orgUnitSearch.trim()) return orgUnits;
@@ -239,23 +241,18 @@ export default function StepSeasonAndOrgUnit({
                       isSelected && selectedOrgUnitIds[0] === ou.id;
 
                     return (
-                      <label
+                      <div
                         key={ou.id}
                         className={cn(
-                          "flex cursor-pointer items-center gap-3 px-4 py-3",
+                          "flex items-center gap-3 px-4 py-3 min-w-0 flex-wrap",
                           "transition-colors hover:bg-[var(--surface-2)]",
                           "first:rounded-t-xl last:rounded-b-xl",
                           isSelected &&
                             "bg-[color-mix(in_srgb,var(--sce-primary)_5%,transparent)]",
                         )}
                       >
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => onOrgUnitToggle(ou.id)}
-                          className="h-4 w-4 rounded border-[var(--border)] accent-[var(--sce-primary)]"
-                          aria-describedby={isPrimary ? `primary-${ou.id}` : undefined}
-                        />
+                        <label htmlFor={unitControlId + "-" + ou.id} className="flex min-w-0 flex-1 items-center gap-2 cursor-pointer">
+                        <SwitchThumb id={unitControlId + "-" + ou.id} checked={isSelected} onChange={() => onOrgUnitToggle(ou.id)} aria-label={ou.name} aria-describedby={isPrimary ? unitControlId + "-primary-" + ou.id : undefined} />
 
                         <div className="flex min-w-0 flex-1 items-center gap-2">
                           <span className="truncate text-sm font-medium text-[var(--foreground)]">
@@ -270,7 +267,7 @@ export default function StepSeasonAndOrgUnit({
 
                         {isPrimary && (
                           <span
-                            id={`primary-${ou.id}`}
+                            id={unitControlId + "-primary-" + ou.id}
                             className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--sce-primary)] bg-[color-mix(in_srgb,var(--sce-primary)_10%,transparent)] px-2 py-0.5 text-[10px] font-semibold text-[var(--sce-primary)]"
                           >
                             <Star className="h-2.5 w-2.5" aria-hidden="true" />
@@ -278,6 +275,7 @@ export default function StepSeasonAndOrgUnit({
                           </span>
                         )}
 
+                        </label>
                         {isSelected && !isPrimary && (
                           <Button
                             type="button"
@@ -293,7 +291,7 @@ export default function StepSeasonAndOrgUnit({
                             Als primär
                           </Button>
                         )}
-                      </label>
+                      </div>
                     );
                   })
                 )}

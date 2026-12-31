@@ -18,7 +18,7 @@ import UmsetzungsplanungTaskScheduleMenu from "./UmsetzungsplanungTaskScheduleMe
 import type { UmsetzungsplanungPhaseOption } from "@/lib/club-development/sprints/umsetzungsplanung-workspace";
 import UmsetzungsplanungInlineEmpty from "./UmsetzungsplanungInlineEmpty";
 import ClubDevelopmentFormError from "./ClubDevelopmentFormError";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 
 import { flattenBoardCards, retainPhaseSelection, type BoardResponse } from "@/lib/club-development/sprints/board-columns-client";
 
@@ -292,11 +292,11 @@ export default function UmsetzungsplanungPhaseAssignedTasksPanel({
                       onReturnToUnplanned={returnTaskToUnplanned}
                       testId={`umsetzungsplanung-schedule-menu-${row.taskId}`}
                     />
-                    <SceCheckbox
+                    <SwitchThumb
+                      id={`phase-task-select-${row.taskId}`}
                       checked={selectedIds.has(row.taskId)}
                       disabled={pending}
-                      onChange={(event) => {
-                        const checked = event.target.checked;
+                      onChange={(checked) => {
                         setSelectedIds((prev) => {
                           const next = new Set(prev);
                           if (checked) next.add(row.taskId);

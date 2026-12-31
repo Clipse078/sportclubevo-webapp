@@ -205,6 +205,30 @@ async function main(){
       await page.evaluate(()=>window.scrollTo(0,0));
       await page.screenshot({path:".tmp/knowledge-discovery-auth/files-"+width+".png",fullPage:true});
     }
+    // View preferences use switches in a non-modal dialog, not checkboxes in a menu.
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:900});
+      const optionsTrigger=page.getByRole("button",{name:"Listenansicht anpassen",exact:true});
+      await optionsTrigger.click();
+      const preferences=page.getByRole("dialog",{name:"Listenansicht anpassen",exact:true});
+      await preferences.waitFor();
+      assert.equal(await preferences.getByRole("checkbox").count(),0);
+      const modified=preferences.getByRole("switch",{name:"Geändert",exact:true});
+      assert.equal(await modified.getAttribute("aria-checked"),"true");
+      await modified.press("Space");
+      assert.equal(await modified.getAttribute("aria-checked"),"false");
+      await page.screenshot({path:".tmp/knowledge-discovery-auth/view-options-"+width+".png"});
+      await page.keyboard.press("Escape");
+      await preferences.waitFor({state:"hidden"});
+      assert(await optionsTrigger.evaluate(el=>el===document.activeElement));
+      await optionsTrigger.click();
+      await preferences.waitFor();
+      assert.equal(await modified.getAttribute("aria-checked"),"false");
+      await modified.press("Space");
+      await page.keyboard.press("Escape");
+      await preferences.waitFor({state:"hidden"});
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    }
     // Test the actual mobile folder drawer as a separate interaction, not merely a resize.
     await page.getByRole("button",{name:"Ordnernavigation öffnen",exact:true}).click();
     const drawer=page.getByRole("dialog",{name:"Ordner",exact:true});

@@ -84,8 +84,8 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
             <p className="text-[var(--muted)]">{season} · {member.positionLabel || "Keine Position"}</p>
           </div>
         </div>
-        <label>Aktion
-          <select value={action} className={field} onChange={e => {
+        <label><span id={controlId + "-action-label"}>Aktion</span>
+          <select aria-labelledby={controlId + "-action-label"} value={action} className={field} onChange={e => {
             setAction(e.target.value as keyof typeof actions);
             setTarget(""); setTransferNote(""); setShareTransfer(false); setConfirmed(false); setError("");
           }}>
@@ -95,8 +95,8 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
           </select>
         </label>
         {editing ? <>
-          <label>Verfügbarkeit
-            <select value={status} onChange={e => setStatus(e.target.value)} className={field}>
+          <label><span id={controlId + "-status-label"}>Verfügbarkeit</span>
+            <select aria-labelledby={controlId + "-status-label"} value={status} onChange={e => setStatus(e.target.value)} className={field}>
               <option value="ACTIVE">Aktiv</option><option value="INJURED">Verletzt</option>
               <option value="ABSENT">Abwesend</option><option value="INACTIVE">Inaktiv</option>
             </select>
@@ -107,8 +107,8 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
             {action === "transfer" ? "Der bisherige Kadereintrag wird archiviert. Für einzelne Einsätze bitte die Freigabe verwenden." : "Der aktuelle Kader bleibt unverändert."}
             {" "}Position und Status werden übernommen. Die Website-Freigabe bleibt im Zielkader aus.
           </p>
-          {options.length ? <label>Zielkader
-            <select className={field} value={targetId} onChange={e => { setTarget(e.target.value); setTransferNote(""); setShareTransfer(false); setConfirmed(false); setError(""); }}>
+          {options.length ? <label><span id={controlId + "-target-label"}>Zielkader</span>
+            <select aria-labelledby={controlId + "-target-label"} className={field} value={targetId} onChange={e => { setTarget(e.target.value); setTransferNote(""); setShareTransfer(false); setConfirmed(false); setError(""); }}>
               <option value="">Team und Saison wählen</option>
               {options.map(t => <option value={t.id} key={t.id}>{t.label}</option>)}
             </select>

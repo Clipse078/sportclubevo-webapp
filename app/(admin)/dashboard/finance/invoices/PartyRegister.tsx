@@ -1,7 +1,7 @@
 "use client";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {useMemo,useState} from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, ChevronRight, FileText, Plus, Search, Users, Building2, Clock3, Pencil, Archive } from "lucide-react";
@@ -222,8 +222,8 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
        return <label key={k}>{label}<input name={k} required={k==="name"||k==="countryCode"} type={k==="email"?"email":"text"} readOnly={k==="name"&&!!profile} defaultValue={k==="name"&&profile?profile.name:party?.[k]??profile?.[k]??(k==="countryCode"?"CH":"")}/></label>
      })}
      <div className={s.tools}>
-      <label><SceCheckbox name="customer" disabled={!!profile} defaultChecked={!!profile||(party?.customer??!supplier)}/> Debitor</label>
-      <label><SceCheckbox name="supplier" defaultChecked={party?.supplier??supplier}/> Kreditor</label>
+      <label><NativeSwitch name="customer" disabled={!!profile} defaultChecked={!!profile||(party?.customer??!supplier)}/> Debitor</label>
+      <label><NativeSwitch name="supplier" defaultChecked={party?.supplier??supplier}/> Kreditor</label>
      </div>
     </div>
    </>}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import { SelectionActions } from "@/components/sce/list-selector/SelectionActions";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import type { MatchSquadPlayerPresentation as Player } from "@/lib/match-squad/types";
@@ -114,7 +114,7 @@ export function MatchSquadBatch({
                     <li key={row.personId}>
                       {reviewing ? <div className={line}>{identity}</div> : (
                         <label className={line}>
-                          <SceCheckbox disabled={locked || saving} checked={pending.has(row.personId)}
+                          <NativeSwitch disabled={locked || saving} checked={pending.has(row.personId)}
                             onChange={e => update([row], e.target.checked)} />
                           {identity}
                         </label>

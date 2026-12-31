@@ -70,9 +70,25 @@ describe("SCE-DESIGN-SYSTEM-11 governance runner behaviour", () => {
     );
   });
 
-  it("PASS — multi-selection checkbox inside baseline allowlist semantics", () => {
+  it("PASS — migrated independent permission-selection switches", () => {
     const result = runSceDesignSystemGovernance({
       files: ["components/admin/roles/RolePermissionEditor.tsx"],
+    });
+    expect(result.violations.filter((v) => v.ruleId === "SCE-DS-GOV-CONTROL-001")).toHaveLength(0);
+  });
+
+  it("FAIL — direct deprecated selection primitive and explicit checkbox role", () => {
+    const result = runSceDesignSystemGovernance({
+      files: ["components/admin/__governance-fixtures__/MultiSelectionCheckboxViolationFixture.tsx"],
+    });
+    expect(result.violations.some((v) => v.ruleId === "SCE-DS-GOV-CONTROL-001")).toBe(true);
+    expect(SCE_DESIGN_SYSTEM_GOVERNANCE_LOCKS.MULTI_SELECTION_CHECKBOX_ALLOWED).toBe("NO");
+    expect(SCE_DESIGN_SYSTEM_GOVERNANCE_LOCKS.ROW_SELECTION_CHECKBOX_ALLOWED_WHEN_MULTI_SELECTION).toBe("NO");
+  });
+
+  it("PASS — private native primitive and its canonical switch wrapper", () => {
+    const result = runSceDesignSystemGovernance({
+      files: ["components/ui/SwitchToggle.tsx", "components/sce/forms/SceCheckbox.tsx"],
     });
     expect(result.violations.filter((v) => v.ruleId === "SCE-DS-GOV-CONTROL-001")).toHaveLength(0);
   });

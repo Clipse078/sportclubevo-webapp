@@ -455,7 +455,8 @@ describe("Squad scope and review", () => {
     clickButton("Mehrere aufbieten");
     clickButton("Alle 12 auswählen");
     setSearch("#16");
-    expect(screen.getByRole("checkbox")).toBeDisabled();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByRole("switch")).toBeDisabled();
     expect(screen.getByText(/12 ausgewählt ausserhalb/)).toBeInTheDocument();
     clickButton("Auswahl prüfen");
     expect(screen.queryByRole("searchbox")).toBeNull();
@@ -480,7 +481,8 @@ describe("Squad scope and review", () => {
     render(<MatchSquadSection matchId="m" />);
     await screen.findByRole("searchbox");
     clickButton("Mehrere entfernen");
-    expect(screen.getAllByRole("checkbox").filter(el => el.hasAttribute("disabled"))).toHaveLength(2);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getAllByRole("switch").filter(el => el.hasAttribute("disabled"))).toHaveLength(2);
     clickButton("Alle 2 auswählen");
     clickButton("Auswahl prüfen");
     clickButton("2 Spieler entfernen");

@@ -30,8 +30,10 @@ export const SCE_DESIGN_SYSTEM_GOVERNANCE_LOCKS = {
   ...SCE_DENSITY_BORDER_SYSTEM_LOCKS,
   ...SCE_WORKSPACE_PRODUCT_WIDE_FLAGS,
   BINARY_SETTING_CHECKBOX_ALLOWED: SCE_DENSE_SELECTION_CONTRACT.BINARY_SETTING_CHECKBOX_ALLOWED,
-  MULTI_SELECTION_CHECKBOX_ALLOWED: "YES",
-  ROW_SELECTION_CHECKBOX_ALLOWED_WHEN_MULTI_SELECTION: "YES",
+  MULTI_SELECTION_CHECKBOX_ALLOWED: "NO",
+  ROW_SELECTION_CHECKBOX_ALLOWED_WHEN_MULTI_SELECTION: "NO",
+  USER_FACING_CHECKBOX_ALLOWED: "NO",
+  INDEPENDENT_BOOLEAN_SELECTION_PATTERN: "SwitchToggle / SwitchThumb / NativeSwitch",
   LOCAL_SWITCH_IMPLEMENTATIONS_ALLOWED: "NO",
   Z_INDEX_SYSTEM_CANONICAL: "YES",
   LOCAL_MAGIC_Z_INDEX_IN_CANONICAL_SCE_COMPONENTS_ALLOWED: "NO",
@@ -47,8 +49,8 @@ export const SCE_DESIGN_SYSTEM_GOVERNANCE_RULES = {
   "SCE-DS-GOV-CONTROL-001": {
     id: "SCE-DS-GOV-CONTROL-001",
     domain: "controls",
-    summary: "Binary ON/OFF settings must not use new raw checkboxes outside the DS-10 baseline allowlist.",
-    suggestion: "Use SwitchToggle / SwitchThumb from components/ui/SwitchToggle.tsx.",
+    summary: "User-facing checkboxes, including multi-selection and consent, are prohibited; native checkbox inputs are internal to NativeSwitch only.",
+    suggestion: "Use SwitchToggle / SwitchThumb / NativeSwitch from components/ui/SwitchToggle.tsx.",
   },
   "SCE-DS-GOV-CONTROL-002": {
     id: "SCE-DS-GOV-CONTROL-002",
@@ -125,33 +127,9 @@ export const SCE_DESIGN_SYSTEM_GOVERNANCE_RULES = {
 
 export type SceDesignSystemGovernanceRuleId = keyof typeof SCE_DESIGN_SYSTEM_GOVERNANCE_RULES;
 
-/** Post-DS-10 clean baseline — checkbox occurrences limited to these production paths. */
+/** Product-owner rule (31 Dec 2026): one private native input implementation, no legacy UI exemptions. */
 export const SCE_GOVERNANCE_CHECKBOX_BASELINE_PATHS = [
-  "components/design-system/icons/specimen/SceIconSpecimen.tsx",
-  "components/infoboard/v2/designer/anlageplan/AnlageplanDesignerClient.tsx",
   "components/sce/forms/SceCheckbox.tsx",
-  "components/admin/teams/communication/TeamFormalCommunicationComposer.tsx",
-  "components/admin/teams/registration/StepPublication.tsx",
-  "components/admin/teams/registration/StepSeasonAndOrgUnit.tsx",
-  "components/admin/matchcenter/SpieleManagementMatchRow.tsx",
-  "components/admin/registrations/RegistrationInbox.tsx",
-  "components/admin/workspace/WorkspaceListViewOptions.tsx",
-  "components/admin/communication/inbox/CommunicationInboxConversationList.tsx",
-  "components/admin/communication/club/ClubCommunicationComposer.tsx",
-  "components/admin/communication/kampagnen/KampagnenListToolbar.tsx",
-  "components/admin/persons/PersonCreateSheet.tsx",
-  "components/admin/persons/PersonAccessRolesCard.tsx",
-  "components/admin/communication/vorlagen/VorlageManagementForm.tsx",
-  "components/admin/communication/audience/CommunicationAudienceSelector.tsx",
-  "components/admin/communication/campaign/CampaignComposer.tsx",
-  "components/admin/seasons/TeamRolloverPanel.tsx",
-  "components/admin/planning-hub/AggregatedActivityInspectionDialog.tsx",
-  "components/admin/planning-hub/PlanningHubManipulationResourceAvailabilityBoard.tsx",
-  "components/admin/users/people-access/PeopleAccessWizard.tsx",
-  "components/admin/users/AddPersonAccessFlow.tsx",
-  "components/admin/users/UserRolesForm.tsx",
-  "components/admin/roles/RoleAssignmentPanel.tsx",
-  "components/admin/roles/RolePermissionEditor.tsx",
 ] as const;
 
 /** Documented modal-first deep-link /new fallbacks (DS-10 closure baseline — not primary create UX). */

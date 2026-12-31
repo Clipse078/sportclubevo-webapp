@@ -925,6 +925,7 @@ jobs:
             components/admin/workspace/__tests__/WorkspaceDocumentTable.browser.test.ts \
             components/admin/workspace/__tests__/WorkspaceDocumentTable.discovery.test.tsx \
             components/admin/workspace/__tests__/WorkspaceBatchMoveDialog.test.tsx \
+            components/admin/workspace/__tests__/WorkspaceListViewOptions.test.tsx \
             lib/workspace/__tests__/workspace-batch-move.test.ts \
             lib/workspace/__tests__/document-move-source-guard.test.ts \
             lib/workspace/access/__tests__/move-containment.test.ts \
@@ -940,7 +941,7 @@ jobs:
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==14||cases.length<152||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==15||cases.length<153||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Knowledge discovery: "+cases.length+" passed, no skips, actual Chromium included.");
           JS
   knowledge-discovery-authenticated:
@@ -2451,11 +2452,11 @@ jobs:
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/team-registration.json"
-          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/teams/__tests__/team-registration-review.test.ts lib/teams/__tests__/team-registration-service.test.ts app/api/teams/register/__tests__/route.test.ts
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/teams/__tests__/team-registration-review.test.ts lib/teams/__tests__/team-registration-service.test.ts app/api/teams/register/__tests__/route.test.ts components/admin/teams/registration/__tests__/RegistrationStepSwitches.test.tsx components/admin/registrations/__tests__/registration-inbox-ux.test.tsx
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const cases=data.testResults.flatMap(result=>result.assertionResults);
-          if(data.testResults.length!==3||cases.length!==92||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests) process.exit(1);
+          if(data.testResults.length!==5||cases.length!==103||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests) process.exit(1);
           console.log("Registration: "+cases.length+" passed, none skipped.");
           JS
 
@@ -4215,7 +4216,7 @@ jobs:
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==15||cases.length<46||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==16||cases.length<128||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Reviewed funding and commitment: "+cases.length+" passed, no skipped cases, disposable migration and actual Chromium included.");
           JS
       - name: Finance stylesheet delivery and adjacent range and policy regressions

@@ -74,8 +74,8 @@ it("does not share an existing note until explicitly toggled and saved",async()=
 it("requires fresh explicit confirmation after the target, shirt number, note or share choice changes",async()=>{
   const fetcher=vi.fn(async()=>({ok:true,json:async()=>({status:200})}));vi.stubGlobal("fetch",fetcher);
   render(<SquadEditor {...rosterProps}/>);
-  fireEvent.change(screen.getByLabelText("Aktion"),{target:{value:"transfer"}});
-  const target=screen.getByLabelText("Zielkader");
+  fireEvent.change(screen.getByRole("combobox",{name:"Aktion",exact:true}),{target:{value:"transfer"}});
+  const target=screen.getByRole("combobox",{name:"Zielkader",exact:true});
   fireEvent.change(target,{target:{value:"target-a"}});
   const save=screen.getByRole("button",{name:"Wechseln"});
   let confirm=screen.getByRole("switch",{name:"Teamwechsel bestätigen · Synthetic A"});

@@ -195,8 +195,9 @@ async function main(){
       await page.goto(base+"/dashboard/teams/"+team+"/kader");
       await page.getByRole("button",{name:"Synthetic Roster"+width+" bearbeiten",exact:true}).click();
       const rosterSheet=page.getByRole("dialog",{name:"Spielerprofil"});
-      await rosterSheet.getByLabel("Aktion",{exact:true}).selectOption("transfer");
-      await rosterSheet.getByLabel("Zielkader",{exact:true}).selectOption(secondary+"-current");
+      await rosterSheet.waitFor({state:"visible"});
+      await rosterSheet.getByRole("combobox",{name:"Aktion",exact:true}).selectOption("transfer");
+      await rosterSheet.getByRole("combobox",{name:"Zielkader",exact:true}).selectOption(secondary+"-current");
       const confirmation=rosterSheet.getByRole("switch",{name:/Teamwechsel bestätigen · /});
       assert.equal(await confirmation.getAttribute("aria-checked"),"false");
       assert(await rosterSheet.getByRole("button",{name:"Wechseln",exact:true}).isDisabled());
