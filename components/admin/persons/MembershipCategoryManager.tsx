@@ -1,7 +1,8 @@
 "use client";
 
-import { lazy, Suspense, useState, type FormEvent } from "react";
+import { lazy, Suspense, useId, useState, type FormEvent } from "react";
 import { Archive, Pencil, Plus, RotateCcw, X } from "lucide-react";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { MembershipCategoryReview } from "./MembershipCategoryReview";
 
 import { DEFAULT_MEMBERSHIP_COLOR, LEGACY_MEMBERSHIP_CLASSES, membershipCategoryPaint, membershipCategoryContrast, MEMBERSHIP_COLOR_PRESETS, parseCategoryInput, type LegacyMembershipClass } from "@/lib/people/membership-category-policy";
@@ -26,6 +27,7 @@ export default function MembershipCategoryManager({ initialCategories, canManage
   const [editing, setEditing] = useState<CategoryRow | "new" | null>(null);
   const [form, setForm] = useState(initialForm);
   const [showArchived, setShowArchived] = useState(false);
+  const archivedToggleId=useId();
   const [query, setQuery] = useState("");
   const [lifecycle, setLifecycle] = useState<CategoryRow | null>(null);
   const [busy, setBusy] = useState(false);
@@ -86,13 +88,9 @@ export default function MembershipCategoryManager({ initialCategories, canManage
         <p className="text-xs text-[var(--text-2)]">Eigene Bezeichnungen und Farben; unabhängig von Zugriffsrechten und Beiträgen. {categories.length - activeCount} archiviert.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" role="switch" aria-checked={showArchived}
-          onClick={() => setShowArchived(current => !current)}
-          className="fca-button-secondary min-h-11 gap-2">
-          <span className={`inline-flex h-5 w-9 items-center rounded-full ${showArchived ? "bg-[var(--sce-primary)]" : "bg-[var(--border-strong)]"}`} aria-hidden>
-            <span className={`size-4 rounded-full bg-white shadow ${showArchived ? "translate-x-[18px]" : "translate-x-0.5"}`} />
-          </span> Archivierte anzeigen
-        </button>
+        <label htmlFor={archivedToggleId} className="fca-button-secondary min-h-11 gap-2 cursor-pointer">
+          <SwitchThumb id={archivedToggleId} aria-label="Archivierte anzeigen" checked={showArchived} onChange={setShowArchived}/> Archivierte anzeigen
+        </label>
         {canEdit && <button type="button" className="fca-button-primary min-h-11 gap-2" onClick={() => open("new")} disabled={busy || starterOpen || !!lifecycle}><Plus size={16} aria-hidden/> Typ hinzufügen</button>}
       </div>
     </div>

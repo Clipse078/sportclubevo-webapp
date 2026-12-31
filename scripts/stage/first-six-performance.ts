@@ -319,10 +319,10 @@ async function interaction(page: Page, mode: Mode, device: Device, samples: Samp
     let start = performance.now();
     await selector.selectOption(teamSeason);
     const choice=page.getByLabel("Organisationseinheit hinzufügen",{exact:true});
-    const option=choice.getByRole("option",{name:firstUnit,exact:true});
+    const option=choice.locator('option[value="'+key+'-unit-0"]');
     await choice.waitFor({state:"visible"});
     await option.waitFor({state:"attached"});
-    const unitId=await option.getAttribute("value");assert(unitId);
+    const unitId=await option.getAttribute("value");assert(unitId);assert((await option.textContent())?.startsWith(firstUnit));
     record(samples,"season-usable",performance.now()-start);
     start=performance.now();await choice.selectOption(unitId);
     const selected=page.getByRole("listitem").filter({hasText:firstUnit});

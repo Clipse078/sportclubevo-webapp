@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { TEAM_REGISTRATION_SCOPE_HEADER, TEAM_REGISTRATION_CONTEXT_CHANGED } from "@/lib/teams/team-registration-scope";
 import { useRouter } from "next/navigation";
 import { SwitchToggle } from "@/components/ui/SwitchToggle";
@@ -35,6 +35,7 @@ export default function TeamRegistrationWorkspace({initialData, eligibilityConte
   const [mode, setMode] = useState<RegistrationMode>("DRAFT");
   const [reviewed, setReviewed] = useState<RegistrationReview | null>(null);
   const [federationOpen,setFederationOpen]=useState(false);
+  const federationRef=useCallback((node: HTMLDetailsElement|null)=>{if(node?.open)setFederationOpen(true)},[]);
   const [contextChanged,setContextChanged]=useState(false);
   const [optionalError,setOptionalError]=useState(false);
   const [optionalRetry,setOptionalRetry]=useState(0);
@@ -88,7 +89,7 @@ export default function TeamRegistrationWorkspace({initialData, eligibilityConte
   const choices = (data?.eligibleCompetitions ?? []).filter(c => !form.tournamentOnly || c.competitionType === "TOURNAMENT_SERIES");
   const selectedMapping = data?.unmappedFederationTeams.find(m => m.id === federationId);
   const availableUnits = data?.orgUnits.filter(u => !form.orgUnitIds.includes(u.id)) ?? [];
-  const ready = !contextChanged && !(pendingOptional && (form.participationType==="COMPETITION" || Boolean(federationId))) && !!(data && season && form.teamName.trim() && form.orgUnitIds.length && reviewComplete && (!form.existingTeamId || reused) &&
+  const ready = Boolean(eligibilityContext) && !contextChanged && !(pendingOptional && (form.participationType==="COMPETITION" || Boolean(federationId))) && !!(data && season && form.teamName.trim() && form.orgUnitIds.length && reviewComplete && (!form.existingTeamId || reused) &&
     form.orgUnitIds.every(id => data.orgUnits.some(u => u.id === id)) &&
     (form.participationType !== "COMPETITION" || form.tournamentOnly || !data.eligibleCompetitions.length || form.competitionId));
   function move(index: number, direction: number) {
@@ -119,10 +120,11 @@ export default function TeamRegistrationWorkspace({initialData, eligibilityConte
           websiteVisible: form.websiteVisible, infoboardVisible: form.infoboardVisible, publicationReview: reviewed,
         }),
       });
-      const result = await response.json();
       if(controller.signal.aborted)return;
-      if(response.redirected || [401,403].includes(response.status) || (response.status===409&&result.code===TEAM_REGISTRATION_CONTEXT_CHANGED)){setContextChanged(true);throw Error("Verwaltungskontext geändert. Bitte neu laden.");}
-      if (!response.ok || typeof result.teamId !== "string") throw new Error(result.error || "Registrierung fehlgeschlagen.");
+      const result = await response.json().catch(()=>null);
+      if(controller.signal.aborted)return;
+      if(response.redirected || [401,403].includes(response.status) || (response.status===409&&result?.code===TEAM_REGISTRATION_CONTEXT_CHANGED)){setContextChanged(true);throw Error("Verwaltungskontext geändert. Bitte neu laden.");}
+      if (!response.ok || typeof result?.teamId !== "string") throw new Error(result?.error || "Registrierung fehlgeschlagen.");
       router.push(`/dashboard/teams/${encodeURIComponent(result.teamId)}/administration`);
       router.refresh();
     } catch (err) {
@@ -179,7 +181,7 @@ export default function TeamRegistrationWorkspace({initialData, eligibilityConte
             <Field label="Wettkampf"><select aria-label="Wettkampf" className={control} value={form.competitionId ?? ""} disabled={pendingOptional||contextChanged} required={!form.tournamentOnly && data.eligibleCompetitions.length > 0} onChange={e => update("competitionId", e.target.value || null)}><option value="">Nicht zugeordnet</option>{choices.map(c => <option key={c.id} value={c.id}>{c.officialName}</option>)}</select></Field>
           </>}
           <SwitchToggle id="registration-standings" label="Ranglisten erlauben" checked={form.standingsEnabled} onChange={v => update("standingsEnabled", v)} />
-          <details ref={node=>{if(node?.open)setFederationOpen(true)}} onToggle={e=>{if(e.currentTarget.open)setFederationOpen(true)}} className="rounded-lg border border-[var(--border)] p-3"><summary className="min-h-11 cursor-pointer text-sm font-medium">Verbandsteam zuordnen (optional)</summary>{federationOpen&&<Field label="Verbandsteam (optional)"><select aria-label="Verbandsteam (optional)" className={control} disabled={pendingOptional||contextChanged} value={federationId} onChange={e => { setFederationId(e.target.value); setReviewed(null); }}><option value="">Keine Zuordnung</option>{data.unmappedFederationTeams.filter(m => m.providerIsActive).map(m => <option key={m.id} value={m.id}>{m.providerTeamName || m.externalTeamId} · {m.provider}</option>)}</select></Field>}</details>
+          <details ref={federationRef} onToggle={e=>{if(e.currentTarget.open)setFederationOpen(true)}} className="rounded-lg border border-[var(--border)] p-3"><summary className="min-h-11 cursor-pointer text-sm font-medium">Verbandsteam zuordnen (optional)</summary>{federationOpen&&<Field label="Verbandsteam (optional)"><select aria-label="Verbandsteam (optional)" className={control} disabled={pendingOptional||contextChanged} value={federationId} onChange={e => { setFederationId(e.target.value); setReviewed(null); }}><option value="">Keine Zuordnung</option>{data.unmappedFederationTeams.filter(m => m.providerIsActive).map(m => <option key={m.id} value={m.id}>{m.providerTeamName || m.externalTeamId} · {m.provider}</option>)}</select></Field>}</details>
         </Panel>
       </div>
       <aside className="min-w-0 space-y-4">
