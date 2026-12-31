@@ -1,0 +1,139 @@
+// Same guarded synthetic fixture, selectors and conditions on the exact STAGE
+// baseline and candidate. This is a lab, not real-user task-time or field INP.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { chromium, type Page } from "playwright";
+import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
+import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
+
+const base="http://127.0.0.1:3000";
+const mode=process.env.SCE_NAV_LAB_MODE;
+const expectedSha=process.env.SCE_NAV_LAB_SHA;
+const password=process.env.SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD;
+assert((mode==="candidate"||mode==="baseline")&&password&&expectedSha&&/^[a-f0-9]{40}$/.test(expectedSha));
+assert.equal(execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim(),expectedSha);
+assert(process.env.CI==="true"&&process.env.APP_ENV==="local");
+assertVerificationMutationAuthorized();
+const url=assertSafeVerificationDatabase();
+assert(new URL(url).hostname==="127.0.0.1"&&process.env.DATABASE_URL===url&&process.env.DIRECT_URL===url);
+const widths=[1440,3440,390,320];
+const output=".tmp/adaptive-navigation-paired";
+type Entry={width:number;cache:"fresh-browser"|"uncached"|"warm-cache";visit:number;lcp:number|null;cls:number|null;ttfb:number;usefulMs:number;transfer:number;cachedStatic:number};
+type Interaction={width:number;action:string;sample:number;elapsedMs:number;focusReturned?:boolean};
+const entries:Entry[]=[];
+const actions:Interaction[]=[];
+async function login(page:Page){
+  const csrf=await page.request.get(base+"/api/auth/csrf");assert(csrf.ok());
+  const result=await page.request.post(base+"/api/auth/callback/credentials",{form:{csrfToken:(await csrf.json()).csrfToken,email,password:password!,json:"true"}});
+  assert(result.ok());
+  const session=(await(await page.request.get(base+"/api/auth/session")).json()).user;
+  assert.equal(session.email,email);assert.equal(session.activeTenantId,tenantId);
+}
+async function main(){
+  mkdirSync(output,{recursive:true});
+  // Reject all egress without disabling HTTP caching in the warm-cache profile.
+  let blockedHttp=0,blockedConnect=0;
+  const proxy=createServer((_req,res)=>{blockedHttp++;res.writeHead(403,{"Content-Type":"text/plain","Cache-Control":"no-store"}).end("Synthetic QA: external network blocked");});
+  proxy.on("connect",(_req,socket)=>{blockedConnect++;socket.destroy();});
+  await new Promise<void>((resolve,reject)=>{proxy.once("error",reject);proxy.listen(0,"127.0.0.1",()=>{proxy.off("error",reject);resolve();});});
+  let browser:Awaited<ReturnType<typeof chromium.launch>>|undefined;
+  try{
+    const addr=proxy.address();assert(addr&&typeof addr!=="string");
+    browser=await chromium.launch({headless:true,args:[
+      "--proxy-server=http://127.0.0.1:"+addr.port,
+      "--proxy-bypass-list=<-loopback>;127.0.0.1:3000",
+      "--disable-background-networking","--disable-quic",
+    ]});
+    const probe=await browser.newPage();
+    const beforeHttp=blockedHttp;
+    assert.equal((await probe.goto("http://sce-nav-egress-check.invalid/",{waitUntil:"commit"}))?.status(),403);
+    assert(blockedHttp>beforeHttp);
+    const beforeConnect=blockedConnect;
+    await assert.rejects(()=>probe.goto("https://sce-nav-egress-check.invalid/",{waitUntil:"commit"}));
+    assert(blockedConnect>beforeConnect);
+    await probe.close();
+    for(const width of widths)for(const cache of ["fresh-browser","uncached","warm-cache"] as const)for(const freshVisit of cache==="fresh-browser"?[0,1,2,3,4]:[-1]){
+      const ctx=await browser.newContext({viewport:{width,height:900},locale:"de-CH",timezoneId:"Europe/Zurich",colorScheme:"light"});
+      const page=await ctx.newPage();page.setDefaultTimeout(30000);
+      const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));
+      if(cache==="uncached")await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+      await page.addInitScript(()=>{
+        const w=window as Window&{qaLcp?:number;qaCls?:number};
+        w.qaLcp=0;w.qaCls=0;
+        new PerformanceObserver(list=>{const last=list.getEntries().at(-1);if(last)w.qaLcp=last.startTime;}).observe({type:"largest-contentful-paint",buffered:true});
+        new PerformanceObserver(list=>{for(const raw of list.getEntries()){const e=raw as PerformanceEntry&{hadRecentInput?:boolean;value?:number};if(!e.hadRecentInput)w.qaCls=(w.qaCls??0)+(e.value??0);}}).observe({type:"layout-shift",buffered:true});
+      });
+      try{
+        if(width<768){
+          const cdp=await ctx.newCDPSession(page);
+          await cdp.send("Emulation.setCPUThrottlingRate",{rate:4});
+          await cdp.send("Network.enable");
+          await cdp.send("Network.emulateNetworkConditions",{offline:false,latency:150,downloadThroughput:1600000/8,uploadThroughput:750000/8});
+        }
+        await login(page);
+        // Five independent fresh browser contexts plus distinct first and
+        // five consecutive repeat visits in the uncached and warm-cache profiles.
+        for(const visit of freshVisit>=0?[freshVisit]:[0,1,2,3,4,5]){
+          const started=performance.now();
+          const response=await page.goto(base+"/dashboard",{waitUntil:"domcontentloaded"});
+          assert(response?.ok());assert.equal(new URL(page.url()).pathname,"/dashboard");
+          await page.getByText("Mein Tag",{exact:true}).first().waitFor();
+          const usefulMs=performance.now()-started;
+          await page.waitForLoadState("load");
+          await page.waitForTimeout(500);
+          const m=await page.evaluate(()=>{
+            const w=window as Window&{qaLcp?:number;qaCls?:number};
+            const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+            const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+            return {lcp:w.qaLcp||null,cls:w.qaCls??null,ttfb:nav.responseStart,
+              transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),
+              cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,
+              overflow:document.documentElement.scrollWidth>innerWidth+1};
+          });
+          assert(!m.overflow&&m.lcp!==null&&m.cls!==null,"Missing valid document metric or horizontal overflow");
+          entries.push({width,cache,visit,usefulMs,lcp:m.lcp,cls:m.cls,ttfb:m.ttfb,transfer:m.transfer,cachedStatic:m.cachedStatic});
+        }
+        if(cache==="warm-cache"){
+          const trigger=page.getByRole("button",{name:"Verein durchsuchen",exact:true});
+          const dialog=page.getByRole("dialog",{name:"Verein durchsuchen",exact:true});
+          const input=dialog.getByRole("combobox",{name:"Verein durchsuchen",exact:true});
+          const mobile=width<768;
+          const more=page.getByRole("button",{name:mode==="candidate"?"Mehr":"Weitere Navigation",exact:true});
+          const drawer=mode==="candidate"?page.getByRole("region",{name:"Navigation",exact:true}):page.getByTestId("global-nav-drawer");
+          // Warm once, separately recorded in the existing candidate functional
+          // lab. Exactly 30 common-path repetitions follow in each revision.
+          await trigger.click();await input.waitFor();await page.keyboard.press("Escape");await dialog.waitFor({state:"hidden"});
+          if(mobile){await more.click();await drawer.waitFor();await page.keyboard.press("Escape");await drawer.waitFor({state:"hidden"});}
+          for(let sample=1;sample<=30;sample++){
+            if(mobile){
+              let start=performance.now();await more.click();await drawer.waitFor();
+              actions.push({width,action:"More open",sample,elapsedMs:performance.now()-start});
+              start=performance.now();await page.keyboard.press("Escape");await drawer.waitFor({state:"hidden"});
+              const focusReturned=await more.evaluate(el=>el===document.activeElement);
+              actions.push({width,action:"More close",sample,elapsedMs:performance.now()-start,focusReturned});
+              if(mode==="candidate")assert(focusReturned,"Candidate must restore More focus");
+            }
+            let start=performance.now();await trigger.click();await input.waitFor();
+            await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox");
+            actions.push({width,action:"search open",sample,elapsedMs:performance.now()-start});
+            start=performance.now();await page.keyboard.press("Escape");await dialog.waitFor({state:"hidden"});
+            // Measure visible closure in both revisions; separately document
+            // focus success, and fail the candidate if focus does not return.
+            const focusReturned=await trigger.evaluate(el=>el===document.activeElement);
+            actions.push({width,action:"search close",sample,elapsedMs:performance.now()-start,focusReturned});
+            if(mode==="candidate")assert(focusReturned,"Candidate must restore search focus");
+          }
+        }
+        assert.deepEqual(errors,[],"Browser errors in paired measurement");
+      }finally{await ctx.close();}
+    }
+    assert.equal(entries.length,widths.length*(5+2*6));
+    assert.equal(actions.length,12*30);
+    const result={sha:expectedSha,mode,entries,actions,conditions:"Exact authenticated disposable fixture, Chromium; five fresh browser contexts, uncached repeats (interception), and genuine warm-cache repeats, 320/390 4x CPU 150ms Fast4G, desktop unthrottled. Not cold server, field INP, or real-user tasks."};
+    writeFileSync(output+"/lab.json",JSON.stringify(result,null,2)+"\n");
+    console.log("SCE_NAV_PAIRED_LAB",JSON.stringify(result));
+  }finally{await browser?.close();await new Promise<void>((resolve,reject)=>proxy.close(err=>err?reject(err):resolve()));}
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});
