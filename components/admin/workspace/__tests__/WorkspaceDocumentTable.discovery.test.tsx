@@ -8,6 +8,7 @@ import { discoverWorkspaceFiles } from "@/lib/workspace/ui/workspace-list-discov
 vi.mock("next-intl", () => ({ useLocale: () => "de-CH", useTranslations: () => (key: string, values?: Record<string, unknown>) => key + (values ? " " + JSON.stringify(values) : "") }));
 vi.mock("../WorkspaceDocumentRow", () => ({ WorkspaceDocumentRow: ({ document, bulkSelected, bulkDisabled, onToggleBulk }: { document: WorkspaceDocumentListItemDto; bulkSelected?: boolean; bulkDisabled?: boolean; onToggleBulk?: (id: string) => void }) => <tr><td>{document.name}{bulkSelected !== undefined ? <button type="button" aria-pressed={bulkSelected} disabled={bulkDisabled} aria-label={"Select " + document.name} onClick={() => onToggleBulk?.(document.id)}>Toggle</button> : null}</td></tr> }));
 vi.mock("../WorkspaceListViewOptions", () => ({ WorkspaceListViewOptions: () => null }));
+vi.mock("../WorkspaceBatchMoveDialog", () => ({ WorkspaceBatchMoveDialog: ({documents,scopeValid}:{documents:WorkspaceDocumentListItemDto[];scopeValid:boolean}) => <div role="dialog" aria-label="Batch move">{documents.map(document=>document.id).join(",")};{String(scopeValid)}</div> }));
 
 function document(id: string, name: string, version: { filename: string; mimeType: string } | null, updatedAt: string): WorkspaceDocumentListItemDto {
   return { id, folderId: "folder", name, status: "ACTIVE", currentVersionId: version ? "v-" + id : null, createdByUserId: null, updatedByUserId: null, createdAt: new Date("2026-12-01"), updatedAt: new Date(updatedAt),
@@ -88,4 +89,22 @@ it("bounds select-all to 50 active files and prevents selection above the cap", 
   expect(screen.getByRole("button",{name:"Select File 50",exact:true})).toBeDisabled();
   fireEvent.click(screen.getByRole("button",{name:"bulkClear"}));
   expect(screen.getByRole("button",{name:"Select File 50",exact:true})).toBeEnabled();
+});
+
+it("exposes bulk move only for a bounded same-folder editable selection and invalidates its dialog when access changes",()=>{
+  const editable=documents.map(document=>({...document,canEditDocument:true}));
+  const folders=[{id:"target",parentId:null,name:"Target",description:null,displayOrder:1,createdByUserId:null,updatedByUserId:null,createdAt:"2026-12-01",updatedAt:"2026-12-01",children:[]}];
+  const {rerender}=render(<WorkspaceDocumentTable documents={editable} folders={folders}/>);
+  fireEvent.click(screen.getByRole("button",{name:"bulkSelection"}));
+  const move=screen.getByRole("button",{name:"bulkMove"});
+  expect(move).toBeDisabled();
+  fireEvent.click(screen.getByRole("button",{name:"Select Protokoll 10"}));
+  expect(move).toBeDisabled();
+  fireEvent.click(screen.getByRole("button",{name:"Select Protokoll 2"}));
+  expect(move).toBeEnabled();
+  fireEvent.click(move);
+  expect(screen.getByRole("dialog",{name:"Batch move"})).toHaveTextContent("a,b;true");
+  rerender(<WorkspaceDocumentTable documents={[{...editable[0]!,canEditDocument:false},editable[1]!,editable[2]!]} folders={folders}/>);
+  expect(screen.getByRole("dialog",{name:"Batch move"})).toHaveTextContent("a,b;false");
+  expect(move).toBeDisabled();
 });

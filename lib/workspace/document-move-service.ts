@@ -19,6 +19,7 @@ export type WorkspaceDocumentMoveServiceErrorCode =
   | "INVALID_LIFECYCLE_STATE"
   | "INVALID_DESTINATION"
   | "MOVE_DENIED"
+  | "SOURCE_FOLDER_CHANGED"
   | "MOVE_FAILED";
 
 export class WorkspaceDocumentMoveServiceError extends Error {
@@ -43,6 +44,7 @@ export async function moveWorkspaceDocument(input: {
   actor: WorkspaceActorContext;
   documentId: string;
   newFolderId: string | null;
+  expectedSourceFolderId?: string | null;
 }): Promise<{ documentId: string; folderId: string | null }> {
   const tenantId = input.tenantId.trim();
   const actorUserId = input.actorUserId.trim();
@@ -87,6 +89,15 @@ export async function moveWorkspaceDocument(input: {
     throw new WorkspaceDocumentMoveServiceError(
       "INVALID_LIFECYCLE_STATE",
       "Nur aktive Dokumente können verschoben werden.",
+    );
+  }
+
+  if (input.expectedSourceFolderId !== undefined &&
+      (existing.folderId !== input.expectedSourceFolderId ||
+       input.actor.graph.documents.get(documentId)?.folderId !== input.expectedSourceFolderId)) {
+    throw new WorkspaceDocumentMoveServiceError(
+      "SOURCE_FOLDER_CHANGED",
+      "Das Dokument wurde zwischenzeitlich verschoben. Bitte aktualisieren.",
     );
   }
 
@@ -151,6 +162,7 @@ export async function moveWorkspaceDocument(input: {
       where: {
         id: documentId,
         tenantId,
+        folderId: existing.folderId,
         status: WorkspaceDocumentStatus.ACTIVE,
         trashedAt: null,
         archivedAt: null,
@@ -163,8 +175,8 @@ export async function moveWorkspaceDocument(input: {
 
     if (result.count !== 1) {
       throw new WorkspaceDocumentMoveServiceError(
-        "MOVE_FAILED",
-        "Das Dokument konnte nicht verschoben werden.",
+        input.expectedSourceFolderId !== undefined ? "SOURCE_FOLDER_CHANGED" : "MOVE_FAILED",
+        "Das Dokument konnte nicht verschoben werden. Bitte aktualisieren.",
       );
     }
 

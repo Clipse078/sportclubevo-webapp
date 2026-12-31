@@ -1305,3 +1305,7 @@ Existing own-account membership, current tasks.view, tenant-qualified assignee/s
 ### CR073 · Multi-file internal link copy
 
 Active current authorized folder DTOs only; selected IDs are ephemeral, capped at 50, reset on filtered source/folder/lifecycle/tenant/actor change. Clipboard includes stable internal URLs only; no names, content, token, external grant, provider, endpoint, migration or write. Current server access guards re-authorize recipients, including after revocation. [Delivery record](SCE-CR073-BULK-INTERNAL-LINKS-20261231.md).
+
+### CR073 bounded multi-file move (31 December 2026)
+- Workspace file list: existing authorized editable DTOs only; 2–10 selected files, explicit destination and access preview, second confirmation. Existing `workspace.manage`, resource-level source/destination edit and no-widening guards re-evaluated per file; optional expected-source check and observed-source mutation predicate. No API route, provider, migration, grant or new background request.
+- Non-atomic sequential writes, stop on first denial/unconfirmed outcome, existing audit event only on successful move, no retry; refresh before retrying. Native/hosted runtime and independent visual/9.5 acceptance remain follow-ups.

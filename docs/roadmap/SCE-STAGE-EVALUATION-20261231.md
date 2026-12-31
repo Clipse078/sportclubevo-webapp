@@ -1,6 +1,6 @@
 # SportClubEvo · Original 82 CRs — STAGE evaluation ledger
 
-Snapshot: 31 December 2026, 20:12 CET, after later CR083 PR #1271 (outside original 82). GitHub Vercel status success; independent Vercel READY deployment `dpl_BQHNU1XjbeTkhczTzGzMHQ3FkXZV` and exact `stage.sportclubevo.com` alias confirmed. STAGE commit `74f7d4405303c9951cf49c532639532324866a61`; PROD remains `37713ee237691d704203c840f2fc1fa5850a32bf`; FCA operational alias remains its unchanged PROD deployment.
+Snapshot: 31 December 2026, 20:25 CET, after CR073 PR #1272. GitHub Vercel status success; independent Vercel READY deployment `dpl_Fg7crq8zgQ4gzNmmoMLEP4my6o9M` and exact `stage.sportclubevo.com` alias confirmed. STAGE commit `41b49d9d60ec62273c89601c53e5957304f91f23`; PROD remains `37713ee237691d704203c840f2fc1fa5850a32bf`; FCA operational alias remains its unchanged PROD deployment. Later CR083 #1271 also live, outside original 82.
 
 **82/82 original CRs have baseline or incremental STAGE release evidence (100%). Full independent acceptance is not certified.** This is a release-provenance inventory, not a full independent acceptance audit. Merged PR title/CR association establishes scoped delivery evidence; it does not prove every criterion or all runtime paths. The [original register](SCE-CHANGE-REQUEST-REGISTER.md) preserves the original scope and acceptance criteria. The original CR004 was already verified live in that register. CR083 and CR084 are later requests and not in the 82 denominator.
 
@@ -80,7 +80,7 @@ The STAGE-only evaluation exceptions still apply: independent 9.5/10, visual com
 | CR070 | Read-only authorized documentation landing and explicit setup | STAGE evaluation increment | [#1225](https://github.com/Clipse078/sportclubevo-webapp/pull/1225) |
 | CR071 | Minimal documentation page tree, direct draft authoring, autosave and clear publish/version controls | STAGE evaluation increment | [#1226](https://github.com/Clipse078/sportclubevo-webapp/pull/1226) |
 | CR072 | Reusable page templates and contextual links: org, team, strategy, goal, task, meeting | STAGE evaluation increment | [#1226](https://github.com/Clipse078/sportclubevo-webapp/pull/1226) |
-| CR073 | File operations: reliable upload, preview, version, drag/drop, selected details, batch move and share | STAGE evaluation increment | [#1250](https://github.com/Clipse078/sportclubevo-webapp/pull/1250) |
+| CR073 | File operations: reliable upload, preview, version, drag/drop, selected details, batch move and share | STAGE evaluation increment — bounded active file selection and internal link copying | [#1250](https://github.com/Clipse078/sportclubevo-webapp/pull/1250), [#1272](https://github.com/Clipse078/sportclubevo-webapp/pull/1272) |
 | CR074 | Knowledge/files security, migration parity, performance and independent 9.5 acceptance | STAGE evaluation increment | [#1250](https://github.com/Clipse078/sportclubevo-webapp/pull/1250) |
 | CR075 | **P0 release gate:** parent/guardian and trainer exact tenant, team-season and organisation isolation across web and native app | STAGE evaluation increment | [#1249](https://github.com/Clipse078/sportclubevo-webapp/pull/1249) |
 | CR076 | Native Datenschutz/Datenschutzerklärung connected to existing SCE privacy/consent module | STAGE evaluation increment | [#1249](https://github.com/Clipse078/sportclubevo-webapp/pull/1249) |

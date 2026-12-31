@@ -31,7 +31,9 @@
       "bulkLimit": "Up to {count} files per selection.",
       "bulkCopied": "{count, plural, one {# link copied} other {# links copied}}",
       "bulkCopyFailed": "Links could not be copied. Please try again.",
-      "bulkSelectDocument": "Select file: {name}"
+      "bulkSelectDocument": "Select file: {name}",
+      "bulkMove": "Move files",
+      "bulkMoveLimit": "Select 2–{count} editable files in the same folder to move."
     },
     "preview": {
       "retryPreview": "Try again",
@@ -110,6 +112,30 @@
     "access": {
       "whoHasAccessHeading": "Who has access?",
       "directGrantsHeading": "Direct on this resource"
+    },
+    "batchMove": {
+      "title": "Move {count} files",
+      "description": "Choose a destination and check access before moving the files.",
+      "selectedFiles": "Selected files",
+      "destination": "Destination folder",
+      "chooseFolder": "Choose a folder",
+      "cancel": "Cancel",
+      "check": "Check access",
+      "confirm": "Confirm move",
+      "closeRefresh": "Close and refresh",
+      "scopeChanged": "Files or permissions changed. Close this dialog and select the files again.",
+      "checking": "Checking access…",
+      "denied": "At least one file cannot be moved. No files have been moved.",
+      "unavailable": "The check could not be confirmed. No files have been moved.",
+      "ready": "Access checked for {count} files.",
+      "reduction": "Access may be reduced for {count} files.",
+      "confirmHint": "Files move individually and permissions are checked again. The operation stops on failure; files already moved stay in the destination.",
+      "progress": "{count} of {total} files moved…",
+      "moved": "{count} of {total} files moved.",
+      "rejected": "Not moved: {name}. The operation stopped.",
+      "unconfirmed": "Move not confirmed: {name}. Check the current location.",
+      "notAttempted": "{count, plural, one {# file was not attempted.} other {# files were not attempted.}}",
+      "refreshHint": "Refresh the list to check the current state. Nothing is retried automatically."
     }
   },
   "PersonalDashboard": {
