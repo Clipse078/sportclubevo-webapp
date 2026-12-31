@@ -71,3 +71,7 @@ console.log("SCE_FINANCE_MESSAGE_BOUNDARY "+JSON.stringify({
   dynamicLocalImportSources:[...dynamic].sort(),unresolvedFinanceImportSources:[...unresolved].sort(),
 }));
 if(!consumers.length||!reached.length)throw Error("Finance message route inventory empty");
+
+if (process.argv.includes("--assert") && (outside.length || unresolved.size)) {
+  throw Error("Finance translation consumer is not proven to be within its route provider; keep the catalogue at root or relocate the consumer.");
+}

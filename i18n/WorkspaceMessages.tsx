@@ -2,12 +2,13 @@
 
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
-import { catalog } from "./catalog";
+import commonMessages from "./generated/de-common.json";
+import { WORKSPACE_LOCALE } from "./locale";
 
-/** The fixed catalog travels in a cacheable chunk instead of every HTML response. */
+/** Shared messages are cacheable; Finance is mounted only in the Finance route layout. */
 export function WorkspaceMessages({ children, timeZone }: { children: ReactNode; timeZone: string }) {
   return (
-    <NextIntlClientProvider {...catalog} timeZone={timeZone}>
+    <NextIntlClientProvider locale={WORKSPACE_LOCALE} messages={commonMessages} timeZone={timeZone}>
       {children}
     </NextIntlClientProvider>
   );

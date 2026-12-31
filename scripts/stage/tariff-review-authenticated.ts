@@ -215,7 +215,24 @@ async function main(){
     await db.guardianRelationship.deleteMany({where:{tenantId,guardianPersonId:familyIds[0],childPersonId:{in:familyIds.slice(1)}}});
     await db.personMembership.deleteMany({where:{tenantId,personId:{in:familyIds}}});
     await db.person.deleteMany({where:{tenantId,id:{in:familyIds}}});
-    console.log("Signed-in tariff conflicts, keyboard return, deduplication and contact restrictions and independent family preview passed");
+    // A genuine Finance client translation consumer must still hydrate correctly
+    // inside its route-scoped catalogue. Open and cancel a real dialog without mutation.
+    const translationErrors:string[]=[];
+    page.on("pageerror",error=>{if(/MISSING_MESSAGE|IntlError/.test(error.message))translationErrors.push(error.message)});
+    page.on("console",message=>{if(/MISSING_MESSAGE|IntlError/.test(message.text()))translationErrors.push(message.text())});
+    const financeYearsBefore=await db.financeYear.count({where:{tenantId}});
+    await page.goto(base+"/dashboard/finance/settings");
+    await page.getByRole("heading",{name:"Finanzjahre",exact:true}).waitFor();
+    await page.getByRole("heading",{name:"Basiswährung",exact:true}).waitFor();
+    const createYear=page.getByRole("button",{name:"Finanzjahr hinzufügen",exact:true});
+    await createYear.click();
+    const createDialog=page.getByRole("dialog",{name:"Finanzjahr hinzufügen"});
+    await createDialog.getByRole("button",{name:"Finanzjahr erstellen",exact:true}).waitFor();
+    await createDialog.getByRole("button",{name:"Abbrechen",exact:true}).click();
+    await createDialog.waitFor({state:"hidden"});
+    assert.deepEqual(translationErrors,[],"Unexpected Finance catalogue errors");
+    assert.equal(await db.financeYear.count({where:{tenantId}}),financeYearsBefore,"Translation QA must not create an accounting year");
+    console.log("Signed-in tariff conflicts, keyboard return, deduplication and contact restrictions, independent family preview and Finance client catalogue passed");
   }finally{await browser.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{await db.$disconnect();await pool.end()});

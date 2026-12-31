@@ -74,7 +74,16 @@ jobs:
 
       - name: Resolve exact Finance translation route ownership
         if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
-        run: node scripts/stage/finance-message-boundary.mjs
+        run: |
+          node scripts/stage/finance-message-boundary.mjs --assert
+          node scripts/stage/split-workspace-messages.mjs --check
+          output="$RUNNER_TEMP/workspace-message-boundary-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" i18n/__tests__/workspace-message-boundary.test.tsx
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=data.testResults.flatMap(result=>result.assertionResults);
+          if(data.testResults.length!==1||tests.length!==2||tests.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          JS
 
       - name: Install existing Chromium verification dependency
         if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))) && matrix.check == 'typecheck' }}
