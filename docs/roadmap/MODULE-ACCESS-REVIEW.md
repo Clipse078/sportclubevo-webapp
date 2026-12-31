@@ -1261,3 +1261,7 @@ Existing Material authority and independent current Workspace view/ordinary acti
 
 ## CR063 · Physical receipt evidence and explicit team handoff (31 December 2026)
 Existing Material + teams + people authorities can assign actual already-recorded canonical quantity stock receipts, after a pinned explicit shortage review, to the exact current trainer cart without booking stock again. Exact current cart revision and historical receipt delta are validated; cumulative attribution of a receipt across latest carts is bounded by its actual physical quantity in the serializable transaction, and one cart line cannot repeat the same movement. Existing explicit stock issue is separate; assigned receipt evidence remains in the append-only cart history. No supplier commitment, invoice, budget, order submission or new stock movement via the evidence action. [Delivery record](SCE-CR063-PHYSICAL-RECEIPT-EVIDENCE-20261231.md).
+
+### CR061 · supplier quote approval preview
+
+Material+Teams and existing Finance VIEW/ADMIN plus canonical commitment-policy read authorization, with explicit commitment source DENY respected. Exact current stock-first grouped choices and supplier version rechecked at evaluation; no new financial permission, approval, reservation, commitment, stock or persisted quotation.
