@@ -3,6 +3,7 @@ import { financeWorkspaceHref } from "@/lib/finance/navigation/finance-hub-route
 import { usePlanningLineSaves } from "./usePlanningLineSaves";
 import { DepartmentPlan } from "./DepartmentPlan";
 import { SeasonFundingPreview } from "./SeasonFundingPreview";
+import { CrossYearSeasonFundingPreview } from "./CrossYearSeasonFundingPreview";
 import { AccountChart } from "@/components/admin/finance/AccountChart";
 
 import {
@@ -50,6 +51,7 @@ import {
   approveBudgetAction,
   createAnnualBudgetAction,
   saveBudgetLineAction, readPlan, savePlan, readSeasonFundingPlanningContext,
+  readCrossYearFundingOptions, readCrossYearFundingContexts, evaluateCrossYearFundingScenario,
   startWorkingRevisionAction,
   type CreateAnnualBudgetActionResult,
 } from "@/app/(admin)/dashboard/finance/budget/actions";
@@ -644,6 +646,7 @@ function BudgetWorkspaceEditor(props: {
       <SeasonFundingPreview key={`${props.snapshot.financeYearId}:${props.snapshot.approvedBaseline?.versionId ?? "none"}`}
         yearId={props.snapshot.financeYearId} baselineId={props.snapshot.approvedBaseline?.versionId ?? null}
         locale={props.formattingLocale} load={readSeasonFundingPlanningContext} />
+      <CrossYearSeasonFundingPreview key={`cross:${props.snapshot.financeYearId}:${props.snapshot.approvedBaseline?.versionId ?? "none"}`} locale={props.formattingLocale} loadOptions={readCrossYearFundingOptions} loadContexts={readCrossYearFundingContexts} evaluate={evaluateCrossYearFundingScenario} />
       <details className="rounded-xl border border-[var(--border)] p-3"><summary className="cursor-pointer text-sm font-semibold">{props.formattingLocale.startsWith("de")?"Diagramm nach Konto":"Chart by account"}</summary><AccountChart kind="budget" scope={props.snapshot.financeYearName} currency={props.workspaceCurrency} locale={props.formattingLocale}
 
         rows={props.snapshot.rows.filter(r=>r.semantic==="INCOME"||r.semantic==="EXPENSE").map(r=>({id:r.accountId,name:r.accountName,context:r.reportingGroupName,income:r.semantic==="INCOME",value:draftAmounts[r.accountId]===undefined?r.amountMinor:draftAmounts[r.accountId]!}))}/></details>
