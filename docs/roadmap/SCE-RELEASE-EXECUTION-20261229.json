@@ -88,8 +88,8 @@
       "package": "B",
       "target": "[Vereinsentwicklung – Strategie, Ziele und Aufgaben](CR002/development-tree-v1.webp); [Sitzungsmodus – Agenda, focus timer and results](CR013/meeting-focus-v1.webp); [Verein konfigurieren – Sport profiles and defaults](CR032/sport-tenant-setup-v1.webp)",
       "acceptance": "HOLD",
-      "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
-      "verificationRemaining": "Semantic Copper Glyph search results and icon adoption regression corrected; remaining cross-area sport variants and visual adoption unverified.",
+      "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
+      "verificationRemaining": "Semantic Copper Glyph search results and icon adoption regression corrected; remaining cross-area sport variants and visual adoption unverified.\nConcurrent #1252 exact 9667f946069b9399777b5b32fa290eb687b687eb READY: 78 scoped tests and real signed-in Chromium pass; full product-wide/adoption scope, serial multi-unit and independent 9.5 remain HOLD.",
       "latestVerificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md"
     },
     {
@@ -1332,7 +1332,9 @@
       "registerStatus": "P3 · Optional",
       "package": "F",
       "target": "[Material – Image-led catalogue and article details](CR047/material-catalog-v1.webp); [Optional mobile inventory – QR scan and stock count](CR054/inventory-mobile-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
+      "verificationRemaining": "\nConcurrent #1252 exact 9667f946069b9399777b5b32fa290eb687b687eb READY: 78 scoped tests and real signed-in Chromium pass; full product-wide/adoption scope, serial multi-unit and independent 9.5 remain HOLD."
     },
     {
       "id": "CR053",
@@ -3164,7 +3166,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T13:31:48.513Z",
+      "asOf": "2026-12-31T13:39:12.241Z",
       "verifiedStage": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -3302,20 +3304,20 @@
         "merge": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
         "deployment": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       },
-      "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.",
-      "currentGitStage": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
+      "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.\n14:39 CET: #1252 concurrent CR001/052 evaluation exact STAGE 9667f946, 68/82 original deployed, 14 original + CR084 not deployed. PROD verified unchanged at 37713ee. #1240 candidate previously exact CI green, now 24 incoming paths incl 11 overlaps must reconcile before republishing. New actual signed-in financial QA and matched lab authored; not yet published or executed.",
+      "currentGitStage": "9667f946069b9399777b5b32fa290eb687b687eb",
       "currentStageAlias": {
-        "deployment": "dpl_HXDfXsQtMnAm1pZbD5LGcweTEMaW",
+        "deployment": "dpl_2VjFVZGuQEJMMPtbcyWmXbQkL2ob",
         "state": "READY",
-        "sha": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
+        "sha": "9667f946069b9399777b5b32fa290eb687b687eb",
         "alias": "stage.sportclubevo.com",
         "signedInHosted": "UNVERIFIED",
         "health": "200 ok",
-        "diag": "200 exact SHA; ACCEPTANCE identity PASS; isolated DB fingerprint unchanged",
-        "probeAt": "2026-12-31T13:59:56+01:00"
+        "diag": "200 exact SHA; ACCEPTANCE identity PASS",
+        "probeAt": "2026-12-31T13:39:12.241Z"
       },
-      "deployedOriginalStageEvaluation": 66,
-      "originalNotYetDeployed": 16,
+      "deployedOriginalStageEvaluation": 68,
+      "originalNotYetDeployed": 14,
       "qualityRecovery": {
         "pr": 1239,
         "head": "84d15d14d3647245b503cc448aa6e6257c9266cd",
@@ -4375,6 +4377,24 @@
           "focused": 50,
           "authenticatedJob": 163993639310,
           "disposition": "Concurrent independent STAGE evaluation merge; 50 exact focused tests 4 suites, integrated build/typecheck, actual isolated signed-in desktop/mobile kit targets, exact active season, no stock mutation, local QR/barcode resolution, synthetic video decode/stopped camera, PNG label, confirmed count, stale edit, duplicate and restricted access, route/migration/performance/design/ratchet green. Physical device/hardware camera, broader templates/barcodes, independent 9.5 and hosted signed-in acceptance HOLD. No new waiver by this goal."
+        },
+        {
+          "crs": [
+            "CR001",
+            "CR052"
+          ],
+          "pr": 1252,
+          "head": "9ee76a2fd13f9eb085ad4c33fc6874b47206d9d0",
+          "merge": "9667f946069b9399777b5b32fa290eb687b687eb",
+          "deployment": "dpl_2VjFVZGuQEJMMPtbcyWmXbQkL2ob",
+          "alias": "stage.sportclubevo.com",
+          "ci": 52972120300,
+          "focused": {
+            "passed": 78,
+            "suites": 9
+          },
+          "authenticatedJob": 164010524505,
+          "disposition": "Concurrent scoped STAGE evaluation witnessed; exact alias READY health 200, diag 200 exact SHA ACCEPTANCE identity PASS. Local real authenticated serial uniqueness/immutable mode/invalid quantity, consumable audit/no loans, batch/request exclusion, independent serialized approval and issue, sport venue variants/neutral rooms/forced-colour ink. Product-wide icons, grouped serial per SKU, legacy conversion, consumable procurement, real-device and independent final 9.5 HOLD. No new exception authorized by this run."
         }
       ],
       "preparedProcurementDomain": {
@@ -4534,7 +4554,7 @@
             "head": "4995f54b31e2e895de430dd3bbe4e3fe67f7f2ba",
             "tree": "120ba136fe312f722dc08668b66f4700fc2da108",
             "base": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
-            "status": "EXACT_APPLICABLE_CI_GREEN_INDEPENDENT_ACCEPTANCE_HOLD",
+            "status": "PREVIOUS_EXACT_CI_GREEN_NEW_STAGE_REBASE_REQUIRED",
             "prev": "81874b35aca749908947572aaeb0e7b4332d8699",
             "run": 52971457890,
             "previousExact": {
