@@ -2051,6 +2051,9 @@ jobs:
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 \
             components/admin/teams/__tests__/TeamsOverviewGrid.test.tsx \
             components/admin/teams/__tests__/TeamCockpitVisibilityBar.test.tsx \
+            components/admin/teams/__tests__/RosterStaffToggleControls.test.tsx \
+            lib/teams/__tests__/team-staff.test.ts \
+            lib/teams/__tests__/staff-authority-db.test.ts \
             components/admin/teams/__tests__/TeamCockpitNav.test.tsx \
             components/admin/seasons/__tests__/TeamRolloverPanel.selection.test.tsx \
             lib/teams/__tests__/team-registration-service.test.ts \
@@ -4190,6 +4193,7 @@ jobs:
             lib/finance/__tests__/season-funding-plan-summary.test.ts \
             lib/finance/__tests__/own-team-budget.test.ts \
             components/admin/finance/__tests__/SeasonFundingPreview.browser.test.ts \
+            components/admin/finance/__tests__/BudgetFundingJumpLinks.test.tsx \
             components/admin/finance/__tests__/SeasonFundingPreview.test.tsx \
             components/admin/finance/__tests__/FinanceBudgetWorkspacePanel.ux.test.tsx \
             lib/finance/__tests__/finance-07b-commitment-workspace.test.ts \

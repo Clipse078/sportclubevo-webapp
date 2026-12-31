@@ -107,7 +107,7 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist
     finally { pending.current = false; setBusy(false); }
   }
   return (
-    <section aria-labelledby={heading} className={`${s.plan} ${s.seasonFunding}`}>
+    <section id="finance-season-funding" tabIndex={-1} aria-labelledby={heading} className={`${s.plan} ${s.seasonFunding} scroll-mt-28`}>
       <div className={s.teamReviewHeader}>
         <h2 id={heading}><CalendarRange size={19} aria-hidden /> Saisonbudgets planen</h2>
         {baselineId && <button type="button" disabled={busy || dirty} onClick={() => void refresh()}>{busy ? "Lädt…" : data ? "Neu laden" : "Vorschau öffnen"}</button>}

@@ -51,7 +51,7 @@ export function CrossYearSeasonFundingPreview({locale,loadOptions,loadContexts,e
     if(busy||provisional?.kind!=="valid")return;setBusy(true);setChecked(undefined);setError("");
     try{setChecked(await evaluate(selection,teamId,drafts));}catch{setError("Aktuelle Planungsprüfung nicht verfügbar. Bitte neu laden.");}finally{setBusy(false);}
   }
-  return <section aria-labelledby={heading} className={`${s.plan} ${s.seasonFunding}`}>
+  return <section id="finance-cross-year-funding" tabIndex={-1} aria-labelledby={heading} className={`${s.plan} ${s.seasonFunding} scroll-mt-28`}>
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 id={heading} className="flex items-center gap-2"><CalendarRange size={19} aria-hidden/> Saisonbudget über Finanzjahre</h2><button type="button" className={button} onClick={()=>void refresh()} disabled={busy}>{options?"Finanzjahre neu laden":"Finanzjahre laden"}</button></div>
     <p className="text-sm">Eine Team-Saison über zwei explizite freigegebene Jahresbudgets planen. Nur Vorschau: keine freigegebene Saisonfinanzierung, Reservierung oder Ausgabenberechtigung.</p>
     {error&&<p role="alert">{error}</p>}

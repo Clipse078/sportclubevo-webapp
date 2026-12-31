@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import type { SquadMember } from "./TeamSquadManagementCard";
 
 export type Destination = { id: string; label: string; sameSeason: boolean };
@@ -22,6 +22,7 @@ const actions = { edit: "Kaderdaten", transfer: "Teamwechsel", copy: "Saisonwech
 const field = "mt-1 block w-full min-w-0 min-h-11 rounded-xl border border-[var(--border)] bg-white px-3 text-base sm:text-sm";
 
 export default function SquadEditor({ member, name, season, url, targets, onClose, onSaved }: Props) {
+  const controlId = useId();
   const [action, setAction] = useState<keyof typeof actions>("edit");
   const [status, setStatus] = useState(member.status);
   const [shirt, setShirt] = useState(member.shirtNumber?.toString() ?? "");
@@ -114,7 +115,7 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
           </label> : <p role="status">{action === "transfer" ? "Kein weiteres aktives Team in dieser Saison." : "Noch kein aktiver Kader für eine spätere Saison vorhanden."}</p>}
         </>}
         <label>Rückennummer (optional)
-          <input className={field} inputMode="numeric" value={shirt} aria-invalid={invalid} onChange={e => setShirt(e.target.value)} />
+          <input className={field} inputMode="numeric" value={shirt} aria-invalid={invalid} onChange={e => { setShirt(e.target.value); if (!editing) setConfirmed(false); }} />
         </label>
         {invalid && <p role="alert">Bitte eine Nummer von 1 bis 99 eingeben oder das Feld leeren.</p>}
         {(editing || (action === "transfer" && target)) && (
@@ -135,19 +136,19 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
               <span className="shrink-0 tabular-nums">{(editing ? note : transferNote).length}/500</span>
             </div>
             {!!(editing ? note : transferNote).trim() && (
-              <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3">
-                <SceCheckbox checked={editing ? shareNote : shareTransfer} onChange={e => {
-                  if (editing) setShareNote(e.target.checked);
-                  else { setShareTransfer(e.target.checked); setConfirmed(false); }
+              <label htmlFor={controlId + "-share"} className="mt-2 flex min-h-11 cursor-pointer items-center gap-3">
+                <SwitchThumb id={controlId + "-share"} checked={editing ? shareNote : shareTransfer} disabled={busy} aria-label="Im Spielaufgebot für Teamverwaltung und Trainer dieses Teams anzeigen" onChange={checked => {
+                  if (editing) setShareNote(checked);
+                  else { setShareTransfer(checked); setConfirmed(false); }
                 }} />
-                Im Spielaufgebot für Teamverwaltung und Trainer dieses Teams anzeigen
+                <span className="min-w-0 break-words">Im Spielaufgebot für Teamverwaltung und Trainer dieses Teams anzeigen</span>
               </label>
             )}
           </div>
         )}
-        {!editing && target && <label className="flex min-h-11 items-center gap-3 [overflow-wrap:anywhere]">
-          <SceCheckbox checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />
-          {actions[action]} bestätigen · {target.label}
+        {!editing && target && <label htmlFor={controlId + "-confirm"} className="flex min-h-11 cursor-pointer items-center gap-3 [overflow-wrap:anywhere]">
+          <SwitchThumb id={controlId + "-confirm"} checked={confirmed} disabled={busy} aria-label={actions[action] + " bestätigen · " + target.label} onChange={setConfirmed} />
+          <span className="min-w-0">{actions[action]} bestätigen · {target.label}</span>
         </label>}
         {error && <p role="alert" className="text-[var(--sce-danger)]">{error}</p>}
       </fieldset>

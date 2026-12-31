@@ -4,6 +4,7 @@ import { usePlanningLineSaves } from "./usePlanningLineSaves";
 import { DepartmentPlan } from "./DepartmentPlan";
 import { SeasonFundingPreview } from "./SeasonFundingPreview";
 import { CrossYearSeasonFundingPreview } from "./CrossYearSeasonFundingPreview";
+import { BudgetFundingJumpLinks } from "./BudgetFundingJumpLinks";
 
 
 import {
@@ -327,6 +328,9 @@ export function FinanceBudgetWorkspacePanel({
       {!yearSelected ? (
         <p className="text-sm text-[var(--muted)]">{t("selectYearHint")}</p>
       ) : null}
+
+      {yearSelected && snapshot?.versionId ? <BudgetFundingJumpLinks
+        label={t("fundingNavigation")} seasonLabel={t("seasonFundingJump")} crossYearLabel={t("crossYearFundingJump")} /> : null}
 
       {!canMutate && !isApprovedOnly && yearSelected ? (
         <p className="text-sm text-[var(--muted)]">{t("viewOnlyHint")}</p>
