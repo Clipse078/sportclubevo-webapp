@@ -9,7 +9,7 @@ export type CartLine=CartArticle&{quantity:number;missing:number};
 export type TeamOrderCart={type:"team-material-cart-v1";orderOwner:string;teamId:string;teamSeasonId:string;cartState:"submitted"|"withdrawn";lines:CartLine[]};
 export const cartId=/^cart-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export function cartCatalogue(rows:{id:string;revision:number;body:Inventory}[],team:string,season:string):CartArticle[]{
-  return rows.flatMap(({id,revision,body})=>{
+  return rows.flatMap<CartArticle>(({id,revision,body})=>{
     if(body.archived||body.sample)return [];
     const rule=orderRule(body);
     const targeted=body.trackingMode!=="consumable"&&kitTargets(body).some(t=>t.teamSeasonId===season);
