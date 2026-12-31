@@ -72,6 +72,10 @@ jobs:
           console.log("SCE_CLIENT_CATALOG_INVENTORY "+JSON.stringify({namespaces:Object.fromEntries([...namespaces].sort(([a],[b])=>a.localeCompare(b)).map(([key,files])=>[key,[...files].sort()])),dynamic:[...dynamic].sort()}));
           JS
 
+      - name: Resolve exact Finance translation route ownership
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231' && matrix.check == 'typecheck' }}
+        run: node scripts/stage/finance-message-boundary.mjs
+
       - name: Install existing Chromium verification dependency
         if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-core-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-first-six-20261231'))) && matrix.check == 'typecheck' }}
         run: node_modules/.bin/playwright install --with-deps chromium

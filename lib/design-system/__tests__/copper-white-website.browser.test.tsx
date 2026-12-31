@@ -192,11 +192,13 @@ async function designerBundle() {
     },
     plugins:[{
       name:"synthetic-display",
+      // Intercept browser-external resolution before Vite core sees Node process.
+      enforce:"pre",
       resolveId(id) {
         if (id === entry) return entry;
         // Handle any Next logger node:process import in the Vite-only browser fixture.
         // Model an empty browser environment, without any actual CI/host values.
-        if (id === "node:process" || id === "process") return "\0synthetic-browser-process";
+        if (id === "node:process" || id === "process" || id === "process/browser" || /(?:^|\/)compiled\/process(?:\/browser)?(?:\.js)?$/.test(id)) return "\0synthetic-browser-process";
       },
       load(id) {
         if (id === "\0synthetic-browser-process") return `
@@ -216,6 +218,8 @@ async function designerBundle() {
     }],
     build:{
       write:false, cssCodeSplit:false,
+      // Keep actual browser failure locations readable; production remains minified.
+      minify:false,
       rollupOptions:{input:entry,output:{format:"iife",inlineDynamicImports:true}},
     },
   });
