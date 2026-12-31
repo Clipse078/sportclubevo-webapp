@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "schedule",
+    "membership",
+    "module-review",
+    "privacy"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "New authenticated web team-season cart and material manager view; native ordering intentionally remains unavailable until approved shared contract and workflow.",
+  "access": "Exact own active account membership, team read permission, active canonical current trainer allocation; separate existing material manager authority. No new permission or mobile API. No stock/financial effects.",
+  "verification": "Exact authenticated web desktop/mobile trainer submit, own withdrawal, other-team/assignment denial and separate admin inbox. Native device and shared API implementation remain open."
+}

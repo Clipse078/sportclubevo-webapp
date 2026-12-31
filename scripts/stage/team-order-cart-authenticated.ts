@@ -91,12 +91,18 @@ async function main(){
     assert.equal(await admin.getByText("Synthetic Trainer",{exact:true}).count(),0);
     await admin.goto(base+"/dashboard/formulare-freigaben?item="+rows[0].id);
     assert.equal(await admin.getByRole("button",{name:"Entscheidung bestätigen"}).count(),0);
+    assert.equal(await admin.getByText("Synthetic Ball",{exact:true}).count(),0);
     await admin.close();
     await page.getByRole("button",{name:"Bedarf zurückziehen"}).click();
     await page.getByRole("region",{name:"Materialbedarf Warenkorb"}).waitFor();
     const after=await read();assert.equal(after.length,2);assert.equal(after[1].body.cartState,"withdrawn");
-    const other=await page.goto(base+"/dashboard/teams/cart-team-other/material");
-    assert.equal(other?.status(),404);
+    await page.goto(base+"/dashboard/teams/cart-team-other/material");
+    // A streamed Next route may return HTTP 200 before the nested notFound boundary renders.
+    // Assert the real denied state and absence of all protected data/actions, not status alone.
+    await page.getByText(/This page could not be found|Seite nicht gefunden|404/i).first().waitFor();
+    assert.equal(await page.getByRole("region",{name:"Materialbedarf Warenkorb"}).count(),0);
+    assert.equal(await page.getByText("Synthetic Other Article",{exact:true}).count(),0);
+    assert.equal(await page.getByRole("button",{name:"Materialbedarf einreichen"}).count(),0);
     await page.goto(base+teamPath);
     await page.getByLabel("Menge Synthetic Ball",{exact:true}).fill("1");
     await db.trainerTeamMember.update({where:{id:assignment.id},data:{status:"INACTIVE"}});
