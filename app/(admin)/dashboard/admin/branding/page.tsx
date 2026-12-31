@@ -11,22 +11,25 @@ import { FormPagePattern } from "@/components/ui/patterns";
 
 // Branding management for the authenticated user's own tenant.
 // Tenant resolved through the single tenant-context helper (RPERM-04) — no URL slug required.
-// Permission: USERS_MANAGE (club admin level) — no TENANTS_MANAGE needed.
+// The sport profile uses tenant club administration. Other branding/upload controls retain their existing platform-only authorization.
 
 export default async function BrandingPage() {
-  const session = await requireAnyPermission([PERMISSIONS.USERS_MANAGE]);
+  const session = await requireAnyPermission([PERMISSIONS.USERS_MANAGE_MEMBERSHIPS, PERMISSIONS.USERS_MANAGE]);
   const ctx = await getActiveTenant();
   if (!ctx) notFound();
   const actor = ownSportProfileActor(session.user);
-  const canManageSportProfile = actor?.tenantId === ctx.id &&
-    (await getRequestEffectivePermissions(actor.userId, actor.tenantId)).tenant.includes(PERMISSIONS.USERS_MANAGE);
+  const rights = await getRequestEffectivePermissions(session.user.id, ctx.id);
+  const tenantPermissions = actor?.tenantId === ctx.id ? rights.tenant : [];
+  const canManageSportProfile = tenantPermissions.includes(PERMISSIONS.USERS_MANAGE_MEMBERSHIPS);
+  const canManageBranding = rights.platform.includes(PERMISSIONS.USERS_MANAGE);
+  if (!canManageSportProfile && !canManageBranding) notFound();
 
   return (
     <PageShell>
       <FormPagePattern
         eyebrow="Admin"
         title="Darstellung"
-        description={canManageSportProfile ? "Logo, Vereinsfarben und Sportdarstellung konfigurieren." : "Logo und Vereinsfarben konfigurieren."}
+        description={canManageBranding ? (canManageSportProfile ? "Logo, Vereinsfarben und Sportdarstellung konfigurieren." : "Logo und Vereinsfarben konfigurieren.") : "Sportdarstellung und Team-Vorlagen konfigurieren."}
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Admin", href: "/dashboard/admin" },
@@ -34,16 +37,16 @@ export default async function BrandingPage() {
         ]}
       >
         <div className="space-y-5">
-          <BrandingSettingsForm
+          {canManageBranding && <BrandingSettingsForm
             tenantName={ctx.name}
             defaultValues={{
               logoUrl: ctx.logoUrl,
               primaryColor: ctx.primaryColor,
               secondaryColor: ctx.secondaryColor,
             }}
-          />
+          />}
           {canManageSportProfile && (
-            <SportProfileSettingsForm key={JSON.stringify([ctx.id, ctx.sportCategory])} initialSport={ctx.sportCategory} />
+            <SportProfileSettingsForm key={JSON.stringify([ctx.id, ctx.sportCategory])} initialSport={ctx.sportCategory} canRegisterTeam={tenantPermissions.includes(PERMISSIONS.TEAMS_MANAGE)} />
           )}
         </div>
       </FormPagePattern>
