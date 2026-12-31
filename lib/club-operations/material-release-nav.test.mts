@@ -25,3 +25,13 @@ it("offers the order queue only with explicit teams and people authority; one se
   expect(html.match(/<a [^>]*aria-current="page"[\s\S]*?<\/a>/)?.[0]).toContain("Bestellungen");
   expect(renderToStaticMarkup(createElement(InventoryViewNav,{teams:true}))).not.toContain("sicht=bestellungen");
 });
+
+it("separates submitted order review from supplier drafts with independent visibility and active state",()=>{
+  const props={teams:false,showOrders:true,showSupplierDraft:true,supplierDraft:true};
+  const html=renderToStaticMarkup(createElement(InventoryViewNav,props));
+  expect(html).toContain("sicht=bestellungen");expect(html).toContain("sicht=lieferanten");
+  expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+  expect(html.match(/<a [^>]*aria-current="page"[\s\S]*?<\/a>/)?.[0]).toContain("Lieferantenentwürfe");
+  expect(renderToStaticMarkup(createElement(InventoryViewNav,{teams:false,showOrders:true}))).not.toContain("sicht=lieferanten");
+  expect(renderToStaticMarkup(createElement(InventoryViewNav,{teams:false,showSupplierDraft:true}))).not.toContain("sicht=bestellungen");
+});

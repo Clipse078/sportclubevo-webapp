@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test, vi } from "vitest";
 import Operations from "./Operations";
 import { requestNotices } from "./operation-feedback";
+import { concurrentOperation } from "./concurrent-operation";
 
 // Render the real detail page and exercise its bound action. Keep Prisma and
 // the session synthetic. This suite never needs a connection or credentials.
@@ -25,8 +26,8 @@ vi.mock("./access", () => ({
   inventoryContext: m.access, activeAdmin: (tenant:string) => ({tenant}),
   operationTime: () => new Intl.DateTimeFormat("de-CH", { timeZone: "UTC" }),
 }));
-vi.mock("./mutation-authority",()=>({
-  currentOperationAuthority:m.authority,concurrentOperation:(error:{code?:string})=>error.code==="P2034",
+vi.mock("./mutation-authority",async()=>({
+  currentOperationAuthority:m.authority,concurrentOperation:(await import("./concurrent-operation")).concurrentOperation,
 }));
 vi.mock("./OperationForm", () => ({
   OperationForm({action, children}: {action: NonNullable<typeof m.action>; children:ReactNode}) {
@@ -223,8 +224,11 @@ test("revocation in the transaction or an interrupted decision cannot book stock
   expect(m.authority.mock.calls[0].slice(1)).toEqual(["fixture","b",{material:true,teams:true,people:true}]);
   expect(m.authority.mock.calls[2].slice(1)).toEqual(["fixture","a",{material:true,teams:true,people:true}]);
   m.read.mockResolvedValueOnce([{revision:3,body:pending}]).mockResolvedValueOnce([article]);
-  m.transaction.mockRejectedValueOnce({code:"P2034"});
-  expect(await send(decision())).toMatchObject({stale:true});
+  for(const conflict of [{code:"P2034"},{code:"P2010",meta:{code:"40001"}},{code:"P2010",meta:{driverAdapterError:{cause:{kind:"TransactionWriteConflict",originalCode:"40001"}}}}]){
+    if(conflict.code!=="P2034")m.read.mockResolvedValueOnce([{revision:3,body:pending}]).mockResolvedValueOnce([article]);
+    m.transaction.mockRejectedValueOnce(conflict);
+    expect(await send(decision())).toMatchObject({stale:true});
+  }
   expect(m.write).not.toHaveBeenCalled();
   expect(m.refresh).not.toHaveBeenCalled();
 });
@@ -318,4 +322,10 @@ test.each([{}, {shortageReview:"yes",shortageExpected:"3"}])("unreviewed or stal
   m.read.mockResolvedValueOnce([{revision:3,body:draft}]).mockResolvedValueOnce([article]);
   expect(await send(data({action:"submitted",...fields} as Record<string,string>))).toMatchObject({message:requestNotices.stock});
   expect(m.write).not.toHaveBeenCalled();
+});
+
+test("raw driver conflict classification never converts an integrity or unknown failure into a stale success",()=>{
+  expect(concurrentOperation({code:"P2010",meta:{code:"40P01"}})).toBe(true);
+  expect(concurrentOperation({code:"P2010",meta:{driverAdapterError:{cause:{kind:"TransactionWriteConflict"}}}})).toBe(true);
+  for(const e of [null,{}, {code:"P2010",meta:{code:"23503"}}, {code:"P2010",meta:{message:"40001"}}, {code:"P2002"}, {code:"P2010"}])expect(concurrentOperation(e)).toBe(false);
 });
