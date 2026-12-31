@@ -58,3 +58,15 @@ svg.sce-icon-paint {
   svg[data-sce-resource] { stroke: var(--sce-ink); }
   svg.sce-icon .sce-glint { stroke: var(--sce-glint); fill: none; }
 }
+
+/* The approved football field geometry is unchanged. In dark/forced-colour
+   sport venue contexts use readable foreground ink rather than a fixed green. */
+@media screen and (forced-colors: none) {
+  :where(.dark,[data-theme="dark"]) svg.sce-sport-venue[data-sce-resource="pitch"] {
+    color:var(--text-1,#e5e7eb);
+    --sce-ink:currentColor;
+  }
+}
+@media (forced-colors: active) {
+  svg.sce-sport-venue,svg.sce-sport-venue[data-sce-resource="pitch"] {stroke:CanvasText;}
+}
