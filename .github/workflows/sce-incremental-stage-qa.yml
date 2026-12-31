@@ -56,6 +56,31 @@ jobs:
           const tests=result.testResults.flatMap(item=>item.assertionResults);
           if(result.testResults.length!==4||tests.length!==7||tests.some(test=>test.status!=="passed"))process.exit(1);
           JS
+      - name: Shared state, local navigation and private attendance history regression
+        if: ${{ !cancelled() && github.event.pull_request.head.ref == 'codex/stage-release-quality-recovery-20261231' && matrix.check == 'typecheck' }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/quality-recovery-state-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            components/sce/context-tabs/__tests__/SceContextTabs.test.tsx \
+            components/sce/activity-composer/__tests__/SceActivityComposer.test.tsx \
+            components/admin/teams/__tests__/TeamAttendancePlayerDrawer.test.tsx \
+            components/admin/teams/__tests__/TeamAttendanceSection.test.tsx \
+            components/admin/club-development/__tests__/SprintClosePanel.test.tsx \
+            components/admin/club-development/__tests__/change-priority.test.ts \
+            components/admin/aufgaben/__tests__/TaskOrgVisibilityFields.selection.test.tsx \
+            components/admin/shared/__tests__/TeamSearchablePicker.input-padding.test.tsx \
+            components/admin/shared/__tests__/TeamSeasonSearchablePicker.test.tsx \
+            components/admin/shared/__tests__/TeamSeasonSearchablePicker.input-padding.test.tsx \
+            components/admin/matchcenter/__tests__/MatchCreateForm.test.tsx \
+            components/admin/matchcenter/__tests__/MatchCreateForm.guided-r2.test.tsx \
+            components/admin/tournamentcenter/__tests__/TournamentCreateForm.test.tsx \
+            components/__tests__/react-hook-stability.test.tsx
+          node - "$output" <<'JS'
+          const result=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const tests=result.testResults.flatMap(item=>item.assertionResults);
+          if(result.testResults.length!==14||tests.length<77||tests.some(test=>test.status!=="passed"))process.exit(1);
+          JS
   documentation-authoring-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
