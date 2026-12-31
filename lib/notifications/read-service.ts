@@ -7,8 +7,7 @@ import { prisma } from "@/lib/db/prisma";
 import { activeInboxWhere, notificationFilterWhere, parseNotificationPage, type NotificationFilter } from "./inbox-filter";
 import { readableAssignmentWhere } from "./assignment-access";
 import { readableTaskNoticeWhere } from "./task-notice-access";
-import { readableRequirementChangeWhere, REQUIREMENT_CHANGE_COPY } from "./requirement-change-access";
-import { requirementPersonalExecutionHref, requirementPersonalInboxHref } from "./deduplication";
+import { readableRequirementChangeWhere, REQUIREMENT_CHANGE_COPY, isRequirementNotice, requirementNoticeHref } from "./requirement-change-access";
 import { NOTIFICATION_CENTER_PAGE_SIZE, NOTIFICATION_HEADER_LATEST_LIMIT } from "./constants";
 
 export class NotificationAccessError extends Error {
@@ -46,6 +45,7 @@ function mapRow(row: {
   entityType: string | null;
   entityId: string | null;
   requirementNoticeRecipient?: { id: string; requirementId: string } | null;
+  deduplicationKey: string;
   assignmentTargetId: string | null;
   assignmentStrategyId: string | null;
   readAt: Date | null;
@@ -56,17 +56,17 @@ function mapRow(row: {
   const goal = row.type === "TARGET_ASSIGNED" && row.assignmentTargetId;
   const strategy = row.type === "STRATEGY_ASSIGNED" && row.assignmentStrategyId;
   const isChange = row.type === "REQUIREMENT_CHANGED";
-  const change = isChange ? row.requirementNoticeRecipient : null;
+  const requirement = isRequirementNotice(row.type) ? row.type : null;
   return {
     id: row.id,
     type: row.type,
     category: row.category,
     title: isChange ? REQUIREMENT_CHANGE_COPY.title : row.title,
     body: isChange ? REQUIREMENT_CHANGE_COPY.body : row.body,
-    href: isChange ? (change ? requirementPersonalExecutionHref(change.id) : requirementPersonalInboxHref()) : goal ? "/vereinsleitung/targets/" + encodeURIComponent(goal)
+    href: requirement ? requirementNoticeHref(requirement,row.requirementNoticeRecipient?.id??null,row.deduplicationKey) : goal ? "/vereinsleitung/targets/" + encodeURIComponent(goal)
       : strategy ? "/vereinsleitung/club-entwicklung?strategyId=" + encodeURIComponent(strategy) : row.href,
     entityType: row.entityType,
-    entityId: isChange ? change?.requirementId ?? null : goal || strategy || row.entityId,
+    entityId: requirement ? row.entityId : goal || strategy || row.entityId,
     readAt: row.readAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     unread: row.readAt === null,
@@ -78,7 +78,7 @@ function mapRow(row: {
 const notificationListSelect = {
   id: true, type: true, category: true, title: true, body: true, href: true,
   entityType: true, entityId: true, assignmentTargetId: true, assignmentStrategyId: true,
-  taskNoticeTaskId: true, readAt: true, snoozedUntil: true, createdAt: true, updatedAt: true,
+  taskNoticeTaskId: true, deduplicationKey:true, readAt: true, snoozedUntil: true, createdAt: true, updatedAt: true,
   requirementNoticeRecipient: { select: { id: true, requirementId: true } },
 } satisfies Prisma.NotificationSelect;
 

@@ -16,7 +16,7 @@ import {
   SPONSOR_CONTRACT_EXPIRY,
 } from "@/lib/sponsoring/sponsor-reminder-email-eligibility";
 import { buildNotificationAbsoluteHref } from "./internal-href";
-import { requirementChangeEmailDestination, REQUIREMENT_CHANGE_COPY } from "./requirement-change-access";
+import { isRequirementNotice, requirementNoticeEmailDestination, requirementNoticeEmailCopy } from "./requirement-change-access";
 import { isTaskDeliveryNotice, taskEmailDeliveryBlockReason, taskEmailPreview } from "./task-email-delivery";
 import {
   getNotificationEmailProvider,
@@ -104,16 +104,17 @@ export async function processPendingEmailNotificationDeliveries(
           ? "TASK_ACCESS_REVOKED"
           : await taskEmailDeliveryBlockReason(delivery.notification, new Date(), recipientEmail)
         : null;
-      const isRequirementChange = delivery.notification.type === "REQUIREMENT_CHANGED";
-      const requirementHref = isRequirementChange && recipientEmail && delivery.tenantId === delivery.notification.tenantId
-        ? await requirementChangeEmailDestination(delivery.notification.tenantId, delivery.notification.recipientUserId, delivery.notification.id, recipientEmail) : null;
-      const requirementBlock = isRequirementChange && !requirementHref;
+      const requirementType = delivery.notification.type;
+      const isRequirement = isRequirementNotice(requirementType) || delivery.notification.entityType==="REQUIREMENT";
+      const requirementHref = isRequirementNotice(requirementType) && recipientEmail && delivery.tenantId === delivery.notification.tenantId
+        ? await requirementNoticeEmailDestination(delivery.notification.tenantId, delivery.notification.recipientUserId, delivery.notification.id, recipientEmail, requirementType) : null;
+      const requirementBlock = isRequirement && !requirementHref;
       if (!recipientEmail || obsolete || taskBlock || requirementBlock) {
         await prisma.notificationDelivery.update({
           where: { id: delivery.id },
           data: {
             status: NotificationDeliveryStatus.SKIPPED,
-            failureCode: obsolete ? "SPONSOR_REMINDER_OBSOLETE" : taskBlock ?? (requirementBlock ? "REQUIREMENT_CHANGE_OBSOLETE" : "MISSING_RECIPIENT_EMAIL"),
+            failureCode: obsolete ? "SPONSOR_REMINDER_OBSOLETE" : taskBlock ?? (requirementBlock ? requirementType==="REQUIREMENT_CHANGED" ? "REQUIREMENT_CHANGE_OBSOLETE" : "REQUIREMENT_NOTICE_OBSOLETE" : "MISSING_RECIPIENT_EMAIL"),
           },
         });
         summary.skipped += 1;
@@ -212,7 +213,7 @@ async function sendDeliveryEmail(
 
   const tenant = notification.tenant;
 
-  const taskPreview = requirementHref ? REQUIREMENT_CHANGE_COPY : isTaskDeliveryNotice(notification) ? taskEmailPreview(notification.type) : null;
+  const taskPreview = requirementHref && isRequirementNotice(notification.type) ? requirementNoticeEmailCopy(notification.type) : isTaskDeliveryNotice(notification) ? taskEmailPreview(notification.type) : null;
   const deadlineFromBody = taskPreview ? null : notification.body.match(/(?:Fällig|Neue Frist): (.+)$/m)?.[1] ?? null;
 
   return provider.send({

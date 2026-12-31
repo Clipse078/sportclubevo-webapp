@@ -184,6 +184,7 @@ describe("AUFGABEN-06G4 assigned producer (N01–N02, N15, N30–N32)", () => {
       expect.anything(),
       expect.objectContaining({
         type: NotificationTypeEnum.REQUIREMENT_ASSIGNED,
+        requirementNoticeRecipientId:"recip-1",
         recipientUserId: "user-self",
         deduplicationKey: buildRequirementAssignedDedupKey({
           recipientId: "recip-1",
@@ -313,7 +314,7 @@ describe("AUFGABEN-06G4 deadline processor (N16–N25, N42–N44)", () => {
     expect(reminderResult.reminderCreated).toBe(1);
     expect(producerMocks.createNotificationIdempotent).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ type: NotificationTypeEnum.REQUIREMENT_REMINDER }),
+      expect.objectContaining({ type: NotificationTypeEnum.REQUIREMENT_REMINDER, requirementNoticeRecipientId:"recip-1" }),
     );
 
     vi.clearAllMocks();
@@ -336,7 +337,7 @@ describe("AUFGABEN-06G4 deadline processor (N16–N25, N42–N44)", () => {
     expect(overdueResult.overdueCreated).toBe(1);
     expect(producerMocks.createNotificationIdempotent).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ type: NotificationTypeEnum.REQUIREMENT_OVERDUE }),
+      expect.objectContaining({ type: NotificationTypeEnum.REQUIREMENT_OVERDUE, requirementNoticeRecipientId:"recip-1" }),
     );
   });
 
@@ -428,6 +429,7 @@ describe("AUFGABEN-06G4 cancelled producer (N25–N27)", () => {
       expect.anything(),
       expect.objectContaining({
         type: NotificationTypeEnum.REQUIREMENT_CANCELLED,
+        requirementNoticeRecipientId:"recip-1",
         deduplicationKey: buildRequirementCancelledDedupKey({
           recipientId: "recip-1",
           recipientUserId: "user-1",

@@ -1,50 +1,110 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma, type NotificationType } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { getAuthorizedPersonIdsForUser } from "@/lib/participation/authorization";
 import { getEffectiveNotificationPreference } from "./preference-service";
-import { requirementPersonalExecutionHref } from "./deduplication";
+import { requirementPersonalExecutionHref, requirementPersonalInboxHref } from "./deduplication";
 
+const types = ["REQUIREMENT_ASSIGNED", "REQUIREMENT_REMINDER", "REQUIREMENT_OVERDUE", "REQUIREMENT_CHANGED", "REQUIREMENT_CANCELLED"] as const satisfies readonly NotificationType[];
+type RequirementNoticeType = typeof types[number];
 export const REQUIREMENT_CHANGE_COPY = {
   title: "Anforderung aktualisiert",
   body: "Eine Anforderung wurde geändert. Öffne SportClubEvo, um die Details sicher anzusehen.",
 } as const;
+export function isRequirementNotice(type: unknown): type is RequirementNoticeType {
+  return typeof type === "string" && (types as readonly string[]).includes(type);
+}
+const emailCopy: Record<RequirementNoticeType,{title:string;body:string}> = {
+  REQUIREMENT_ASSIGNED: { title:"Neue Anforderung", body:"Eine neue Anforderung steht bereit. Öffne SportClubEvo, um die Details sicher anzusehen." },
+  REQUIREMENT_REMINDER: { title:"Erinnerung an eine Anforderung", body:"Bitte prüfe die offene Anforderung in SportClubEvo." },
+  REQUIREMENT_OVERDUE: { title:"Anforderung überfällig", body:"Die Frist einer offenen Anforderung ist abgelaufen. Öffne SportClubEvo, um die Details sicher anzusehen." },
+  REQUIREMENT_CHANGED: REQUIREMENT_CHANGE_COPY,
+  REQUIREMENT_CANCELLED: { title:"Anforderung aufgehoben", body:"Eine Anforderung wurde aufgehoben. Öffne SportClubEvo, um die Details sicher anzusehen." },
+};
+export function requirementNoticeEmailCopy(type: RequirementNoticeType) { return emailCopy[type]; }
+const other: Prisma.NotificationWhereInput = { AND: [
+  { type: { notIn: [...types] } }, { OR: [{ entityType: null }, { entityType: { not: "REQUIREMENT" } }] },
+] };
+const requirementNotice: Prisma.NotificationWhereInput = { OR: [{ type: { in: [...types] } },{ entityType:"REQUIREMENT" }] };
+const limit=5000;
+type ScopedNotice={id:string;recipientId:string;type:RequirementNoticeType;status:"ACTIVE"|"CLOSED"|"CANCELLED";resolutionStatus:"OPEN"|"RESOLVED";dueAt:Date|null;deduplicationKey:string};
 
-function recipientScope(tenantId: string, subjectIds: string[]): Prisma.RequirementRecipientWhereInput {
-  return { tenantId, removedAt: null, subjectPersonId: { in: subjectIds },
-    requirement: { tenantId, status: { in: ["ACTIVE", "CLOSED"] } } };
+/** Reuse the persisted canonical recipient relation for new events. Historical
+ * assigned/reminder/overdue/cancelled rows can only resolve through their exact
+ * server-generated key and matching requirement/tenant; never by title/href.
+ * All returned IDs are bounded before building the Prisma count/page/update
+ * predicate. A missing, malformed, foreign or ambiguous reference grants no access. */
+async function scopedNotices(tenantId:string,userId:string,subjects:string[],notificationId?:string,unreadOnly=false):Promise<ScopedNotice[]> {
+  if (!subjects.length || subjects.length>limit) return [];
+  const rows=await prisma.$queryRaw<ScopedNotice[]>(Prisma.sql`
+    SELECT n.id, rr.id AS "recipientId", n.type::text AS type, r.status::text AS status,
+      rr."resolutionStatus"::text AS "resolutionStatus", r."dueAt", n."deduplicationKey"
+    FROM "Notification" n
+    JOIN "RequirementRecipient" rr ON rr.id = COALESCE(n."requirementNoticeRecipientId",
+      CASE WHEN n.type <> 'REQUIREMENT_CHANGED' THEN split_part(n."deduplicationKey", ':', 2) END)
+    JOIN "Requirement" r ON r.id=rr."requirementId" AND r."tenantId"=rr."tenantId"
+    CROSS JOIN LATERAL (SELECT n.type::text || ':' || rr.id || ':' || n."recipientUserId" AS prefix) k
+    WHERE n."tenantId"=${tenantId} AND n."recipientUserId"=${userId}
+      AND n."entityType"='REQUIREMENT' AND n."entityId"=r.id
+      AND rr."tenantId"=${tenantId} AND rr."removedAt" IS NULL AND rr."subjectPersonId" IN (${Prisma.join(subjects)})
+      AND (
+        (n.type='REQUIREMENT_CANCELLED' AND r.status='CANCELLED' AND n."deduplicationKey"=k.prefix)
+        OR (r.status IN ('ACTIVE','CLOSED') AND (
+          (n.type='REQUIREMENT_ASSIGNED' AND n."deduplicationKey"=k.prefix)
+          OR (n.type IN ('REQUIREMENT_REMINDER','REQUIREMENT_OVERDUE','REQUIREMENT_CHANGED')
+            AND left(n."deduplicationKey",length(k.prefix)+1)=k.prefix||':'
+            AND length(n."deduplicationKey")>length(k.prefix)+1)
+        ))
+      )
+      ${notificationId===undefined?Prisma.empty:Prisma.sql`AND n.id=${notificationId}`}
+      ${unreadOnly?Prisma.sql`AND n."readAt" IS NULL`:Prisma.empty}
+    ORDER BY n.id LIMIT ${limit+1}
+  `);
+  // No partial or misleading badge/count when the safety limit is exceeded.
+  return rows.length>limit?[]:rows;
 }
 
-/** No requirement change is readable without current canonical responder
- * authorization. Historical non-change events are not modified here. */
-export async function readableRequirementChangeWhere(tenantId: string, userId: string, baseWhere: Prisma.NotificationWhereInput): Promise<Prisma.NotificationWhereInput> {
-  const other: Prisma.NotificationWhereInput = { type: { not: "REQUIREMENT_CHANGED" } };
-  if (typeof baseWhere.type === "object" && baseWhere.type !== null && Array.isArray(baseWhere.type.in) && !baseWhere.type.in.includes("REQUIREMENT_CHANGED")) return other;
-  const candidate = await prisma.notification.findFirst({
-    where: { AND: [baseWhere, { tenantId, recipientUserId: userId, type: "REQUIREMENT_CHANGED" }] },
-    select: { id: true },
-  });
-  if (!candidate) return other;
-  const ids = await getAuthorizedPersonIdsForUser(tenantId, userId);
-  if (!ids.length) return other;
-  return { OR: [other, { type: "REQUIREMENT_CHANGED", entityType: "REQUIREMENT",
-    requirementNoticeRecipient: { is: recipientScope(tenantId, ids) } }] };
+/** Canonical link for all five requirement event types. The caller has already
+ * applied scopedNotices before fetching the row. Legacy links are rebuilt from
+ * the validated server key; the stored href is never trusted. */
+export function requirementNoticeHref(type:RequirementNoticeType,recipientId:string|null,deduplicationKey:string):string {
+  if(type==="REQUIREMENT_CANCELLED") return requirementPersonalInboxHref();
+  const id=recipientId??deduplicationKey.split(":")[1];
+  return id ? requirementPersonalExecutionHref(id) : requirementPersonalInboxHref();
 }
 
-export async function requirementChangeEmailDestination(tenantId: string, userId: string, notificationId: string, expectedEmail: string): Promise<string | null> {
-  const membership = await prisma.tenantMembership.findFirst({
-    where: { tenantId, userId, isActive: true, user: { isActive: true, email: expectedEmail }, tenant: { status: "ACTIVE" } },
-    select: { id: true },
-  });
-  if (!membership) return null;
-  const ids = await getAuthorizedPersonIdsForUser(tenantId, userId);
-  if (!ids.length) return null;
-  const current = await prisma.notification.findFirst({
-    where: { id: notificationId, tenantId, recipientUserId: userId, type: "REQUIREMENT_CHANGED",
-      entityType: "REQUIREMENT", readAt: null,
-      requirementNoticeRecipient: { is: { ...recipientScope(tenantId, ids), requirement: { tenantId, status: "ACTIVE" } } } },
-    select: { requirementNoticeRecipientId: true, entityId: true, requirementNoticeRecipient: { select: { requirementId: true } } },
-  });
-  if (!current?.requirementNoticeRecipientId || current.entityId !== current.requirementNoticeRecipient?.requirementId) return null;
-  const pref = await getEffectiveNotificationPreference(tenantId, userId, "REQUIREMENT_CHANGED");
-  return pref.emailEnabled ? requirementPersonalExecutionHref(current.requirementNoticeRecipientId) : null;
+// Keep the existing export name for callers; it now covers the complete requirement family.
+export async function readableRequirementChangeWhere(tenantId:string,userId:string,baseWhere:Prisma.NotificationWhereInput):Promise<Prisma.NotificationWhereInput> {
+  if(typeof baseWhere.type==="object"&&baseWhere.type!==null&&Array.isArray(baseWhere.type.in)&&!baseWhere.type.in.some(isRequirementNotice)) return other;
+  const candidate=await prisma.notification.findFirst({where:{AND:[baseWhere,{tenantId,recipientUserId:userId},requirementNotice]},select:{id:true}});
+  if(!candidate) return other;
+  const subjects=await getAuthorizedPersonIdsForUser(tenantId,userId);
+  const rows=await scopedNotices(tenantId,userId,subjects,typeof baseWhere.id==="string"?baseWhere.id:undefined,baseWhere.readAt===null);
+  return rows.length?{OR:[other,{id:{in:rows.map(row=>row.id)},type:{in:[...types]},entityType:"REQUIREMENT"}]}:other;
+}
+
+/** Final queued-email gate: exact current account/email, canonical subject,
+ * record lifecycle, unread state, effective channel preference and (for old
+ * reminders) unchanged due date. No provider is enabled by this function. */
+export async function requirementNoticeEmailDestination(tenantId:string,userId:string,notificationId:string,expectedEmail:string,type:RequirementNoticeType):Promise<string|null> {
+  const membership=await prisma.tenantMembership.findFirst({where:{tenantId,userId,isActive:true,user:{isActive:true,email:expectedEmail},tenant:{status:"ACTIVE"}},select:{id:true}});
+  if(!membership) return null;
+  const pref=await getEffectiveNotificationPreference(tenantId,userId,type);
+  if(!pref.emailEnabled) return null;
+  const subjects=await getAuthorizedPersonIdsForUser(tenantId,userId);
+  const current=(await scopedNotices(tenantId,userId,subjects,notificationId,true))[0];
+  if(!current||current.type!==type) return null;
+  if(type==="REQUIREMENT_CANCELLED") return requirementPersonalInboxHref();
+  if(current.status!=="ACTIVE") return null;
+  if(type!=="REQUIREMENT_CHANGED"&&current.resolutionStatus!=="OPEN") return null;
+  if(type==="REQUIREMENT_REMINDER"||type==="REQUIREMENT_OVERDUE"){
+    if(!current.dueAt) return null;
+    const key=`${type}:${current.recipientId}:${userId}:${current.dueAt.toISOString()}`;
+    if(type==="REQUIREMENT_OVERDUE"){
+      if(current.deduplicationKey!==key||current.dueAt.getTime()>Date.now()) return null;
+    }else if(![key,key+":r1",key+":r2"].includes(current.deduplicationKey)) return null;
+  }
+  return requirementPersonalExecutionHref(current.recipientId);
+}
+export function requirementChangeEmailDestination(tenantId:string,userId:string,notificationId:string,expectedEmail:string) {
+  return requirementNoticeEmailDestination(tenantId,userId,notificationId,expectedEmail,"REQUIREMENT_CHANGED");
 }
