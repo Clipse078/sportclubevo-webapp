@@ -1,6 +1,6 @@
 # SportClubEvo · Original 82 CRs — STAGE evaluation ledger
 
-STAGE now includes CR081 meeting title search (#1269), CR082 training participant cards (#1270) and CR083 task updates at `74f7d4405303c9951cf49c532639532324866a61`. Integrated acceptance for the final five remains pending.
+STAGE now includes CR081 meeting title search (#1269), CR082 training participant cards (#1270) and CR083 task updates at `74f7d4405303c9951cf49c532639532324866a61`. CR073 bulk internal links joined STAGE at `41b49d9d60ec62273c89601c53e5957304f91f23`. Integrated acceptance for the final five remains pending.
 
 **82/82 original CRs have baseline or incremental STAGE release evidence (100%). Full independent acceptance is not certified.** This is a release-provenance inventory, not a full independent acceptance audit. Merged PR title/CR association establishes scoped delivery evidence; it does not prove every criterion or all runtime paths. The [original register](SCE-CHANGE-REQUEST-REGISTER.md) preserves the original scope and acceptance criteria. The original CR004 was already verified live in that register. CR083 and CR084 are later requests and not in the 82 denominator.
 

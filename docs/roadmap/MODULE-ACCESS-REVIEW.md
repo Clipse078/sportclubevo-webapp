@@ -1320,3 +1320,7 @@ Existing TRAININGS_VIEW/MANAGE and canonical tenant/team-season roster reads rem
 ### CR083 · Explicit priority and actual assigned-today aggregate
 
 Existing own-account membership, current tasks.view, tenant-qualified assignee/status query and authorized parent references remain the authority. A single existing SQL statement adds the tenant-local assigned-today aggregate before LIMIT and canonical priority within deadline buckets. Display only explicit elevated priority and exact assigned-today count, never inferred unread. Revision hash covers the visible fields; no new data grant, mutation, endpoint, schema, polling rate or service. [Scope](SCE-CR083-MY-TASKS.md).
+
+### CR073 · Multi-file internal link copy
+
+Active current authorized folder DTOs only; selected IDs are ephemeral, capped at 50, reset on filtered source/folder/lifecycle/tenant/actor change. Clipboard includes stable internal URLs only; no names, content, token, external grant, provider, endpoint, migration or write. Current server access guards re-authorize recipients, including after revocation. [Delivery record](SCE-CR073-BULK-INTERNAL-LINKS-20261231.md).
