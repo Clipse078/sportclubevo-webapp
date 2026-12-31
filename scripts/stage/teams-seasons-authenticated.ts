@@ -262,6 +262,17 @@ async function main(){
       await page.getByRole("heading",{name:"Team registrieren",exact:true}).waitFor();
       await page.locator("form[data-sce-team-registration-hydrated=true]").waitFor();
       assert.equal(initialEligibilityRequests,0,"Live server eligibility must not trigger a duplicate browser request");
+      assert.equal(await page.locator("[data-sce-workspace-chrome] main[data-sce-page-shell]").count(),1,"Registration must render actual canonical workspace landmark");
+      const bell=page.getByRole("button",{name:/^Benachrichtigungen(?:,|$)/});
+      await bell.waitFor();
+      await bell.focus();await page.keyboard.press("Enter");
+      const notificationRefresh=page.getByRole("switch",{name:/In diesem Tab/});
+      await notificationRefresh.waitFor({state:"visible"});
+      assert.equal(await page.getByRole("link",{name:"Alle Benachrichtigungen",exact:true}).count(),1);
+      await page.keyboard.press("Escape");
+      await notificationRefresh.waitFor({state:"hidden"});
+      assert.equal(await bell.getAttribute("aria-expanded"),"false");
+
       const formSession=(await(await page.request.get(base+"/api/auth/session")).json()).user;
       assert.equal(formSession.activeTenantId,tenantId);
       const formScope=encodeURIComponent(JSON.stringify([formSession.id,formSession.activeTenantId,formSession.activeMembershipId]));

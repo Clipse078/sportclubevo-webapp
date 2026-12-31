@@ -1902,6 +1902,9 @@ jobs:
             lib/teams/__tests__/team-registration-service.test.ts \
             lib/teams/__tests__/team-registration-review.test.ts \
             lib/nav/__tests__/route-prefetch-policy.test.ts \
+            components/admin/notifications/__tests__/NotificationReadState.test.tsx \
+            components/admin/notifications/__tests__/NotificationRefresh.test.ts \
+            components/admin/notifications/__tests__/notification-refresh.test.ts \
             lib/registrations/__tests__/waiting-list-service.test.ts \
             lib/registrations/__tests__/waiting-list-timeline.test.ts \
             lib/registrations/__tests__/waiting-list-scope-options.test.ts \
