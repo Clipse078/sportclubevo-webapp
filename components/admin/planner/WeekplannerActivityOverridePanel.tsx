@@ -16,7 +16,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  * modal framework, just this single compact expandable editor.
  */
 
-import { ChevronDown, Settings2 } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useOverridePanelState } from "./WeekplannerOverridePanelContext";
 

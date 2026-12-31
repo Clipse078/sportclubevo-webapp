@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { SCE_DENSE_SORT_BUTTON_CLASS } from "@/lib/design-system/sce-dense-ui-micro-ux";
@@ -21,8 +22,8 @@ export function SceSortableColumnHeader({
   className,
   align = "left",
 }: SceSortableColumnHeaderProps) {
-  const ariaSort =
-    sortDirection === "asc" ? "ascending" : sortDirection === "desc" ? "descending" : "none";
+  const sortStateId = useId();
+  const sortState = sortDirection === "asc" ? "Aufsteigend sortiert" : sortDirection === "desc" ? "Absteigend sortiert" : "Nicht sortiert";
 
   const Icon =
     sortDirection === "asc" ? ArrowUp : sortDirection === "desc" ? ArrowDown : ArrowUpDown;
@@ -32,7 +33,7 @@ export function SceSortableColumnHeader({
       type="button"
       onClick={onSort}
       aria-label={`Sortieren nach ${label}`}
-      aria-sort={ariaSort}
+      aria-describedby={sortStateId}
       data-sce-dense-sort="true"
       className={cn(
         SCE_DENSE_SORT_BUTTON_CLASS,
@@ -42,6 +43,7 @@ export function SceSortableColumnHeader({
       )}
     >
       <span>{label}</span>
+      <span id={sortStateId} className="sr-only">{sortState}</span>
       <Icon
         className={cn(
           "h-3.5 w-3.5 shrink-0",

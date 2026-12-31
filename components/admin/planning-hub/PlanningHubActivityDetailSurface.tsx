@@ -58,7 +58,7 @@ export default function PlanningHubActivityDetailSurface({
   timezone,
   geometry,
   children,
-  touchDetailTrigger: _touchDetailTrigger = false,
+
 }: PlanningHubActivityDetailSurfaceProps) {
   const measureRootRef = useRef<HTMLDivElement>(null);
   const isAggregateDetail =

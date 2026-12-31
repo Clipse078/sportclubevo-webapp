@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { ChevronRight, Globe, MapPin, Merge, Pencil, Plus, Users } from "lucide-react";
+import { ChevronRight, Merge, Pencil, Plus } from "lucide-react";
 
 import { prisma } from "@/lib/db/prisma";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";

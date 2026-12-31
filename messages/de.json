@@ -2478,6 +2478,15 @@
       "platformGovernance": "Governance",
       "platformCommercial": "Commercial",
       "platformOperations": "Operations"
+    },
+    "adaptive": {
+      "areas": "Vereinsbereiche",
+      "expand": "Navigation ausklappen",
+      "collapse": "Navigation einklappen",
+      "overview": "Übersicht",
+      "personal": "Meine Aufgaben",
+      "tasks": "Aufgaben",
+      "submenu": "Untermenü"
     }
   },
   "sce": {

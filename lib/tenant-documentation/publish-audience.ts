@@ -12,7 +12,6 @@ import {
 import { prisma } from "@/lib/db/prisma";
 import type { TenantDocumentationActorContext } from "@/lib/tenant-documentation/authorization";
 import { actorMatchesAudience } from "@/lib/workspace/access/audience-match";
-import type { AudienceRef } from "@/lib/workspace/access/audience";
 
 export type TenantDocumentationPublishAudience =
   | { mode: "club" }

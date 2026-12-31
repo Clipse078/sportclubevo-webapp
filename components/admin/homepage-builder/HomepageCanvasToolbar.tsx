@@ -1,18 +1,7 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import {
-  Pencil,
-  Eye,
-  EyeOff,
-  ChevronUp,
-  ChevronDown,
-  Globe,
-  GlobeLock,
-  Copy,
-  Trash2,
-  Bookmark,
-} from "lucide-react";
+import { Pencil, Eye, EyeOff, ChevronUp, ChevronDown, GlobeLock, Copy, Trash2, Bookmark } from "lucide-react";
 import type { HomepageSectionAdminItem } from "@/lib/homepage/admin-queries";
 import {
   APPROVAL_PUBLISH_ALLOWED,

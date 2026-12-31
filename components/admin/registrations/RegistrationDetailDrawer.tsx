@@ -4,40 +4,10 @@ import { createPortal } from "react-dom";
 import { TrialRemarks } from "./TrialRemarks";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { getFussballschuleCohortLabel } from "@/lib/registrations/fussballschule";
-import { PeopleSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, SeasonSceIcon, WebsiteSceIcon, FacilitySceIcon, DocumentsSceIcon, NewsSceIcon, NotificationsSceIcon, TasksSceIcon } from "@/components/icons/domain-sce-icon-components";
+import { FacilitySceIcon } from "@/components/icons/domain-sce-icon-components";
 
 import { useState, useEffect, type ComponentType } from "react";
-import {
-  X,
-  Mail,
-  Phone,
-  User,
-  MessageSquare,
-  UserCheck,
-  Users,
-  Hash,
-  Calendar,
-  ExternalLink,
-  Volleyball,
-  GraduationCap,
-  Handshake,
-  ClipboardList,
-  Lightbulb,
-  Globe,
-  Smartphone,
-  PenLine,
-  FileSpreadsheet,
-  Code2,
-  HelpCircle,
-  Building2,
-  Shield,
-  Flag,
-  CalendarDays,
-  CheckCircle,
-  Baby,
-  MapPin,
-  FileText,
-} from "lucide-react";
+import { X, Mail, Phone, User, MessageSquare, UserCheck, Users, Hash, Calendar, ExternalLink, Volleyball, GraduationCap, Handshake, ClipboardList, Lightbulb, Globe, Smartphone, PenLine, FileSpreadsheet, Code2, HelpCircle, Shield, Flag, CalendarDays, CheckCircle, Baby, FileText } from "lucide-react";
 import { cn } from "@/lib/cn";
 import {
   classifyRegistration,

@@ -5,7 +5,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { RegistrationStatus } from "@prisma/client";
-import { Calendar, ChevronRight, Mail, Search, UserCheck, UserX } from "lucide-react";
+import { Calendar, ChevronRight, Search, UserCheck, UserX } from "lucide-react";
 import { getRoutingSuggestion } from "@/lib/registrations/routing-suggestion";
 import type { RegistrationListItem } from "@/lib/registrations/queries";
 import { formatDateShort } from "@/lib/tenant-runtime/formatters";

@@ -7,18 +7,7 @@ import type { TenantSportCategory } from "@/lib/tenant-runtime/sport-profile";
 
 import { useId, useRef, useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Plus,
-  Pencil,
-  Archive,
-  ChevronDown,
-  ChevronRight,
-  Building2,
-  MapPin,
-  Trash2,
-  AlertTriangle,
-  MoreHorizontal,
-} from "lucide-react";
+import { Plus, Pencil, Archive, ChevronDown, ChevronRight, Trash2, AlertTriangle, MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { AddFacilityResourceButton } from "@/components/admin/facilities/AddFacilityResourceButton";
 import CreateFacilityComposerDialog, {

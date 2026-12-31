@@ -5,12 +5,7 @@ import { analyseTournamentFeasibility } from "@/lib/tournament-scheduling/feasib
 import { assessTournamentTiming } from "@/lib/tournament-scheduling/smart-timing";
 import { buildTournamentPlanungViewModel } from "../build-planung-view-model";
 import type { PlanungDomainSnapshot } from "../build-planung-view-model";
-import {
-  buildPlanungInfeasiblePlanningUx,
-  buildPlanungPlanningUx,
-  feasibilityDiagnosticUserMessage,
-  resolveInitialScheduleGenerationOutcome,
-} from "../planung-presentation";
+import { buildPlanungInfeasiblePlanningUx, feasibilityDiagnosticUserMessage, resolveInitialScheduleGenerationOutcome } from "../planung-presentation";
 
 function baseSnapshot(partial: Partial<PlanungDomainSnapshot>): PlanungDomainSnapshot {
   return {

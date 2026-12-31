@@ -13,22 +13,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  */
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import {
-  Search,
-  Upload,
-  LayoutGrid,
-  LayoutList,
-  Filter,
-  RefreshCw,
-  ImageIcon,
-  Film,
-  FolderOpen,
-  ChevronRight,
-  X,
-  ArchiveRestore,
-  PanelRight,
-  SlidersHorizontal,
-} from "lucide-react";
+import { Search, Upload, LayoutGrid, LayoutList, RefreshCw, ImageIcon, Film, ChevronRight, X, ArchiveRestore, PanelRight, SlidersHorizontal } from "lucide-react";
 import type {
   MediaAssetListItem,
   MediaAssetDetail,

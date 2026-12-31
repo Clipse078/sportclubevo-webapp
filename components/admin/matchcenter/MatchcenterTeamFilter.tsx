@@ -3,7 +3,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useMemo, useRef, useState, type FocusEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Users, X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import {
   buildMatchcenterHref,
   type MatchcenterTeamOption,

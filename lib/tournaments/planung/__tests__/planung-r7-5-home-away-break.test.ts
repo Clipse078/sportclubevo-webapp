@@ -6,11 +6,7 @@ import {
   generateRoundRobinFixtures,
   expectedRoundRobinGlobalRoundCount,
 } from "@/lib/tournament-scheduling/fixtures/round-robin";
-import {
-  normalizeStoredRoundRobinMeetingsForHomeAwayToggle,
-  normalizeStoredSmartMixTargetForHomeAwayToggle,
-  resolveEffectiveRoundRobinMeetingsPerOpponent,
-} from "../planung-round-robin-home-away";
+import { normalizeStoredRoundRobinMeetingsForHomeAwayToggle, resolveEffectiveRoundRobinMeetingsPerOpponent } from "../planung-round-robin-home-away";
 import {
   combineTournamentStartDateWithLocalTime,
   resolveComposerBreakDateTimes,

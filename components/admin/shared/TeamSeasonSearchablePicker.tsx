@@ -134,11 +134,9 @@ export default function TeamSeasonSearchablePicker({
     return () => document.removeEventListener("mousedown", handlePointerDown);
   }, [open]);
 
-  useEffect(() => {
-    if (highlightIndex >= flatOptions.length) {
-      setHighlightIndex(Math.max(0, flatOptions.length - 1));
-    }
-  }, [flatOptions.length, highlightIndex]);
+  // Bound the current keyboard selection before it is exposed to ARIA or Enter.
+  const clampedHighlightIndex = Math.min(highlightIndex, Math.max(0, flatOptions.length - 1));
+  if (clampedHighlightIndex !== highlightIndex) setHighlightIndex(clampedHighlightIndex);
 
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {

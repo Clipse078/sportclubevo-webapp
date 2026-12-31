@@ -2,17 +2,7 @@
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { CompetitionSceIcon, TrainingSceIcon } from "@/components/icons/domain-sce-icon-components";
 
-import {
-  Calendar,
-  Building2,
-  Star,
-  Link2,
-  Link2Off,
-  Globe,
-  Monitor,
-  ChevronRight,
-  MoreHorizontal,
-  Smile } from "lucide-react";
+import { Calendar, Star, Link2, Link2Off, ChevronRight, MoreHorizontal, Smile } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type {
   WizardFormData,

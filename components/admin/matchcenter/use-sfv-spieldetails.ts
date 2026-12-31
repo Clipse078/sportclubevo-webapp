@@ -145,7 +145,7 @@ export function useSfvSpieldetails(matchId: string, enabled: boolean, options?: 
           setLastEventsRetryTimingMs(null);
         }
         return { ok: true, elapsedMs, scope };
-      } catch (error) {
+      } catch {
         const elapsedMs = Math.round(performance.now() - startedAt);
         const aborted = controller.signal.aborted;
         const message = aborted

@@ -1,5 +1,5 @@
 import { dayKeyInTimeZone, zonedMinutesFromMidnight } from "./time-zone";
-import { minutesOnReferenceDayToDate, preserveDurationOnMove } from "./time-snap";
+import { preserveDurationOnMove } from "./time-snap";
 
 export function referenceDayFromDayKey(dayKey: string): Date {
   return new Date(`${dayKey}T12:00:00.000Z`);

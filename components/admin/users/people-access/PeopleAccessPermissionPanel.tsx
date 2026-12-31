@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import NavAlignedPermissionEditor, {
   type PermissionMatrixModuleGroup,
 } from "@/components/admin/roles/NavAlignedPermissionEditor";

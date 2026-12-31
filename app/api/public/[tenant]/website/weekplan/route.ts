@@ -75,8 +75,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     const weekId = isSeasonScope ? null : searchParams.get("weekId");
     const teamSlug = searchParams.get("teamSlug");
-    const dateFrom = searchParams.get("dateFrom");
-    const dateTo = searchParams.get("dateTo");
+
+
     const rawLimit = parseLimit(searchParams.get("limit"));
 
     let effectiveSeasonKey: string | null = null;

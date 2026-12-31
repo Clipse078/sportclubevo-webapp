@@ -1,6 +1,5 @@
 "use client";
 import { MEETING_ATTENDANCE_TONE } from "@/lib/meetings/meeting-protocol-labels";
-import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { PersonPreview } from "@/components/shared/PersonPreview";
 

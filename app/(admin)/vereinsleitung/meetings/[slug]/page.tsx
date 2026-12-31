@@ -30,13 +30,26 @@ type MeetingDetailPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export default async function MeetingDetailPage({ params }: MeetingDetailPageProps) {
-  // Durations only, scoped to this render in an isolated Preview.
+// Isolated preview diagnostics belong to one request. No tenant, slug or user details.
+function createMeetingTiming() {
   const start = capacityPreview() ? performance.now() : null;
   const phases: Record<string, number> = {};
   const mark = (key: string) => {
     if (start !== null) phases[key] = Math.round(performance.now() - start);
   };
+  function finish() {
+    mark("ready");
+    if (start !== null) {
+      console.info("[SCE-MEETING-READY]", JSON.stringify({
+        at: Date.now(), elapsed: phases.ready, startup: dashboardStartup(),
+      }));
+    }
+  }
+  return { mark, finish, phases, enabled: start !== null };
+}
+
+export default async function MeetingDetailPage({ params }: MeetingDetailPageProps) {
+  const { mark, finish, phases, enabled } = createMeetingTiming();
   const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
@@ -121,13 +134,7 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
       loadMeetingActionOriginMap(actor, dbMeeting, actions, agendaItems, decisions)),
   ]);
 
-  mark("ready");
-  if (start !== null) {
-    // Correlate via the platform log envelope. Never log a slug, user or tenant.
-    console.info("[SCE-MEETING-READY]", JSON.stringify({
-      at: Date.now(), elapsed: phases.ready, startup: dashboardStartup(),
-    }));
-  }
+  finish();
   const meetingTaskCreate =
     meetingTaskCreateView?.canCreate
       ? {
@@ -199,8 +206,8 @@ export default async function MeetingDetailPage({ params }: MeetingDetailPagePro
       <MeetingWorkspaceDirtyShell>
         <div
           data-meeting-detail-outer-chrome
-          data-sce-meeting-ms={start === null ? undefined : JSON.stringify(phases)}
-          data-sce-startup-ms={start === null ? undefined : dashboardStartup()}
+          data-sce-meeting-ms={!enabled ? undefined : JSON.stringify(phases)}
+          data-sce-startup-ms={!enabled ? undefined : dashboardStartup()}
         >{detailPage}</div>
       </MeetingWorkspaceDirtyShell>
     </PageShell>

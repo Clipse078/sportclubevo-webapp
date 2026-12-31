@@ -2,7 +2,6 @@
  * SCE-TOURNAMENT-PLANNER-01E3D — deterministic group-rank → knockout entry mapping (pure).
  */
 
-import type { TournamentFixtureSideLabel } from "../competition-structure/types";
 import {
   buildBracketSeedOrder,
   smallestPowerOfTwoGte,

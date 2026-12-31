@@ -6,28 +6,7 @@ import { CommunicationSceIcon } from "@/components/icons/domain-sce-icon-compone
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import {
-  ArrowLeft,
-  Baby,
-  Building2,
-  Calendar,
-  CheckCircle,
-  Clock,
-  Code2,
-  ExternalLink,
-  FileSpreadsheet,
-  FileText,
-  Globe,
-  Hash,
-  HelpCircle,
-  Mail,
-  MapPin,
-  PenLine,
-  Phone,
-  Smartphone,
-  User,
-  Users,
-  Volleyball } from "lucide-react";
+import { ArrowLeft, Baby, Calendar, CheckCircle, Clock, Code2, ExternalLink, FileSpreadsheet, FileText, Globe, Hash, HelpCircle, PenLine, Phone, Smartphone, User, Volleyball } from "lucide-react";
 import type { ComponentType } from "react";
 import { cn } from "@/lib/cn";
 import { getRoutingSuggestion } from "@/lib/registrations/routing-suggestion";

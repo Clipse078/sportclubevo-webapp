@@ -2,23 +2,7 @@
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState, useEffect } from "react";
-import {
-  X,
-  Download,
-  Copy,
-  Archive,
-  RotateCcw,
-  Loader2,
-  Film,
-  ImageIcon,
-  MapPin,
-  Tag,
-  Info,
-  Link2,
-  CheckCircle2,
-  AlertTriangle,
-  Trash2,
-} from "lucide-react";
+import { X, Download, Copy, Archive, RotateCcw, Loader2, Film, ImageIcon, Tag, Info, Link2, CheckCircle2, AlertTriangle, Trash2 } from "lucide-react";
 import type { MediaAssetDetail, MediaTagItem, MediaFolderItem, MediaAssetUsageItem } from "@/lib/media/types";
 
 type MediaAssetDetailDrawerProps = {

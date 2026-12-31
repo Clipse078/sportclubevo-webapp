@@ -32,7 +32,7 @@ async function main() {
     process.exit(1);
   }
 
-  let request = await prisma.playerReleaseRequest.findFirst({
+  const request = await prisma.playerReleaseRequest.findFirst({
     where: {
       tenantId: TENANT_ID,
       playerReleaseId: release.id,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -62,8 +62,10 @@ export function FinanceScenarioAssumptionDialog({
   const effectiveDateSupported =
     kind === "PERCENT_CHANGE" || kind === "EXCLUDE_ACCOUNT";
 
-  useEffect(() => {
-    if (!open) return;
+  const [lastSync,setLastSync]=useState<{open:boolean;existing:typeof existing}>({open:false,existing:null});
+  if(lastSync.open!==open||lastSync.existing!==existing){
+    setLastSync({open,existing});
+    if(open){
     setError(null);
     if (existing) {
       setAccountId(existing.financialAccountId);
@@ -95,14 +97,11 @@ export function FinanceScenarioAssumptionDialog({
       setScopeMode("FULL_FORECAST");
       setEffectiveFromDateIso("");
     }
-  }, [open, existing]);
-
-  useEffect(() => {
-    if (!effectiveDateSupported && scopeMode === "FROM_DATE") {
+    }
+  } else if (!effectiveDateSupported && scopeMode === "FROM_DATE") {
       setScopeMode("FULL_FORECAST");
       setEffectiveFromDateIso("");
-    }
-  }, [kind, effectiveDateSupported, scopeMode]);
+  }
 
   const accountOptions = useMemo(
     () =>

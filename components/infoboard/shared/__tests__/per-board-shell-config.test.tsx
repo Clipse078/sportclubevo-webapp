@@ -31,14 +31,10 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { InfoboardScreen1 } from "@/components/infoboard/screen1/InfoboardScreen1";
 import { InfoboardAnlageplan } from "@/components/infoboard/anlageplan/InfoboardAnlageplan";
-import {
-  PREVIEW_FIXTURE,
-  PREVIEW_CURRENT_TIME_ISO,
-} from "@/components/infoboard/screen1/screen1-preview-fixture";
+import { PREVIEW_CURRENT_TIME_ISO } from "@/components/infoboard/screen1/screen1-preview-fixture";
 import type { InfoboardScreen1Feed } from "@/lib/publishing/event-types";
 import type { WeatherResult } from "@/lib/weather/weather-types";
 import type { AnlageplanLivePayload } from "@/lib/publishing/infoboard/anlageplan-live-service";
-import type { InfoboardAnlageplanShellConfig } from "@/components/infoboard/anlageplan/InfoboardAnlageplan";
 
 // ── Fixture helpers ────────────────────────────────────────────────────────────
 

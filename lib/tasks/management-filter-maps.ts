@@ -4,7 +4,6 @@ import {
   type TaskManagementQueryState,
 } from "./management-navigation";
 import { SUPPORTED_TASK_CONTEXT_TYPES } from "./context-registry";
-import { TASK_CONTEXT_LABELS } from "./management-labels";
 
 export function buildTaskManagementFilterHrefMaps(
   basePath: string,

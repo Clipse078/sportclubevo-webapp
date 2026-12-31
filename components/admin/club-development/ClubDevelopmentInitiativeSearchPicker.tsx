@@ -110,6 +110,7 @@ export default function ClubDevelopmentInitiativeSearchPicker({
                 <button
                   type="button"
                   role="option"
+                  aria-selected={false}
                   onClick={() => {
                     onSelect(initiative);
                     setQuery("");

@@ -6,11 +6,7 @@
  */
 
 import type { ClubEventMonthOrdinal, Weekday } from "@prisma/client";
-import {
-  dateKeyFromDate,
-  toDateOnlyUtc,
-  zonedTimeToUtc,
-} from "@/lib/training/recurrence";
+import { zonedTimeToUtc } from "@/lib/training/recurrence";
 import { parseClubEventScheduleInput } from "@/lib/events/club-event-scheduling";
 import type {
   ClubEventRecurrenceRule,

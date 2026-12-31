@@ -1,5 +1,4 @@
 import { exceedsCompleteFeasibilitySearchBounds } from "../feasibility/bounds";
-import { FEASIBILITY_COMPLETE_SEARCH_MAX_CANDIDATE_SLOTS } from "../feasibility/constants";
 import {
   buildBlockedIntervalsByPitchId,
   validateTournamentBreaksInput,
@@ -14,7 +13,6 @@ import {
   createFeasibilitySearchState,
   type FeasibilitySearchState,
 } from "../feasibility/complete-search";
-import { canPlaceFixtureOnSlot } from "../feasibility/constraints";
 import { sortFixturesForScheduling, validateFeasibilityFixtureSet } from "../feasibility/fixture-validation";
 import { buildFeasibilityMetrics } from "../feasibility/metrics";
 import { buildTournamentPitchAvailability } from "../feasibility/pitch-availability";

@@ -255,7 +255,7 @@ describe("FIN-04D-06 scenario rebase domain", () => {
       name: "Unmapped",
       expectedCurrentForecastVersionId: "fv-v1",
     });
-    let scenario = await db.financeScenario.findUnique({ where: { id: created.scenarioId } });
+    const scenario = await db.financeScenario.findUnique({ where: { id: created.scenarioId } });
     await upsertFinanceScenarioAssumption(db, ctx, {
       scenarioId: created.scenarioId,
       expectedUpdatedAt: scenario!.updatedAt,

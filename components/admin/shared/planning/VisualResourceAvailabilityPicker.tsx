@@ -21,7 +21,7 @@
  */
 
 import { PitchGlyph } from "@/components/design-system/icons/PitchGlyph";
-import { useMemo, useCallback, useState, useEffect } from "react";
+import { useMemo, useCallback, useState } from "react";
 import { Check, Star, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { PitchVisual, type PitchVisualState } from "./PitchVisual";
@@ -232,9 +232,7 @@ function ResourceCard({
   const isNeutral = !annotation;
   const isSharedSelection = isSelected && isOccupied;
 
-  useEffect(() => {
-    if (isSelected || !isOccupied) setPendingOccupiedConfirm(false);
-  }, [isSelected, isOccupied, resourceId]);
+  if((isSelected||!isOccupied)&&pendingOccupiedConfirm)setPendingOccupiedConfirm(false);
 
   const handleClick = useCallback(() => {
     if (disabled) return;

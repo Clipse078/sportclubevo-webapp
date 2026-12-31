@@ -6,7 +6,7 @@ import { buildTaskReadWhere } from "@/lib/tasks/visibility";
 import { buildTaskServiceContextForActor } from "@/lib/tasks/server-context";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import type { ActorContext } from "@/lib/visibility/actor-context";
-import { applyVisibilityFilter, buildVisibilityWhere } from "@/lib/visibility/visibility-filter";
+import { applyVisibilityFilter } from "@/lib/visibility/visibility-filter";
 import {
   parseScePublicReference,
   scePublicReferenceFromNumber,

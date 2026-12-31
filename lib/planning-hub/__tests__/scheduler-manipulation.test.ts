@@ -8,14 +8,7 @@ import {
   projectItemWithDraft,
 } from "../manipulation-projection";
 import { isNoOpDraft, type SchedulerDraftChange } from "../scheduler-draft";
-import {
-  preserveDurationOnMove,
-  resizeEndPreservingStart,
-  resizeStartPreservingEnd,
-  snapMinutesFromMidnight,
-  snapPixelDeltaToMinutes,
-  SCHEDULER_SNAP_MINUTES,
-} from "../scheduler/time-snap";
+import { preserveDurationOnMove, resizeEndPreservingStart, resizeStartPreservingEnd, snapMinutesFromMidnight, snapPixelDeltaToMinutes } from "../scheduler/time-snap";
 import { calendarMoveWithDayAndTimeDelta } from "../scheduler/calendar-date-shift";
 import { dayKeyInTimeZone } from "../scheduler/time-zone";
 import type { WeekplannerItem } from "@/lib/weekplanner/types";

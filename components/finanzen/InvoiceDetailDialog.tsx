@@ -1,16 +1,7 @@
 "use client";
-import { PeopleSceIcon, MemberSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, WebsiteSceIcon, CommunicationSceIcon, SeasonSceIcon, FacilitySceIcon, NewsSceIcon, TasksSceIcon, NotificationsSceIcon, RequirementsSceIcon, DocumentsSceIcon } from "@/components/icons/domain-sce-icon-components";
+import { CommunicationSceIcon } from "@/components/icons/domain-sce-icon-components";
 
-import {
-  AlertCircle,
-  Ban,
-  CheckCircle,
-  ChevronRight,
-  Edit2,
-  FileDown,
-  Mail,
-  X,
-} from "lucide-react";
+import { AlertCircle, Ban, CheckCircle, ChevronRight, Edit2, FileDown, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useSfvSpieldetails } from "./use-sfv-spieldetails";
 import type { SfvSpieldetailsPayload } from "@/lib/matchcenter/sfv-spieldetails-presentation";
@@ -48,7 +48,11 @@ function defaultSpieldetailsTab(payload: SfvSpieldetailsPayload): SpieldetailsPa
   return "verlauf";
 }
 
-export default function SfvSpieldetailsSurface({
+export default function SfvSpieldetailsSurface(props:Props){
+  return <MatchSurface key={props.matchId} {...props}/>;
+}
+
+function MatchSurface({
   matchId,
   enabled,
   matchBrief,
@@ -62,7 +66,7 @@ export default function SfvSpieldetailsSurface({
   const panelId = useId();
   const tabListId = useId();
   const [activeTab, setActiveTab] = useState<SpieldetailsPanelTab>("verlauf");
-  const initialTabForMatchRef = useRef<string | null>(null);
+  const [initialTabResolved,setInitialTabResolved]=useState(false);
   const {
     loadState,
     payload,
@@ -79,19 +83,9 @@ export default function SfvSpieldetailsSurface({
     fetchTimeoutMs,
   });
 
-  useEffect(() => {
-    if (!payload) return;
-    if (initialTabForMatchRef.current === matchId) return;
-    setActiveTab(defaultSpieldetailsTab(payload));
-    initialTabForMatchRef.current = matchId;
-  }, [matchId, payload]);
-
-  useEffect(() => {
-    if (initialTabForMatchRef.current !== matchId) {
-      initialTabForMatchRef.current = null;
-      setActiveTab("verlauf");
-    }
-  }, [matchId]);
+  if(payload&&!initialTabResolved){
+    setInitialTabResolved(true);setActiveTab(defaultSpieldetailsTab(payload));
+  }
 
   const tabIds = useMemo(
     () => ({

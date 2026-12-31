@@ -16,7 +16,7 @@
  * distinguish the two assignment slots.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Check, DoorOpen, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type {
@@ -94,9 +94,7 @@ function OccupiedRoomChip({
   const [pendingOccupiedConfirm, setPendingOccupiedConfirm] = useState(false);
   const isSharedSelection = isSelected;
 
-  useEffect(() => {
-    if (isSelected) setPendingOccupiedConfirm(false);
-  }, [isSelected, resourceId]);
+  if(isSelected&&pendingOccupiedConfirm)setPendingOccupiedConfirm(false);
 
   const conflictTime =
     annotation?.conflictStartAt && annotation?.conflictEndAt

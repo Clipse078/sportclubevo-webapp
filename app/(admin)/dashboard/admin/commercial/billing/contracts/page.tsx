@@ -4,7 +4,7 @@ import { PageShell } from "@/components/ui/page";
 import { ListPagePattern } from "@/components/ui/patterns";
 import { billingWorkspaceBreadcrumbs } from "@/lib/nav/billing-workspace-breadcrumbs";
 import { getBillingProductsCatalogue } from "@/lib/billing/native-billing-commercial-service";
-import { listActiveBillingCustomers, listActiveLegalEntities } from "@/lib/billing/native-billing-repository";
+import { listActiveLegalEntities } from "@/lib/billing/native-billing-repository";
 import { presentLegalEntityContractSelectorLabel } from "@/lib/billing/native-billing-presentation";
 import NativeBillingContractsTable from "@/components/admin/billing/NativeBillingContractsTable";
 import { getBillingContractsOverview } from "@/lib/billing/native-billing-commercial-service";

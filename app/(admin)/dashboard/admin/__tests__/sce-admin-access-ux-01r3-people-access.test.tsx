@@ -3,7 +3,7 @@
  * SCE-ADMIN-ACCESS-UX-01R3 — toolbar, drawer stability, permission UX, email gate
  */
 
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import TenantUsersSearchableList from "@/components/admin/users/TenantUsersSearchableList";
 import PersonAccessDrawer from "@/components/admin/users/people-access/PersonAccessDrawer";

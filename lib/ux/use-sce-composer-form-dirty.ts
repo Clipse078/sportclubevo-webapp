@@ -14,38 +14,36 @@ type Options = {
  * Compares live form snapshot to the mount baseline — not merely focused fields.
  */
 export function useSceComposerFormDirty(snapshot: unknown, options?: Options) {
-  const dirtyNav = useOptionalContextDirtyNavigation();
+  const setDirty = useOptionalContextDirtyNavigation()?.setDirty;
   const enabled = options?.enabled !== false;
   const baselineRef = useRef<string | null>(null);
 
-  if (baselineRef.current === null && enabled) {
-    baselineRef.current = sceSerializeFormSnapshot(snapshot);
-  }
+  const serialized = sceSerializeFormSnapshot(snapshot);
 
   const onDirtyChange = options?.onDirtyChange;
 
   useEffect(() => {
     if (!enabled) {
-      dirtyNav?.setDirty(false);
+      setDirty?.(false);
       onDirtyChange?.(false);
       return;
     }
-    const baseline = baselineRef.current ?? sceSerializeFormSnapshot(snapshot);
-    const dirty = sceSerializeFormSnapshot(snapshot) !== baseline;
-    dirtyNav?.setDirty(dirty);
+    if (baselineRef.current === null) baselineRef.current = serialized;
+    const dirty = serialized !== baselineRef.current;
+    setDirty?.(dirty);
     onDirtyChange?.(dirty);
-  }, [dirtyNav, enabled, onDirtyChange, snapshot]);
+  }, [setDirty, enabled, onDirtyChange, serialized]);
 
   useEffect(
     () => () => {
-      dirtyNav?.setDirty(false);
+      setDirty?.(false);
     },
-    [dirtyNav],
+    [setDirty],
   );
 
   const resetBaseline = () => {
-    baselineRef.current = sceSerializeFormSnapshot(snapshot);
-    dirtyNav?.setDirty(false);
+    baselineRef.current = serialized;
+    setDirty?.(false);
     options?.onDirtyChange?.(false);
   };
 

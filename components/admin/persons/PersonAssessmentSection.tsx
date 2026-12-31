@@ -23,12 +23,7 @@ import { AnalyticsSceIcon } from "@/components/icons/domain-sce-icon-components"
 
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import {
-  TrendingUp,
-  Plus,
-  ChevronDown,
-  ChevronRight,
-  Settings } from "lucide-react";
+import { TrendingUp, Plus, ChevronDown, ChevronRight } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/page";

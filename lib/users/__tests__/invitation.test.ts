@@ -77,7 +77,6 @@ vi.mock("@/lib/roles/delegation", () => ({
 
 // Import after mocks
 import { prisma } from "@/lib/db/prisma";
-import { logAction } from "@/lib/audit/log-action";
 import {
   invitePersonToTenant,
   createPersonAndInvite,

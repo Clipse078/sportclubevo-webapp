@@ -6,6 +6,16 @@ import { build } from "esbuild";
 import { chromium } from "playwright";
 import { expect, it } from "vitest";
 
+type FixtureDraft = {selectedEmails:string[]; subject:string; bodyText:string; replyToMessageId?:string};
+type FixtureCommand = FixtureDraft & {action:"PREVIEW"|"SEND"|"STATUS";draftId:string;attachmentIds:string[];confirmation?:string};
+type FixtureWindow = Window & {
+  loadCount:number;requests:FixtureDraft[];commands:FixtureCommand[];lookups:unknown[];
+  fail:boolean;changed:boolean;deny:boolean;wrongText:boolean;wrongRecipients:boolean;
+  holdAddresses:boolean;holdReview:boolean;
+  lateAddresses:(result:{ok:boolean;candidates?:unknown[];excludedCount?:number;accessDenied?:boolean;message?:string})=>void;
+  lateReview:(result:{ok:boolean;accessDenied?:boolean;message?:string})=>void;
+};
+
 const exe=process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsSync(exe));
 
@@ -94,7 +104,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await render();
     const compose=page.getByRole("button",{name:"Nachricht verfassen",exact:true});
     await compose.waitFor();
-    expect(await page.evaluate(()=> (window as any).loadCount)).toBe(0);
+    expect(await page.evaluate(()=> (window as FixtureWindow).loadCount)).toBe(0);
     await compose.press("Enter");
     const first=page.getByRole("checkbox").first();
     await first.waitFor();
@@ -124,11 +134,11 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await body.fill(" Beispielnachricht ");
     await search.press("Enter");
     expect(await filtered.evaluate(el=>el===document.activeElement)).toBe(true);
-    expect(await page.evaluate(()=>(window as any).requests.length)).toBe(0);
+    expect(await page.evaluate(()=>(window as FixtureWindow).requests.length)).toBe(0);
     await search.fill("nobody@example.test");
     await search.press("Enter");
     expect(await search.evaluate(el=>el===document.activeElement)).toBe(true);
-    expect(await page.evaluate(()=>(window as any).requests.length)).toBe(0);
+    expect(await page.evaluate(()=>(window as FixtureWindow).requests.length)).toBe(0);
     await page.getByText("Keine passenden Adressen").waitFor();
     await page.getByText("2 ausserhalb dieser Seite ausgewählt").waitFor();
     await page.getByRole("button",{name:"Suche löschen"}).press("Enter");
@@ -146,7 +156,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await page.waitForFunction(()=>document.activeElement===document.querySelector('[aria-label="Geprüfte Nachricht"]'));
     expect(await preview.getByText("Vertrag",{exact:true}).count()).toBe(1);
     expect(await preview.getByText("Beispielnachricht",{exact:true}).count()).toBe(1);
-    expect(await page.evaluate(()=>(window as any).requests[0].selectedEmails)).toEqual(["long"+"a".repeat(60)+"@example.test","contact40@example.test"]);
+    expect(await page.evaluate(()=>(window as FixtureWindow).requests[0].selectedEmails)).toEqual(["long"+"a".repeat(60)+"@example.test","contact40@example.test"]);
     for(const width of [320,390,768,1180,1600,2560,3440,5120]){
       await page.setViewportSize({width,height:900});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
@@ -161,7 +171,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await preview.getByRole("button",{name:"Text bearbeiten"}).press("Enter");
     expect(await body.evaluate(el=>el===document.activeElement)).toBe(true);
     expect(await body.inputValue()).toBe(" Beispielnachricht ");
-    expect(await page.evaluate(()=>(window as any).requests.length)).toBe(1);
+    expect(await page.evaluate(()=>(window as FixtureWindow).requests.length)).toBe(1);
     // Canonical checkbox keeps a visible focus-within row outline even when
     // forced-colors removes decorative box shadows.
     await page.emulateMedia({forcedColors:"active",reducedMotion:"reduce"});
@@ -193,7 +203,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await page.setViewportSize({width:768,height:900});
     await page.evaluate(()=>document.body.style.zoom="2");
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(769);
-    await page.evaluate(()=>{document.body.style.zoom="1";(window as any).fail=true;});
+    await page.evaluate(()=>{document.body.style.zoom="1";(window as FixtureWindow).fail=true;});
     await body.fill("Änderung bleibt erhalten");
     expect(await page.getByText("Entwurf geprüft · nicht gesendet").count()).toBe(0);
     await review.press("Enter");
@@ -202,12 +212,12 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await page.getByRole("button",{name:"Entwurf einklappen"}).click();
     await compose.click();
     expect(await body.inputValue()).toBe("Änderung bleibt erhalten");
-    await page.evaluate(()=>{(window as any).fail=false;(window as any).changed=true});
+    await page.evaluate(()=>{(window as FixtureWindow).fail=false;(window as FixtureWindow).changed=true});
     await page.getByRole("button",{name:"Adressen neu laden"}).click();
     await page.getByText("1 von max. 25 ausgewählt").waitFor();
     await review.click();
     await page.getByText("Entwurf geprüft · nicht gesendet").waitFor();
-    expect(await page.evaluate(()=>(window as any).requests.at(-1).selectedEmails)).toEqual(["contact40@example.test"]);
+    expect(await page.evaluate(()=>(window as FixtureWindow).requests.at(-1)!.selectedEmails)).toEqual(["contact40@example.test"]);
     await page.getByText("Ausgewählte Adressen anzeigen",{exact:true}).click();
     await page.getByRole("button",{name:"contact40@example.test aus Auswahl entfernen"}).click();
     expect(await review.isDisabled()).toBe(true);
@@ -275,7 +285,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await first.press("Space");
     await review.press("Enter");
     await preview.waitFor();
-    expect(await page.evaluate(()=>(window as any).requests)).toEqual([{
+    expect(await page.evaluate(()=>(window as FixtureWindow).requests)).toEqual([{
       replyToMessageId:"received-a",selectedEmails:["long"+"a".repeat(60)+"@example.test"],subject:"Re: Vertrag",bodyText:"Rückmeldung",
     }]);
     await other.press("Enter");
@@ -296,13 +306,13 @@ browserTest("record message composer: explicit scoped review, responsive and rec
       expect(await page.getByRole("checkbox",{checked:true}).count()).toBe(0);
       expect(await unloadPrevented()).toBe(false);
     };
-    await page.evaluate(()=>{(window as any).deny=true});
+    await page.evaluate(()=>{(window as FixtureWindow).deny=true});
     await page.getByRole("button",{name:"Adressen neu laden"}).click();
     await page.getByRole("alert").filter({hasText:"Berechtigung fehlt."}).waitFor();
     expect(await page.getByRole("checkbox").count()).toBe(0);
     expect(await preview.count()).toBe(0);
     expect(await body.inputValue()).toBe("Rückmeldung");
-    await page.evaluate(()=>{(window as any).deny=false});
+    await page.evaluate(()=>{(window as FixtureWindow).deny=false});
     await page.getByRole("button",{name:"Adressen neu laden"}).click();
     await first.waitFor();
     expect(await first.isChecked()).toBe(false);
@@ -311,12 +321,12 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     expect(await subject.inputValue()).toBe("");
     expect(await first.isChecked()).toBe(false);
     await discard();
-    await page.evaluate(()=>{(window as any).changed=true});
+    await page.evaluate(()=>{(window as FixtureWindow).changed=true});
     await reply.press("Enter");
     await page.getByText(/Absenderadresse ist aktuell nicht auswählbar/).waitFor();
     expect(await page.getByRole("checkbox").count()).toBe(0);
     expect(await review.isDisabled()).toBe(true);
-    expect(await page.evaluate(()=>(window as any).requests.length)).toBe(1);
+    expect(await page.evaluate(()=>(window as FixtureWindow).requests.length)).toBe(1);
     await discard();
     await render();
     await compose.press("Enter");
@@ -330,20 +340,20 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await review.press("Enter");
     await preview.waitFor();
     expect(await preview.getByText("Nachricht vom Verein",{exact:true}).count()).toBe(1);
-    expect(await page.evaluate(()=>(window as any).requests[0].subject)).toBe("Nachricht vom Verein");
+    expect(await page.evaluate(()=>(window as FixtureWindow).requests[0].subject)).toBe("Nachricht vom Verein");
     expect(await subject.inputValue()).toBe("");
-    await page.evaluate(()=>{(window as any).wrongText=true});
+    await page.evaluate(()=>{(window as FixtureWindow).wrongText=true});
     await review.press("Enter");
     await page.getByRole("alert").filter({hasText:"stimmt nicht"}).waitFor();
     expect(await preview.count()).toBe(0);
     expect(await body.inputValue()).toBe("Privater Inhalt der Nachricht");
-    await page.evaluate(()=>{(window as any).wrongText=false;(window as any).wrongRecipients=true});
+    await page.evaluate(()=>{(window as FixtureWindow).wrongText=false;(window as FixtureWindow).wrongRecipients=true});
     await review.press("Enter");
     await page.getByRole("alert").filter({hasText:"Adressen neu laden"}).waitFor();
     expect(await preview.count()).toBe(0);
     expect(await review.isDisabled()).toBe(true);
     expect(await page.getByText("unexpected@example.test").count()).toBe(0);
-    await page.evaluate(()=>{(window as any).wrongRecipients=false});
+    await page.evaluate(()=>{(window as FixtureWindow).wrongRecipients=false});
     await page.getByRole("button",{name:"Adressen neu laden"}).click();
     await first.waitFor();
     expect(await first.isChecked()).toBe(false);
@@ -356,7 +366,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await review.press("Enter");
     await preview.waitFor();
     expect(await preview.getByText("Re: Nachricht vom Verein",{exact:true}).count()).toBe(1);
-    expect(await page.evaluate(()=>(window as any).requests.at(-1).replyToMessageId)).toBe("received-b");
+    expect(await page.evaluate(()=>(window as FixtureWindow).requests.at(-1)!.replyToMessageId)).toBe("received-b");
     await discard();
     await render("/empty");
     await compose.click();
@@ -368,7 +378,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     // loading, ignore old responses even after a successful second review.
     await page.clock.install();
     await render();
-    await page.evaluate(()=>{(window as any).holdAddresses=true;});
+    await page.evaluate(()=>{(window as FixtureWindow).holdAddresses=true;});
     await compose.press("Enter");
     await page.getByText(/Adressen werden geladen/).waitFor();
     await body.fill("Weiter schreiben während des Ladens");
@@ -376,27 +386,27 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await page.getByRole("alert").filter({hasText:"Adressen konnten nicht geladen"}).waitFor();
     expect(await body.inputValue()).toBe("Weiter schreiben während des Ladens");
     expect(await review.isDisabled()).toBe(true);
-    await page.evaluate(()=>{(window as any).holdAddresses=false;});
+    await page.evaluate(()=>{(window as FixtureWindow).holdAddresses=false;});
     await page.getByRole("button",{name:"Adressen neu laden"}).press("Enter");
     await first.press("Space");
-    await page.evaluate(()=>{(window as any).lateAddresses({ok:true,candidates:[],excludedCount:0});});
+    await page.evaluate(()=>{(window as FixtureWindow).lateAddresses({ok:true,candidates:[],excludedCount:0});});
     expect(await first.isChecked()).toBe(true);
-    await page.evaluate(()=>{(window as any).holdReview=true;});
+    await page.evaluate(()=>{(window as FixtureWindow).holdReview=true;});
     await review.press("Enter");
     await page.getByText("Nachricht wird geprüft …").waitFor();
     await page.clock.fastForward(15_100);
     await page.getByRole("alert").filter({hasText:"Entwurf bleibt erhalten"}).waitFor();
     expect(await preview.count()).toBe(0);
     await body.fill("Neue Fassung");
-    await page.evaluate(()=>{(window as any).holdReview=false;});
+    await page.evaluate(()=>{(window as FixtureWindow).holdReview=false;});
     await review.press("Enter");
     await preview.getByText("Neue Fassung").waitFor();
-    await page.evaluate(()=>{(window as any).lateReview({ok:false,message:"Verspätete Antwort"});});
+    await page.evaluate(()=>{(window as FixtureWindow).lateReview({ok:false,message:"Verspätete Antwort"});});
     await page.clock.fastForward(100);
     expect(await preview.getByText("Neue Fassung").count()).toBe(1);
     expect(await page.getByRole("alert").count()).toBe(0);
     expect(await first.isChecked()).toBe(true);
-    await page.evaluate(()=>{(window as any).deny=true;});
+    await page.evaluate(()=>{(window as FixtureWindow).deny=true;});
     await page.getByRole("button",{name:"Adressen neu laden"}).press("Enter");
     await page.getByText("Berechtigung fehlt.").waitFor();
     expect(await page.getByRole("checkbox").count()).toBe(0);
@@ -428,7 +438,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
       await preview.waitFor();
       await page.getByRole("button",{name:"Entwurf einklappen"}).press("Enter");
       await page.evaluate((key)=>{
-        const finish=key==="addresses"?(window as any).lateAddresses:(window as any).lateReview;
+        const finish=key==="addresses"?(window as FixtureWindow).lateAddresses:(window as FixtureWindow).lateReview;
         finish({ok:false,accessDenied:true,message:"Nur serverseitig"});
       },operation);
       await page.clock.fastForward(100);
@@ -450,7 +460,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     const send=page.getByRole("button",{name:"Nachricht jetzt senden"});
     const edit=page.getByRole("button",{name:"Zurück zum Entwurf"});
     const inspect=page.getByRole("button",{name:"Nur Status prüfen"});
-    const commands=()=>page.evaluate(()=>(window as any).commands);
+    const commands=()=>page.evaluate(()=>(window as FixtureWindow).commands);
     await page.evaluate("window.changedFile=true");
     await review.press("Enter");
     await page.getByRole("alert").filter({hasText:"Anhänge erneut prüfen"}).waitFor();
@@ -485,9 +495,9 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await review.press("Enter");
     await signed.getByText("Zweite Fassung").waitFor();
     const lastPreview=(await commands()).at(-1);
-    expect(lastPreview.draftId).not.toBe((await commands()).at(-2).draftId);
-    expect(lastPreview.attachmentIds).toEqual(["contract"]);
-    expect((await commands()).map((c:any)=>c.action)).toEqual(["PREVIEW","PREVIEW","PREVIEW"]);
+    expect(lastPreview!.draftId).not.toBe((await commands()).at(-2)!.draftId);
+    expect(lastPreview!.attachmentIds).toEqual(["contract"]);
+    expect((await commands()).map(c=>c.action)).toEqual(["PREVIEW","PREVIEW","PREVIEW"]);
     await page.evaluate("window.held=true");
     await send.evaluate(el=>{(el as HTMLElement).click();(el as HTMLElement).click()});
     await signed.getByText("Versand läuft …").waitFor();
@@ -533,7 +543,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     const key="sce.record.pending.v1."+"f".repeat(64);
     const stored=()=>page.evaluate(k=>sessionStorage.getItem(k),key);
     const restored=page.getByRole("region",{name:"Offener Versand"});
-    const lookups=()=>page.evaluate(()=>(window as any).lookups);
+    const lookups=()=>page.evaluate(()=>(window as FixtureWindow).lookups);
     await render("/delivery");
     await compose.press("Enter");
     await first.press("Space");
@@ -548,7 +558,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     const persisted=await stored();
     if(!persisted)throw Error("Receipt missing");
     const handle=JSON.parse(persisted);
-    expect(handle).toEqual({draftId:(await commands()).at(-1).draftId,total:1,
+    expect(handle).toEqual({draftId:(await commands()).at(-1)!.draftId,total:1,
       statusReceipt:expect.stringMatching(/^s1\.\d{13}\.b{64}$/)});
     expect(await page.evaluate(()=>[sessionStorage.length,localStorage.length])).toEqual([1,0]);
     await render("/delivery?other");
@@ -620,7 +630,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await send.press("Enter");
     await signed.getByRole("alert").waitFor();
     expect(await send.isDisabled()).toBe(true);
-    expect((await commands()).map((c:any)=>c.action)).toEqual(["PREVIEW"]);
+    expect((await commands()).map(c=>c.action)).toEqual(["PREVIEW"]);
     expect(await stored()).toBeNull();
 
     // An explicit late denial must also close a status-only result.
@@ -661,7 +671,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await subject.fill("Vertrag");
     await review.click();
     await page.getByRole("region",{name:"Geprüfte Nachricht"}).waitFor();
-    expect((await page.evaluate(()=>(window as any).requests)).at(-1)).toMatchObject({selectedEmails:["contact2@example.test","contact3@example.test"],subject:"Vertrag"});
+    expect((await page.evaluate(()=>(window as FixtureWindow).requests)).at(-1)).toMatchObject({selectedEmails:["contact2@example.test","contact3@example.test"],subject:"Vertrag"});
     for(const width of [320,390,1440]) {
       await page.setViewportSize({width,height:900});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
@@ -680,9 +690,9 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     await picker.getByRole("button",{name:"Fertig"}).click();
     await review.click();
     await page.getByRole("region",{name:"Geprüfte Nachricht"}).waitFor();
-    const last=(await page.evaluate(()=>(window as any).requests)).at(-1);
+    const last=(await page.evaluate(()=>(window as FixtureWindow).requests)).at(-1);
     expect(last).toMatchObject({selectedEmails:["contact2@example.test","contact3@example.test"],bodyText:"Antworttext"});
-    expect(last.replyToMessageId).toBeUndefined();
+    expect(last!.replyToMessageId).toBeUndefined();
     await render("/compact-empty");
     await page.getByRole("link",{name:"Kontakt hinzufügen"}).waitFor();
     expect(await page.getByRole("link",{name:"Kontakt hinzufügen"}).getAttribute("href")).toBe("/contacts#neuer-kontakt");

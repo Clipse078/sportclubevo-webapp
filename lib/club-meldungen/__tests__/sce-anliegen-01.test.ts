@@ -6,7 +6,6 @@ import {
   canMutateMeldungInternal,
   canClaimUnassignedMeldung,
 } from "@/lib/club-meldungen/access";
-import { allocateClubMeldungCaseNumber } from "@/lib/club-meldungen/case-number";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {
   processClubMeldungInboundEmailFixture,

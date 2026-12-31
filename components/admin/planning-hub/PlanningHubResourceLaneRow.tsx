@@ -46,7 +46,7 @@ export type PlanningHubResourceLaneRowProps = {
 };
 
 export default function PlanningHubResourceLaneRow({
-  lane,
+
   row,
   labelPrimary,
   labelSecondary,

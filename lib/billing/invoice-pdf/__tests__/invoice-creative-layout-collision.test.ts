@@ -1,18 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildFixturePdfDocumentData } from "./invoice-pdf-fixtures";
-import {
-  assertCreativeLayoutNoCollisions,
-  METADATA_INTER_GROUP_INK_GAP_MM,
-  METADATA_INTRA_GROUP_INK_GAP_MIN_MM,
-  METADATA_INTRA_GROUP_INK_GAP_MM,
-  METADATA_TO_ADDRESS_INK_GAP_MM,
-  ADDRESS_TO_TABLE_INK_GAP_MIN_MM,
-  TABLE_TO_TOTALS_INK_GAP_MM,
-  THANKYOU_TO_BRAND_INK_GAP_MM,
-  measureTotalsGrossTextBaselineYm,
-  planInvoiceCreativeLayout,
-  THANKYOU_TEXT_BASELINE_OFFSET_FROM_BAR_TOP_MM,
-} from "../invoice-creative-layout-planner";
+import { assertCreativeLayoutNoCollisions, METADATA_INTRA_GROUP_INK_GAP_MIN_MM, ADDRESS_TO_TABLE_INK_GAP_MIN_MM, TABLE_TO_TOTALS_INK_GAP_MM, THANKYOU_TO_BRAND_INK_GAP_MM, measureTotalsGrossTextBaselineYm, planInvoiceCreativeLayout, THANKYOU_TEXT_BASELINE_OFFSET_FROM_BAR_TOP_MM } from "../invoice-creative-layout-planner";
 import {
   MIN_PAYMENT_BREATHING_ROOM_MM,
   PAYMENT_SECTION_BOUNDARY_Y_FROM_TOP_MM,

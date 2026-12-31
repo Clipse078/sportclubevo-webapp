@@ -13,10 +13,7 @@ import {
   InfoboardScreen1,
   trainingGroupDensityTier,
 } from "@/components/infoboard/screen1/InfoboardScreen1";
-import {
-  resolveTrainingParticipantDensity,
-  TRAINING_PARTICIPANT_DENSITY_ATTR,
-} from "@/lib/infoboard/training-participant-density";
+import { resolveTrainingParticipantDensity } from "@/lib/infoboard/training-participant-density";
 import {
   VENUE_ACTIVITY_GRID_ZONE_PERCENTAGES,
   VENUE_LIGHT_TIME_SURFACE_VARS,

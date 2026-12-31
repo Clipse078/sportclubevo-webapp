@@ -11,6 +11,8 @@ export default defineConfig({
       "**/__tests__/**/*.test.ts", "**/__tests__/**/*.test.tsx",
       "lib/design-system/status-tone.test.ts",
       "lib/{club-operations,discipline,org,sponsoring}/*.test.mts",
+      // CR084 browser regression lives beside the adaptive navigation component.
+      "components/sce/navigation/__tests__/adaptive-navigation.browser.test.mts",
     ],
     exclude: ["node_modules", ".next"],
     setupFiles: ["./vitest.setup.ts"],

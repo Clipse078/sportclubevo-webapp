@@ -1001,14 +1001,14 @@ export default function TournamentCreateForm({
         ]
       : [];
 
-  definition.tabs = [
+  const renderDefinition:typeof definition={...definition,tabs:[
     { key: "termin", label: "Termin", render: (ctx) => renderTerminPanel(ctx?.fieldErrors) },
     { key: "teams", label: "Teams", render: (ctx) => renderTeamsPanel(ctx?.fieldErrors) },
     ...homeTabs,
     { key: "ressourcen", label: "Ressourcen", render: () => renderRessourcenPanel() },
     { key: "publikation", label: "Publikation", render: () => publikationPanel },
     { key: "uebersicht", label: "Übersicht", render: () => uebersichtPanel },
-  ];
+  ]};
 
   return (
     <div data-testid="tournament-create-form">
@@ -1020,7 +1020,7 @@ export default function TournamentCreateForm({
       {loadError ? <div className="fca-status-box fca-status-box-error mb-3">{loadError}</div> : null}
       <SceActivityComposer
         key={resumeDraft?.draftId ?? "tournament-create-new"}
-        definition={definition}
+        definition={renderDefinition}
         draft={composerDraft}
         containerMode={containerMode}
         open={open}

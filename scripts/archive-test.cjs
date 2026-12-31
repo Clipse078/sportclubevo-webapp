@@ -1,8 +1,9 @@
-const {PGlite}=require('@electric-sql/pglite');
-const assert=require('node:assert/strict');
 (async()=>{
+ const {PGlite}=await import('@electric-sql/pglite');
+ const {default:assert}=await import('node:assert/strict');
+ const {readFileSync}=await import('node:fs');
  const db=new PGlite();
- const sql=require('node:fs').readFileSync('prisma/migrations/20261228235000_development_archive_locks/migration.sql','utf8');
+ const sql=readFileSync('prisma/migrations/20261228235000_development_archive_locks/migration.sql','utf8');
  const run=q=>db.exec(q);
  await run('CREATE TABLE "AuditLog"(id text,"tenantId" text,"entityType" text,"entityId" text,"moduleKey" text,action text,"actorUserId" text,"beforeJson" jsonb,"afterJson" jsonb,"metadataJson" jsonb,"createdAt" timestamp default now())');
  for(const name of new Set([...sql.matchAll(/ ON "([a-zA-Z]+)" /g)].map(m=>m[1]))){

@@ -30,7 +30,7 @@
  *   - Inputs not mutated
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   createScreen1SourceLoader,
   type Screen1SourceDatabase,

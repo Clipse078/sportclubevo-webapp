@@ -6,15 +6,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { MatchSquadPlayerPresentation } from "@/lib/match-squad/types";
 import MatchSquadPlayerRow from "../MatchSquadPlayerRow";
-import {
-  MATCH_SQUAD_PLAYER_ROW_ACTION_COLUMN_CLASS,
-  MATCH_SQUAD_PLAYER_ROW_AUFBIETEN_CLASS,
-  MATCH_SQUAD_PLAYER_ROW_ENTFERNEN_CLASS,
-  MATCH_SQUAD_PLAYER_ROW_GRID_CLASS,
-  MATCH_SQUAD_PLAYER_ROW_LAYOUT,
-  MATCH_SQUAD_PLAYER_ROW_PLAYER_COLUMN_CLASS,
-  MATCH_SQUAD_PLAYER_ROW_STATUS_COLUMN_CLASS,
-} from "../match-squad-player-row-layout";
+import { MATCH_SQUAD_PLAYER_ROW_ACTION_COLUMN_CLASS, MATCH_SQUAD_PLAYER_ROW_GRID_CLASS, MATCH_SQUAD_PLAYER_ROW_LAYOUT, MATCH_SQUAD_PLAYER_ROW_PLAYER_COLUMN_CLASS, MATCH_SQUAD_PLAYER_ROW_STATUS_COLUMN_CLASS } from "../match-squad-player-row-layout";
 
 function player(
   overrides: Partial<MatchSquadPlayerPresentation> = {},

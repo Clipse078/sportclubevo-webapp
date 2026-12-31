@@ -101,7 +101,7 @@ async function main() {
       // Synthetic scroll frame sampling, not field INP or real hardware.
       const sweep = await page.evaluate(async () => {
         const frames: number[] = [];
-        let last = performance.now(), start = last;
+        let last = performance.now(); const start = last;
         const maxScroll = document.documentElement.scrollHeight - innerHeight;
         // Avoid named callbacks inside browser-evaluated code: tsx may insert
         // a Node-side __name helper that is not present in Chromium.

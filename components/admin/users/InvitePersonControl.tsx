@@ -12,7 +12,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Mail, RotateCcw, X } from "lucide-react";
+import { RotateCcw, X } from "lucide-react";
 
 type Props = {
   userId: string;

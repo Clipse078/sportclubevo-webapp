@@ -2,7 +2,7 @@
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState, useMemo } from "react";
-import { Building2, ChevronDown, X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 
 export type OrgUnitOption = {
   id: string;

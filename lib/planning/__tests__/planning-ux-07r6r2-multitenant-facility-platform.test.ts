@@ -6,11 +6,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  FACILITY_RESOURCE_TYPES_BY_AVAILABILITY_GROUP,
-  facilityResourceTypesForAvailabilityGroup,
-  isGenericAllocatableFacilityResourceType,
-} from "@/lib/facilities/facility-resource-classification";
+import { facilityResourceTypesForAvailabilityGroup, isGenericAllocatableFacilityResourceType } from "@/lib/facilities/facility-resource-classification";
 import { classifyFacilityResourceType } from "@/lib/training/allocation-groups";
 
 function read(rel: string): string {
