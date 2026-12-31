@@ -2911,6 +2911,27 @@ jobs:
           if(results.length!==15||cases.length<46||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Reviewed funding and commitment: "+cases.length+" passed, no skipped cases, disposable migration and actual Chromium included.");
           JS
+      - name: Finance stylesheet delivery and adjacent range and policy regressions
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/finance-style-delivery.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true \
+            node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/finance/__tests__/finance-style-delivery.test.ts \
+            components/admin/finance/__tests__/FinanceRange.test.tsx \
+            lib/finance/__tests__/finance-status-tokens.test.ts \
+            lib/finance/__tests__/finance-03b-r1-period-slicer.test.ts \
+            lib/finance/__tests__/finance-04d-05-workspace-ux.test.ts \
+            lib/finance/__tests__/finance-05c-management-pnl.test.ts \
+            lib/finance/__tests__/finance-policy-settings-route.test.tsx
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const results=data.testResults??[];
+          const cases=results.flatMap(result=>result.assertionResults??[]);
+          if(results.length!==7||cases.length<60||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          console.log("Finance delivery and adjacent regression cases: "+cases.length+" passed, no skipped cases.");
+          JS
 
   supplier-draft-authenticated:
     if: >-

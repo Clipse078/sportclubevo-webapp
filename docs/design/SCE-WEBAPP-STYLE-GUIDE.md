@@ -80,7 +80,7 @@ The product owner requires **toggles, never checkboxes** across SportClubEvo, in
 - Desktop summary shows the primary figure on the left, explanation in the centre and a dated secondary value on the right. Separate the last column with a fine rule. For warnings, identify the problem, state the consequence and give one repair action.
 - At tablet widths wrap controls before labels collide. On phones stack the header and summaries, preserve active-tab visibility, place filters before results, and collapse the chart pair to one column. Keep scrolling within wide tables or charts. Never truncate a monetary sign, task or validation message.
 - Make every point accessible by touch and keyboard. Include a textual summary or table, exact units and periods, visible focus, reduced-motion support, and explicit loading, empty, error, denied and success states. Missing observations are distinct from zero. Use the tenant calendar and label frozen forecast dates separately.
-- Reference implementation: [Finance overview](../../components/admin/finance/overview.module.css), [period and charts](../../components/admin/finance/trends.module.css), [member import](../../components/admin/persons/MemberUpload.tsx). Prefer existing primitives to page-wide overrides.
+- Reference implementation: [Finance overview](../../components/admin/finance/overview.module.css), [period and activity](../../components/admin/finance/financePeriod.module.css), [charts](../../components/admin/finance/trends.module.css), [member import](../../components/admin/persons/MemberUpload.tsx). Prefer existing primitives to page-wide overrides.
 
 ## Rollout and acceptance
 
