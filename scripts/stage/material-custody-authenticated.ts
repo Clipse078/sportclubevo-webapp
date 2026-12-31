@@ -190,7 +190,9 @@ async function main(){
     await page.waitForURL(/saison=custody-ts2/);
     await page.getByRole("heading",{name:"Synthetic Custody Team",exact:true}).waitFor();
     assert(await page.getByText("1 Artikel · 1 Stück ausgegeben",{exact:true}).isVisible());
-    assert.equal(await page.getByText("Synthetic Shirt",{exact:true}).count(),0);
+    const selectedSeasonInventory=page.getByRole("region",{name:"Team-Material",exact:true});
+    assert.equal(await selectedSeasonInventory.getByText("Synthetic Shirt",{exact:true}).count(),0);
+    assert(await selectedSeasonInventory.getByText("Synthetic Ball",{exact:true}).isVisible());
     for(const width of [1440,390]){
       await fit(page,width);
       await page.screenshot({path:".tmp/material-custody-auth/season-report-"+width+".png",fullPage:true});

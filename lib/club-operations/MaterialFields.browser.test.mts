@@ -12,7 +12,7 @@ const browserTest=it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System gov
 browserTest("requester can correct stock shortages and omit material without sending stale hidden fields",async()=>{
   const compiler=await compile(["theme","preflight","utilities"].map(part=>
     readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n"));
-  const css=compiler.build(readFileSync("lib/club-operations/MaterialFields.tsx","utf8").split(/[\s"'<>`]+/));
+  const css=compiler.build(["lib/club-operations/MaterialFields.tsx","components/ui/SwitchToggle.tsx"].flatMap(path=>readFileSync(path,"utf8").split(/[\s"'<>`]+/)));
   const result=await build({bundle:true,write:false,jsx:"automatic",platform:"browser",
     define:{"process.env.NODE_ENV":'"production"'},
     stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
@@ -47,6 +47,7 @@ browserTest("requester can correct stock shortages and omit material without sen
     expect(await valid()).toBe(false);
     await page.locator('[name="teamSeasonId"] option[value="blue-season"]').waitFor({state:"attached"});
     const shortage=page.getByRole("switch",{name:/Fehlmenge von 2 Stück/});
+    await shortage.waitFor({state:"visible"});
     expect(await shortage.getAttribute("aria-checked")).toBe("false");
     await shortage.focus();
     await page.keyboard.press("Space");
@@ -73,6 +74,7 @@ browserTest("requester can correct stock shortages and omit material without sen
     await page.getByText(/Kein Bestand frei/).waitFor();
     expect(await page.getByRole("spinbutton").inputValue()).toBe("1");
     const zero=page.getByRole("switch",{name:/Fehlmenge von 1 Stück/});
+    await zero.waitFor({state:"visible"});
     expect(await zero.getAttribute("aria-checked")).toBe("false");
     await zero.click();
     expect(await page.locator('[name="shortageExpected"]').inputValue()).toBe("1");
