@@ -192,8 +192,6 @@ jobs:
             lib/teams/__tests__/team-directory-analytics-reader.test.ts \
             lib/teams/__tests__/team-directory-analytics.test.ts \
             components/admin/teams/__tests__/TeamsOverviewGrid.browser.test.ts \
-            lib/teams/__tests__/team-programme-workspace.test.ts \
-            components/admin/teams/overview/__tests__/TeamProgrammePanels.test.tsx \
             'app/(admin)/dashboard/teams/[teamId]/__tests__/tournament-only.test.tsx' \
             components/admin/teams/__tests__/TeamsOverviewGrid.test.tsx \
             lib/tasks/__tests__/my-open-tasks-personal-actions.test.ts \
@@ -1373,6 +1371,8 @@ jobs:
             components/admin/teams/__tests__/TeamCockpitNav.test.tsx \
             components/admin/seasons/__tests__/TeamRolloverPanel.selection.test.tsx \
             lib/teams/__tests__/team-registration-service.test.ts \
+            lib/teams/__tests__/team-programme-workspace.test.ts \
+            components/admin/teams/overview/__tests__/TeamProgrammePanels.test.tsx \
             lib/teams/__tests__/team-list-query.test.ts \
             lib/teams/__tests__/team-season-publication.test.ts \
             'app/api/seasons/[seasonId]/team-rollover/__tests__/route.test.ts' \
