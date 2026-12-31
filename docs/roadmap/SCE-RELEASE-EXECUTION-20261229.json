@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-31T15:49:52.852Z",
+  "asOf": "2026-12-31T15:59:59.106Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -3183,7 +3183,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T15:49:52.852Z",
+      "asOf": "2026-12-31T15:59:59.106Z",
       "verifiedStage": "ad41bf969ed5580734813bc9f38b98df580b3cfb",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -5771,11 +5771,11 @@
         "probeAt": "2026-12-31T15:04:10.891Z"
       },
       "preparedSupplierPlanningDraft": {
-        "head": "38a957f65045608a245981d400f3dc990c1a35f9",
-        "tree": "c3d37938deb4d06e1f21a5ff2942284b52c9d3b3",
-        "base": "b99e6b28d88fc350a3e631bacbd85a9755199fb6",
-        "status": "UNPUBLISHED_UNTESTED_CURRENT_PROCUREMENT_RECONCILED",
-        "scope": "CR063 prerequisite only: durable internal supplier draft, tenant-bound append-only history, serializable one draft per article pool, fresh dual authority, snapshot fingerprint exact revalidation, explicit canonical review and discard switches; reload stale disclosure and no stock/finance/purchase writes. 10 source/schema/QA/docs paths; additive migration unexecuted, three pure tests and actual dual signed-in browser assertions authored. Actual supplier order, receipt/backorder, handoff and invoice matching remain HOLD.",
+        "head": "c3be74aa14bbf751c7d6721e967bb5560806c64a",
+        "tree": "ae5c720acd00df360e36364a5bd85630f9211046",
+        "base": "3a63476685653967b2a9dde2fd924b69538c268a",
+        "status": "UNPUBLISHED_UNTESTED_RECONCILE_PR_1259_BEFORE_PUBLISH",
+        "scope": "Durable source-specific plan and cross-source exclusion; actual source-specific save/discard browser assertions; pure order/receipt/invoice reconciliation only, no server order writes yet. Keep independent physical receipt attribution and handoff; no duplicate work.",
         "note": "Reconciled all 19 CR065 paths and preserved catalogue rule, raised combined custody suite floor to 32 suites/212 tests (209+3); actual internal supplier-draft browser and migration gate unchanged. No new runner, no external order or payment.",
         "photoPrepared": {
           "head": "b29eb91120d154c8c76be94c5d7fd1deadc78fd0",
@@ -5786,12 +5786,11 @@
         }
       },
       "lastFifteenMinuteCheckpoint": {
-        "at": "2026-12-31T15:46:45.381Z",
-        "local": "16:45 CET",
-        "confirmedDistinctOriginalDeploymentScope": 75,
+        "at": "2026-12-31T15:59:59.106Z",
+        "local": "17:00 CET",
+        "confirmedDistinctOriginalDeploymentScope": 76,
         "independentlyRuntimeVerifiedHistorical": 40,
         "originalRemaining": [
-          "CR045",
           "CR058",
           "CR059",
           "CR061",
@@ -5800,10 +5799,9 @@
           "CR066"
         ],
         "additional": "CR084",
-        "stage": "c01e9b5beb5e5106674b70c22ed9724e8d5ca45b",
+        "stage": "c06a0a0ac5181931cb5549e51147fe9f2f50b69e",
         "prod": "37713ee237691d704203c840f2fc1fa5850a32bf",
-        "releaseFocus": "#1240 exact 8acecab4 in CI: build and finance focused green, 225/227 material cases and integrated regression failed solely on shared switch CSS-module imports into existing isolated esbuild fixtures. CSS marker-scoped app stylesheet fix d38506fb prepared, not pushed while prior actual signed-in/dual performance job runs. #1237 exact standalone 1e6b07c3 typecheck green, 46/46 executed navigation cases, expected 47 floor missing one; zero-warning lint failed 247 errors/335 warnings; 79-path successor 53899162 prepared with exact prior quality fixes and new management-only navigation test; no deployment or final acceptance. CR063 source-aware durable planning integration in progress; CR045 direct upload security hold remains.",
-        "correction": "16:45 historical alias was c01e9b5b; Git stage had advanced to c06a0a0a before alias verified. 16:47 exact alias c06a0a0a confirmed, 76 original evaluation scope. CR060/062 #1257 exact merge corrected."
+        "releaseFocus": "#1258 CR045 live exact alias identity/health at 16:47; 76 original evaluation increments, 40 historical independent runtime verifications, no new final acceptance. #1240 exact 8acecab4 actual signed-in custody, stock-first, reviewed shortages, global search, candidate and baseline execution passed; paired strict performance assertion failed uncached repeat mobile funding LCP 2356/useful 2365.86ms; material LCP 2208/useful 2281.85ms; 1000ms budget. Warm-cache mobile repeat absolute targets passed but multiple >10% regression flags. No gate weakened. Unpublished switch/photo reconciliation 3a634766, next shared critical CSS/JS/font optimization. #1237 exact e715e72a (CI 52994645665) integrates quality fixes and stable keys/native dialog focus/scroll lock sequencing, retains 47-case and strict lint floors; prior auth failed More detachment after search close. New independent #1259 exact 4b406b9b physical stock receipt attribution, partial handoff CI 52994440837 typecheck green, real browser/build pending; no duplicate handoff implementation. CR063 persistent source-aware draft + pure external order/receipt/invoice reconciliation c3be74aa unpublished/unexecuted; reconcile #1259 physical receipt evidence and finish durable order/financial match; no new runner, cost or hosted DB write. Local executor unavailable."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -5834,6 +5832,47 @@
         "status": "CONCURRENT_EVALUATION_DEPLOYMENT_VERIFIED_NO_FINAL_ACCEPTANCE",
         "probeAt": "2026-12-31T15:47:15.828Z",
         "scope": "Existing positively CLEAN pinned private JPEG/PNG/WebP <=512 KiB; replacement, detachment, preview with ordinary Workspace ACL; no new grant or upload activation. Direct upload remains HOLD; independent 9.5 and hosted signed-in QA remain unverified."
+      },
+      "concurrentCR063PhysicalReceipt": {
+        "pr": 1259,
+        "head": "4b406b9bfe7a5911e5270a6c035300a3a110342c",
+        "base": "c06a0a0ac5181931cb5549e51147fe9f2f50b69e",
+        "run": 52994440837,
+        "status": "OPEN_CI_IN_PROGRESS_NOT_DEPLOYED",
+        "scope": "Physical arrival attribution after reviewed shortage, cross-cart capacity bounds, exact active trainer scope, explicit stock-first handoff; no commitment/backorder/invoice accounting. Independently authored, avoid duplication."
+      },
+      "latestFinanceExactEvidence": {
+        "head": "8acecab47ce540bd7ab1d3ccae8f5238c305b4f0",
+        "run": 52991628899,
+        "actualJob": 164075393073,
+        "state": "HOLD_STRICT_PERFORMANCE_AND_CSS_FIX",
+        "nextHead": "3a63476685653967b2a9dde2fd924b69538c268a",
+        "performance": {
+          "uncachedMobileFunding": {
+            "lcp": 2356,
+            "useful": 2365.8590979999935
+          },
+          "uncachedMobileMaterial": {
+            "lcp": 2208,
+            "useful": 2281.8499359999987
+          },
+          "budget": 1000,
+          "baselineBothFailed": true,
+          "warmCacheAbsoluteMobilePassed": true,
+          "regressionSignals": true
+        },
+        "evidence": "Build/finance-focused/kits, physical existing custody/stock-first/shortage/search pass; shared CSS module incompatibility in isolated esbuild fixtures fixed in unpublished successor. Preserve both performance gates."
+      },
+      "latestNavigationExactEvidence": {
+        "pr": 1237,
+        "head": "e715e72a8ff81685a4a08aeac36538e7fcfa5c0c",
+        "run": 52994645665,
+        "status": "CI_IN_PROGRESS",
+        "previousHead": "1e6b07c3728f5e62e1270eb2ce218e4ec7938549",
+        "previousRun": 52992276765,
+        "previousAuthFailure": "Mobile More button detached after closing native search",
+        "previousLint": "247 errors, 335 warnings",
+        "previousFocused": "46 passed, 47 required"
       }
     }
   }
