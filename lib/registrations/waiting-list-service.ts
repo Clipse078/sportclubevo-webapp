@@ -15,9 +15,7 @@
  *     registrations do NOT create squad records.
  */
 
-import { WaitingListStatus, WaitingListPriority, WaitingListScopeType, RegistrationType } from "@prisma/client";
-import { invalidatePersonalDashboardReadModelsForPerson } from "@/lib/dashboard/read-model/invalidate";
-import { notifyPersonalDashboardForTeamSeason } from "@/lib/dashboard/read-model/invalidate-audience";
+import { WaitingListStatus, WaitingListPriority, WaitingListScopeType } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { requireTenant } from "@/lib/tenants/require-tenant";
 import { logAction } from "@/lib/audit/log-action";
@@ -27,11 +25,6 @@ import { getWaitingListEntryForTenant } from "./waiting-list-queries";
 
 const TERMINAL_STATUSES: WaitingListStatus[] = ["PLACED", "WITHDRAWN", "REJECTED", "ARCHIVED"];
 
-// Registration types that represent a player wanting to join a team.
-const PLAYER_REGISTRATION_TYPES: RegistrationType[] = [
-  "PROBETRAINING",
-  "SPIELERANMELDUNG",
-];
 
 // ── Input types ──────────────────────────────────────────────────────────────
 
@@ -55,9 +48,6 @@ export type UpdateWaitingListEntryInput = {
   status?: WaitingListStatus;
 };
 
-export type PlaceWaitingListEntryInput = {
-  teamSeasonId?: string | null;
-};
 
 // ── Scope validation ─────────────────────────────────────────────────────────
 
@@ -217,6 +207,7 @@ export async function updateWaitingListEntry(
     throw new Error("Abgeschlossene Wartelisten-Einträge können nicht mehr bearbeitet werden.");
   }
 
+  if (input.status === "PLACED") throw new Error("Bitte die geprüfte Aufnahme verwenden.");
   // Validate responsible user.
   if (input.responsibleUserId !== undefined && input.responsibleUserId !== null) {
     const u = await prisma.user.findFirst({
@@ -237,7 +228,7 @@ export async function updateWaitingListEntry(
   }
 
   const updated = await prisma.waitingListEntry.update({
-    where: { id: entryId },
+    where: { id: entryId, tenantId, status: existing.status },
     data: {
       ...(input.priority !== undefined && { priority: input.priority }),
       ...(input.responsibleUserId !== undefined && { responsibleUserId: input.responsibleUserId }),
@@ -264,170 +255,6 @@ export async function updateWaitingListEntry(
   });
 
   return getWaitingListEntryForTenant(tenantSlug, updated.id);
-}
-
-// ── PLACE ─────────────────────────────────────────────────────────────────────
-
-export async function placeWaitingListEntry(
-  tenantSlug: string,
-  entryId: string,
-  input: PlaceWaitingListEntryInput,
-  actorUserId: string | null = null,
-) {
-  const tenant = await requireTenant(tenantSlug);
-  const tenantId = tenant.id;
-
-  const entry = await prisma.waitingListEntry.findFirst({
-    where: { id: entryId, tenantId },
-    select: {
-      id: true,
-      status: true,
-      registrationId: true,
-      personId: true,
-      scopeType: true,
-      teamSeasonId: true,
-      registration: { select: { id: true, type: true, personId: true, status: true } },
-    },
-  });
-  if (!entry) throw new Error("Wartelisten-Eintrag nicht gefunden.");
-  if (TERMINAL_STATUSES.includes(entry.status)) {
-    throw new Error("Dieser Eintrag wurde bereits abgeschlossen.");
-  }
-
-  // Determine effective personId — from WaitingListEntry or Registration.
-  const effectivePersonId = entry.personId ?? entry.registration.personId;
-  if (!effectivePersonId) {
-    throw new Error(
-      "Kein Person-Datensatz verknüpft. Bitte zuerst eine Person anlegen oder verknüpfen.",
-    );
-  }
-
-  // Validate person belongs to this tenant.
-  const person = await prisma.person.findFirst({
-    where: { id: effectivePersonId, tenantId },
-    select: { id: true, tenantId: true },
-  });
-  if (!person) {
-    throw new Error("Person nicht gefunden oder gehört zu einem anderen Mandanten.");
-  }
-
-  // Determine target TeamSeason: prefer explicit input, fall back to entry's teamSeasonId.
-  const targetTeamSeasonId = input.teamSeasonId ?? (entry.scopeType === "TEAM_SEASON" ? entry.teamSeasonId : null);
-
-  let squadMemberId: string | null = null;
-
-  // Only create squad membership for player-type registrations with a concrete TeamSeason.
-  const isPlayerType = PLAYER_REGISTRATION_TYPES.includes(entry.registration.type);
-
-  if (targetTeamSeasonId) {
-    // Validate TeamSeason belongs to this tenant.
-    const ts = await prisma.teamSeason.findFirst({
-      where: { id: targetTeamSeasonId, team: { tenantId } },
-      select: { id: true },
-    });
-    if (!ts) throw new Error("TeamSeason nicht gefunden oder gehört zu einem anderen Mandanten.");
-
-    if (isPlayerType) {
-      // Check for duplicate squad membership.
-      const existingMember = await prisma.playerSquadMember.findUnique({
-        where: { teamSeasonId_personId: { teamSeasonId: targetTeamSeasonId, personId: effectivePersonId } },
-        select: { id: true },
-      });
-      if (existingMember) {
-        throw new Error("Diese Person ist bereits Mitglied in diesem Team.");
-      }
-
-      // Create squad membership.
-      const now = new Date();
-      const [squadMember] = await prisma.$transaction([
-        prisma.playerSquadMember.create({
-          data: {
-            teamSeasonId: targetTeamSeasonId,
-            personId: effectivePersonId,
-            status: "ACTIVE",
-          },
-          select: { id: true },
-        }),
-        prisma.waitingListEntry.update({
-          where: { id: entryId },
-          data: {
-            status: "PLACED",
-            resolvedAt: now,
-            resolvedByUserId: actorUserId,
-            personId: effectivePersonId,
-          },
-          select: { id: true },
-        }),
-        prisma.registration.update({
-          where: { id: entry.registrationId },
-          data: { status: "ACCEPTED", personId: effectivePersonId },
-          select: { id: true },
-        }),
-      ]);
-      squadMemberId = squadMember.id;
-    } else {
-      // Non-player: place without squad membership.
-      const now = new Date();
-      await prisma.$transaction([
-        prisma.waitingListEntry.update({
-          where: { id: entryId },
-          data: { status: "PLACED", resolvedAt: now, resolvedByUserId: actorUserId, personId: effectivePersonId },
-          select: { id: true },
-        }),
-        prisma.registration.update({
-          where: { id: entry.registrationId },
-          data: { status: "ACCEPTED", personId: effectivePersonId },
-          select: { id: true },
-        }),
-      ]);
-    }
-  } else {
-    // No TeamSeason: mark placed without squad assignment.
-    const now = new Date();
-    await prisma.$transaction([
-      prisma.waitingListEntry.update({
-        where: { id: entryId },
-        data: { status: "PLACED", resolvedAt: now, resolvedByUserId: actorUserId, personId: effectivePersonId },
-        select: { id: true },
-      }),
-      prisma.registration.update({
-        where: { id: entry.registrationId },
-        data: { status: "ACCEPTED", personId: effectivePersonId },
-        select: { id: true },
-      }),
-    ]);
-  }
-
-  // Audit.
-  await Promise.all([
-    logAction({
-      actorUserId,
-      moduleKey: "registrations",
-      entityType: "WaitingListEntry",
-      entityId: entryId,
-      action: "WAITING_LIST_PLACED",
-      afterJson: { personId: effectivePersonId, teamSeasonId: targetTeamSeasonId, squadMemberId },
-    }),
-    logAction({
-      actorUserId,
-      moduleKey: "registrations",
-      entityType: "Registration",
-      entityId: entry.registrationId,
-      action: "STATUS_CHANGE",
-      beforeJson: { status: entry.registration.status },
-      afterJson: { status: "ACCEPTED", waitingListEntryId: entryId },
-    }),
-  ]);
-
-  void invalidatePersonalDashboardReadModelsForPerson({
-    tenantId,
-    personId: effectivePersonId,
-  });
-  if (targetTeamSeasonId) {
-    void notifyPersonalDashboardForTeamSeason(tenantId, targetTeamSeasonId);
-  }
-
-  return getWaitingListEntryForTenant(tenantSlug, entryId);
 }
 
 // ── HARD DELETE ───────────────────────────────────────────────────────────────
