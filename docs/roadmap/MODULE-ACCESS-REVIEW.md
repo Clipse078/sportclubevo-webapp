@@ -1233,3 +1233,7 @@ New contextual tab (not a global navigation grant or new permission). Requires t
 ## Connected native member read (CR075/076/077, 2026-12-31)
 
 GET /api/mobile/club and GET /api/mobile/work require canonical exact active own membership. Work projects only owned current player roster or allocated trainer with fresh explicit tenant-wide team/training permission plus primary active same-tenant organisation, and standalone own assigned private tasks with tasks.view. No general guardian authority from family links, no cross-tenant or org-scoped permission expansion, no command mutation (POST 405). Private no-store; scope query and cross-site requests rejected. Native privacy approval and runtime enablement remain independently controlled; no new grant.
+
+## CR073/074 private content delivery recheck (31 December 2026)
+
+Existing preview and download routes retain live Workspace permission, tenant scope and resource ACL; after storage opens, re-resolve fresh account, membership, permissions, same actor, resource graph and scoped break-glass before releasing the stream. Exact version malware/content-delivery policy checked again; inline MIME must match stored browser-safe type. No new grant, no policy or upload activation; denied/canceled streams are not disclosed. Already delivered bytes cannot be recalled; real hosted storage/scanner and independent acceptance remain open.

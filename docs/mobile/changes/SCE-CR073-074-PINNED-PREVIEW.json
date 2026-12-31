@@ -1,0 +1,15 @@
+{
+  "areas": [
+    "membership",
+    "module-review",
+    "privacy",
+    "api",
+    "schedule",
+    "branding"
+  ],
+  "impact": "shared-data",
+  "compatibility": "additive",
+  "reason": "Selected browser preview pins the immutable version, bounds transfer and reuses content; shared delivery authorization and scan rules are rechecked before stream release.",
+  "access": "Same Workspace ACL and scan policy; no new grants, direct uploads remain disabled, no provider or tenant settings changed. Fresh request permission and actor membership checked again.",
+  "verification": "Exact route and client tests, existing offline scope probes, and actual Auth.js local PostgreSQL browser verification using a loopback TLS synthetic object responder; no hosted scanner/storage or native release."
+}

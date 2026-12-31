@@ -6,6 +6,8 @@ import type { Session } from "next-auth";
 
 import type { PermissionKey } from "@/lib/permissions/permissions";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { prisma } from "@/lib/db/prisma";
+import { createEffectivePermissionResolver } from "@/lib/permissions/services/effective-permission-resolver";
 import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { resolveWorkspaceActor } from "@/lib/workspace/access/actor-context";
 import type { WorkspaceActorContext } from "@/lib/workspace/access/workspace-authorization";
@@ -27,6 +29,7 @@ export type WorkspaceApiActorResult =
 
 export async function requireWorkspaceApiActor(
   permissionKey: PermissionKey,
+  options?: { fresh?: true },
 ): Promise<WorkspaceApiActorResult> {
   const access = await requireApiPermission(permissionKey);
 
@@ -53,10 +56,9 @@ export async function requireWorkspaceApiActor(
 
   const effectiveUserId =
     access.session.user?.effectiveUserId ?? actorUserId;
-  const effective = await getRequestEffectivePermissions(
-    effectiveUserId,
-    tenantId,
-  );
+  const effective = options?.fresh
+    ? await createEffectivePermissionResolver(prisma).getEffectivePermissions({userId: effectiveUserId, tenantId})
+    : await getRequestEffectivePermissions(effectiveUserId, tenantId);
   const permissionKeys = [...effective.platform, ...effective.tenant];
 
   const actor = await resolveWorkspaceActor({

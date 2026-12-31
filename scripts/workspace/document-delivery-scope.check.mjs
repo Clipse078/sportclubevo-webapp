@@ -84,7 +84,7 @@ for (const historical of [false,true]) {
   test(label+" clean version delivers only its bound storage key", async () => {
     const {download,reads,scans,versionId} = fixture(historical,"CLEAN");
     await download();
-    assert.deepEqual(scans,[{tenantId:"alpha",workspaceDocumentVersionId:versionId}]);
+    assert.deepEqual(scans,[{tenantId:"alpha",workspaceDocumentVersionId:versionId},{tenantId:"alpha",workspaceDocumentVersionId:versionId}]);
     assert.deepEqual(reads,["private-"+versionId]);
     assert.equal(audit.length,0);
   });
