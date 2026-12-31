@@ -56,6 +56,7 @@ import {
   type Terms,
 } from "@/lib/finance/invoicing/model";
 import { runInvoiceCommand } from "./actions";
+import { unpackInvoiceContacts, type PackedInvoiceContacts } from "@/lib/finance/invoicing/contact-transport";
 import styles from "./invoices.module.css";
 
 // Keep the initial fee desk interactive without downloading the separate
@@ -84,7 +85,7 @@ type Props = {
   products?: Product[];
   appearance?: Appearance;
   initial: Issuer | null;
-  people: Contact[];
+  people: Contact[] | PackedInvoiceContacts;
   rows: Row[];
   day: string;
 };
@@ -161,10 +162,11 @@ export function InvoiceWorkspace({
   runs = [],
   tariffs = [],
   products: initialProducts = [],
-  people,
+  people: contactProjection,
   rows,
   day,
 }: Props) {
+  const people = useMemo(() => unpackInvoiceContacts(contactProjection), [contactProjection]);
   const router = useRouter();
   const { enterFamily } = useFeeWorkflow();
   const fees=useMemo(()=>{

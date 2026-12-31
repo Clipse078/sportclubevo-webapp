@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db/prisma";
 import { canReviewSponsorInvoiceHandoff } from "@/lib/finance/invoicing/sponsor-handoff-access";
 import { invoiceContext } from "@/lib/finance/invoicing/access";
 import { contacts, ledger } from "@/lib/finance/invoicing/service";
+import { packInvoiceContacts } from "@/lib/finance/invoicing/contact-transport";
 import { storedIssuerSchema, today } from "@/lib/finance/invoicing/model";
 import { InvoiceWorkspace } from "./InvoiceWorkspace";
 import { MembershipTariffPreview } from "./MembershipTariffPreview";
@@ -73,7 +74,7 @@ export async function ClubInvoicesPage({inline=false, header, memberSeason, SceW
         tariffs={catalog.parse(profile?.tariffs ?? [])}
         initial={profile ? storedIssuerSchema.parse(profile.issuer) : null}
         appearance={appearance}
-        people={people}
+        people={memberSeason ? packInvoiceContacts(people) : people}
         rows={rows}
         runs={runs}
         day={today()}
