@@ -96,3 +96,14 @@ it("does not advertise a ready issue when the independent reviewer or custody le
   expect(JSON.stringify(result)).not.toContain("PRIVATE-HOLDER");
   expect(buildMaterialQueue([{...row,workflowValid:false}],[item],teams,seasons,ctx.today)).toMatchObject({ok:true,rows:[{status:"review",free:null,held:null,missing:null}]});
 });
+
+it("preserves exact serial label and refuses impossible serialized or consumable procurement readiness",()=>{
+  const row:QueueInput={id:"partial",title:"Serial",changed:new Date(),mine:false,workflowValid:true,material:{...material,title:"Camera · CAM-01 · Lager",quantity:1,shortage:undefined}};
+  const item={id:"ball",body:{title:"Camera",location:"Lager",trackingMode:"serialized" as const,serialNumber:"CAM-01",stock:{total:1,repair:0,loans:{},reservations:{partial:1}}}};
+  const teams=[{id:"alpha",name:"F2",isActive:true}];
+  const seasons=[{id:"alpha-season",teamId:"alpha",status:"ACTIVE",season:{id:"orders-season",name:"2026/27"}}];
+  expect(buildMaterialQueue([row],[item],teams,seasons,ctx.today)).toMatchObject({ok:true,rows:[{article:"Camera · CAM-01 · Lager",status:"ready",held:1,free:0}]});
+  expect(buildMaterialQueue([{...row,material:{...row.material,quantity:2,shortage:{reservedAtSubmission:1,missingAtSubmission:1}}}],[item],teams,seasons,ctx.today)).toMatchObject({ok:true,rows:[{status:"review",held:null}]});
+  const consumable={...item,body:{...item.body,trackingMode:"consumable" as const,serialNumber:undefined}};
+  expect(buildMaterialQueue([{...row,material:{...row.material,title:"Camera · Lager"}}],[consumable],teams,seasons,ctx.today)).toMatchObject({ok:true,rows:[{status:"review",held:null}]});
+});

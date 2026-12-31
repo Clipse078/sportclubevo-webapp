@@ -1,6 +1,7 @@
 "use client";
 
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
+import type { TrackingMode } from "./inventory-tracking";
 import { reviewerLabels } from "../reviewer-labels";
 import {PersonPicker} from "./PersonPicker";
 import {useEffect,useId,useMemo,useRef,useState,useTransition} from "react";
@@ -9,7 +10,7 @@ type Option={id:string;name:string};
 type Prefill={article:string;team:string;quantity:number;due:string;teamSeasonId?:string;custodian?:Option};
 const input="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-base";
 
-type Options={articles:(Option&{free:number})[];teams:Option[]};
+type Options={articles:(Option&{free:number;trackingMode?:TrackingMode})[];teams:Option[]};
 
 export function MaterialFields({articles:stored,teams:groups,today,initial,loadAction,loadSeasons,lookupCustodians}:Options&{
   loadAction?:()=>Promise<Options|null>;
@@ -42,7 +43,8 @@ export function MaterialFields({articles:stored,teams:groups,today,initial,loadA
   const stockOptions=useMemo(()=>reviewerLabels(articles,"Artikel"),[articles]);
   const current=articles.find(a=>a.id===id);
   const remaining=(current?.free??0)-Number(amount);
-  const missing=current&&Number.isSafeInteger(remaining)&&remaining<0&&Number(amount)<=9999999?-remaining:0;
+  const serialInvalid=current?.trackingMode==="serialized"&&Number(amount)!==1;
+  const missing=current&&!serialInvalid&&Number.isSafeInteger(remaining)&&remaining<0&&Number(amount)<=9999999?-remaining:0;
   const reviewKey=JSON.stringify([id,team,amount,current?.free]);
   const reviewed=missing>0&&reviewedKey===reviewKey;
   return <details className="sm:col-span-2" open={!!initial} onToggle={e=>{if(e.currentTarget.open&&options===undefined)load()}}>
@@ -78,10 +80,10 @@ export function MaterialFields({articles:stored,teams:groups,today,initial,loadA
           </select>
         </label>
         {team&&<CustodyFields key={team} team={team} initial={team===initial?.team?initial:undefined} loadSeasons={loadSeasons} lookupCustodians={lookupCustodians}/>}
-        <label>Menge<input key={id} type="number" name="quantity" className={input} required min={1} max={reviewed?9999999:current.free}
+        <label>Menge<input key={id} type="number" name="quantity" className={input} required min={1} max={current.trackingMode==="serialized"?(reviewed?1:Math.min(1,current.free)):(reviewed?9999999:current.free)}
           value={amount} onChange={e=>{setAmount(e.target.value);setReviewedKey("");}}/></label>
         <label>Rückgabe bis<input type="date" name="due" className={input} required min={today} defaultValue={initial?.due}/></label>
-        <p aria-live="polite" className="sm:col-span-2">{current.free===0?"Kein Bestand frei. Fehlmenge zur Prüfung einreichen oder Entwurf speichern.":
+        <p aria-live="polite" className="sm:col-span-2">{serialInvalid?"Für einen Serienartikel genau ein Stück anfordern.":current.free===0?"Kein Bestand frei. Fehlmenge zur Prüfung einreichen oder Entwurf speichern.":
           Number.isSafeInteger(remaining)&&Number(amount)>0&&remaining<0?
           "Es fehlen "+(-remaining)+" Stück. Menge reduzieren, Fehlmenge prüfen oder Entwurf speichern.":
           current.free+" verfügbar. Erst die Genehmigung bucht die Ausleihe."}</p>

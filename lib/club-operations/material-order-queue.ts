@@ -1,10 +1,11 @@
 import { available, type Stock } from "./workflows";
 import { loans, type InventoryLot } from "./inventory";
+import { assertTracking, type TrackingMode } from "./inventory-tracking";
 import { articleLabel, reservationQuantity, type MaterialRequest } from "./requests";
 
 export const MATERIAL_QUEUE_LIMIT=500;
 export type QueueInput={id:string;changed:Date;title:string;mine:boolean;workflowValid:boolean;material:MaterialRequest};
-export type QueueStock={id:string;body:{title:string;location:string;variant?:string|null;archived?:boolean;sample?:boolean;stock:Stock;lots?:InventoryLot[]|null}};
+export type QueueStock={id:string;body:{title:string;location:string;variant?:string|null;serialNumber?:string|null;trackingMode?:TrackingMode|null;archived?:boolean;sample?:boolean;stock:Stock;lots?:InventoryLot[]|null}};
 export type QueueTeam={id:string;name:string;isActive:boolean};
 export type QueueSeason={id:string;teamId:string;status:string;season:{id:string;name:string}};
 export type QueueRow={id:string;title:string;date:string;mine:boolean;teamId:string;teamName:string;seasonId:string;seasonName:string;
@@ -27,7 +28,7 @@ export function buildMaterialQueue(input:QueueInput[],stock:QueueStock[],teams:Q
       const row:QueueRow={id:r.id,title:r.title,date:r.changed.toISOString(),mine:r.mine,
         teamId:team?.id??"",teamName:team?.name??"Team nicht verfügbar",
         seasonId:season?.season.id??"",seasonName:season?.season.name??"Saison prüfen",
-        article:item?articleLabel({...item,variant:item.variant??undefined}):"Artikel nicht verfügbar",
+        article:item?articleLabel({...item,variant:item.variant??undefined,serialNumber:item.serialNumber??undefined}):"Artikel nicht verfügbar",
         quantity:m.quantity,held:null,free:null,missing:null,status:"review"};
       const due=new Date(m.due+"T00:00:00Z");
       if(!r.workflowValid||!item||item.archived||item.sample||!team?.isActive||team.name!==m.teamName||!season||season.status!=="ACTIVE"||
@@ -38,7 +39,7 @@ export function buildMaterialQueue(input:QueueInput[],stock:QueueStock[],teams:Q
       if(held!==expected)return row;
       // Validate the canonical custody ledger before presenting a quantity as ready.
       // Holder identifiers stay in the server-only snapshot and never reach QueueRow.
-      try{loans({stock:item.stock,lots:item.lots??undefined});}catch{return row;}
+      try{const tracking=assertTracking({stock:item.stock,trackingMode:item.trackingMode??undefined,serialNumber:item.serialNumber??undefined});if(tracking==="consumable"||(tracking==="serialized"&&m.quantity!==1))return row;loans({stock:item.stock,lots:item.lots??undefined});}catch{return row;}
       const free=available(item.stock);
       const missing=Math.max(0,m.quantity-held-free);
       return {...row,held,free,missing,status:missing?"shortage":"ready"};

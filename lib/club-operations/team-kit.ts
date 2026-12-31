@@ -1,5 +1,6 @@
 import { loans, type Inventory } from "./inventory";
 import { available } from "./workflows";
+import {assertTracking} from "./inventory-tracking";
 export type KitTarget=NonNullable<Inventory["kitTargets"]>[number];
 const id=/^[\w-]{1,110}$/;
 export function kitTargets(body:Inventory):KitTarget[]{
@@ -14,7 +15,8 @@ export function kitTargets(body:Inventory):KitTarget[]{
   return targets;
 }
 export function withKitTarget(body:Inventory,season:string,target:{minimum:number;target:number}|null):Inventory{
-  if(body.archived||body.sample||!id.test(season))throw Error("Artikel prüfen");
+  if(body.archived||body.sample||!id.test(season)||assertTracking(body)==="consumable")throw Error("Artikel prüfen");
+  if(body.trackingMode==="serialized"&&target&&target.target>1)throw Error("Serienartikel prüfen");
   const next=structuredClone(body);next.kitTargets=kitTargets(next).filter(x=>x.teamSeasonId!==season);
   if(target) next.kitTargets.push({teamSeasonId:season,...target});
   kitTargets(next); loans(next);available(next.stock);
@@ -22,6 +24,7 @@ export function withKitTarget(body:Inventory,season:string,target:{minimum:numbe
   return next;
 }
 export function teamKitRow(body:Inventory,team:string,season:string){
+  if(assertTracking(body)==="consumable")throw Error("Verbrauchsmaterial nicht ausleihbar");
   const target=kitTargets(body).find(x=>x.teamSeasonId===season);
   const assigned=loans(body).filter(l=>l.holder==="team:"+team&&l.custody?.teamSeasonId===season).reduce((n,l)=>n+l.quantity,0);
   return {minimum:target?.minimum??0,target:target?.target??0,configured:Boolean(target),assigned,free:available(body.stock),shortage:Math.max(0,(target?.target??0)-assigned)};

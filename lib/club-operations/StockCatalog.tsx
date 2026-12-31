@@ -1,4 +1,5 @@
 import { Package, ChevronRight } from "lucide-react";
+import {trackingLabels} from "./inventory-tracking";
 import type { CatalogFilter, CatalogView } from "./stock-catalog";
 
 const path = "/vereinsleitung/material";
@@ -45,7 +46,7 @@ export function StockCatalog({view,filter,canIssue}:{view:CatalogView; filter:Ca
         {view.items.map(row=><a key={row.id} aria-current={item?.id===row.id?"true":undefined}
           href={href(filter,{seite:String(view.page),artikel:row.id})} className={"grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-[var(--border)] px-4 py-2 focus-visible:outline-2 sm:grid-cols-[minmax(0,1.8fr)_1fr_1fr_1fr_1fr] "+(item?.id===row.id?"bg-[var(--sce-color-surface-selected)]":"hover:bg-[var(--surface-2)]")}>
           <span className="flex min-w-0 items-center gap-2"><span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-2)]"><Package size={20} aria-hidden/></span>
-            <span className="min-w-0"><strong className="block break-words text-sm">{row.title}</strong><span className="text-xs text-[var(--text-2)]">{[row.category,row.location,row.sample&&"Testartikel",row.archived&&"Archiviert"].filter(Boolean).join(" · ")}</span></span></span>
+            <span className="min-w-0"><strong className="block break-words text-sm">{row.title}</strong><span className="text-xs text-[var(--text-2)]">{[row.category,row.location,row.trackingMode&&trackingLabels[row.trackingMode],row.serialNumber,row.sample&&"Testartikel",row.archived&&"Archiviert"].filter(Boolean).join(" · ")}</span></span></span>
           <span className="text-right font-semibold tabular-nums sm:text-left">{n(row.free)} <span className="sm:hidden text-xs font-normal">frei</span><ChevronRight className="ml-1 inline sm:hidden" size={15} aria-hidden/></span>
           <span className="col-start-1 text-xs tabular-nums text-[var(--text-2)] sm:col-start-auto sm:text-sm">{n(row.issued)} <span className="sm:hidden">ausgegeben</span></span>
           <span className="text-right text-xs tabular-nums text-[var(--text-2)] sm:text-left sm:text-sm">{n(row.reserved)} <span className="sm:hidden">reserviert</span></span>
@@ -61,13 +62,13 @@ export function StockCatalog({view,filter,canIssue}:{view:CatalogView; filter:Ca
         <section className={panel} aria-label="Artikeldetails">
           <div className={head}><h2 className="font-semibold break-words">{item.title}</h2></div>
           <div className="space-y-3 p-4">
-            <p className="flex items-center gap-2 text-sm text-[var(--text-2)]"><Package size={24} aria-hidden/>{[item.category,item.location,item.sample&&"Testartikel",item.archived&&"Archiviert"].filter(Boolean).join(" · ")||"Mengenbestand"}</p>
+            <p className="flex items-center gap-2 text-sm text-[var(--text-2)]"><Package size={24} aria-hidden/>{[item.category,item.location,item.trackingMode&&trackingLabels[item.trackingMode],item.serialNumber,item.sample&&"Testartikel",item.archived&&"Archiviert"].filter(Boolean).join(" · ")||"Mengenbestand"}</p>
             <dl className="divide-y divide-[var(--border)]">
               {[["Gesamt",item.total],["Verfügbar",item.free],["Ausgegeben",item.issued],["Reserviert",item.reserved],["Reparatur",item.repair],["Mindestbestand",item.minimum]].map(([label,value])=><div key={label} className="flex items-center justify-between py-2"><dt>{label}</dt><dd className="font-semibold tabular-nums">{n(Number(value))}</dd></div>)}
             </dl>
             {!item.archived&&item.free<=item.minimum&&<p data-sce-status-tone="waiting" className="rounded-xl p-2">Nachbestellen prüfen</p>}
             <div className="flex flex-wrap gap-2"><a className={button} href={itemHref}>{item.archived?"Artikel anzeigen":"Artikel bearbeiten"}</a>
-              {canIssue&&!item.archived&&item.free>0&&<a className="fca-button-primary min-h-11" href={itemHref+"#ausgeben"}>Ausgeben</a>}
+              {!item.archived&&item.free>0&&item.trackingMode==="consumable"?<a className="fca-button-primary min-h-11" href={itemHref+"#bestand-aendern"}>Verbrauch buchen</a>:canIssue&&!item.archived&&item.free>0&&<a className="fca-button-primary min-h-11" href={itemHref+"#ausgeben"}>Ausgeben</a>}
               {item.issued>0&&<a className={button} href={itemHref+"#ausleihen"}>Ausleihen</a>}
             </div>
           </div>

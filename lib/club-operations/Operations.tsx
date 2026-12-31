@@ -4,6 +4,7 @@ import {reviewerLabels} from "../reviewer-labels";
 import { requestNotices as notices, operationFailure } from "./operation-feedback";
 import { OperationForm } from "./OperationForm";
 import { materialOptions, requestOptions, requestSeasons, requestCustodians } from "./material-options";
+import { assertTracking } from "./inventory-tracking";
 import { MaterialFields } from "./MaterialFields";
 import { RequestQueue } from "./RequestQueue";
 import { ConsentHistory } from "./ConsentHistory";
@@ -84,6 +85,7 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
       const due=value("due");
       if(!team||!item||item.body.sample||item.body.archived||!/^\d{4}-\d{2}-\d{2}$/.test(due)||due<today||
         !Number.isFinite(Date.parse(due))||new Date(due).toISOString().slice(0,10)!==due)return fail("stock");
+      try{const tracking=assertTracking(item.body);if(tracking==="consumable"||(tracking==="serialized"&&Number(value("quantity"))!==1))return fail("stock");}catch{return fail("stock");}
       const teamSeasonId=value("teamSeasonId"),custodian=value("custodian");
       if(!custodian.startsWith("person:")||!await activeCustodyAssignment(prisma,t,team.id,teamSeasonId,custodian.slice(7)))return fail("stock");
       selected=item;

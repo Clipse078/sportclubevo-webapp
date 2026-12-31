@@ -33,7 +33,7 @@ export async function readMaterialQueue(ctx:Awaited<ReturnType<typeof inventoryC
     const [items,teamRows,seasonRows]=await Promise.all([
       tx.$queryRaw<QueueStock[]>`
         SELECT id,jsonb_build_object('title',body->'title','location',body->'location','variant',body->'variant',
-          'archived',body->'archived','sample',body->'sample','stock',body->'stock','lots',body->'lots') AS body
+          'archived',body->'archived','sample',body->'sample','trackingMode',body->'trackingMode','serialNumber',body->'serialNumber','stock',body->'stock','lots',body->'lots') AS body
         FROM (SELECT DISTINCT ON (id) id,body FROM "ClubOperation"
           WHERE tenant=${ctx.t} AND kind='stock' AND id IN (${Prisma.join(articles)}) ORDER BY id,revision DESC) latest`,
       tx.team.findMany({where:{tenantId:ctx.t,id:{in:teams}},select:{id:true,name:true,isActive:true}}),

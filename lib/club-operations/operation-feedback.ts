@@ -12,6 +12,7 @@ export const requestNotices={
   decision:"Unabhängige Freigabeperson und Begründung prüfen."
 };
 export const inventoryNotices={
+  tracking:"Bestandsart und Menge prüfen. Die Bestandsart bestehender Artikel bleibt unverändert.",serial:"Seriennummer bereits vergeben.",
   barcode:"Barcode ungültig oder bereits vergeben.",kit:"Kit-Ziel, Artikel und Saison prüfen.",kitSaved:"Kit-Ziel gespeichert.",
   batch:"Sammelbuchung vollständig gespeichert.",
   stale:"Bestand inzwischen geändert. Bitte erneut prüfen.",invalid:"Bitte Eingaben prüfen.",

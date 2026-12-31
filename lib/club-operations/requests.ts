@@ -1,5 +1,6 @@
 import { completeSheet, type ResponseSheet } from "./templates";
 import { book, loans, validCustody, type Inventory } from "./inventory";
+import { assertTracking, type TrackingMode } from "./inventory-tracking";
 import { available, decide, reserveStock, releaseStock, type RequestState, type RequestRecord } from "./workflows";
 
 export type MaterialRequest = {
@@ -34,6 +35,7 @@ export function decideRequest(record:Application, actor:string, target:RequestSt
     if(!item)throw Error("Artikel geändert");
     const next={...item,stock,detail:"",movementNote:""};
     delete next.batchId;
+    assertTracking(next);
     return next;
   };
   if(["returned","rejected","withdrawn"].includes(state)){
@@ -44,6 +46,8 @@ export function decideRequest(record:Application, actor:string, target:RequestSt
   }
   if(state!=="approved"&&state!=="submitted")return {request};
   if(!item || item.sample || m.title!==articleLabel(item))throw Error("Artikel geändert");
+  const tracking=assertTracking(item);
+  if(tracking==="consumable"||(tracking==="serialized"&&m.quantity!==1))throw Error("Bestandsart und Menge prüfen");
   const custody={id:allocationId,teamSeasonId:m.teamSeasonId,personId:m.personId};
   if(!validCustody(custody))throw Error("Saison und verantwortliche Person erforderlich");
   if(state==="submitted"){
@@ -80,7 +84,7 @@ export function reservationQuantity(m:MaterialRequest):number {
     held+missing!==m.quantity||Boolean(held)!==Boolean(m.reservationId))throw Error("Fehlmenge prüfen");
   return held;
 }
-export const articleLabel=(item:Pick<Inventory,"title"|"variant"|"location">)=>[item.title,item.variant,item.location].filter(Boolean).join(" · ");
+export const articleLabel=(item:Pick<Inventory,"title"|"variant"|"location"|"serialNumber">)=>[item.title,item.variant,item.serialNumber,item.location].filter(Boolean).join(" · ");
 
 export function reviewChoice(data:FormData) {
   const decisions=data.getAll("decision");
@@ -91,12 +95,13 @@ export function reviewChoice(data:FormData) {
   return decisions[0];
 }
 
-export type StockOffer = {id:string;name:string;free:number;reservedForRequest?:number};
+export type StockOffer = {id:string;name:string;free:number;trackingMode?:TrackingMode;reservedForRequest?:number};
 export function issuePreview(m:MaterialRequest,today:string,offer?:StockOffer,team?:{id:string;name:string}){
   if(!offer||offer.id!==m.article||offer.name!==m.title)
     return {ready:false,message:"Artikel geändert oder archiviert. Bitte Ergänzung anfordern."};
   if(!team||team.id!==m.team||team.name!==m.teamName)
     return {ready:false,message:"Team geändert oder inaktiv. Bitte Ergänzung anfordern."};
+  if(offer.trackingMode==="consumable"||(offer.trackingMode==="serialized"&&m.quantity!==1))return {ready:false,message:"Bestandsart und Menge prüfen."};
   if(m.due<today)
     return {ready:false,message:"Rückgabefrist verstrichen. Bitte ein neues Datum anfordern."};
   if(!Number.isSafeInteger(offer.free)||offer.free<0||!Number.isSafeInteger(m.quantity)||m.quantity<1)
@@ -161,7 +166,7 @@ export function changedFields(previous:Application|undefined,current:Application
 // A return is posted against a holder and a date, not an individual request.
 // Never infer that the units from this approval were returned or lost.
 export function inventoryHandoff(m:MaterialRequest,
-  item:{id:string;title:string;variant?:string;location:string;held:number|null}|undefined,
+  item:{id:string;title:string;variant?:string;serialNumber?:string;location:string;held:number|null}|undefined,
   team:{id:string;name:string}|undefined) {
   if(!item || !team || !m.article || item.id!==m.article || articleLabel(item)!==m.title ||
     !m.team || team.id!==m.team || team.name!==m.teamName || item.held===null ||

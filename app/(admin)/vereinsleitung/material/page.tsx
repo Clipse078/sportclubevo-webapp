@@ -25,6 +25,8 @@ import { parseCatalogFilter } from "@/lib/club-operations/stock-catalog";
 import { StockCatalog } from "@/lib/club-operations/StockCatalog";
 import { materialCameraEvaluation } from "@/lib/security/headers";
 import { StockScanner,StockQrLabel } from "@/lib/club-operations/StockScanner";
+import { TrackingModeFields } from "@/lib/club-operations/TrackingModeFields";
+import { trackingLabels } from "@/lib/club-operations/inventory-tracking";
 import { TeamKitTargets } from "@/lib/club-operations/TeamKitTargets";
 import { readTeamKit,saveTeamKit } from "@/lib/club-operations/team-kit-actions";
 import { activeCustodySeasons } from "@/lib/club-operations/season-custody";
@@ -179,7 +181,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const items=b?[]:rows.map(({id,body:x})=>{
     const free=available(x.stock);
     return {id,title:[x.title,x.variant].filter(Boolean).join(" "),category:x.category,location:x.location,
-      responsible:who(x.responsible),sample:Boolean(x.sample),free,total:x.stock.total,repair:x.stock.repair,
+      responsible:who(x.responsible),sample:Boolean(x.sample),trackingMode:x.trackingMode,serialNumber:x.serialNumber,free,total:x.stock.total,repair:x.stock.repair,
       ...returnWindow(x,today,until),low:free<=x.minimum,borrowed:x.stock.total-x.stock.repair-free-reserved(x.stock),reserved:reserved(x.stock),archive:x.archived};
   }).sort((a,b)=>(a.firstLate||a.firstSoon||"9999-12-31").localeCompare(b.firstLate||b.firstSoon||"9999-12-31")||a.title.localeCompare(b.title,"de"));
   const quantity=<label>Menge<input className={input} type="number" name="quantity" min={1} max={9999999} defaultValue={1} required/></label>;
@@ -190,6 +192,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     <label>Variante / Grösse<input className={input} name="variant" maxLength={60} defaultValue={b?.variant}/></label>
     <label>Kategorie<input name="category" list="stock-category" className={input} maxLength={70} defaultValue={b?.category}/>{suggestions("category")}</label>
     <label>Standort<input name="location" list="stock-location" className={input} maxLength={100} defaultValue={b?.location}/>{suggestions("location")}</label>
+    {!b&&<TrackingModeFields/>}
     <label>Barcode<input name="barcode" className={input} maxLength={64} defaultValue={b?.barcode} autoCapitalize="characters"/></label>
     <label>Mindestbestand<input name="minimum" type="number" min={0} required defaultValue={b?.minimum??0} className={input}/></label>
     {!b&&<label>Anfangsbestand<input name="total" type="number" min={0} required defaultValue={0} className={input}/></label>}
@@ -218,6 +221,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
         <section className={panel}>
           {(b.sample||b.category||b.location)&&<p>{[b.sample&&"Testartikel",b.category,b.location].filter(Boolean).join(" · ")}</p>}
           <h2 className="text-xl font-bold">{b.title} {b.variant}</h2>
+          <p className="text-sm text-[var(--text-2)]">{trackingLabels[b.trackingMode??"quantity"]}{b.serialNumber?" · Seriennummer "+b.serialNumber:""}</p>
           {row&&!b.archived&&!b.sample&&<StockQrLabel id={row.id} barcode={b.barcode}/>}
           <div className="flex flex-wrap gap-4">
             <strong>{available(b.stock)} / {b.stock.total} verfügbar</strong><span>{reserved(b.stock)} reserviert</span><span>{b.stock.repair} in Reparatur</span>
@@ -250,12 +254,12 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
         </section>}
         {!b.archived&&<section id="bestand-aendern" tabIndex={-1} className={panel+" scroll-mt-24"}>
           <h3 className="font-semibold">Bestand verändern</h3>
-          <StockMovement key={"move:"+row?.id+":"+row?.revision} action={send} free={available(b.stock)} repairs={b.stock.repair}/>
+          <StockMovement key={"move:"+row?.id+":"+row?.revision} action={send} free={available(b.stock)} repairs={b.stock.repair} trackingMode={b.trackingMode} total={b.stock.total}/>
           <Stocktake key={row?.id+":"+row?.revision} action={send} physical={physicalAvailable(b.stock)} lastCount={b.lastCount}/>
         </section>}
       </div>
       <div className="min-w-0 space-y-4">
-        {!b.archived&&available(b.stock)>0&&(ctx.people||ctx.teams)&&<section id="ausgeben" tabIndex={-1} className={panel+" scroll-mt-24"}>
+        {!b.archived&&b.trackingMode!=="consumable"&&available(b.stock)>0&&(ctx.people||ctx.teams)&&<section id="ausgeben" tabIndex={-1} className={panel+" scroll-mt-24"}>
           <h3 className="text-base font-semibold">Material ausgeben</h3>
           {ctx.teams&&ctx.people&&<a className={button} href={path+"?batch=1"}>An Team ausgeben · Saison und Verantwortung</a>}
           {ctx.people&&<details open={!ctx.teams}><summary className="cursor-pointer py-3 font-semibold">An Person ausgeben</summary>

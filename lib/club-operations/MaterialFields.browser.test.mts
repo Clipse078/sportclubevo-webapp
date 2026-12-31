@@ -29,7 +29,7 @@ browserTest("requester can correct stock shortages and omit material without sen
       root.render(<form>
         <MaterialFields loadSeasons={loadSeasons} lookupCustodians={lookupCustodians} initial={{team:"blue",article:"box",quantity:5,due:"2027-01-01",teamSeasonId:"blue-season",custodian:{id:"person:custodian",name:"Synthetic Custodian"}}}
           teams={[{id:"blue",name:"Team Blau"},{id:"blue2",name:"Team Blau"}]} today="2026-12-26"
-          articles={[{id:"box",name:"Testbox".repeat(20),free:3},{id:"bag",name:"Tasche",free:0},{id:"bag2",name:"Tasche",free:0}]}/>
+          articles={[{id:"box",name:"Testbox".repeat(20),free:3},{id:"bag",name:"Tasche",free:0},{id:"bag2",name:"Tasche",free:0},{id:"serial",name:"Synthetic serial",free:0,trackingMode:"serialized"}]}/>
       </form>);
     `}});
   const browser=await chromium.launch({executablePath,headless:true});
@@ -80,6 +80,17 @@ browserTest("requester can correct stock shortages and omit material without sen
     expect(await page.locator('[name="shortageExpected"]').inputValue()).toBe("1");
     await zero.click();
     expect(await page.locator('[name="shortageExpected"]').count()).toBe(0);
+    await page.locator('[name="article"]').selectOption("serial");
+    await page.getByRole("spinbutton").fill("2");
+    await page.getByText("Für einen Serienartikel genau ein Stück anfordern.").waitFor();
+    expect(await page.getByRole("switch",{name:/Fehlmenge/}).count()).toBe(0);
+    expect(await page.locator('[name="shortageExpected"]').count()).toBe(0);
+    expect(await page.getByRole("spinbutton").evaluate(el=>(el as HTMLInputElement).checkValidity())).toBe(false);
+    await page.getByRole("spinbutton").fill("1");
+    const single=page.getByRole("switch",{name:/Fehlmenge von 1 Stück/});
+    await single.click();
+    expect(await page.getByRole("spinbutton").getAttribute("max")).toBe("1");
+    expect(await page.locator('[name="shortageExpected"]').inputValue()).toBe("1");
     await page.locator('[name="article"]').selectOption("");
     expect(await valid()).toBe(true);
     expect(await page.locator("form").evaluate(f=>Object.fromEntries(new FormData(f as HTMLFormElement)))).toEqual({article:""});
