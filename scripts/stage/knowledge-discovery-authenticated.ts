@@ -98,6 +98,37 @@ async function main(){
     await page.getByRole("combobox",{name:"Dateityp",exact:true}).selectOption("image");
     await page.getByText("Keine passenden Dateien in diesem Ordner.").waitFor();
     await page.getByRole("button",{name:"Filter zurücksetzen"}).click();
+    await page.context().grantPermissions(["clipboard-read","clipboard-write"],{origin:base});
+    let copiedLinks:string[]=[];
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:900});
+      await page.getByRole("button",{name:"Mehrfachauswahl",exact:true}).click();
+      const bulk=page.getByTestId("workspace-bulk-selection");
+      await bulk.getByRole("button",{name:"Alle sichtbaren auswählen",exact:true}).click();
+      await bulk.getByText("2 Dateien ausgewählt",{exact:true}).waitFor();
+      const rowToggle=page.getByRole("button",{name:"Datei auswählen: Protokoll 10",exact:true});
+      assert.equal(await rowToggle.getAttribute("aria-pressed"),"true");
+      assert((await rowToggle.boundingBox())!.height>=44);
+      assert.equal(await page.getByRole("button",{name:/Synthetic Hidden File/}).count(),0);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Bulk selection overflow "+width);
+      const copyStarted=performance.now();
+      await bulk.getByRole("button",{name:"Links kopieren",exact:true}).click();
+      await bulk.getByText("2 Links kopiert",{exact:true}).waitFor();
+      const copyMs=performance.now()-copyStarted;
+      console.log("Internal multi-link copy acknowledgement "+width+"px ms: "+Math.round(copyMs));
+      assert(copyMs<=1000,"Clipboard acknowledgement exceeded 1s");
+      copiedLinks=(await page.evaluate(()=>navigator.clipboard.readText())).split("\n");
+      assert.equal(copiedLinks.length,2);
+      const ids=copiedLinks.map(link=>{const url=new URL(link);assert.equal(url.origin,base);assert.equal(url.pathname,path);assert.deepEqual([...url.searchParams.keys()],["document"]);return url.searchParams.get("document")}).sort();
+      assert.deepEqual(ids,["knowledge-fixture-image","knowledge-fixture-pdf"]);
+      await page.screenshot({path:".tmp/knowledge-discovery-auth/bulk-"+width+".png",fullPage:true});
+      await files.fill("ubersicht");
+      await bulk.getByText("0 Dateien ausgewählt",{exact:true}).waitFor();
+      assert(await bulk.getByRole("button",{name:"Links kopieren",exact:true}).isDisabled());
+      await files.fill("");
+      await page.getByRole("button",{name:"Mehrfachauswahl",exact:true}).click();
+    }
+
     await page.goto(base+path+"?hub=favorites&folder="+folderId);
     await page.getByTestId("workspace-hub-favorites-list").getByText("Protokoll 10",{exact:true}).waitFor();
     assert.equal(await page.getByText("Synthetic Hidden File",{exact:true}).count(),0);
@@ -139,7 +170,18 @@ async function main(){
     assert.equal(await other.getByTestId("workspace-global-results").getByRole("link").count(),0);
     const otherFavourites=await other.request.get(base+"/api/workspace/favorites");
     assert(otherFavourites.ok());assert.deepEqual((await otherFavourites.json()).favorites,[]);
-    console.log("Real signed-in workspace: authorized folder/file search, responsive screenshots, private favorites and denied scope verified.");
+    for(const link of copiedLinks){
+      await other.goto(link);
+      assert.equal(await other.getByText("Protokoll 10",{exact:true}).count(),0);
+      assert.equal(await other.getByText("Protokoll 2",{exact:true}).count(),0);
+      assert.equal(await other.getByTestId("workspace-document-inspector").count(),0);
+    }
+    await db.workspaceAccessGrant.deleteMany({where:{tenantId,folderId,personId:reader+"-person"}});
+    await page.goto(copiedLinks[0]);
+    assert.equal(await page.getByText("Protokoll 10",{exact:true}).count(),0);
+    assert.equal(await page.getByText("Protokoll 2",{exact:true}).count(),0);
+    assert.equal(await page.getByTestId("workspace-document-inspector").count(),0);
+    console.log("Real signed-in workspace: authorized folder/file search, responsive screenshots, private favorites, multi-link copy with no grant and denial after revocation verified.");
   }finally{await browser.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{await db.$disconnect();await pool.end()});
