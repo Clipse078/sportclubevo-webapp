@@ -87,3 +87,17 @@ it("aborts obsolete data when returning to training, then uses only the fresh re
   await act(async()=>fresh.resolve(response({...initial,optionalDataLoaded:undefined})));
   expect(await screen.findByText("Es wurden noch keine Wettkämpfe angelegt.")).toBeTruthy();
 });
+
+it("binds initial training-only submission to the originating membership and holds after a context change",async()=>{
+  mocks.fetch.mockResolvedValue(response({code:"REGISTRATION_CONTEXT_CHANGED"},409));
+  render(<TeamRegistrationWizard initialData={initial} eligibilityContext={context}/>);
+  fireEvent.change(screen.getByPlaceholderText("z. B. Frauen 1"),{target:{value:"Synthetic New Team"}});
+  fireEvent.click(screen.getByRole("switch",{name:"First Unit"}));
+  fireEvent.submit(submit().closest("form")!);
+  await waitFor(()=>expect(mocks.fetch).toHaveBeenCalledExactlyOnceWith("/api/teams/register",expect.objectContaining({
+    method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","x-sce-team-registration-context":context},signal:expect.any(AbortSignal),
+  })));
+  expect(await screen.findByText(/Verwaltungskontext geändert/)).toBeTruthy();
+  expect(submit()).toBeDisabled();
+  expect(mocks.push).not.toHaveBeenCalled();
+});

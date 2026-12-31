@@ -25,6 +25,7 @@ import { requireApiPermission } from "@/lib/permissions/require-api-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { getTenantFromSession } from "@/lib/tenants/queries";
 import { seasonEditor } from "@/lib/teams/team-season-write";
+import { TEAM_REGISTRATION_SCOPE_HEADER, TEAM_REGISTRATION_CONTEXT_CHANGED, teamRegistrationScopeKey } from "@/lib/teams/team-registration-scope";
 import {
   registerTeamSeason,
   type RegisterTeamInput,
@@ -38,6 +39,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
+  // If the browser started this form under another session, never write using
+  // the new actor, tenant or membership. Headerless legacy clients retain all
+  // existing authentication, fresh membership and transactional domain guards.
+  const expected = request.headers.get(TEAM_REGISTRATION_SCOPE_HEADER);
+  if (expected !== null && expected !== teamRegistrationScopeKey(access.session.user)) {
+    return NextResponse.json({ error:"Verwaltungskontext geändert. Bitte neu laden.", code:TEAM_REGISTRATION_CONTEXT_CHANGED },
+      {status:409,headers:{"Cache-Control":"private, no-store"}});
+  }
   const editor = seasonEditor(access.session.user);
   if (!editor) return NextResponse.json({ error: "Eigene aktive Mitgliedschaft erforderlich." }, { status: 403 });
   const tenant = await getTenantFromSession(editor.tenantId);

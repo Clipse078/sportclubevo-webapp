@@ -359,6 +359,7 @@ async function main(){
       await page.getByRole("button",{name:"Entwurf speichern",exact:true}).click();
       const response=await draftResponse;
       assert.equal(response.status(),201,await response.text());
+      assert.equal(response.request().headers()["x-sce-team-registration-context"],formScope);
       const created=await response.json();
       const saved=await db.teamSeason.findUniqueOrThrow({where:{id:created.teamSeasonId},include:{orgUnits:true,team:true}});
       assert.equal(saved.status,"INACTIVE");assert.equal(saved.websiteVisible,false);assert.equal(saved.infoboardVisible,false);
@@ -368,6 +369,10 @@ async function main(){
       assert.equal(await db.auditLog.count({where:{tenantId,actorUserId:userId,entityType:"Team",entityId:created.teamId,action:"CREATE"}}),1);
       const payload={seasonId:current,orgUnitIds:[unit],primaryOrgUnitId:unit,team:{name:"Synthetic Unsafe "+width},
         participationType:"TRAINING",draft:true,websiteVisible:true,infoboardVisible:false};
+      const staleName="Synthetic Stale Context "+width;
+      const stale=await page.request.post(base+"/api/teams/register",{headers:{"x-sce-team-registration-context":wrongScope},data:{...payload,team:{name:staleName},websiteVisible:false}});
+      assert.equal(stale.status(),409);assert.equal((await stale.json()).code,"REGISTRATION_CONTEXT_CHANGED");
+      assert.equal(await db.team.count({where:{tenantId,name:staleName}}),0);
       assert.equal((await page.request.post(base+"/api/teams/register",{data:payload})).status(),400);
       assert.equal((await page.request.post(base+"/api/teams/register",{data:{...payload,websiteVisible:false,orgUnitIds:[foreign+"-unit"],primaryOrgUnitId:foreign+"-unit"}})).status(),403);
       await page.close();

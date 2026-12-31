@@ -103,10 +103,7 @@ export async function getUnmappedFederationTeams(tenantId: string): Promise<
 }
 
 
-/** The supplied browser context may only narrow access, never authorize a read. */
-export function teamRegistrationScopeKey(user: Session["user"]) {
-  return encodeURIComponent(JSON.stringify([user.id,user.activeTenantId,user.activeMembershipId]));
-}
+export { teamRegistrationScopeKey } from "./team-registration-scope";
 
 /** Shared data boundary for the live TEAMS_MANAGE-gated route and page.
  * Neither the API nor the server-rendered form accepts caller-provided tenant

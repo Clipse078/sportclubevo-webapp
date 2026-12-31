@@ -29,6 +29,7 @@ import {
   type WizardFormData,
   type ParticipationType } from "./types";
 import { normalizeTeamSlug } from "@/lib/teams/team-season-rules";
+import { TEAM_REGISTRATION_SCOPE_HEADER, TEAM_REGISTRATION_CONTEXT_CHANGED } from "@/lib/teams/team-registration-scope";
 
 // Neither optional workflow contributes to the initial training-team form.
 const StepFederation = lazy(() => import("./StepFederation"));
@@ -112,6 +113,8 @@ export default function TeamRegistrationWizard({initialData,eligibilityContext}:
     if (node?.open) setFederationActivated(true);
   }, []);
   const submissionLock = useRef(false);
+  const submitController = useRef<AbortController | null>(null);
+  useEffect(() => () => submitController.current?.abort(), []);
 
   // ── Validation state ───────────────────────────────────────────────────────
   const [stepErrors, setStepErrors] = useState<Partial<Record<string, string>>>({});
@@ -154,7 +157,7 @@ export default function TeamRegistrationWizard({initialData,eligibilityContext}:
       try {
         const response = await fetch("/api/teams/register-eligible-data", {
           cache:"no-store", credentials:"same-origin", signal:controller.signal,
-          headers:{"x-sce-team-registration-context":eligibilityContext},
+          headers:{[TEAM_REGISTRATION_SCOPE_HEADER]:eligibilityContext},
         });
         if(controller.signal.aborted) return;
         if(response.redirected || [400,401,403,409].includes(response.status)) {
@@ -370,6 +373,8 @@ export default function TeamRegistrationWizard({initialData,eligibilityContext}:
       return;
     }
     submissionLock.current = true;
+    const controller = new AbortController();
+    submitController.current = controller;
     setStepErrors({});
     setSubmitting(true);
     setSubmitError(null);
@@ -409,10 +414,17 @@ export default function TeamRegistrationWizard({initialData,eligibilityContext}:
 
       const res = await fetch("/api/teams/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json",
+          ...(eligibilityContext ? {[TEAM_REGISTRATION_SCOPE_HEADER]:eligibilityContext} : {}) },
+        credentials:"same-origin", cache:"no-store", signal:controller.signal,
         body: JSON.stringify(payload) });
 
       const data = await res.json().catch(() => null);
+      if (controller.signal.aborted) return;
+      if (res.redirected || res.status === 401 || res.status === 403 || data?.code === TEAM_REGISTRATION_CONTEXT_CHANGED) {
+        setOptionalFailure("context");
+        return;
+      }
 
       if (!res.ok) {
         throw new Error(
@@ -425,14 +437,17 @@ export default function TeamRegistrationWizard({initialData,eligibilityContext}:
       router.push("/dashboard/teams/" + data.teamId);
       router.refresh();
     } catch (err) {
-      setSubmitError(
+      if (!controller.signal.aborted) setSubmitError(
         err instanceof Error
           ? err.message
           : "Ein unbekannter Fehler ist aufgetreten.",
       );
     } finally {
-      submissionLock.current = false;
-      setSubmitting(false);
+      if (submitController.current === controller) {
+        submitController.current = null;
+        submissionLock.current = false;
+        if (!controller.signal.aborted) setSubmitting(false);
+      }
     }
   }
 

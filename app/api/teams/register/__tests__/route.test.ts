@@ -55,10 +55,10 @@ const VALID_BODY = {
   infoboardVisible: true,
 };
 
-function makeRequest(body: unknown): NextRequest {
+function makeRequest(body: unknown, context?: string): NextRequest {
   return new NextRequest(BASE_URL, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...(context === undefined ? {} : {"x-sce-team-registration-context":context}) },
     body: JSON.stringify(body),
   });
 }
@@ -536,6 +536,30 @@ describe("private draft creation", () => {
   it("rejects missing active membership before any write", async () => {
     mocks.requireApiPermission.mockResolvedValue(makeSessionOk({activeMembershipId: null}));
     expect((await POST(makeRequest(VALID_BODY))).status).toBe(403);
+    expect(mocks.registerTeamSeason).not.toHaveBeenCalled();
+  });
+});
+
+describe("registration form session binding", () => {
+  it("accepts the exact originating actor, tenant and membership", async () => {
+    const context = encodeURIComponent(JSON.stringify(["user-01","tenant-a","membership-a"]));
+    expect((await POST(makeRequest(VALID_BODY, context))).status).toBe(201);
+    expect(mocks.registerTeamSeason).toHaveBeenCalledOnce();
+  });
+  it.each([
+    ["user-02","tenant-a","membership-a"],
+    ["user-01","tenant-b","membership-a"],
+    ["user-01","tenant-a","membership-b"],
+  ])("rejects stale form identity %j before any domain read or write", async (...context) => {
+    const response = await POST(makeRequest(VALID_BODY, encodeURIComponent(JSON.stringify(context))));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({code:"REGISTRATION_CONTEXT_CHANGED"});
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(mocks.getTenantFromSession).not.toHaveBeenCalled();
+    expect(mocks.registerTeamSeason).not.toHaveBeenCalled();
+  });
+  it("rejects a supplied empty context rather than treating it as absent", async () => {
+    expect((await POST(makeRequest(VALID_BODY, ""))).status).toBe(409);
     expect(mocks.registerTeamSeason).not.toHaveBeenCalled();
   });
 });
