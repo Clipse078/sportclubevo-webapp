@@ -23,7 +23,7 @@ it.skipIf(!existsSync(executablePath))("CR069 Chromium: current-folder search, f
         context.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({
           loader: "tsx", resolveDir: process.cwd(),
           contents: args.path.endsWith("DocumentRow")
-            ? 'export function WorkspaceDocumentRow({document}){return <tr><td></td><td style={{overflowWrap:"anywhere"}}>{document.name}</td><td></td><td></td><td></td><td></td></tr>;}'
+            ? 'export function WorkspaceDocumentRow({document,bulkSelected,bulkDisabled,onToggleBulk}){return <tr><td>{bulkSelected!==undefined?<button aria-label={"Datei auswählen: "+document.name} aria-pressed={bulkSelected} disabled={bulkDisabled} onClick={()=>onToggleBulk(document.id)} style={{minWidth:44,minHeight:44}}>Toggle</button>:null}</td><td style={{overflowWrap:"anywhere"}}>{document.name}</td><td></td><td></td><td></td><td></td></tr>;}'
             : 'export function WorkspaceListViewOptions(){return null;}',
         }));
       },
@@ -34,9 +34,9 @@ it.skipIf(!existsSync(executablePath))("CR069 Chromium: current-folder search, f
       import {WorkspaceDocumentTable} from "./components/admin/workspace/WorkspaceDocumentTable";
       import messages from "./messages/de.json";
       const files = [
-        {id:"a",name:"Protokoll 10",updatedAt:"2026-12-20",currentVersion:{filename:"Übersicht.pdf",mimeType:"application/pdf"}},
-        {id:"b",name:"Protokoll 2",updatedAt:"2026-12-29",currentVersion:{filename:"Bild.png",mimeType:"image/png"}},
-        {id:"c",name:"Entwurf",updatedAt:"2026-12-24",currentVersion:null}
+        {id:"a",status:"ACTIVE",name:"Protokoll 10",updatedAt:"2026-12-20",currentVersion:{filename:"Übersicht.pdf",mimeType:"application/pdf"}},
+        {id:"b",status:"ACTIVE",name:"Protokoll 2",updatedAt:"2026-12-29",currentVersion:{filename:"Bild.png",mimeType:"image/png"}},
+        {id:"c",status:"ACTIVE",name:"Entwurf",updatedAt:"2026-12-24",currentVersion:null}
       ];
       createRoot(document.getElementById("root")).render(<NextIntlClientProvider locale="de-CH" messages={messages} timeZone="Europe/Zurich"><WorkspaceDocumentTable documents={files}/></NextIntlClientProvider>);
     ` },
@@ -69,6 +69,18 @@ it.skipIf(!existsSync(executablePath))("CR069 Chromium: current-folder search, f
     await page.getByRole("button", { name: "Filter zurücksetzen" }).click();
     await sort.selectOption("name");
     expect(await page.locator("tbody tr td:nth-child(2)").allTextContents()).toEqual(["Entwurf", "Protokoll 2", "Protokoll 10"]);
+    await page.getByRole("button",{name:"Mehrfachauswahl",exact:true}).click();
+    await page.getByRole("button",{name:"Datei auswählen: Protokoll 2",exact:true}).click();
+    await page.getByRole("button",{name:"Datei auswählen: Protokoll 10",exact:true}).click();
+    await page.getByText("2 Dateien ausgewählt",{exact:true}).waitFor();
+    for(const width of [320,390,768,1440]){
+      await page.setViewportSize({width,height:800});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+      expect((await page.getByRole("button",{name:"Links kopieren",exact:true}).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await search.fill("ubersicht");
+    expect(await page.getByRole("button",{name:"Links kopieren",exact:true}).isDisabled()).toBe(true);
+    expect(await page.getByRole("button",{name:"Datei auswählen: Protokoll 10",exact:true}).getAttribute("aria-pressed")).toBe("false");
   } finally {
     await browser.close();
   }

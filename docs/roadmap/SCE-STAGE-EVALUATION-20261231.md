@@ -1,6 +1,6 @@
 # SportClubEvo · Original 82 CRs — STAGE evaluation ledger
 
-Snapshot: 31 December 2026, 19:50 CET, after CR082 PR #1270. GitHub Vercel status success; independent Vercel READY deployment `dpl_DRxnk9vocbkrxtMocvcaJcm3f62T` and exact `stage.sportclubevo.com` alias confirmed. STAGE commit `04da81b549f65e1e393700e559c8af9b0abbc941`; PROD remains `37713ee237691d704203c840f2fc1fa5850a32bf`; FCA operational alias remains its unchanged PROD deployment.
+Snapshot: 31 December 2026, 20:12 CET, after later CR083 PR #1271 (outside original 82). GitHub Vercel status success; independent Vercel READY deployment `dpl_BQHNU1XjbeTkhczTzGzMHQ3FkXZV` and exact `stage.sportclubevo.com` alias confirmed. STAGE commit `74f7d4405303c9951cf49c532639532324866a61`; PROD remains `37713ee237691d704203c840f2fc1fa5850a32bf`; FCA operational alias remains its unchanged PROD deployment.
 
 **82/82 original CRs have baseline or incremental STAGE release evidence (100%). Full independent acceptance is not certified.** This is a release-provenance inventory, not a full independent acceptance audit. Merged PR title/CR association establishes scoped delivery evidence; it does not prove every criterion or all runtime paths. The [original register](SCE-CHANGE-REQUEST-REGISTER.md) preserves the original scope and acceptance criteria. The original CR004 was already verified live in that register. CR083 and CR084 are later requests and not in the 82 denominator.
 

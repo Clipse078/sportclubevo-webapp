@@ -1,0 +1,13 @@
+{
+  "areas": [
+    "membership",
+    "module-review",
+    "privacy"
+  ],
+  "impact": "follow-up",
+  "compatibility": "unchanged",
+  "reason": "Web active-folder list supports bounded multi-selection and copying stable internal links together. No new native API or share token.",
+  "access": "Existing workspace authorized list, active document lifecycle and canonical server-side link access guards. No persisted selection, token, permission grant, write or provider.",
+  "verification": "Focused mounted/browser and real isolated signed-in authorized/denied actor link verification. No native/device or hosted runtime acceptance claim.",
+  "backlog": "docs/roadmap/SCE-CR073-BULK-INTERNAL-LINKS-20261231.md"
+}
