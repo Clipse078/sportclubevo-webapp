@@ -5,6 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { chromium, type Page } from "playwright";
+import QRCode from "qrcode";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
 import type { Inventory } from "@/lib/club-operations/inventory";
 import { hashPassword } from "@/lib/auth/password";
@@ -92,16 +93,48 @@ async function main(){
     await page.getByText("Kit-Ziel gespeichert.",{exact:true}).waitFor();
     assert((await kit.textContent())?.includes("5 fehlen"));
     const set=await stock();assert.equal(set[0].revision,2);assert.deepEqual(set[0].body.kitTargets,[{teamSeasonId:"custody-ts1",minimum:3,target:5}]);assert.equal(set[0].body.stock.total,10);
+    // Independent signed-in tab retains the previous exact revision.
+    const stale=await browser.newPage({viewport:{width:390,height:900},locale:"de-CH"});
+    await stale.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+    await login(stale,reviewerEmail);
+    await stale.goto(base+path+"?sicht=teams&team="+team+"&saison=custody-ts1");
+    const staleKit=stale.getByRole("region",{name:"Team-Kit-Ziele"});
+    await staleKit.getByRole("button",{name:"Ziel bearbeiten"}).click();
+    await staleKit.getByLabel("Kit-Soll").fill("8");
     await kit.getByRole("button",{name:"Ziel bearbeiten"}).click();
     await kit.getByLabel("Kit-Soll").fill("7");
     await kit.getByRole("button",{name:"Kit-Ziel speichern"}).click();
     await page.getByText("Kit-Ziel gespeichert.",{exact:true}).waitFor();
     await kit.getByText("7 fehlen",{exact:true}).waitFor();
     assert((await stock())[0].body.kitTargets?.[0].target===7);
+    const current=await stock();
+    await staleKit.getByRole("button",{name:"Kit-Ziel speichern"}).click();
+    await staleKit.getByRole("alert").getByText("Bestand inzwischen geändert. Bitte erneut prüfen.",{exact:false}).waitFor();
+    assert.deepEqual(await stock(),current,"Stale kit edit appended no revision");
+    await stale.close();
     await page.goto(base+path+"?sicht=teams&team="+team+"&saison=foreign-season");
     assert.equal(await page.getByRole("region",{name:"Team-Kit-Ziele"}).count(),0);
+    // Camera hardware is simulated; actual local QR decoder and video lifecycle run.
+    const qrPng=await QRCode.toDataURL("SCE-STOCK:1:custody-fixture-ball",{width:360,margin:3,errorCorrectionLevel:"M"});
+    await page.addInitScript((png)=>{
+      Object.defineProperty(window,"BarcodeDetector",{value:undefined,configurable:true});
+      const testWindow=window as Window & {fixtureCamera?:MediaStream};
+      Object.defineProperty(navigator.mediaDevices,"getUserMedia",{configurable:true,value:async()=>{
+        const canvas=document.createElement("canvas");canvas.width=360;canvas.height=360;
+        const ctx=canvas.getContext("2d")!;const image=new Image();image.src=png;await image.decode();
+        ctx.drawImage(image,0,0);
+        const stream=canvas.captureStream(12);testWindow.fixtureCamera=stream;
+        const timer=setInterval(()=>{if(stream.getTracks().every(track=>track.readyState==="ended")){clearInterval(timer);return;}ctx.drawImage(image,0,0);},80);
+        return stream;
+      }});
+    },qrPng);
     await page.goto(base+path+"?sicht=katalog");
     const scanner=page.getByRole("region",{name:"Artikel scannen"});
+    await scanner.getByRole("button",{name:"Kamera öffnen"}).click();
+    await scanner.getByRole("link",{name:"Inventur öffnen"}).waitFor();
+    assert((await scanner.getByRole("link",{name:"Inventur öffnen"}).getAttribute("href"))?.includes("custody-fixture-ball"));
+    await page.waitForFunction(()=>{const stream=(window as Window & {fixtureCamera?:MediaStream}).fixtureCamera;return Boolean(stream?.getTracks().every(track=>track.readyState==="ended"));});
+    assert.equal(await scanner.getByRole("button",{name:"Kamera öffnen"}).count(),1);
     await scanner.getByLabel("QR- / Barcode").fill("https://evil.test/a");
     await scanner.getByRole("button",{name:"Artikel suchen"}).click();
     await scanner.getByRole("alert").waitFor();
@@ -132,7 +165,7 @@ async function main(){
     const denied=await browser.newPage();await denied.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
     await login(denied,restricted);await denied.goto(base+path+"?sicht=katalog");
     assert.equal(await denied.getByRole("region",{name:"Artikel scannen"}).count(),0);
-    console.log("Actual signed-in desktop/mobile kit targets, exact active season, no stock mutation, QR/barcode resolution, PNG label, confirmed count, duplicate and restricted access passed.");
+    console.log("Actual signed-in desktop/mobile kit targets, exact active season, no stock mutation, QR/barcode resolution, synthetic video QR decode and stopped camera, PNG label, confirmed count, stale edit, duplicate and restricted access passed.");
   }finally{await browser.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{await db.$disconnect();await pool.end();});
