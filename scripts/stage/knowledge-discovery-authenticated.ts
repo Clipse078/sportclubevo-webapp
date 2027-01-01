@@ -229,7 +229,12 @@ async function main(){
       for(const control of [menuButton,favorite]){
         const box=await control.boundingBox();
         assert(box&&box.width>=44&&box.height>=44,"Mobile row action target at "+width);
-        assert(await control.evaluate(el=>Number(getComputedStyle(el.parentElement!).opacity)>=.95));
+        const visual=await control.evaluate(el=>{
+          let opacity=1;
+          for(let node:Element|null=el;node;node=node.parentElement)opacity*=Number(getComputedStyle(node).opacity);
+          return {opacity,width:innerWidth,controlClass:el.className,parentClass:el.parentElement?.className};
+        });
+        assert(visual.opacity>=.95,JSON.stringify({action:"mobile row control must remain visible",...visual}));
       }
       assert.equal(await row.getByRole("button",{name:"Herunterladen",exact:true}).count(),0);
       const selectedBefore=await row.getAttribute("aria-selected");

@@ -88,14 +88,6 @@ function WorkspaceMenuTranslation({ message }: { message: "commandBar.copyLink" 
   return t(message);
 }
 
-function rowQuickClass(isSelected: boolean): string {
-  return [
-    "opacity-100 transition-opacity duration-100 sm:opacity-0 sm:pointer-coarse:opacity-100",
-    "group-hover:opacity-100 group-focus-within:opacity-100",
-    isSelected ? "opacity-100" : "",
-  ].join(" ");
-}
-
 export function WorkspaceDocumentActions({
   document: workspaceDocument,
   canDelete = false,
@@ -386,7 +378,7 @@ export function WorkspaceDocumentActions({
               aria-label={t("download")}
               title={t("download")}
               onClick={downloadDocument}
-              className={`hidden size-8 items-center justify-center rounded-md text-[var(--text-2)] sm:inline-flex sm:pointer-coarse:size-11 hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] ${rowQuickClass(isSelected)}`}
+              className="hidden size-8 items-center justify-center rounded-md text-[var(--text-2)] sm:inline-flex sm:pointer-coarse:size-11 hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
             >
               <Download className="h-4 w-4" aria-hidden />
             </button>
@@ -394,7 +386,7 @@ export function WorkspaceDocumentActions({
             <span className="hidden size-8 shrink-0 sm:inline-block sm:pointer-coarse:size-11" aria-hidden />
           )}
 
-          <div className={isFavorited ? "opacity-100" : rowQuickClass(isSelected)}>
+          <div>
             <WorkspaceFavoriteToggle
               resourceType="DOCUMENT"
               resourceId={workspaceDocument.id}
@@ -402,7 +394,7 @@ export function WorkspaceDocumentActions({
             />
           </div>
 
-          <div className={rowQuickClass(isSelected)}>
+          <div>
             <button
               ref={triggerRef}
               type="button"

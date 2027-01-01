@@ -989,7 +989,9 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
-      - run: bash scripts/stage/feature-build-ci.sh build
+      - name: Build exact workspace candidate
+        id: workspace-auth-build
+        run: bash scripts/stage/feature-build-ci.sh build
       - name: Disposable signed-in application and authorized knowledge discovery workflow
         run: |
           env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 bash -euo pipefail <<'SH'
@@ -1022,7 +1024,7 @@ jobs:
           if-no-files-found: warn
       - name: Exact candidate paired workspace lab
         id: workspace-paired-candidate
-        if: ${{ success() && github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-move-20261231' }}
+        if: ${{ !cancelled() && steps.workspace-auth-build.outcome == 'success' && github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-move-20261231' }}
         env:
           SCE_WORKSPACE_LAB_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
