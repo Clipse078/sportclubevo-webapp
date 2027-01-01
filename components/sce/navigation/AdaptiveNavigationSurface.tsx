@@ -1,6 +1,6 @@
 "use client";
 
-import {memo,useCallback,useEffect,useId,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
+import {memo,useCallback,useEffect,useId,useLayoutEffect,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
 import {ArrowLeftRight,ChevronDown,ChevronRight,PanelLeftClose,PanelLeftOpen,X} from "lucide-react";
 import {CopperGlyph,isCopperIconName} from "@/components/design-system/icons/CopperGlyph";
 import Link from "@/components/sce/navigation/IntentLink";
@@ -196,6 +196,15 @@ export function AdaptiveNavigationSurface(props:Props){
     if(typeof ResizeObserver==="undefined")return;
     const observer=new ResizeObserver(sync);observer.observe(chrome);return()=>observer.disconnect();
   },[]);
+  // The one mounted club navigation owns the mobile document scroll lock.
+  // Set/clear before paint (including route, resize and unmount cleanup);
+  // avoid a document-wide relational selector on every phone DOM mutation.
+  useLayoutEffect(()=>{
+    if(!moreOpen)return;
+    const root=document.documentElement;
+    root.setAttribute("data-sce-adaptive-more-open","true");
+    return ()=>root.removeAttribute("data-sce-adaptive-more-open");
+  },[moreOpen]);
   useEffect(()=>{if(moreOpen)close.current?.focus({preventScroll:true})},[moreOpen]);
   // The full-screen More page may move focus to persistent mobile tabs or
   // header controls. Escape must still close it and return to its trigger.

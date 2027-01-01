@@ -42,7 +42,7 @@ function balancedSplit(units, count, measure) {
 
 /** Preserve cascade order. Isolate up to three substantial conditional runs,
  * never individual tiny rules; balance the intervening blocking downloads. */
-export function partitionRootStyles(units, measure, { minimumConditionalBytes = 1400, criticalTargetBytes = 18000, maximumConditionalLinks = 3 } = {}) {
+export function partitionRootStyles(units, measure, { minimumConditionalBytes = 1400, criticalTargetBytes = 24000, maximumConditionalLinks = 3 } = {}) {
   const runs = [];
   for (let start = 0; start < units.length;) {
     const media = units[start].media;

@@ -1,5 +1,7 @@
 # SCE-DESIGN-SYSTEM-05 — Forms & Controls
 
+> **Superseded control policy (31 December 2026, product owner):** This document records the historical DS-05 audit and decisions. All former checkbox permissions for multi-select, row selection and acknowledgement/consent are superseded. Use canonical `SwitchToggle` / `SwitchThumb`, or visibly rendered `NativeSwitch` where native form semantics are required. Historical checkbox counts and classifications are migration history, not current approval. See `AGENTS.md` and `docs/design/SCE-WEBAPP-STYLE-GUIDE.md`.
+
 | Field | Value |
 | --- | --- |
 | **Canonical key** | `SCE-DESIGN-SYSTEM-05` |

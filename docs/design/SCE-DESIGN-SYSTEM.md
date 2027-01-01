@@ -354,7 +354,7 @@ One dense-information language for administrative tables, entity lists, and oper
 | Toolbar | `SceDenseToolbar` + DS-05 `SceSearchField` / filters |
 | Row actions | DS-06 `SceIconButton` · `SceOverflowMenu` · `SceActionLink` |
 | Status | Existing `AdminStatusPill` / Badge — no new pill family |
-| Selection | Checkboxes only for legitimate multi-select + bulk actions |
+| Selection | Canonical `SwitchToggle` / `SwitchThumb` for each selected/unselected row, including multi-select and bulk actions; no user-facing checkboxes |
 | DS-10 inventory | [`SCE-DESIGN-SYSTEM-08-DENSE-UI-INVENTORY.md`](./SCE-DESIGN-SYSTEM-08-DENSE-UI-INVENTORY.md) |
 
 Automated guardrails: `lib/design-system/__tests__/sce-design-system-08-dense-ui.test.ts` · `components/sce/dense/__tests__/SceDensePrimitives.test.tsx`.
@@ -959,7 +959,7 @@ Practical checklist for feature packages — keep domain composition, consume ca
 | **In-workspace navigation?** | `SceContextTabs` when sections are **semantic** (person, billing, Aufgaben, activity detail). Do not invent parallel tab systems for flat lists. |
 | **Surface hierarchy?** | Dark functional layers via `SCE_FUNCTIONAL_PANEL_CLASS` / `var(--surface*)` — no nested border soup or decorative light admin panels. Semantic light previews (PDF, e-mail, documents) need a typed exception. |
 | **Forms?** | `SceFormField`, `SceTextInput`, `SceTextarea`, `SceToolbarSelect`, activity date/time inputs — see DS-05 foundations. |
-| **Binary ON/OFF settings?** | **`SwitchToggle` / `SwitchThumb` only** — mark rows with `data-sce-binary-setting-row`. Multi-select / row-select may use `SceCheckbox`. |
+| **Boolean settings, selections or review?** | **`SwitchToggle` / `SwitchThumb` only** — mark binary-setting rows with `data-sce-binary-setting-row`; use visibly rendered `NativeSwitch` for native form semantics. Multi-select, row-select and consent follow the same toggle-only standard. |
 | **Create entity?** | **Modal-first** — `Create*Trigger` with `data-sce-create-flow="modal"` + `*ComposerDialog`. `/new` routes remain deep-link / fallback only (activity composers excepted). |
 | **Activity cards?** | `SceMatchCard`, `SceTrainingCard`, `SceTournamentCard`, `SceClubEventCard` — purpose-built interiors, shared SCE language (not a parallel card framework). |
 | **Dialogs / confirms?** | `Dialog` / `SceConfirmDialog` patterns from DS-06 — mobile shell classes from responsive micro-UX. |

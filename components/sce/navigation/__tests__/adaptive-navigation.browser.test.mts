@@ -91,6 +91,8 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     const more=page.getByRole("region",{name:"Navigation"});
     await expect.poll(()=>more.getByRole("button",{name:"Navigation schliessen"}).evaluate(el=>document.activeElement===el)).toBe(true);
     expect(await main.isVisible()).toBe(false);
+    expect(await page.locator("html").getAttribute("data-sce-adaptive-more-open")).toBe("true");
+    expect(await page.locator("html").evaluate(el=>getComputedStyle(el).overflowY)).toBe("hidden");
     // Exercise the exact native dialog and retained phone drawer together,
     // under real compiled Tailwind rules rather than jsdom modal mocks.
     const rootStyle=await page.addStyleTag({content:root});
@@ -112,6 +114,8 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     expect(await searchDialog.count()).toBe(0);
     expect(await rawSearch.evaluate(el=>{const modal=el as HTMLDialogElement,previous=document.activeElement;modal.querySelector("input")?.focus({preventScroll:true});const style=getComputedStyle(modal);return {open:modal.open,visibility:style.visibility,pointerEvents:style.pointerEvents,hasLayout:modal.getBoundingClientRect().width>0,focusUnchanged:previous===document.activeElement}})).toEqual({open:false,visibility:"hidden",pointerEvents:"none",hasLayout:true,focusUnchanged:true});
     expect(await main.isVisible()).toBe(true);
+    expect(await page.locator("html").getAttribute("data-sce-adaptive-more-open")).toBeNull();
+    expect(await page.locator("html").evaluate(el=>getComputedStyle(el).overflowY)).not.toBe("hidden");
     await rootStyle.evaluate(el=>el.remove());await rootStyle.dispose();
     await mobile.getByRole("button",{name:"Mehr"}).click();await more.waitFor();
     // Crossing the phone breakpoint closes More and transfers focus to the
@@ -120,6 +124,7 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     await expect.poll(()=>more.count()).toBe(0);
     await expect.poll(()=>sidebar.getByRole("button",{name:"Navigation einklappen"}).evaluate(el=>document.activeElement===el)).toBe(true);
     expect(await main.isVisible()).toBe(true);
+    expect(await page.locator("html").getAttribute("data-sce-adaptive-more-open")).toBeNull();
     await page.setViewportSize({width:390,height:844});
     await mobile.getByRole("button",{name:"Mehr"}).waitFor();
     expect(await mobile.getByRole("button",{name:"Mehr"}).getAttribute("aria-expanded")).toBe("false");

@@ -1,5 +1,7 @@
 # SCE Design System v1.0 — Form & Control Migration Inventory (DS-05)
 
+> **Superseded control policy (31 December 2026, product owner):** This document records the historical DS-05 audit and decisions. All former checkbox permissions for multi-select, row selection and acknowledgement/consent are superseded. Use canonical `SwitchToggle` / `SwitchThumb`, or visibly rendered `NativeSwitch` where native form semantics are required. Historical checkbox counts and classifications are migration history, not current approval. See `AGENTS.md` and `docs/design/SCE-WEBAPP-STYLE-GUIDE.md`.
+
 > **Status:** **CLOSED / ACCEPTED / MERGED** (DS-05) — representative adoption complete; **DS-10 gate** for remaining rows + micro drift  
 > **Package:** [`SCE-DESIGN-SYSTEM-05`](../roadmap/SCE-DESIGN-SYSTEM-05.md)  
 > **Master doc:** [`SCE-DESIGN-SYSTEM.md`](./SCE-DESIGN-SYSTEM.md)  

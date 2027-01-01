@@ -226,6 +226,8 @@ async function main(){
         await more.click();const drawer=page.getByRole("region",{name:"Navigation"});await drawer.waitFor();
         timings.push({name:"mobile "+width+" More visible",elapsedMs:performance.now()-moreStarted});
         assert.equal(await main.isVisible(),false);
+        assert.equal(await page.locator("html").getAttribute("data-sce-adaptive-more-open"),"true");
+        assert.equal(await page.locator("html").evaluate(el=>getComputedStyle(el).overflowY),"hidden");
         for(const row of await drawer.locator(".sce-adaptive-groups>li>.sce-adaptive-row").all()){
           const box=await row.boundingBox();assert(box&&box.height>=56,"Mobile domain row target height");
         }
@@ -259,6 +261,8 @@ async function main(){
         assert.equal(closed.open,false);assert.equal(closed.visibility,"hidden");assert.equal(closed.pointerEvents,"none");
         assert(closed.width>0&&closed.focusUnchanged,"Closed phone search retains layout only, never focus");
         assert(await main.isVisible(),"Search dismissal must restore the workspace, not reopen More");
+        assert.equal(await page.locator("html").getAttribute("data-sce-adaptive-more-open"),null);
+        assert.notEqual(await page.locator("html").evaluate(el=>getComputedStyle(el).overflowY),"hidden");
         await more.click();await drawer.waitFor();
         await drawer.getByRole("button",{name:"Navigation schliessen"}).waitFor();
         const closeStarted=performance.now();await page.keyboard.press("Escape");
