@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect,it } from "vitest";
 import { InventoryViewNav } from "./TeamInventoryOverview";
+import { isMaterialBatchRequest } from "./material-route-mode";
 it.each([
   [{teams:false},"Bestände"],
   [{teams:false,catalog:true},"Katalog"],
@@ -44,4 +45,13 @@ it("keeps trainer demand, reviewed requests and supplier planning independently 
     expect(html.match(/<a [^>]*aria-current="page"[\s\S]*?<\/a>/)?.[0]).toContain(label);
   }
   expect(renderToStaticMarkup(createElement(InventoryViewNav,{teams:false,showOrders:true,showSupplierDraft:true}))).not.toContain("sicht=teambedarf");
+});
+
+it("preserves material query precedence while isolating the batch module",()=>{
+  expect(isMaterialBatchRequest({batch:"1",team:"team-a"})).toBe(true);
+  expect(isMaterialBatchRequest({batch:"1",item:"stock-a"})).toBe(false);
+  expect(isMaterialBatchRequest({batch:"1",new:"1"})).toBe(false);
+  expect(isMaterialBatchRequest({batch:["1","0"]})).toBe(false);
+  expect(isMaterialBatchRequest({batch:"1",item:["stock-a","stock-b"]})).toBe(true);
+  expect(isMaterialBatchRequest({sicht:"katalog"})).toBe(false);
 });

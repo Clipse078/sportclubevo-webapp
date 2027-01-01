@@ -1,4 +1,5 @@
 import { dashboardStartup } from "@/lib/dashboard/preview-startup";
+import { resolveBeforeInitialRenderDeadline } from "@/lib/sce/initial-render-budget";
 ﻿import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { getTranslations } from "next-intl/server";
 import type { Session } from "next-auth";
@@ -28,11 +29,14 @@ type ClubDashboardViewProps = {
   calendarMonthParam?: string | null;
   /** When provided by the dashboard page, avoids a second auth() round-trip. */
   authenticatedSession?: Session | null;
+  /** Shared request-local initial render deadline, not a data load timeout. */
+  initialWorkspaceDeadline?: number;
 };
 
 export async function loadClubDashboardViewNode({
   calendarMonthParam = null,
   authenticatedSession,
+  initialWorkspaceDeadline,
 }: ClubDashboardViewProps) {
   if (sceHotfixLogin01TraceEnabled()) {
     logSceHotfixLogin01Step("tenant");
@@ -80,6 +84,12 @@ export async function loadClubDashboardViewNode({
     actor,
     preparedWorkspace,
   ]);
+
+  // Join only an already authorized, in-flight workspace inside the same finite
+  // window. Slow work keeps its original pending/retry/error boundary.
+  if (workspace && initialWorkspaceDeadline !== undefined && !workspace.getReady()) {
+    await resolveBeforeInitialRenderDeadline(workspace.settled, initialWorkspaceDeadline);
+  }
 
   if (resolvedActor && sceHotfixLogin01TraceEnabled()) logSceHotfixLogin01Milestone("T3_ACTOR");
 

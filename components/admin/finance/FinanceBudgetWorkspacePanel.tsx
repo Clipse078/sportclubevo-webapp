@@ -2,8 +2,8 @@
 import { financeWorkspaceHref } from "@/lib/finance/navigation/finance-hub-route";
 import { usePlanningLineSaves } from "./usePlanningLineSaves";
 import { DepartmentPlan } from "./DepartmentPlan";
-import { SeasonFundingPreview } from "./SeasonFundingPreview";
-import { CrossYearSeasonFundingPreview } from "./CrossYearSeasonFundingPreview";
+import { SeasonFundingPreview, warmSeasonFundingEditor } from "./SeasonFundingPreview";
+import { CrossYearSeasonFundingPreview, warmCrossYearFundingEditor } from "./CrossYearSeasonFundingPreview";
 import { BudgetFundingJumpLinks } from "./BudgetFundingJumpLinks";
 
 
@@ -330,7 +330,8 @@ export function FinanceBudgetWorkspacePanel({
       ) : null}
 
       {yearSelected && snapshot?.versionId ? <BudgetFundingJumpLinks
-        label={t("fundingNavigation")} seasonLabel={t("seasonFundingJump")} crossYearLabel={t("crossYearFundingJump")} /> : null}
+        label={t("fundingNavigation")} seasonLabel={t("seasonFundingJump")} crossYearLabel={t("crossYearFundingJump")}
+        onSeasonIntent={snapshot.approvedBaseline?.versionId?warmSeasonFundingEditor:undefined} onCrossYearIntent={warmCrossYearFundingEditor} /> : null}
 
       {!canMutate && !isApprovedOnly && yearSelected ? (
         <p className="text-sm text-[var(--muted)]">{t("viewOnlyHint")}</p>

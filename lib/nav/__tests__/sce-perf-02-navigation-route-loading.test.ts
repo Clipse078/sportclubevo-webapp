@@ -14,7 +14,7 @@ const dashboardSegmentLoading = readFileSync(
 );
 
 const personalDashboardLoading = readFileSync(
-  join(process.cwd(), "app/(admin)/(personal-dashboard)/dashboard/loading.tsx"),
+  join(process.cwd(), "components/admin/dashboard/PersonalDashboardRouteContent.tsx"),
   "utf8",
 );
 
@@ -46,12 +46,17 @@ describe("SCE-PERF-02 navigation route loading", () => {
   });
 
   it("keeps dashboard cockpit skeleton only on personal dashboard route group", () => {
-    // The personal index keeps its own loading boundary but no longer inherits
-    // the neutral dashboard subtree boundary. Its authenticated root is unchanged.
+    // The personal index keeps its exact fallback on a bounded explicit boundary.
+    // An unconditional loading.tsx would stream a placeholder before fast reads settle.
     expect(existsSync(join(process.cwd(), "app/(admin)/(personal-dashboard)/dashboard/page.tsx"))).toBe(true);
     expect(existsSync(join(process.cwd(), "app/(admin)/dashboard/(personal-dashboard)/page.tsx"))).toBe(false);
     expect(existsSync(join(process.cwd(), "app/(admin)/layout.tsx"))).toBe(true);
+    expect(existsSync(join(process.cwd(), "app/(admin)/(personal-dashboard)/dashboard/loading.tsx"))).toBe(false);
     expect(personalDashboardLoading).toContain('module="dashboard"');
+    expect(personalDashboardLoading).toContain("renderInitialRoute");
+    const boundedBoundary = readFileSync(join(process.cwd(), "components/sce/route-loading/InitialRouteContent.tsx"),"utf8");
+    expect(boundedBoundary).toContain("resolveBeforeInitialRenderDeadline");
+    expect(boundedBoundary).toContain("<Suspense fallback=");
     expect(moduleLoadingComponent).toContain("PersonalDashboardCommandCenterLoadingSurface");
     expect(moduleLoadingComponent).not.toContain("DashboardCockpitGrid");
     expect(adminLoading).toContain('module="admin"');

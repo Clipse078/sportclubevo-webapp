@@ -68,6 +68,37 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     }
   },
   {
+    "urlPattern": "/dashboard/workspace",
+    "routeKey": "/dashboard/workspace",
+    "sourceFile": "app/(admin)/(workspace-index)/dashboard/workspace/page.tsx",
+    "inheritedLayouts": [
+      "app/(admin)/layout.tsx",
+      "app/layout.tsx"
+    ],
+    "module": "administration",
+    "authenticationScope": "AUTHENTICATED",
+    "routeKind": "RENDERABLE_PAGE",
+    "intercept": false,
+    "parallelSlot": null,
+    "architecture": "CANONICAL",
+    "migrationStatus": "IMPLEMENTED",
+    "migrationPackage": "DS2-07G",
+    "priority": "Low",
+    "visualVerificationStatus": "PENDING",
+    "accessibilityVerificationStatus": "PENDING",
+    "functionalVerificationStatus": "PENDING",
+    "exceptionId": null,
+    "exceptionRationale": null,
+    "redirectDestination": null,
+    "introducedAfterBaseline": false,
+    "verificationEvidence": {
+      "visual": null,
+      "accessibility": null,
+      "functional": null,
+      "responsive": null
+    }
+  },
+  {
     "urlPattern": "/admin",
     "routeKey": "/admin",
     "sourceFile": "app/(admin)/admin/page.tsx",
@@ -7051,38 +7082,6 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
     }
   },
   {
-    "urlPattern": "/dashboard/workspace",
-    "routeKey": "/dashboard/workspace",
-    "sourceFile": "app/(admin)/dashboard/workspace/page.tsx",
-    "inheritedLayouts": [
-      "app/(admin)/dashboard/layout.tsx",
-      "app/(admin)/layout.tsx",
-      "app/layout.tsx"
-    ],
-    "module": "administration",
-    "authenticationScope": "AUTHENTICATED",
-    "routeKind": "RENDERABLE_PAGE",
-    "intercept": false,
-    "parallelSlot": null,
-    "architecture": "CANONICAL",
-    "migrationStatus": "IMPLEMENTED",
-    "migrationPackage": "DS2-07G",
-    "priority": "Low",
-    "visualVerificationStatus": "PENDING",
-    "accessibilityVerificationStatus": "PENDING",
-    "functionalVerificationStatus": "PENDING",
-    "exceptionId": null,
-    "exceptionRationale": null,
-    "redirectDestination": null,
-    "introducedAfterBaseline": false,
-    "verificationEvidence": {
-      "visual": null,
-      "accessibility": null,
-      "functional": null,
-      "responsive": null
-    }
-  },
-  {
     "urlPattern": "/tenant/[tenantSlug]/anliegen/[meldungId]",
     "routeKey": "/tenant/[tenantSlug]/anliegen/[meldungId]",
     "sourceFile": "app/(admin)/tenant/[tenantSlug]/anliegen/[meldungId]/page.tsx",
@@ -10010,7 +10009,7 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
   "publicRenderableCount": 42,
   "publicRedirectCount": 1,
   "routeHandlerCount": 746,
-  "frameworkFileCount": 43,
+  "frameworkFileCount": 41,
   "architecture": {
     "CANONICAL": 234,
     "PARTIAL": 0,

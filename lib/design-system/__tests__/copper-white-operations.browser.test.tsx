@@ -312,11 +312,14 @@ it.skipIf(!executablePath)("keeps deadlines, week navigation, team disclosures a
       const list = page.getByTestId("requirements-list");
       expect(await list.getByText("Überfällig", {exact:true}).evaluateAll(els => els.filter(el => el.getClientRects().length).length)).toBe(1);
       const summary = page.getByTestId("team-cockpit-header-bar").locator("summary");
-      await summary.press("Enter");
       const controls = page.getByTestId("team-cockpit-header-bar").getByRole("switch");
+      expect(await controls.count()).toBe(0);
+      await summary.press("Enter");
+      await controls.nth(1).waitFor({ state: "visible" });
       expect(await controls.count()).toBe(2);
       for (const control of await controls.all()) expect(await control.isDisabled()).toBe(true);
       await summary.press("Space");
+      await controls.first().waitFor({ state: "hidden" });
       expect(await controls.count()).toBe(0);
       expect(await page.locator('a[href="/dashboard/administration/roles/sample"]:visible').count()).toBe(1);
       expect(await page.getByText(roleName, {exact:true}).evaluateAll(els =>

@@ -22,7 +22,7 @@ Authenticated browser coverage for this package: **none**.
 | Public renderable pages | 42 |
 | Public redirect aliases | 1 |
 | Route handlers | 746 |
-| Special Next.js framework files | 43 |
+| Special Next.js framework files | 41 |
 
 Redirect aliases reference a destination and are excluded from visual completion. Public pages keep public design-system rules and are not forced into authenticated workspace chrome. Print documents are an approved semantic exception.
 
@@ -315,7 +315,7 @@ None.
 | `/dashboard/website/review` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/website/review/page.tsx` |
 | `/dashboard/website/settings` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/website/settings/page.tsx` |
 | `/dashboard/wochenplan` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/wochenplan/page.tsx` |
-| `/dashboard/workspace` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/workspace/page.tsx` |
+| `/dashboard/workspace` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/(workspace-index)/dashboard/workspace/page.tsx` |
 | `/dashboard/workspace/audit` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/workspace/audit/page.tsx` |
 | `/dashboard/workspace/governance/break-glass` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/workspace/governance/break-glass/page.tsx` |
 | `/tenant/[tenantSlug]/anliegen` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/tenant/[tenantSlug]/anliegen/page.tsx` |

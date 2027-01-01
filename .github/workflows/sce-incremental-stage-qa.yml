@@ -573,6 +573,12 @@ jobs:
           mapfile -d '' files < <(git diff --name-only --diff-filter=ACMR -z "$BASE_SHA" HEAD -- '*.ts' '*.tsx' '*.mjs' '*.mts')
           test "${#files[@]}" -gt 0
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/eslint --max-warnings 0 -- "${files[@]}"
+      - name: Root CSS ordering and exact conditional delivery contract
+        if: github.event.pull_request.head.ref == 'codex/stage-release-external-order-20261231'
+        run: node --test scripts/root-style-partition.test.mjs
+      - name: Mandatory exact repository lint without warnings
+        if: github.event.pull_request.head.ref == 'codex/stage-release-external-order-20261231'
+        run: npm run lint -- --max-warnings=0
       - run: node_modules/.bin/playwright install --with-deps chromium
       - name: Actual Chromium and atomic stock custody
         env:
@@ -959,6 +965,7 @@ jobs:
           output="$RUNNER_TEMP/knowledge-results.json"
           env -i PATH="$PATH" HOME="$HOME" CI=true SCE_TEST_CHROMIUM_EXECUTABLE="$chromium" \
             node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            components/sce/route-loading/__tests__/initial-route-content.test.tsx \
             components/admin/workspace/__tests__/WorkspaceDocumentTable.browser.test.ts \
             components/admin/workspace/__tests__/WorkspaceClientShell.document-url.test.tsx \
             components/admin/workspace/__tests__/WorkspaceCommandBar.test.tsx \
@@ -984,7 +991,7 @@ jobs:
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==21||cases.length<180||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==22||cases.length<184||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Knowledge discovery: "+cases.length+" passed, no skips, actual Chromium included.");
           JS
   knowledge-discovery-authenticated:
@@ -2223,13 +2230,29 @@ jobs:
         with:
           node-version: '24'
       - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Mandatory repository lint and strict touched-team scope
+        run: |
+          npm run lint
+          node_modules/.bin/eslint --max-warnings=0 \
+            components/admin/teams/TeamCockpitVisibilityBar.tsx \
+            components/admin/teams/TeamVisibilityControls.tsx \
+            components/admin/teams/TeamRosterSeasonSection.tsx \
+            components/admin/teams/TeamHistoricalSeasonRosters.tsx \
+            components/admin/teams/TeamRosterOverviewCard.tsx \
+            components/admin/teams/TeamCurrentSquadWorkspace.tsx \
+            components/admin/teams/TeamCurrentTrainerWorkspace.tsx \
+            components/admin/teams/useDeferredDisclosure.ts \
+            components/admin/teams/__tests__/TeamCockpitVisibilityBar.test.tsx \
+            components/admin/teams/__tests__/sce-people-team-onboarding-01b-roster-ux.test.tsx
       - name: Focused directory, cockpit, publication, rollover and draft QA
         run: |
           set -euo pipefail
-          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 \
+          output="$RUNNER_TEMP/teams-focus.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
             components/admin/teams/__tests__/TeamsOverviewGrid.test.tsx \
             components/admin/teams/__tests__/TeamCockpitVisibilityBar.test.tsx \
             components/admin/teams/__tests__/RosterStaffToggleControls.test.tsx \
+            components/admin/teams/__tests__/sce-people-team-onboarding-01b-roster-ux.test.tsx \
             lib/teams/__tests__/team-staff.test.ts \
             lib/teams/__tests__/staff-authority-db.test.ts \
             components/admin/teams/__tests__/TeamCockpitNav.test.tsx \
@@ -2243,7 +2266,20 @@ jobs:
             lib/org/roster-draft.test.mts lib/org/roster-planning.test.mts lib/org/__tests__/RosterPlan.test.tsx \
             'app/api/public/[tenant]/website/weekplan/__tests__/season-scope.test.ts' \
             'app/api/public/[tenant]/website/weekplan/__tests__/security-disclosure.test.ts'
-          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --config vitest.planned-primary.config.ts scripts/stage/roster-planned-primary.offline.test.mjs
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const cases=data.testResults.flatMap(result=>result.assertionResults);
+          if(data.testResults.length!==19||cases.length<243||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          console.log("Teams/roster: "+cases.length+" passed, no skips.");
+          JS
+          output="$RUNNER_TEMP/roster-offline.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --config vitest.planned-primary.config.ts --reporter=default --reporter=json --outputFile="$output" scripts/stage/roster-planned-primary.offline.test.mjs
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const cases=data.testResults.flatMap(result=>result.assertionResults);
+          if(data.testResults.length!==1||cases.length<11||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          console.log("Offline roster: "+cases.length+" passed, no skips.");
+          JS
   teams-seasons-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -3543,11 +3579,12 @@ jobs:
             lib/nav/__tests__/sce-perf-02-navigation-route-loading.test.ts \
             lib/dashboard/__tests__/personal-dashboard-loading.test.ts \
             components/admin/dashboard/__tests__/dashboard-sce-visual-07-cd-reference.test.ts \
-            components/admin/dashboard/__tests__/dashboard-workspace-preparation.test.tsx
+            components/admin/dashboard/__tests__/dashboard-workspace-preparation.test.tsx \
+            components/admin/dashboard/__tests__/personal-dashboard-route-content.test.tsx
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const suites=data.testResults??[],cases=suites.flatMap(s=>s.assertionResults??[]);
-          if(suites.length!==4||cases.length!==19||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(s=>s.status!=="passed"))process.exit(1);
+          if(suites.length!==5||cases.length!==23||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(s=>s.status!=="passed"))process.exit(1);
           JS
       - name: Personal task inbox and deferred composer regression
         if: ${{ !cancelled() }}
@@ -4613,12 +4650,13 @@ jobs:
             lib/nav/__tests__/nav-ia-v2-01-foundation.test.ts \
             components/sce/context-tabs/__tests__/SceContextTabs.test.tsx \
             lib/club-operations/inventory-batch-actions.test.mts \
-            lib/clubcorner/__tests__/confirmation-action.test.ts
+            lib/clubcorner/__tests__/confirmation-action.test.ts \
+            components/sce/route-loading/__tests__/initial-route-content.test.tsx
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==15||cases.length<105||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==16||cases.length<109||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Finance delivery and adjacent regression cases: "+cases.length+" passed, no skipped cases.");
           JS
 
