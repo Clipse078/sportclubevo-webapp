@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-01T12:30:55.545Z",
+  "asOf": "2027-01-01T12:45:21.546Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -4598,7 +4598,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2027-01-01T12:30:55.545Z",
+    "asOf": "2027-01-01T12:45:21.546Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -4755,7 +4755,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2027-01-01T12:30:55.545Z",
+      "asOf": "2027-01-01T12:45:21.546Z",
       "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -7417,13 +7417,13 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2027-01-01T12:30:55.545Z",
-        "localTime": "2027-01-01T13:30:00+01:00",
+        "asOf": "2027-01-01T12:45:21.546Z",
+        "localTime": "2027-01-01T13:45:00+01:00",
         "stageSha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
         "hostedStageSha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
         "prodSha": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
         "deployment": "dpl_Cvncqge1Exj4SjnxMHp3DT1a41y7",
-        "health": "Vercel READY, same exact expected STAGE head; exact deployment aggregate 30m runtime logs returned no records, no hosted HTTP/diagnostic/signed-in proof or independent 9.5/10.",
+        "health": "Exact Vercel deployment READY (read 13:42 CET). Hosted HTTP/diagnostic/signed-in proof unavailable; previous 30m aggregate runtime returned no records. No independent 9.5/10.",
         "newStageDeliveries": 0,
         "deliveryAttribution": "No new STAGE deliveries since external #1279 at 06:30 CET",
         "deployedOriginalStageEvaluation": 82,
@@ -7431,7 +7431,7 @@
         "originalNotYetDeployed": 0,
         "additionalCR084": "Partial evaluation; independent final acceptance unverified",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "HOLD — baddcbf9 exact4/6 failed incorrect White Edition h1 assertion and receipt comparison (320/390 useful1050.05/1045.75ms). Successor 8a3c5993 restores prior source tree (removes all incorrect preload/assumption), renders only real already-authorized tenant identity in pending nav (neutral for anonymous/platform, no link or readiness marker), adds live-auth fallback test and exact 35-case/no-skips gate. Existing run53138054187 queued; previous superseded 5763727e run canceled by normal concurrency. Prior PG16 authority10/10 and unit7/7 preserved. No STAGE. HOLD — 02676e8c exact3/4 success + all five governing workflows green. 212/212 focused actual Chromium and 34/34 shared shell, mandatory zero-warning full lint, build and typecheck. Authenticated deferred folder inspector/drawer and authorized actions passed preceding steps; final same-fixture base paired lab active. No final acceptance. HOLD — 63963096 exact5/6 green incl actual registration responsive, permission/tenant and atomic rollback; 24hard/28relative/27lab95, actual hydrated useful 2787/2786ms. No readiness relaxation or duplicate child PR work. HOLD — 420ecdb8 exact5/6 held 2hard/9relative (repeat390 funding LCP1040ms useful1120.7, preview371.2 vs285.4). Successor ca9db8dd exact run53137728484 active; canonical shared finance chrome 5.7KB separated from 14.1KB report-specific source (prior combined19.1KB), legacy class exports composed to preserve visual contract. Prior physical9/9 funding,10/10 material authority,7/7 unit remain required. Build/typecheck/signed-in comparative pending, no visual acceptance. HOLD — 51283f09 exact12/17 successful including focused, real Chromium, physical authority and signed-in functionality; five matched performance jobs active. Separate performance safeguards 83/84 failed only stale three-argument source assertion after explicit render-cache argument. Prepared stricter exact four-argument + request-scoped vs uncached path assertion and cache definition, not loosened; current run allowed to finish for evidence. No release. HOLD — 6fca9609 exact4/6 failure physical register p75 92.66ms vs22.25 ceiling, nav4hard/31relative/6lab95. Separate authorized run updated to 79d3c94d; CAS prevented duplicate overwrite. Reverts JSON lookup, adds ninth PostgreSQL mixed-currency/settled/empty parity, directory contact minimization/paginated consent picker, capacity batching, empty search optimization, graph CSS. Current run53137706521 active, first teams-productivity test cases103/103 pass but stale required102 count fails before added slices. Exact scoped count increase and stronger permission governance assertion prepared; retain prior 9-case p75 and all privacy gates. No STAGE."
+        "work": "HOLD — exact 8a3c5993 5/6 incremental jobs and 5/5 applicable governance green. Zero-warning lint, build/typecheck, 35/35 shared shell, 7/7 unit authority, 230/230 material and 49/49 additional focused tests; native disposable PG16 authority 10/10; kits and custody signed-in green. Receipt signed-in isolated workflow and candidate paired lab passed the step sequence; exact baseline same-fixture lab active, final comparison and independent acceptance pending. HOLD — exact 952cc4d3 3/4 incremental and 5/5 applicable governance green. Exact zero-warning lint, build/typecheck, 35/35 shared shell and 212/212 focused tests; actual signed-in authorized knowledge-discovery workflow passed preceding step; paired candidate lab active. Successor combines exact integrated CSS graph and real authorized pending tenant identity, no fake readiness. Prior 02676e8c pair 4hard/5relative/5lab95: desktop useful 559→266ms, mobile repeat useful 1522→1217ms (390), 1558→1217ms (320); trace implicated late header and blocking CSS. Integrated graph pair mobile LCP972/932 and useful1054/1029ms. Independent acceptance pending. HOLD — exact 63963096 5/6 and 5/5 applicable governance; real responsive registration, permission/tenant isolation and atomic rollback pass. Performance pair 24hard/28relative/27lab95, actual useful hydrated form 2787/2786ms at 390/320 widths. Full hydration remains required; no false ready marker. HOLD — exact ca9db8dd 5/6 and 5/5 applicable governance green; zero-warning lint, build/typecheck, 34/34 shared shell, 136/136 and 142/142 focused suites, material/kits jobs green. Separated canonical finance chrome/report CSS with legacy composed class exports. Real signed-in stock/shortage regression and candidate finance critical-path lab advanced to exact same-fixture baseline; comparative and independent acceptance pending. HOLD — exact 51283f09 12/17, four comparative jobs failed, teams/seasons baseline lab active; 6/7 applicable governance green; stale source assertion 83/84 corrected in prepared stricter request-scoped vs uncached path, not published pending terminal run. Workspace 2hard/6relative/4lab95, nav 0hard/16relative/2lab95, finance 1hard/11relative (390 funding repeat LCP1252→960, useful1258→1015ms), receipt 2hard/1relative (mobile useful1036/1028ms). All mandatory gates retained. Exact finance CSS component blobs match integrated predecessors and may be consolidated after comparative evidence. HOLD — exact 79d3c94d 3/6, all 7 applicable governance green; separate authorized automation active owner. Focused 103/103 tests pass but old 102 count gate fails before added cases. Signed-in privacy fixture lacks synthetic consent-link permission (Prisma P2025), not proven app failure; no live permission changes. Navigation pair 2hard/21relative/2lab95; mobile repeated LCP1236/1240ms vs1000ms ceiling. Prior set-based alternative and shortcut work prepared but not published, no duplicate overwrite."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -15238,17 +15238,17 @@
       },
       "activeReleaseCandidate": {
         "pr": 1273,
-        "head": "02676e8c2b4cf7be8ec27cd7cb9541662fbb6472",
+        "head": "952cc4d3fec4acddaec0668e7e012303d6d642b0",
         "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
-        "tree": "98e598ec6ada8dfe82f238cfff08355f9d5ce9cb",
-        "run": 53136757746,
-        "state": "HOLD — 02676e8c exact3/4 success + all five governing workflows green. 212/212 focused actual Chromium and 34/34 shared shell, mandatory zero-warning full lint, build and typecheck. Authenticated deferred folder inspector/drawer and authorized actions passed preceding steps; final same-fixture base paired lab active. No final acceptance.",
+        "tree": "683e0e1ed922b2ae36568cc281048dcd1b527270",
+        "run": 53139160493,
+        "state": "HOLD — exact 952cc4d3 3/4 incremental and 5/5 applicable governance green. Exact zero-warning lint, build/typecheck, 35/35 shared shell and 212/212 focused tests; actual signed-in authorized knowledge-discovery workflow passed preceding step; paired candidate lab active. Successor combines exact integrated CSS graph and real authorized pending tenant identity, no fake readiness. Prior 02676e8c pair 4hard/5relative/5lab95: desktop useful 559→266ms, mobile repeat useful 1522→1217ms (390), 1558→1217ms (320); trace implicated late header and blocking CSS. Integrated graph pair mobile LCP972/932 and useful1054/1029ms. Independent acceptance pending.",
         "scope": [
           "CR068",
           "CR069",
           "CR073"
         ],
-        "reconciliation": "reconciliation1330",
+        "reconciliation": "reconciliation1345",
         "heldIntegratedPR": 1237
       },
       "previousFifteenMinuteCheckpoint0515": {
@@ -16255,8 +16255,8 @@
           "CR028"
         ],
         "run": 53129865572,
-        "state": "HOLD — 63963096 exact5/6 green incl actual registration responsive, permission/tenant and atomic rollback; 24hard/28relative/27lab95, actual hydrated useful 2787/2786ms. No readiness relaxation or duplicate child PR work.",
-        "reconciliation": "reconciliation1330"
+        "state": "HOLD — exact 63963096 5/6 and 5/5 applicable governance; real responsive registration, permission/tenant isolation and atomic rollback pass. Performance pair 24hard/28relative/27lab95, actual useful hydrated form 2787/2786ms at 390/320 widths. Full hydration remains required; no false ready marker.",
+        "reconciliation": "reconciliation1345"
       },
       "previousFifteenMinuteCheckpoint0715": {
         "asOf": "2027-01-01T05:59:56.127Z",
@@ -17758,7 +17758,7 @@
         "tree": "3f2a4fb7c461d2554818013553b75f41bd75964c",
         "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
         "run": 53138054187,
-        "state": "HOLD — baddcbf9 exact4/6 failed incorrect White Edition h1 assertion and receipt comparison (320/390 useful1050.05/1045.75ms). Successor 8a3c5993 restores prior source tree (removes all incorrect preload/assumption), renders only real already-authorized tenant identity in pending nav (neutral for anonymous/platform, no link or readiness marker), adds live-auth fallback test and exact 35-case/no-skips gate. Existing run53138054187 queued; previous superseded 5763727e run canceled by normal concurrency. Prior PG16 authority10/10 and unit7/7 preserved. No STAGE.",
+        "state": "HOLD — exact 8a3c5993 5/6 incremental jobs and 5/5 applicable governance green. Zero-warning lint, build/typecheck, 35/35 shared shell, 7/7 unit authority, 230/230 material and 49/49 additional focused tests; native disposable PG16 authority 10/10; kits and custody signed-in green. Receipt signed-in isolated workflow and candidate paired lab passed the step sequence; exact baseline same-fixture lab active, final comparison and independent acceptance pending.",
         "scope": [
           "CR048",
           "CR060",
@@ -17767,7 +17767,7 @@
           "CR065",
           "CR066"
         ],
-        "reconciliation": "reconciliation1330"
+        "reconciliation": "reconciliation1345"
       },
       "parallelIntegratedCandidate": {
         "pr": 1237,
@@ -17775,8 +17775,8 @@
         "tree": "34d764361c7bd8219953ed3dbef1126c7d972704",
         "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
         "run": 53137002188,
-        "state": "HOLD — 51283f09 exact12/17 successful including focused, real Chromium, physical authority and signed-in functionality; five matched performance jobs active. Separate performance safeguards 83/84 failed only stale three-argument source assertion after explicit render-cache argument. Prepared stricter exact four-argument + request-scoped vs uncached path assertion and cache definition, not loosened; current run allowed to finish for evidence. No release.",
-        "reconciliation": "reconciliation1330"
+        "state": "HOLD — exact 51283f09 12/17, four comparative jobs failed, teams/seasons baseline lab active; 6/7 applicable governance green; stale source assertion 83/84 corrected in prepared stricter request-scoped vs uncached path, not published pending terminal run. Workspace 2hard/6relative/4lab95, nav 0hard/16relative/2lab95, finance 1hard/11relative (390 funding repeat LCP1252→960, useful1258→1015ms), receipt 2hard/1relative (mobile useful1036/1028ms). All mandatory gates retained. Exact finance CSS component blobs match integrated predecessors and may be consolidated after comparative evidence.",
+        "reconciliation": "reconciliation1345"
       },
       "previousFifteenMinuteCheckpoint0745": {
         "asOf": "2027-01-01T06:29:48.341Z",
@@ -18216,8 +18216,8 @@
           "CR061",
           "CR064"
         ],
-        "state": "HOLD — 420ecdb8 exact5/6 held 2hard/9relative (repeat390 funding LCP1040ms useful1120.7, preview371.2 vs285.4). Successor ca9db8dd exact run53137728484 active; canonical shared finance chrome 5.7KB separated from 14.1KB report-specific source (prior combined19.1KB), legacy class exports composed to preserve visual contract. Prior physical9/9 funding,10/10 material authority,7/7 unit remain required. Build/typecheck/signed-in comparative pending, no visual acceptance.",
-        "reconciliation": "reconciliation1330"
+        "state": "HOLD — exact ca9db8dd 5/6 and 5/5 applicable governance green; zero-warning lint, build/typecheck, 34/34 shared shell, 136/136 and 142/142 focused suites, material/kits jobs green. Separated canonical finance chrome/report CSS with legacy composed class exports. Real signed-in stock/shortage regression and candidate finance critical-path lab advanced to exact same-fixture baseline; comparative and independent acceptance pending.",
+        "reconciliation": "reconciliation1345"
       },
       "previousFifteenMinuteCheckpoint0800": {
         "asOf": "2027-01-01T06:44:46.177Z",
@@ -36513,8 +36513,8 @@
         "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
         "tree": "5172c85beb59eb379a03aef686f89e61f9b72d12",
         "run": 53137706521,
-        "state": "HOLD — 6fca9609 exact4/6 failure physical register p75 92.66ms vs22.25 ceiling, nav4hard/31relative/6lab95. Separate authorized run updated to 79d3c94d; CAS prevented duplicate overwrite. Reverts JSON lookup, adds ninth PostgreSQL mixed-currency/settled/empty parity, directory contact minimization/paginated consent picker, capacity batching, empty search optimization, graph CSS. Current run53137706521 active, first teams-productivity test cases103/103 pass but stale required102 count fails before added slices. Exact scoped count increase and stronger permission governance assertion prepared; retain prior 9-case p75 and all privacy gates. No STAGE.",
-        "reconciliation": "reconciliation1330"
+        "state": "HOLD — exact 79d3c94d 3/6, all 7 applicable governance green; separate authorized automation active owner. Focused 103/103 tests pass but old 102 count gate fails before added cases. Signed-in privacy fixture lacks synthetic consent-link permission (Prisma P2025), not proven app failure; no live permission changes. Navigation pair 2hard/21relative/2lab95; mobile repeated LCP1236/1240ms vs1000ms ceiling. Prior set-based alternative and shortcut work prepared but not published, no duplicate overwrite.",
+        "reconciliation": "reconciliation1345"
       },
       "previousFifteenMinuteCheckpoint1130": {
         "asOf": "2027-01-01T10:16:04.583Z",
@@ -43979,6 +43979,1100 @@
           "overlap distinct shortcut generation and set-based window rollup only if external predecessor still fails; no overwrite of active external work"
         ],
         "note": "Old green #1241 and #1212/1213/1214/1215 are stale/held, not fresh STAGE release evidence. New #1281/#1282 are draft STAGE module candidates with exact green isolated signed-in tests; current STAGE base revalidation, large-data performance, full visual/LIVE UAT outstanding; outside original CR priority. No new changes to PROD or live DB/external resources."
+      },
+      "previousFifteenMinuteCheckpoint1345": {
+        "asOf": "2027-01-01T12:30:55.545Z",
+        "localTime": "2027-01-01T13:30:00+01:00",
+        "stageSha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+        "hostedStageSha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+        "prodSha": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
+        "deployment": "dpl_Cvncqge1Exj4SjnxMHp3DT1a41y7",
+        "health": "Vercel READY, same exact expected STAGE head; exact deployment aggregate 30m runtime logs returned no records, no hosted HTTP/diagnostic/signed-in proof or independent 9.5/10.",
+        "newStageDeliveries": 0,
+        "deliveryAttribution": "No new STAGE deliveries since external #1279 at 06:30 CET",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial evaluation; independent final acceptance unverified",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "HOLD — baddcbf9 exact4/6 failed incorrect White Edition h1 assertion and receipt comparison (320/390 useful1050.05/1045.75ms). Successor 8a3c5993 restores prior source tree (removes all incorrect preload/assumption), renders only real already-authorized tenant identity in pending nav (neutral for anonymous/platform, no link or readiness marker), adds live-auth fallback test and exact 35-case/no-skips gate. Existing run53138054187 queued; previous superseded 5763727e run canceled by normal concurrency. Prior PG16 authority10/10 and unit7/7 preserved. No STAGE. HOLD — 02676e8c exact3/4 success + all five governing workflows green. 212/212 focused actual Chromium and 34/34 shared shell, mandatory zero-warning full lint, build and typecheck. Authenticated deferred folder inspector/drawer and authorized actions passed preceding steps; final same-fixture base paired lab active. No final acceptance. HOLD — 63963096 exact5/6 green incl actual registration responsive, permission/tenant and atomic rollback; 24hard/28relative/27lab95, actual hydrated useful 2787/2786ms. No readiness relaxation or duplicate child PR work. HOLD — 420ecdb8 exact5/6 held 2hard/9relative (repeat390 funding LCP1040ms useful1120.7, preview371.2 vs285.4). Successor ca9db8dd exact run53137728484 active; canonical shared finance chrome 5.7KB separated from 14.1KB report-specific source (prior combined19.1KB), legacy class exports composed to preserve visual contract. Prior physical9/9 funding,10/10 material authority,7/7 unit remain required. Build/typecheck/signed-in comparative pending, no visual acceptance. HOLD — 51283f09 exact12/17 successful including focused, real Chromium, physical authority and signed-in functionality; five matched performance jobs active. Separate performance safeguards 83/84 failed only stale three-argument source assertion after explicit render-cache argument. Prepared stricter exact four-argument + request-scoped vs uncached path assertion and cache definition, not loosened; current run allowed to finish for evidence. No release. HOLD — 6fca9609 exact4/6 failure physical register p75 92.66ms vs22.25 ceiling, nav4hard/31relative/6lab95. Separate authorized run updated to 79d3c94d; CAS prevented duplicate overwrite. Reverts JSON lookup, adds ninth PostgreSQL mixed-currency/settled/empty parity, directory contact minimization/paginated consent picker, capacity batching, empty search optimization, graph CSS. Current run53137706521 active, first teams-productivity test cases103/103 pass but stale required102 count fails before added slices. Exact scoped count increase and stronger permission governance assertion prepared; retain prior 9-case p75 and all privacy gates. No STAGE."
+      },
+      "reconciliation1345": {
+        "at": "2027-01-01T12:45:21.546Z",
+        "refs": {
+          "ledger": {
+            "branch": "codex/sce-consolidated-release-20261229",
+            "head": "f391dec26641d861d80ccdbbcd137670c089f0bb",
+            "tree": "c11edd8d93120c5554f14367e45d65d6df13f9c9",
+            "run": null,
+            "status": null,
+            "conclusion": null,
+            "active": [],
+            "passed": [],
+            "failed": [],
+            "governance": []
+          },
+          "stage": {
+            "branch": "STAGE",
+            "head": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+            "tree": "f196e39ce7296f306208e12bb16f7fced2cd58fd",
+            "run": null,
+            "status": null,
+            "conclusion": null,
+            "active": [],
+            "passed": [],
+            "failed": [],
+            "governance": []
+          },
+          "prod": {
+            "branch": "PROD",
+            "head": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
+            "tree": "dc010211a377ae38712b7980ff630ad74301d092",
+            "run": null,
+            "status": null,
+            "conclusion": null,
+            "active": [],
+            "passed": [],
+            "failed": [],
+            "governance": []
+          },
+          "procurement": {
+            "branch": "codex/stage-release-external-order-20261231",
+            "head": "8a3c59933b6a075f72cb1105c4e1e84cef6071f8",
+            "tree": "3f2a4fb7c461d2554818013553b75f41bd75964c",
+            "run": 53138054187,
+            "status": "in_progress",
+            "conclusion": null,
+            "active": [
+              {
+                "name": "receipt-bill-authenticated",
+                "step": "Exact material baseline, same isolated fixture and lab"
+              }
+            ],
+            "passed": [
+              "integrated (build)",
+              "integrated (typecheck)",
+              "material-custody",
+              "material-kits-authenticated",
+              "material-custody-authenticated"
+            ],
+            "failed": [],
+            "governance": [
+              {
+                "name": "SCE database migration safety",
+                "id": 53138054126,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE performance safeguards",
+                "id": 53138054139,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE route lifecycle governance",
+                "id": 53138054124,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE feature full build",
+                "id": 53138054173,
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "SCE integration candidate",
+                "id": 53138054155,
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "SCE Design System governance",
+                "id": 53138054129,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE STAGE lint ratchet",
+                "id": 53138054140,
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          },
+          "workspace": {
+            "branch": "codex/stage-release-workspace-bulk-move-20261231",
+            "head": "952cc4d3fec4acddaec0668e7e012303d6d642b0",
+            "tree": "683e0e1ed922b2ae36568cc281048dcd1b527270",
+            "run": 53139160493,
+            "status": "in_progress",
+            "conclusion": null,
+            "active": [
+              {
+                "name": "knowledge-discovery-authenticated",
+                "step": "Exact candidate paired workspace lab"
+              }
+            ],
+            "passed": [
+              "integrated (build)",
+              "integrated (typecheck)",
+              "knowledge-discovery"
+            ],
+            "failed": [],
+            "governance": [
+              {
+                "name": "SCE integration candidate",
+                "id": 53139160467,
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "SCE feature full build",
+                "id": 53139160405,
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "SCE database migration safety",
+                "id": 53139160371,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE route lifecycle governance",
+                "id": 53139160433,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE performance safeguards",
+                "id": 53139160427,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE STAGE lint ratchet",
+                "id": 53139160783,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE Design System governance",
+                "id": 53139160362,
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          },
+          "teams": {
+            "branch": "codex/stage-release-team-creation-20261231",
+            "head": "639630963add0d29aef0cf211404bff6106196b2",
+            "tree": "9eb877492deb110670226ce1b585fb1c17ab785a",
+            "run": 53129865572,
+            "status": "completed",
+            "conclusion": "failure",
+            "active": [],
+            "passed": [
+              "integrated (build)",
+              "integrated (typecheck)",
+              "team-registration-authenticated",
+              "teams-seasons-focused",
+              "team-registration-focused"
+            ],
+            "failed": [
+              {
+                "name": "teams-seasons-authenticated",
+                "id": 164523702866,
+                "conclusion": "failure"
+              }
+            ],
+            "governance": [
+              {
+                "name": "SCE route lifecycle governance",
+                "id": 53129865444,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE performance safeguards",
+                "id": 53129865268,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE feature full build",
+                "id": 53129865410,
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "SCE integration candidate",
+                "id": 53129865255,
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "SCE database migration safety",
+                "id": 53129865334,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE STAGE lint ratchet",
+                "id": 53129865500,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE Design System governance",
+                "id": 53129865370,
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          },
+          "finance": {
+            "branch": "codex/stage-release-season-funding-20261231",
+            "head": "ca9db8ddb98d43a8455c148fc180992aa166b7e1",
+            "tree": "db5bf60dcfd79dacb8654a0865f9b3ef50a8e0c9",
+            "run": 53137728484,
+            "status": "in_progress",
+            "conclusion": null,
+            "active": [
+              {
+                "name": "material-custody-authenticated",
+                "step": "Exact baseline same fixture and lab"
+              }
+            ],
+            "passed": [
+              "material-custody",
+              "material-kits-authenticated",
+              "integrated (build)",
+              "season-funding-procurement-focused",
+              "integrated (typecheck)"
+            ],
+            "failed": [],
+            "governance": [
+              {
+                "name": "SCE database migration safety",
+                "id": 53137728500,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE Design System governance",
+                "id": 53137728522,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE performance safeguards",
+                "id": 53137728498,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE STAGE lint ratchet",
+                "id": 53137728495,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE feature full build",
+                "id": 53137728535,
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "SCE integration candidate",
+                "id": 53137728509,
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "SCE route lifecycle governance",
+                "id": 53137728489,
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          },
+          "integrated": {
+            "branch": "codex/stage-release-adaptive-navigation-20261231",
+            "head": "51283f098098735f72b52e61bb4c71799735d654",
+            "tree": "34d764361c7bd8219953ed3dbef1126c7d972704",
+            "run": 53137002188,
+            "status": "in_progress",
+            "conclusion": null,
+            "active": [
+              {
+                "name": "teams-seasons-authenticated",
+                "step": "Exact base same isolated fixture and team release lab"
+              }
+            ],
+            "passed": [
+              "teams-productivity",
+              "integrated (build)",
+              "integrated (typecheck)",
+              "material-kits-authenticated",
+              "knowledge-discovery",
+              "teams-productivity-authenticated",
+              "material-custody",
+              "team-registration-focused",
+              "adaptive-navigation-focused",
+              "team-registration-authenticated",
+              "teams-seasons-focused",
+              "season-funding-procurement-focused"
+            ],
+            "failed": [
+              {
+                "name": "knowledge-discovery-authenticated",
+                "id": 164546033067,
+                "conclusion": "failure"
+              },
+              {
+                "name": "material-custody-authenticated",
+                "id": 164546033080,
+                "conclusion": "failure"
+              },
+              {
+                "name": "adaptive-navigation-authenticated",
+                "id": 164546033521,
+                "conclusion": "failure"
+              },
+              {
+                "name": "receipt-bill-authenticated",
+                "id": 164546033597,
+                "conclusion": "failure"
+              }
+            ],
+            "governance": [
+              {
+                "name": "SCE performance safeguards",
+                "id": 53137002040,
+                "status": "completed",
+                "conclusion": "failure"
+              },
+              {
+                "name": "SCE pilot role preset safety",
+                "id": 53137002227,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE database migration safety",
+                "id": 53137002154,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE route lifecycle governance",
+                "id": 53137002115,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE Design System governance",
+                "id": 53137002003,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE STAGE lint ratchet",
+                "id": 53137002069,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Clubcorner import verification",
+                "id": 53137002180,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE feature full build",
+                "id": 53137002158,
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "SCE integration candidate",
+                "id": 53137002228,
+                "status": "completed",
+                "conclusion": "skipped"
+              }
+            ]
+          },
+          "overlap": {
+            "branch": "codex/stage-release-overlap-reconciliation-0101",
+            "head": "79d3c94d04ef97f269709aed9951daeaeb2c062b",
+            "tree": "5172c85beb59eb379a03aef686f89e61f9b72d12",
+            "run": 53137706521,
+            "status": "completed",
+            "conclusion": "failure",
+            "active": [],
+            "passed": [
+              "integrated (build)",
+              "integrated (typecheck)",
+              "adaptive-navigation-focused"
+            ],
+            "failed": [
+              {
+                "name": "teams-productivity",
+                "id": 164548210975,
+                "conclusion": "failure"
+              },
+              {
+                "name": "teams-productivity-authenticated",
+                "id": 164548210984,
+                "conclusion": "failure"
+              },
+              {
+                "name": "adaptive-navigation-authenticated",
+                "id": 164548211721,
+                "conclusion": "failure"
+              }
+            ],
+            "governance": [
+              {
+                "name": "SCE Design System governance",
+                "id": 53137706484,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE database migration safety",
+                "id": 53137706687,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE STAGE lint ratchet",
+                "id": 53137706476,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE feature full build",
+                "id": 53137706516,
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "SCE integration candidate",
+                "id": 53137706505,
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "name": "SCE route lifecycle governance",
+                "id": 53137706512,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE performance safeguards",
+                "id": 53137706490,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "Clubcorner import verification",
+                "id": 53137706527,
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "name": "SCE pilot role preset safety",
+                "id": 53137706677,
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          }
+        },
+        "exactCandidateEvidence": {
+          "procurement": "HOLD — exact 8a3c5993 5/6 incremental jobs and 5/5 applicable governance green. Zero-warning lint, build/typecheck, 35/35 shared shell, 7/7 unit authority, 230/230 material and 49/49 additional focused tests; native disposable PG16 authority 10/10; kits and custody signed-in green. Receipt signed-in isolated workflow and candidate paired lab passed the step sequence; exact baseline same-fixture lab active, final comparison and independent acceptance pending.",
+          "workspace": "HOLD — exact 952cc4d3 3/4 incremental and 5/5 applicable governance green. Exact zero-warning lint, build/typecheck, 35/35 shared shell and 212/212 focused tests; actual signed-in authorized knowledge-discovery workflow passed preceding step; paired candidate lab active. Successor combines exact integrated CSS graph and real authorized pending tenant identity, no fake readiness. Prior 02676e8c pair 4hard/5relative/5lab95: desktop useful 559→266ms, mobile repeat useful 1522→1217ms (390), 1558→1217ms (320); trace implicated late header and blocking CSS. Integrated graph pair mobile LCP972/932 and useful1054/1029ms. Independent acceptance pending.",
+          "teams": "HOLD — exact 63963096 5/6 and 5/5 applicable governance; real responsive registration, permission/tenant isolation and atomic rollback pass. Performance pair 24hard/28relative/27lab95, actual useful hydrated form 2787/2786ms at 390/320 widths. Full hydration remains required; no false ready marker.",
+          "finance": "HOLD — exact ca9db8dd 5/6 and 5/5 applicable governance green; zero-warning lint, build/typecheck, 34/34 shared shell, 136/136 and 142/142 focused suites, material/kits jobs green. Separated canonical finance chrome/report CSS with legacy composed class exports. Real signed-in stock/shortage regression and candidate finance critical-path lab advanced to exact same-fixture baseline; comparative and independent acceptance pending.",
+          "integrated": "HOLD — exact 51283f09 12/17, four comparative jobs failed, teams/seasons baseline lab active; 6/7 applicable governance green; stale source assertion 83/84 corrected in prepared stricter request-scoped vs uncached path, not published pending terminal run. Workspace 2hard/6relative/4lab95, nav 0hard/16relative/2lab95, finance 1hard/11relative (390 funding repeat LCP1252→960, useful1258→1015ms), receipt 2hard/1relative (mobile useful1036/1028ms). All mandatory gates retained. Exact finance CSS component blobs match integrated predecessors and may be consolidated after comparative evidence.",
+          "overlap": "HOLD — exact 79d3c94d 3/6, all 7 applicable governance green; separate authorized automation active owner. Focused 103/103 tests pass but old 102 count gate fails before added cases. Signed-in privacy fixture lacks synthetic consent-link permission (Prisma P2025), not proven app failure; no live permission changes. Navigation pair 2hard/21relative/2lab95; mobile repeated LCP1236/1240ms vs1000ms ceiling. Prior set-based alternative and shortcut work prepared but not published, no duplicate overwrite."
+        },
+        "vercel": {
+          "id": "dpl_Cvncqge1Exj4SjnxMHp3DT1a41y7",
+          "readyState": "READY",
+          "sha": "0c43f5a73b16ed4373040982f33907bdf0606dd1"
+        },
+        "localExecutor": "Rechecked 13:40 CET, exec-server unavailable; cloud browser helper previously unavailable; GitHub and existing CI usable. No protected share link created.",
+        "openPRs": {
+          "count": 51,
+          "nonDraft": 1273,
+          "active": [
+            {
+              "n": 1273,
+              "head": "02676e8c2b4cf7be8ec27cd7cb9541662fbb6472",
+              "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+              "draft": false,
+              "mergeable": true,
+              "mergeable_state": "unstable",
+              "body": "STAGE-only release recovery: exact current base b09b9302964988af8aa3ec10a9e641ba3ca2eb25, candidate 0cff95bd591a825216bd8cbac7188c0f2d010692, 34 scope-reviewed files; no unrelated navigation, dashboard, finance, global-search SQL, migrations, PROD or FCA operational alias change. The broader #1237 i"
+            },
+            {
+              "n": 1263,
+              "head": "8a3c59933b6a075f72cb1105c4e1e84cef6071f8",
+              "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+              "draft": true,
+              "mergeable": true,
+              "mergeable_state": "unstable",
+              "body": "STAGE-only draft, reconciled to exact STAGE b96623d (CR059 canonical nominal comparison). Actual functionality: exact reviewed stock-first shortage, same supplier and independently approved canonical commitment, integer quote net/tax totals, explicit toggle confirmation, immutable internally recorde"
+            },
+            {
+              "n": 1238,
+              "head": "639630963add0d29aef0cf211404bff6106196b2",
+              "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+              "draft": true,
+              "mergeable": true,
+              "mergeable_state": "unstable",
+              "body": "HOLD — isolated exact-STAGE candidate. Implements one-page team settings/creation from the checked-in target, inactive private drafts, explicit primary organisation, current membership default preview, sport and federation settings, active release confirmation, fresh own-membership permission rechec"
+            },
+            {
+              "n": 1237,
+              "head": "51283f098098735f72b52e61bb4c71799735d654",
+              "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+              "draft": true,
+              "mergeable": true,
+              "mergeable_state": "unstable",
+              "body": "STAGE-only, separate CR084 from the original 82-CR ledger. Implements the approved persistent 252px desktop pane, 72px tablet rail, fixed mobile shortcuts and explicit Mehr/disclosure, using existing permission-filtered navigation and current CR081 search. Preserves active route and query/season, ac"
+            },
+            {
+              "n": 1240,
+              "head": "ca9db8ddb98d43a8455c148fc180992aa166b7e1",
+              "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+              "draft": true,
+              "mergeable": true,
+              "mergeable_state": "unstable",
+              "body": "Actual functional batch from exact STAGE adc2bd1a: reviewed persistent plan/slices, canonical review switch with explicit save, fresh tenant/member and budget management+approval, exact baseline/context/revision and caps, atomic audit. Selectively reconciled prior consolidated commitment/policy/evid"
+            },
+            {
+              "n": 1284,
+              "head": "79d3c94d04ef97f269709aed9951daeaeb2c062b",
+              "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+              "draft": true,
+              "mergeable": true,
+              "mergeable_state": "unstable",
+              "body": "Review branch only. Addresses the overlap audit for tasks, keyboard search, live dashboard, people and membership, team access and season context, communication, calendar, weekly plan variants and finance. Includes signed-in isolated browser tests. No deployment or hosted data changes. STAGE accepta"
+            }
+          ],
+          "historical": [
+            {
+              "pr": 1242,
+              "head": "751a79a7967cc0df0079a81f6baa410956f2b68c",
+              "draft": true,
+              "runs": [
+                {
+                  "name": "SCE route lifecycle governance",
+                  "id": 52959524339,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE pilot role preset safety",
+                  "id": 52959524139,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE database migration safety",
+                  "id": 52959524183,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE performance safeguards",
+                  "id": 52959524214,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE STAGE lint ratchet",
+                  "id": 52959524281,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "Clubcorner import verification",
+                  "id": 52959524447,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE Design System governance",
+                  "id": 52959524157,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE integration candidate",
+                  "id": 52959524466,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE feature full build",
+                  "id": 52959524362,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE incremental STAGE QA",
+                  "id": 52959524219,
+                  "status": "completed",
+                  "conclusion": "failure"
+                }
+              ]
+            },
+            {
+              "pr": 1213,
+              "head": "2851d83ce3cecdad4d4157fcf7381c34eb3294c1",
+              "draft": true,
+              "runs": [
+                {
+                  "name": "SCE feature full build",
+                  "id": 52710740260,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE integration candidate",
+                  "id": 52710740284,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE performance safeguards",
+                  "id": 52710740233,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE route lifecycle governance",
+                  "id": 52710740342,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE incremental STAGE QA",
+                  "id": 52710740234,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE Design System governance",
+                  "id": 52710740333,
+                  "status": "completed",
+                  "conclusion": "success"
+                }
+              ]
+            },
+            {
+              "pr": 1215,
+              "head": "b8c99412c799bb03ab8cc26bcb6ed6959c5f71b9",
+              "draft": true,
+              "runs": [
+                {
+                  "name": "SCE integration candidate",
+                  "id": 52711984612,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE feature full build",
+                  "id": 52711984559,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE performance safeguards",
+                  "id": 52711984609,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE Design System governance",
+                  "id": 52711984741,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE route lifecycle governance",
+                  "id": 52711984651,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE incremental STAGE QA",
+                  "id": 52711984736,
+                  "status": "completed",
+                  "conclusion": "success"
+                }
+              ]
+            },
+            {
+              "pr": 1239,
+              "head": "059c818f818235b56cfa96c8fbf0208e623d47ac",
+              "draft": true,
+              "runs": [
+                {
+                  "name": "SCE feature full build",
+                  "id": 52886575565,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE integration candidate",
+                  "id": 52886575570,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE performance safeguards",
+                  "id": 52886575560,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE route lifecycle governance",
+                  "id": 52886575607,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE database migration safety",
+                  "id": 52886575590,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE pilot role preset safety",
+                  "id": 52886575601,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE Design System governance",
+                  "id": 52886575650,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE incremental STAGE QA",
+                  "id": 52886575594,
+                  "status": "completed",
+                  "conclusion": "failure"
+                }
+              ]
+            },
+            {
+              "pr": 1212,
+              "head": "c7a2f075ccb897d5547863e76fc75ee8cc7ffc0a",
+              "draft": true,
+              "runs": [
+                {
+                  "name": "SCE integration candidate",
+                  "id": 52711285552,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE feature full build",
+                  "id": 52711285338,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE performance safeguards",
+                  "id": 52711285327,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE route lifecycle governance",
+                  "id": 52711285533,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE Design System governance",
+                  "id": 52711285372,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE incremental STAGE QA",
+                  "id": 52711285509,
+                  "status": "completed",
+                  "conclusion": "success"
+                }
+              ]
+            },
+            {
+              "pr": 1282,
+              "head": "632aed25ce8d1be0f36ad671097b44ce0c1c777d",
+              "draft": true,
+              "runs": [
+                {
+                  "name": "SCE STAGE lint ratchet",
+                  "id": 53092687326,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE incremental STAGE QA",
+                  "id": 53092687407,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE Design System governance",
+                  "id": 53092687457,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "Verify helfereinsaetze",
+                  "id": 53092687324,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE integration candidate",
+                  "id": 53092687521,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE feature full build",
+                  "id": 53092687501,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE performance safeguards",
+                  "id": 53092687435,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE route lifecycle governance",
+                  "id": 53092687495,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE database migration safety",
+                  "id": 53092687297,
+                  "status": "completed",
+                  "conclusion": "success"
+                }
+              ]
+            },
+            {
+              "pr": 1281,
+              "head": "ee2bbb061794468443d0f63004895655ad103838",
+              "draft": true,
+              "runs": [
+                {
+                  "name": "SCE feature full build",
+                  "id": 53093298613,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE integration candidate",
+                  "id": 53093298577,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE route lifecycle governance",
+                  "id": 53093298622,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE performance safeguards",
+                  "id": 53093298609,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE database migration safety",
+                  "id": 53093298654,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE STAGE lint ratchet",
+                  "id": 53093298554,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "Clubcorner import verification",
+                  "id": 53093298589,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE incremental STAGE QA",
+                  "id": 53093298581,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE Design System governance",
+                  "id": 53093298566,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "Verify trainer-staff",
+                  "id": 53093298592,
+                  "status": "completed",
+                  "conclusion": "success"
+                }
+              ]
+            },
+            {
+              "pr": 1214,
+              "head": "8bc6d7305461ba65e4cd4ce241932d9c6a1d40a6",
+              "draft": true,
+              "runs": [
+                {
+                  "name": "SCE integration candidate",
+                  "id": 52710205409,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE feature full build",
+                  "id": 52710205376,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE performance safeguards",
+                  "id": 52710205428,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE route lifecycle governance",
+                  "id": 52710205384,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE incremental STAGE QA",
+                  "id": 52710205487,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE Design System governance",
+                  "id": 52710205429,
+                  "status": "completed",
+                  "conclusion": "success"
+                }
+              ]
+            },
+            {
+              "pr": 1241,
+              "head": "238e2dd1c6a1f7832544600279c60a1cfeb0ed88",
+              "draft": true,
+              "runs": [
+                {
+                  "name": "SCE integration candidate",
+                  "id": 52890501766,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE feature full build",
+                  "id": 52890501742,
+                  "status": "completed",
+                  "conclusion": "skipped"
+                },
+                {
+                  "name": "SCE pilot role preset safety",
+                  "id": 52890501804,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "Clubcorner import verification",
+                  "id": 52890501809,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE performance safeguards",
+                  "id": 52890501890,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE route lifecycle governance",
+                  "id": 52890501739,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE database migration safety",
+                  "id": 52890501757,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE Design System governance",
+                  "id": 52890501761,
+                  "status": "completed",
+                  "conclusion": "success"
+                },
+                {
+                  "name": "SCE incremental STAGE QA",
+                  "id": 52890501741,
+                  "status": "completed",
+                  "conclusion": "success"
+                }
+              ]
+            }
+          ]
+        },
+        "toggleAudit": "Exact STAGE AGENTS.md 13–16/104 and style guide 70/75 mandate canonical switches, no visible checkbox controls. Latest scoped changed TSX audit 0 direct checkbox/role; not full repository migration.",
+        "preparedNotPublished": [
+          "Integrated stricter request-scoped resolver source assertion; exact prior blob check for shared finance CSS split",
+          "Overlap separate automation owns branch; prepared alternative not pushed"
+        ],
+        "concurrentAutomation": {
+          "id": "Automation_21a7cd6c115881919c892f922829039e",
+          "enabled": true,
+          "schedule": "active",
+          "last": {
+            "id": "f5aabec7-bf24-8326-9d80-a0c0b27696a2",
+            "recorded_status": "in_progress",
+            "scheduled_for": "2027-01-01T12:07:44Z",
+            "started_at": "2027-01-01T12:40:19.134613Z",
+            "completed_at": null,
+            "chat_ref": null
+          },
+          "next": "2027-01-01T13:07:44+01:00",
+          "prompt": "Continue Michael's autonomous SportClubEvo improvement and development cycle until he stops it. Work in Clipse078/sportclubevo-webapp with GitHub, repo instructions, current PR heads, CI logs and previous progress. Check for concurrent runs and pending work before writing. Avoid duplicate pushes, deployments or CI. Use safe fast-forward changes onl"
+        },
+        "note": "No new STAGE since #1279. 82/82 historical evaluation deployments, 40/82 independently runtime verified, CR084 partial. No final independent acceptance; all strict release gates maintained; PROD untouched."
       }
     }
   }
