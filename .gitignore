@@ -66,3 +66,4 @@ prisma/dev.db-journal
 
 # STAGE-CLEANUP-01: pre-deletion inventory backups (may contain PII)
 .tmp/
+/public/sce-styles/

@@ -178,10 +178,8 @@ export function isTenantHostedTournament(tournament: Pick<TournamentDto, "homeAw
   return tournament.homeAway === "HOME";
 }
 
-export function resolveTournamentRowCrest(
-  tournament: TournamentDto,
-  _tenantLogoUrl: string | null | undefined,
-): { logoUrl: string | null; altName: string } {
+export function resolveTournamentRowCrest(tournament: TournamentDto, tenantLogoUrl: string | null | undefined): { logoUrl: string | null; altName: string };
+export function resolveTournamentRowCrest(tournament: TournamentDto): { logoUrl: string | null; altName: string } {
   const identity = buildTournamentOrganiserClubIdentity(tournament);
   return {
     logoUrl: identity.logoUrl ?? null,

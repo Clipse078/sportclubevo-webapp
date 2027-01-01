@@ -14,6 +14,7 @@ type Db = Pick<
   PrismaClient,
   "financeCommitmentApprovalPolicy" | "financeConfiguration" | "auditLog"
 >;
+type WriteDb = Db & Pick<PrismaClient, "$transaction">;
 
 export type FinanceCommitmentApprovalPolicyReadModel = FinanceCommitmentApprovalPolicySnapshot & {
   id: string | null;
@@ -91,7 +92,7 @@ function normalizePolicyCurrency(baseCurrency: string): string {
 }
 
 export async function saveFinanceCommitmentApprovalPolicy(
-  db: Db,
+  db: WriteDb,
   ctx: FinanceAuthContext,
   input: SaveFinanceCommitmentApprovalPolicyInput,
 ): Promise<FinanceCommitmentApprovalPolicyReadModel> {
@@ -99,70 +100,83 @@ export async function saveFinanceCommitmentApprovalPolicy(
     throw new FinanceDomainError("FINANCE_FORBIDDEN", "Insufficient permission.", 403);
   }
 
-  const baseCurrency = await getBaseCurrency(db, ctx);
-  if (!baseCurrency) {
-    throw new FinanceDomainError(
-      "FINANCE_COMMITMENT_POLICY_VALIDATION",
-      "Configure the finance base currency before saving approval policy.",
-      400,
-    );
+  if (typeof input.enabled !== "boolean" || !Number.isSafeInteger(input.thresholdAmountMinor)) {
+    throw new FinanceDomainError("FINANCE_COMMITMENT_POLICY_VALIDATION", "Approval policy requires a boolean and an integer threshold.", 400);
   }
+  try {
+    return await db.$transaction(async tx => {
+      const baseCurrency = await getBaseCurrency(tx, ctx);
+      if (!baseCurrency) {
+        throw new FinanceDomainError(
+          "FINANCE_COMMITMENT_POLICY_VALIDATION",
+          "Configure the finance base currency before saving approval policy.",
+          400,
+        );
+      }
 
-  assertValidApprovalPolicyThreshold(input.thresholdAmountMinor);
-  const thresholdCurrency = normalizePolicyCurrency(baseCurrency);
+      assertValidApprovalPolicyThreshold(input.thresholdAmountMinor);
+      const thresholdCurrency = normalizePolicyCurrency(baseCurrency);
 
-  const existing = await db.financeCommitmentApprovalPolicy.findUnique({
-    where: { tenantId: ctx.tenantId },
-  });
+      const existing = await tx.financeCommitmentApprovalPolicy.findUnique({
+        where: { tenantId: ctx.tenantId },
+      });
 
-  const after = {
-    enabled: input.enabled,
-    thresholdAmountMinor: input.thresholdAmountMinor,
-    thresholdCurrency,
-  };
-
-  if (existing) {
-    assertSameTenant(existing.tenantId, ctx.tenantId, "Approval policy");
-    const before = {
-      enabled: existing.enabled,
-      thresholdAmountMinor: existing.thresholdAmountMinor,
-      thresholdCurrency: existing.thresholdCurrency,
-    };
-    const updated = await db.financeCommitmentApprovalPolicy.update({
-      where: { id: existing.id },
-      data: {
-        ...after,
-        updatedByUserId: ctx.userId,
-      },
-    });
-    await auditFinanceCommitmentApprovalPolicyUpdated(db, {
-      tenantId: ctx.tenantId,
-      actorUserId: ctx.userId,
-      policyId: updated.id,
-      before,
-      after,
-    });
-  } else {
-    const created = await db.financeCommitmentApprovalPolicy.create({
-      data: {
-        tenantId: ctx.tenantId,
-        ...after,
-        updatedByUserId: ctx.userId,
-      },
-    });
-    await auditFinanceCommitmentApprovalPolicyUpdated(db, {
-      tenantId: ctx.tenantId,
-      actorUserId: ctx.userId,
-      policyId: created.id,
-      before: {
-        enabled: normalizeFinanceCommitmentApprovalPolicySnapshot(null, baseCurrency).enabled,
-        thresholdAmountMinor: normalizeFinanceCommitmentApprovalPolicySnapshot(null, baseCurrency)
-          .thresholdAmountMinor,
+      const after = {
+        enabled: input.enabled,
+        thresholdAmountMinor: input.thresholdAmountMinor,
         thresholdCurrency,
-      },
-      after,
-    });
-  }
+      };
 
-  return loadFinanceCommitmentApprovalPolicyReadModel(db, ctx);
+      if (existing) {
+        assertSameTenant(existing.tenantId, ctx.tenantId, "Approval policy");
+        const before = {
+          enabled: existing.enabled,
+          thresholdAmountMinor: existing.thresholdAmountMinor,
+          thresholdCurrency: existing.thresholdCurrency,
+        };
+        const updated = await tx.financeCommitmentApprovalPolicy.update({
+          where: { id: existing.id },
+          data: {
+            ...after,
+            updatedByUserId: ctx.userId,
+          },
+        });
+        await auditFinanceCommitmentApprovalPolicyUpdated(tx, {
+          tenantId: ctx.tenantId,
+          actorUserId: ctx.userId,
+          policyId: updated.id,
+          before,
+          after,
+        });
+      } else {
+        const created = await tx.financeCommitmentApprovalPolicy.create({
+          data: {
+            tenantId: ctx.tenantId,
+            ...after,
+            updatedByUserId: ctx.userId,
+          },
+        });
+        await auditFinanceCommitmentApprovalPolicyUpdated(tx, {
+          tenantId: ctx.tenantId,
+          actorUserId: ctx.userId,
+          policyId: created.id,
+          before: {
+            enabled: normalizeFinanceCommitmentApprovalPolicySnapshot(null, baseCurrency).enabled,
+            thresholdAmountMinor: normalizeFinanceCommitmentApprovalPolicySnapshot(null, baseCurrency)
+              .thresholdAmountMinor,
+            thresholdCurrency,
+          },
+          after,
+        });
+      }
+
+      return loadFinanceCommitmentApprovalPolicyReadModel(tx, ctx);
+    }, { isolationLevel: "Serializable" });
+  } catch (error: unknown) {
+    const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+    if (code === "P2034" || code === "P2002") {
+      throw new FinanceDomainError("FINANCE_COMMITMENT_POLICY_VALIDATION", "Approval policy changed. Reload before retrying.", 409);
+    }
+    throw error;
+  }
 }

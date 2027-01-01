@@ -11,10 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { Prisma } from "@prisma/client";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import {
-  buildPoBaselineManagementPnlReadModel,
-  R5_V1_BASELINE,
-} from "@/lib/finance/uat/sce-finance-06b-r5-immutability-uat";
+import { buildPoBaselineManagementPnlReadModel } from "@/lib/finance/uat/sce-finance-06b-r5-immutability-uat";
 import { publishFinanceManagementPnlSnapshot } from "@/lib/finance/services/finance-publication-service";
 import * as managementReporting from "@/lib/finance/services/finance-management-reporting-query-service";
 import { resolveFinancePublicationShareByRawToken } from "@/lib/finance/services/finance-publication-share-service";

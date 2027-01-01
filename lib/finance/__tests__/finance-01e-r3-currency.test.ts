@@ -128,7 +128,6 @@ describe("Finance base currency persistence and safety (FIN-01E R3)", () => {
       ),
       update: vi.fn(
         async ({
-          where: { tenantId },
           data,
         }: {
           where: { tenantId: string };

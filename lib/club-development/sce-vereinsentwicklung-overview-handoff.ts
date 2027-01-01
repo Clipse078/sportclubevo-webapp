@@ -35,7 +35,7 @@ export function buildVereinsentwicklungOverviewHandoffUrls(previewBase: string, 
   const shortSha = commitSha.slice(0, 12);
   const base = previewBase.replace(/\/$/, "");
   const dpl = `dpl=${shortSha}`;
-  const juniorenQuery = `${CD_WORKSPACE_ORG_UNIT_QUERY}=${encodeURIComponent(STAGE_PREVIEW_JUNIOREN_ORG_UNIT_ID)}`;
+
 
   const withDpl = (pathAndQuery: string) =>
     pathAndQuery.includes("?") ? `${base}${pathAndQuery}&${dpl}` : `${base}${pathAndQuery}?${dpl}`;

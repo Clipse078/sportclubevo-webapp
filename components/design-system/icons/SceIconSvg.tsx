@@ -14,6 +14,7 @@ const ROLE_STROKE: Record<SceIconRole, string> = {
 export const SCE_ICON_STROKE_WIDTH = 1.75;
 
 type SceIconSvgProps = {
+  svgRef?: React.Ref<SVGSVGElement>;
   size: number;
   viewBox?: string;
   className?: string;
@@ -25,6 +26,7 @@ type SceIconSvgProps = {
 
 /** SVG frame for SCE icons — default 24×24; approved masters supply their own viewBox. */
 export function SceIconSvg({
+  svgRef,
   size,
   viewBox = SCE_ICON_VIEWBOX,
   className,
@@ -35,6 +37,7 @@ export function SceIconSvg({
   const decorative = !title;
   return (
     <svg
+      ref={svgRef}
       xmlns="http://www.w3.org/2000/svg"
       width={size}
       height={size}

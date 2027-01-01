@@ -1,3 +1,4 @@
+import { withoutFields } from "../../shared/without-fields";
 import type { PrismaClient } from "@prisma/client";
 import { resolveCurrentGovernanceBaselineVersion } from "@/lib/finance/budget/current-governance-baseline";
 import { formatFinanceCalendarDateIso } from "@/lib/finance/dates/finance-calendar-date";
@@ -761,8 +762,7 @@ export async function loadFinanceScenarioDetail(
     })),
     assumptionCount: scenarioRow.assumptions.length,
     calculation: (() => {
-      const { temporal: _ignoredTemporal, ...baseCalculation } = calculation;
-      return baseCalculation;
+      return withoutFields(calculation, "temporal");
     })(),
     temporal,
     comparison: {

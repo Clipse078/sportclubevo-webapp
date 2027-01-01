@@ -27,6 +27,7 @@
  *   pickerTitle — optional dialog title override
  */
 
+import NextImage from "next/image";
 import { useState, useEffect } from "react";
 import {
   Image as ImageIcon,
@@ -241,7 +242,7 @@ export function HomepageMediaField({
           {/* Thumbnail */}
           <div className="relative aspect-video w-full bg-[var(--surface-2)]">
             {snapshot.type === "IMAGE" ? (
-              <img
+              <NextImage unoptimized fill
                 src={snapshot.url}
                 alt={snapshot.filename}
                 className="h-full w-full object-cover"

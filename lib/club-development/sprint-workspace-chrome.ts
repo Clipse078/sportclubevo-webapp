@@ -1,4 +1,4 @@
-import { CD_NAV_COPY, CD_SPRINT_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
+import { CD_SPRINT_WORKSPACE_COPY } from "@/lib/club-development/product-copy";
 
 export const CD_SPRINT_BREADCRUMB_COPY = {
   vereinsentwicklung: "Vereinsentwicklung",

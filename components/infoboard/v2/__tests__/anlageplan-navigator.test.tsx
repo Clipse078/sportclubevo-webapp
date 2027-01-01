@@ -36,7 +36,6 @@ vi.stubGlobal("ResizeObserver", class {
   observe() {}
   unobserve() {}
   disconnect() {}
-  constructor(_: ResizeObserverCallback) {}
 });
 
 import { AnlageplanDesignerClient } from "@/components/infoboard/v2/designer/anlageplan/AnlageplanDesignerClient";

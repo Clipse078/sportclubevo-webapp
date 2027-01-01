@@ -1,7 +1,7 @@
 "use client";
 
 import { Columns3, LayoutList } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -14,6 +14,7 @@ import {
   type WorkspaceListDensity,
 } from "@/lib/workspace/ui/workspace-view-preferences";
 
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { WorkspaceFloatingContextMenu } from "./WorkspaceFloatingContextMenu";
 
 type Props = {
@@ -23,6 +24,7 @@ type Props = {
 
 export function WorkspaceListViewOptions({ onDensityChange, onColumnsChange }: Props) {
   const t = useTranslations("Workspace.viewOptions");
+  const controlId = useId();
   const [open, setOpen] = useState(false);
   const [density, setDensity] = useState<WorkspaceListDensity>(() =>
     readStoredWorkspaceListDensity(),
@@ -63,11 +65,11 @@ export function WorkspaceListViewOptions({ onDensityChange, onColumnsChange }: P
       <button
         ref={triggerRef}
         type="button"
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={t("menuAriaLabel")}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 text-xs font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 text-xs font-medium text-[var(--text-2)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
       >
         <LayoutList className="h-3.5 w-3.5" aria-hidden />
         {t("triggerLabel")}
@@ -78,6 +80,7 @@ export function WorkspaceListViewOptions({ onDensityChange, onColumnsChange }: P
         onOpenChange={setOpen}
         anchorRef={triggerRef}
         ariaLabel={t("menuAriaLabel")}
+        presentation="dialog"
       >
         <div className="min-w-[12rem] px-3 py-2">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--muted)]">
@@ -88,16 +91,15 @@ export function WorkspaceListViewOptions({ onDensityChange, onColumnsChange }: P
               <button
                 key={mode}
                 type="button"
-                role="menuitemradio"
-                aria-checked={density === mode}
+                aria-pressed={density === mode}
                 onClick={() => {
                   setDensityAndPersist(mode);
                   setOpen(false);
                 }}
                 className={[
-                  "flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition",
+                  "flex min-h-11 flex-1 items-center justify-center rounded-md px-2 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-[var(--sce-color-focus)]",
                   density === mode
-                    ? "bg-[var(--blue-light)] text-[var(--blue)]"
+                    ? "bg-[var(--sce-color-surface-selected)] text-[var(--sce-color-accent-primary)]"
                     : "text-[var(--text-2)] hover:bg-[var(--surface-2)]",
                 ].join(" ")}
               >
@@ -112,13 +114,8 @@ export function WorkspaceListViewOptions({ onDensityChange, onColumnsChange }: P
           <ul className="mt-2 space-y-1">
             {columnDefs.map((col) => (
               <li key={col.id}>
-                <label className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-xs text-[var(--text-2)] hover:bg-[var(--surface-2)]">
-                  <input
-                    type="checkbox"
-                    checked={columns[col.id]}
-                    onChange={() => toggleColumn(col.id)}
-                    className="rounded border-[var(--border)]"
-                  />
+                <label htmlFor={controlId + "-" + col.id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-1 text-xs text-[var(--text-2)] hover:bg-[var(--surface-2)]">
+                  <SwitchThumb id={controlId + "-" + col.id} checked={columns[col.id]} onChange={() => toggleColumn(col.id)} aria-label={col.label} />
                   <Columns3 className="h-3 w-3 opacity-60" aria-hidden />
                   {col.label}
                 </label>

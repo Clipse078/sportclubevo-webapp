@@ -2,10 +2,7 @@ import { sortFixturesForScheduling } from "../feasibility/fixture-validation";
 import type { FeasibilityFixtureRef } from "../feasibility/types";
 import type { FeasibilitySearchState } from "../feasibility/complete-search";
 import type { FeasibilityCandidateSlot } from "../feasibility/types";
-import type {
-  ScheduleFixtureDependency,
-  TournamentScheduleOptimisationFixtureRef,
-} from "./types";
+import type { TournamentScheduleOptimisationFixtureRef } from "./types";
 
 export type ResolvedFixtureDependency =
   | { kind: "AFTER_FIXTURE_COMPLETE"; sourceFixtureId: string }

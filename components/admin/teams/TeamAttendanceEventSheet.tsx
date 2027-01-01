@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { AttendanceEventKind, AttendanceStatus } from "@prisma/client";
+import type { AttendanceStatus } from "@prisma/client";
 import { Sheet } from "@/components/ui/Sheet";
 import { ATTENDANCE_STATUS_LABELS } from "@/lib/attendance/labels";
 import type { AttendanceEventOption } from "@/lib/attendance/queries";

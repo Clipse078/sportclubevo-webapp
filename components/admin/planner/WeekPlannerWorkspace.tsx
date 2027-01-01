@@ -343,11 +343,7 @@ function WeekPlannerWorkspaceBody({
     null;
 
   // Authoritative server catalog replaces any stale lazy client fetch after RSC refresh.
-  useEffect(() => {
-    if (serverFacilityCatalog) {
-      setLazyFacilityGroups(null);
-    }
-  }, [serverFacilityCatalog]);
+  if(serverFacilityCatalog&&lazyFacilityGroups!==null)setLazyFacilityGroups(null);
 
   useEffect(() => {
     if (!needsTimelineCatalog) return;

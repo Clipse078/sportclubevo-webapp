@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { PeopleSceIcon, MemberSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, WebsiteSceIcon, CommunicationSceIcon, SeasonSceIcon, FacilitySceIcon, NewsSceIcon, TasksSceIcon, NotificationsSceIcon, RequirementsSceIcon, DocumentsSceIcon } from "@/components/icons/domain-sce-icon-components";
+import { TasksSceIcon } from "@/components/icons/domain-sce-icon-components";
 import { Suspense } from "react";
-import { AlertCircle, CalendarClock, ListChecks, UserRound } from "lucide-react";
+import { AlertCircle, CalendarClock, UserRound } from "lucide-react";
 import { cn } from "@/lib/cn";
 import PlanningManagementKpiCards from "@/components/admin/planning/PlanningManagementKpiCards";
 import AufgabenDomainLoadError from "./AufgabenDomainLoadError";
@@ -118,7 +118,7 @@ export default function AufgabenManagementWorkspace({
   pageCount,
   assigneeOptions,
   orgUnitFilterOptions,
-  canCreate,
+
   canAssign,
   canManage,
   tenantWideVisibility,

@@ -5,7 +5,6 @@ import { TENANT_ROLES_ASSIGN } from "@/lib/roles/access";
 import { getEligibleTenantMembers, getTenantRolesOverview } from "@/lib/roles/tenant-queries";
 import RoleAssignmentPanel from "@/components/admin/roles/RoleAssignmentPanel";
 import { EmptyState } from "@/components/ui/page";
-import { Users } from "lucide-react";
 
 export default async function TenantRoleAssignmentsPage() {
   const tenantId = await requireActiveTenantId();

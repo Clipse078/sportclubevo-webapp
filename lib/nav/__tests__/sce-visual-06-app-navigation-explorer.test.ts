@@ -13,7 +13,7 @@ import {
   resolveExplorerModulesForDomain,
 } from "@/lib/nav/app-navigation-explorer";
 import { getVisibleNavSections } from "@/lib/nav/nav-config";
-import { PERMISSIONS, type PermissionKey } from "@/lib/permissions/permissions";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const CLUB_ADMIN_KEYS = Object.values(PERMISSIONS);
 

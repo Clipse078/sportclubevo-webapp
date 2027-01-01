@@ -254,7 +254,7 @@ export async function createPlayerReleaseRequest(input: {
     return mapRequestRow(existingActive);
   }
 
-  let requestedMinutes =
+  const requestedMinutes =
     input.requestedMinutes === null || input.requestedMinutes === undefined
       ? null
       : Number(input.requestedMinutes);

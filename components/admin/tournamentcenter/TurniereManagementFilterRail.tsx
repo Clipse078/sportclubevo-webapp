@@ -121,7 +121,7 @@ export default function TurniereManagementFilterRail(props: Props) {
         <Link
           href={resetHref}
           prefetch={false}
-          className="inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-semibold focus-visible:outline-2 text-[var(--sce-primary)] hover:underline"
+          className="inline-flex min-h-11 max-w-full items-center rounded-lg px-1 [overflow-wrap:anywhere] text-sm font-semibold focus-visible:outline-2 text-[var(--sce-primary)] hover:underline"
           data-testid="turniere-filter-reset"
         >
           Zurücksetzen
@@ -187,11 +187,11 @@ export default function TurniereManagementFilterRail(props: Props) {
 
         <div className="space-y-2 border-t border-[var(--border)]/60 pt-2">
           <div
-            className="flex min-h-11 items-center justify-between gap-3 motion-reduce:[&_*]:transition-none"
+            className="flex min-h-11 flex-wrap items-center justify-between gap-3 motion-reduce:[&_*]:transition-none"
             data-testid="turniere-filter-own-only"
             {...{ [SCE_FORM_CONTROL_MICRO_UX_MARKERS.BINARY_SETTING_ROW]: "true" }}
           >
-            <label htmlFor={ownOnlySwitchId} className="flex min-h-11 flex-1 cursor-pointer items-center text-sm text-[var(--text-2)]">
+            <label htmlFor={ownOnlySwitchId} className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center [overflow-wrap:anywhere] text-sm text-[var(--text-2)]">
               Nur eigene Turniere
             </label>
             <SwitchThumb
@@ -202,11 +202,11 @@ export default function TurniereManagementFilterRail(props: Props) {
             />
           </div>
           <div
-            className="flex min-h-11 items-center justify-between gap-3 motion-reduce:[&_*]:transition-none"
+            className="flex min-h-11 flex-wrap items-center justify-between gap-3 motion-reduce:[&_*]:transition-none"
             data-testid="turniere-filter-public-only"
             {...{ [SCE_FORM_CONTROL_MICRO_UX_MARKERS.BINARY_SETTING_ROW]: "true" }}
           >
-            <label htmlFor={publicOnlySwitchId} className="flex min-h-11 flex-1 cursor-pointer items-center text-sm text-[var(--text-2)]">
+            <label htmlFor={publicOnlySwitchId} className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center [overflow-wrap:anywhere] text-sm text-[var(--text-2)]">
               Nur öffentliche Turniere
             </label>
             <SwitchThumb

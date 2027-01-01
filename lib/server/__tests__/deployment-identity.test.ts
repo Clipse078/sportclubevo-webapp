@@ -218,7 +218,8 @@ describe("resolveDeploymentIdentity", () => {
     });
 
     it("FAIL when NEXTAUTH_SECRET is missing in deployed context", () => {
-      const { NEXTAUTH_SECRET: _, ...envWithoutSecret } = BASE_PREVIEW_ENV;
+      const envWithoutSecret = { ...BASE_PREVIEW_ENV };
+      Reflect.deleteProperty(envWithoutSecret, "NEXTAUTH_SECRET");
       const identity = resolveDeploymentIdentity(envWithoutSecret);
 
       expect(identity.identityValid).toBe("FAIL");
@@ -226,7 +227,8 @@ describe("resolveDeploymentIdentity", () => {
     });
 
     it("FAIL when DATABASE_URL is missing in deployed context", () => {
-      const { DATABASE_URL: _, ...envWithoutDb } = BASE_PREVIEW_ENV;
+      const envWithoutDb = { ...BASE_PREVIEW_ENV };
+      Reflect.deleteProperty(envWithoutDb, "DATABASE_URL");
       const identity = resolveDeploymentIdentity(envWithoutDb);
 
       expect(identity.identityValid).toBe("FAIL");

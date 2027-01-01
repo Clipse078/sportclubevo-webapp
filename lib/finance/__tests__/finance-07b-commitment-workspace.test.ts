@@ -339,3 +339,94 @@ describe("FIN-07B commitment workspace & lifecycle", () => {
     expect(list).toContain("minmax(10.5rem");
   });
 });
+
+describe("commitment serializable write boundary (CR059/061)", () => {
+  const input = { financeYearId: commitmentYearId, title: "Procurement", amountMinor: 500, currency: "EUR", commitmentDate: "2026-03-01" };
+
+  it("uses only transaction delegates for create, edit, submit, approve, activate, cancel and delete", async () => {
+    const store = createCommitmentMockStore();
+    const tx = makeCommitmentMockDb(store);
+    const outside = () => { throw new Error("delegate outside transaction"); };
+    const db = {
+      ...tx,
+      financeCommitment: new Proxy(tx.financeCommitment, { get: outside }),
+      financeYear: new Proxy(tx.financeYear, { get: outside }),
+      financeEconomicEvidenceLink: new Proxy(tx.financeEconomicEvidenceLink, { get: outside }),
+      financeCommitmentApprovalPolicy: new Proxy(tx.financeCommitmentApprovalPolicy, { get: outside }),
+      financeCommitmentApprovalDecision: new Proxy(tx.financeCommitmentApprovalDecision, { get: outside }),
+      auditLog: new Proxy(tx.auditLog, { get: outside }),
+      $transaction: async (work: (client: typeof tx) => Promise<unknown>, options: { isolationLevel: string }) => {
+        expect(options.isolationLevel).toBe("Serializable");
+        return work(tx);
+      },
+    };
+    const ctx = commitmentCtx();
+    const created = await createFinanceCommitment(db as never, ctx, input);
+    await updateFinanceCommitment(db as never, ctx, created.id, { amountMinor: 600 });
+    await submitFinanceCommitment(db as never, ctx, created.id);
+    await approveFinanceCommitmentForDomain(db as never, commitmentCtx({
+      permissionKeys: new Set([PERMISSIONS.FINANCE_VIEW, PERMISSIONS.FINANCE_COMMITMENT_VIEW, PERMISSIONS.FINANCE_COMMITMENT_APPROVE]),
+    }), created.id);
+    await activateFinanceCommitmentAfterApproval(db as never, ctx, created.id);
+    await cancelFinanceCommitment(db as never, ctx, created.id);
+    const draft = await createFinanceCommitment(db as never, ctx, input);
+    await deleteDraftFinanceCommitment(db as never, ctx, draft.id);
+    expect(store.financeCommitment.map(row => row.lifecycleStatus)).toEqual(["CANCELLED"]);
+    expect(store.financeEconomicEvidenceLink.map(row => row.evidenceRefId)).toEqual([created.id]);
+    expect(store.financeCommitmentApprovalDecision).toHaveLength(1);
+    expect(store.auditLog.filter(row => row.action === "COMMITMENT_SUBMITTED")).toHaveLength(1);
+  });
+
+  it("rejects duplicate submission without replacing approval evidence", async () => {
+    const store = createCommitmentMockStore();
+    const db = makeCommitmentMockDb(store);
+    const ctx = commitmentCtx();
+    const created = await createFinanceCommitment(db as never, ctx, input);
+    await submitFinanceCommitment(db as never, ctx, created.id);
+    await approveFinanceCommitmentForDomain(db as never, commitmentCtx({
+      permissionKeys: new Set([PERMISSIONS.FINANCE_VIEW, PERMISSIONS.FINANCE_COMMITMENT_VIEW, PERMISSIONS.FINANCE_COMMITMENT_APPROVE]),
+    }), created.id);
+    await expect(submitFinanceCommitment(db as never, ctx, created.id)).rejects.toMatchObject({ code: "FINANCE_COMMITMENT_INVALID_STATE", status: 409 });
+    expect(store.financeCommitment[0].approvalStatus).toBe("APPROVED");
+    expect(store.financeCommitmentApprovalDecision).toHaveLength(1);
+    expect(store.auditLog.filter(row => row.action === "COMMITMENT_SUBMITTED")).toHaveLength(1);
+  });
+
+  it("rejects a view-only actor attempting activation", async () => {
+    const store = createCommitmentMockStore();
+    const db = makeCommitmentMockDb(store);
+    const ctx = commitmentCtx();
+    const created = await createFinanceCommitment(db as never, ctx, input);
+    await submitFinanceCommitment(db as never, ctx, created.id);
+    await approveFinanceCommitmentForDomain(db as never, commitmentCtx({
+      permissionKeys: new Set([PERMISSIONS.FINANCE_VIEW, PERMISSIONS.FINANCE_COMMITMENT_VIEW, PERMISSIONS.FINANCE_COMMITMENT_APPROVE]),
+    }), created.id);
+    await expect(activateFinanceCommitmentAfterApproval(db as never, commitmentCtx({
+      permissionKeys: new Set([PERMISSIONS.FINANCE_VIEW, PERMISSIONS.FINANCE_COMMITMENT_VIEW]),
+    }), created.id)).rejects.toMatchObject({ code: "FINANCE_FORBIDDEN" });
+    expect(store.financeCommitment[0].lifecycleStatus).toBe("SUBMITTED");
+  });
+
+  it("returns a serialization conflict once, without retrying a financial write", async () => {
+    const store = createCommitmentMockStore();
+    let calls = 0;
+    const db = { ...makeCommitmentMockDb(store), $transaction: async () => {
+      calls++;
+      throw Object.assign(new Error("serialization conflict"), { code: "P2034" });
+    }};
+    await expect(createFinanceCommitment(db as never, commitmentCtx(), input)).rejects.toMatchObject({ code: "FINANCE_COMMITMENT_INVALID_STATE", status: 409 });
+    expect(calls).toBe(1);
+    expect(store.financeCommitment).toHaveLength(0);
+    expect(store.auditLog).toHaveLength(0);
+  });
+
+  it("rejects impossible calendar dates rather than silently rolling forward", async () => {
+    const store = createCommitmentMockStore();
+    const db = makeCommitmentMockDb(store);
+    for (const commitmentDate of ["2026-02-29", "2026-04-31", "2026-13-01"]) {
+      await expect(createFinanceCommitment(db as never, commitmentCtx(), { ...input, commitmentDate })).rejects.toMatchObject({ code: "FINANCE_COMMITMENT_VALIDATION", status: 400 });
+    }
+    expect(store.financeCommitment).toHaveLength(0);
+    expect(store.financeEconomicEvidenceLink).toHaveLength(0);
+  });
+});

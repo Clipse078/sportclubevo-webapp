@@ -1,9 +1,10 @@
 // Run from the repository root. Never load project environment files or accept a database URL.
-const { spawnSync, execFileSync } = require("node:child_process");
-const fs = require("node:fs");
-const path = require("node:path");
-const os = require("node:os");
-const args = process.argv.slice(2);
+async function runCapacityCheck() {
+  const { spawnSync, execFileSync } = await import("node:child_process");
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const os = await import("node:os");
+  const args = process.argv.slice(2);
 if (process.env.VERCEL || process.env.NODE_ENV === "production" ||
     args.some(arg => !["--continuous", "--skew", "--cold"].includes(arg))) {
   throw new Error("Local QA only. Supported options are --continuous --skew --cold");
@@ -36,3 +37,6 @@ try {
   for (const file of [config, sql]) if (fs.existsSync(file)) fs.unlinkSync(file);
   fs.rmdirSync(dir);
 }
+
+}
+runCapacityCheck().catch(error => { console.error(error); process.exitCode = 1; });

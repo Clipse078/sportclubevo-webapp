@@ -293,12 +293,8 @@ export async function updatePageSection(
 // Toggle isEnabled
 // ---------------------------------------------------------------------------
 
-export async function togglePageSection(
-  tenantId: string,
-  pageId: string,
-  sectionId: string,
-  _actorUserId?: string | null,
-): Promise<PageSectionAdminItem | null> {
+export async function togglePageSection(tenantId: string, pageId: string, sectionId: string, actorUserId?: string | null): Promise<PageSectionAdminItem | null>;
+export async function togglePageSection(tenantId: string, pageId: string, sectionId: string): Promise<PageSectionAdminItem | null> {
   const row = await prisma.websitePageSection.findFirst({
     where: { id: sectionId, tenantId, pageId },
     select: adminSelect,

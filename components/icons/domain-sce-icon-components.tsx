@@ -8,7 +8,7 @@ import type { SceIconRegistryName } from "@/components/design-system/icons/regis
 function sceIconComponent(name: SceIconRegistryName, defaultSize = 16) {
   const Icon = forwardRef<SVGSVGElement, LucideProps>(function DomainSceIconGlyph(
     { className, size, width, height, ...rest },
-    _ref,
+    ref,
   ) {
     void rest;
     const w = typeof width === "number" ? width : typeof size === "number" ? size : typeof height === "number" ? height : defaultSize;
@@ -16,6 +16,7 @@ function sceIconComponent(name: SceIconRegistryName, defaultSize = 16) {
       w <= 12 ? 12 : w <= 16 ? 16 : w <= 20 ? 20 : w <= 24 ? 24 : w <= 32 ? 32 : 48;
     return (
       <ProductDomainSceIcon
+        svgRef={ref}
         name={name}
         size={resolved as 12 | 16 | 20 | 24 | 32 | 48}
         className={className}

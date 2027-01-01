@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SCE_CLUB_GRID_CLASS } from "../SceClubGrid";
 import { SceClubTeamSelectorDialog } from "../SceClubTeamSelectorDialog";
@@ -59,6 +59,41 @@ describe("SceClubTeamSelectorDialog", () => {
     expect(screen.getByTestId("sce-club-team-selector-club-scroll").className).toContain(
       "sce-scroll-region-dark",
     );
+  });
+
+  it("cancels the previous club's team list and rejects a late or mismatched response", async () => {
+    const club2 = { ...CLUBS[0], id: "club-2", name: "FC Basel" };
+    const requests: Array<{ club: string; signal: AbortSignal; resolve(response: Response): void }> = [];
+    vi.stubGlobal("fetch", vi.fn((url: string, options?: RequestInit) => {
+      if (url.startsWith("/api/club-directory/clubs")) {
+        return Promise.resolve(jsonResponse({ clubs: [...CLUBS, club2], meta: { total: 2, limit: 200, skip: 0, hasMore: false } }));
+      }
+      const club = url.match(/\/selectable\/([^/]+)\/teams$/)?.[1];
+      if (!club || !options?.signal) throw Error("Expected scoped cancellable team request");
+      return new Promise<Response>((resolve) => requests.push({ club, signal: options.signal!, resolve }));
+    }));
+    const onConfirm = vi.fn();
+    const props = { open: true, mode: "CLUB_THEN_TEAM" as const, onOpenChange: vi.fn(), onConfirm };
+    const { rerender } = render(<SceClubTeamSelectorDialog {...props} />);
+    fireEvent.click(await screen.findByTestId("sce-club-card-club-1"));
+    await waitFor(() => expect(requests).toHaveLength(1));
+    fireEvent.click(screen.getByTestId("sce-club-team-selector-back-to-clubs"));
+    expect(requests[0].signal.aborted).toBe(true);
+    fireEvent.click(screen.getByTestId("sce-club-card-club-2"));
+    await waitFor(() => expect(requests).toHaveLength(2));
+    const team = (id: string, clubId: string) => ({ id, clubId, name: id, shortName: null, categoryLabel: null });
+    await act(async () => requests[0].resolve(jsonResponse({ teams: [team("obsolete", "club-1")] })));
+    expect(screen.queryByTestId("sce-team-row-obsolete")).toBeNull();
+    await act(async () => requests[1].resolve(jsonResponse({ teams: [team("current", "club-2"), team("wrong-club", "club-1")] })));
+    expect(await screen.findByTestId("sce-team-row-current")).toBeTruthy();
+    expect(screen.queryByTestId("sce-team-row-wrong-club")).toBeNull();
+    fireEvent.click(screen.getByTestId("sce-team-row-current"));
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({
+      club: expect.objectContaining({ id: "club-2" }),
+      team: expect.objectContaining({ id: "current", clubId: "club-2" }),
+    }));
+    rerender(<SceClubTeamSelectorDialog {...props} open={false} />);
+    expect(requests[1].signal.aborted).toBe(true);
   });
 
   it("filters visible clubs when search changes", async () => {

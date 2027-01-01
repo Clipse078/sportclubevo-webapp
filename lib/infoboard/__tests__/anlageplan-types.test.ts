@@ -16,23 +16,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import {
-  parseAnlageplanJson,
-  emptyAnlageplanConfig,
-  validateAnlageplanConfig,
-  validateNormalizedRect,
-  isResourceZone,
-  isMarker,
-  isDuBistHier,
-  MARKER_LABELS,
-  defaultRect,
-  defaultMarkerRect,
-  defaultDuBistHierRect,
-  type AnlageplanConfig,
-  type ResourceZoneElement,
-  type MarkerElement,
-  type NormalizedRect,
-} from "../anlageplan-types";
+import { parseAnlageplanJson, emptyAnlageplanConfig, validateAnlageplanConfig, validateNormalizedRect, isResourceZone, isMarker, isDuBistHier, MARKER_LABELS, defaultRect, defaultMarkerRect, defaultDuBistHierRect, type AnlageplanConfig, type ResourceZoneElement, type MarkerElement } from "../anlageplan-types";
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 

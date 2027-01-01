@@ -989,7 +989,7 @@ function TournamentOperationalEditor({
 export function WeekplannerOperationalPlanningSheet({
   item,
   planId,
-  planName: _planName,
+
   overridesByKey,
   facilityGroupsByAllocationGroup,
   timezone,

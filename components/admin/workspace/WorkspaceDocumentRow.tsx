@@ -1,7 +1,8 @@
 "use client";
 
-import { Pencil, ToggleLeft, ToggleRight } from "lucide-react";
-import { useState } from "react";
+import { Pencil } from "lucide-react";
+import { useId, useState } from "react";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { useTranslations } from "next-intl";
 
 import type { WorkspaceDocumentListItemDto } from "@/lib/workspace/document-dto";
@@ -69,6 +70,7 @@ export function WorkspaceDocumentRow({
   const ft = useTranslations("Workspace.fileTypes");
   const tActions = useTranslations("Workspace.actions");
   const tTable = useTranslations("Workspace.table");
+  const bulkSwitchId = useId();
   const [renameOpen, setRenameOpen] = useState(false);
   const currentVersion = document.currentVersion;
   const mimeType = currentVersion?.mimeType ?? "application/octet-stream";
@@ -142,13 +144,14 @@ export function WorkspaceDocumentRow({
       >
         <td className={`w-10 pl-4 pr-1 ${cellPy}`}>
           {bulkSelected !== undefined ? (
-            <button type="button" aria-pressed={bulkSelected} disabled={bulkDisabled}
+            <SwitchThumb
+              id={bulkSwitchId}
+              checked={bulkSelected}
+              disabled={bulkDisabled}
               aria-label={tTable("bulkSelectDocument", { name: displayName })}
-              onClick={event => { event.stopPropagation(); onToggleBulk?.(document.id); }}
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] text-[var(--text-2)] aria-pressed:border-[var(--sce-primary)] aria-pressed:text-[var(--sce-primary)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] disabled:opacity-50"
-              data-testid="workspace-bulk-document-toggle">
-              {bulkSelected ? <ToggleRight data-icon-tone="inherit" className="size-6" aria-hidden /> : <ToggleLeft data-icon-tone="inherit" className="size-6" aria-hidden />}
-            </button>
+              onChange={() => onToggleBulk?.(document.id)}
+              data-testid="workspace-bulk-document-toggle"
+            />
           ) : <WorkspaceFileIcon category={fileTypeInfo.category} size="md" />}
         </td>
 

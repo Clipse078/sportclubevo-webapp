@@ -10,7 +10,6 @@ import {
 } from "@prisma/client";
 
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { hasTenantDocumentationModuleView } from "@/lib/tenant-documentation/tenant-documentation-route-permissions";
 import { actorMatchesAudience } from "@/lib/workspace/access/audience-match";
 import type { AudienceRef } from "@/lib/workspace/access/audience";
 import { resolveActorWorkspaceIdentity } from "@/lib/workspace/access/identity";

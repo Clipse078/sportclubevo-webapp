@@ -8,7 +8,7 @@ import {
 } from "./sce-club-development-surface-styles";
 
 type Props = {
-  title: string;
+  title: ReactNode;
   visuallyHideTitle?: boolean;
   children: ReactNode;
   href?: string;

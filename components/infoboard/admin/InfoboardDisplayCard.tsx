@@ -14,7 +14,7 @@
 
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import Link from "next/link";
-import { ExternalLink, Monitor } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

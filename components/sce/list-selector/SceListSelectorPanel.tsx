@@ -116,7 +116,7 @@ function SelectorSession({
     [enabledSet],
   );
 
-  const resetPending = useCallback(() => setPending(new Map()), []);
+  const resetPending = useCallback(() => setPending(new Map()), [setPending]);
   const queryState = useSceListSelectorQuery({
     open,
     enabledTypes,
@@ -138,10 +138,9 @@ function SelectorSession({
     unavailable.has(key) ? [] : [available.get(key) ?? pick],
   );
   // Discard revoked choices permanently, even after switching to a different search.
-  useEffect(() => {
-    if (!open || pendingPicks.length === pending.size) return;
-    setPending(new Map(pendingPicks.map(pick => [sceSelectorPickKey(pick.type, pick.id), pick])));
-  }, [open, pendingPicks, pending.size]);
+  if(open&&pendingPicks.length!==pending.size){
+    setPending(new Map(pendingPicks.map(pick=>[sceSelectorPickKey(pick.type,pick.id),pick])));
+  }
 
   useEffect(() => {
     if (!open) return undefined;

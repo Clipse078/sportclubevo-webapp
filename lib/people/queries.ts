@@ -353,7 +353,9 @@ export async function getTeamsForTenant(tenantId: string) {
   });
 }
 
-export async function getActiveSeasonForTenant(_tenantId: string) {
+// The season catalogue is global. Preserve the tenant-facing caller contract.
+export const getActiveSeasonForTenant: (tenantId: string) => ReturnType<typeof readGlobalActiveSeason> = readGlobalActiveSeason;
+async function readGlobalActiveSeason() {
   return prisma.season.findFirst({
     where: { isActive: true },
     select: { id: true, name: true, key: true },

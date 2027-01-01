@@ -330,6 +330,9 @@
       "assignedToday": "Assigned today",
       "priorityUrgent": "Urgent",
       "priorityHigh": "High",
+      "shortOverdue": "{count} overdue",
+      "shortDue": "{count} due today",
+      "shortAssigned": "{count} assigned today",
       "assignedTodayCount": "{count, plural, one {# task assigned today} other {# tasks assigned today}}",
       "refreshFailed": "Tasks could not be refreshed."
     }
@@ -2057,6 +2060,15 @@
       "platformGovernance": "Governance",
       "platformCommercial": "Commercial",
       "platformOperations": "Operations"
+    },
+    "adaptive": {
+      "areas": "Club areas",
+      "expand": "Expand navigation",
+      "collapse": "Collapse navigation",
+      "overview": "Overview",
+      "personal": "My tasks",
+      "tasks": "Tasks",
+      "submenu": "Submenu"
     }
   }
 }

@@ -316,6 +316,9 @@
       "assignedToday": "Attribuée aujourd’hui",
       "priorityUrgent": "Urgente",
       "priorityHigh": "Élevée",
+      "shortOverdue": "{count} en retard",
+      "shortDue": "{count} pour aujourd’hui",
+      "shortAssigned": "{count, plural, one {# attribuée aujourd’hui} other {# attribuées aujourd’hui}}",
       "assignedTodayCount": "{count, plural, one {# tâche attribuée aujourd’hui} other {# tâches attribuées aujourd’hui}}",
       "refreshFailed": "Impossible d’actualiser les tâches."
     }
@@ -1020,6 +1023,15 @@
       "platformGovernance": "Gouvernance",
       "platformCommercial": "Commercial",
       "platformOperations": "Opérations"
+    },
+    "adaptive": {
+      "areas": "Espaces du club",
+      "expand": "Développer la navigation",
+      "collapse": "Réduire la navigation",
+      "overview": "Aperçu",
+      "personal": "Mes tâches",
+      "tasks": "Tâches",
+      "submenu": "Sous-menu"
     }
   }
 }

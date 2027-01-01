@@ -263,17 +263,11 @@ export function MeetingWorkspaceSectionsProvider({ children, counts }: ProviderP
     [lazyActivated],
   );
 
-  useEffect(() => {
-    setLazyActivated((prev) => {
-      const next = new Set(prev);
-      expandedSections.forEach((id) => next.add(id));
-      return next;
-    });
-  }, [expandedSections]);
-
   const legacyBereichMigrated = useRef(false);
   useEffect(() => {
     if (legacyBereichMigrated.current) return;
+    // Initial hash navigation requires the mounted section headings and layout.
+    const frame=window.requestAnimationFrame(()=>{
     legacyBereichMigrated.current = true;
 
     const deep = resolveDeepLinkTab(window.location.hash, bereichParam);
@@ -287,6 +281,8 @@ export function MeetingWorkspaceSectionsProvider({ children, counts }: ProviderP
       const canonical = `${pathname}${search ? `?${search}` : ""}${hash ? `#${hash.replace(/^#/, "")}` : ""}`;
       window.history.replaceState(null, "", canonical);
     }
+    });
+    return ()=>window.cancelAnimationFrame(frame);
   }, [bereichParam, hrefForSection, navigateToSection, pathname, urlSearch]);
 
   useEffect(() => {

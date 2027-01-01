@@ -3,7 +3,7 @@ import {
   WorkspaceAccessSubjectType,
   WorkspaceResourceType,
 } from "@prisma/client";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import {

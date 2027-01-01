@@ -1,10 +1,4 @@
-﻿import { CalendarDays, Circle, PlusCircle } from "lucide-react";
-import {
-  VEREINSLEITUNG_INNER_ROW_CLASS,
-  VEREINSLEITUNG_MUTED_BADGE_CLASS,
-  VEREINSLEITUNG_PANEL_CLASS,
-  VEREINSLEITUNG_SECONDARY_CHROME_LINK,
-} from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
+﻿import { CalendarDays, Circle } from "lucide-react";
 
 type ActionShape = { id: string; title: string; owner?: string | null; dueDate?: Date | null; status: "OPEN" | "IN_PROGRESS" | "DONE" | "CANCELLED" };
 type Props = { isDbBacked?: boolean; actions?: ActionShape[] };

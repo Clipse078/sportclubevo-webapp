@@ -13,6 +13,7 @@
  * image — no separate "confirm" step.
  */
 
+import NextImage from "next/image";
 import { useState } from "react";
 import { ImageIcon, RotateCcw } from "lucide-react";
 import MediaPickerDialog from "@/components/admin/media/MediaPickerDialog";
@@ -43,7 +44,7 @@ export default function NewsHeroMediaPicker({ value, onChange }: NewsHeroMediaPi
       {/* Current selection */}
       {value ? (
         <div className="relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border)]">
-          <img
+          <NextImage unoptimized width={1280} height={720}
             src={value.url}
             alt={value.altText ?? value.filename}
             className="h-48 w-full object-cover"

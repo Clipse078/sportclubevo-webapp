@@ -4,7 +4,7 @@ import {
   planInvoiceBodyLayoutRegions,
 } from "./invoice-design-geometry";
 import type { InvoicePdfDocumentData } from "./invoice-pdf-types";
-import type { InvoiceLineRecord } from "../native-billing-commercial-types";
+
 import { mmToPt } from "./mm";
 
 export {
@@ -19,14 +19,6 @@ export const PAYMENT_SECTION_TOP_MM = SWISS_PAYMENT_SECTION_HEIGHT_MM;
 
 export function paymentSectionTopPt(): number {
   return mmToPt(PAYMENT_SECTION_TOP_MM);
-}
-
-function measureLineRowMm(line: InvoiceLineRecord): number {
-  const parts = line.description
-    .split(/\n|(?:\s\|\s)/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-  return parts.length > 1 ? 11 : 9;
 }
 
 /** Deterministic content height estimate (must stay ≤ body area for one-page layout). */

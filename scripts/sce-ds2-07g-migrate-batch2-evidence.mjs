@@ -21,7 +21,7 @@ manifest.batch = manifest.batch?.includes("batch-3")
   : `${manifest.batch ?? "high-risk-batch-2"}+batch-3-dimension-migration`;
 
 let migrated = 0;
-for (const [sourceFile, row] of Object.entries(manifest.bySourceFile ?? {})) {
+for (const row of Object.values(manifest.bySourceFile ?? {})) {
   if (row.dimensions) {
     migrated += 1;
     continue;

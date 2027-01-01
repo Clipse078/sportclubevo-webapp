@@ -68,7 +68,7 @@ export function WeekplannerPlanBar({
   wochenplanPlans,
   weekplannerPlans,
   selectedPlanParam,
-  materializedWeekplannerPlanId: _materializedWeekplannerPlanId,
+
   canManage,
   compact = false,
 }: Props) {

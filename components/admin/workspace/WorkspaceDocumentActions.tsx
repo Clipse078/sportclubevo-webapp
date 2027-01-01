@@ -1,19 +1,8 @@
 "use client";
+import { downloadWorkspaceDocument } from "./download-workspace-document";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import {
-  Archive,
-  Download,
-  FileUp,
-  History,
-  Link2,
-  MoreHorizontal,
-  Pencil,
-  Shield,
-  Star,
-  Trash2,
-  FolderInput,
-} from "lucide-react";
+import { Archive, Download, FileUp, History, Link2, MoreHorizontal, Pencil, Star, Trash2, FolderInput } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -133,9 +122,7 @@ export function WorkspaceDocumentActions({
   function downloadDocument() {
     if (!hasDownload) return;
     setMenuOpen(false);
-    window.location.assign(
-      `/api/workspace/documents/${encodeURIComponent(workspaceDocument.id)}/download`,
-    );
+    downloadWorkspaceDocument(workspaceDocument.id);
   }
 
   function openVersionHistory() {

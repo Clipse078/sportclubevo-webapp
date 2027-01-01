@@ -69,7 +69,6 @@ import {
 import TournamentComposerPlayingUnitsPanel from "@/components/admin/tournamentcenter/composer/TournamentComposerPlayingUnitsPanel";
 import { countComposerCuratedTemplateParticipants } from "@/lib/tournaments/composer/tournament-composer-programme-template";
 import { prepareTournamentComposerProposal } from "@/lib/tournaments/composer/prepare-tournament-composer-proposal";
-import { resolveEffectiveComposerPlanner } from "@/lib/tournaments/composer/resolve-effective-composer-planner";
 import {
   buildTeamAgeGroupLookup,
   buildTeamJuniorCategoryLookup,
@@ -157,9 +156,9 @@ export default function TournamentCreateForm({
   const [seasonId, setSeasonId] = useState(serverHydrated?.seasonId || activeSeasonId);
   const [title, setTitle] = useState(serverHydrated?.title ?? "Turnier");
   const [description, setDescription] = useState(serverHydrated?.description ?? "");
-  const [competitionLabel, setCompetitionLabel] = useState(serverHydrated?.competitionLabel ?? "");
-  const [resultLabel, setResultLabel] = useState(serverHydrated?.resultLabel ?? "");
-  const [remarks, setRemarks] = useState(serverHydrated?.remarks ?? "");
+  const [competitionLabel] = useState(serverHydrated?.competitionLabel ?? "");
+  const [resultLabel] = useState(serverHydrated?.resultLabel ?? "");
+  const [remarks] = useState(serverHydrated?.remarks ?? "");
   const [location, setLocation] = useState(serverHydrated?.location ?? "");
   const [homeAway, setHomeAway] = useState<"HOME" | "AWAY">(serverHydrated?.homeAway ?? "HOME");
   const [startAt, setStartAt] = useState(serverHydrated?.startAt ?? "");
@@ -198,25 +197,18 @@ export default function TournamentCreateForm({
     initialResumeDraft?.payload ?? null,
   );
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [participantNotice, setParticipantNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (activeSeasonId) setSeasonId(activeSeasonId);
-  }, [activeSeasonId]);
-
-  useEffect(() => {
-    if (homeAway !== "HOME") {
-      setPlanner(null);
-      setSpielplanCreationEnabled(false);
-    }
-  }, [homeAway]);
-
-  useEffect(() => {
-    if (homeAway === "HOME") {
-      setOrganizerSelection(null);
-    }
-  }, [homeAway]);
+  const [lastActiveSeasonId,setLastActiveSeasonId]=useState<typeof activeSeasonId|undefined>(undefined);
+  if(lastActiveSeasonId!==activeSeasonId){
+    setLastActiveSeasonId(activeSeasonId);
+    if(activeSeasonId)setSeasonId(activeSeasonId);
+  }
+  if(homeAway!=="HOME"&&(planner||spielplanCreationEnabled)){
+    setPlanner(null);
+    setSpielplanCreationEnabled(false);
+  }
+  if(homeAway==="HOME"&&organizerSelection)setOrganizerSelection(null);
 
   const teamAgeGroupById = useMemo(() => buildTeamAgeGroupLookup(teamOptions), [teamOptions]);
   const teamJuniorCategoryById = useMemo(
@@ -257,8 +249,7 @@ export default function TournamentCreateForm({
   const programmeCategoryContext = preparedComposerProposal?.categoryContext ?? null;
   const effectivePlanner = preparedComposerProposal?.planner ?? null;
 
-  useEffect(() => {
-    if (homeAway !== "HOME" || !spielplanCreationEnabled || !planner || !preparedComposerProposal) return;
+  if (homeAway === "HOME" && spielplanCreationEnabled && planner && preparedComposerProposal) {
     const nextPlanner = preparedComposerProposal.planner;
     const fingerprint = nextPlanner.programmeProposalFingerprint ?? "";
     const currentFingerprint = planner.programmeProposalFingerprint ?? "";
@@ -276,7 +267,7 @@ export default function TournamentCreateForm({
     ) {
       setPlanner(nextPlanner);
     }
-  }, [homeAway, spielplanCreationEnabled, planner, preparedComposerProposal]);
+  }
 
   const applyPlannerUpdate = useCallback(
     (updater: (prev: TournamentComposerPlannerDraft) => TournamentComposerPlannerDraft) => {
@@ -382,10 +373,6 @@ export default function TournamentCreateForm({
   ]);
 
   const composerDraft = useMemo(() => buildPayload(), [buildPayload]);
-  const tabErrors = useMemo(
-    () => (submitAttempted ? computeTournamentCreateTabErrors(buildPayload()) : {}),
-    [submitAttempted, buildPayload],
-  );
 
   const resumeDraft = useMemo((): SceActivityCreateResumeDraft<TournamentComposerDraftPayload> | undefined => {
     if (!draftId || !persistedBaseline) return undefined;
@@ -440,7 +427,6 @@ export default function TournamentCreateForm({
         };
       },
       submitDraft: async (draft) => {
-        setSubmitAttempted(true);
         const payload = { ...buildPayload(), ...draft };
         const res = await fetch("/api/tournament/composer/commit", {
           method: "POST",
@@ -551,7 +537,7 @@ export default function TournamentCreateForm({
         tenantClubName,
         tenantLogoUrl,
       }),
-    [participants, tenantClubName, tenantLogoUrl],
+    [participantsWithTeamAgeGroups, tenantClubName, tenantLogoUrl],
   );
 
   const ownTeamIdentities = useMemo(
@@ -574,7 +560,7 @@ export default function TournamentCreateForm({
         tenantClubName,
         tenantLogoUrl,
       }),
-    [participants, tenantClubName, tenantLogoUrl],
+    [participantsWithTeamAgeGroups, tenantClubName, tenantLogoUrl],
   );
 
   const resourceDressingRoomPresentationByLocalId = useMemo(
@@ -1001,14 +987,14 @@ export default function TournamentCreateForm({
         ]
       : [];
 
-  definition.tabs = [
+  const renderDefinition:typeof definition={...definition,tabs:[
     { key: "termin", label: "Termin", render: (ctx) => renderTerminPanel(ctx?.fieldErrors) },
     { key: "teams", label: "Teams", render: (ctx) => renderTeamsPanel(ctx?.fieldErrors) },
     ...homeTabs,
     { key: "ressourcen", label: "Ressourcen", render: () => renderRessourcenPanel() },
     { key: "publikation", label: "Publikation", render: () => publikationPanel },
     { key: "uebersicht", label: "Übersicht", render: () => uebersichtPanel },
-  ];
+  ]};
 
   return (
     <div data-testid="tournament-create-form">
@@ -1020,7 +1006,7 @@ export default function TournamentCreateForm({
       {loadError ? <div className="fca-status-box fca-status-box-error mb-3">{loadError}</div> : null}
       <SceActivityComposer
         key={resumeDraft?.draftId ?? "tournament-create-new"}
-        definition={definition}
+        definition={renderDefinition}
         draft={composerDraft}
         containerMode={containerMode}
         open={open}

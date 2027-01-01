@@ -4,6 +4,7 @@ import {reviewerLabels} from "../reviewer-labels";
 import { requestNotices as notices, operationFailure } from "./operation-feedback";
 import { OperationForm } from "./OperationForm";
 import { materialOptions, requestOptions, requestSeasons, requestCustodians } from "./material-options";
+import { assertTracking } from "./inventory-tracking";
 import { MaterialFields } from "./MaterialFields";
 import { RequestQueue } from "./RequestQueue";
 import { ConsentHistory } from "./ConsentHistory";
@@ -37,7 +38,7 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
   const value=(k:string)=>String(data.get(k)??"").trim();
   let action=value("action");
   const fail=(code:keyof typeof notices)=>operationFailure(data,notices,code,path+"?notice="+code+(rev?"&item="+encodeURIComponent(id):"")+"#desk");
-  for(const key of ["action","title","category","note","reviewer","reason","acknowledge","article","team","quantity","due","teamSeasonId","custodian"]){
+  for(const key of ["action","title","category","note","reviewer","reason","acknowledge","article","team","quantity","due","teamSeasonId","custodian","shortageReview","shortageExpected"]){
     const entries=data.getAll(key);
     if(entries.length>1 || entries.some(v=>typeof v!=="string" || v.includes("\0")))return fail("invalid");
   }
@@ -56,7 +57,7 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
   let label="";
   const returned=b.state==="returned";
   let selected:Article|undefined;
-  let issue:{article:Article;issued:Inventory}|undefined;
+  let stockMutation:{article:Article;item:Inventory;label:string}|undefined;
   let checkedStock:Article|undefined;
   if(archiving){
     if(!old||b.owner!==user||b.state!=="draft")notFound();
@@ -84,6 +85,7 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
       const due=value("due");
       if(!team||!item||item.body.sample||item.body.archived||!/^\d{4}-\d{2}-\d{2}$/.test(due)||due<today||
         !Number.isFinite(Date.parse(due))||new Date(due).toISOString().slice(0,10)!==due)return fail("stock");
+      try{const tracking=assertTracking(item.body);if(tracking==="consumable"||(tracking==="serialized"&&Number(value("quantity"))!==1))return fail("stock");}catch{return fail("stock");}
       const teamSeasonId=value("teamSeasonId"),custodian=value("custodian");
       if(!custodian.startsWith("person:")||!await activeCustodyAssignment(prisma,t,team.id,teamSeasonId,custodian.slice(7)))return fail("stock");
       selected=item;
@@ -113,12 +115,25 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
       [article]=await prisma.$queryRaw<Article[]>`SELECT id,revision,body FROM "ClubOperation"
         WHERE tenant=${t} AND kind='stock' AND id=${m.article} ORDER BY revision DESC LIMIT 1`;
     }
+    if(!article && b.material?.reservationId && ["returned","rejected","withdrawn"].includes(action)){
+      [article]=await prisma.$queryRaw<Article[]>`SELECT id,revision,body FROM "ClubOperation"
+        WHERE tenant=${t} AND kind='stock' AND id=${b.material.article} ORDER BY revision DESC LIMIT 1`;
+    }
     try{
-      const result=decideRequest(b,user,action as RequestState,reason,today,article?.body,randomUUID());
-      if(b.material&&action==="submitted")checkedStock=article;
-      if(result.issued && article)issue={article,issued:result.issued};
+      const shortage=value("shortageReview");
+      const expected=value("shortageExpected");
+      if(action==="submitted"&&(shortage||expected)&&
+        (shortage!=="yes"||!/^\d{1,7}$/.test(expected)||Number(expected)<1))return fail("stock");
+      const result=decideRequest(b,user,action as RequestState,reason,today,article?.body,randomUUID(),id,
+        action==="submitted"&&shortage==="yes"?Number(expected):undefined);
+      if(result.issued && article && b.material){
+        stockMutation={article,item:result.issued,label:"Ausgabe · "+b.material.quantity+" · bis "+b.material.due+" · Antrag "+id.slice(-8)};
+      }else if(result.reservationChange&&article&&b.material){
+        stockMutation={article,item:result.reservationChange.item,label:(result.reservationChange.action==="reserved"?"Reservierung":"Reservierung aufgehoben")+" · "+result.reservationChange.quantity+" · Antrag "+id.slice(-8)};
+      }
+      if(article&&action==="submitted")checkedStock=article;
       b=result.request;
-    }catch{return fail(b.material&&["submitted","approved"].includes(action)?"stock":"decision")}
+    }catch{return fail(b.material&&(["submitted","approved"].includes(action)||Boolean(b.material.reservationId))?"stock":"decision")}
     label=direct && returned?"Erneut eingereicht":states[b.state];
   }
   try {
@@ -141,10 +156,9 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
       const saved=await tx.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action)
         VALUES(${t},${id},'request',${rev+1},${JSON.stringify(b)}::jsonb,${user},${label}) ON CONFLICT DO NOTHING`;
       if(!saved)throw new Collision();
-      if(issue && b.material){
-        const movement="Ausgabe · "+b.material.quantity+" · bis "+b.material.due+" · Antrag "+id.slice(-8);
+      if(stockMutation){
         const booked=await tx.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action)
-          VALUES(${t},${issue.article.id},'stock',${issue.article.revision+1},${JSON.stringify(issue.issued)}::jsonb,${user},${movement}) ON CONFLICT DO NOTHING`;
+          VALUES(${t},${stockMutation.article.id},'stock',${stockMutation.article.revision+1},${JSON.stringify(stockMutation.item)}::jsonb,${user},${stockMutation.label}) ON CONFLICT DO NOTHING`;
         if(!booked)throw new Collision();
       }
     },{isolationLevel:"Serializable"});
@@ -152,7 +166,7 @@ async function save(tenant:string,actor:string,id:string,rev:number,data:FormDat
     if(error instanceof Collision||concurrentOperation(error))return fail("stale");
     throw error;
   }
-  if(issue)revalidatePath("/vereinsleitung/material");
+  if(stockMutation)revalidatePath("/vereinsleitung/material");
   revalidatePath(path);
   redirect(path+"?item="+id+"#desk");
 }
@@ -166,10 +180,11 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
   const {t,user,teams:canIssue,people:canLookup,today,zone}=await inventoryContext("forms");
   const clock=operationTime(zone);
   const [rows,people,audit]=await Promise.all([
-    prisma.$queryRaw<(Row & {returnBy:string|null})[]>`
+    prisma.$queryRaw<(Row & {returnBy:string|null;shortageReview:boolean})[]>`
       SELECT id,revision,changed,
         CASE WHEN ${canIssue} AND body->>'state'='submitted'
           THEN body#>>'{material,due}' END AS "returnBy",
+        CASE WHEN ${canIssue&&canLookup} AND body->>'state'='submitted' THEN (body->'material') ? 'shortage' ELSE false END AS "shortageReview",
         CASE WHEN id=${item} THEN body ELSE
         jsonb_build_object('state',body->>'state','title',body->>'title','category',body->>'category',
           'archived',body->'archived','owner',body->>'owner','reviewer',body->>'reviewer','material',body ? 'material') END AS body
@@ -216,9 +231,9 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
   // Fetch only labels and aggregate counts. Never pass
   // stock notes, borrower keys or individual loans to the forms workspace.
   const {articles,teams,offers}=canIssue&&(focus||(editable&&b?.material))
-    ?await materialOptions(t,focus,!!issued):{articles:[],teams:[],offers:[]};
+    ?await materialOptions(t,focus,!!issued,row?.id):{articles:[],teams:[],offers:[]};
   const assignment=canAllocate&&b?.material?await activeCustodyAssignment(prisma,t,b.material.team,b.material.teamSeasonId??"",b.material.personId??""):null;
-  const preview=check?canAllocate&&assignment?issuePreview(check,today,offers[0],teams[0]):
+  const preview=check?canAllocate&&assignment?check.reservationId&&check.reservationId!==row?.id?{ready:false,message:"Reservierung stimmt nicht mit dem Antrag überein."}:issuePreview(check,today,offers[0],teams[0]):
     {ready:false,message:"Aktive Saison und verantwortliche Person erforderlich. Bitte Ergänzung anfordern."}:undefined;
   const handoff=issued?inventoryHandoff(issued,articles[0],teams[0]):null;
   const reviewers=people.filter(p=>p.id!==user && (!b?.assignedReviewer || b.assignedReviewer===p.id));
@@ -278,6 +293,8 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
         <p>Beim Team · <strong>{handoff.held} Stück</strong> <span className="text-[color:var(--text-2)]">aus allen Ausgaben dieses Artikels</span></p>
         <a className={button} href={handoff.href}>Zum Artikel</a>
       </div>}
+      {b.state==="submitted"&&!b.material?.shortage&&b.material?.reservationId===row?.id&&<p role="status" className="text-sm text-[var(--text-2)]">Material reserviert bis zur Entscheidung.</p>}
+      {b.state==="submitted"&&b.material?.shortage&&<p role="status" className="rounded-xl bg-[var(--surface-2)] p-3">Beschaffungsprüfung · {b.material.shortage.reservedAtSubmission} bei Einreichung reserviert · {b.material.shortage.missingAtSubmission} fehlend. Keine Bestellung ausgelöst.</p>}
       {b.reason&&<p className="rounded-xl bg-[var(--surface-2)] p-3"><strong>{b.state==="returned"?"Bitte ergänzen":"Begründung"}</strong> · {b.reason}</p>}
       {ownerDraft&&!editable&&<div role="status" data-sce-status-tone="waiting" className="rounded-xl p-3">Für Änderungen am Materialantrag fehlt die Berechtigung für Material, Teams und Personen.</div>}
       {editable&&editor}
@@ -324,7 +341,7 @@ export default async function Operations({notice,q="",item="",inbox=false,expand
       </div>}
       <RequestQueue key={JSON.stringify([t,user,inbox])} inbox={inbox} initial={q.slice(0,100)} rows={list.map(r=>({
         id:r.id,title:r.body.title,category:r.body.category,state:r.body.state,material:Boolean(r.body.material),
-        archived:r.body.archived===true,mine:r.body.owner===user,
+        archived:r.body.archived===true,mine:r.body.owner===user,shortageReview:r.shortageReview===true,
         changed:clock.format(r.changed),
         returnBy:canIssue&&r.returnBy&&/^\d{4}-\d{2}-\d{2}$/.test(r.returnBy)?{
           iso:r.returnBy, label:dayLabel(r.returnBy),expired:r.returnBy<today,today:r.returnBy===today

@@ -7,17 +7,7 @@ import { useMemo, useState, useCallback, useEffect, useRef, useId } from "react"
 import Link from "next/link";
 import IntentLink from "@/components/sce/navigation/IntentLink";
 import { useRouter } from "next/navigation";
-import {
-  Search,
-  Users,
-  ChevronRight,
-  Filter,
-  X,
-  Building2,
-  MoreHorizontal,
-  Trash2,
-  UserX,
-} from "lucide-react";
+import { Search, ChevronRight, Filter, X, MoreHorizontal, Trash2, UserX } from "lucide-react";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 import { PersonPreview } from "@/components/shared/PersonPreview";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
@@ -473,10 +463,11 @@ export default function PersonDirectory({
                         }}
                         className="flex h-11 w-11 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface-3)] hover:text-[var(--foreground)]"
                         aria-label="Mehr Optionen"
-                        aria-description={person.name}
+                        aria-describedby={`${filterId}-menu-person-${person.id}`}
                         aria-expanded={openMenuId === person.id}
                       >
                         <MoreHorizontal className="h-4 w-4" />
+                        <span id={`${filterId}-menu-person-${person.id}`} className="sr-only">{person.name}</span>
                       </button>
                       {openMenuId === person.id && (
                         <>

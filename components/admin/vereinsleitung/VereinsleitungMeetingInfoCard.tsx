@@ -1,12 +1,5 @@
-﻿import { CalendarDays, Clock3, MapPin, Users } from "lucide-react";
-import {
-  VEREINSLEITUNG_INNER_ROW_CLASS,
-  VEREINSLEITUNG_MUTED_BADGE_CLASS,
-  VEREINSLEITUNG_PANEL_CLASS,
-  VEREINSLEITUNG_SECONDARY_CHROME_LINK,
-} from "@/components/admin/vereinsleitung/vereinsleitungSurfaceStyles";
-import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { PeopleSceIcon, RolesAccessSceIcon, OrgUnitSceIcon, SeasonSceIcon, WebsiteSceIcon, FacilitySceIcon, DocumentsSceIcon, NewsSceIcon, NotificationsSceIcon, TasksSceIcon } from "@/components/icons/domain-sce-icon-components";
+﻿import { CalendarDays, Clock3 } from "lucide-react";
+import { PeopleSceIcon, FacilitySceIcon } from "@/components/icons/domain-sce-icon-components";
 import type { MeetingLiveData } from "@/lib/meetings/queries";
 
 type VereinsleitungMeetingInfoCardProps = {

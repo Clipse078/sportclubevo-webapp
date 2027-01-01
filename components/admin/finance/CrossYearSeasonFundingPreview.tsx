@@ -2,7 +2,8 @@
 import {useId,useState} from "react";
 import {CalendarRange} from "lucide-react";
 import {formatBudgetPlanningMinor,parseBudgetInputToMinor} from "@/lib/finance/budget/budget-amount-presentation";
-import {commonFundingTeamSeasons,previewCrossYearSeasonFunding,type ApprovedFundingYear,type CrossYearFundingSelection,type CrossYearFundingLoad,type CrossYearFundingDraft,type CrossYearFundingPreview} from "@/lib/finance/budget/cross-year-season-funding-preview";
+import type {ApprovedFundingYear,CrossYearFundingSelection,CrossYearFundingLoad,CrossYearFundingDraft,CrossYearFundingPreview} from "@/lib/finance/budget/cross-year-season-funding-preview";
+type CrossYearRules=typeof import("@/lib/finance/budget/cross-year-season-funding-preview");
 import s from "./budgetReview.module.css";
 type YearOptions={kind:"ready";years:ApprovedFundingYear[]}|{kind:"unavailable";reason:"LIMIT"|"PLAN"};
 type CheckResult={kind:"checked";preview:CrossYearFundingPreview}|Extract<CrossYearFundingLoad,{kind:"unavailable"}>;
@@ -16,6 +17,7 @@ const button="fca-button-secondary min-h-11";
 export function CrossYearSeasonFundingPreview({locale,loadOptions,loadContexts,evaluate}:Props){
   const heading=useId();
   const [options,setOptions]=useState<YearOptions>();
+  const [rules,setRules]=useState<CrossYearRules>();
   const [first,setFirst]=useState(""),[second,setSecond]=useState("");
   const [context,setContext]=useState<CrossYearFundingLoad>();
   const [teamId,setTeamId]=useState("");
@@ -24,16 +26,16 @@ export function CrossYearSeasonFundingPreview({locale,loadOptions,loadContexts,e
   const [busy,setBusy]=useState(false),[error,setError]=useState("");
   const years=options?.kind==="ready"?options.years:[];
   const contexts=context?.kind==="ready"?context.years:undefined;
-  const teams=contexts?commonFundingTeamSeasons(contexts):[];
+  const teams=contexts&&rules?rules.commonFundingTeamSeasons(contexts):[];
   const selection=[first,second].flatMap(id=>{const y=years.find(v=>v.yearId===id);return y?[{yearId:y.yearId,baselineId:y.baselineId}]:[]});
   const drafts:CrossYearFundingDraft[]=contexts?.map(c=>{const r=rows[c.year.yearId]??empty;return {yearId:c.year.yearId,teamSeasonId:teamId,budgetLineId:r.lineId,amountMinor:parseBudgetInputToMinor(r.amount)??-1,from:r.from,through:r.through}})??[];
-  const provisional=contexts&&teamId?previewCrossYearSeasonFunding(contexts,teamId,drafts):null;
+  const provisional=contexts&&teamId&&rules?rules.previewCrossYearSeasonFunding(contexts,teamId,drafts):null;
   const money=(amount:number,currency:string)=>formatBudgetPlanningMinor(amount,currency,locale);
   const dateLabel=(value:string)=>new Date(value+"T00:00:00Z").toLocaleDateString(locale,{timeZone:"UTC"});
   function resetContext(){setContext(undefined);setTeamId("");setRows({});setChecked(undefined);setError("");}
   async function refresh(){
     if(busy)return;setBusy(true);resetContext();setOptions(undefined);
-    try{const next=await loadOptions();setOptions(next);if(next.kind==="ready"){setFirst(next.years[0]?.yearId??"");setSecond(next.years[1]?.yearId??"");}}
+    try{const [next,nextRules]=await Promise.all([loadOptions(),import("@/lib/finance/budget/cross-year-season-funding-preview")]);setRules(nextRules);setOptions(next);if(next.kind==="ready"){setFirst(next.years[0]?.yearId??"");setSecond(next.years[1]?.yearId??"");}}
     catch{setError("Freigegebene Finanzjahre konnten nicht geladen werden.");}finally{setBusy(false);}
   }
   async function open(){

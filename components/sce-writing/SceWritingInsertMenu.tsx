@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { listenForEditorKeydown } from "@/lib/sce-writing/editor-keydown";
+import { useCallback, useEffect, useId, useState } from "react";
 import type { Editor } from "@tiptap/react";
 
 import { cn } from "@/lib/cn";
@@ -39,16 +40,17 @@ function detectSlashContext(editor: Editor): SlashContext | null {
 }
 
 export function SceWritingInsertMenu({ editor, profile, disabled }: Props) {
+  if (!editor || disabled) return null;
+  return <ActiveWritingInsertMenu key={profile} editor={editor} profile={profile} />;
+}
+
+function ActiveWritingInsertMenu({ editor, profile }: Omit<Props, "disabled">) {
   const listboxId = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
   const [items, setItems] = useState<SceWritingInsertMenuItem[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
-  const itemsRef = useRef(items);
-  const activeIndexRef = useRef(activeIndex);
-  itemsRef.current = items;
-  activeIndexRef.current = activeIndex;
 
   const reset = useCallback(() => {
     setOpen(false);
@@ -69,11 +71,6 @@ export function SceWritingInsertMenu({ editor, profile, disabled }: Props) {
   );
 
   useEffect(() => {
-    if (!editor || disabled) {
-      reset();
-      return;
-    }
-
     const refresh = () => {
       const ctx = detectSlashContext(editor);
       if (!ctx) {
@@ -94,13 +91,12 @@ export function SceWritingInsertMenu({ editor, profile, disabled }: Props) {
       editor.off("transaction", refresh);
       editor.off("update", refresh);
     };
-  }, [editor, profile, disabled, reset]);
+  }, [editor, profile, reset]);
 
   useEffect(() => {
-    if (!editor || disabled) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (!open) return;
-      const menuItems = itemsRef.current;
+      const menuItems = items;
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
@@ -119,13 +115,13 @@ export function SceWritingInsertMenu({ editor, profile, disabled }: Props) {
       } else if (event.key === "Enter" || event.key === "Tab") {
         event.preventDefault();
         event.stopPropagation();
-        applyItem(menuItems[activeIndexRef.current]!);
+        const selected = menuItems[activeIndex];
+        if (selected) applyItem(selected);
       }
     };
     // Capture phase so TipTap keymaps cannot consume Enter/arrow keys while the menu is open.
-    editor.view.dom.addEventListener("keydown", onKeyDown, true);
-    return () => editor.view.dom.removeEventListener("keydown", onKeyDown, true);
-  }, [editor, open, applyItem, reset, disabled]);
+    return listenForEditorKeydown(editor, onKeyDown, true);
+  }, [editor, open, applyItem, reset, items, activeIndex]);
 
   if (!open) return null;
 

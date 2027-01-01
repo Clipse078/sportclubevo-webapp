@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { requireTenantContextForSlug } from "@/lib/tenants/active-tenant";
@@ -13,7 +14,9 @@ type Props = { params: Promise<{ tenantSlug: string }> };
 export default async function TenantAnliegenMeldenPage({ params }: Props) {
   const { tenantSlug } = await params;
   const tenant = await requireTenantContextForSlug(tenantSlug);
-  await requireAnyPermission([PERMISSIONS.MELDUNGEN_SUBMIT], tenant.id);
+  const session = await requireAnyPermission([PERMISSIONS.MELDUNGEN_SUBMIT], tenant.id);
+  const actorUserId = session?.user?.effectiveUserId ?? session?.user?.id;
+  if (!actorUserId) redirect("/login");
   const schemaReady = await isClubMeldungSchemaReady();
 
   return (
@@ -28,7 +31,7 @@ export default async function TenantAnliegenMeldenPage({ params }: Props) {
         ]}
       >
         {schemaReady ? (
-          <ClubMeldungReporterForm tenantSlug={tenantSlug} />
+          <ClubMeldungReporterForm tenantSlug={tenantSlug} tenantId={tenant.id} actorUserId={actorUserId} />
         ) : (
           <ClubMeldungSchemaUnavailable />
         )}

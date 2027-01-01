@@ -51,7 +51,6 @@ function activityPresentation(
 ): { title: string; detail: string | null } {
   const invoiceKey = readStringField(afterJson, "invoiceKey");
   const invoiceNumber = readStringField(afterJson, "invoiceNumber");
-  const importKey = readStringField(afterJson, "importKey");
   const amountMinor = readStringField(afterJson, "amountMinor");
 
   switch (action) {

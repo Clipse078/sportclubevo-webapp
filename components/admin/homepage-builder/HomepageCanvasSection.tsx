@@ -31,27 +31,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  */
 
 import { Suspense } from "react";
-import {
-  GripVertical,
-  LayoutTemplate,
-  Newspaper,
-  Calendar,
-  Users,
-  CalendarDays,
-  MousePointerClick,
-  Award,
-  LayoutPanelLeft,
-  Blocks,
-  Globe,
-  GlobeLock,
-  Clock,
-  Eye,
-  EyeOff,
-  ChevronUp,
-  ChevronDown,
-  Copy,
-  Trash2,
-} from "lucide-react";
+import { GripVertical, LayoutTemplate, Newspaper, Calendar, Users, CalendarDays, MousePointerClick, Award, LayoutPanelLeft, Blocks, GlobeLock, Clock, Eye, EyeOff, ChevronUp, ChevronDown, Copy, Trash2 } from "lucide-react";
 import type { HomepageSectionAdminItem } from "@/lib/homepage/admin-queries";
 import { getBlockDefinition } from "@/lib/homepage/block-registry";
 import {

@@ -14,9 +14,7 @@ import { TENANT_ADMINISTRATION_PERMISSIONS } from "@/lib/permissions/tenant-admi
 import { getCurrentTenantContextById } from "@/lib/tenants/context";
 import { buildAdminHubGroupsForUser } from "@/lib/nav/admin-hub-catalog";
 import { getCmsOverviewStats } from "@/lib/cms/overview-stats";
-import { COMMUNICATION_HUB_ROUTE_PERMISSIONS } from "@/lib/communication/hub-access";
 import { resolveCommunicationHubCapabilityAccess } from "@/lib/communication/hub-access";
-import { PLANNING_ALLOCATIONS_VIEW_PERMISSIONS } from "@/lib/permissions/planning-allocation-permissions";
 import { listWeekplannerPlans } from "@/lib/weekplanner/plan-service";
 import { listWochenplanPlans } from "@/lib/wochenplan/plan-service";
 import { PERMISSIONS, type PermissionKey } from "@/lib/permissions/permissions";

@@ -25,7 +25,6 @@ type WorkspaceLifecycleManagementPanelProps = {
 
 function RestoreTrashedFolderButton({
   folderId,
-  folderName,
 }: {
   folderId: string;
   folderName: string;

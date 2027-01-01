@@ -1,8 +1,6 @@
 "use client";
 
 import TournamentComposerChoiceCard from "./TournamentComposerChoiceCard";
-import PlanningEditorSection from "@/components/admin/shared/planning-editor/PlanningEditorSection";
-import PlanningEditorSectionHeading from "@/components/admin/shared/planning-editor/PlanningEditorSectionHeading";
 import { PLANNING_EDITOR_FORM_GRID_CLASS } from "@/components/admin/shared/planning-editor/planning-editor-layout";
 import type { TournamentComposerPlannerDraft } from "@/lib/tournaments/composer/tournament-composer-planner-types";
 

@@ -31,7 +31,9 @@ export function useScreen2PresentationRotation({
     SCREEN2_PRESENTATION_INITIAL,
   );
   const presentationRef = useRef<Screen2PresentationId>(SCREEN2_PRESENTATION_INITIAL);
-  const enteredAtRef = useRef<number>(Date.now());
+  const enteredAtRef = useRef<number>(0);
+  const [currentSession,setCurrentSession]=useState(sessionKey);
+  if(currentSession!==sessionKey){setCurrentSession(sessionKey);setPresentation(SCREEN2_PRESENTATION_INITIAL);}
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearScheduledAdvance = useCallback(() => {
@@ -62,14 +64,13 @@ export function useScreen2PresentationRotation({
   useEffect(() => {
     presentationRef.current = SCREEN2_PRESENTATION_INITIAL;
     enteredAtRef.current = Date.now();
-    setPresentation(SCREEN2_PRESENTATION_INITIAL);
   }, [sessionKey]);
 
   useEffect(() => {
     presentationRef.current = presentation;
     scheduleAdvance();
     return clearScheduledAdvance;
-  }, [presentation, scheduleAdvance, clearScheduledAdvance]);
+  }, [presentation, sessionKey, scheduleAdvance, clearScheduledAdvance]);
 
   useEffect(() => {
     if (!autoRotate) {

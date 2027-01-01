@@ -6,7 +6,7 @@ import { chromium } from "playwright";
 import { compile } from "tailwindcss";
 import { expect, it, vi } from "vitest";
 import type { AnchorHTMLAttributes } from "react";
-import { PersonalTasksPreview } from "../PersonalTasksPreview";
+import { PersonalTasksPreview, PersonalTasksTitle } from "../PersonalTasksPreview";
 import SceWorkspaceSectionShell from "@/components/sce/workspace/SceWorkspaceSectionShell";
 import type { DashboardPersonalTaskPreviewItem } from "@/lib/dashboard/personal-attention";
 
@@ -26,7 +26,7 @@ const tasks: DashboardPersonalTaskPreviewItem[] = [
   { id: "a", title: "Testaufgabe", subtitle: "Allgemeine Aufgaben", metaLine: null, href: "/dashboard/aufgaben/a", sourceLabel: "Aufgabe",
     workflowStatus: "OPEN", priority:"URGENT", deadline: { kind: "OVERDUE", dateLabel: "30.09.2026" } },
   { id: "b", title: "Rückmeldung vorbereiten", subtitle: "Vereinsentwicklung", metaLine: null, href: "/dashboard/aufgaben/b", sourceLabel: "Aufgabe",
-    workflowStatus: "OPEN", deadline: { kind: "TODAY", dateLabel: "29.12.2026" } },
+    workflowStatus: "OPEN", assignedToday: true, deadline: { kind: "TODAY", dateLabel: "29.12.2026" } },
   { id: "c", title: "Internen Ablauf definieren · " + "Lang".repeat(24), subtitle: "Vereinsentwicklung", metaLine: null, href: "/dashboard/aufgaben/c", sourceLabel: "Aufgabe",
     workflowStatus: "IN_PROGRESS", assignedToday: true, priority:"HIGH", deadline: { kind: "NONE", dateLabel: null } },
   { id: "d", title: "Onboarding-Termin planen", subtitle: "Vereinsleitung", metaLine: null, href: "/dashboard/aufgaben/d", sourceLabel: "Aufgabe",
@@ -35,7 +35,7 @@ const tasks: DashboardPersonalTaskPreviewItem[] = [
 
 browserTest("CR083 synthetic task-card responsive layout, full title, labels, keyboard and target size", async () => {
   const preview = await PersonalTasksPreview({ previewItems: tasks, totalCount: 4, urgency: { overdueCount: 1, dueTodayCount: 1, assignedTodayCount: 2 }, embedded: true });
-  const markup = renderToStaticMarkup(<SceWorkspaceSectionShell title="Meine Aufgaben · 4 offen"
+  const markup = renderToStaticMarkup(<SceWorkspaceSectionShell title={<PersonalTasksTitle label="Meine Aufgaben" count="4 offen" />}
     href="/dashboard/aufgaben?bereich=meine&filter=tasks" linkLabel="Alle anzeigen">{preview}</SceWorkspaceSectionShell>);
   const compiler = await compile(["theme", "preflight", "utilities"].map(part =>
     readFileSync(resolve("node_modules/tailwindcss", part+".css"), "utf8")).join("\n"));
@@ -54,13 +54,15 @@ browserTest("CR083 synthetic task-card responsive layout, full title, labels, ke
     for (const width of [320, 390, 430, 768, 1280, 1440, 1920, 3440]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.getByRole("heading", { name: /4 offen/ }).isVisible()).toBe(true);
+      expect(await page.getByTestId("task-ring").count()).toBe(4);
+      expect(await page.getByText("Heute zugewiesen", { exact:true }).count()).toBe(2);
       expect(await page.getByRole("listitem").count()).toBe(4);
       expect(await page.getByText("Ohne Termin").isVisible()).toBe(true);
-      expect(await page.getByText(/Heute zugewiesen/).isVisible()).toBe(true);
+      expect(await page.getByText(/Heute zugewiesen/).first().isVisible()).toBe(true);
       expect(await page.getByText("Überfällig", { exact: true }).isVisible()).toBe(true);
-      expect(await page.getByText("1 überfällige Aufgabe", { exact: true }).isVisible()).toBe(true);
-      expect(await page.getByText("1 heute fällige Aufgabe", { exact: true }).isVisible()).toBe(true);
-      expect(await page.getByText("2 heute zugewiesene Aufgaben", { exact: true }).isVisible()).toBe(true);
+      expect(await page.getByText("1 überfällig", { exact: true }).isVisible()).toBe(true);
+      expect(await page.getByText("1 heute fällig", { exact: true }).isVisible()).toBe(true);
+      expect(await page.getByText("2 heute zugewiesen", { exact: true }).isVisible()).toBe(true);
       expect(await page.getByTestId("personal-task-priority").count()).toBe(2);
       expect(await page.getByTestId("personal-task-priority").filter({hasText:"Dringend"}).isVisible()).toBe(true);
       expect(await page.getByTestId("personal-task-priority").filter({hasText:"Hoch"}).isVisible()).toBe(true);

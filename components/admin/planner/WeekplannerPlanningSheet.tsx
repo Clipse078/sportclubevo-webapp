@@ -22,7 +22,6 @@
 import { useToast } from "@/hooks/use-toast";
 import { TimelineSwap, type ResourceSwap } from "./InitialResourcePicker";
 import { useContext, useEffect, useId, useMemo, useState } from "react";
-import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { mergeMatchDressingRoomSideAvailability } from "@/lib/planning/resource-occupancy-presentation";
@@ -829,7 +828,6 @@ function VeranstaltungEditorContent({
   item,
   facilityGroupsByAllocationGroup,
   timezone,
-  tenantDressingRoomOccupancyPresets,
   presentation,
   onClose,
   onSaved,

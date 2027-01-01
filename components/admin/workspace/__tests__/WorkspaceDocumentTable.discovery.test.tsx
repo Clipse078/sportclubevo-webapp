@@ -6,7 +6,7 @@ import { WorkspaceDocumentTable } from "../WorkspaceDocumentTable";
 import { discoverWorkspaceFiles } from "@/lib/workspace/ui/workspace-list-discovery";
 
 vi.mock("next-intl", () => ({ useLocale: () => "de-CH", useTranslations: () => (key: string, values?: Record<string, unknown>) => key + (values ? " " + JSON.stringify(values) : "") }));
-vi.mock("../WorkspaceDocumentRow", () => ({ WorkspaceDocumentRow: ({ document, bulkSelected, bulkDisabled, onToggleBulk }: { document: WorkspaceDocumentListItemDto; bulkSelected?: boolean; bulkDisabled?: boolean; onToggleBulk?: (id: string) => void }) => <tr><td>{document.name}{bulkSelected !== undefined ? <button type="button" aria-pressed={bulkSelected} disabled={bulkDisabled} aria-label={"Select " + document.name} onClick={() => onToggleBulk?.(document.id)}>Toggle</button> : null}</td></tr> }));
+vi.mock("../WorkspaceDocumentRow", () => ({ WorkspaceDocumentRow: ({ document, bulkSelected, bulkDisabled, onToggleBulk }: { document: WorkspaceDocumentListItemDto; bulkSelected?: boolean; bulkDisabled?: boolean; onToggleBulk?: (id: string) => void }) => <tr><td>{document.name}{bulkSelected !== undefined ? <button type="button" role="switch" aria-checked={bulkSelected} disabled={bulkDisabled} aria-label={"Select " + document.name} onClick={() => onToggleBulk?.(document.id)}>Toggle</button> : null}</td></tr> }));
 vi.mock("../WorkspaceListViewOptions", () => ({ WorkspaceListViewOptions: () => null }));
 vi.mock("../WorkspaceBatchMoveDialog", () => ({ WorkspaceBatchMoveDialog: ({documents,scopeValid}:{documents:WorkspaceDocumentListItemDto[];scopeValid:boolean}) => <div role="dialog" aria-label="Batch move">{documents.map(document=>document.id).join(",")};{String(scopeValid)}</div> }));
 
@@ -46,11 +46,11 @@ it("copies only selected visible active internal links, clears on filter or acce
     const archived={...documents[2],id:"archived",name:"Archived",status:"ARCHIVED" as const};
     const {rerender}=render(<WorkspaceDocumentTable documents={[...documents,archived]} />);
     fireEvent.click(screen.getByRole("button",{name:"bulkSelection"}));
-    expect(screen.queryByRole("button",{name:"Select Archived"})).toBeNull();
-    const selectA=screen.getByRole("button",{name:"Select Protokoll 10"});
+    expect(screen.queryByRole("switch",{name:"Select Archived"})).toBeNull();
+    const selectA=screen.getByRole("switch",{name:"Select Protokoll 10"});
     fireEvent.click(selectA);
-    expect(selectA).toHaveAttribute("aria-pressed","true");
-    fireEvent.click(screen.getByRole("button",{name:"Select Protokoll 2"}));
+    expect(selectA).toHaveAttribute("aria-checked","true");
+    fireEvent.click(screen.getByRole("switch",{name:"Select Protokoll 2"}));
     fireEvent.click(screen.getByRole("button",{name:"bulkCopyLinks"}));
     await waitFor(()=>expect(screen.getByText('bulkCopied {"count":2}')).toBeVisible());
     expect(writeText).toHaveBeenCalledTimes(1);
@@ -60,18 +60,18 @@ it("copies only selected visible active internal links, clears on filter or acce
     fireEvent.change(screen.getByRole("searchbox",{name:"searchInFolder"}),{target:{value:"übersicht"}});
     expect(screen.getByRole("button",{name:"bulkCopyLinks"})).toBeDisabled();
     fireEvent.click(screen.getByRole("button",{name:"bulkSelectVisible"}));
-    expect(screen.getByRole("button",{name:"Select Protokoll 10"})).toHaveAttribute("aria-pressed","true");
+    expect(screen.getByRole("switch",{name:"Select Protokoll 10"})).toHaveAttribute("aria-checked","true");
     fireEvent.change(screen.getByRole("searchbox",{name:"searchInFolder"}),{target:{value:""}});
-    fireEvent.click(screen.getByRole("button",{name:"Select Protokoll 10"}));
+    fireEvent.click(screen.getByRole("switch",{name:"Select Protokoll 10"}));
     rerender(<WorkspaceDocumentTable documents={[documents[1],documents[2]]}/>);
     expect(screen.getByRole("button",{name:"bulkCopyLinks"})).toBeDisabled();
     rerender(<WorkspaceDocumentTable documents={documents}/>);
-    expect(screen.getByRole("button",{name:"Select Protokoll 10"})).toHaveAttribute("aria-pressed","false");
-    fireEvent.click(screen.getByRole("button",{name:"Select Protokoll 2"}));
+    expect(screen.getByRole("switch",{name:"Select Protokoll 10"})).toHaveAttribute("aria-checked","false");
+    fireEvent.click(screen.getByRole("switch",{name:"Select Protokoll 2"}));
     writeText.mockRejectedValueOnce(new Error("Clipboard denied"));
     fireEvent.click(screen.getByRole("button",{name:"bulkCopyLinks"}));
     await waitFor(()=>expect(screen.getByRole("alert")).toHaveTextContent("bulkCopyFailed"));
-    expect(screen.getByRole("button",{name:"Select Protokoll 2"})).toHaveAttribute("aria-pressed","true");
+    expect(screen.getByRole("switch",{name:"Select Protokoll 2"})).toHaveAttribute("aria-checked","true");
     fireEvent.click(screen.getByRole("button",{name:"bulkClear"}));
     expect(screen.getByRole("button",{name:"bulkCopyLinks"})).toBeDisabled();
   } finally {
@@ -85,10 +85,10 @@ it("bounds select-all to 50 active files and prevents selection above the cap", 
   fireEvent.click(screen.getByRole("button",{name:"bulkSelection"}));
   expect(screen.queryByRole("button",{name:"bulkSelectVisible"})).toBeNull();
   expect(screen.getByText('bulkLimit {"count":50}')).toBeVisible();
-  for(let i=0;i<50;i++)fireEvent.click(screen.getByRole("button",{name:"Select File "+i,exact:true}));
-  expect(screen.getByRole("button",{name:"Select File 50",exact:true})).toBeDisabled();
+  for(let i=0;i<50;i++)fireEvent.click(screen.getByRole("switch",{name:"Select File "+i,exact:true}));
+  expect(screen.getByRole("switch",{name:"Select File 50",exact:true})).toBeDisabled();
   fireEvent.click(screen.getByRole("button",{name:"bulkClear"}));
-  expect(screen.getByRole("button",{name:"Select File 50",exact:true})).toBeEnabled();
+  expect(screen.getByRole("switch",{name:"Select File 50",exact:true})).toBeEnabled();
 });
 
 it("exposes bulk move only for a bounded same-folder editable selection and invalidates its dialog when access changes",()=>{
@@ -98,9 +98,9 @@ it("exposes bulk move only for a bounded same-folder editable selection and inva
   fireEvent.click(screen.getByRole("button",{name:"bulkSelection"}));
   const move=screen.getByRole("button",{name:"bulkMove"});
   expect(move).toBeDisabled();
-  fireEvent.click(screen.getByRole("button",{name:"Select Protokoll 10"}));
+  fireEvent.click(screen.getByRole("switch",{name:"Select Protokoll 10"}));
   expect(move).toBeDisabled();
-  fireEvent.click(screen.getByRole("button",{name:"Select Protokoll 2"}));
+  fireEvent.click(screen.getByRole("switch",{name:"Select Protokoll 2"}));
   expect(move).toBeEnabled();
   fireEvent.click(move);
   expect(screen.getByRole("dialog",{name:"Batch move"})).toHaveTextContent("a,b;true");

@@ -26,9 +26,7 @@ export type PersonalMeetingAuthorizationRow = {
   visibleTargetGroupRefs?: unknown;
 };
 
-function hasAnyPermission(actor: PersonalMeetingProjectionActor, keys: string[]): boolean {
-  return keys.some((k) => actor.permissionKeys.includes(k));
-}
+
 
 export function actorContextFromMeetingProjectionActor(
   actor: PersonalMeetingProjectionActor,

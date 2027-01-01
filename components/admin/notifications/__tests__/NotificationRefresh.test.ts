@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { notificationTabToken, NOTIFICATIONS_CHANGED, notifyInboxChanged } from "../notification-read-state";
+import { notificationTabToken, notifyInboxChanged } from "../notification-read-state";
 import { watchInboxInvalidation, watchNotificationSummary } from "../notification-refresh";
 
 class FakeBroadcastChannel {

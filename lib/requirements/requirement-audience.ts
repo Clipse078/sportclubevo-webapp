@@ -7,11 +7,7 @@ import {
   resolveRequirementAudiencePersonIdsFromComposition,
   resolveRequirementAudiencePersonIdsFromDraftInput,
 } from "./requirement-audience-composition";
-import {
-  legacyFlatInputToRequirementAudienceComposition,
-  parseRequirementAudienceCompositionJson,
-  requirementAudienceCompositionIsEmpty,
-} from "./requirement-audience-composition-model";
+import { requirementAudienceCompositionIsEmpty } from "./requirement-audience-composition-model";
 import {
   resolveOrgUnitAudiencePersonIds,
   resolveRoleAudiencePersonIds,

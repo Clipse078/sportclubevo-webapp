@@ -220,20 +220,6 @@ export default function PlayerReleasePlanningSheet({
     };
   }, [open, apiPlanBase, personIds, sourceEventId, entryPoint, reset, attempt]);
 
-  const flatActivities = useMemo(() => {
-    const rows: PlayerReleasePlanningActivityCandidate[] = [];
-    if (candidates?.targetTeams?.length) {
-      for (const team of candidates.targetTeams) {
-        rows.push(...team.activities);
-      }
-      return rows;
-    }
-    for (const group of candidates?.activitiesByDate ?? []) {
-      rows.push(...group.activities);
-    }
-    return rows;
-  }, [candidates?.activitiesByDate, candidates?.targetTeams]);
-
   const sourceStartAt = useMemo(() => {
     const startAt = candidates?.sourceEventContext?.startAt;
     return startAt ? new Date(startAt) : null;

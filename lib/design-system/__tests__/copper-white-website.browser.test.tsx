@@ -231,7 +231,13 @@ it.skipIf(!executablePath)("fits a draft display and the designer without openin
   try {
     const page = await browser.newPage({serviceWorkers:"block"});
     await page.route("**/*", route => route.abort());
-    await page.setContent("<!doctype html>" + html);
+    // next/image resolves root-relative branding against window.location.href.
+    // Supply an intercepted document origin. All subrequests remain blocked.
+    const fixtureURL = "https://designer.invalid/";
+    await page.route(fixtureURL, route => route.fulfill({
+      contentType:"text/html", body:"<!doctype html>" + html,
+    }), {times:1});
+    await page.goto(fixtureURL);
     const errors: string[] = [];
     page.on("pageerror", error => errors.push((error.stack || error.message).slice(0,520)));
     await page.addStyleTag({content:css + "\n" + designer.css});

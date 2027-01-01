@@ -23,7 +23,7 @@ import { WorkspaceDocumentVersionHistoryDialog } from "@/components/admin/worksp
 // Mock next-intl
 vi.mock("next-intl", () => ({
   useTranslations: (namespace: string) =>
-    (key: string, _params?: Record<string, unknown>) => `${namespace}.${key}`,
+    (key: string) => `${namespace}.${key}`,
 }));
 
 const DOCUMENT_ID = "document-1";

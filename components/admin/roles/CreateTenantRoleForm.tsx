@@ -44,8 +44,8 @@ const STEPS = [
 export default function CreateTenantRoleForm({
   moduleGroups,
   actorDelegatablePermissionKeys,
-  layout = "page",
-  onCancel,
+
+
   onSuccess,
 }: CreateTenantRoleFormProps) {
   const router = useRouter();

@@ -11,7 +11,7 @@ vi.mock("@/lib/visibility/visibility-guards",()=>({requireTargetAccess:m.access}
 vi.mock("@/lib/club-development/club-strategy-service",()=>({
   canManageClubStrategy:m.manage, addClubStrategyFocusTarget:m.add, removeClubStrategyFocusTarget:m.remove,
 }));
-vi.mock("@/lib/db/prisma",()=>({prisma:{$transaction:(fn:Function)=>fn({
+vi.mock("@/lib/db/prisma",()=>({prisma:{$transaction:(fn:(tx:{target:{updateMany:typeof m.add};clubStrategy:{updateMany:typeof m.remove}})=>unknown)=>fn({
  target:{updateMany:m.add},clubStrategy:{updateMany:m.remove}
 })}}));
 vi.mock("@/lib/audit/audit-record",()=>({writeAuditRecord:m.audit}));

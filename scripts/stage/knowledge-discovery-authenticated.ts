@@ -30,6 +30,12 @@ async function login(page:Page,id:string){
   assert.equal((await session.json())?.user?.email,account(id));
 }
 
+// Only synthetic, isolated fixture pixels; no credentials, live club data or links.
+async function recordVisual(page:Page,label:string){
+  const data=(await page.screenshot({type:"jpeg",quality:72})).toString("base64");
+  const chunks=data.match(/.{1,6000}/g)??[];
+  for(const [i,chunk] of chunks.entries())console.log("SCE_WORKSPACE_VISUAL "+label+" "+(i+1)+"/"+chunks.length+" "+chunk);
+}
 async function verifyBatchMove(browser:Browser, deniedPage:Page) {
   const editor="knowledge-fixture-editor";
   const editorRole=await db.role.create({data:{key:"knowledge-fixture-editor-role",name:"Synthetic knowledge editor",scope:"TENANT",tenantId}});
@@ -67,9 +73,13 @@ async function verifyBatchMove(browser:Browser, deniedPage:Page) {
     const bulk=page.getByTestId("workspace-bulk-selection");
     await bulk.getByRole("button",{name:"Alle sichtbaren auswählen",exact:true}).click();
     await bulk.getByText(count+" Dateien ausgewählt",{exact:true}).waitFor();
+    const openStarted=performance.now();
     await bulk.getByRole("button",{name:"Dateien verschieben",exact:true}).click();
     const dialog=page.getByRole("dialog",{name:count+" Dateien verschieben",exact:true});
     await dialog.waitFor();
+    const openMs=performance.now()-openStarted;
+    assert(openMs<=1000,"Batch dialog acknowledgment exceeded 1s");
+    console.log("Batch dialog acknowledgment ms: "+Math.round(openMs));
     return dialog;
   };
   for(const [width,source,ids] of [[1440,source1,["knowledge-move-a","knowledge-move-b"]],[390,source2,["knowledge-move-c","knowledge-move-d"]]] as const){
@@ -100,6 +110,7 @@ async function verifyBatchMove(browser:Browser, deniedPage:Page) {
     for(const id of ids)assert.equal(await getFolder(id),source);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Batch move overflow "+width);
     await page.screenshot({path:".tmp/knowledge-discovery-auth/move-confirm-"+width+".png",fullPage:true});
+      await recordVisual(page,"move-confirm-"+width);
     await dialog.getByRole("button",{name:"Verschieben bestätigen",exact:true}).click();
     await dialog.getByText("2 von 2 Dateien verschoben.",{exact:true}).waitFor();
     for(const id of ids)assert.equal(await getFolder(id),target);
@@ -204,6 +215,72 @@ async function main(){
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Horizontal overflow at "+width);
       await page.evaluate(()=>window.scrollTo(0,0));
       await page.screenshot({path:".tmp/knowledge-discovery-auth/files-"+width+".png",fullPage:true});
+      await recordVisual(page,"files-"+width);
+    }
+    // View preferences use switches in a non-modal dialog, not checkboxes in a menu.
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:900});
+      const optionsTrigger=page.getByRole("button",{name:"Listenansicht anpassen",exact:true});
+      await optionsTrigger.click();
+      const preferences=page.getByRole("dialog",{name:"Listenansicht anpassen",exact:true});
+      await preferences.waitFor();
+      assert.equal(await preferences.getByRole("checkbox").count(),0);
+      const initialDensity=preferences.getByRole("button").first();
+      assert(await initialDensity.evaluate(el=>el===document.activeElement),"Visible preferences must receive initial focus immediately");
+      // The portal must inherit the actual authenticated theme. A dark root
+      // popup previously rendered the selected density in navy on navy.
+      const theme=await optionsTrigger.evaluate(el=>{
+        const shell=el.closest("[data-sce-theme]");
+        return shell?{attribute:shell.getAttribute("data-sce-theme"),surface:getComputedStyle(shell).getPropertyValue("--surface").trim()}:null;
+      });
+      assert(theme&&theme.attribute==="white");
+      assert.equal(await preferences.getAttribute("data-sce-theme"),theme.attribute);
+      assert.equal(await preferences.evaluate(el=>getComputedStyle(el).getPropertyValue("--surface").trim()),theme.surface);
+      // Read actual browser-computed colors/geometry; calculate WCAG relative
+      // luminance on the runner, avoiding TSX's Node-only function-name helper
+      // in Playwright's serialized browser closure.
+      const density=await preferences.getByRole("button",{pressed:true}).evaluate(el=>{
+        const style=getComputedStyle(el);
+        return {foreground:style.color,background:style.backgroundColor,height:el.getBoundingClientRect().height};
+      });
+      const luminosity=(value:string)=>{
+        const values=value.match(/[-+]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?/gi)?.map(Number);
+        if(!values||values.length<3||values.length>4||(values.length===4&&values[3]!==1))return NaN;
+        const srgb=value.startsWith("color(srgb ");
+        if(!srgb&&!value.startsWith("rgb(")&&!value.startsWith("rgba("))return NaN;
+        const channels=values.slice(0,3).map(x=>srgb?x:x/255);
+        if(channels.some(x=>x<0||x>1))return NaN;
+        return channels.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+      };
+      const foreground=luminosity(density.foreground),background=luminosity(density.background);
+      const ratio=(Math.max(foreground,background)+.05)/(Math.min(foreground,background)+.05);
+      assert(ratio>=4.5&&density.height>=44,JSON.stringify({width,density,ratio}));
+      const modified=preferences.getByRole("switch",{name:"Geändert",exact:true});
+      assert.equal(await modified.getAttribute("aria-checked"),"true");
+      await modified.focus();
+      await page.keyboard.press("Space");
+      assert.equal(await modified.getAttribute("aria-checked"),"false");
+      assert(await modified.evaluate(el=>el===document.activeElement),"Preference placement must not steal keyboard focus");
+      const uploader=preferences.getByRole("switch",{name:"Hochgeladen von",exact:true});
+      assert.equal(await uploader.getAttribute("aria-checked"),"false");
+      await uploader.click();
+      assert.equal(await uploader.getAttribute("aria-checked"),"true");
+      await page.screenshot({path:".tmp/knowledge-discovery-auth/view-options-"+width+".png"});
+      await recordVisual(page,"view-options-"+width);
+      await page.keyboard.press("Escape");
+      await preferences.waitFor({state:"hidden"});
+      assert(await optionsTrigger.evaluate(el=>el===document.activeElement));
+      await optionsTrigger.click();
+      await preferences.waitFor();
+      assert.equal(await modified.getAttribute("aria-checked"),"false");
+      assert.equal(await uploader.getAttribute("aria-checked"),"true");
+      await modified.press("Space");
+      assert.equal(await modified.getAttribute("aria-checked"),"true");
+      await uploader.press("Space");
+      assert.equal(await uploader.getAttribute("aria-checked"),"false");
+      await page.keyboard.press("Escape");
+      await preferences.waitFor({state:"hidden"});
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     }
     // Test the actual mobile folder drawer as a separate interaction, not merely a resize.
     await page.getByRole("button",{name:"Ordnernavigation öffnen",exact:true}).click();
@@ -226,10 +303,22 @@ async function main(){
       const bulk=page.getByTestId("workspace-bulk-selection");
       await bulk.getByRole("button",{name:"Alle sichtbaren auswählen",exact:true}).click();
       await bulk.getByText("2 Dateien ausgewählt",{exact:true}).waitFor();
-      const rowToggle=page.getByRole("button",{name:"Datei auswählen: Protokoll 10",exact:true});
-      assert.equal(await rowToggle.getAttribute("aria-pressed"),"true");
-      assert((await rowToggle.boundingBox())!.height>=44);
-      assert.equal(await page.getByRole("button",{name:/Synthetic Hidden File/}).count(),0);
+      const rowToggle=page.getByRole("switch",{name:"Datei auswählen: Protokoll 10",exact:true});
+      assert.equal(await rowToggle.getAttribute("aria-checked"),"true");
+      const toggleBox=await rowToggle.boundingBox();
+      assert(toggleBox&&toggleBox.height>=44&&toggleBox.width>=44);
+      const row=page.getByRole("row").filter({has:rowToggle});
+      const selectedBefore=await row.getAttribute("aria-selected");
+      await rowToggle.focus();
+      await page.keyboard.press("Space");
+      assert.equal(await rowToggle.getAttribute("aria-checked"),"false");
+      assert.equal(await row.getAttribute("aria-selected"),selectedBefore);
+      assert(await rowToggle.evaluate(el=>el===document.activeElement));
+      await page.keyboard.press("Enter");
+      assert.equal(await rowToggle.getAttribute("aria-checked"),"true");
+      assert.equal(await row.getAttribute("aria-selected"),selectedBefore);
+      assert.equal(await page.getByRole("checkbox").count(),0);
+      assert.equal(await page.getByRole("switch",{name:/Synthetic Hidden File/}).count(),0);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Bulk selection overflow "+width);
       const copyStarted=performance.now();
       await bulk.getByRole("button",{name:"Links kopieren",exact:true}).click();
@@ -242,6 +331,7 @@ async function main(){
       const ids=copiedLinks.map(link=>{const url=new URL(link);assert.equal(url.origin,base);assert.equal(url.pathname,path);assert.deepEqual([...url.searchParams.keys()],["document"]);return url.searchParams.get("document")}).sort();
       assert.deepEqual(ids,["knowledge-fixture-image","knowledge-fixture-pdf"]);
       await page.screenshot({path:".tmp/knowledge-discovery-auth/bulk-"+width+".png",fullPage:true});
+      await recordVisual(page,"bulk-"+width);
       await files.fill("ubersicht");
       await bulk.getByText("0 Dateien ausgewählt",{exact:true}).waitFor();
       assert(await bulk.getByRole("button",{name:"Links kopieren",exact:true}).isDisabled());
@@ -255,6 +345,30 @@ async function main(){
     await page.screenshot({path:".tmp/knowledge-discovery-auth/favourites-390.png",fullPage:true});
     await page.goto(base+path+"?folder="+folderId);
     const unified=page.getByRole("searchbox",{name:"Dateien und Ordner suchen",exact:true});
+    const globalForm=page.getByTestId("workspace-global-search-form");
+    for(const width of [1440,390,320]){
+      await page.setViewportSize({width,height:900});
+      await globalForm.waitFor();
+      const geometry=await globalForm.evaluate(form=>{
+        const fields=Array.from(form.querySelectorAll("input,select,button")).map(el=>{
+          const r=el.getBoundingClientRect();
+          return {x:r.x,y:r.y,w:r.width,h:r.height,tag:el.tagName};
+        });
+        return {fields,rows:new Set(fields.map(f=>Math.round(f.y))).size,fit:form.scrollWidth<=form.clientWidth+1,
+          pageFit:document.documentElement.scrollWidth<=innerWidth+1};
+      });
+      assert(geometry.fit&&geometry.pageFit,JSON.stringify({width,geometry}));
+      assert(geometry.fields.length===4&&geometry.fields.every(f=>f.h>0&&f.w>=44),JSON.stringify({width,geometry}));
+      // The input itself sits inside the 44px labelled search target; the
+      // input may have smaller line height, but the other controls must be 44px.
+      assert(geometry.fields.slice(1).every(f=>f.h>=44),JSON.stringify({width,geometry}));
+      if(width<768){
+        const [input,type,sort,submit]=geometry.fields;
+        assert(input.y<type.y&&Math.abs(type.y-sort.y)<=1&&Math.abs(type.y-submit.y)<=1,JSON.stringify({width,geometry}));
+      }
+      await page.screenshot({path:".tmp/knowledge-discovery-auth/global-search-layout-"+width+".png",fullPage:true});
+    }
+    await page.setViewportSize({width:390,height:900});
     await unified.fill("ubersicht");
     await page.getByRole("button",{name:"Suchen",exact:true}).click();
     const results=page.getByTestId("workspace-global-results");

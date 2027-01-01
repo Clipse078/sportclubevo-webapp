@@ -192,41 +192,30 @@ export default function TrainingCreateForm({
     initialResumeDraft?.payload ?? null,
   );
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [submitAttempted, setSubmitAttempted] = useState(false);
+
 
   const selectedTeamSeason = useMemo(
     () => teamSeasons.find((ts) => ts.id === teamSeasonId) ?? null,
     [teamSeasons, teamSeasonId],
   );
 
-  useEffect(() => {
-    if (title.trim() || !selectedTeamSeason) return;
-    setTitle(`${selectedTeamSeason.teamName} Training`);
-  }, [selectedTeamSeason, title]);
-
-  useEffect(() => {
-    if (serverHydrated?.weekdaySchedules.length) return;
-    setWeekdayRows(buildDefaultWeekdayRows(validFrom, startsAt, endsAt));
-  }, [validFrom, serverHydrated?.weekdaySchedules.length, startsAt, endsAt]);
-
-  useEffect(() => {
-    if (recurrenceEnabled) return;
-    if (!validFrom) return;
-    let anchorWeekday: Weekday | null = null;
-    try {
-      anchorWeekday = weekdayFromDate(new Date(`${validFrom}T00:00:00.000Z`));
-    } catch {
-      anchorWeekday = null;
+  if (!title.trim() && selectedTeamSeason) setTitle(`${selectedTeamSeason.teamName} Training`);
+  const defaultsKey = JSON.stringify([validFrom,serverHydrated?.weekdaySchedules.length??0,startsAt,endsAt]);
+  const [previousDefaultsKey,setPreviousDefaultsKey]=useState<string|null>(null);
+  if(previousDefaultsKey!==defaultsKey){
+    setPreviousDefaultsKey(defaultsKey);
+    if(!serverHydrated?.weekdaySchedules.length)setWeekdayRows(buildDefaultWeekdayRows(validFrom,startsAt,endsAt));
+  }
+  const anchorKey=JSON.stringify([recurrenceEnabled,validFrom,startsAt,endsAt]);
+  const [previousAnchorKey,setPreviousAnchorKey]=useState<string|null>(null);
+  if(previousAnchorKey!==anchorKey){
+    setPreviousAnchorKey(anchorKey);
+    if(!recurrenceEnabled&&validFrom){
+      let anchorWeekday:Weekday|null=null;
+      try{anchorWeekday=weekdayFromDate(new Date(`${validFrom}T00:00:00.000Z`))}catch{/* invalid date */}
+      if(anchorWeekday)setWeekdayRows(rows=>rows.map(row=>({...row,enabled:row.weekday===anchorWeekday,startsAt,endsAt})));
     }
-    if (!anchorWeekday) return;
-    setWeekdayRows((rows) =>
-      rows.map((row) =>
-        row.weekday === anchorWeekday
-          ? { ...row, enabled: true, startsAt, endsAt }
-          : { ...row, enabled: false, startsAt, endsAt },
-      ),
-    );
-  }, [recurrenceEnabled, validFrom, startsAt, endsAt]);
+  }
 
   function handleStartsAtChange(value: string) {
     setStartsAt(value);
@@ -312,10 +301,6 @@ export default function TrainingCreateForm({
 
   const composerDraft = useMemo(() => buildPayload(), [buildPayload]);
 
-  const tabErrors = useMemo(
-    () => (submitAttempted ? computeTrainingCreateTabErrors(buildPayload()) : {}),
-    [submitAttempted, buildPayload],
-  );
 
   const resumeDraft = useMemo((): SceActivityCreateResumeDraft<TrainingComposerDraftPayload> | undefined => {
     if (!draftId || !persistedBaseline) return undefined;
@@ -339,7 +324,7 @@ export default function TrainingCreateForm({
     [weekdayRows, recurrenceEnabled, validFrom, validUntil],
   );
 
-  const definition = useMemo((): SceActivityCreateDefinition<
+  const baseDefinition = useMemo((): SceActivityCreateDefinition<
     TrainingComposerDraftPayload,
     { seriesId: string; outcome: string },
     TrainingCreateTabId
@@ -365,7 +350,7 @@ export default function TrainingCreateForm({
         };
       },
       submitDraft: async (draft) => {
-        setSubmitAttempted(true);
+
         const payload = { ...buildPayload(), ...draft };
         const res = await fetch("/api/training/composer/commit", {
           method: "POST",
@@ -719,13 +704,13 @@ export default function TrainingCreateForm({
     </PlanningEditorSection>
   );
 
-  definition.tabs = [
+  const definition: typeof baseDefinition = { ...baseDefinition, tabs: [
     { key: "team", label: "Team", render: () => teamPanel },
     { key: "termin", label: "Termin", render: () => terminPanel },
     { key: "wiederholung", label: "Wiederholung", render: () => wiederholungPanel },
     { key: "ressourcen", label: "Ressourcen", render: () => ressourcenPanel },
     { key: "pruefen", label: "Übersicht", render: () => pruefenPanel },
-  ];
+  ] };
 
   return (
     <div data-testid="training-create-form">
