@@ -115,7 +115,8 @@ test("production grouping avoids an extra blocking hover link on narrow mouse an
   ];
   const parts=partitionRootStyles(units,css=>css.length,ROOT_STYLE_BUILD_OPTIONS);
   assert.deepEqual(parts.filter(part=>part.media).map(part=>part.media),["(min-width:40rem)"]);
-  assert.equal(parts.filter(part=>!part.media).length,4);
+  assert.equal(parts.filter(part=>!part.media).length,3);
+  assert(parts.filter(part=>!part.media).every(part=>part.css.length<=30000));
   assert(parts.some(part=>!part.media&&part.css.includes("h".repeat(2916))));
   assert.equal(parts.map(part=>part.css).join(""),units.map(unit=>unit.css).join(""));
 });

@@ -38,7 +38,6 @@ import {
   parseBudgetInputToMinor,
 } from "@/lib/finance/budget/budget-amount-presentation";
 import {
-  buildBudgetDraftAmounts,
   budgetTotalsFromDraft,
   mergeBudgetDraftAmount,
   type BudgetDraftAmounts,
@@ -439,7 +438,7 @@ export function FinanceBudgetWorkspacePanel({
 
       {yearSelected && snapshot?.versionId ? (
         <BudgetWorkspaceEditor
-          key={`${selectedYearId}:${snapshot.versionId}`}
+          key={`${selectedYearId}:${snapshot.versionId}:${readOnly ? "read" : "edit"}`}
           snapshot={snapshot}
           workspaceCurrency={workspaceCurrency}
           incomeRows={incomeRows}
@@ -498,9 +497,9 @@ function BudgetWorkspaceEditor(props: {
   onApprove: () => void;
 }) {
   const t = useTranslations("Finance.budget");
-  const [draftAmounts, setDraftAmounts] = useState<BudgetDraftAmounts>(() =>
-    buildBudgetDraftAmounts(props.snapshot.rows),
-  );
+  // Keep only local overrides. Untouched amounts come from the current authorized snapshot.
+  // A read-only workspace never rebuilds a draft map or recomputes approved totals.
+  const [draftAmounts, setDraftAmounts] = useState<BudgetDraftAmounts>({});
   const [allocationDirty, setAllocationDirty] = useState(false);
   const [accountChartRequested, setAccountChartRequested] = useState(false);
   const [approveOpen, setApproveOpen] = useState(false);
@@ -529,8 +528,8 @@ function BudgetWorkspaceEditor(props: {
     [onPersistencePhaseChange],
   );
   const localTotals = useMemo(
-    () => budgetTotalsFromDraft(props.snapshot.rows, draftAmounts),
-    [props.snapshot.rows, draftAmounts],
+    () => props.readOnly ? props.snapshot.totals : budgetTotalsFromDraft(props.snapshot.rows, draftAmounts),
+    [props.readOnly, props.snapshot.totals, props.snapshot.rows, draftAmounts],
   );
 
   const updateLocalDraftAmount = useCallback(
@@ -660,7 +659,7 @@ function BudgetWorkspaceEditor(props: {
       <CrossYearSeasonFundingPreview key={`cross:${props.snapshot.financeYearId}:${props.snapshot.approvedBaseline?.versionId ?? "none"}`} locale={props.formattingLocale} loadOptions={readCrossYearFundingOptions} loadContexts={readCrossYearFundingContexts} evaluate={evaluateCrossYearFundingScenario} />
       <details className="rounded-xl border border-[var(--border)] p-3" onToggle={event => { if (event.currentTarget.open) setAccountChartRequested(true); }}><summary className="cursor-pointer text-sm font-semibold">{props.formattingLocale.startsWith("de")?"Diagramm nach Konto":"Chart by account"}</summary>{accountChartRequested && <Suspense fallback={<p role="status">Diagramm wird geladen …</p>}><AccountChart kind="budget" scope={props.snapshot.financeYearName} currency={props.workspaceCurrency} locale={props.formattingLocale}
 
-        rows={props.snapshot.rows.filter(r=>r.semantic==="INCOME"||r.semantic==="EXPENSE").map(r=>({id:r.accountId,name:r.accountName,context:r.reportingGroupName,income:r.semantic==="INCOME",value:draftAmounts[r.accountId]===undefined?r.amountMinor:draftAmounts[r.accountId]!}))}/></Suspense>}</details>
+        rows={props.snapshot.rows.filter(r=>r.semantic==="INCOME"||r.semantic==="EXPENSE").map(r=>({id:r.accountId,name:r.accountName,context:r.reportingGroupName,income:r.semantic==="INCOME",value:props.readOnly||!Object.prototype.hasOwnProperty.call(draftAmounts,r.accountId)?r.amountMinor:draftAmounts[r.accountId]!}))}/></Suspense>}</details>
       {props.snapshot.approvedBaseline && props.snapshot.status === "WORKING_REVISION" ? (
         <section className={FINANCE_FUNCTIONAL_SURFACE_CLASS} data-finance-surface="baseline">
           <h2 className="text-base font-semibold">{t("governanceBaselineTitle")}</h2>
@@ -897,7 +896,7 @@ export function BudgetSection(props: {
         </thead>
         <tbody>
           {visible.map((row) => {
-            const amountMinor = Object.prototype.hasOwnProperty.call(props.draftAmounts, row.accountId)
+            const amountMinor = !props.readOnly && Object.prototype.hasOwnProperty.call(props.draftAmounts, row.accountId)
               ? props.draftAmounts[row.accountId]!
               : row.amountMinor;
             // Read-only annual accounts do not initialize edit refs/state or
