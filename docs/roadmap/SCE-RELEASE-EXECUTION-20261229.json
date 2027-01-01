@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-01T04:30:01.257Z",
+  "asOf": "2027-01-01T04:45:32.571Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -4598,7 +4598,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2027-01-01T04:30:01.257Z",
+    "asOf": "2027-01-01T04:45:32.571Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -4755,7 +4755,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2027-01-01T04:30:01.257Z",
+      "asOf": "2027-01-01T04:45:32.571Z",
       "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -4901,10 +4901,10 @@
         "deployment": "dpl_FgtrdomMyzxKDzppdQzUyZAE3n5M",
         "state": "READY",
         "alias": "stage.sportclubevo.com",
-        "metadataCheckedAt": "2027-01-01T04:30:01.257Z",
+        "metadataCheckedAt": "2027-01-01T04:45:32.571Z",
         "health": "UNVERIFIED for this SHA",
         "diagnostic": "UNVERIFIED for this SHA",
-        "signedInHosted": "UNVERIFIED; no authorized signed-in hosted session",
+        "signedInHosted": "UNVERIFIED; browser/executor helper unavailable",
         "previousProbe": {
           "sha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
           "at": "2027-01-01T03:29:32.705Z",
@@ -7414,21 +7414,21 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2027-01-01T04:30:01.257Z",
-        "localTime": "2027-01-01T05:30:00+01:00",
+        "asOf": "2027-01-01T04:45:32.571Z",
+        "localTime": "2027-01-01T05:45:00+01:00",
         "stageSha": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
         "hostedStageSha": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
         "prodSha": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
         "deployment": "dpl_FgtrdomMyzxKDzppdQzUyZAE3n5M",
-        "health": "READY metadata only; current HTTP health/identity and hosted signed-in unverified",
+        "health": "READY metadata only; HTTP identity and hosted signed-in acceptance unverified",
         "newStageDeliveries": 0,
-        "deliveryAttribution": "No new STAGE delivery; prior #1276 live. PROD separately promoted via #1278, not this run.",
+        "deliveryAttribution": "No merge or deployment in this interval. Prior live #1276 remains current.",
         "deployedOriginalStageEvaluation": 82,
         "verifiedOriginalStageEvaluation": 40,
         "originalNotYetDeployed": 0,
-        "additionalCR084": "Partial evaluation; final independent 9.5 unverified",
+        "additionalCR084": "Partial evaluation, independent final acceptance unverified",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "Current candidate 15/17 passed, navigation red hard mobile LCP/search limits, finance exact baseline still running; prepared reconciled successor on newer STAGE retains shipped CR083 and fixes audit/test/early authorized workspace scheduling and fallback geometry. Remain on HOLD; do not publish until prior exact comparison completes."
+        "work": "Published exact 34-file CR068/069/073 scoped workspace PR #1273, 155/155 focused and strict scope lint green plus three governance workflows green; full build/typecheck and authenticated paired run pending. Integrated #1237 remains held on exact nav/finance hard failures; prepared shared stylesheet optimization only, not published."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -15234,14 +15234,19 @@
         "asOf": "2027-01-01T04:00:18.156Z"
       },
       "activeReleaseCandidate": {
-        "pr": 1237,
-        "head": "415f183c5d83afaa292680e7574f7106a99801d0",
-        "base": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
-        "run": 53085342308,
-        "state": "DRAFT/HOLD; previous exact candidate red, new prepared successor untested and not published",
-        "prepared": "f3674041f660449a01aac2c7773ae94412178f4f",
-        "preparedBase": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
-        "reconciliation": "reconciliation0530"
+        "pr": 1273,
+        "head": "0cff95bd591a825216bd8cbac7188c0f2d010692",
+        "base": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+        "tree": "ec020a931c63b1d0a0b6f7f731d72d7ba8891e3d",
+        "run": 53089766743,
+        "state": "EXACT CURRENT STAGE BASE; OPEN, HOLD; focused 155/155 + strict lint passed; other mandatory jobs in progress",
+        "scope": [
+          "CR068",
+          "CR069",
+          "CR073"
+        ],
+        "reconciliation": "reconciliation0545",
+        "heldIntegratedPR": 1237
       },
       "previousFifteenMinuteCheckpoint0515": {
         "asOf": "2027-01-01T04:00:18.156Z",
@@ -15420,6 +15425,82 @@
           "scope": "Merge latest STAGE into candidate with active and STAGE parents; retain exact CR083 rendering, fixture, shell, signed-in screenshot and base translations. Fix grouped route scanner and two DB-only skips; start four existing authorized reads during greeting and direct-render ready nodes; keep one existing Suspense/slow/retry path and request identity; align loading geometry. No release or duplicate CR083 branch. Exact finance pairing pending before branch CAS, then all fresh gates on new SHA."
         },
         "executor": "Shell and browser helper failed to start after restored context; remote GitHub/Vercel metadata available. No access expansion, no test gate bypass."
+      },
+      "previousFifteenMinuteCheckpoint0545": {
+        "asOf": "2027-01-01T04:30:01.257Z",
+        "localTime": "2027-01-01T05:30:00+01:00",
+        "stageSha": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+        "hostedStageSha": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+        "prodSha": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
+        "deployment": "dpl_FgtrdomMyzxKDzppdQzUyZAE3n5M",
+        "health": "READY metadata only; current HTTP health/identity and hosted signed-in unverified",
+        "newStageDeliveries": 0,
+        "deliveryAttribution": "No new STAGE delivery; prior #1276 live. PROD separately promoted via #1278, not this run.",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial evaluation; final independent 9.5 unverified",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "Current candidate 15/17 passed, navigation red hard mobile LCP/search limits, finance exact baseline still running; prepared reconciled successor on newer STAGE retains shipped CR083 and fixes audit/test/early authorized workspace scheduling and fallback geometry. Remain on HOLD; do not publish until prior exact comparison completes."
+      },
+      "reconciliation0545": {
+        "asOf": "2027-01-01T04:45:32.571Z",
+        "stage": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+        "prod": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
+        "deployment": "dpl_FgtrdomMyzxKDzppdQzUyZAE3n5M",
+        "stageStatus": "READY metadata; current HTTP and hosted signed-in acceptance UNVERIFIED; prior health/diag PASS on c1407254 only. Executor process and browser helper still fail missing executable; no access expansion.",
+        "newDeliveries": 0,
+        "priority": "Reuse existing #1273 for closest coherent workspace refinements because #1237 navigation and finance exact gates both red. No parallel merge, no duplicate work, no gate waiver. Historical 82 evaluation/40 independently runtime verified/0 original undeployed, CR084 partial, final independent 9.5 unverified.",
+        "workspace": {
+          "pr": 1273,
+          "previous": "e7e4d0b44703ad7256bbea3b4b00e8c8abfc159a",
+          "head": "0cff95bd591a825216bd8cbac7188c0f2d010692",
+          "tree": "ec020a931c63b1d0a0b6f7f731d72d7ba8891e3d",
+          "base": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+          "exactDiff": 34,
+          "behind": 0,
+          "scope": [
+            "CR068",
+            "CR069",
+            "CR073"
+          ],
+          "run": 53089766743,
+          "focused": {
+            "job": 164398359363,
+            "tests": 155,
+            "suites": 16,
+            "skipped": 0,
+            "actualChromium": true,
+            "strictChangedScopeLint": "0 errors, 0 warnings, --max-warnings 0",
+            "status": "success"
+          },
+          "jobs": {
+            "typecheck": 164398358905,
+            "build": 164398359085,
+            "realSignedInAndPaired": 164398360002
+          },
+          "governance": {
+            "performanceSafeguards": 53089766749,
+            "migrationSafety": 53089766735,
+            "routeLifecycle": 53089766733,
+            "result": "success",
+            "designSystem": 53089766795,
+            "lintRatchet": 53089766784,
+            "pending": "in progress"
+          },
+          "evidence": "Canonical row SwitchThumb, focus/Space/Enter/mobile target, preserve inspector selection, compact responsive search/themed view options, bounded move/structural ACL, 4 locales. Existing authenticated job will compare candidate/event base identical isolated 50-file workspace at 1440/390/320, five fresh and five uncached/warm repeats, 30 local actions/5 global requests per width, hard absolute/relative budgets; not measured yet. Exact signed-in/visual/performance and independent acceptance pending. No new runner, no deploy."
+        },
+        "integratedHold": {
+          "pr": 1237,
+          "head": "415f183c5d83afaa292680e7574f7106a99801d0",
+          "run": 53085342308,
+          "navigationJob": 164384315485,
+          "financeJob": 164384315431,
+          "failed": "390/320 repeat nav LCP 1368/1284 >1000; search open 106.388/105.706 >100; 390 functional search 114.886/101.802 >100. Finance funding LCP1344/useful1371.505 and material useful1067.070 >1000, five unresolved comparative signals. Design scanner failed two URL-less groups; integrated 15/17 applicable success, no waiver.",
+          "prepared": "820a3e9a67745ea11939743ac09ff65c4cbf135e",
+          "tree": "67ff591494e703a6d5354e7ff2ab7735d5018d70",
+          "status": "UNPUBLISHED, untested, held. Exact newer stage merged, preserves shipped CR083, scanner/DB skip corrections, prestart authorized workspace reads + four tests, dynamic exact comparison base; coalesce blocking CSS 42k/2 conditional links preserve cascade. Isolated pure source five tests equivalent only; not exact Node/CI or measured performance. Reconcile #1273 if released; no duplicate stale merge."
+        }
       }
     }
   }
