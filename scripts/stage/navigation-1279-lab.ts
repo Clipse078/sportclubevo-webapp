@@ -72,8 +72,9 @@ async function main(){
           const before=performance.now();
           if(!await field.isVisible())await page.getByRole("button",{name:"Verein durchsuchen",exact:true}).evaluate((el:HTMLElement)=>el.click());
           await field.waitFor();
-          const typed=await field.evaluate((el:HTMLInputElement)=>{
+          const typed=await field.evaluate(async(el:HTMLInputElement)=>{
             el.focus();
+            await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
             const start=performance.now();
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(el,"Teams");
             el.dispatchEvent(new Event("input",{bubbles:true}));
@@ -82,10 +83,15 @@ async function main(){
           record(phase+".input",typed);
           await page.getByRole("listbox",{name:"Suchergebnisse"}).getByRole("option").first().waitFor();
           record(phase+".search",performance.now()-before);
+          const lookup=performance.now();
+          await field.fill("Synthetic dashboard assignment 12");
+          await page.getByRole("option").filter({hasText:"Synthetic dashboard assignment 12"}).first().waitFor({timeout:5000});
+          record(phase+".remote",performance.now()-lookup);
           await field.press("Escape");
           const button=mobile?page.getByRole("button",{name:"Mehr",exact:true}):page.getByRole("button",{name:"Navigation einklappen",exact:true});
           await button.waitFor();
-          const elapsed=await button.evaluate((el:HTMLElement)=>{
+          const elapsed=await button.evaluate(async(el:HTMLElement)=>{
+            await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
             const t=performance.now();el.click();
             return new Promise<number>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(performance.now()-t))));
           });
@@ -112,5 +118,3 @@ async function main(){
   }finally{await browser.close()}
 }
 main().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{await db.$disconnect();await pool.end()});
-
-// Repeat paired comparison for input and cold paint variance.
