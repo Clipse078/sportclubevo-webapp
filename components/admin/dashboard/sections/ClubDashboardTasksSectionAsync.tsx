@@ -2,7 +2,7 @@ import { personalTaskRevision } from "@/lib/dashboard/personal-task-revision";
 import { PersonalTaskRefresh } from "../PersonalTaskRefresh";
 import { getTranslations } from "next-intl/server";
 import { buildPersonalInboxFilterHref } from "@/lib/personal-actions/aufgaben-scope";
-import { PersonalTasksPreview } from "@/components/ui/dashboard/PersonalTasksPreview";
+import { PersonalTasksPreview, PersonalTasksTitle } from "@/components/ui/dashboard/PersonalTasksPreview";
 import SceWorkspaceSectionShell from "@/components/sce/workspace/SceWorkspaceSectionShell";
 import { loadPersonalDashboardTasksSectionOutcome } from "@/lib/dashboard/personal-dashboard-section-status";
 import { PersonalDashboardSectionRetry } from "../PersonalDashboardSectionRetry";
@@ -43,8 +43,7 @@ export async function loadClubDashboardTasksSectionAsyncNode(
 
   return (
     <SceWorkspaceSectionShell
-      title={tTasks("title")}
-      titleDetail={outcome.data.count == null ? undefined : tTasks("openCount", {count: outcome.data.count})}
+      title={<PersonalTasksTitle label={tTasks("title")} count={outcome.data.count == null ? null : tTasks("openCount", { count: outcome.data.count })} />}
       href={buildPersonalInboxFilterHref("tasks")}
       linkLabel={tTasks("viewAll")}
       testId="personal-dashboard-tasks-section"

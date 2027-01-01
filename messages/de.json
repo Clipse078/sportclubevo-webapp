@@ -712,6 +712,9 @@
       "assignedToday": "Heute zugewiesen",
       "priorityUrgent": "Dringend",
       "priorityHigh": "Hoch",
+      "shortOverdue": "{count} überfällig",
+      "shortDue": "{count} heute fällig",
+      "shortAssigned": "{count} heute zugewiesen",
       "assignedTodayCount": "{count, plural, one {# heute zugewiesene Aufgabe} other {# heute zugewiesene Aufgaben}}",
       "refreshFailed": "Aufgaben konnten nicht aktualisiert werden."
     }

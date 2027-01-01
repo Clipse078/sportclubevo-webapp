@@ -316,6 +316,9 @@
       "assignedToday": "Assegnata oggi",
       "priorityUrgent": "Urgente",
       "priorityHigh": "Alta",
+      "shortOverdue": "{count} in ritardo",
+      "shortDue": "{count} in scadenza oggi",
+      "shortAssigned": "{count, plural, one {# assegnato oggi} other {# assegnati oggi}}",
       "assignedTodayCount": "{count, plural, one {# compito assegnato oggi} other {# compiti assegnati oggi}}",
       "refreshFailed": "Impossibile aggiornare le attività."
     }

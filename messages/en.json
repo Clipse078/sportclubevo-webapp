@@ -330,6 +330,9 @@
       "assignedToday": "Assigned today",
       "priorityUrgent": "Urgent",
       "priorityHigh": "High",
+      "shortOverdue": "{count} overdue",
+      "shortDue": "{count} due today",
+      "shortAssigned": "{count} assigned today",
       "assignedTodayCount": "{count, plural, one {# task assigned today} other {# tasks assigned today}}",
       "refreshFailed": "Tasks could not be refreshed."
     }

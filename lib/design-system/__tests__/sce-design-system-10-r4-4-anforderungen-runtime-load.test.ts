@@ -104,6 +104,7 @@ describe("SCE-DESIGN-SYSTEM-10 R4.4 — Anforderungen runtime load", () => {
 describe.skipIf(!hasSafeTestDb)(
   "SCE-DESIGN-SYSTEM-10 R4.4 — management service integration (real Prisma)",
   () => {
+    let connection: ReturnType<typeof createSafeTestPrismaClient> | undefined;
     let prisma: ReturnType<typeof createSafeTestPrismaClient>["prisma"];
     const fixture: { tenantId?: string; requirementIds: string[]; personIds: string[] } = {
       requirementIds: [],
@@ -111,15 +112,23 @@ describe.skipIf(!hasSafeTestDb)(
     };
 
     beforeAll(() => {
-      prisma = createSafeTestPrismaClient().prisma;
+      connection = createSafeTestPrismaClient();
+      prisma = connection.prisma;
     });
 
     afterAll(async () => {
-      await cleanupRequirementFixture({
-        tenantIds: fixture.tenantId ? [fixture.tenantId] : [],
-        requirementIds: fixture.requirementIds,
-        personIds: fixture.personIds,
-      });
+      try {
+        await cleanupRequirementFixture({
+          tenantIds: fixture.tenantId ? [fixture.tenantId] : [],
+          requirementIds: fixture.requirementIds,
+          personIds: fixture.personIds,
+        });
+      } finally {
+        if (connection) {
+          await connection.prisma.$disconnect();
+          await connection.pool.end();
+        }
+      }
     });
 
     it("A/B/D — summary + list load legacy-shaped requirements together", async () => {
@@ -191,8 +200,12 @@ describe.skipIf(!hasSafeTestDb)(
     });
 
     it("F — tenant isolation on list query", async () => {
-      if (!fixture.tenantId) return;
+      const ownTenantId = fixture.tenantId;
+      if (!ownTenantId) {
+        throw new Error("Expected the disposable own-tenant fixture before checking isolation.");
+      }
       const otherTenant = await createRequirementTestTenant("r44-other");
+      let foreignId: string | undefined;
       try {
         const foreign = await prisma.requirement.create({
           data: {
@@ -202,7 +215,8 @@ describe.skipIf(!hasSafeTestDb)(
             activatedAt: new Date(),
           },
         });
-        const list = await listRequirementManagementItems(managerCtx(fixture.tenantId!), {
+        foreignId = foreign.id;
+        const list = await listRequirementManagementItems(managerCtx(ownTenantId), {
           search: "",
           sort: "DEADLINE_ASC",
           status: "ALL",
@@ -210,8 +224,10 @@ describe.skipIf(!hasSafeTestDb)(
           page: 1,
         });
         expect(list.items.some((item) => item.requirement.id === foreign.id)).toBe(false);
-        await prisma.requirement.delete({ where: { id: foreign.id } });
       } finally {
+        if (foreignId) {
+          await prisma.requirement.deleteMany({ where: { id: foreignId, tenantId: otherTenant.id } });
+        }
         await prisma.tenant.delete({ where: { id: otherTenant.id } });
       }
     });

@@ -65,8 +65,8 @@ describe("personal dashboard previews", () => {
         href: "/dashboard/aufgaben/task", sourceLabel: "Aufgabe", workflowStatus: "IN_PROGRESS",
         deadline: { kind: "NONE", dateLabel: null } }],
     }));
-    expect(screen.getByRole("status")).toHaveTextContent("4 überfällige Aufgaben");
-    expect(screen.getByRole("status")).toHaveTextContent("1 heute fällige Aufgabe");
+    expect(screen.getByRole("status")).toHaveTextContent("4 überfällig");
+    expect(screen.getByRole("status")).toHaveTextContent("1 heute fällig");
     expect(screen.getByText("In Bearbeitung")).toBeVisible();
     expect(screen.getByText("Ohne Termin")).toBeVisible();
     expect(screen.getByRole("link", { name: "1 von 6 Aufgaben anzeigen" })).toHaveAttribute("href", "/dashboard/aufgaben?bereich=meine&filter=tasks");
