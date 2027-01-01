@@ -92,3 +92,13 @@ test("default partition prioritizes guaranteed narrow nonmatching links and bala
   assert.equal(parts.map(part=>part.css).join(""),units.map(unit=>unit.css).join(""));
   assert(parts.some(part=>!part.media&&part.css.includes("h".repeat(2916))));
 });
+
+
+test("connection-constrained 22k target coalesces otherwise competing blocking links", () => {
+  const units=[{css:"a".repeat(11000)},{css:"b".repeat(11000)},{css:"c".repeat(11000)},{css:"d".repeat(11000)},{css:"e".repeat(8000),media:"(min-width:40rem)"},{css:"f".repeat(14000)}];
+  const parts=partitionRootStyles(units,css=>css.length,{criticalTargetBytes:22000});
+  assert.equal(parts.filter(part=>!part.media).length,3);
+  assert.equal(parts.filter(part=>part.media).length,1);
+  assert(parts.filter(part=>!part.media).every(part=>part.css.length<=22000));
+  assert.equal(parts.map(part=>part.css).join(""),units.map(unit=>unit.css).join(""));
+});
