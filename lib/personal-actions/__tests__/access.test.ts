@@ -18,7 +18,7 @@ import {
 } from "../access";
 
 function mockParticipationCapable(capable: boolean) {
-  vi.mocked(prisma.$queryRaw).mockResolvedValue([{ capable }] as never);
+  vi.mocked(prisma.$queryRaw).mockResolvedValue([{ firstName: "Fixture", lastName: "Member", imageUrl: null, capable }] as never);
 }
 
 describe("AUFGABEN-05-UI — personal actions access", () => {

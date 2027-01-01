@@ -560,7 +560,7 @@ jobs:
             TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" SCE_DIRECTORY_REAL_POSTGRES=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-directory-postgres.json lib/people/__tests__/directory-structured-window-db.test.ts
             node -e 'const r=require("/tmp/sce-directory-postgres.json"); if(r.numPassedTests!==5 || r.numTotalTests!==5 || !r.success)process.exit(1); console.log("Structured directory exact PostgreSQL: 5 passed, none skipped.")'
             TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" SCE_PERMISSION_RENDER_REAL_POSTGRES=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-render-permissions-postgres.json lib/permissions/services/__tests__/render-permission-snapshot-db.test.ts
-            node -e 'const r=require("/tmp/sce-render-permissions-postgres.json"); if(r.numPassedTests!==5 || r.numTotalTests!==5 || !r.success)process.exit(1); console.log("Render permission exact PostgreSQL: 5 passed, none skipped.")'
+            node -e 'const r=require("/tmp/sce-render-permissions-postgres.json"); if(r.numPassedTests!==8 || r.numTotalTests!==8 || !r.success)process.exit(1); console.log("Render permission and linked person exact PostgreSQL: 8 passed, none skipped.")'
           fi
           SH
       - uses: actions/upload-artifact@v4
@@ -3354,8 +3354,11 @@ jobs:
             components/admin/dashboard/__tests__/dashboard-sce-visual-07-cd-reference.test.ts \
             lib/dashboard/__tests__/personal-dashboard-loading.test.ts \
             lib/nav/__tests__/sce-perf-02-navigation-route-loading.test.ts \
+            lib/dashboard/__tests__/render-actor.test.ts \
+            lib/personal-actions/__tests__/access.test.ts \
+            lib/personal-actions/__tests__/participation-render-cache.test.ts \
             'app/(admin)/dashboard/__tests__/superadmin-shell-01b-dashboard-routing.test.tsx'
-          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==32 || r.numTotalTests!==32 || !r.success)process.exit(1)' "$output"
+          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==44 || r.numTotalTests!==44 || !r.success)process.exit(1)' "$output"
 
   adaptive-navigation-authenticated:
     if: >-

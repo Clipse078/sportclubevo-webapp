@@ -4,6 +4,7 @@ import { accessMigratedDatabase } from "../../../../scripts/stage/access-memory.
 import { assertSafeTestDatabase } from "@/lib/test/safe-test-database";
 import { createSafeTestPrismaClient } from "@/lib/test/safe-test-prisma";
 import { assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
+import { readRenderLinkedPerson } from "@/lib/people/render-linked-person";
 import { readRenderPermissionSnapshot } from "../render-permission-snapshot";
 import { createEffectivePermissionResolver, getRenderVereinsleitungNavigationAccess } from "../effective-permission-resolver";
 
@@ -161,5 +162,62 @@ describe("one-statement authenticated render permission parity", () => {
     await expect(readRenderPermissionSnapshot(db, "actor'--", "tenant'--")).rejects.toThrow("Invalid render permission snapshot");
     query.mockRejectedValue(new Error("DB unavailable"));
     await expect(readRenderPermissionSnapshot(db, "actor'--", "tenant'--")).rejects.toThrow("DB unavailable");
+  });
+});
+
+describe("combined tenant profile and navigation-only participation projection", () => {
+  it("returns the exact linked profile and guardian hint together, not a foreign or unlinked identity", async () => {
+    const db = fixture.db;
+    await db.person.createMany({ data: [
+      { id: id("guardian-person"), tenantId: tenant, userId: id("member"), firstName: " Synthetic ", lastName: " Guardian ", imageUrl: "/fixture/avatar.webp" },
+      { id: id("child-person"), tenantId: tenant, firstName: "Synthetic", lastName: "Child" },
+      { id: id("foreign-guardian"), tenantId: foreign, userId: id("foreign-only"), firstName: "Foreign", lastName: "Guardian" },
+      { id: id("foreign-child"), tenantId: foreign, firstName: "Foreign", lastName: "Child" },
+    ] });
+    await db.guardianRelationship.createMany({ data: [
+      { tenantId: tenant, guardianPersonId: id("guardian-person"), childPersonId: id("child-person") },
+      { tenantId: foreign, guardianPersonId: id("foreign-guardian"), childPersonId: id("foreign-child") },
+    ] });
+    expect(await readRenderLinkedPerson(db, tenant, id("member"))).toEqual({
+      profile: { firstName: "Synthetic", lastName: "Guardian", imageUrl: "/fixture/avatar.webp" }, capable: true,
+    });
+    for (const [scope, user] of [[foreign, "member"], [tenant, "foreign-only"], [tenant, "missing-member"], [tenant, "member'--"]]) {
+      expect(await readRenderLinkedPerson(db, scope, id(user))).toEqual({ profile: null, capable: false });
+    }
+    expect((await readRenderLinkedPerson(db, foreign, id("foreign-only"))).capable).toBe(true);
+  });
+
+  it("separates current squad navigation from inactive seasons and profile display", async () => {
+    const db = fixture.db;
+    await db.person.createMany({ data: [
+      { id: id("player-person"), tenantId: tenant, userId: id("inactive-member"), firstName: " ", lastName: "Synthetic" },
+      { id: id("old-player-person"), tenantId: tenant, userId: id("revoked"), firstName: " Old ", lastName: " Player " },
+    ] });
+    const season = await db.season.create({ data: { id: id("season"), key: id("season"), name: "Synthetic season", startDate: new Date("2026-07-01"), endDate: new Date("2027-06-30") } });
+    const team = await db.team.create({ data: { id: id("team"), tenantId: tenant, name: "Synthetic team", slug: id("team"), category: "JUNIOREN" } });
+    const current = await db.teamSeason.create({ data: { id: id("current-team"), teamId: team.id, seasonId: season.id, displayName: "Synthetic current", status: "ACTIVE" } });
+    await db.playerSquadMember.create({ data: { teamSeasonId: current.id, personId: id("player-person") } });
+    expect(await readRenderLinkedPerson(db, tenant, id("inactive-member"))).toEqual({ profile: null, capable: true });
+    // The hint preserves the existing predicate; membership authority is separate.
+    await db.teamSeason.update({ where: { id: current.id }, data: { status: "INACTIVE" } });
+    await db.playerSquadMember.create({ data: { teamSeasonId: current.id, personId: id("old-player-person") } });
+    expect(await readRenderLinkedPerson(db, tenant, id("inactive-member"))).toEqual({ profile: null, capable: false });
+    expect(await readRenderLinkedPerson(db, tenant, id("revoked"))).toEqual({
+      profile: { firstName: "Old", lastName: "Player", imageUrl: null }, capable: false,
+    });
+  });
+
+  it("binds the exact scope in one statement and propagates invalid projections and read failures", async () => {
+    const query = vi.fn().mockResolvedValue([]);
+    const db = { $queryRaw: query } as unknown as Parameters<typeof readRenderLinkedPerson>[0];
+    expect(await readRenderLinkedPerson(db, "tenant'--", "actor'--")).toEqual({ profile: null, capable: false });
+    expect(query).toHaveBeenCalledOnce();
+    const [pieces, ...bound] = query.mock.calls[0];
+    expect(pieces.join("?")).not.toContain("actor'--");
+    expect(bound).toEqual(["tenant'--", "tenant'--", "actor'--", "tenant'--"]);
+    query.mockResolvedValue([{ firstName: "Fixture", lastName: "Member", imageUrl: null, capable: "true" }]);
+    await expect(readRenderLinkedPerson(db, tenant, "actor")).rejects.toThrow("Invalid render linked person projection");
+    query.mockRejectedValue(Error("DB unavailable"));
+    await expect(readRenderLinkedPerson(db, tenant, "actor")).rejects.toThrow("DB unavailable");
   });
 });

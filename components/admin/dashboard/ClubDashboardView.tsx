@@ -6,9 +6,7 @@ import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { getPersonalizedGreeting, resolveDashboardFirstName } from "@/lib/dashboard/greeting";
 import { getPersonProfileByUserIdCached } from "@/lib/server/request-cache";
 import { accountInitials, resolveAccountIdentityName } from "@/lib/people/identity";
-import { prisma } from "@/lib/db/prisma";
-import { getActiveRenderMembership } from "@/lib/permissions/active-render-membership";
-import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
+import { getDashboardActor } from "@/lib/dashboard/render-actor";
 import {
   PersonalDashboardCockpitGreeting,
 } from "@/components/ui/dashboard/PersonalDashboardCockpitGreeting";
@@ -137,18 +135,6 @@ export async function loadClubDashboardViewNode({
       ) : null}
     </div>
   );
-}
-
-// Dashboard sections consume permissions only. Never reuse this projection for visibility filters.
-async function getDashboardActor(userId: string, tenantId: string) {
-  const denied = { userId, tenantId, permissionKeys: [] as string[] };
-  try {
-    if (!(await getActiveRenderMembership(prisma, userId, tenantId))) return denied;
-    const effective = await getRequestEffectivePermissions(userId, tenantId);
-    return { userId, tenantId, permissionKeys: [...effective.platform, ...effective.tenant] };
-  } catch {
-    return denied;
-  }
 }
 
 export default async function ClubDashboardView(props: ClubDashboardViewProps) {

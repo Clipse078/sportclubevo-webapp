@@ -6,14 +6,14 @@
 
 import { cache } from "react";
 import { getCurrentTenantContextById as loadCurrentTenantContextById } from "@/lib/tenants/context";
-import { getPersonProfileByUserId as loadPersonProfileByUserId } from "@/lib/people/queries";
+import { getRenderLinkedPerson } from "@/lib/people/render-linked-person";
 
 export const getCurrentTenantContextByIdCached = cache((tenantId: string) =>
   loadCurrentTenantContextById(tenantId),
 );
 
 export const getPersonProfileByUserIdCached = cache((userId: string, tenantId: string | null) =>
-  tenantId ? loadPersonProfileByUserId(userId, tenantId) : Promise.resolve(null),
+  tenantId ? getRenderLinkedPerson(tenantId, userId).then(row => row.profile) : Promise.resolve(null),
 );
 
 // Authenticated pages need identity first. Load scheduling services only for their callers.
