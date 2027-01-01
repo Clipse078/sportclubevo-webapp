@@ -54,6 +54,7 @@ export async function loadDashboardPersonalWork(args: {
   permissionKeys?: readonly string[];
   /** Persisted projections must bypass request-cached family authorization. */
   freshParticipationScope?: boolean;
+  liveTaskPanel?: boolean;
 }): Promise<DashboardPersonalWorkSnapshot> {
   const empty: DashboardPersonalWorkSnapshot = {
     attention: {
@@ -149,6 +150,7 @@ export async function loadDashboardPersonalWork(args: {
         userId: args.userId,
         permissionKeys: mergedPermissionKeys,
         limit: DASHBOARD_PERSONAL_WORK_AGGREGATE_LIMIT,
+        dashboardMode: args.liveTaskPanel ? "attention-only" : "split",
         ...(args.freshParticipationScope ? { freshParticipationScope: true } : {}),
         now,
       });
@@ -171,7 +173,9 @@ export async function loadDashboardPersonalWork(args: {
   }
   const { counts, actions: aggregated } = personalActions;
 
-  const attentionCandidates = selectPersonalAttentionCandidates(aggregated, now);
+  const attentionCandidates = selectPersonalAttentionCandidates(
+    aggregated.filter(action => action.sourceType !== "TASK"), now,
+  );
   const attentionSorted = sortPersonalActions(attentionCandidates, now);
   const personalAttentionItems = mapPersonalActionsToAttentionItems(
     attentionSorted,
@@ -215,7 +219,7 @@ export async function loadDashboardPersonalWork(args: {
       viewAllHref,
       operationalSourcesDegraded: operational.failedSourceKeys.length > 0,
     },
-    tasks: {
+    tasks: args.liveTaskPanel ? empty.tasks : {
       authorized: true,
       count: counts.taskActionable,
       preview: mapPersonalActionsToPreviewItems(taskSorted, fmtCfg, locale, timeZone),

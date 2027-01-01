@@ -129,25 +129,49 @@ async function main(){
       assert(!await searchDialog.isVisible());
       await page.keyboard.press("Escape");
       assert(await field.evaluate(el=>el===document.activeElement));
+      async function exerciseDelayedSearch(input: typeof field, mode: "success" | "failure") {
       let release!:()=>void;
       const delayed=new Promise<void>(done=>{release=done;});
       await page.route("**/api/sce/search",async route=>{
         await delayed;
+        await new Promise(resolve=>setTimeout(resolve,600));
+        if(mode==="failure") return route.fulfill({status:503,json:{results:[]}});
         await route.fulfill({json:{results:Array.from({length:8},(_,i)=>({
           kind:"teams",title:"Delayed team "+i,href:"/dashboard/teams/synthetic-"+i,reference:null,status:null,
         }))}});
       });
       // A standalone "Team" is a scope token and has no query text for remote search.
-      await field.fill("Tea");
+      await input.fill("Tea");
       const options=page.getByRole("listbox",{name:"Suchergebnisse"});
       await options.getByRole("option").first().waitFor();
-      await field.press("ArrowDown");
-      const choice=await options.locator('[aria-selected="true"]').innerText();
-      release();
-      await options.getByText("Delayed team 0",{exact:true}).waitFor();
-      assert.equal(await options.locator('[aria-selected="true"]').innerText(),choice);
-      await field.press("Escape");
-      await page.unroute("**/api/sce/search");
+      const selected=options.locator('[aria-selected="true"]');
+      const started=performance.now();
+      try {
+        const optionCount = await options.getByRole("option").count();
+        for(let step=0;step<optionCount;step++){
+          await input.press("ArrowDown");
+          if((await selected.locator("strong").innerText())==="Personen & Teams") break;
+        }
+        assert.equal(await selected.locator("strong").innerText(),"Personen & Teams");
+        const activeId=await selected.getAttribute("id");
+        release();
+        if(mode==="success") await options.getByText("Delayed team 0",{exact:true}).waitFor();
+        else await page.getByText("Eintragssuche vorübergehend nicht verfügbar.",{exact:true}).waitFor();
+        assert.equal(await selected.getAttribute("id"),activeId);
+        assert.equal(await input.getAttribute("aria-activedescendant"),activeId);
+        assert.equal(await selected.locator("strong").innerText(),"Personen & Teams");
+        assert(await input.evaluate(el=>el===document.activeElement));
+        timings.push({name:"delayed "+mode+" stable choice "+page.viewportSize()?.width,elapsedMs:performance.now()-started});
+        await input.press("Enter");
+        await options.waitFor({state:"hidden"});
+        await page.waitForURL(url=>url.pathname===new URL(href!,base).pathname);
+        await main.getByText("Synthetic Navigation Team A",{exact:true}).first().waitFor();
+      } finally {
+        release();
+        await page.unroute("**/api/sce/search");
+      }
+      }
+      await exerciseDelayedSearch(field,"success");
       await field.blur();await page.keyboard.press("Control+k");
       await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox");
       const shortcuts=page.getByRole("group",{name:"Häufige Suchanfragen"});
@@ -215,6 +239,11 @@ async function main(){
         if(width===390)timings.push({name:"mobile 390 Tasks useful content",elapsedMs:performance.now()-personalStarted});
         assert.equal(await personal.getAttribute("aria-current"),"page");
         await viewportEvidence(page,"mobile-personal-"+width);
+        if(width===390 || width===360){
+          await more.click();await drawer.waitFor();
+          await searchTrigger.click();await searchInput.waitFor();
+          await exerciseDelayedSearch(searchInput,width===390?"success":"failure");
+        }
       }
       assert.deepEqual(trace.filter(item=>item.event==="pageerror"),[],"Browser exceptions during navigation");
     }catch(error){

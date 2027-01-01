@@ -230,6 +230,7 @@ export function mapPersonalActionToListItem(
 export function formatPersonalInboxRangeSummary(
   displayedCount: number,
   totalActionableCount: number,
+  page = 1,
 ): string | null {
   if (totalActionableCount <= 0 || displayedCount <= 0) {
     return null;
@@ -237,7 +238,10 @@ export function formatPersonalInboxRangeSummary(
   if (totalActionableCount <= displayedCount) {
     return null;
   }
-  return `1–${displayedCount} von ${totalActionableCount}`;
+  const start = (page - 1) * PERSONAL_ACTION_INBOX_DEFAULT_LIMIT + 1;
+  if (start > totalActionableCount) return null;
+  const end = Math.min(totalActionableCount, start + displayedCount - 1);
+  return `${start === end ? start : start + "–" + end} von ${totalActionableCount}`;
 }
 
 export function filterPersonalActionsForInbox(

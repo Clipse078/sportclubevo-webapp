@@ -38,7 +38,7 @@ export default function PersonalActionsInbox({
   const hasItems = items.length > 0;
   const rangeSummary =
     totalActionableCount != null
-      ? formatPersonalInboxRangeSummary(items.length, totalActionableCount)
+      ? formatPersonalInboxRangeSummary(items.length, totalActionableCount, page)
       : null;
 
   return (

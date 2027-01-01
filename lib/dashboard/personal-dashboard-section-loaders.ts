@@ -144,6 +144,7 @@ const loadPersonalDashboardWorkSectionCached = cache(
     const timeZone = ctx.fmtCfg.timezone ?? "Europe/Zurich";
 
     const personalWork = await loadDashboardPersonalWork({
+      liveTaskPanel: true,
       tenantId: ctx.tenantId,
       userId: ctx.userId,
       fmtCfg: ctx.fmtCfg,
