@@ -44,7 +44,10 @@ browserTest("atomic issue and mixed-condition return work at phone, desktop and 
     await page.getByRole("button",{name:"Verfügbaren Bestand laden"}).waitFor();
     expect(await confirmed.count()).toBe(0);
     expect(await page.getByRole("spinbutton",{name:/Menge/}).count()).toBe(0);
+    expect(await page.getByRole("combobox",{name:"Verantwortung ändern"}).count()).toBe(0);
     await page.getByRole("button",{name:"Verfügbaren Bestand laden"}).click();
+    await page.getByRole("button",{name:/Ball.*Hinzufügen/}).waitFor();
+    expect(await page.getByRole("spinbutton",{name:/Menge/}).count()).toBe(0);
     await page.getByRole("combobox",{name:"Saison",exact:true}).selectOption("example-season");
     await page.getByRole("combobox",{name:"Verantwortung ändern"}).fill("Te");
     await page.getByRole("option",{name:"Testperson"}).click();
