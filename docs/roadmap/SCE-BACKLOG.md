@@ -10,6 +10,8 @@ Use isolated tenant fixtures, web and native permission checks, versioned UI tar
 
 ### 1. Familienbereich
 
+[Isolated offer calculation foundation and acceptance handoff (1 January 2027)](SCE-FAMILY-OFFER-FOUNDATION-20270101.md). The calculation is implemented and unit-exercised, while integration and release remain pending; #1284/CR084 retain priority.
+
 A parent with two children sees both schedules, conflicting start times, missing responses and outstanding forms. Every action names the child. Only the actual payer can see an invoice.
 
 Reuse guardian relationships, consent authority, household pricing, calendar and participation. Imported family links are navigation hints only. Recheck each right on every action.
