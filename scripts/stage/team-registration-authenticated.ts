@@ -178,11 +178,17 @@ async function main() {
         return !!hit&&(node===hit||node.contains(hit));
       }),"Publication review obscured at "+width);
       if(width===390||width===1440)await emitSyntheticVisualEvidence(page,"publication-review-"+width,path);
-      await submit.scrollIntoViewIfNeeded();
-      assert(await submit.evaluate(node=>{
+      // Native scrolling honours the form action’s fixed-navigation clearance, including after rotation/resize.
+      await submit.evaluate(node=>node.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"}));
+      const reachability=await submit.evaluate(node=>{
         const r=node.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-        return !!hit&&(node===hit||node.contains(hit));
-      }),"Publication submit obscured at "+width);
+        const nav=document.querySelector("[data-sce-mobile-bottom-nav]");
+        const visibleNav=nav?.getBoundingClientRect();
+        return {hit:!!hit&&(node===hit||node.contains(hit)),bottom:r.bottom,navTop:visibleNav&&visibleNav.height>0?visibleNav.top:null,margin:getComputedStyle(node).scrollMarginBottom};
+      });
+      if(width===320)await emitSyntheticVisualEvidence(page,"publication-action-320",path);
+      assert(reachability.hit&& (width>=768||reachability.navTop===null||reachability.bottom<=reachability.navTop-1),"Publication submit obscured at "+width+": "+JSON.stringify(reachability));
+      if(width<768)assert(parseFloat(reachability.margin)>=60,"Missing fixed-navigation scroll clearance at "+width);
       await page.screenshot({path:out+"/publication-review-"+width+".png",fullPage:true});
     }
     await submit.click();

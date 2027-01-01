@@ -57,3 +57,8 @@ Exact ab14ffa8779db5db6e3c909e8e738dd76df7ce9d / 53112569300 / 164469568082: bui
 ### Target review and shared performance correction — 1 January 2027
 
 Same real submission action is visually placed with the desktop header but remains after the review in the phone reading order. Primary organization is previewed from the ordered authorized selection; phone inputs use a 44px minimum and errors receive focus. Verify the actual submit target and desktop/mobile geometry in the existing signed-in browser suite. Removes the unused outer toast provider (the explicit inline error and successful navigation remain). Uses the shared root stylesheet partition with three universal links, retaining serialized order and responsive media semantics. No permission, review or transaction condition is relaxed; exact paired performance and final signed-in acceptance remain mandatory.
+
+
+### 1 January 11:14 CET · phone publication action clearance (HOLD)
+
+Exact 49572b7d / run 53122822822 / job 164501718180: actual 1440 and 390 initial/review images and 390 publication reachability passed; at 320 after resizing, the real submit center was obscured. The single in-flow publication action now reserves scroll clearance for the fixed mobile navigation, safe-area inset and header; native nearest scrolling honours this margin. Keep the actual hit-target assertion, add whole-button geometry vs navigation and computed clearance, capture the 320 action before failure, and keep exact no-checkbox, private fields, publication review, atomicity and denial checks. No duplicated action or relaxed performance gate. New exact CI mandatory; no deployment or acceptance claim.
