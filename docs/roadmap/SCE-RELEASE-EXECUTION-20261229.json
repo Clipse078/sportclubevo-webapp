@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-01T03:45:32.830Z",
+  "asOf": "2027-01-01T04:00:18.156Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -4598,7 +4598,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2027-01-01T03:45:32.830Z",
+    "asOf": "2027-01-01T04:00:18.156Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -4755,7 +4755,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2027-01-01T03:45:32.830Z",
+      "asOf": "2027-01-01T04:00:18.156Z",
       "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -4901,15 +4901,16 @@
         "state": "READY",
         "sha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "alias": "stage.sportclubevo.com",
-        "signedInHosted": "UNVERIFIED; browser connection failed and executor offline",
+        "signedInHosted": "UNVERIFIED: application login reached, no signed-in hosted session; protected temporary share link expansion not authorized",
         "health": 200,
-        "diag": "200 exact STAGE ACCEPTANCE identity PASS",
+        "diag": "Last observed 200 exact STAGE ACCEPTANCE identity PASS; no fresh probe",
         "identity": "PASS",
         "dbFingerprint": "f2b339b5eb5271d1",
-        "probeAt": "2027-01-01T00:00:54.324Z",
-        "verifiedAt": "2027-01-01T00:00:54.324Z",
+        "probeAt": "2027-01-01T03:29:32.705Z",
+        "verifiedAt": "2027-01-01T03:29:32.705Z",
         "diagnostic": 200,
-        "databaseFingerprint": "f2b339b5eb5271d1"
+        "databaseFingerprint": "f2b339b5eb5271d1",
+        "metadataCheckedAt": "2027-01-01T04:00:18.156Z"
       },
       "deployedOriginalStageEvaluation": 82,
       "originalNotYetDeployed": 0,
@@ -7412,14 +7413,14 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2027-01-01T03:45:32.830Z",
-        "localTime": "2027-01-01T04:45:00+01:00",
+        "asOf": "2027-01-01T04:00:18.156Z",
+        "localTime": "2027-01-01T05:00:00+01:00",
         "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
         "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
         "healthAt": "2027-01-01T03:29:32.705Z",
-        "health": "Last observed 200; fresh probe not authorized",
+        "health": "Last observed 200; fresh protected probe not authorized",
         "diag": "Last observed 200",
         "identity": "Last observed PASS; current metadata READY",
         "newStageDeliveries": 0,
@@ -7427,9 +7428,9 @@
         "deployedOriginalStageEvaluation": 82,
         "verifiedOriginalStageEvaluation": 40,
         "originalNotYetDeployed": 0,
-        "additionalCR084": "Partial evaluation; successor HOLD.",
+        "additionalCR084": "Partial evaluation, revised PR #1237 HOLD.",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "0814953 15/17 passing, 2 paired labs pending; 6/6 governance passing. Exact signed-in persistent navigation and all current focused suite jobs green; local route isolation fallback prepared and checked, unpublished. No release or score inferred."
+        "work": "0814953 finished 15/17, 6/6 governance; five unchanged hard mobile budgets failed across two paired comparators. Exact recovery 415f183 published to same draft PR, new candidate 2/17 pass, 15 pending, 0 failed at checkpoint. No final acceptance or new STAGE deliveries."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -14867,6 +14868,381 @@
           "checks": "Next typegen, lifecycle governance 309 pages/234 visual, 54/55 route/design/dashboard tests plus 5/5 Clubcorner, scoped zero-warning lint, mobile impact PASS. One contrast-browser test blocked by missing local Chromium and denied download; not waived. Historical evidence retained; new source PENDING. Wait for parent paired results before publishing."
         },
         "executor": "Recovered exact checkout and matching dependency versions/integrities, local branch isolated; no cost or production changes."
+      },
+      "previousFifteenMinuteCheckpoint0500": {
+        "asOf": "2027-01-01T03:45:32.830Z",
+        "localTime": "2027-01-01T04:45:00+01:00",
+        "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+        "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+        "healthAt": "2027-01-01T03:29:32.705Z",
+        "health": "Last observed 200; fresh probe not authorized",
+        "diag": "Last observed 200",
+        "identity": "Last observed PASS; current metadata READY",
+        "newStageDeliveries": 0,
+        "deliveryAttribution": "No new STAGE deployment. #1274 remains exact evaluation deployment.",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial evaluation; successor HOLD.",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "0814953 15/17 passing, 2 paired labs pending; 6/6 governance passing. Exact signed-in persistent navigation and all current focused suite jobs green; local route isolation fallback prepared and checked, unpublished. No release or score inferred."
+      },
+      "reconciliation0500": {
+        "stage": {
+          "sha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+          "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+          "state": "READY",
+          "alias": "stage.sportclubevo.com",
+          "lastRuntimeHealth": "2027-01-01T03:29:32.705Z",
+          "health": "200 / diag 200 / identity PASS, ACCEPTANCE / DRY_RUN, historical only",
+          "freshProbe": "Protected access rejected temporary link expansion; no bypass or new authorization. Browser reached login but no signed-in session."
+        },
+        "prior": {
+          "sha": "0814953e0009f1d3a9c2e2bf2066afd804d78b7c",
+          "base": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+          "run": 53082671919,
+          "jobs": [
+            {
+              "id": 164375835664,
+              "name": "integrated (build)",
+              "result": "success"
+            },
+            {
+              "id": 164375836079,
+              "name": "integrated (typecheck)",
+              "result": "success"
+            },
+            {
+              "id": 164375836105,
+              "name": "material-custody-authenticated",
+              "result": "failure"
+            },
+            {
+              "id": 164375836197,
+              "name": "team-registration-authenticated",
+              "result": "success"
+            },
+            {
+              "id": 164375836284,
+              "name": "teams-seasons-authenticated",
+              "result": "success"
+            },
+            {
+              "id": 164375836304,
+              "name": "knowledge-discovery-authenticated",
+              "result": "success"
+            },
+            {
+              "id": 164375836378,
+              "name": "teams-productivity",
+              "result": "success"
+            },
+            {
+              "id": 164375836390,
+              "name": "receipt-bill-authenticated",
+              "result": "success"
+            },
+            {
+              "id": 164375836391,
+              "name": "material-custody",
+              "result": "success"
+            },
+            {
+              "id": 164375836435,
+              "name": "teams-productivity-authenticated",
+              "result": "success"
+            },
+            {
+              "id": 164375836560,
+              "name": "team-registration-focused",
+              "result": "success"
+            },
+            {
+              "id": 164375836577,
+              "name": "adaptive-navigation-authenticated",
+              "result": "failure"
+            },
+            {
+              "id": 164375836585,
+              "name": "teams-seasons-focused",
+              "result": "success"
+            },
+            {
+              "id": 164375836595,
+              "name": "adaptive-navigation-focused",
+              "result": "success"
+            },
+            {
+              "id": 164375836608,
+              "name": "knowledge-discovery",
+              "result": "success"
+            },
+            {
+              "id": 164375836983,
+              "name": "material-kits-authenticated",
+              "result": "success"
+            },
+            {
+              "id": 164375838426,
+              "name": "season-funding-procurement-focused",
+              "result": "success"
+            }
+          ],
+          "passed": 15,
+          "failed": 2,
+          "governance": "6/6 green",
+          "navigation": {
+            "job": 164375836577,
+            "artifact": 18380255477,
+            "signedInArtifact": 18379366836,
+            "hardFailures": [
+              "390 uncached 1-5 LCP",
+              "320 uncached 1-5 LCP"
+            ],
+            "relativeSignals": 30,
+            "repeatMobileLcp": [
+              {
+                "width": 390,
+                "baseline": 1236,
+                "candidate": 1236
+              },
+              {
+                "width": 320,
+                "baseline": 1232,
+                "candidate": 1224
+              }
+            ],
+            "repeatDesktopLcp": [
+              156,
+              140
+            ],
+            "searchOpenMobile": [
+              64.82,
+              65.73
+            ],
+            "taskNavigationUseful": [
+              853.61,
+              856.53
+            ],
+            "actualInteractionScores": "16/16 at 10; 480 timing samples",
+            "transferReductionMobile": "~7.8%",
+            "status": "Authenticated workflow passed; paired comparator failed. No acceptance."
+          },
+          "finance": {
+            "job": 164375836105,
+            "baselineArtifact": 18379827182,
+            "candidateArtifact": 18379980766,
+            "hardFailures": [
+              {
+                "cacheMode": "uncached",
+                "scenario": "funding",
+                "width": 390,
+                "metric": "repeat LCP",
+                "reason": "budget",
+                "after": 1276,
+                "target": 1000
+              },
+              {
+                "cacheMode": "uncached",
+                "scenario": "funding",
+                "width": 390,
+                "metric": "repeat useful route",
+                "reason": "budget",
+                "after": 1314.1867179999972,
+                "target": 1000
+              },
+              {
+                "cacheMode": "uncached",
+                "scenario": "material",
+                "width": 390,
+                "metric": "repeat useful route",
+                "reason": "budget",
+                "after": 1038.0563750000001,
+                "target": 1000
+              }
+            ],
+            "relativeSignals": 8,
+            "repeatFunding390": {
+              "baseLcp": 1268,
+              "baseUseful": 1303.941,
+              "afterLcp": 1276,
+              "afterUseful": 1314.187
+            },
+            "repeatMaterial390": {
+              "baseLcp": 924,
+              "baseUseful": 1017.688,
+              "afterLcp": 928,
+              "afterUseful": 1038.056
+            },
+            "status": "Functional funding/custody/stock-first/reviewed-shortage steps passed. Paired comparator failed."
+          },
+          "visual": "Inspected actual authenticated desktop/mobile navigation screenshots and approved CR084 targets: dockable rail, inline search, persistent labeled tabs and More operate; mobile shortcut geometry and active marker differ. Finance and custody actual screenshots inspected; no checkbox visible, review switch actual, synthetic annual account list long; jump screenshot captured mid smooth-scroll, not enough to assert settled positioning. Final visual acceptance not established."
+        },
+        "candidate": {
+          "pr": 1237,
+          "head": "415f183c5d83afaa292680e7574f7106a99801d0",
+          "tree": "38aa59f2dcd367144c003e219e43fccc7c7c62c4",
+          "parent": "0814953e0009f1d3a9c2e2bf2066afd804d78b7c",
+          "base": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+          "draft": true,
+          "status": "Published exact tree via CAS on existing draft; no merge or deployment. Branch and PR verified. 32 intended paths exact, local mirror tree matches.",
+          "run": 53085342308,
+          "governance": [
+            {
+              "id": 53085342212,
+              "name": "SCE database migration safety",
+              "status": "in_progress"
+            },
+            {
+              "id": 53085342256,
+              "name": "Clubcorner import verification",
+              "status": "in_progress"
+            },
+            {
+              "id": 53085342279,
+              "name": "SCE Design System governance",
+              "status": "in_progress"
+            },
+            {
+              "id": 53085342274,
+              "name": "SCE STAGE lint ratchet",
+              "status": "in_progress"
+            },
+            {
+              "id": 53085342261,
+              "name": "SCE performance safeguards",
+              "status": "in_progress"
+            },
+            {
+              "id": 53085342278,
+              "name": "SCE route lifecycle governance",
+              "status": "in_progress"
+            }
+          ],
+          "applicableJobs": [
+            {
+              "id": 164384314847,
+              "name": "material-custody",
+              "status": "completed",
+              "result": "success"
+            },
+            {
+              "id": 164384315082,
+              "name": "knowledge-discovery-authenticated",
+              "status": "in_progress",
+              "result": null
+            },
+            {
+              "id": 164384315100,
+              "name": "teams-productivity",
+              "status": "completed",
+              "result": "success"
+            },
+            {
+              "id": 164384315153,
+              "name": "integrated (typecheck)",
+              "status": "in_progress",
+              "result": null
+            },
+            {
+              "id": 164384315229,
+              "name": "teams-productivity-authenticated",
+              "status": "in_progress",
+              "result": null
+            },
+            {
+              "id": 164384315231,
+              "name": "integrated (build)",
+              "status": "in_progress",
+              "result": null
+            },
+            {
+              "id": 164384315411,
+              "name": "receipt-bill-authenticated",
+              "status": "queued",
+              "result": null
+            },
+            {
+              "id": 164384315427,
+              "name": "teams-seasons-focused",
+              "status": "queued",
+              "result": null
+            },
+            {
+              "id": 164384315428,
+              "name": "knowledge-discovery",
+              "status": "queued",
+              "result": null
+            },
+            {
+              "id": 164384315431,
+              "name": "material-custody-authenticated",
+              "status": "queued",
+              "result": null
+            },
+            {
+              "id": 164384315445,
+              "name": "material-kits-authenticated",
+              "status": "queued",
+              "result": null
+            },
+            {
+              "id": 164384315450,
+              "name": "team-registration-focused",
+              "status": "queued",
+              "result": null
+            },
+            {
+              "id": 164384315485,
+              "name": "adaptive-navigation-authenticated",
+              "status": "queued",
+              "result": null
+            },
+            {
+              "id": 164384315524,
+              "name": "teams-seasons-authenticated",
+              "status": "queued",
+              "result": null
+            },
+            {
+              "id": 164384315545,
+              "name": "adaptive-navigation-focused",
+              "status": "queued",
+              "result": null
+            },
+            {
+              "id": 164384315644,
+              "name": "team-registration-authenticated",
+              "status": "queued",
+              "result": null
+            },
+            {
+              "id": 164384316428,
+              "name": "season-funding-procurement-focused",
+              "status": "queued",
+              "result": null
+            }
+          ],
+          "changes": "Personal index route and existing loading isolated from neutral ancestor; finance budget same URL/root/provider and neutral fallback, parallel season and authorized view. Exact committed import invalidation of both relocated pages plus existing subtree. Hover-only outer link exact condition, unchanged ordered CSS; blocking gzip 67393 -> 65303, no performance pass inferred. Canonical lifecycle regenerated, new route evidence PENDING. Expanded exact focused route, finance authorization rejection/cache invalidation and CSS cases without relaxing gates. No checkbox, native API, schema, PROD/external writes or new paid runner.",
+          "local": "Typegen and route scanner 309 pages/234 visual no blockers, 26/26 focused finance/nav/import, 15/15 route-loading, 4/4 CSS tests, scoped lint zero warnings, mobile impact, correct YAML, exact tree. Prior route governance 54/55 +5/5; one local contrast test cannot launch Chromium. Broad local tsc exhausted 2/4GB heaps; exact build tsconfig attempt running; remote integrated typecheck mandatory.",
+          "currentCounts": {
+            "passed": 2,
+            "pending": 15,
+            "failed": 0
+          }
+        },
+        "asOf": "2027-01-01T04:00:18.156Z"
+      },
+      "activeReleaseCandidate": {
+        "pr": 1237,
+        "head": "415f183c5d83afaa292680e7574f7106a99801d0",
+        "tree": "38aa59f2dcd367144c003e219e43fccc7c7c62c4",
+        "base": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "run": 53085342308,
+        "state": "DRAFT; exact CI in progress, HOLD",
+        "reconciliation": "reconciliation0500"
       }
     }
   }
