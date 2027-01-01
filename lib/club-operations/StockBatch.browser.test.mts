@@ -11,7 +11,7 @@ const browserTest=it.skipIf(!process.env.SCE_TEST_CHROMIUM_EXECUTABLE&&!existsSy
 type FixtureWindow=Window & typeof globalThis & {writes:Record<string,string>[];release:()=>void;openReturn:()=>void};
 browserTest("atomic issue and mixed-condition return work at phone, desktop and ultrawide with no overflow",async()=>{
   const compiler=await compile(["theme","preflight","utilities"].map(part=>readFileSync(resolve("node_modules/tailwindcss",part+".css"),"utf8")).join("\n"));
-  const css=compiler.build(["StockBatch","OperationForm","PersonPicker"].map(name=>readFileSync("lib/club-operations/"+name+".tsx","utf8")).join(" ").split(/[\s"'<>]+/));
+  const css=compiler.build(["StockBatch","StockBatchSelectionForm","OperationForm","PersonPicker"].map(name=>readFileSync("lib/club-operations/"+name+".tsx","utf8")).join(" ").split(/[\s"'<>]+/));
   const result=await build({bundle:true,write:false,jsx:"automatic",platform:"browser",define:{"process.env.NODE_ENV":'"production"'},
     stdin:{loader:"tsx",resolveDir:process.cwd(),contents:`
       import {createRoot} from "react-dom/client";
@@ -41,12 +41,18 @@ browserTest("atomic issue and mixed-condition return work at phone, desktop and 
     page.setDefaultTimeout(5000);
     const noOverflow=async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
     const confirmed=page.getByRole("button",{name:"Ausgabe bestätigen"});
+    await page.getByRole("button",{name:"Verfügbaren Bestand laden"}).waitFor();
+    expect(await confirmed.count()).toBe(0);
+    expect(await page.getByRole("spinbutton",{name:/Menge/}).count()).toBe(0);
     await page.getByRole("button",{name:"Verfügbaren Bestand laden"}).click();
     await page.getByRole("combobox",{name:"Saison",exact:true}).selectOption("example-season");
     await page.getByRole("combobox",{name:"Verantwortung ändern"}).fill("Te");
     await page.getByRole("option",{name:"Testperson"}).click();
     await page.getByRole("button",{name:/Ball.*Hinzufügen/}).click();
     await page.getByRole("button",{name:/Trikot.*Hinzufügen/}).click();
+    await page.getByRole("button",{name:/Zur Buchung/}).click();
+    await confirmed.waitFor();
+    expect(await page.evaluate(()=>document.activeElement?.tagName)).toBe("H3");
     await page.getByRole("spinbutton",{name:/Menge/}).first().fill("5");
     expect(await confirmed.isDisabled()).toBe(true);
     await page.getByRole("spinbutton",{name:/Menge/}).first().fill("2");
