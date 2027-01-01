@@ -53,7 +53,21 @@ const staffId="team-qa-staff-assignment";
 type Scenario={name:string;path:string;ready:(page:Page)=>Locator;prepare:(page:Page)=>Promise<Locator>};
 async function control(page:Page,name:string|RegExp){
   const sw=page.getByRole("switch",{name}),legacy=page.getByRole("checkbox",{name});
-  if(mode==="candidate"){await sw.waitFor();assert.equal(await sw.count(),1);assert.equal(await legacy.count(),0);const box=await sw.boundingBox();assert(box&&box.width>=44&&box.height>=44,"Canonical switch target");return sw;}
+  if(mode==="candidate"){
+    await sw.waitFor();assert.equal(await sw.count(),1);assert.equal(await legacy.count(),0);
+    const geometry=await sw.evaluate(el=>{
+      const rect=el.getBoundingClientRect(),style=getComputedStyle(el);
+      const ancestors:{tag:string;transform:string;zoom:string}[]=[];
+      for(let node:Element|null=el;node;node=node.parentElement){
+        const computed=getComputedStyle(node);
+        const zoom=computed.getPropertyValue("zoom");
+        if(computed.transform!=="none"||zoom&&zoom!=="1"&&zoom!=="normal")ancestors.push({tag:node.tagName,transform:computed.transform,zoom});
+      }
+      return {width:rect.width,height:rect.height,cssWidth:style.width,cssHeight:style.height,minWidth:style.minWidth,minHeight:style.minHeight,display:style.display,target:el.getAttribute("data-sce-switch-target"),control:el.getAttribute("data-sce-switch-control"),viewport:innerWidth,ancestors};
+    });
+    assert(geometry.width>=44&&geometry.height>=44,JSON.stringify({message:"Canonical switch target",name:String(name),...geometry}));
+    return sw;
+  }
   const either=sw.or(legacy);await either.waitFor();assert.equal(await either.count(),1);return either;
 }
 const scenarios:Scenario[]=[
@@ -231,6 +245,8 @@ async function main(){
           });
           assert(!m.overflow&&m.lcp!==null&&m.cls!==null,"Missing valid document metric or horizontal overflow");
           entries.push({scenario:scenario.name,width,cache,visit,usefulMs,lcp:m.lcp,cls:m.cls,ttfb:m.ttfb,transfer:m.transfer,cachedStatic:m.cachedStatic,lcpAttribution:m.lcpAttribution,staticWaterfall:m.staticWaterfall,paintTrace:m.paintTrace});
+          // Keep partial diagnostics if a later functional/geometry gate fails; the comparator still requires the complete exact lab.json.
+          writeFileSync(output+"/partial.json",JSON.stringify({sha:expectedSha,mode,entries,actions,complete:false}));
         }
 
         if(cache==="warm-cache"){

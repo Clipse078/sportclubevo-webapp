@@ -252,7 +252,7 @@ export default function StepSeasonAndOrgUnit({
                         )}
                       >
                         <label htmlFor={unitControlId + "-" + ou.id} className="flex min-w-0 flex-1 items-center gap-2 cursor-pointer">
-                        <SwitchThumb id={unitControlId + "-" + ou.id} checked={isSelected} onChange={() => onOrgUnitToggle(ou.id)} aria-label={ou.name} aria-describedby={isPrimary ? unitControlId + "-primary-" + ou.id : undefined} />
+                        <SwitchThumb touchTarget="comfortable" id={unitControlId + "-" + ou.id} checked={isSelected} onChange={() => onOrgUnitToggle(ou.id)} aria-label={ou.name} aria-describedby={isPrimary ? unitControlId + "-primary-" + ou.id : undefined} />
 
                         <div className="flex min-w-0 flex-1 items-center gap-2">
                           <span className="truncate text-sm font-medium text-[var(--foreground)]">

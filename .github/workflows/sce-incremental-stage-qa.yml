@@ -2208,6 +2208,7 @@ jobs:
           name: signed-in-team-release-paired-candidate
           path: |
             /tmp/sce-team-release-paired/candidate.json
+            .tmp/team-release-paired/partial.json
             .tmp/team-release-paired/*.png
           if-no-files-found: warn
       - uses: actions/checkout@v4

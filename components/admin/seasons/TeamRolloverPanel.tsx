@@ -333,7 +333,7 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
             {displayed.map((team) => (
               <li key={team.id}>
                 <label htmlFor={`rollover-team-${seasonId}-${team.id}`} className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-[var(--surface)]">
-                  <SwitchThumb
+                  <SwitchThumb touchTarget="comfortable"
                     id={`rollover-team-${seasonId}-${team.id}`}
                     aria-label={`${team.name} übernehmen`}
                     disabled={submitting}
@@ -361,7 +361,7 @@ function SeasonTeamPicker({ seasonId, seasonName }: TeamRolloverPanelProps) {
           </ul>
           {selectedWithSportOffer > 0 && (
             <div className="mt-3">
-              <SwitchToggle
+              <SwitchToggle touchTarget="comfortable"
                 id={`rollover-sport-offer-${seasonId}`}
                 label="Sportangebot übernehmen"
                 description="Turniermodus und Ranglisten-Einstellung aus der vorherigen Team-Saison."

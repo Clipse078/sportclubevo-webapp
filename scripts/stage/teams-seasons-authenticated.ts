@@ -173,6 +173,15 @@ async function main(){
       assert.equal(await documents.getAttribute("aria-checked"),String(savedStaff.readDocuments));
       assert.equal(await attendance.getAttribute("aria-checked"),String(savedStaff.recordAttendance));
       assert.equal(await staffPanel.getByRole("checkbox").count(),0);
+      for(const size of [1440,390,320]) {
+        await page.setViewportSize({width:size,height:900});
+        for(const control of [documents,attendance]) {
+          const box=await control.boundingBox();
+          assert(box&&box.width>=44&&box.height>=44,JSON.stringify({scope:"staff rights",size,box}));
+        }
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Staff rights fit the viewport");
+      }
+      await page.setViewportSize({width,height:900});
       await documents.focus();await page.keyboard.press("Space");
       assert.equal(await documents.getAttribute("aria-checked"),String(!savedStaff.readDocuments));
       await attendance.focus();await page.keyboard.press("Enter");
@@ -213,6 +222,15 @@ async function main(){
       assert.equal(await confirmation.getAttribute("aria-checked"),"false");
       assert(await rosterSheet.getByRole("button",{name:"Wechseln",exact:true}).isDisabled());
       assert.equal(await rosterSheet.getByRole("checkbox").count(),0);
+      for(const size of [1440,390,320]) {
+        await page.setViewportSize({width:size,height:900});
+        for(const control of [confirmation,noteShare]) {
+          const box=await control.boundingBox();
+          assert(box&&box.width>=44&&box.height>=44,JSON.stringify({scope:"roster review",size,box}));
+        }
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Roster review fits the viewport");
+      }
+      await page.setViewportSize({width,height:900});
       await shot(page,"roster-transfer-switches-"+width);
       await rosterSheet.getByRole("button",{name:"Abbrechen",exact:true}).click();
       await rosterSheet.waitFor({state:"hidden"});

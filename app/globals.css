@@ -3361,6 +3361,13 @@ button[data-sce-switch-control="true"][role="switch"] {
   background: transparent;
   cursor: pointer;
 }
+/* Comfortable review-row target: the painted track/thumb remain unchanged. */
+button[data-sce-switch-control="true"][role="switch"][data-sce-switch-target="comfortable"] {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+}
 button[data-sce-switch-control="true"][role="switch"]:disabled {
   cursor: not-allowed;
 }

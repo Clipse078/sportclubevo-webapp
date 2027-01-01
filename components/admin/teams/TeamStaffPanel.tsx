@@ -103,9 +103,9 @@ export default function TeamStaffPanel({ teamId, seasonId, season, teamName, row
             {duplicate && <p role="alert">Diese Person hat die Rolle bereits.</p>}
             <div>
               <h4 className="flex items-center gap-2 font-semibold"><ShieldCheck size={17} />Zusätzliche Rechte</h4>
-              <div className="flex flex-wrap gap-x-6">
-                {keys.map(key => <label key={key} htmlFor={accessId + "-" + key} className="flex min-h-11 cursor-pointer items-center gap-2">
-                  <SwitchThumb id={accessId + "-" + key} checked={access[key]} disabled={busy} aria-label={rights[key]} onChange={checked => setAccess(previous => ({ ...previous, [key]: checked }))} />
+              <div className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+                {keys.map(key => <label key={key} htmlFor={accessId + "-" + key} className="flex min-h-12 min-w-0 cursor-pointer items-center gap-2">
+                  <SwitchThumb touchTarget="comfortable" id={accessId + "-" + key} checked={access[key]} disabled={busy} aria-label={rights[key]} onChange={checked => setAccess(previous => ({ ...previous, [key]: checked }))} />
                   <span className="min-w-0 break-words">{rights[key]}</span>
                 </label>)}
               </div>
