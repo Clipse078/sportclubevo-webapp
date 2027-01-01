@@ -226,6 +226,13 @@ async function main(){
         await page.keyboard.press("Escape");
         await searchDialog.waitFor({state:"hidden"});
         assert(await searchTrigger.evaluate(el=>el===document.activeElement));
+        const closedSearch=page.locator("dialog[data-sce-navigation-search]");
+        const closed=await closedSearch.evaluate(el=>{const style=getComputedStyle(el);return {open:(el as HTMLDialogElement).open,visibility:style.visibility,pointerEvents:style.pointerEvents,contentVisibility:style.contentVisibility,width:el.getBoundingClientRect().width};});
+        assert(!closed.open&&closed.visibility==="hidden"&&closed.pointerEvents==="none"&&closed.contentVisibility==="hidden"&&closed.width>0);
+        await searchTrigger.click();await searchInput.waitFor();
+        assert(await searchDialog.evaluate(el=>el.matches(":modal")&&getComputedStyle(el).contentVisibility==="visible"));
+        await page.keyboard.press("Escape");await searchDialog.waitFor({state:"hidden"});
+        assert(await searchTrigger.evaluate(el=>el===document.activeElement));
         assert(await main.isVisible(),"Search dismissal must restore the workspace, not reopen More");
         await more.click();await drawer.waitFor();
         await drawer.getByRole("button",{name:"Navigation schliessen"}).waitFor();
