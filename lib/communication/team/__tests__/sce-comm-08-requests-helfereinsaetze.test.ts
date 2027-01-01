@@ -9,6 +9,7 @@ import {
   listRequestNonRespondedSnapshotIds,
   listRequestSlotsWithOpenCapacity,
   listRequestsWithOpenCapacity,
+  loadRequestTimelineBatch,
   sendTeamRequestCommunication,
   unclaimTeamRequestSlot,
 } from "@/lib/communication/team/team-request-communication-service";
@@ -428,6 +429,61 @@ describe("SCE-COMM-08 requests & Helfereinsätze", () => {
       communicationIds: ["comm-req-1"],
     });
     expect(openRequests).toEqual(["comm-req-1"]);
+  });
+
+  it.each([1,8,30])("reads capacity for %i active requests in two tenant-scoped statements", async count => {
+    const requests=Array.from({length:count},(_,i)=>({communicationId:"request-"+i,lifecycle:"OPEN",deadlineAt:null,slots:[{id:"slot-"+i,requiredCapacity:2}]}));
+    mocks.platformCommunicationRequest.findMany.mockResolvedValue(requests);
+    mocks.platformCommunicationRequestClaim.groupBy.mockResolvedValue(requests.map((r,i)=>({slotId:r.slots[0].id,_count:{_all:i===0?2:1}})));
+    const ids=requests.map(r=>r.communicationId);
+    expect(await listRequestsWithOpenCapacity({tenantId:"tenant-a",communicationIds:ids})).toEqual(ids.slice(1));
+    expect(mocks.platformCommunicationRequest.findMany).toHaveBeenCalledTimes(1);
+    expect(mocks.platformCommunicationRequest.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where:{tenantId:"tenant-a",communicationId:{in:ids},lifecycle:"OPEN"},
+      select:expect.objectContaining({slots:{where:{tenantId:"tenant-a"},select:{id:true,requiredCapacity:true}}}),
+    }));
+    expect(mocks.platformCommunicationRequestClaim.groupBy).toHaveBeenCalledTimes(1);
+    expect(mocks.platformCommunicationRequestClaim.groupBy).toHaveBeenCalledWith({
+      by:["slotId"],where:{tenantId:"tenant-a",slotId:{in:requests.map(r=>r.slots[0].id)}},_count:{_all:true},
+    });
+  });
+
+  it("does not query expired or empty request slots and retains unclaimed capacity", async () => {
+    const requests=[
+      {communicationId:"expired",lifecycle:"OPEN",deadlineAt:new Date("2000-01-01"),slots:[{id:"expired-slot",requiredCapacity:1}]},
+      {communicationId:"empty",lifecycle:"OPEN",deadlineAt:null,slots:[]},
+      {communicationId:"available",lifecycle:"OPEN",deadlineAt:null,slots:[{id:"free-slot",requiredCapacity:1}]},
+    ];
+    mocks.platformCommunicationRequest.findMany.mockResolvedValue(requests);
+    mocks.platformCommunicationRequestClaim.groupBy.mockResolvedValue([]);
+    expect(await listRequestsWithOpenCapacity({tenantId:"tenant-a",communicationIds:requests.map(r=>r.communicationId)})).toEqual(["available"]);
+    expect(mocks.platformCommunicationRequestClaim.groupBy).toHaveBeenCalledTimes(1);
+    expect(mocks.platformCommunicationRequestClaim.groupBy).toHaveBeenCalledWith({
+      by:["slotId"],where:{tenantId:"tenant-a",slotId:{in:["free-slot"]}},_count:{_all:true},
+    });
+  });
+
+  it("batches timeline capacity and viewer claims without disclosing organizer-only claimant data", async () => {
+    const slot=(id:string)=>({id,sortOrder:0,label:id,description:null,requiredCapacity:2,startAt:null,endAt:null});
+    const request=(id:string)=>({id:"req-"+id,communicationId:id,lifecycle:"OPEN",deadlineAt:null,closedAt:null,eventId:null,slots:[slot("slot-"+id)]});
+    mocks.platformCommunicationRequest.findMany.mockResolvedValue([request("a"),request("b")]);
+    mocks.platformCommunicationRecipientSnapshot.findMany.mockResolvedValue([{id:"mine",communicationId:"a"}]);
+    mocks.platformCommunicationRequestClaim.groupBy.mockResolvedValue([{slotId:"slot-a",_count:{_all:1}},{slotId:"slot-b",_count:{_all:2}}]);
+    mocks.platformCommunicationRequestClaim.findMany.mockResolvedValue([{slotId:"slot-a",recipientSnapshotId:"mine"}]);
+    const result=await loadRequestTimelineBatch({tenantId:"tenant-a",teamId:"team-1",items:[{communicationId:"a",kind:"REQUEST"},{communicationId:"b",kind:"REQUEST"},{communicationId:"other",kind:"MESSAGE"}],viewerUserId:"user-a",viewerCanSend:false});
+    expect([...result.keys()]).toEqual(["a","b"]);
+    expect(result.get("a")).toMatchObject({canClaim:true,canManage:false,canViewClaimantDetail:false,viewerClaimedSlotIds:["slot-a"],slots:[{remainingCapacity:1,viewerHasClaim:true}]});
+    expect(result.get("b")).toMatchObject({canClaim:false,canManage:false,canViewClaimantDetail:false,viewerClaimedSlotIds:[],slots:[{remainingCapacity:0,viewerHasClaim:false}]});
+    expect(mocks.platformCommunicationRequest.findMany).toHaveBeenCalledTimes(1);
+    expect(mocks.platformCommunicationRequest.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where:{tenantId:"tenant-a",communicationId:{in:["a","b"]},communication:{tenantId:"tenant-a",kind:"REQUEST",status:"PUBLISHED",conversation:{tenantId:"tenant-a",teamId:"team-1"}}},
+    }));
+    expect(mocks.platformCommunicationRecipientSnapshot.findMany).toHaveBeenCalledTimes(1);
+    expect(mocks.platformCommunicationRequestClaim.groupBy).toHaveBeenCalledTimes(1);
+    expect(mocks.platformCommunicationRequestClaim.findMany).toHaveBeenCalledTimes(1);
+    expect(mocks.platformCommunicationRequestClaim.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where:{tenantId:"tenant-a",slotId:{in:["slot-a","slot-b"]},recipientSnapshotId:{in:["mine"]}},
+    }));
   });
 
   it("locks slot row FOR UPDATE during claim (concurrency)", () => {

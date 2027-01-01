@@ -6,5 +6,5 @@
   "compatibility": "unchanged",
   "reason": "Overlap 9. Page the web finance register at the database. Only the selected account loads documents. Native has no register screen or new endpoint in this change.",
   "access": "Resolve fresh finance view and administration rights with the active tenant. Require separate directory grants, preserve independent supplier approval and existing write checks.",
-  "verification": "Use synthetic migrated fixtures and authenticated 1440 and 390 px register paging, restricted role, literal filters, contact selection and switch cancellation. Do not record a payment."
+  "verification": "Use synthetic migrated fixtures and authenticated 1440 and 390 px register paging, restricted role, literal filters, contact selection and switch cancellation. Do not record a payment. Added grouped/no-search vs text-search parity for mixed currencies, empty and settled accounts, mandatory 9-case disposable PostgreSQL test and unchanged paired p75 budget."
 }

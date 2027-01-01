@@ -643,28 +643,28 @@ export async function listRequestsWithOpenCapacity(input: {
       communicationId: { in: [...input.communicationIds] },
       lifecycle: "OPEN",
     },
-    include: { slots: true },
+    select: {
+      communicationId: true, lifecycle: true, deadlineAt: true,
+      slots: { where: { tenantId: input.tenantId }, select: { id: true, requiredCapacity: true } },
+    },
   });
-
-  const openCommunicationIds: string[] = [];
-  for (const request of requests) {
-    if (request.deadlineAt && request.deadlineAt.getTime() < Date.now()) continue;
-    const slotIds = request.slots.map((s) => s.id);
-    const claimCounts =
-      slotIds.length === 0
-        ? []
-        : await prisma.platformCommunicationRequestClaim.groupBy({
-            by: ["slotId"],
-            where: { tenantId: input.tenantId, slotId: { in: slotIds } },
-            _count: { _all: true },
-          });
-    const countBySlot = new Map(claimCounts.map((row) => [row.slotId, row._count._all]));
-    const hasOpen = request.slots.some(
-      (slot) => (countBySlot.get(slot.id) ?? 0) < slot.requiredCapacity,
-    );
-    if (hasOpen) openCommunicationIds.push(request.communicationId);
-  }
-  return openCommunicationIds;
+  // Reminder previews share one tenant-scoped capacity read, irrespective of
+  // the number of requests. Claim mutations retain their own locked recheck.
+  const start = new Date();
+  const active = requests.filter(request => requestIsEffectivelyOpen({ ...request, now: start }));
+  const slotIds = active.flatMap(request => request.slots.map(slot => slot.id));
+  if (slotIds.length === 0) return [];
+  const claimCounts = await prisma.platformCommunicationRequestClaim.groupBy({
+    by: ["slotId"],
+    where: { tenantId: input.tenantId, slotId: { in: slotIds } },
+    _count: { _all: true },
+  });
+  const countBySlot = new Map(claimCounts.map(row => [row.slotId, row._count._all]));
+  const now = new Date();
+  return active
+    .filter(request => requestIsEffectivelyOpen({ ...request, now }) &&
+      request.slots.some(slot => (countBySlot.get(slot.id) ?? 0) < slot.requiredCapacity))
+    .map(request => request.communicationId);
 }
 
 export async function listRequestSlotsWithOpenCapacity(input: {
@@ -796,10 +796,11 @@ export async function loadRequestTimelineBatch(input: {
       where:{tenantId,communicationId,deliveryUserId:viewerUserId},select:{id:true,communicationId:true},
     }),
   ]);
+  if (!requests.length) return map;
   const slotId={in:requests.flatMap(r=>r.slots.map(s=>s.id))};
   const [counts,claims]=await Promise.all([
-    prisma.platformCommunicationRequestClaim.groupBy({by:["slotId"],where:{tenantId,slotId},_count:{_all:true}}),
-    snapshots.length ? prisma.platformCommunicationRequestClaim.findMany({
+    slotId.in.length ? prisma.platformCommunicationRequestClaim.groupBy({by:["slotId"],where:{tenantId,slotId},_count:{_all:true}}) : [],
+    slotId.in.length && snapshots.length ? prisma.platformCommunicationRequestClaim.findMany({
       where:{tenantId,slotId,recipientSnapshotId:{in:snapshots.map(s=>s.id)}},
       select:{slotId:true,recipientSnapshotId:true},
     }) : [],

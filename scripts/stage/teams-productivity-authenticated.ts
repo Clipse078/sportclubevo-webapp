@@ -330,6 +330,117 @@ async function main(){
       console.log("SCE_REGISTER_SMOKE",width,"page 2, filtered reset, isolated detail, switch, cancel");
       console.log("Overlap verified",width);
     }
+    // OA11: actual signed-in People reader vs independently granted contact
+    // reader. Seed only this disposable local tenant and a distinct tenant.
+    const peopleReader="overlap-directory-reader@example.test";
+    const readerId="overlap-directory-reader";
+    const guardianId="overlap-directory-guardian";
+    const childId="overlap-directory-child";
+    const guardianMailbox="overlap-directory-private@example.invalid";
+    const foreignMailbox="overlap-directory-foreign@example.invalid";
+    const guardianName="Synthetic Directory Guardian", childName="Synthetic Directory Child";
+    const peopleView=await db.permission.findUniqueOrThrow({where:{key:PERMISSIONS.PEOPLE_VIEW}});
+    const contactView=await db.permission.findUniqueOrThrow({where:{key:PERMISSIONS.PEOPLE_CONTACT_VIEW}});
+    const campaignIssue=await db.permission.findUniqueOrThrow({where:{key:PERMISSIONS.CONSENT_LINK_ISSUE}});
+    await db.rolePermission.createMany({data:[{roleId:ids.clubAdminRoleId,permissionId:contactView.id},{roleId:ids.clubAdminRoleId,permissionId:campaignIssue.id}],skipDuplicates:true});
+    const directoryRole=await db.role.create({data:{key:"overlap-fixture-directory-reader",name:"Synthetic directory-only reader",scope:"TENANT",tenantId}});
+    await db.rolePermission.create({data:{roleId:directoryRole.id,permissionId:peopleView.id}});
+    await db.user.create({data:{id:readerId,email:peopleReader,firstName:"Synthetic",lastName:"Directory reader",passwordHash:await hashPassword(password!),tenantId}});
+    await db.tenantMembership.create({data:{tenantId,userId:readerId,isActive:true}});
+    await db.userRole.create({data:{tenantId,userId:readerId,roleId:directoryRole.id}});
+    await db.person.createMany({data:[
+      {id:guardianId,tenantId,firstName:"Synthetic",lastName:"Directory Guardian",displayName:guardianName,email:guardianMailbox},
+      {id:childId,tenantId,firstName:"Synthetic",lastName:"Directory Child",displayName:childName,dateOfBirth:new Date("2016-01-01")},
+    ]});
+    await db.guardianRelationship.create({data:{tenantId,childPersonId:childId,guardianPersonId:guardianId}});
+    const foreignTenant="overlap-directory-foreign";
+    await db.tenant.create({data:{id:foreignTenant,key:foreignTenant,name:"Synthetic foreign directory"}});
+    await db.person.create({data:{id:"overlap-directory-foreign-person",tenantId:foreignTenant,firstName:"Foreign",lastName:"Directory Person",email:foreignMailbox}});
+    await db.person.createMany({data:[
+      ...Array.from({length:55},(_,i)=>{const n=String(i+1).padStart(3,"0");return {tenantId,id:"overlap-consent-"+n,firstName:n,lastName:"OA11 Consent Fixture",displayName:"OA11 Consent Fixture "+n};}),
+      {tenantId,id:"overlap-consent-inactive",firstName:"056",lastName:"OA11 Consent Fixture",displayName:"OA11 Consent Fixture 056",isActive:false},
+      {tenantId:foreignTenant,id:"overlap-consent-foreign",firstName:"057",lastName:"OA11 Consent Fixture",displayName:"OA11 Consent Fixture 057"},
+    ]});
+    for(const [account,contactAllowed] of [[email,true],[peopleReader,false]] as const){
+      const directoryContext=await browser.newContext({viewport:{width:1440,height:900},locale:"de-CH"});
+      await directoryContext.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+      const directory=await directoryContext.newPage();directory.setDefaultTimeout(30000);
+      try{
+        await login(directory,account);
+        for(const width of [1440,390,320]){
+          await directory.setViewportSize({width,height:900});
+          const response=await directory.goto(base+"/dashboard/persons");
+          assert(response&&response.ok(),"Directory load must succeed for existing people.view");
+          const html=await response.text();
+          assert(!html.includes(foreignMailbox),"Foreign tenant contact in initial server response");
+          if(!contactAllowed)assert(!html.includes(guardianMailbox),"Denied mailbox in initial server response/RSC");
+          const search=directory.getByRole("textbox",{name:"Personen suchen"});
+          await search.waitFor();
+          const parentRow=directory.locator('a[href="/dashboard/persons/'+guardianId+'"]').filter({hasText:guardianName}).first();
+          const childRow=directory.locator('a[href="/dashboard/persons/'+childId+'"]').filter({hasText:childName}).first();
+          await search.fill(guardianName);await parentRow.waitFor();
+          const relation=parentRow.getByText("Elternkontakt für "+childName,{exact:true});
+          if(contactAllowed){
+            await relation.waitFor();
+            await parentRow.getByText(guardianMailbox,{exact:true}).waitFor();
+          }else{
+            assert.equal(await relation.count(),0);
+            assert.equal(await parentRow.getByText(guardianMailbox,{exact:true}).count(),0);
+          }
+          await search.fill(guardianMailbox);
+          if(contactAllowed){
+            await directory.getByRole("status").filter({hasText:/^1 Person angezeigt$/}).waitFor();
+            await parentRow.waitFor();
+          }else{
+            await directory.getByText("Keine Treffer",{exact:true}).waitFor();
+            assert.equal(await parentRow.count(),0);
+          }
+          await search.fill(foreignMailbox);await directory.getByText("Keine Treffer",{exact:true}).waitFor();
+          await search.fill(childName);await childRow.waitFor();
+          await directory.getByRole("status").filter({hasText:contactAllowed?/^2 Personen angezeigt$/:/^1 Person angezeigt$/}).waitFor();
+          if(contactAllowed)await parentRow.waitFor();else assert.equal(await parentRow.count(),0);
+          await fit(directory,width);
+          await directory.screenshot({path:".tmp/teams-productivity-auth/directory-"+(contactAllowed?"contact":"reader")+"-"+width+".png",fullPage:true});
+          console.log("SCE_DIRECTORY_SMOKE",width,contactAllowed?"contact":"directory-only","name, mailbox, family search and foreign tenant isolation");
+          const campaign=directory.getByRole("region",{name:"Einladungskontakte für Medienfreigaben"});
+          if(!contactAllowed){assert.equal(await campaign.count(),0,"Directory-only role cannot open consent review");}
+          else {
+            await campaign.getByRole("button",{name:"Einladungskontakte prüfen",exact:true}).click();
+            const recipientSearch=campaign.getByRole("searchbox",{name:"Aktive Personen suchen"});
+            await recipientSearch.fill("OA11 Consent Fixture");
+            const selector=(n:string)=>campaign.getByRole("switch",{name:"OA11 Consent Fixture "+n+" prüfen",exact:true});
+            await campaign.getByText("Seite 1 von 3",{exact:true}).waitFor();
+            await selector("001").waitFor();
+            assert.equal(await campaign.getByRole("switch",{name:/^OA11 Consent Fixture .* prüfen$/}).count(),25);
+            await selector("001").click();
+            assert.equal(await selector("001").isChecked(),true);
+            await campaign.getByRole("button",{name:"Weiter",exact:true}).click();
+            await campaign.getByText("Seite 2 von 3",{exact:true}).waitFor();
+            await selector("026").waitFor();
+            assert.equal(await selector("001").count(),0);
+            await campaign.getByText(/1 ausgewählt/).waitFor();
+            await fit(directory,width);
+            await directory.screenshot({path:".tmp/teams-productivity-auth/consent-page2-"+width+".png",fullPage:true});
+            await campaign.getByRole("button",{name:"Weiter",exact:true}).click();
+            await campaign.getByText("Seite 3 von 3",{exact:true}).waitFor();
+            await selector("055").waitFor();
+            assert.equal(await campaign.getByRole("switch",{name:/^OA11 Consent Fixture .* prüfen$/}).count(),5);
+            await recipientSearch.fill("OA11 Consent Fixture 055");
+            await campaign.getByText("Seite 1 von 1",{exact:true}).waitFor();
+            await selector("055").waitFor();
+            assert.equal(await campaign.getByRole("switch",{name:/^OA11 Consent Fixture .* prüfen$/}).count(),1);
+            await campaign.getByText(/1 ausgewählt/).waitFor();
+            await recipientSearch.fill("OA11 Consent Fixture 057");
+            await campaign.getByText("Keine passenden aktiven Personen.",{exact:true}).waitFor();
+            assert.equal(await campaign.getByRole("switch",{name:/^OA11 Consent Fixture .* prüfen$/}).count(),0);
+            await campaign.getByRole("button",{name:"Auswahl leeren",exact:true}).click();
+            await fit(directory,width);
+            await directory.screenshot({path:".tmp/teams-productivity-auth/consent-filter-"+width+".png",fullPage:true});
+            console.log("SCE_CONSENT_PICKER_SMOKE",width,"filtered 55 across 3 pages; selection stable; inactive and foreign excluded");
+          }
+        }
+      }finally{await directoryContext.close();}
+    }
     console.log("Signed-in real application: current and historical season analytics, publication and org drilldown, restricted team-only role, synthetic 1-to-3 task assignments with same-browser invalidation; desktop/mobile evidence. Foreground remote-device revision check tested; no push mechanism or real assignment form asserted.");
   }finally{await browser.close();}
 }

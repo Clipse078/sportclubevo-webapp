@@ -1,5 +1,5 @@
 import { membershipDayForTenant } from "@/lib/people/membership-validation";
-import { familyEdges } from "@/lib/people/family-edges";
+import { familyDirectoryChildren } from "@/lib/people/family-edges";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
 import {ConsentCampaignPanel} from "@/components/consent/ConsentCampaignPanel";
@@ -30,13 +30,17 @@ export default async function PersonsPage({searchParams}:{searchParams:Promise<{
   const [tenant,params] = await Promise.all([getActiveTenant(),searchParams]);
   const initialRole=params.role==="spieler"||params.role==="trainer_staff"?params.role:"alle";
   const membershipDay = membershipDayForTenant(new Date(), tenant?.timezone);
+  // Match the existing contact-only family navigation gate. Resolve once for both
+  // reads, before the directory can select or serialize a contact field.
+  const contactAccess = tenantId && tenant?.id===tenantId
+    ? resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenantId).then(result => result.kind==="granted")
+    : Promise.resolve(false);
   const [persons,orgUnits,teams,activeSeason,edges,create,assign] = await Promise.all([
-    tenantId ? getPersonDirectoryRows(tenantId,membershipDay) : [],
+    tenantId ? contactAccess.then(allowed => getPersonDirectoryRows(tenantId,membershipDay,allowed)) : [],
     tenantId ? getOrgUnitsForTenant(tenantId) : [],
     tenantId ? getTeamsForTenant(tenantId) : [],
     tenantId ? getActiveSeasonForTenant(tenantId) : null,
-    tenantId && tenant?.id===tenantId ? resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenantId)
-      .then(permission=>permission.kind==="granted"?familyEdges(tenantId,membershipDay):[]) : [],
+    tenantId ? contactAccess.then(allowed => allowed ? familyDirectoryChildren(tenantId,membershipDay) : []) : [],
     tenantId ? resolveRequestAnyPermission(PERSON_CREATE_PERMISSIONS,tenantId) : null,
     tenantId ? resolveRequestAnyPermission([PERMISSIONS.PEOPLE_MANAGE],tenantId) : null,
   ]);
@@ -103,7 +107,7 @@ export default async function PersonsPage({searchParams}:{searchParams:Promise<{
           canCreate={canCreate}
           canAssign={canAssign}
         />
-        <ConsentCampaignPanel persons={persons.filter(p=>p.isActive).map(p=>({id:p.id,name:p.name,imageUrl:p.imageUrl}))}/>
+        <ConsentCampaignPanel key={tenantId??"none"}/>
       </ListPagePattern>
     </PageShell>
   );

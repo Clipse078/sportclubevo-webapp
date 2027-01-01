@@ -23,6 +23,12 @@ export const nextConfig: NextConfig = {
   serverExternalPackages: previewDriver ? ["sce-meeting-reader", "sce-preview-driver"] :
     previewReader || workspaceReader ? ["sce-meeting-reader"] : [],
   poweredByHeader: false,
+  experimental: {
+    // Turbopack's documented graph partitioner limits unnecessary route CSS
+    // carried by shared bundles. Validate exact signed-in matched labs before
+    // release; never bypass the existing stylesheet order or performance gates.
+    cssChunking: "graph",
+  },
   transpilePackages: [
     "yjs",
     "@tiptap/y-tiptap",

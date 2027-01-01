@@ -49,7 +49,7 @@ const directoryStaffKeys = {
 
 /** The directory only needs display and filter fields. Keep the full API contract separate. */
 import { clubLabelSelect, mapClubLabels } from "./directory-labels";
-export async function getPersonDirectoryRows(tenantId: string, day?:string) {
+export async function getPersonDirectoryRows(tenantId: string, day?:string, includeContact = false) {
   const currentTeamSeason = {
     team: { tenantId, isActive: true },
     ...currentTeamSeasonWhere(),
@@ -58,13 +58,14 @@ export async function getPersonDirectoryRows(tenantId: string, day?:string) {
   const teamSeason = { select: { team: PERSON_ASSIGNMENT_SELECT.team, season:{select:{name:true}} } } as const;
   const rows = await prisma.person.findMany({
     where: { tenantId },
-    orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+    orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
     select: {
       ...clubLabelSelect(tenantId,day ?? new Date().toISOString().slice(0,10)),
       isTrainer:true,
       trainerTeamMembers:{where:{teamSeason:currentTeamSeason,status:"ACTIVE"},select:{id:true},take:1},
       displayName: true, firstName: true, lastName: true,
-      email: true, imageUrl: true, isActive: true,
+      // Contact search and display are a separate, explicit tenant-wide grant.
+      email: includeContact, imageUrl: true, isActive: true,
       playerSquadMembers: {
         where: { teamSeason: currentTeamSeason, status: { in: ["ACTIVE", "INJURED", "ABSENT"] } },
         select: { id: true, teamSeason },
@@ -108,7 +109,7 @@ export async function getPersonDirectoryRows(tenantId: string, day?:string) {
       club:labels.get(person.id),
       trainerProfile:person.isTrainer||person.trainerTeamMembers.length>0,
       name: person.displayName || person.firstName + " " + person.lastName,
-      email: person.email,
+      email: includeContact ? person.email ?? null : null,
       imageUrl: person.imageUrl,
       isActive: person.isActive,
       assignments,

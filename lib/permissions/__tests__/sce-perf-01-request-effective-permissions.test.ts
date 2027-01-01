@@ -19,7 +19,7 @@ describe("SCE-PERF-01 request-scoped RBAC cache", () => {
       "utf8",
     );
     expect(source).toContain("Promise.all([");
-    expect(source).toContain("resolveCombinedPlatformAndTenantRoleKeys(this.prisma, userId, tenantId)");
+    expect(source).toContain("resolveCombinedPlatformAndTenantRoleKeys(this.prisma, userId, tenantId");
     expect(source).toContain(".then(tenantMembershipGrantsAccess)");
     expect(source).toContain("getActiveRenderMembership(this.prisma, userId, tenantId)");
     expect(source).toContain("if (active)");

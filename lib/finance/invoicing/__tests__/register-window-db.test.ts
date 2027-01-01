@@ -169,6 +169,36 @@ describe("bounded tenant finance register",()=>{
     const outside=await registerPage(db,current,{...all,period:{start:"2020-01",end:"2020-01",cutoff:null}});
     expect(outside.rows).toEqual([]);expect(outside.open).toEqual([]);expect(outside.late).toEqual([]);expect(outside.outside).toBe(true);
   });
+  it("preserves grouped and text-search parity for mixed currencies, settled and document-free accounts",async()=>{
+    const db=fixture.db,tenantId="window-grouped-parity",current={...actor,tenantId};
+    await db.tenant.create({data:{id:tenantId,key:tenantId,name:"Synthetic grouped parity"}});
+    await db.clubFinanceParty.createMany({data:["Mixed","Settled","Empty"].map(name=>({
+      tenantId,id:name,name:"Parity "+name,email:"",address:{},identity:name,customer:false,supplier:true,updatedBy:"fixture",
+    }))});
+    await db.clubSupplierBill.createMany({data:[
+      {id:"mixed-new",partyId:"Mixed",currency:"CHF",amountMinor:200,dueOn:"2099-01-01",title:"Beta"},
+      {id:"mixed-late",partyId:"Mixed",currency:"EUR",amountMinor:300,dueOn:"2020-01-01",title:"Alpha"},
+      {id:"mixed-chf",partyId:"Mixed",currency:"CHF",amountMinor:100,dueOn:"2020-02-01",title:"Gamma"},
+    ].map(row=>({...row,tenantId,number:row.id,normalized:row.id,supplierName:row.partyId,
+      issuedOn:"2019-12-01",evidence:"private",createdBy:"fixture",status:"PENDING" as const}))});
+    await db.clubSupplierBill.create({data:{
+      tenantId,id:"settled",partyId:"Settled",number:"settled",normalized:"settled",supplierName:"Settled",
+      title:"Historical",issuedOn:"2019-12-01",dueOn:"2020-01-01",currency:"EUR",amountMinor:800,
+      evidence:"private",createdBy:"fixture",status:"PAID",approvedBy:"reviewer",approvedAt:new Date("2019-12-02T12:00:00Z"),
+      closedBy:"bookkeeper",closedAt:new Date("2019-12-03T12:00:00Z"),paidOn:"2019-12-03",note:"Synthetic payment",
+    }});
+    const grouped=await registerPage(db,current,all),searched=await registerPage(db,current,{...all,search:"Parity"});
+    expect(grouped).toEqual(searched);
+    expect(grouped.approvals).toBe(3);
+    expect(grouped.rows).toEqual([
+      expect.objectContaining({key:"party:Mixed",documents:3,deadline:"2020-01-01",allLate:false,balances:[{currency:"CHF",amountMinor:300},{currency:"EUR",amountMinor:300}]}),
+      expect.objectContaining({key:"party:Empty",documents:0,deadline:null,balances:[]}),
+      expect.objectContaining({key:"party:Settled",documents:1,deadline:null,balances:[]}),
+    ]);
+    const title=await registerPage(db,current,{...all,search:"Alpha"});
+    expect(title.rows).toEqual([grouped.rows[0]]);
+    expect(title.open).toEqual(grouped.open);expect(title.late).toEqual(grouped.late);
+  });
   it("measures bounded register reads against the former whole-register projection at 900-document scale", async()=>{
     const db=fixture.db;
     const tenantId="window-scale";
@@ -248,7 +278,7 @@ describe("bounded tenant finance register",()=>{
       // parameters or row content; the plan's operations and durations suffice.
       if(!lastRawArgs||!Array.isArray(lastRawArgs[0]))throw Error("Expected the measured tagged SQL query");
       const query=Prisma.sql(lastRawArgs[0] as unknown as TemplateStringsArray,...lastRawArgs.slice(1));
-      type PlanNode={"Node Type":string;"Join Type"?:string;"Plan Rows"?:number;"Actual Total Time"?:number;"Actual Rows"?:number;"Actual Loops"?:number;Plans?:PlanNode[]};
+      type PlanNode={"Node Type":string;"Actual Total Time"?:number;"Actual Rows"?:number;"Actual Loops"?:number;Plans?:PlanNode[]};
       type PlanSummary={Plan:PlanNode;"Planning Time":number;"Execution Time":number};
       const [explained]=await db.$queryRaw<{"QUERY PLAN":PlanSummary[]}[]>`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${query}`;
       const plan=explained["QUERY PLAN"][0];

@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { parseSearch, matchesSearchTerms } from "../query";
 import { isRecordResult, recordIntent } from "../records";
+import { matchDestinations } from "../navigation";
 
 it.each(["SCE-000047","sce47","SCE 47"])("direct reference %s", input => {
   expect(parseSearch(input).reference).toBe("SCE-000047");
@@ -67,4 +68,18 @@ it("rejects unsupported meeting filters and noncanonical meeting routes", () => 
   expect(isRecordResult(result)).toBe(true);
   for (const href of ["/vereinsleitung/meetings/../private","/vereinsleitung/meetings/jahresplanung?token=private","/vereinsleitung/meetings/jahresplanung/protokoll","//example.invalid","/dashboard/workspace?folder=meeting"])
     expect(isRecordResult({...result,href})).toBe(false);
+});
+
+
+it("empty shortcuts preserve the first eight unique authorised routes without reading the remaining labels", () => {
+  let reads=0;
+  const rows=Array.from({length:100},(_,i)=>({
+    get title(){ reads++; return "Route "+i; },
+    get path(){ reads++; return "Verein"; },
+    href:"/dashboard/"+(i===1?0:i),
+  }));
+  expect(matchDestinations(rows,"  ").map(row=>[row.href,row.score])).toEqual([0,2,3,4,5,6,7,8].map(i=>["/dashboard/"+i,0]));
+  expect(reads).toBe(16);
+  // The nonempty ranking still resolves the exact later result, not a cached shortcut.
+  expect(matchDestinations(rows,"Route 99")[0]).toMatchObject({href:"/dashboard/99",score:4});
 });
