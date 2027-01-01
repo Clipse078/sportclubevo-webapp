@@ -68,6 +68,31 @@ async function verifyBatchMove(browser:Browser, deniedPage:Page) {
   const page=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH"});
   await page.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
   await login(page,editor);
+  // The closed inspector must not mount privileged management controls. Its
+  // real authorized actions remain available when explicitly opened.
+  for(const width of [390,1440]){
+    await page.setViewportSize({width,height:900});
+    await page.goto(base+path+"?folder="+source1);
+    await page.getByText("Desktop A",{exact:true}).waitFor();
+    const actions=page.getByRole("button",{name:"Ordneraktionen anzeigen",exact:true});
+    assert.equal(await actions.count(),0);
+    const start=performance.now();
+    if(width===390)await page.getByRole("button",{name:"Detailbereich öffnen",exact:true}).click();
+    else await page.getByTestId("workspace-inspector-toggle").click();
+    await actions.waitFor();
+    assert(performance.now()-start<=1000,"Deferred authorized folder actions acknowledgment exceeded 1s");
+    await actions.click();
+    const menu=page.getByRole("menu",{name:"Ordneraktionen anzeigen"});
+    await menu.getByRole("menuitem",{name:"Umbenennen",exact:true}).waitFor();
+    await menu.getByRole("menuitem",{name:"Verschieben",exact:true}).waitFor();
+    await page.keyboard.press("Escape");
+    await menu.waitFor({state:"hidden"});
+    if(width===390){
+      const inspector=page.getByRole("dialog",{name:"Details",exact:true});
+      if(await inspector.isVisible())await inspector.getByRole("button",{name:"Schließen",exact:true}).click();
+    }else if(await actions.isVisible())await page.getByTestId("workspace-inspector-toggle").click();
+    await actions.waitFor({state:"detached"});
+  }
   const getFolder=async(id:string)=>(await db.workspaceDocument.findUniqueOrThrow({where:{id},select:{folderId:true}})).folderId;
   const auditCount=async(ids:string[])=>db.auditLog.count({where:{tenantId,action:"WORKSPACE_DOCUMENT_MOVED",entityId:{in:ids},actorUserId:editor}});
   const openBatch=async(folder:string,count:number)=>{
@@ -392,9 +417,13 @@ async function main(){
     await allFolderSearch.waitFor({state:"detached"});
     for(const width of [320,390]){
       await page.setViewportSize({width,height:900});
+      const start=performance.now();
       await page.getByRole("button",{name:"Ordnernavigation öffnen",exact:true}).click();
       const narrowDrawer=page.getByRole("dialog",{name:"Ordner",exact:true});
       await narrowDrawer.waitFor();
+      const drawerMs=performance.now()-start;
+      assert(drawerMs<=1000,"Actual folder drawer acknowledgment exceeded 1s");
+      console.log("Deferred folder drawer acknowledgment ms: "+Math.round(drawerMs));
       assert.equal(await allFolderSearch.count(),1,"Only the active narrow folder tree is mounted");
       await narrowDrawer.getByRole("button",{name:"Schließen",exact:true}).click();
       await allFolderSearch.waitFor({state:"detached"});

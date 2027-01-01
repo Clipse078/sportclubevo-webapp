@@ -25,7 +25,6 @@ import { getTranslations } from "next-intl/server";
 import { DeleteFolderButton } from "@/app/(admin)/dashboard/workspace/DeleteFolderButton";
 import { RestoreFolderButton } from "@/app/(admin)/dashboard/workspace/RestoreFolderButton";
 import { WorkspaceClientShell } from "@/components/admin/workspace/WorkspaceClientShell";
-import { WorkspaceFolderInspectorActions } from "@/components/admin/workspace/WorkspaceFolderInspectorActions";
 import { WorkspaceHubClient } from "@/components/admin/workspace/WorkspaceHubClient";
 import { WorkspaceCollaborationProvider } from "@/components/admin/workspace/WorkspaceCollaborationProvider";
 import { WorkspaceFolderNavPanel } from "@/components/admin/workspace/WorkspaceFolderNavPanel";
@@ -406,17 +405,7 @@ async function WorkspacePageContent({
             documentInspectorSlot={documentInspectorSlot}
             documentWorkflowCapabilities={documentWorkflowCapabilities}
             documentTaskCreateDialogProps={documentTaskCreateDialogProps}
-            folderManagementSlot={
-              canManage ? (
-                <WorkspaceFolderInspectorActions
-                  folderId={selectedFolder.id}
-                  folderName={selectedFolder.name}
-                  currentParentId={selectedFolder.parentId ?? null}
-                  folders={folders}
-                  canDelete={canDelete}
-                />
-              ) : undefined
-            }
+            folderManagementParentId={canManage ? selectedFolder.parentId ?? null : undefined}
           />
         ) : inspectorDocument && directLinkLifecycle === "ACTIVE" ? (
           <DeferredWorkspaceDirectDocumentPanel tenantId={tenantId} document={inspectorDocument} locale={workspaceLocale} timeZone={workspaceTimeZone}/>

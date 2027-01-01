@@ -1,10 +1,10 @@
 "use client";
 
 import { Menu, PanelRightClose, PanelRightOpen } from "lucide-react";
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
-import { Sheet } from "@/components/ui/Sheet";
+import { WorkspaceDialogLoading } from "../WorkspaceDialogLoading";
 import {
   clampWorkspaceInspectorWidth,
   clampWorkspaceNavWidth,
@@ -16,6 +16,12 @@ import {
 } from "@/lib/workspace/ui/workspace-pane-preferences";
 
 import { WorkspacePaneResizeHandle } from "./WorkspacePaneResizeHandle";
+
+// The regular folder list has no open overlay. Load the same canonical sheet
+// only on actual drawer/inspector intent, not with initial folder hydration.
+const loadSheet = () => import("@/components/ui/Sheet").then(module => ({default: module.Sheet}));
+const Sheet = lazy(loadSheet);
+function warmSheet() { void loadSheet().catch(() => undefined); }
 
 type WorkspaceThreePaneLayoutProps = {
   nav: ReactNode;
@@ -102,6 +108,8 @@ export function WorkspaceThreePaneLayout({
         <button
           type="button"
           className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+          onPointerEnter={warmSheet}
+          onFocus={warmSheet}
           onClick={() => setNavDrawerOpen(true)}
           aria-label={t("openNavDrawer")}
         >
@@ -111,6 +119,8 @@ export function WorkspaceThreePaneLayout({
         <button
           type="button"
           className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+          onPointerEnter={warmSheet}
+          onFocus={warmSheet}
           onClick={() => {
             onInspectorOpenChange(true);
             persistWorkspaceInspectorOpen(true);
@@ -192,19 +202,19 @@ export function WorkspaceThreePaneLayout({
       </div>
 
       {showInspectorSheet ? (
-        <Sheet
+        <Suspense fallback={<WorkspaceDialogLoading />}><Sheet
           open={showInspectorSheet}
           onClose={closeInspectorSheet}
           title={t("inspectorSheetTitle")}
         >
           <div className="-mx-6 -my-5 min-h-[50vh]">{inspector}</div>
-        </Sheet>
+        </Sheet></Suspense>
       ) : null}
 
       {!isLg && navDrawerOpen ? (
-        <Sheet open={true} onClose={() => setNavDrawerOpen(false)} title={navDrawerTitle}>
+        <Suspense fallback={<WorkspaceDialogLoading />}><Sheet open={true} onClose={() => setNavDrawerOpen(false)} title={navDrawerTitle}>
           <div className="-mx-6 -my-5">{nav}</div>
-        </Sheet>
+        </Sheet></Suspense>
       ) : null}
     </div>
   );

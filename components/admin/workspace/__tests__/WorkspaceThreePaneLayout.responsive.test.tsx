@@ -33,20 +33,21 @@ function Harness() {
     main={<div data-testid="main">Main workspace</div>} inspector={<div data-testid="details">Details</div>}
     inspectorOpen={inspectorOpen} onInspectorOpenChange={setInspectorOpen} navDrawerTitle="Folders" />;
 }
-it("mounts a single folder tree only while the phone navigation drawer is open", () => {
+it("mounts a single folder tree only while the phone navigation drawer is open", async () => {
   render(<Harness />);
   expect(screen.queryAllByTestId("folder-tree")).toHaveLength(0);
   fireEvent.click(screen.getByRole("button",{name:"openNavDrawer"}));
-  const drawer=screen.getByRole("dialog",{name:"Folders"});
+  const drawer=await screen.findByRole("dialog",{name:"Folders"});
   expect(within(drawer).getByTestId("folder-tree")).toBeInTheDocument();
   expect(screen.getAllByTestId("folder-tree")).toHaveLength(1);
   fireEvent.click(within(drawer).getByRole("button",{name:"Close Folders"}));
   expect(screen.queryAllByTestId("folder-tree")).toHaveLength(0);
   expect(screen.getByTestId("main")).toBeInTheDocument();
 });
-it("moves the folder tree to the desktop rail and never resurrects a stale drawer", () => {
+it("moves the folder tree to the desktop rail and never resurrects a stale drawer", async () => {
   render(<Harness />);
   fireEvent.click(screen.getByRole("button",{name:"openNavDrawer"}));
+  await screen.findByRole("dialog",{name:"Folders"});
   resize(1440);
   expect(screen.queryByRole("dialog",{name:"Folders"})).not.toBeInTheDocument();
   expect(screen.getAllByTestId("folder-tree")).toHaveLength(1);
@@ -55,11 +56,13 @@ it("moves the folder tree to the desktop rail and never resurrects a stale drawe
   expect(screen.queryAllByTestId("folder-tree")).toHaveLength(0);
   expect(screen.queryByRole("dialog",{name:"Folders"})).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button",{name:"openNavDrawer"}));
+  await screen.findByRole("dialog",{name:"Folders"});
   expect(screen.getAllByTestId("folder-tree")).toHaveLength(1);
 });
-it("preserves one inspector across phone, tablet and desktop and closes it explicitly", () => {
+it("preserves one inspector across phone, tablet and desktop and closes it explicitly", async () => {
   render(<Harness />);
   fireEvent.click(screen.getByRole("button",{name:"openInspector"}));
+  await screen.findByRole("dialog",{name:"inspectorSheetTitle"});
   expect(screen.getAllByTestId("details")).toHaveLength(1);
   expect(screen.getByRole("dialog",{name:"inspectorSheetTitle"})).toBeInTheDocument();
   resize(1100);
