@@ -1,6 +1,6 @@
 import AccessRefresh from "@/components/admin/layout/AccessRefresh";
 import { dashboardStartup } from "@/lib/dashboard/preview-startup";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { isolatedPreview } from "@/lib/db/preview-capacity";
 ﻿import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
@@ -64,8 +64,14 @@ function loadNavigation(userId: string, actorUserId: string, activeTenantId: str
 }
 
 export default async function AdminLayout({ children }: AdminLayoutProps) {
+  // The mobile trial fallback holds the first meaningful dashboard paint behind
+  // the shell reveal. Mobile requests already have a constrained viewport and
+  // benefit from one authenticated server pass; keep the streaming trial for
+  // desktop where its fallback is useful and measured.
+  const userAgent = (await headers()).get("user-agent") ?? "";
+  const mobileRequest = /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent);
   // Measure shell delivery without changing pool limits or session initialisation.
-  if (process.env.SCE_STREAM_SHELL_TRIAL === "1" && isolatedPreview()) {
+  if (process.env.SCE_STREAM_SHELL_TRIAL === "1" && isolatedPreview() && !mobileRequest) {
     // A cookie is only a scheduling hint. The nested layout always authenticates
     // before rendering children. Keep ordinary anonymous redirects unstreamed.
     const jar = await cookies();
