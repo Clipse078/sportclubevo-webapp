@@ -4,6 +4,10 @@ import { parseWorkspaceSearch, searchWorkspace } from "@/lib/workspace/search-wo
 import { KnowledgeWorkspaceNav } from "@/components/admin/knowledge/KnowledgeWorkspaceNav";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { renderInitialRoute } from "@/components/sce/route-loading/InitialRouteContent";
+import { SceModuleRouteLoading } from "@/components/sce/route-loading/SceModuleRouteLoading";
+import { SCE_DASHBOARD_SEGMENT_LOADING_MODULE } from "@/lib/sce/route-module-loading";
+import { SCE_INITIAL_RENDER_BUDGET_MS } from "@/lib/sce/initial-render-budget";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import {
   resolveWorkspaceDocumentDirectLinkAccess,
@@ -75,7 +79,7 @@ function formatDate(value: string): string {
   }).format(new Date(value));
 }
 
-export default async function WorkspacePage({
+async function WorkspacePageContent({
   searchParams,
 }: WorkspacePageProps) {
   const [t, session] = await Promise.all([
@@ -479,3 +483,12 @@ export default async function WorkspacePage({
   );
 }
 
+
+/** Isolate only the index from the neutral parent automatic reveal. Nested
+ * audit/governance routes and their loading behavior remain where they were.
+ * The same neutral skeleton is still shown for a slow, authenticated request. */
+export default async function WorkspacePage(props: WorkspacePageProps) {
+  const deadline = performance.now() + SCE_INITIAL_RENDER_BUDGET_MS;
+  return renderInitialRoute(WorkspacePageContent(props), deadline,
+    <SceModuleRouteLoading module={SCE_DASHBOARD_SEGMENT_LOADING_MODULE} />);
+}
