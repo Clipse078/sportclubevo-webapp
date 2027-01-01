@@ -1,4 +1,5 @@
 "use client";
+import {DisplayStudio,type ClubBrand} from "./DisplayStudio";
 
 import { useCallback, useMemo, useState } from "react";
 import {
@@ -84,6 +85,8 @@ function cardShowsLogo(card: Screen1StudioCardRef): boolean {
 }
 
 type Screen1StudioProps = {
+  brand?:ClubBrand;
+  light?:boolean;
   boardId: string;
   initialStudio: Screen1StudioConfig;
   pages: readonly (readonly Screen1StudioCardRef[])[];
@@ -94,6 +97,7 @@ type Screen1StudioProps = {
 };
 
 export function Screen1Studio({
+  brand,light,
   boardId,
   initialStudio,
   pages,
@@ -131,7 +135,7 @@ export function Screen1Studio({
       } else {
         nextOverrides[key] = merged;
       }
-      const next = { cardOverrides: nextOverrides };
+      const next = { ...studio, cardOverrides: nextOverrides };
       onStudioChange(next);
       setSaved(null);
     },
@@ -142,7 +146,7 @@ export function Screen1Studio({
     (key: string) => {
       const nextOverrides = { ...studio.cardOverrides };
       delete nextOverrides[key];
-      const next = { cardOverrides: nextOverrides };
+      const next = { ...studio, cardOverrides: nextOverrides };
       onStudioChange(next);
       setSaved(null);
     },
@@ -170,7 +174,7 @@ export function Screen1Studio({
       } else {
         nextOverrides[key] = cleared;
       }
-      const next = { cardOverrides: nextOverrides };
+      const next = { ...studio, cardOverrides: nextOverrides };
       onStudioChange(next);
       setSaved(null);
     },
@@ -216,6 +220,7 @@ export function Screen1Studio({
       </div>
 
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3">
+        <DisplayStudio brand={brand} value={studio.design} light={!!light} onChange={design=>onStudioChange({...studio,design})}/>
         {pages.length === 0 ? (
           <p className="text-sm text-[var(--muted)]">Keine aktiven Karten.</p>
         ) : (
