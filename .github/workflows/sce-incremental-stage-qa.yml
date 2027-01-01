@@ -12,7 +12,7 @@ jobs:
   integrated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (startsWith(github.event.pull_request.head.ref, 'codex/stage-release-') || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search')
+      (startsWith(github.event.pull_request.head.ref, 'codex/stage-release-') || github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -34,10 +34,10 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: bash scripts/stage/feature-build-ci.sh ${{ matrix.check }}
       - name: Install existing Chromium verification dependency
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
         run: node_modules/.bin/playwright install --with-deps chromium
       - name: Typed fixture and service regression
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
@@ -63,7 +63,7 @@ jobs:
             lib/finance/__tests__/allocations.test.ts \
             app/api/publishing/overview/__tests__/publishing-scope.test.ts
       - name: Exact hook transitions and typed browser fixture regression
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           chromium="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
@@ -80,7 +80,7 @@ jobs:
           if(result.testResults.length!==4||tests.length!==7||tests.some(test=>test.status!=="passed"))process.exit(1);
           JS
       - name: Exact adjacent state and dialog lifecycle regression for strict CR084 quality recovery
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/adaptive-state-recovery.json"
@@ -103,7 +103,7 @@ jobs:
           if(suites.length!==12||cases.length<12||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(s=>s.status!=="passed"))process.exit(1);
           JS
       - name: Shared state, local navigation and private attendance history regression
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/quality-recovery-state-results.json"
@@ -128,7 +128,7 @@ jobs:
           if(result.testResults.length!==14||tests.length<77||tests.some(test=>test.status!=="passed"))process.exit(1);
           JS
       - name: Exact CR084 shared state, toggle and procurement-adjacent regression
-        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
+        if: ${{ !cancelled() && (github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') && matrix.check == 'typecheck' }}
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/adaptive-state-release-regressions.json"
@@ -394,7 +394,7 @@ jobs:
   teams-productivity:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-teams-productivity-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-task-priority-20261231')
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-productivity-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-task-priority-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -469,7 +469,7 @@ jobs:
   teams-productivity-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-teams-productivity-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-task-priority-20261231')
+      (github.event.pull_request.head.ref == 'codex/stage-release-teams-productivity-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-task-priority-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -3251,7 +3251,7 @@ jobs:
   adaptive-navigation-focused:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      ((github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
+      ((github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -3297,7 +3297,7 @@ jobs:
   adaptive-navigation-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      ((github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
+      ((github.event.pull_request.head.ref == 'codex/dashboard-search-navigation-tasks-20270101' || github.event.pull_request.head.ref == 'codex/stage-release-cr083-panel-20270101' || github.event.pull_request.head.ref == 'codex/dashboard-flexible-navigation-inline-search' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231') || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     services:

@@ -17,7 +17,7 @@ export function PersonalTasksTitle({ label, count }: { label: string; count: str
   return (
     <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
       <span>{label}</span>
-      {count && <span className="border-s border-[var(--border)] ps-3 text-sm font-normal tracking-normal tabular-nums">{count}</span>}
+      {count && <span className="border-s border-[var(--border)] ps-3 text-sm font-medium tracking-normal tabular-nums">{count}</span>}
     </span>
   );
 }
@@ -41,14 +41,14 @@ export async function PersonalTasksPreview({ previewItems, totalCount, urgency, 
         const metadata = [item.subtitle, item.workflowStatus ? t(item.workflowStatus === "OPEN" ? "statusOpen" : "statusInProgress") : null, !embedded && item.assignedToday ? t("assignedToday") : null, item.metaLine].filter(Boolean).join(" · ");
         const inner = (
           <>
-          {embedded && <span aria-hidden data-testid="task-ring" className="size-4 self-start rounded-full border-2 border-[var(--sce-primary)] mt-1 @lg:self-center @lg:mt-0" />}
+          {embedded && <span aria-hidden data-testid="task-ring" className="size-[1.0625rem] self-start rounded-full border-2 border-[var(--sce-primary)] mt-1 @lg:self-center @lg:mt-0" />}
           <div className="min-w-0 flex-1 basis-32 [overflow-wrap:anywhere]">
-            <p className="text-[0.9375rem] font-semibold leading-snug text-[var(--foreground)]">{item.title}</p>
+            <p className="text-[0.9375rem] font-semibold leading-snug [text-wrap:pretty] text-[var(--foreground)]">{item.title}</p>
             {priority || metadata ? (
-              <p className="mt-0.5 text-[0.8125rem] leading-snug text-[var(--text-2)]">
+              <p className="mt-1 text-[0.8125rem] leading-snug text-[var(--text-2)]">
                 {priority && item.priority ? (
                   <span data-testid="personal-task-priority" data-priority={item.priority}
-                    className={cn("inline-flex items-center gap-1 align-middle font-medium", priority.className)}>
+                    className={cn("inline-flex items-center gap-1 align-middle font-semibold", priority.className)}>
                     <PriorityIcon className="size-3.5 shrink-0" data-icon-tone="inherit" aria-hidden />
                     {t(item.priority === "URGENT" ? "priorityUrgent" : "priorityHigh")}
                   </span>
@@ -64,17 +64,17 @@ export async function PersonalTasksPreview({ previewItems, totalCount, urgency, 
         const assigned = embedded && item.assignedToday;
         const deadline = item.deadline || assigned ? (
           <div className={cn("min-w-0 text-[0.8125rem] leading-snug [overflow-wrap:anywhere] text-[var(--text-2)]",
-            embedded ? "col-start-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 @lg:col-start-3 @lg:block @lg:text-right @lg:max-w-36" : "text-right")}>
+            embedded ? "col-start-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 @lg:col-start-3 @lg:block @lg:text-right @lg:min-w-24 @lg:max-w-36 @lg:tabular-nums" : "text-right")}>
             {assigned && <p className="font-semibold text-blue-700 dark:text-blue-300">{t("assignedToday")}</p>}
             {item.deadline && <>
-            <p className={cn("font-medium", item.deadline.kind === "OVERDUE" && "text-[var(--sce-danger)]")}>
+            <p className={cn("font-medium", item.deadline.kind === "OVERDUE" && "font-semibold text-[var(--sce-danger)]")}>
               {item.deadline.kind === "NONE" ? t("noDeadline") :
                 item.deadline.kind === "OVERDUE" ? t("overdue") :
                 item.deadline.kind === "TODAY" ? t("today") :
                 item.deadline.kind === "TOMORROW" ? t("tomorrow") : item.deadline.dateLabel}
             </p>
             {["OVERDUE", "TODAY", "TOMORROW"].includes(item.deadline.kind) && item.deadline.dateLabel ? (
-              <p className="tabular-nums">{item.deadline.dateLabel}</p>
+              <p className="tabular-nums @lg:mt-0.5">{item.deadline.dateLabel}</p>
             ) : null}
             </>}
           </div>
@@ -119,7 +119,7 @@ export async function PersonalTasksPreview({ previewItems, totalCount, urgency, 
     return (
       <div data-testid="personal-tasks-preview">
         {urgency && (urgency.overdueCount > 0 || urgency.dueTodayCount > 0 || (urgency.assignedTodayCount ?? 0) > 0) ? (
-          <p role="status" className="flex flex-wrap items-center gap-y-1 pb-1 text-sm font-semibold tabular-nums divide-x divide-[var(--border)] [&>span]:pe-3 [&>span:not(:first-child)]:ps-3" data-testid="personal-task-urgency">
+          <p role="status" className="flex flex-wrap items-center gap-y-1 pb-2 text-sm font-semibold tabular-nums divide-x divide-[var(--border)] [&>span]:pe-3 [&>span:not(:first-child)]:ps-3" data-testid="personal-task-urgency">
             {urgency.overdueCount > 0 ? (
               <span className="text-[var(--sce-danger)]" title={t("overdueCount", { count: urgency.overdueCount })}>{t("shortOverdue", { count: urgency.overdueCount })}</span>
             ) : null}
