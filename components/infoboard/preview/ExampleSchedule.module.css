@@ -57,8 +57,8 @@
 }
 .clock svg { position: absolute; left: 1.55cqw; width: 3cqw; height: 3cqw; align-self: center; }
 .clock small { font-size: 1.52cqw; font-weight: 550; letter-spacing: 0; }
-.eight .clock { padding-left: 2cqw; gap: .34cqw; font-size: 3.95cqw; }
-.eight .clock b { padding-left: 3.55cqw; font-size: 1.98cqw; }
+/* Only the tournament details use the full tile width. All clocks share the label inset. */
+.clock i, .clock i + small { margin-inline-start: -3.8cqw; }
 .clock i { font-size: 2.35cqw; margin-top: .82cqw; letter-spacing: -.04cqw; }
 .eight .clock b, .meta b { color: var(--day-cup); }
 .match b { color: var(--day-match); }
@@ -137,9 +137,10 @@
   border-bottom: 1px solid var(--day-rule);
 }
 .live .block { height: 100%; padding-block: min(.5cqw,2cqh); box-sizing: border-box; }
-.live .clock { font-size: min(4cqw,24cqh); gap: 1cqh; }
-.live .clock b, .live .clock i { font-size: min(2cqw,14cqh); }
-.live .clock small { font-size: min(1.25cqw,10cqh); }
+.live .clock { font-size: min(3.48cqw,24cqh); gap: min(.16cqw,1cqh); }
+.live .clock b { font-size: min(1.83cqw,14cqh); }
+.live .clock i { font-size: min(2cqw,14cqh); }
+.live .clock small { font-size: min(1.52cqw,10cqh); }
 .live .clock svg { height: min(3cqw,16cqh); }
 .live .club, .live .meta, .live .club b, .live .meta b { max-height: 100%; font-size: min(1.7cqw,13cqh); }
 .live .meta { font-size: min(1.3cqw,10cqh); }
