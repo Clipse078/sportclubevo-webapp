@@ -79,6 +79,16 @@ async function main(){
     // The browser never follows a request to an operational site or provider.
     await page.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
     await login(page,email);
+    // Same URL and command precedence after splitting the unrelated client graphs.
+    await page.goto(base+path+"?batch=1&item=custody-fixture-ball");
+    await page.getByRole("heading",{name:"Synthetic Ball",exact:true}).waitFor();
+    assert.equal(await page.getByRole("heading",{name:"Sammelbuchung",exact:true}).count(),0);
+    await page.goto(base+path+"?batch=1&new=1");
+    await page.getByRole("heading",{name:"Artikel erfassen",exact:true}).waitFor();
+    assert.equal(await page.getByRole("heading",{name:"Sammelbuchung",exact:true}).count(),0);
+    await page.goto(base+path+"?batch=1&batch=0");
+    await page.getByRole("link",{name:"+ Artikel erfassen",exact:true}).waitFor();
+    assert.equal(await page.getByRole("heading",{name:"Sammelbuchung",exact:true}).count(),0);
     await page.goto(base+path+"?batch=1&team="+team);
     await page.getByRole("heading",{name:"Sammelbuchung"}).waitFor();
     await page.getByTestId("team-custody-workspace").waitFor();
