@@ -3,7 +3,7 @@
  * Does not use TASK_AUTH_INCLUDE; assignee scope is enforced in the WHERE clause.
  */
 
-import { TaskStatus as TaskStatusEnum, type TaskStatus } from "@prisma/client";
+import { Prisma, TaskStatus as TaskStatusEnum, type TaskStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { sortPersonalTasks } from "./personal-ordering";
 import type { LiveTaskDeadlineWindow } from "./live-task-deadline-window";
@@ -214,13 +214,33 @@ export async function loadMyOpenTaskSnapshot(
   limit: number,
   deadlineWindow: Pick<LiveTaskDeadlineWindow, "todayStart" | "tomorrowStart">,
   inboxOffset?: number,
-): Promise<{ count: number; overdueCount: number; dueTodayCount: number; assignedTodayCount: number; tasks: (PersonalTaskDto & { assignedAt: string })[] }> {
+  revisionOnly = false,
+): Promise<{ revisionKeys?: [string, string | null][]; count: number; overdueCount: number; dueTodayCount: number; assignedTodayCount: number; tasks: (PersonalTaskDto & { assignedAt: string })[] }> {
   const where = myOpenAssigneeTaskWhere(ctx);
   const { todayStart, tomorrowStart } = deadlineWindow;
   // A single statement provides a consistent exact aggregate and bounded
   // preview. Drive from the tenant/account assignment relation, not every club
   // task. Window aggregates are computed before LIMIT; an empty result is zero.
-  const rows = await prisma.$queryRaw<(PersonalActionTaskRow & { assignedAt: Date; count: number; overdueCount: number; dueTodayCount: number; assignedTodayCount: number })[]>`
+  // Both dashboard paths use the same ordered window and database encoding.
+  // Only the interactive inbox needs complete rows without revision evidence.
+  // The outer projection fingerprints at most the preview limit, never every task.
+  const fingerprint = Prisma.sql`encode(sha256(convert_to(json_build_array(
+    w."id", w."title", w."status", w."priority", w."dueAt", w."assignedAt"
+  )::text, 'UTF8')), 'hex') AS "stamp"`;
+  const projection = revisionOnly
+    ? Prisma.sql`w."parentTaskId", w."count", w."overdueCount", w."dueTodayCount", w."assignedTodayCount", ${fingerprint}`
+    : inboxOffset === undefined ? Prisma.sql`w.*, ${fingerprint}` : Prisma.sql`w.*`;
+  type WindowRow = {
+    parentTaskId: string | null;
+    count: number;
+    overdueCount: number;
+    dueTodayCount: number;
+    assignedTodayCount: number;
+    stamp?: string;
+  };
+  type FullRow = WindowRow & PersonalActionTaskRow & { assignedAt: Date };
+  const rows = await prisma.$queryRaw<(WindowRow | FullRow)[]>`
+    SELECT ${projection} FROM (
     SELECT t."id", t."title", t."status", t."priority", t."dueAt", t."createdAt",
       t."parentTaskId", a."assignedAt",
       (COUNT(*) OVER ())::int AS "count",
@@ -241,6 +261,7 @@ export async function loadMyOpenTaskSnapshot(
       t."dueAt" ASC NULLS LAST, a."assignedAt" DESC, t."id" ASC
     LIMIT ${inboxOffset === undefined ? Math.min(DASHBOARD_OPEN_TASK_CANDIDATE_CAP, Math.max(1, limit)) : Math.max(1,limit)}
     OFFSET ${inboxOffset ?? 0}
+    ) w
   `;
   const {count, overdueCount, dueTodayCount, assignedTodayCount} = rows[0] ?? {count:0, overdueCount:0, dueTodayCount:0, assignedTodayCount:0};
 
@@ -249,14 +270,16 @@ export async function loadMyOpenTaskSnapshot(
   ))];
   // Never project a parent title merely because the child is assigned to us.
   const parentById = await loadAuthorizedParentTaskRefs(ctx, parentIds);
-  return {
-    count,
-    overdueCount,
-    dueTodayCount,
-    assignedTodayCount,
-    tasks: rows.map((row) => ({
-      ...mapRowToPersonalTaskDto(ctx, row, row.parentTaskId ? parentById.get(row.parentTaskId) ?? null : null),
-      assignedAt: row.assignedAt.toISOString(),
-    })),
-  };
+  const totals = { count, overdueCount, dueTodayCount, assignedTodayCount };
+  const revisionKeys: [string, string | null][] = [];
+  const tasks: (PersonalTaskDto & { assignedAt: string })[] = [];
+  for (const row of rows) {
+    const parent = row.parentTaskId ? parentById.get(row.parentTaskId) ?? null : null;
+    if (row.stamp) revisionKeys.push([row.stamp, parent?.title ?? null]);
+    if (!revisionOnly && "id" in row) {
+      tasks.push({ ...mapRowToPersonalTaskDto(ctx, row, parent), assignedAt: row.assignedAt.toISOString() });
+    }
+  }
+  if (revisionOnly && revisionKeys.length !== rows.length) throw new Error("Incomplete task revision");
+  return { ...totals, tasks, ...(revisionKeys.length ? { revisionKeys } : {}) };
 }

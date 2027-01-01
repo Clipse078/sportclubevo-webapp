@@ -12,7 +12,9 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 vi.mock("@/lib/auth/get-request-auth-session", () => ({ getRequestAuthSession: holder.session }));
 
-import { loadLivePersonalTaskSnapshot } from "../live-personal-task-snapshot";
+import { resolveLiveTaskDeadlineWindow } from "@/lib/tasks/live-task-deadline-window";
+import { loadMyOpenTaskSnapshot } from "@/lib/tasks/my-open-tasks-personal-actions";
+import { liveTaskRevision, loadLivePersonalTaskSnapshot } from "../live-personal-task-snapshot";
 import { countMyOpenTasks } from "@/lib/tasks/task-service";
 
 let fixture: Awaited<ReturnType<typeof accessMigratedDatabase>>;
@@ -62,6 +64,32 @@ beforeAll(async () => {
 afterAll(async () => { if (fixture) await fixture.close(); });
 
 describe("CR083 disposable migrated database", () => {
+  it("keeps the compact signal aligned with authorised preview, assignment scope and tenant midnight", async () => {
+    const db = fixture.db;
+    const initial = await loadLivePersonalTaskSnapshot(input);
+    expect(initial.authorized).toBe(true);
+    expect(await liveTaskRevision(input)).toBe(initial.revision);
+    await db.task.update({where:{id:"cr083-other-task"},data:{title:"Other user changed"}});
+    await db.task.update({where:{id:"cr083-foreign-task"},data:{title:"Other tenant changed"}});
+    expect(await liveTaskRevision(input)).toBe(initial.revision);
+    const nextDay = { ...input, now: new Date("2026-12-29T23:00:00Z") };
+    expect(await liveTaskRevision(nextDay)).not.toBe(initial.revision);
+    expect(await liveTaskRevision(nextDay)).toBe((await loadLivePersonalTaskSnapshot(nextDay)).revision);
+    try {
+      for (const data of [{title:"Changed"}, {priority:"HIGH" as const}, {dueAt:new Date("2026-12-31")}, {status:"DONE" as const}]) {
+        const before = await liveTaskRevision(input);
+        await db.task.update({where:{id:"cr083-urgent"},data});
+        const after = await liveTaskRevision(input);
+        expect(after).not.toBe(before);
+        expect(after).toBe((await loadLivePersonalTaskSnapshot(input)).revision);
+      }
+    } finally {
+      await db.task.update({where:{id:"cr083-urgent"},data:{
+        title:"Overdue",priority:"NORMAL",status:"IN_PROGRESS",dueAt:new Date("2026-12-01"),
+      }});
+    }
+  }, 30_000);
+
   it("revalidates 1→3 assignments, excludes completed/foreign/malformed tasks and detects unassignment", async () => {
     expect(fixture.applied).toBeGreaterThan(300);
     const initial = await loadLivePersonalTaskSnapshot(input);
@@ -74,6 +102,8 @@ describe("CR083 disposable migrated database", () => {
     ] });
     const updated = await loadLivePersonalTaskSnapshot(input);
     expect(updated.count).toBe(3);
+    expect(await liveTaskRevision(input)).toBe(updated.revision);
+    expect(updated.revision).not.toBe(initial.revision);
     expect(updated.urgency).toEqual({ overdueCount: 1, dueTodayCount: 1, assignedTodayCount: 1 });
     expect(updated.preview.map(row => row.title)).toEqual(["Overdue", "Today", "New without deadline"]);
     expect(updated.preview.find(row => row.title === "New without deadline")?.assignedToday).toBe(true);
@@ -125,8 +155,64 @@ describe("CR083 disposable migrated database", () => {
     expect(result.preview.every(row => row.deadline?.kind === "OVERDUE")).toBe(true);
   });
 
+  it("measures 100 alternating unchanged reads without returning task details to the poller", async () => {
+    const db = fixture.db;
+    const ctx = { tenantId, userId, permissionKeys:[PERMISSIONS.TASKS_VIEW] };
+    const bounds = resolveLiveTaskDeadlineWindow(input.now, input.fmtCfg.timezone);
+    const full = { ms: [] as number[], bytes: 0, calls: 0 };
+    const compact = { ms: [] as number[], bytes: 0, calls: 0 };
+    let target = full;
+    const sample = await loadLivePersonalTaskSnapshot(input);
+    expect(await liveTaskRevision(input)).toBe(sample.revision);
+    const expected = (await loadMyOpenTaskSnapshot(ctx,5,bounds)).revisionKeys;
+    expect(expected).toHaveLength(5);
+    // Count raw task statements and serialized result bytes. Exclude auth, transport and unrelated work.
+    holder.db = new Proxy(db, {
+      get(client, key) {
+        if (key !== "$queryRaw") return Reflect.get(client,key,client);
+        return async (...args: Parameters<PrismaClient["$queryRaw"]>) => {
+          const rows = await client.$queryRaw(...args);
+          target.calls++;
+          target.bytes += Buffer.byteLength(JSON.stringify(rows));
+          if (target === compact && Array.isArray(rows) && rows.some(row => "title" in row || "id" in row)) {
+            throw new Error("Compact read disclosed task columns");
+          }
+          return rows;
+        };
+      },
+    });
+    try {
+      for (let i=0; i<100; i++) {
+        for (const mode of i%2 ? [compact,full] : [full,compact]) {
+          target = mode;
+          const start = performance.now();
+          // Offset zero selects the pre-change full task columns, without a dashboard stamp.
+          const result = mode === full ? await loadMyOpenTaskSnapshot(ctx,5,bounds,0)
+            : await loadMyOpenTaskSnapshot(ctx,5,bounds,undefined,true);
+          target.ms.push(performance.now()-start);
+          expect(result.count).toBe(sample.count);
+          if (mode === compact) {
+            expect(result.tasks).toHaveLength(0);
+            expect(result.revisionKeys).toEqual(expected);
+          } else expect(result.tasks).toHaveLength(5);
+        }
+      }
+    } finally { holder.db = db; }
+    expect(full.calls).toBe(100);
+    expect(compact.calls).toBe(100);
+    expect(compact.bytes).toBeLessThan(full.bytes);
+    for (const mode of [full,compact]) {
+      const sorted = [...mode.ms].sort((a,b)=>a-b);
+      console.log("SCE_TASK_WINDOW",JSON.stringify({
+        mode:mode===full?"full":"compact", count:sample.count, samples:sorted.length,
+        rawCalls:mode.calls, serializedBytes:mode.bytes, p50:sorted[49], p75:sorted[74], p95:sorted[94], worst:sorted[99],
+      }));
+    }
+  }, 60_000);
+
   it("does not show data after removal of current permissions or membership", async () => {
     await fixture.db.userRole.deleteMany({ where: { userId, tenantId } });
+    expect(await liveTaskRevision(input)).toBeNull();
     expect((await loadLivePersonalTaskSnapshot(input)).authorized).toBe(false);
     await fixture.db.tenantMembership.update({ where: { id: memberId }, data: { isActive: false } });
     expect(await loadLivePersonalTaskSnapshot(input)).toEqual({ authorized: false, count: null, preview: [], urgency: null });

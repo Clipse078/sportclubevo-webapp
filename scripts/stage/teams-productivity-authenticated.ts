@@ -212,6 +212,25 @@ async function main(){
       await fit(page,width);
       await page.goto(base+"/dashboard/trainers");
       await page.waitForURL(url=>url.pathname==="/dashboard/persons" && url.searchParams.get("role")==="trainer_staff");
+      // The same isolated account owns the 56 dated tasks. Exercise both source selections.
+      const calendarStart=performance.now();
+      await page.goto(base+"/dashboard/kalender?monat=2020-01");
+      const grid=page.getByTestId("personal-kalender-month-workspace");
+      await grid.waitFor();
+      const taskFilter=page.getByTestId("personal-kalender-filter-aufgaben");
+      await taskFilter.waitFor();
+      const initialMs=performance.now()-calendarStart;
+      assert.equal(await page.getByTestId("personal-calendar-source-warning").count(),0);
+      const filterStart=performance.now();
+      await taskFilter.click();
+      await page.waitForURL(url=>url.searchParams.get("quelle")==="aufgaben"&&url.searchParams.get("monat")==="2020-01");
+      await page.locator('[data-testid="personal-kalender-filter-aufgaben"][aria-current="true"]').waitFor();
+      const filterMs=performance.now()-filterStart;
+      await grid.waitFor();
+      assert.equal(await page.getByTestId("personal-calendar-source-warning").count(),0);
+      await fit(page,width);
+      await grid.screenshot({path:".tmp/teams-productivity-auth/calendar-"+width+".png"});
+      console.log("SCE_CALENDAR_SMOKE",JSON.stringify({width,initialMs,filterMs}));
       console.log("Overlap verified",width);
     }
     console.log("Signed-in real application: current and historical season analytics, publication and org drilldown, restricted team-only role, synthetic 1-to-3 task assignments with same-browser invalidation; desktop/mobile evidence. Foreground remote-device revision check tested; no push mechanism or real assignment form asserted.");

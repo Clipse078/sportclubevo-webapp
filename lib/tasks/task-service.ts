@@ -1351,9 +1351,10 @@ export async function getMyOpenTaskSnapshot(
   ctx: TaskServiceContext,
   limit: number,
   deadlineWindow: Pick<LiveTaskDeadlineWindow, "todayStart" | "tomorrowStart">,
+  revisionOnly = false,
 ) {
   assertCanView(ctx);
-  return loadMyOpenTaskSnapshot(ctx, limit, deadlineWindow);
+  return loadMyOpenTaskSnapshot(ctx, limit, deadlineWindow, undefined, revisionOnly);
 }
 
 export async function resolvePersonalTasksAvailability(

@@ -26,9 +26,12 @@ export type LoadPersonalCalendarMonthBundleArgs = {
   monthParam: string;
   quelle: PersonalKalenderSourceFilter;
   permissionKeys?: string[];
+  /** Only consumers that surface the failure and offer retry may opt in. */
+  allowPartial?: boolean;
 };
 
 export type PersonalCalendarMonthBundle = {
+  failedSources?: ("termine" | "aufgaben")[];
   month: string;
   timeZone: string;
   gridRange: PersonalProgrammeMonthGridRange;
@@ -99,6 +102,10 @@ export async function loadPersonalCalendarMonthBundle(
 
   const tasksViewAuthorized = permissionKeys.includes(PERMISSIONS.TASKS_VIEW);
 
+  const emptyProgramme: LoadPersonalProgrammeResult = {
+    items: [], supported: false, teamIds: [], hasLinkedPerson: false,
+    range: { rangeStart: gridRange.rangeStart, rangeEnd: gridRange.rangeEnd },
+  };
   const programmePromise: Promise<LoadPersonalProgrammeResult> = includeProgramme
     ? loadPersonalProgramme({
         tenantId: args.tenantId,
@@ -109,16 +116,10 @@ export async function loadPersonalCalendarMonthBundle(
         to: gridRange.rangeEnd,
         permissionKeys,
       })
-    : Promise.resolve({
-        items: [],
-        supported: false,
-        teamIds: [],
-        hasLinkedPerson: false,
-        range: { rangeStart: gridRange.rangeStart, rangeEnd: gridRange.rangeEnd },
-      });
+    : Promise.resolve(emptyProgramme);
 
   const taskPromise =
-    includeTasks && args.userId
+    includeTasks && tasksViewAuthorized && args.userId
       ? loadTaskDeadlineProjections({
           tenantId: args.tenantId,
           userId: args.userId,
@@ -128,7 +129,18 @@ export async function loadPersonalCalendarMonthBundle(
         })
       : [];
 
-  const [programmeLoaded,rawTaskItems] = await Promise.all([programmePromise,taskPromise]);
+  // Membership and permission resolution happen before either source starts.
+  // Retain strict failure semantics for clients without partial-state UI.
+  const [programme, tasks] = await Promise.allSettled([programmePromise, taskPromise]);
+  const failedSources: ("termine" | "aufgaben")[] = [];
+  for (const [source, result] of [["termine", programme], ["aufgaben", tasks]] as const) {
+    if (result.status === "fulfilled") continue;
+    const reason: unknown = result.reason;
+    if (!args.allowPartial || (reason && typeof reason === "object" && "digest" in reason)) throw reason;
+    failedSources.push(source);
+  }
+  const programmeLoaded = programme.status === "fulfilled" ? programme.value : emptyProgramme;
+  const rawTaskItems = tasks.status === "fulfilled" ? tasks.value : [];
   const normalized = sortNormalizedCalendarItems([
     ...programmeLoaded.items.map(normalizePersonalProgrammeItem),
     ...rawTaskItems.map(normalizePersonalTaskCalendarItem),
@@ -143,9 +155,10 @@ export async function loadPersonalCalendarMonthBundle(
   const supported =
     programmeLoaded.supported ||
     programmeLoaded.hasLinkedPerson ||
-    (tasksViewAuthorized && Boolean(args.userId));
+    (includeTasks && tasks.status === "fulfilled" && tasksViewAuthorized && Boolean(args.userId));
 
   return {
+    ...(failedSources.length ? { failedSources } : {}),
     month: gridRange.monthWindow.param,
     timeZone: args.timeZone,
     gridRange,

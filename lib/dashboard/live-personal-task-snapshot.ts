@@ -27,7 +27,7 @@ type SnapshotInput = {
   fmtCfg: TenantFormatConfig;
   now?: Date;
 };
-async function facts(input:SnapshotInput) {
+async function facts(input:SnapshotInput, revisionOnly = false) {
   const { tenantId, userId } = input;
   const unavailable = null;
   // Do not infer task access from the broader participation inbox capability,
@@ -45,20 +45,21 @@ async function facts(input:SnapshotInput) {
   const locale = input.fmtCfg.locale ?? "de-CH";
   const timeZone = input.fmtCfg.timezone ?? "Europe/Zurich";
   const deadlineWindow = resolveLiveTaskDeadlineWindow(now, timeZone);
-  const { count, overdueCount, dueTodayCount, assignedTodayCount, tasks } = await getMyOpenTaskSnapshot(
-    { tenantId, userId, permissionKeys }, DASHBOARD_PERSONAL_TASK_PREVIEW_LIMIT, deadlineWindow,
-  );
+  const actor = { tenantId, userId, permissionKeys };
+  const { count, overdueCount, dueTodayCount, assignedTodayCount, tasks, revisionKeys } = revisionOnly
+    ? await getMyOpenTaskSnapshot(actor, DASHBOARD_PERSONAL_TASK_PREVIEW_LIMIT, deadlineWindow, true)
+    : await getMyOpenTaskSnapshot(actor, DASHBOARD_PERSONAL_TASK_PREVIEW_LIMIT, deadlineWindow);
   if (!(await isOwnAccountMembershipActive(prisma, scope))) return unavailable;
 
   const revision = createHash("sha256").update(JSON.stringify([
     locale,timeZone,deadlineWindow.todayStart,count,overdueCount,dueTodayCount,assignedTodayCount,
-    tasks.map(t=>[t.id,t.title,t.status,t.priority,t.dueAt,t.assignedAt,t.parentTask?.title]),
+    revisionKeys ?? tasks.map(t=>[t.id,t.title,t.status,t.priority,t.dueAt,t.assignedAt,t.parentTask?.title]),
   ])).digest("hex");
   return {revision,count,overdueCount,dueTodayCount,assignedTodayCount,tasks,deadlineWindow,locale,timeZone};
 }
 
 export async function liveTaskRevision(input:SnapshotInput) {
-  return (await facts(input))?.revision ?? null;
+  return (await facts(input, true))?.revision ?? null;
 }
 
 export async function loadLivePersonalTaskSnapshot(input:SnapshotInput):Promise<LiveDashboardPersonalTaskSnapshot> {
