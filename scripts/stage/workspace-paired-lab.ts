@@ -13,7 +13,8 @@ import {Pool} from "pg";
 import {hashPassword} from "@/lib/auth/password";
 
 // Privacy-safe attribution: no document names, query strings or fixture identifiers.
-type LcpAttribution={tag:string|null;size:number;renderTime:number;loadTime:number;inMain:boolean;inHeader:boolean};
+type LcpAttribution={tag:string|null;size:number;renderTime:number;loadTime:number;inMain:boolean;inHeader:boolean;surface:string|null};
+type ShiftTrace={at:number;score:number;surfaces:{tag:string|null;surface:string|null;from:{x:number;y:number;width:number;height:number};to:{x:number;y:number;width:number;height:number}}[]};
 const base="http://127.0.0.1:3000";
 const route="/dashboard/workspace";
 const reader="knowledge-lab-reader", email=reader+"@example.test";
@@ -30,7 +31,7 @@ const url=assertSafeVerificationDatabase();
 assert(new URL(url).hostname==="127.0.0.1"&&process.env.DATABASE_URL===url&&process.env.DIRECT_URL===url);
 const widths=[1440,390,320];
 const output=".tmp/workspace-paired";
-type PaintTrace={responseEnd:number;fcp:number|null;domContentLoaded:number;styles:{path:string;bytes:number;start:number;end:number;renderBlocking:string|null}[]};
+type PaintTrace={responseEnd:number;fcp:number|null;domContentLoaded:number;shifts:ShiftTrace[];styles:{path:string;bytes:number;start:number;end:number;renderBlocking:string|null}[]};
 type Entry={width:number;cache:"fresh-browser"|"uncached"|"warm-cache";visit:number;lcp:number|null;cls:number|null;ttfb:number;usefulMs:number;transfer:number;cachedStatic:number;lcpAttribution:LcpAttribution|null;paintTrace:PaintTrace;staticWaterfall:{path:string;kind:string;bytes:number;start:number;end:number}[]};
 type Interaction={width:number;action:string;sample:number;elapsedMs:number};
 const entries:Entry[]=[];
@@ -116,16 +117,36 @@ async function main(){
       const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));
       if(cache==="uncached")await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
       await page.addInitScript(()=>{
-        const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number};
-        w.qaLcp=0;w.qaCls=0;
+        const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number;qaShifts?:ShiftTrace[]};
+        w.qaLcp=0;w.qaCls=0;w.qaShifts=[];
+        const surfaces=[
+          ['[data-testid="workspace-folder-read-only"]',"folder-read-only"],
+          ['[aria-label="Workspace-Aktionen"]',"command-bar"],
+          ['[data-testid="workspace-document-pagination"]',"pagination"],
+          ['[role="grid"]',"document-grid"],
+          ['[data-testid="workspace-global-search-form"]',"global-search"],
+          ['[data-testid="workspace-three-pane-layout"]',"folder-layout"],
+          ['[data-sce-workspace-chrome]',"workspace-chrome"],
+          ['header',"shell-header"],
+        ] as const;
         new PerformanceObserver(list=>{
           const last=list.getEntries().at(-1) as LargestContentfulPaint|undefined;
           if(!last)return;
           w.qaLcp=last.startTime;
           const el=last.element;
-          w.qaLcpAttribution={tag:el?.tagName??null,size:last.size,renderTime:last.renderTime,loadTime:last.loadTime,inMain:!!el?.closest("main"),inHeader:!!el?.closest("header")};
+          w.qaLcpAttribution={tag:el?.tagName??null,size:last.size,renderTime:last.renderTime,loadTime:last.loadTime,inMain:!!el?.closest("main"),inHeader:!!el?.closest("header"),surface:surfaces.find(([selector])=>el?.closest(selector))?.[1]??null};
         }).observe({type:"largest-contentful-paint",buffered:true});
-        new PerformanceObserver(list=>{for(const raw of list.getEntries()){const e=raw as PerformanceEntry&{hadRecentInput?:boolean;value?:number};if(!e.hadRecentInput)w.qaCls=(w.qaCls??0)+(e.value??0);}}).observe({type:"layout-shift",buffered:true});
+        new PerformanceObserver(list=>{for(const raw of list.getEntries()){
+          const e=raw as PerformanceEntry&{hadRecentInput?:boolean;value?:number;sources?:{node?:Node|null;previousRect:DOMRectReadOnly;currentRect:DOMRectReadOnly}[]};
+          if(e.hadRecentInput)continue;
+          w.qaCls=(w.qaCls??0)+(e.value??0);
+          if((w.qaShifts?.length??0)<12){
+            w.qaShifts?.push({at:Math.round(e.startTime),score:e.value??0,surfaces:(e.sources??[]).map(source=>{
+              const el=source.node instanceof Element?source.node:source.node?.parentElement;
+              return {tag:el?.tagName??null,surface:surfaces.find(([selector])=>el?.closest(selector))?.[1]??null,from:{x:Math.round(source.previousRect.x),y:Math.round(source.previousRect.y),width:Math.round(source.previousRect.width),height:Math.round(source.previousRect.height)},to:{x:Math.round(source.currentRect.x),y:Math.round(source.currentRect.y),width:Math.round(source.currentRect.width),height:Math.round(source.currentRect.height)}};
+            })});
+          }
+        }}).observe({type:"layout-shift",buffered:true});
       });
       try{
         if(width<768){
@@ -148,14 +169,14 @@ async function main(){
           await page.waitForLoadState("load");
           await page.waitForTimeout(500);
           const m=await page.evaluate(()=>{
-            const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number};
+            const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number;qaShifts?:ShiftTrace[]};
             const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
             const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
             const styles=resources.filter(r=>{
               const url=new URL(r.name);
               return url.origin===location.origin&&(url.pathname.startsWith("/_next/static/")||url.pathname.startsWith("/sce-styles/"))&&url.pathname.endsWith(".css");
             }).map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd),renderBlocking:(r as PerformanceResourceTiming&{renderBlockingStatus?:string}).renderBlockingStatus??null}));
-            const paintTrace={responseEnd:Math.round(nav.responseEnd),fcp:performance.getEntriesByName("first-contentful-paint")[0]?.startTime??null,domContentLoaded:Math.round(nav.domContentLoadedEventEnd),styles};
+            const paintTrace={responseEnd:Math.round(nav.responseEnd),fcp:performance.getEntriesByName("first-contentful-paint")[0]?.startTime??null,domContentLoaded:Math.round(nav.domContentLoadedEventEnd),shifts:w.qaShifts??[],styles};
             const staticWaterfall=resources.filter(r=>{const url=new URL(r.name);return url.origin===location.origin&&(url.pathname.startsWith("/_next/static/")||url.pathname.startsWith("/sce-styles/"))&&r.transferSize>0;}).map(r=>({path:new URL(r.name).pathname,kind:r.initiatorType,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd)})).sort((a,b)=>b.bytes-a.bytes).slice(0,20);
             return {lcp:w.qaLcp||null,lcpAttribution:w.qaLcpAttribution??null,cls:w.qaCls??null,ttfb:nav.responseStart,
               transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),

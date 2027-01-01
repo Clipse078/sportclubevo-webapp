@@ -1,5 +1,9 @@
 {
   "Workspace": {
+    "folderReadOnly": {
+      "label": "Lecture seule",
+      "hint": "Vous pouvez consulter ce dossier. Le téléversement et la création de dossiers nécessitent un droit de modification."
+    },
     "table": {
       "fileTypeLabel": "Type de fichier",
       "nameHeader": "Nom",

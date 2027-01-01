@@ -1,5 +1,9 @@
 {
   "Workspace": {
+    "folderReadOnly": {
+      "label": "Sola lettura",
+      "hint": "Puoi consultare questa cartella. Il caricamento e la creazione di cartelle richiedono il diritto di modifica."
+    },
     "table": {
       "fileTypeLabel": "Tipo di file",
       "nameHeader": "Nome",

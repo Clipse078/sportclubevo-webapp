@@ -107,7 +107,7 @@ export function WorkspaceDocumentTable({
         current.ids.length < BULK_LINK_LIMIT ? [...current.ids, id] : current.ids;
       return { ...current, ids, status: "idle" };
     });
-  }, [busy, eligible, scope]);
+  }, [busy, eligible, scope, setBulk]);
 
   async function copySelectedLinks() {
     if (!bulk.active || busy || bulk.scope !== scope || selectedDocuments.length === 0) return;
