@@ -1,0 +1,17 @@
+.active > header {
+  background: var(--board-art) !important;
+}
+.active > footer {
+  background: var(--footer-art) !important;
+}
+.active > header, .active > footer {
+  background-blend-mode: normal, screen, multiply, luminosity, normal;
+}
+.active > :is(header,footer) [data-venue-ambient-layer],
+.active > header [data-testid="venue-header-tenant-accent"] { display:none !important; }
+.active > header [data-testid="kiosk-shell-header-bar"] {border-bottom-color:var(--board-accent)!important}
+.active > footer [data-testid="product-branding"] img {filter:none!important;opacity:1}
+.active[data-shell="light"] > header :is([data-testid="weather-zone"],[data-testid="header-date-zone"]) span {
+  color:#102b49!important;
+  opacity:1!important;
+}

@@ -28,7 +28,7 @@
  *   - NO editor geometry: no selection outlines, no bounding boxes, no drag handles
  */
 
-import designStyles from "../screen1/DisplayDesign.module.css";
+import designStyles from "./FacilityShell.module.css";
 import {artwork,defaultDesign} from "@/lib/infoboard/display-design";
 import type {Screen1StudioConfig} from "@/lib/infoboard/screen1-studio-types";
 import type { ReactElement, CSSProperties } from "react";
@@ -70,7 +70,6 @@ export type InfoboardAnlageplanShellConfig = {
 };
 
 export type InfoboardAnlageplanProps = {
-  emptyPreview?:ReactElement;
   studio?:Screen1StudioConfig|null;
   displayTheme?:"DARK"|"LIGHT";
   payload: AnlageplanLivePayload;
@@ -101,7 +100,7 @@ export function InfoboardAnlageplan({
   richEventCards = false,
   branding,
   shellConfig,
-  liveClock = true,emptyPreview,studio,displayTheme,
+  liveClock = true,studio,displayTheme,
   tenantKey = null,
   transport = null,
 }: InfoboardAnlageplanProps): ReactElement {
@@ -116,12 +115,13 @@ export function InfoboardAnlageplan({
   const subtitleEnabled = shellConfig?.subtitleEnabled !== false;
   const subtitleText = shellConfig?.subtitleText?.trim() ?? null;
   const announcement = shellConfig?.announcement ?? null;
-  const theme = displayTheme??screen2.theme;
+  const theme = screen2.theme;
+  const chromeTheme=displayTheme??theme;
   const design=studio?.design??defaultDesign;
-  const { shellTheme, subtitlePlacement } = resolveKioskShellThemePresentation(theme);
+  const { shellTheme, subtitlePlacement } = resolveKioskShellThemePresentation(chromeTheme);
   const headerWelcomeSubtitle =
     subtitleEnabled && subtitleText != null
-      ? resolveKioskHeaderWelcomeSubtitle(subtitleText, theme)
+      ? resolveKioskHeaderWelcomeSubtitle(subtitleText, chromeTheme)
       : null;
   const venueHeaderBranding = resolveVenueHeaderBrandingInput({
     tenantPrimaryColor:
@@ -149,8 +149,7 @@ export function InfoboardAnlageplan({
   const pitchMap = new Map(visiblePitches.map((p) => [p.code, p]));
   const transportConfig = tenantKey ? resolveTenantTransportConfig(tenantKey) : null;
 
-  const sample = !liveClock && !backgroundUrl && !anlageplanConfig.elements.length ? emptyPreview : undefined;
-  const anlageplanCenter = sample ?? (
+  const anlageplanCenter = (
     <div data-testid="anlageplan-slide" className={styles.anlageplanSlide}>
       <div className={styles.mapRow}>
         <div
@@ -175,9 +174,10 @@ export function InfoboardAnlageplan({
     <div
       className={`${styles.root} ${designStyles.active}`}
       data-testid="infoboard-anlageplan-root"
-      data-theme={shellTheme}
+      data-theme={resolveKioskShellThemePresentation(theme).shellTheme}
+      data-shell={shellTheme}
       style={{...KIOSK_SHELL_CSS_VARS,"--board-accent":design.accent,
-        "--board-art":artwork(design,theme==="LIGHT"),"--footer-art":artwork(design,theme==="LIGHT",true)} as CSSProperties}
+        "--board-art":artwork(design,chromeTheme==="LIGHT"),"--footer-art":artwork(design,chromeTheme==="LIGHT",true)} as CSSProperties}
     >
       {/* ── SHARED HEADER ─────────────────────────────────────────────── */}
       <KioskShellHeader
@@ -203,7 +203,7 @@ export function InfoboardAnlageplan({
       <div data-testid="anlageplan-main-region" className={styles.mainRegion}>
         <Screen2BodyShell
           center={
-            !sample && transportConfig && tenantKey ? (
+            transportConfig && tenantKey ? (
               <Screen2CenterStack
                 tenantKey={tenantKey}
                 timezone={tz}
