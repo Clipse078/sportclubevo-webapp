@@ -182,6 +182,13 @@ async function main(){
     assert.equal(actions.length,12*30);
     const result={sha:expectedSha,mode,entries,actions,conditions:"Exact authenticated disposable fixture, Chromium; one authentic session per revision, rechecked in every isolated context; five fresh browser contexts, uncached repeats (interception), and genuine warm-cache repeats, 320/390 4x CPU 150ms Fast4G, desktop unthrottled. Not cold server, field INP, or real-user tasks."};
     writeFileSync(output+"/lab.json",JSON.stringify(result,null,2)+"\n");
+    // Keep the exact p75 mobile critical path accessible in CI logs as well as the ZIP.
+    // This does not change the measurements, samples or comparison thresholds.
+    for(const width of [390,320]){
+      const samples=entries.filter(entry=>entry.width===width&&entry.cache==="uncached"&&entry.visit>0).sort((a,b)=>a.lcp-b.lcp);
+      const sample=samples[Math.ceil(samples.length*.75)-1];
+      if(sample)console.log("SCE_NAV_MOBILE_PAINT_TRACE",JSON.stringify({sha:expectedSha,mode,width,visit:sample.visit,lcp:sample.lcp,lcpAttribution:sample.lcpAttribution,paintTrace:sample.paintTrace,staticWaterfall:sample.staticWaterfall}));
+    }
     console.log("SCE_NAV_PAIRED_LAB",JSON.stringify({...result,entries:entries.map(({staticWaterfall,paintTrace,...entry})=>{void staticWaterfall;void paintTrace;return entry;})}));
   }finally{await browser?.close();await new Promise<void>((resolve,reject)=>proxy.close(err=>err?reject(err):resolve()));}
 }
