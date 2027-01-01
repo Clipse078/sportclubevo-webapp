@@ -163,6 +163,10 @@ describe("structured directory DB page and canonical parity",()=>{
     expect(bound.text).not.toContain('"GuardianRelationship"');
     expect(bound.text).not.toContain("p.email");
     expect(bound.text).toContain("page_details AS");
+    expect(bound.text).toContain("page_people AS MATERIALIZED");
+    expect(bound.text).toContain('p.id=ANY(ARRAY(SELECT id FROM page_rows))');
+    expect(bound.text).toContain('FROM page_rows b JOIN page_people p ON p.id=b.id');
+    expect(bound.text).not.toContain('FROM page_rows b JOIN "Person" p');
     expect(bound.text).toContain("page_assignment_groups AS");
     expect(bound.text).toContain("page_membership_groups AS");
     expect(bound.text).not.toContain("FROM page_assignment_details a WHERE a.");

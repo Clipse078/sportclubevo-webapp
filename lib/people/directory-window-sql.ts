@@ -58,9 +58,10 @@ export async function selectStructuredDirectoryPage(
     scoped_people AS (
       SELECT p.id,p."lastName",p."firstName",p."isActive",p."isPlayer",p."isTrainer",
         (p."isReferee" OR p."isFunctionary" OR cardinality(p."customFunctions")>0) AS functionary,
-        EXISTS (SELECT 1 FROM jsonb_array_elements(
-          CASE WHEN jsonb_typeof(p."footballJson"->'externalTeams')='array' THEN p."footballJson"->'externalTeams' ELSE '[]'::jsonb END
-        ) AS ext(value) WHERE jsonb_typeof(ext.value)='string' AND btrim(ext.value#>>'{}',${JS_TRIM})<>'') AS has_external
+        CASE WHEN jsonb_typeof(p."footballJson"->'externalTeams')='array' THEN
+          EXISTS (SELECT 1 FROM jsonb_array_elements(p."footballJson"->'externalTeams') AS ext(value)
+            WHERE jsonb_typeof(ext.value)='string' AND btrim(ext.value#>>'{}',${JS_TRIM})<>'')
+          ELSE FALSE END AS has_external
       FROM "Person" p WHERE p."tenantId"=${tenantId}
     ),
     current_teams AS (
@@ -171,6 +172,18 @@ export async function selectStructuredDirectoryPage(
           FILTER (WHERE source='staff') AS staff
       FROM page_assignment_details GROUP BY "personId"
     ),
+    -- The paired PostgreSQL plan repeatedly scanned the tenant Person index
+    -- for every page row (782 rows x 40 loops). Materialize the exact bounded
+    -- primary-key set once; even a tenant-index plan now scans it at most once.
+    -- Do not select private contact payloads when contact access is absent.
+    page_people AS MATERIALIZED (
+      SELECT p.id,p."firstName",p."lastName",p."displayName",p."isActive",p."isPlayer",p."isTrainer",
+        p."isFunctionary",p."isReferee",p."customFunctions",
+        ${includeContact?Prisma.sql`p.email`:Prisma.sql`NULL::text AS email`},p."imageUrl",p."userId",
+        p."footballJson"->'externalTeams' AS external_teams
+      FROM "Person" p
+      WHERE p."tenantId"=${tenantId} AND p.id=ANY(ARRAY(SELECT id FROM page_rows))
+    ),
     page_details AS (
       SELECT b.id,b."lastName",b."firstName",jsonb_build_object(
         'id',p.id,'firstName',p."firstName",'lastName',p."lastName",'displayName',p."displayName",
@@ -178,14 +191,14 @@ export async function selectStructuredDirectoryPage(
         'isFunctionary',p."isFunctionary",'isReferee',p."isReferee",'customFunctions',p."customFunctions",
         'email',${includeContact?Prisma.sql`p.email`:Prisma.sql`NULL::text`},'imageUrl',p."imageUrl",
         'userId',CASE WHEN p."userId" IS NULL THEN NULL ELSE 'linked' END,
-        'footballJson',jsonb_build_object('externalTeams',p."footballJson"->'externalTeams'),
+        'footballJson',jsonb_build_object('externalTeams',p.external_teams),
         'personMemberships',coalesce(m.memberships,'[]'::jsonb),
         'trainerTeamMembers',CASE WHEN tr."personId" IS NOT NULL THEN jsonb_build_array(jsonb_build_object('id','current')) ELSE '[]'::jsonb END,
         'personAssignments',coalesce(a.assignments,'[]'::jsonb),
         'playerSquadMembers',coalesce(a.squad,'[]'::jsonb),
         'staffAssignments',coalesce(a.staff,'[]'::jsonb)
       ) AS detail
-      FROM page_rows b JOIN "Person" p ON p.id=b.id AND p."tenantId"=${tenantId}
+      FROM page_rows b JOIN page_people p ON p.id=b.id
       LEFT JOIN page_membership_groups m ON m."personId"=p.id
       LEFT JOIN page_assignment_groups a ON a."personId"=p.id
       LEFT JOIN current_trainers tr ON tr."personId"=p.id

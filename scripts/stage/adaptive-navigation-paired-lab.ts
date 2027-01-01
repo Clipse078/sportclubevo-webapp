@@ -188,6 +188,53 @@ async function main(){
             actions.push({width,action:"search close",sample,elapsedMs:performance.now()-start,focusReturned});
             if(mode==="candidate")assert(focusReturned,"Candidate must restore search focus");
           }
+          // Separate non-scoring phone diagnostics after all 30 repetitions.
+          // Attribute time to native top-layer operations vs automation/input
+          // delivery and frame scheduling, without changing any measured sample.
+          if(mobile){
+            try{
+              const raw=page.locator('dialog[aria-label="Verein durchsuchen"]');
+              await raw.evaluate(el=>{
+                const modal=el as HTMLDialogElement;
+                const trace:{kind:string;ms:number}[]=[];
+                const mark=(kind:string,ms:number)=>{if(trace.length<100)trace.push({kind,ms:Math.round(ms*100)/100});};
+                const open=modal.showModal.bind(modal),close=modal.close.bind(modal);
+                modal.showModal=()=>{const t=performance.now();try{open();}finally{mark("native-open",performance.now()-t);}};
+                modal.close=(value?:string)=>{const t=performance.now();try{if(value===undefined)close();else close(value);}finally{mark("native-close",performance.now()-t);}};
+                const frames=new MutationObserver(()=>{
+                  const t=performance.now(),kind=modal.open?"open-frame":"close-frame";
+                  requestAnimationFrame(()=>mark(kind,performance.now()-t));
+                });
+                frames.observe(modal,{attributes:true,attributeFilter:["open"]});
+                const input=(event:Event)=>{
+                  if(event.target===modal||event.target instanceof Node&&modal.contains(event.target)||
+                    event.target instanceof Element&&event.target.closest('button[aria-label="Verein durchsuchen"]')){
+                    mark(event.type+"-dispatch",Math.max(0,performance.now()-event.timeStamp));
+                  }
+                };
+                document.addEventListener("click",input,true);
+                document.addEventListener("keydown",input,true);
+                (window as Window&{sceSearchPhaseCleanup?:()=>unknown}).sceSearchPhaseCleanup=()=>{
+                  frames.disconnect();document.removeEventListener("click",input,true);document.removeEventListener("keydown",input,true);
+                  Reflect.deleteProperty(modal,"showModal");Reflect.deleteProperty(modal,"close");return trace;
+                };
+              });
+              try{
+                for(let diagnostic=0;diagnostic<5;diagnostic++){
+                  await openSearch();await closeSearch();
+                  await page.waitForTimeout(50);
+                }
+              }finally{
+                const phases=await page.evaluate(()=>{
+                  const w=window as Window&{sceSearchPhaseCleanup?:()=>unknown},data=w.sceSearchPhaseCleanup?.();
+                  delete w.sceSearchPhaseCleanup;return data;
+                });
+                console.log("SCE_NAV_SEARCH_PHASES",JSON.stringify({sha:expectedSha,mode,width,phases,nonScoring:true}));
+              }
+            }catch(error){
+              console.warn("SCE_NAV_SEARCH_PHASES_UNAVAILABLE",JSON.stringify({sha:expectedSha,mode,width,reason:error instanceof Error?error.name:"Unknown",nonScoring:true}));
+            }
+          }
         }
         assert.deepEqual(errors,[],"Browser errors in paired measurement");
       }finally{await ctx.close();}

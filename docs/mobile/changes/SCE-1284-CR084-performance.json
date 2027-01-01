@@ -5,7 +5,7 @@
   ],
   "impact": "web-only",
   "compatibility": "unchanged",
-  "reason": "Keep the render-only role projection out of finance authority; aggregate bounded page relations once; retain a lazy-loaded closed phone search dialog's layout while preserving native focus and invisibility. No native routes or shared data contracts changed.",
+  "reason": "Fix exact permission-test parse error and authenticated search assertion, materialize the bounded people projection once, avoid phone modal backdrop painting, and retain independent diagnostic phase timing. No native route or data contract change.",
   "access": "Active role and membership filters remain identical; navigation only projects unscoped active exact-tenant rows. Canonical route/API and mutation checks stay unchanged and dashboard reads wait for actor authorization.",
-  "verification": "Exact d0b4e09 integrated build/typecheck and focused navigation passed, sponsor QR governance and OA11 paired DB latency failed; candidate mobile repeated LCP 948/940ms, search open 114/111ms exceeds 100ms. Successor requires all unchanged comparative budgets, sponsor and DB parity, 24 role, 32 dashboard and 119 navigation cases, authenticated visual/native checks. No final score."
+  "verification": "Exact 6d3afae build/typecheck and governance workflow passed; lint parser failure, OA11 18.512→20.279 ms p75, mobile search open 108.066/107.908 ms exceed 100 ms; desktop relative TTFB and mobile 95-margin gaps remain. Retest exact successor unchanged gates and signed-in scope/focus, real native QA pending."
 }

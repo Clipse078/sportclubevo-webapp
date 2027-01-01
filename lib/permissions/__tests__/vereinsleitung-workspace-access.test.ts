@@ -171,8 +171,7 @@ describe("userHasVereinsleitungWorkspaceAccess (SCE-CD-01R2)", () => {
     const override = vi.fn().mockResolvedValue([{ userId: "finance", effect: "DENY",
       permission: { key: "sponsoring.view", scope: "TENANT", grantableByAdmin: true } }]);
     const db = { tenantMembership: { findFirst: mocks.tenantMembershipFindFirst },
-      userRole: { findMany: mocks.userRoleFindMany }, userPermissionOverride: { findMany: override } }
-      as unknown as Parameters<typeof readFreshRecordSources>[0];
+      userRole: { findMany: mocks.userRoleFindMany }, userPermissionOverride: { findMany: override } } as unknown as Parameters<typeof readFreshRecordSources>[0];
     const result = await readFreshRecordSources(db, { userId: "finance", tenantId: "tenant-1", tenantKey: "fc-demo" });
     expect(result?.inherited.has("sponsoring.view")).toBe(true);
     expect(result?.denied.has("sponsoring.view")).toBe(true);
