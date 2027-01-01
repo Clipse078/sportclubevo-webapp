@@ -210,7 +210,7 @@ export default function PersonDirectory({
             type="text"
             aria-label="Personen suchen"
             className="h-full min-w-0"
-            placeholder="Name oder E-Mail suchen…"
+            placeholder="Personen suchen…"
             value={query}
             onChange={(e) => { setLimit(BATCH_SIZE); setQuery(e.target.value); }}
             autoComplete="off"
