@@ -114,7 +114,7 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
       SELECT 'total'::text kind,NULL,NULL,NULL,false,0,NULL,NULL,0,NULL,t.currency,t.amount,t.overdue,
         b.total_count,b.total_approvals,b.current_page,b.available
       FROM totals t CROSS JOIN bounds b`;
-    const rowsByKey = new Map<string, RegisterLine & { approvals:number }>();
+    const rowsByKey = new Map<string, RegisterLine>();
     const totals = new Map<string, { amount:number; overdue:number|null }>();
     let totalCount=0,totalApprovals=0,currentPage=page,available=false;
     for (const row of fastRows) {
@@ -127,7 +127,7 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
       let account = rowsByKey.get(row.key);
       if (!account) {
         account = { key:row.key,name:row.name,email:row.email ?? "",singleNumber:row.single_number,documents:row.documents,
-          deadline:row.deadline,allLate:Boolean(row.last_due && row.last_due < day),balances:[],approvals:row.approvals };
+          deadline:row.deadline,allLate:Boolean(row.last_due && row.last_due < day),balances:[] };
         rowsByKey.set(row.key,account);
       }
       if (row.currency && row.amount !== null) account.balances.push({currency:row.currency,amountMinor:row.amount});
@@ -135,7 +135,7 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
     return {total:totalCount,page:currentPage,size,available,active:totalCount,approvals:totalApprovals,outside:false,
       open:[...totals.keys()].sort().map(currency=>({currency,amountMinor:totals.get(currency)!.amount})),
       late:[...totals.keys()].sort().flatMap(currency=>totals.get(currency)!.overdue===null?[]:[{currency,amountMinor:totals.get(currency)!.overdue!}]),
-      rows:[...rowsByKey.values()].map(({approvals,...row})=>({...row,balances:[...row.balances].sort((a,b)=>a.currency.localeCompare(b.currency))}))};
+      rows:[...rowsByKey.values()].map(row=>({...row,balances:[...row.balances].sort((a,b)=>a.currency.localeCompare(b.currency))}))};
   }
   const inPeriod = period ? Prisma.sql`issued >= ${period.start + "-01"}
     AND issued <= ${period.cutoff ?? period.end + "-31"}` : Prisma.sql`true`;
