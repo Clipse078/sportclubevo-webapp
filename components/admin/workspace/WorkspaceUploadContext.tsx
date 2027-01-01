@@ -64,7 +64,7 @@ export function WorkspaceUploadProvider({
 }: WorkspaceUploadProviderProps) {
   const t = useTranslations("Workspace.upload");
 
-  function resolveErrorMessage(err: unknown): string {
+  const resolveErrorMessage = useCallback((err: unknown): string => {
     if (err instanceof WorkspaceUploadError) {
       switch (err.code) {
         case "WORKSPACE_UPLOAD_STORAGE_NOT_CONFIGURED":
@@ -85,7 +85,7 @@ export function WorkspaceUploadProvider({
     }
     if (err instanceof Error) return err.message;
     return t("errorGeneric");
-  }
+  }, [t]);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const newVersionInputRef = useRef<HTMLInputElement | null>(null);

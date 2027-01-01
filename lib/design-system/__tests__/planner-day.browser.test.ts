@@ -1,4 +1,5 @@
 // @vitest-environment node
+type BrowserFixture = Window & { show(props:Record<string,unknown>,length?:number):void; lastHref:string };
 import { tmpdir } from "node:os";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -6,8 +7,6 @@ import { build } from "esbuild";
 import { chromium } from "playwright";
 import { compile } from "tailwindcss";
 import { expect, it } from "vitest";
-
-type FixtureWindow = typeof window & { show(props?: Record<string,unknown>, length?: number): void; lastHref: string; };
 
 const binary = process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest = it.skipIf(process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(binary));
@@ -70,7 +69,7 @@ browserTest("day plan navigation, civil dates, conflict labels and variant contr
     await page.addStyleTag({content:styles});
     await page.addScriptTag({content:bundle.outputFiles[0]!.text});
 
-    const show=(props:Record<string,unknown>={},length=2)=>page.evaluate(({props,length})=>(window as FixtureWindow).show(props,length),{props,length});
+    const show=(props:Record<string,unknown>={},length=2)=>page.evaluate(({props,length})=>(window as typeof window & BrowserFixture).show(props,length),{props,length});
     const test=page.getByTestId.bind(page);
     const select=page.getByRole("combobox",{name:"Tagesplan-Variante"});
     const editor=page.locator("[data-test-editor]");
@@ -102,7 +101,7 @@ browserTest("day plan navigation, civil dates, conflict labels and variant contr
     expect(await test("dayplanner-conflict-summary").innerText()).toContain("1 Eintrag");
     await select.focus();
     await page.keyboard.press("Home");
-    expect(await page.evaluate(()=>(window as FixtureWindow).lastHref)).toBe("/dashboard/planner/day?day=2027-01-01");
+    expect(await page.evaluate(()=>(window as typeof window & BrowserFixture).lastHref)).toBe("/dashboard/planner/day?day=2027-01-01");
     await page.keyboard.press("Tab");
     expect(await test("dayplanner-previous-day").evaluate(el=>el.matches(":focus-visible"))).toBe(true);
     mkdirSync("test-results/sce-list-selection",{recursive:true});
@@ -180,7 +179,7 @@ browserTest("day plan navigation, civil dates, conflict labels and variant contr
       await page.goto(url);
       await page.addStyleTag({content:styles});
       await page.addScriptTag({content:bundle.outputFiles[0]!.text});
-      await page.evaluate(()=>(window as FixtureWindow).show({}));
+      await page.evaluate(()=>(window as typeof window & BrowserFixture).show({}));
       await page.locator("select").first().waitFor();
       await page.bringToFront();
       const before=await page.evaluate(()=>({w:innerWidth,dpr:devicePixelRatio}));

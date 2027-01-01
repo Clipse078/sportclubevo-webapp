@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import IntentLink from "@/components/sce/navigation/IntentLink";
+// Visible tabs must not speculatively fetch every permitted workspace.
+import Link from "@/components/sce/navigation/IntentLink";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/cn";
@@ -65,9 +65,6 @@ function ContextTabsContent<TTabId extends ContextTabId>({
   const candidates = listKeyboardNavigablePrimaryTabs(config);
   const secondary = listVisibleOverflowTabs(config);
   const finance = config.contextKind === "FINANCE_WORKSPACE";
-  // Finance tabs fan out into distinct data-heavy routes. Warm only user intent,
-  // never all visible destinations while critical shell assets are loading.
-  const TabLink = finance ? IntentLink : Link;
   const adaptive = finance || config.contextKind === "PERSON_WORKSPACE";
   const fitTabs = adaptive || (config.contextKind === "MATCH" && secondary.length > 0);
   const measureRef = useRef<HTMLDivElement>(null);
@@ -256,10 +253,10 @@ function ContextTabsContent<TTabId extends ContextTabId>({
           }
 
           return (
-            <TabLink
+            <Link
               key={tab.key}
               href={href}
-              prefetch={config.clientOnlyTabs || (finance && isActive) ? false : undefined}
+              prefetch={config.clientOnlyTabs ? false : undefined}
               role="tab"
               id={tabDomId}
               tabIndex={isActive ? 0 : -1}
@@ -271,7 +268,7 @@ function ContextTabsContent<TTabId extends ContextTabId>({
               className={tabClassName}
             >
               {formatTabLabel(tab.label, tab.count)}
-            </TabLink>
+            </Link>
           );
         })}
       </div>
@@ -344,10 +341,10 @@ function ContextTabsContent<TTabId extends ContextTabId>({
                 }
 
                 return (
-                  <TabLink
+                  <Link
                     key={tab.key}
                     href={href}
-                    prefetch={config.clientOnlyTabs || (finance && isActive) ? false : undefined}
+                    prefetch={config.clientOnlyTabs ? false : undefined}
                     role="menuitem"
                     data-testid={`${testId}-${tab.key}`}
                     onClick={(event) => {
@@ -357,7 +354,7 @@ function ContextTabsContent<TTabId extends ContextTabId>({
                     className={overflowClassName}
                   >
                     {formatTabLabel(tab.label, tab.count)}
-                  </TabLink>
+                  </Link>
                 );
               })}
             </div>

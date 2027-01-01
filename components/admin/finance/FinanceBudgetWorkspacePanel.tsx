@@ -4,6 +4,7 @@ import { usePlanningLineSaves } from "./usePlanningLineSaves";
 import { DepartmentPlan } from "./DepartmentPlan";
 import { SeasonFundingPreview } from "./SeasonFundingPreview";
 import { CrossYearSeasonFundingPreview } from "./CrossYearSeasonFundingPreview";
+import { BudgetFundingJumpLinks } from "./BudgetFundingJumpLinks";
 
 
 import {
@@ -327,6 +328,9 @@ export function FinanceBudgetWorkspacePanel({
       {!yearSelected ? (
         <p className="text-sm text-[var(--muted)]">{t("selectYearHint")}</p>
       ) : null}
+
+      {yearSelected && snapshot?.versionId ? <BudgetFundingJumpLinks
+        label={t("fundingNavigation")} seasonLabel={t("seasonFundingJump")} crossYearLabel={t("crossYearFundingJump")} /> : null}
 
       {!canMutate && !isApprovedOnly && yearSelected ? (
         <p className="text-sm text-[var(--muted)]">{t("viewOnlyHint")}</p>
@@ -860,7 +864,7 @@ function BudgetWorkspaceEditor(props: {
   );
 }
 
-function BudgetSection(props: {
+export function BudgetSection(props: {
   title: string;
   rows: BudgetWorkspaceSnapshot["rows"];
   currency: string | null;
@@ -890,23 +894,23 @@ function BudgetSection(props: {
           </tr>
         </thead>
         <tbody>
-          {visible.map((row) => (
-            <BudgetAmountRow
-              key={row.accountId}
-              row={row}
-              currency={props.currency}
-              formattingLocale={props.formattingLocale}
-              readOnly={props.readOnly}
-              amountMinor={
-                Object.prototype.hasOwnProperty.call(props.draftAmounts, row.accountId)
-                  ? props.draftAmounts[row.accountId]!
-                  : row.amountMinor
-              }
-              lineError={props.lineErrors[row.accountId]}
-              onLocalDraftChange={props.onLocalDraftChange}
-              onPersist={props.onPersist}
-            />
-          ))}
+          {visible.map((row) => {
+            const amountMinor = Object.prototype.hasOwnProperty.call(props.draftAmounts, row.accountId)
+              ? props.draftAmounts[row.accountId]!
+              : row.amountMinor;
+            // Read-only annual accounts do not initialize edit refs/state or
+            // format an unused input value. Currency and labels stay identical.
+            return props.readOnly ? (
+              <BudgetReadOnlyAmountRow key={row.accountId} row={row} currency={props.currency}
+                formattingLocale={props.formattingLocale} amountMinor={amountMinor}
+                archivedLabel={t("archivedAccount")} />
+            ) : (
+              <BudgetAmountRow key={row.accountId} row={row} currency={props.currency}
+                formattingLocale={props.formattingLocale} amountMinor={amountMinor}
+                lineError={props.lineErrors[row.accountId]} onLocalDraftChange={props.onLocalDraftChange}
+                onPersist={props.onPersist} />
+            );
+          })}
         </tbody>
       </table>
       {limit < props.rows.length && (
@@ -921,11 +925,52 @@ function BudgetSection(props: {
   );
 }
 
+type BudgetAccountRow = BudgetWorkspaceSnapshot["rows"][number];
+
+function BudgetAccountIdentityCells({ row, archivedLabel }: { row: BudgetAccountRow; archivedLabel: string }) {
+  return <>
+      <td className="px-4 py-2">
+        <span className="font-medium">{row.accountName}</span>
+        {row.lifecycle === "ARCHIVED" ? (
+          <span className="ms-2 text-xs text-[var(--muted)]">({archivedLabel})</span>
+        ) : null}
+      </td>
+      <td className="hidden px-4 py-2 text-[var(--muted)] sm:table-cell">
+        {row.reportingGroupName}
+      </td>
+  </>;
+}
+
+/** Approved and view-only accounts share the exact display without edit hooks. */
+const BudgetReadOnlyAmountRow = memo(function BudgetReadOnlyAmountRow(props: {
+  row: BudgetAccountRow;
+  currency: string | null;
+  formattingLocale: string;
+  amountMinor: number | null;
+  archivedLabel: string;
+}) {
+  return (
+    <tr className={cn(FINANCE_TABLE_ROW_CLASS, props.row.lifecycle === "ARCHIVED" && "opacity-75")}>
+      <BudgetAccountIdentityCells row={props.row} archivedLabel={props.archivedLabel} />
+      <td className="px-4 py-2 text-end align-middle">
+          <span className="inline-block min-w-[11rem] text-end tabular-nums font-medium">
+            {props.amountMinor !== null
+              ? formatBudgetPlanningMinor(
+                  props.amountMinor,
+                  props.currency,
+                  props.formattingLocale,
+                )
+              : "—"}
+          </span>
+      </td>
+    </tr>
+  );
+});
+
 const BudgetAmountRow = memo(function BudgetAmountRow(props: {
   row: BudgetWorkspaceSnapshot["rows"][number];
   currency: string | null;
   formattingLocale: string;
-  readOnly: boolean;
   amountMinor: number | null;
   lineError: string | undefined;
   onLocalDraftChange: (accountId: string, amountMinor: number | null) => void;
@@ -955,27 +1000,8 @@ const BudgetAmountRow = memo(function BudgetAmountRow(props: {
         props.row.lifecycle === "ARCHIVED" && "opacity-75",
       )}
     >
-      <td className="px-4 py-2">
-        <span className="font-medium">{props.row.accountName}</span>
-        {props.row.lifecycle === "ARCHIVED" ? (
-          <span className="ms-2 text-xs text-[var(--muted)]">({t("archivedAccount")})</span>
-        ) : null}
-      </td>
-      <td className="hidden px-4 py-2 text-[var(--muted)] sm:table-cell">
-        {props.row.reportingGroupName}
-      </td>
+      <BudgetAccountIdentityCells row={props.row} archivedLabel={t("archivedAccount")} />
       <td className="px-4 py-2 text-end align-middle">
-        {props.readOnly ? (
-          <span className="inline-block min-w-[11rem] text-end tabular-nums font-medium">
-            {props.amountMinor !== null
-              ? formatBudgetPlanningMinor(
-                  props.amountMinor,
-                  props.currency,
-                  props.formattingLocale,
-                )
-              : "—"}
-          </span>
-        ) : (
           <div className="ms-auto max-w-[11rem] space-y-1">
             <input
               id={inputId}
@@ -1038,7 +1064,6 @@ const BudgetAmountRow = memo(function BudgetAmountRow(props: {
               </p>
             ) : null}
           </div>
-        )}
       </td>
     </tr>
   );

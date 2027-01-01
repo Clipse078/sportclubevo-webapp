@@ -52,11 +52,8 @@ export function PreviewFrameScreen1({
     selectedKeyRef.current = key;
   }, []);
 
-  const [previousInitialStudio,setPreviousInitialStudio]=useState(initialStudio);
-  if(previousInitialStudio!==initialStudio){
-    setPreviousInitialStudio(initialStudio);
-    setStudio(initialStudio??null);
-  }
+  const [previousStudio,setPreviousStudio]=useState(initialStudio);
+  if(previousStudio!==initialStudio){setPreviousStudio(initialStudio);setStudio(initialStudio??null);}
 
   const reconcilePageCount = useCallback((nextCount: number) => {
     setPageCount(Math.max(1, nextCount));

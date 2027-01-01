@@ -1,7 +1,7 @@
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import { AlertTriangle, CheckCircle2, Layers, MapPin, Pencil } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Layers, Pencil } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { TrainingSessionRowViewModel } from "@/lib/training/view-model";
 import type { TrainingAllocationSummary } from "@/lib/training/operational-state";

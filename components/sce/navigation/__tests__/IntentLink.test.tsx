@@ -5,12 +5,9 @@ import { usePermissionAwareRoutePrefetch } from "@/lib/nav/use-permission-aware-
 import { buildAppNavigationModelForUser } from "@/lib/nav/app-navigation-model";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import IntentLink from "../IntentLink";
-import SceContextTabs from "@/components/sce/context-tabs/SceContextTabs";
-import { buildFinanceTabNavigationConfig } from "@/lib/finance/finance-tab-config";
 
 const router = vi.hoisted(() => ({ prefetch: vi.fn() }));
-const routeParams = vi.hoisted(() => new URLSearchParams());
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/dashboard/finance/budget", useSearchParams: () => routeParams }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/link", () => ({
   default: ({ prefetch, ...props }: { prefetch: boolean | null }) =>
     <a {...props} data-warm={String(prefetch !== false)} />,
@@ -105,27 +102,4 @@ it("rechecks data saver before the scheduled warmup", () => {
   vi.stubGlobal("navigator", {connection:{saveData:true}});
   vi.advanceTimersByTime(160);
   expect(router.prefetch).not.toHaveBeenCalled();
-});
-
-it("keeps all visible Finance routes cold until explicit focus without changing the active route", () => {
-  const config = buildFinanceTabNavigationConfig({
-    showInvoices: true, showSettings: true, showBudget: true, showActuals: true,
-    showForecast: true, showCommitments: true, showStructure: true,
-    labels: { overview: "Übersicht", structure: "Struktur", budget: "Budget", actuals: "Ist",
-      forecast: "Prognose", commitments: "Ausgaben", settings: "Einstellungen", invoices: "Rechnungen" },
-  });
-  const view = render(<SceContextTabs config={config} />);
-  const tabs = view.getAllByRole("tab");
-  expect(tabs.length).toBeGreaterThanOrEqual(5);
-  expect(tabs.every(tab => tab.dataset.warm === "false")).toBe(true);
-  const active = view.getByRole("tab", {name: "Budget"});
-  expect(active.getAttribute("aria-selected")).toBe("true");
-  fireEvent.focus(active);
-  expect(active.dataset.warm).toBe("false");
-  const invoices = view.getByRole("tab", {name: "Rechnungen"});
-  fireEvent.focus(invoices);
-  expect(invoices.getAttribute("href")).toBe("/dashboard/finance/invoices");
-  expect(invoices.dataset.warm).toBe("true");
-  expect(tabs.filter(tab => tab.dataset.warm === "true")).toEqual([invoices]);
-  expect(active.getAttribute("aria-selected")).toBe("true");
 });

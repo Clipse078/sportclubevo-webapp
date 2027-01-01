@@ -15,7 +15,6 @@ import {
 import { evaluateComposerTemplateApplicability } from "../tournament-composer-programme-proposal";
 
 const E_TEAM_OPTIONS = [{ id: "team-e1", name: "E1", ageGroup: "E", genderGroup: null }];
-const F_TEAM_OPTIONS = [{ id: "team-f1", name: "F1", ageGroup: "F", genderGroup: null }];
 
 describe("SCE-TOURNAMENT-PLANNER-02D R3", () => {
   it("A — same participant count resolves differently by category context", () => {

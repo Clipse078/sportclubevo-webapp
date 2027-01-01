@@ -1,6 +1,12 @@
 [
   {
     "kind": "FRAMEWORK_FILE",
+    "sourceFile": "app/(admin)/(finance-budget)/dashboard/finance/budget/loading.tsx",
+    "urlPattern": "/dashboard/finance/budget",
+    "audience": "FRAMEWORK"
+  },
+  {
+    "kind": "FRAMEWORK_FILE",
     "sourceFile": "app/(admin)/dashboard/(personal-dashboard)/loading.tsx",
     "urlPattern": "/dashboard",
     "audience": "FRAMEWORK"

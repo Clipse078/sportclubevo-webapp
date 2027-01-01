@@ -1,0 +1,9 @@
+{
+  "areas": ["module-review"],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Native fragments link to the existing web annual finance workspace sections without a data request, navigation route, API or shared contract change. Native finance management remains out of scope.",
+  "access": "Links exist only when the authorized budget editor and its target sections are present. All existing finance page, preview, approval and mutation authority remains unchanged.",
+  "verification": "21 local focused tests in three suites passed, including all four localized labels. Existing exact isolated authenticated candidate lab gains keyboard fragment navigation and viewport screenshots. Real browser results and independent acceptance pending.",
+  "backlog": "docs/roadmap/SCE-CR058-059-061-064-SEASON-FUNDING.md"
+}

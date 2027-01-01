@@ -30,13 +30,26 @@ type MeetingDetailPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-async function loadMeetingDetail({ params }: MeetingDetailPageProps) {
-  // Measure the authenticated server data load, only in an isolated Preview.
+// Isolated preview diagnostics belong to one request. No tenant, slug or user details.
+function createMeetingTiming() {
   const start = capacityPreview() ? performance.now() : null;
   const phases: Record<string, number> = {};
   const mark = (key: string) => {
     if (start !== null) phases[key] = Math.round(performance.now() - start);
   };
+  function finish() {
+    mark("ready");
+    if (start !== null) {
+      console.info("[SCE-MEETING-READY]", JSON.stringify({
+        at: Date.now(), elapsed: phases.ready, startup: dashboardStartup(),
+      }));
+    }
+  }
+  return { mark, finish, phases, enabled: start !== null };
+}
+
+export default async function MeetingDetailPage({ params }: MeetingDetailPageProps) {
+  const { mark, finish, phases, enabled } = createMeetingTiming();
   const session = await getRequestAuthSession();
   if (!session?.user) redirect("/login");
 
@@ -121,13 +134,7 @@ async function loadMeetingDetail({ params }: MeetingDetailPageProps) {
       loadMeetingActionOriginMap(actor, dbMeeting, actions, agendaItems, decisions)),
   ]);
 
-  mark("ready");
-  if (start !== null) {
-    // Correlate via the platform log envelope. Never log a slug, user or tenant.
-    console.info("[SCE-MEETING-READY]", JSON.stringify({
-      at: Date.now(), elapsed: phases.ready, startup: dashboardStartup(),
-    }));
-  }
+  finish();
   const meetingTaskCreate =
     meetingTaskCreateView?.canCreate
       ? {
@@ -142,23 +149,6 @@ async function loadMeetingDetail({ params }: MeetingDetailPageProps) {
   const agendaLinkedTaskCounts = Object.fromEntries(countAgendaLinkedTasksByAgendaId(linkedTasks));
   const initialAgendaLinkedTasks = serializeAgendaLinkedTaskSummaries(linkedTasks);
 
-  return {
-    sessionUserId: session.user.id, tenantId, tenant, slug, dbMeeting, subEntities,
-    pageTitle, fmtCfg, canManage, actorPersonId, approvalWorkspaceData, canDelete,
-    initialPendenzenOpenCount, initialPendenzenOverdueCount, taskPanelLocale,
-    meetingTaskCreateView, meetingTaskCreate, agendaLinkedTaskCounts, initialAgendaLinkedTasks,
-    meetingActionOrigins, timing: start === null ? null : { phases, startup: dashboardStartup() },
-  };
-}
-
-export default async function MeetingDetailPage(props: MeetingDetailPageProps) {
-  const {
-    sessionUserId, tenantId, tenant, slug, dbMeeting, subEntities,
-    pageTitle, fmtCfg, canManage, actorPersonId, approvalWorkspaceData, canDelete,
-    initialPendenzenOpenCount, initialPendenzenOverdueCount, taskPanelLocale,
-    meetingTaskCreateView, meetingTaskCreate, agendaLinkedTaskCounts, initialAgendaLinkedTasks,
-    meetingActionOrigins, timing,
-  } = await loadMeetingDetail(props);
   const detailPage = (
     <DetailPagePattern
       className="meeting-detail-outer-chrome [&_[data-meeting-workspace-detail-header]_h1]:sr-only"
@@ -182,11 +172,11 @@ export default async function MeetingDetailPage(props: MeetingDetailPageProps) {
         initialPendenzenOpenCount={initialPendenzenOpenCount}
         initialPendenzenOverdueCount={initialPendenzenOverdueCount}
         timerScope={
-          canManage && sessionUserId
+          canManage && session.user?.id
             ? {
                 meetingId: dbMeeting.id,
                 tenantId,
-                userId: sessionUserId,
+                userId: session.user.id,
               }
             : null
         }
@@ -216,8 +206,8 @@ export default async function MeetingDetailPage(props: MeetingDetailPageProps) {
       <MeetingWorkspaceDirtyShell>
         <div
           data-meeting-detail-outer-chrome
-          data-sce-meeting-ms={timing ? JSON.stringify(timing.phases) : undefined}
-          data-sce-startup-ms={timing?.startup}
+          data-sce-meeting-ms={!enabled ? undefined : JSON.stringify(phases)}
+          data-sce-startup-ms={!enabled ? undefined : dashboardStartup()}
         >{detailPage}</div>
       </MeetingWorkspaceDirtyShell>
     </PageShell>

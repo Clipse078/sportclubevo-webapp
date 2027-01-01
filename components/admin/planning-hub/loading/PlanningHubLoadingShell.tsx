@@ -12,7 +12,7 @@ export type PlanningHubLoadingShellProps = {
   includeChromeSkeleton?: boolean;
 };
 
-export default function PlanningHubLoadingShell(_props: PlanningHubLoadingShellProps = {}) {
+const PlanningHubLoadingShell: (props: PlanningHubLoadingShellProps) => React.JSX.Element = () => {
   return (
     <div
       className={styles.loadingWorkspace}
@@ -31,4 +31,6 @@ export default function PlanningHubLoadingShell(_props: PlanningHubLoadingShellP
       </div>
     </div>
   );
-}
+};
+
+export default PlanningHubLoadingShell;

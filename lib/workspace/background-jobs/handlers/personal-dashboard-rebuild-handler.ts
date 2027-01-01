@@ -50,7 +50,7 @@ export async function executePersonalDashboardRebuildJob(
       },
     });
     await markWorkspaceBackgroundJobSucceeded(ctx.client, job);
-  } catch (error) {
+  } catch {
     await markWorkspaceBackgroundJobDead(ctx.client, job, {
       errorCode: "REBUILD_FAILED",
     });

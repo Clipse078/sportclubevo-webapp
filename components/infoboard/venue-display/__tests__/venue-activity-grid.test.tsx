@@ -11,18 +11,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { InfoboardScreen1 } from "@/components/infoboard/screen1/InfoboardScreen1";
 import type { InfoboardScreen1Event } from "@/lib/publishing/event-types";
 import type { InfoboardTeamAllocationPresentation } from "@/components/infoboard/screen1/screen1-presentation-types";
-import {
-  VENUE_ACTIVITY_COLUMN_ATTR,
-  VENUE_ACTIVITY_COLUMN_MARKERS,
-  VENUE_ACTIVITY_CONTENT_TOP_CLASS,
-  VENUE_ACTIVITY_GRID_TEMPLATE_COLUMNS,
-  VENUE_ACTIVITY_GRID_ZONE_WIDTHS,
-  VENUE_ACTIVITY_ZONE_ATTR,
-  VENUE_ACTIVITY_ZONE_CONTEXT,
-  VENUE_ACTIVITY_ZONE_PRIMARY,
-  VENUE_MATCH_LAYOUT_ATTR,
-  VENUE_MATCH_LAYOUT_SYMMETRIC,
-} from "@/lib/infoboard/venue-display-grid";
+import { VENUE_ACTIVITY_COLUMN_ATTR, VENUE_ACTIVITY_COLUMN_MARKERS, VENUE_ACTIVITY_GRID_TEMPLATE_COLUMNS, VENUE_ACTIVITY_GRID_ZONE_WIDTHS, VENUE_ACTIVITY_ZONE_ATTR, VENUE_ACTIVITY_ZONE_CONTEXT, VENUE_ACTIVITY_ZONE_PRIMARY, VENUE_MATCH_LAYOUT_ATTR, VENUE_MATCH_LAYOUT_SYMMETRIC } from "@/lib/infoboard/venue-display-grid";
 import { EMPTY_SCREEN1_STUDIO_CONFIG } from "@/lib/infoboard/screen1-studio-types";
 import {
   buildInfoboardMatchIdentityFromFixtureFields,

@@ -76,7 +76,7 @@ async function main(){
   assert.equal(finance.length,2);
   await db.rolePermission.createMany({data:finance.map(p=>({roleId:ids.clubAdminRoleId,permissionId:p.id})),skipDuplicates:true});
   await db.clubFinanceParty.create({data:{tenantId,id:"cart-supplier",identity:"cart-supplier",name:"Synthetic Cart Supplier",email:"private@example.test",address:{street:"Private address"},customer:false,supplier:true,archived:false,updatedBy:adminActor.id}});
-  const assignment=await db.trainerTeamMember.create({data:{teamSeasonId:"cart-team-one-season",personId:"cart-fixture-person",status:"ACTIVE"}});
+  await db.trainerTeamMember.create({data:{teamSeasonId:"cart-team-one-season",personId:"cart-fixture-person",status:"ACTIVE"}});
   for(const [id,title,scope] of [["cart-ball","Synthetic Ball","cart-team-one-season"],["cart-bib","Synthetic Bib","cart-team-one-season"],["cart-private","Synthetic Other Article","cart-team-other-season"]]){
     const body:Inventory={title,category:"Training",location:"Private store",note:"Private note",minimum:0,archived:false,detail:"",stock:{total:2,repair:0,loans:{}},kitTargets:[{teamSeasonId:scope,minimum:1,target:5},...(id==="cart-ball"?[{teamSeasonId:"cart-team-other-season",minimum:1,target:5}]:[])]};
     await db.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action) VALUES(${tenantId},${id},'stock',1,${JSON.stringify(body)}::jsonb,${trainerId},'Synthetic fixture')`;
@@ -190,10 +190,18 @@ async function main(){
     await material.goto(base+path+"?sicht=teambedarf&belege=1");
     assert.equal(await material.getByRole("navigation",{name:"Rechnungsreferenzstatus"}).count(),0);
     await admin.getByRole("link",{name:"Geprüfte Team-Fehlmengen planen",exact:true}).click();
-    await admin.getByLabel("Lieferant Synthetic Ball Synthetic Cart Team Synthetic Cart Season",{exact:true}).selectOption("cart-supplier");
+    const supplierOne=admin.getByLabel("Lieferant Synthetic Ball Synthetic Cart Team Synthetic Cart Season",{exact:true});
+    const supplierOther=admin.getByLabel("Lieferant Synthetic Ball Synthetic Other Team Synthetic Cart Season",{exact:true});
+    await supplierOne.selectOption("cart-supplier");
+    // The second row is controlled by the same article-level supplier choice.
+    // A lost pre-hydration event cannot silently pass this real UI assertion.
+    assert.equal(await supplierOther.inputValue(),"cart-supplier","Supplier selection was not retained across the article rows");
     await admin.getByLabel("Menge Synthetic Ball Synthetic Cart Team Synthetic Cart Season",{exact:true}).fill("2");
     await admin.getByLabel("Menge Synthetic Ball Synthetic Other Team Synthetic Cart Season",{exact:true}).fill("2");
-    await admin.getByRole("button",{name:"Entwurf prüfen"}).click();
+    await admin.getByText("2 ausgewählt",{exact:true}).waitFor();
+    const draftReview=admin.getByRole("button",{name:"Entwurf prüfen"});
+    assert(await draftReview.isEnabled(),"Valid two-cart supplier draft is not reviewable");
+    await draftReview.click();
     await admin.getByRole("region",{name:"Geprüfte Lieferantenvorschau"}).getByRole("region",{name:"Artikelvorschau"}).getByText("4",{exact:true}).waitFor();
     await admin.goto(base+path+"?item=cart-ball#bestand-aendern");
     const movement=admin.locator("#bestand-aendern");

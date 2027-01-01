@@ -17,7 +17,6 @@ import {
   getOrCreateWorkingTournamentScheduleVersion,
   syncOptimisedAssignmentsToVersion,
 } from "../tournament-schedule-orchestration-service";
-import { listTournamentFixtureAssignmentsForVersion } from "../assignment-service";
 import { buildTemplateScheduleAssignments } from "./build-template-schedule-assignments";
 import { computeRoundParallelScheduleWithBreaks } from "./round-scheduled-breaks";
 import type { RoundScheduledBreak } from "./round-scheduled-breaks";

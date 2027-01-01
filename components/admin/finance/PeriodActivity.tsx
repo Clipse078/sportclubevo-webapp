@@ -4,7 +4,7 @@ import { ChartColumnIncreasing, ChevronDown } from "lucide-react";
 import { formatFinanceManagementMoneyMinor } from "@/lib/finance/presentation/finance-money-presentation";
 import { trendWindow, type Trends } from "@/lib/finance/reporting/overview-trends";
 import { useFinanceRange } from "./useFinanceRange";
-import s from "./trends.module.css";
+import s from "./financePeriod.module.css";
 
 type Props = { data:Trends; locale:string; currency:string; year:string };
 export function PeriodActivity({data,locale,currency,year}:Props) {

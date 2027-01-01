@@ -23,7 +23,11 @@ import type {
   FacilityGroup,
   ResourceAvailabilityAnnotation,
 } from "@/components/admin/training/FacilityResourceSelector";
-import { RESOURCE_CARD_DRESSING_SELECTED_CLASSES, RESOURCE_CARD_DRESSING_SELECTED_ICON_TILE_CLASSES, RESOURCE_CARD_DRESSING_SELECTED_SUMMARY_CLASSES } from "./resource-card-selection-style";
+import {
+  RESOURCE_CARD_DRESSING_SELECTED_CLASSES,
+  RESOURCE_CARD_DRESSING_SELECTED_ICON_TILE_CLASSES,
+  RESOURCE_CARD_DRESSING_SELECTED_SUMMARY_CLASSES,
+} from "./resource-card-selection-style";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -89,13 +93,7 @@ function OccupiedRoomChip({
   const [pendingOccupiedConfirm, setPendingOccupiedConfirm] = useState(false);
   const isSharedSelection = isSelected;
 
-  const [previousResourceId, setPreviousResourceId] = useState(resourceId);
-  if (previousResourceId !== resourceId) {
-    setPreviousResourceId(resourceId);
-    setPendingOccupiedConfirm(false);
-  } else if (isSelected && pendingOccupiedConfirm) {
-    setPendingOccupiedConfirm(false);
-  }
+  if(isSelected&&pendingOccupiedConfirm)setPendingOccupiedConfirm(false);
 
   const conflictTime =
     annotation?.conflictStartAt && annotation?.conflictEndAt

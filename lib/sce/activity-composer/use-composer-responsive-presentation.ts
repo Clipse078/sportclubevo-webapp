@@ -22,16 +22,19 @@ export function resolveComposerPresentation(
   return "overlay";
 }
 
-function subscribeViewport(notify:()=>void) {
-  window.addEventListener("resize",notify);
-  return ()=>window.removeEventListener("resize",notify);
+function subscribeWidth(notify: () => void) {
+  window.addEventListener("resize", notify);
+  return () => window.removeEventListener("resize", notify);
 }
-function getViewportWidth() { return window.innerWidth; }
-function getServerViewportWidth() { return Number.POSITIVE_INFINITY; }
+
+const narrow = () => window.innerWidth <= SCE_ACTIVITY_COMPOSER_FULLSCREEN_MAX_WIDTH_PX;
+const desktop = () => false;
+const noSubscription = () => () => {};
 
 export function useComposerResponsivePresentation(
   containerMode: SceActivityComposerContainerMode,
 ): SceActivityComposerResolvedPresentation {
-  const width=useSyncExternalStore(subscribeViewport,getViewportWidth,getServerViewportWidth);
-  return resolveComposerPresentation(containerMode,width);
+  const page = containerMode === "page";
+  const small = useSyncExternalStore(page ? noSubscription : subscribeWidth, page ? desktop : narrow, desktop);
+  return page ? "page" : small ? "fullscreen" : "overlay";
 }

@@ -336,8 +336,6 @@ describe("AUFGABEN-06G10 reminder copy (N8 UX)", () => {
 
 describe("AUFGABEN-06G10 manual reminder seam (N12 management)", () => {
   it("N12 — no canonical manual remind API in requirements module", () => {
-
-
     const management = readFileSync(
       join(process.cwd(), "lib/requirements/management-service.ts"),
       "utf8",
@@ -365,8 +363,6 @@ describe("AUFGABEN-06G10 notification center presentation", () => {
 
 describe("AUFGABEN-06G10 regression sentinels (N15)", () => {
   it("N15 — task notification producer entrypoint unchanged", () => {
-
-
     const taskProducer = readFileSync(join(process.cwd(), "lib/notifications/task-producer.ts"), "utf8");
     expect(taskProducer).toMatch(/emitTaskAssignmentNotifications/);
   });

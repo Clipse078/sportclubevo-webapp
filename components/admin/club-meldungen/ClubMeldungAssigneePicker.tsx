@@ -89,11 +89,9 @@ export function ClubMeldungAssigneePicker({
     return () => window.cancelAnimationFrame(handle);
   }, [open]);
 
-  const resultKey = JSON.stringify([trimmedQuery, filtered.map(member => member.id)]);
-  const [previousResultKey, setPreviousResultKey] = useState(resultKey);
-  if (previousResultKey !== resultKey) {
-    setPreviousResultKey(resultKey);
-    setActiveIndex(0);
+  const [activeFilter,setActiveFilter]=useState({query:trimmedQuery,count:filtered.length});
+  if(activeFilter.query!==trimmedQuery||activeFilter.count!==filtered.length){
+    setActiveFilter({query:trimmedQuery,count:filtered.length});setActiveIndex(0);
   }
 
   if (selected && !open) {

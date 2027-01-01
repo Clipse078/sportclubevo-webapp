@@ -60,7 +60,7 @@ function makeEvent(overrides: Partial<Screen1SourceEvent> = {}): Screen1SourceEv
 }
 
 function makeLoader(events: Screen1SourceEvent[]) {
-  return vi.fn(async (_input: PublicationEventLoadInput) => events as readonly Screen1SourceEvent[]);
+  return vi.fn<(input: PublicationEventLoadInput) => Promise<readonly Screen1SourceEvent[]>>(async () => events);
 }
 
 function makeInput(overrides: Partial<BuildScreen1FeedInput> = {}): BuildScreen1FeedInput {

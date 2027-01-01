@@ -156,9 +156,9 @@ export default function TournamentCreateForm({
   const [seasonId, setSeasonId] = useState(serverHydrated?.seasonId || activeSeasonId);
   const [title, setTitle] = useState(serverHydrated?.title ?? "Turnier");
   const [description, setDescription] = useState(serverHydrated?.description ?? "");
-  const [competitionLabel, setCompetitionLabel] = useState(serverHydrated?.competitionLabel ?? "");
-  const [resultLabel, setResultLabel] = useState(serverHydrated?.resultLabel ?? "");
-  const [remarks, setRemarks] = useState(serverHydrated?.remarks ?? "");
+  const [competitionLabel] = useState(serverHydrated?.competitionLabel ?? "");
+  const [resultLabel] = useState(serverHydrated?.resultLabel ?? "");
+  const [remarks] = useState(serverHydrated?.remarks ?? "");
   const [location, setLocation] = useState(serverHydrated?.location ?? "");
   const [homeAway, setHomeAway] = useState<"HOME" | "AWAY">(serverHydrated?.homeAway ?? "HOME");
   const [startAt, setStartAt] = useState(serverHydrated?.startAt ?? "");
@@ -185,7 +185,7 @@ export default function TournamentCreateForm({
   const [wochenplanVisible, setWochenplanVisible] = useState(initialPub.wochenplanVisible);
   const [teamPageVisible, setTeamPageVisible] = useState(initialPub.teamPageVisible);
   const [spielplanCreationEnabled, setSpielplanCreationEnabled] = useState(() =>
-    serverHydrated?.homeAway === "HOME" ? resolveComposerSpielplanCreationEnabled(serverHydrated) : false,
+    serverHydrated ? resolveComposerSpielplanCreationEnabled(serverHydrated) : false,
   );
   const [planner, setPlanner] = useState<TournamentComposerPlannerDraft | null>(() => {
     if (serverHydrated?.homeAway !== "HOME") return null;
@@ -199,21 +199,16 @@ export default function TournamentCreateForm({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [participantNotice, setParticipantNotice] = useState<string | null>(null);
 
-  const [previousActiveSeasonId, setPreviousActiveSeasonId] = useState(activeSeasonId);
-  if (activeSeasonId !== previousActiveSeasonId) {
-    setPreviousActiveSeasonId(activeSeasonId);
-    if (activeSeasonId) setSeasonId(activeSeasonId);
+  const [lastActiveSeasonId,setLastActiveSeasonId]=useState<typeof activeSeasonId|undefined>(undefined);
+  if(lastActiveSeasonId!==activeSeasonId){
+    setLastActiveSeasonId(activeSeasonId);
+    if(activeSeasonId)setSeasonId(activeSeasonId);
   }
-
-  function handleHomeAwayChange(next: "HOME" | "AWAY") {
-    setHomeAway(next);
-    if (next === "AWAY") {
-      setPlanner(null);
-      setSpielplanCreationEnabled(false);
-    } else {
-      setOrganizerSelection(null);
-    }
+  if(homeAway!=="HOME"&&(planner||spielplanCreationEnabled)){
+    setPlanner(null);
+    setSpielplanCreationEnabled(false);
   }
+  if(homeAway==="HOME"&&organizerSelection)setOrganizerSelection(null);
 
   const teamAgeGroupById = useMemo(() => buildTeamAgeGroupLookup(teamOptions), [teamOptions]);
   const teamJuniorCategoryById = useMemo(
@@ -378,6 +373,7 @@ export default function TournamentCreateForm({
   ]);
 
   const composerDraft = useMemo(() => buildPayload(), [buildPayload]);
+
   const resumeDraft = useMemo((): SceActivityCreateResumeDraft<TournamentComposerDraftPayload> | undefined => {
     if (!draftId || !persistedBaseline) return undefined;
     return { draftId, baselineDraft: persistedBaseline };
@@ -513,14 +509,6 @@ export default function TournamentCreateForm({
       setSeasonId(hydrated.seasonId);
       setTitle(hydrated.title);
       setDescription(hydrated.description);
-      setCompetitionLabel(hydrated.competitionLabel ?? "");
-      setResultLabel(hydrated.resultLabel ?? "");
-      setRemarks(hydrated.remarks ?? "");
-      setWebsiteVisible(hydrated.publication.websiteVisible);
-      setInfoboardVisible(hydrated.publication.infoboardVisible);
-      setHomepageVisible(hydrated.publication.homepageVisible);
-      setWochenplanVisible(hydrated.publication.wochenplanVisible);
-      setTeamPageVisible(hydrated.publication.teamPageVisible);
       setParticipants(hydrated.participants);
       setResourceAllocations(hydrated.resourceAllocations);
       setHomeAway(hydrated.homeAway);
@@ -533,7 +521,7 @@ export default function TournamentCreateForm({
           ? { id: hydrated.organizerExternalClubId, name: hydrated.organizerExternalClubName ?? "", shortName: null }
           : null,
       );
-      setSpielplanCreationEnabled(hydrated.homeAway === "HOME" && resolveComposerSpielplanCreationEnabled(hydrated));
+      setSpielplanCreationEnabled(resolveComposerSpielplanCreationEnabled(hydrated));
       setPlanner(hydrated.homeAway === "HOME" ? (hydrated.planner ?? null) : null);
     }
     void loadDraft();
@@ -764,7 +752,7 @@ export default function TournamentCreateForm({
           </label>
           <div className="block space-y-2">
             <span className="fca-label">Heim / Auswärts</span>
-            <HomeAwaySegmentedControl value={homeAway} onChange={handleHomeAwayChange} testId="tournament-create-home-away" aria-label="Heim / Auswärts" />
+            <HomeAwaySegmentedControl value={homeAway} onChange={setHomeAway} testId="tournament-create-home-away" aria-label="Heim / Auswärts" />
           </div>
           <TournamentOrganizerClubField
             homeAway={homeAway}
@@ -999,14 +987,14 @@ export default function TournamentCreateForm({
         ]
       : [];
 
-  const renderedDefinition: typeof definition = { ...definition, tabs: [
+  const renderDefinition:typeof definition={...definition,tabs:[
     { key: "termin", label: "Termin", render: (ctx) => renderTerminPanel(ctx?.fieldErrors) },
     { key: "teams", label: "Teams", render: (ctx) => renderTeamsPanel(ctx?.fieldErrors) },
     ...homeTabs,
     { key: "ressourcen", label: "Ressourcen", render: () => renderRessourcenPanel() },
     { key: "publikation", label: "Publikation", render: () => publikationPanel },
     { key: "uebersicht", label: "Übersicht", render: () => uebersichtPanel },
-  ] };
+  ]};
 
   return (
     <div data-testid="tournament-create-form">
@@ -1018,7 +1006,7 @@ export default function TournamentCreateForm({
       {loadError ? <div className="fca-status-box fca-status-box-error mb-3">{loadError}</div> : null}
       <SceActivityComposer
         key={resumeDraft?.draftId ?? "tournament-create-new"}
-        definition={renderedDefinition}
+        definition={renderDefinition}
         draft={composerDraft}
         containerMode={containerMode}
         open={open}

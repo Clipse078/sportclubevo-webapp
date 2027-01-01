@@ -32,7 +32,6 @@ export default function TaskOrgUnitMultiPicker({
   placeholder = "Organisationseinheit suchen …",
   testIdPrefix = "task-org-unit-multi-picker",
 }: Props) {
-  const byId = useMemo(() => new Map(options.map((o) => [o.id, o])), [options]);
   const [addedKnown, setAddedKnown] = useState<Record<string, SceInlineOrgUnitChip>>({});
 
   const knownById = useMemo(() => {

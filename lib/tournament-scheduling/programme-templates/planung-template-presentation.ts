@@ -1,5 +1,5 @@
 import { getRecommendedProgrammeTemplate, listProgrammeTemplates } from "./template-registry";
-import type { ProgrammeTemplateCategoryContext, TournamentProgrammeTemplate } from "./types";
+import type { ProgrammeTemplateCategoryContext } from "./types";
 
 export type PlanungProgrammeTemplatePresentation = {
   available: boolean;

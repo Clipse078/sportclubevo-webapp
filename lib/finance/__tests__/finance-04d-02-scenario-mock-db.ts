@@ -361,7 +361,6 @@ export function makeScenarioDb(
       },
       findFirst: async ({
         where,
-        orderBy,
         select,
       }: {
         where: { forecastId: string };

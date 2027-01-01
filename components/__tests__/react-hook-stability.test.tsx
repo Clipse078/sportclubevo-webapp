@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { type ComponentProps } from "react";
+import { createRef, type ComponentProps } from "react";
 import { SceTournamentParticipantTile } from "@/components/sce/tournament/SceTournamentParticipantTile";
 import { PersonalProgrammeAgendaRow } from "@/components/ui/dashboard/PersonalProgrammeAgendaRow";
 import MeetingContextualTaskInlineCreateCard from "@/components/admin/aufgaben/contextual/MeetingContextualTaskInlineCreateCard";
@@ -43,7 +43,9 @@ describe("source-level conditional hook stability",()=>{
     const {rerender}=render(<SceTournamentParticipantTile variant="participant" density="dense" model={model} onRemove={remove}/>);
     fireEvent.click(screen.getByRole("button",{name:"Synthetic team entfernen"}));
     expect(screen.getByRole("button",{name:"Synthetic team endgültig entfernen"})).toBeTruthy();
-    rerender(<SceTournamentParticipantTile variant="add" density="dense" onActivate={add}/>);
+    const triggerRef=createRef<HTMLButtonElement>();
+    rerender(<SceTournamentParticipantTile triggerRef={triggerRef} variant="add" density="dense" onActivate={add}/>);
+    expect(triggerRef.current).toBe(screen.getByRole("button",{name:"Teilnehmer hinzufügen"}));
     fireEvent.click(screen.getByRole("button",{name:"Teilnehmer hinzufügen"}));
     expect(add).toHaveBeenCalledOnce();
     rerender(<SceTournamentParticipantTile variant="participant" density="dense" model={model} onRemove={remove}/>);

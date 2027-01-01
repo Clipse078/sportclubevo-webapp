@@ -92,7 +92,7 @@ export default function PlayerReleaseEditorSheet({
   const targetLoadSeq = useRef(0);
 
   const isActivity = context.mode === "ACTIVITY";
-  const playerSelectionLocked = Boolean(editing?.personId ?? initialPersonId);
+
   const effectivePersonId = editing?.personId ?? initialPersonId ?? form.personId;
   const lockedPersonName =
     editing?.personDisplayName ??

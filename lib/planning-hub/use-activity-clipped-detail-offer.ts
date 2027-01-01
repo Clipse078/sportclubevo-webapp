@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { type RefObject, useEffect, useState } from "react";
 import {
   measureActivityContentClipping,
   resolveActivityClippedDetailOffer,
@@ -12,20 +12,14 @@ import {
  * Scoped to one activity/cluster card — no planner-wide measurement loop.
  */
 export function useActivityClippedDetailOffer(
-  node: HTMLElement | null,
+  rootRef: RefObject<HTMLElement | null>,
   geometry: ActivityClippedDetailGeometry,
 ): boolean {
-  const { blockWidthPx, blockHeightPx, compact, layoutWidthPx, layoutHeightPx } = geometry;
-  const measureGeometry = useMemo(() => ({
-    blockWidthPx, blockHeightPx, compact, layoutWidthPx, layoutHeightPx,
-  }), [blockWidthPx, blockHeightPx, compact, layoutWidthPx, layoutHeightPx]);
-  const [measurement, setMeasurement] = useState<{
-    node: HTMLElement;
-    geometry: typeof measureGeometry;
-    offer: boolean;
-  } | null>(null);
+  const [domOffer, setDomOffer] = useState<boolean | null>(null);
 
+  const { blockWidthPx, blockHeightPx, compact, layoutWidthPx, layoutHeightPx } = geometry;
   useEffect(() => {
+    const node = rootRef.current;
     if (!node) return;
 
     const measure = () => {
@@ -33,15 +27,13 @@ export function useActivityClippedDetailOffer(
       if (clipping.blockWidthPx <= 0 && clipping.blockHeightPx <= 0) {
         return;
       }
-      setMeasurement({
-        node,
-        geometry: measureGeometry,
-        offer: resolveActivityClippedDetailOffer(measureGeometry, {
+      setDomOffer(
+        resolveActivityClippedDetailOffer({ blockWidthPx, blockHeightPx, compact, layoutWidthPx, layoutHeightPx }, {
           blockWidthPx: clipping.blockWidthPx,
           blockHeightPx: clipping.blockHeightPx,
           contentOverflow: clipping.contentOverflow,
         }),
-      });
+      );
     };
 
     measure();
@@ -50,8 +42,8 @@ export function useActivityClippedDetailOffer(
     const observer = new ResizeObserver(() => measure());
     observer.observe(node);
     return () => observer.disconnect();
-  }, [node, measureGeometry]);
+  }, [rootRef, blockWidthPx, blockHeightPx, compact, layoutWidthPx, layoutHeightPx]);
 
-  if (measurement?.node === node && measurement.geometry === measureGeometry) return measurement.offer;
+  if (domOffer !== null) return domOffer;
   return resolveActivityClippedDetailOffer(geometry, null);
 }

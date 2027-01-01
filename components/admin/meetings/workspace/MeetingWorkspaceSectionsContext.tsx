@@ -8,7 +8,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -72,17 +71,6 @@ type ProviderProps = {
   counts: Counts;
 };
 
-function subscribeLocationHash(notify: () => void) {
-  window.addEventListener("hashchange", notify);
-  window.addEventListener("popstate", notify);
-  return () => {
-    window.removeEventListener("hashchange", notify);
-    window.removeEventListener("popstate", notify);
-  };
-}
-function clientLocationHash() { return window.location.hash; }
-function serverLocationHash() { return ""; }
-
 export function MeetingWorkspaceSectionsProvider({ children, counts }: ProviderProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -95,8 +83,6 @@ export function MeetingWorkspaceSectionsProvider({ children, counts }: ProviderP
     return raw ?? null;
   }, [searchParams]);
 
-  const locationHash = useSyncExternalStore(subscribeLocationHash, clientLocationHash, serverLocationHash);
-  const [previousLocationHash, setPreviousLocationHash] = useState("");
   const [expandedSections, setExpandedSections] = useState<Set<MeetingWorkspaceTabId>>(() => {
     return initialExpandedSections(resolveMeetingWorkspaceTabFromBereichParam(bereichParam));
   });
@@ -113,15 +99,6 @@ export function MeetingWorkspaceSectionsProvider({ children, counts }: ProviderP
   const [lazyActivated, setLazyActivated] = useState<Set<MeetingWorkspaceTabId>>(
     () => new Set(expandedSections),
   );
-  if (previousLocationHash !== locationHash) {
-    setPreviousLocationHash(locationHash);
-    const deep = resolveMeetingWorkspaceTabFromHash(locationHash);
-    if (deep) {
-      if (!expandedSections.has(deep)) setExpandedSections(new Set([...expandedSections, deep]));
-      if (!lazyActivated.has(deep)) setLazyActivated(new Set([...lazyActivated, deep]));
-      if (highlightedSection !== deep) setHighlightedSection(deep);
-    }
-  }
   const [scrollMarginPx, setScrollMarginPx] = useState(144);
   const [headingRegistrationTick, setHeadingRegistrationTick] = useState(0);
 
@@ -286,18 +263,16 @@ export function MeetingWorkspaceSectionsProvider({ children, counts }: ProviderP
     [lazyActivated],
   );
 
-  if ([...expandedSections].some((id) => !lazyActivated.has(id))) {
-    setLazyActivated(new Set([...lazyActivated, ...expandedSections]));
-  }
-
   const legacyBereichMigrated = useRef(false);
   useEffect(() => {
     if (legacyBereichMigrated.current) return;
+    // Initial hash navigation requires the mounted section headings and layout.
+    const frame=window.requestAnimationFrame(()=>{
     legacyBereichMigrated.current = true;
 
     const deep = resolveDeepLinkTab(window.location.hash, bereichParam);
-    if (deep && window.location.hash) {
-      afterExpandedLayoutCommit(() => queueSectionScroll(deep));
+    if (deep) {
+      navigateToSection(deep, { skipScroll: !window.location.hash });
     }
     if (bereichParam) {
       const stripped = stripLegacyBereichFromSearchParams(urlSearch);
@@ -306,7 +281,9 @@ export function MeetingWorkspaceSectionsProvider({ children, counts }: ProviderP
       const canonical = `${pathname}${search ? `?${search}` : ""}${hash ? `#${hash.replace(/^#/, "")}` : ""}`;
       window.history.replaceState(null, "", canonical);
     }
-  }, [bereichParam, hrefForSection, queueSectionScroll, pathname, urlSearch]);
+    });
+    return ()=>window.cancelAnimationFrame(frame);
+  }, [bereichParam, hrefForSection, navigateToSection, pathname, urlSearch]);
 
   useEffect(() => {
     function onHashChange() {

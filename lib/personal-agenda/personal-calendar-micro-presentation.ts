@@ -35,12 +35,8 @@ function resolvePersonalMicroTimeLabel(
   });
 }
 
-export function buildPersonalCalendarMicroEntry(
-  item: NormalizedCalendarItem,
-  fmtCfg: TenantFormatConfig,
-  timeLabelById: Record<string, string>,
-  options: { tenantDisplayNames?: string[] } = {},
-): ProgrammeCalendarMicroEntry {
+export function buildPersonalCalendarMicroEntry(item: NormalizedCalendarItem, fmtCfg: TenantFormatConfig, timeLabelById: Record<string, string>, options?: { tenantDisplayNames?: string[] }): ProgrammeCalendarMicroEntry;
+export function buildPersonalCalendarMicroEntry(item: NormalizedCalendarItem, fmtCfg: TenantFormatConfig): ProgrammeCalendarMicroEntry {
   const palette = getCalendarItemPresentation(item.semanticType);
   const typeLabel = resolvePersonalMicroTypeLabel(item);
   const timeLabel = resolvePersonalMicroTimeLabel(item, fmtCfg);

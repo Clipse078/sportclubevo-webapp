@@ -90,7 +90,7 @@ async function resolveFromLedger(
   tenantId: string,
   ledgerHit: TenantPublicReferenceLedgerHit,
 ): Promise<TenantPublicRecordReferenceLookupResult | null> {
-  const shortCode = await loadTenantShortCode(tenantId);
+  await loadTenantShortCode(tenantId);
   const kind = mapRecordKind(ledgerHit.recordKind);
 
   switch (ledgerHit.recordKind) {

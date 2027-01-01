@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { useCallback, useMemo } from "react";
-import { useScopedUrlSearch } from "@/lib/ui/use-scoped-url-search";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lightbulb } from "lucide-react";
 import { TournamentSceIcon } from "@/components/icons/domain-sce-icon-components";
@@ -138,12 +137,35 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
   void _activityCreateQuickAccessTrigger;
 
   const router = useRouter();
+  const [searchDraft, setSearchDraft] = useState(initialSearch);
+  const debounceRef = useRef<number | null>(null);
+
+  const [pendingSearch,setPendingSearch]=useState(false);
+  const clearSearchTimer = useCallback(() => {
+    if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
+    debounceRef.current = null;
+  }, []);
+
+  const cancelSearch=useCallback(()=>{clearSearchTimer();setPendingSearch(false)},[clearSearchTimer]);
   const scopeHref = workspaceHref(basePath, props, { search: "" });
-  const commitToUrl = useCallback((value: string) => {
-    router.push(workspaceHref(basePath, props, { search: value }));
-  }, [router, basePath, props]);
-  const { draft: searchDraft, schedule: pushSearch, cancel: cancelSearch } =
-    useScopedUrlSearch(scopeHref, initialSearch, 300, commitToUrl);
+  useEffect(() => {
+    window.addEventListener("popstate", cancelSearch);
+    return () => {
+      clearSearchTimer();
+      window.removeEventListener("popstate", cancelSearch);
+    };
+  }, [scopeHref,cancelSearch,clearSearchTimer]);
+
+  // Route/filter changes cancel old scope; a response for the last query must
+  // not erase a newer queued input in the same scope.
+  const [lastUrl,setLastUrl]=useState({scope:scopeHref,search:initialSearch});
+  if(lastUrl.scope!==scopeHref||lastUrl.search!==initialSearch){
+    if(lastUrl.scope!==scopeHref||!pendingSearch){
+      setSearchDraft(initialSearch);
+      setPendingSearch(false);
+    }
+    setLastUrl({scope:scopeHref,search:initialSearch});
+  }
 
   const workspaceState = useMemo(
     () => ({
@@ -197,6 +219,20 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
   const buildHref = useCallback(
     (overrides: WorkspaceOverrides) => workspaceHref(basePath, workspaceState, { search: searchDraft, ...overrides }),
     [basePath, workspaceState, searchDraft],
+  );
+
+  const pushSearch = useCallback(
+    (value: string) => {
+      setSearchDraft(value);
+      cancelSearch();
+      setPendingSearch(true);
+      debounceRef.current = window.setTimeout(() => {
+        debounceRef.current = null;
+        setPendingSearch(false);
+        router.push(buildHref({ search: value }));
+      }, 300);
+    },
+    [router, buildHref, cancelSearch],
   );
 
   const effectiveGroup = group === "DATE" ? "MONTH" : group;
@@ -310,7 +346,7 @@ export default function TournamentCenterWorkspace(props: TournamentCenterWorkspa
         const target = event.target as Element;
         if (target.closest('a[href]:not([href^="#"]),button[role="switch"]')) cancelSearch();
         if (target.closest('[data-testid="turniere-filter-reset"],[data-testid="turniere-empty-reset"]')) {
-          cancelSearch("");
+          setSearchDraft("");
         }
       }}
       onChangeCapture={(event) => {

@@ -76,42 +76,31 @@ export function RecordDeliveryComposer(props:Props) {
   return <DeliveryScope key={props.recovery.namespace} {...props}/>;
 }
 
-const STORAGE_BLOCKED = Symbol("record-recovery-unavailable");
-type RecoverySnapshot = string | null | typeof STORAGE_BLOCKED;
-function readRecoverySnapshot(namespace:string): RecoverySnapshot {
-  if(!/^[a-f0-9]{64}$/.test(namespace)) return STORAGE_BLOCKED;
-  try { return sessionStorage.getItem(storageKey(namespace)); }
-  catch { return STORAGE_BLOCKED; }
-}
-function subscribeRecovery(onChange:()=>void) {
-  window.addEventListener("storage",onChange);
-  return ()=>window.removeEventListener("storage",onChange);
-}
-const serverRecoverySnapshot=()=>undefined;
-
+const subscribeDeliveryScope=()=>()=>{};
+const storageBlocked=Symbol("delivery-scope-blocked");
 function DeliveryScope(props:Props) {
-  const snapshot=useSyncExternalStore<RecoverySnapshot|undefined>(
-    subscribeRecovery,()=>readRecoverySnapshot(props.recovery.namespace),serverRecoverySnapshot,
-  );
-  if(snapshot===undefined) return <p role="status">Versandstatus wird geladen …</p>;
-  return <RecoveryState {...props} initialSnapshot={snapshot}/>;
-}
-
-function RecoveryState({initialSnapshot,...props}:Props&{initialSnapshot:RecoverySnapshot}) {
   const key=storageKey(props.recovery.namespace);
-  // Keep the mount's recovery decision stable. The active editor owns the
-  // in-flight confirmation; its own storage write must not unmount it.
-  // remember()/forget() still validate the exact current receipt atomically.
-  const [pending,setPending]=useState(initialSnapshot);
-  if(pending===STORAGE_BLOCKED) return <>
+  const stored=useSyncExternalStore<string|null|typeof storageBlocked|undefined>(subscribeDeliveryScope,()=>{
+    try{
+      if(!/^[a-f0-9]{64}$/.test(props.recovery.namespace))return storageBlocked;
+      return sessionStorage.getItem(key);
+    }catch{return storageBlocked}
+  },()=>undefined);
+  const [initialPending,setInitialPending]=useState<string|null|typeof storageBlocked|undefined>();
+  if(initialPending===undefined&&stored!==undefined)setInitialPending(stored);
+  const [cleared,setCleared]=useState(false);
+  const [blocked,setBlocked]=useState(false);
+  const pending=cleared?null:initialPending;
+  if(blocked||pending===storageBlocked) return <>
     <p role="alert">Versand gesperrt. Der Versandstatus kann in diesem Tab nicht gesichert werden.</p>
     {props.children}
   </>;
+  if(pending===undefined) return <p role="status">Versandstatus wird geladen …</p>;
   if(pending===null) return <DeliveryEditor {...props}/>;
   return <>
     <Restored raw={pending} recovery={props.recovery} finish={()=>{
-      if(forget(key,pending)) setPending(null);
-      else setPending(STORAGE_BLOCKED);
+      if(forget(key,pending)) setCleared(true);
+      else setBlocked(true);
     }}/>
     {props.children}
   </>;

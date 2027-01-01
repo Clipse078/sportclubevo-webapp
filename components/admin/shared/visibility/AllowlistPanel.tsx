@@ -2,7 +2,7 @@
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useEffect, useState } from "react";
-import { Building2, ShieldCheck, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import VisibleOrgUnitsSelect, { type OrgUnitOption } from "./VisibleOrgUnitsSelect";
 import VisibleRolesSelect, { type RoleOption } from "./VisibleRolesSelect";
 import VisibleUsersSelect, { type UserOption } from "./VisibleUsersSelect";

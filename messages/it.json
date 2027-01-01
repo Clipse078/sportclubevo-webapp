@@ -290,6 +290,9 @@
       "assignedToday": "Assegnata oggi",
       "priorityUrgent": "Urgente",
       "priorityHigh": "Alta",
+      "shortOverdue": "{count} in ritardo",
+      "shortDue": "{count} in scadenza oggi",
+      "shortAssigned": "{count, plural, one {# assegnato oggi} other {# assegnati oggi}}",
       "assignedTodayCount": "{count, plural, one {# compito assegnato oggi} other {# compiti assegnati oggi}}",
       "refreshFailed": "Impossibile aggiornare le attività."
     }
@@ -712,6 +715,9 @@
     "budget": {
       "pageTitle": "Budget",
       "pageDescription": "Importi pianificati per conto e anno finanziario. L'approvazione stabilisce la baseline protetta.",
+      "fundingNavigation": "Navigazione dei budget stagionali",
+      "seasonFundingJump": "Pianificare i budget stagionali",
+      "crossYearFundingJump": "Budget stagionali su più esercizi",
       "yearLabel": "Anno finanziario",
       "currencyLabel": "Valuta",
       "currencyUnsetHint": "Imposta una valuta base nella configurazione finanziaria così gli importi pianificati sono inequivocabili.",
@@ -994,6 +1000,15 @@
       "platformGovernance": "Governance",
       "platformCommercial": "Commercial",
       "platformOperations": "Operazioni"
+    },
+    "adaptive": {
+      "areas": "Aree del club",
+      "expand": "Espandi navigazione",
+      "collapse": "Comprimi navigazione",
+      "overview": "Panoramica",
+      "personal": "I miei compiti",
+      "tasks": "Compiti",
+      "submenu": "Sottomenu"
     }
   }
 }

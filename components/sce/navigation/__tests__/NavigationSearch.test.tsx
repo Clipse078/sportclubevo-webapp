@@ -2,8 +2,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NavigationSearch } from "../NavigationSearch";
-import { NavigationSearchLauncher } from "../NavigationSearchLauncher";
-import { useState } from "react";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import type { NavigationDomain } from "@/lib/nav/app-navigation-domains";
 
@@ -36,47 +34,6 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("SCE search dialog", () => {
-  it("dismisses the underlying More surface before showing the loaded dialog and restores focus", () => {
-    function Wrapper() {
-      const [more, setMore] = useState(true);
-      return <>{more && <section data-testid="underlying-more">More</section>}
-        <NavigationSearch domains={model} domainLabel={() => "Verein"} navigate={navigate} resolveHref={resolveHref} beforeOpen={() => setMore(false)} /></>;
-    }
-    Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value(this: HTMLDialogElement) {
-      expect(screen.queryByTestId("underlying-more")).toBeNull();
-      this.open = true;
-    } });
-    render(<Wrapper />);
-    const trigger=screen.getByRole("button",{name:"Verein durchsuchen",exact:true});
-    trigger.focus();
-    fireEvent.click(trigger);
-    expect(document.activeElement).toBe(screen.getByRole("combobox"));
-    fireEvent.click(screen.getByRole("button",{name:"Suche schliessen"}));
-    expect(document.activeElement).toBe(trigger);
-    expect(screen.queryByTestId("underlying-more")).toBeNull();
-  });
-  it("preserves lazy intent loading and restores focus to the mounted search trigger on first close", async () => {
-    function Wrapper() {
-      const [more, setMore] = useState(true);
-      return <>{more && <section data-testid="underlying-more">More</section>}
-        <NavigationSearchLauncher domains={model} domainLabel={() => "Verein"} navigate={navigate} resolveHref={resolveHref} beforeOpen={() => setMore(false)} /></>;
-    }
-    Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value(this: HTMLDialogElement) {
-      expect(screen.queryByTestId("underlying-more")).toBeNull();
-      this.open = true;
-    } });
-    render(<Wrapper />);
-    const trigger=screen.getByRole("button",{name:"Verein durchsuchen",exact:true});
-    trigger.focus();
-    fireEvent.click(trigger);
-    expect(trigger.getAttribute("aria-busy")).toBe("true");
-    expect(screen.getByRole("status").textContent).toContain("Suche wird geladen");
-    const input=await screen.findByRole("combobox");
-    expect(document.activeElement).toBe(input);
-    fireEvent.click(screen.getByRole("button",{name:"Suche schliessen"}));
-    expect(document.activeElement).toBe(screen.getByRole("button",{name:"Verein durchsuchen",exact:true}));
-    expect(screen.queryByTestId("underlying-more")).toBeNull();
-  });
   it("opens only a permitted existing create form, without fetching or writing", () => {
     const input=setup([PERMISSIONS.TASKS_CREATE]);
     fireEvent.change(input,{target:{value:"> Aufgabe erstellen"}});

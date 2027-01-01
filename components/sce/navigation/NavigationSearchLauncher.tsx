@@ -1,7 +1,6 @@
 "use client";
 import {useCallback,useEffect,useRef,useState,type ComponentType} from "react";
-import {flushSync} from "react-dom";
-import {AlertCircle,LoaderCircle,Search} from "lucide-react";
+import {Search} from "lucide-react";
 import type {NavigationSearchProps} from "./NavigationSearch";
 
 /** Keep the universally visible search trigger cheap. The search catalogue,
@@ -15,8 +14,7 @@ export function NavigationSearchLauncher(props:Omit<NavigationSearchProps,"initi
   const request=useCallback(()=>{
     if(pending.current||Loaded)return;
     pending.current=true;setLoading(true);setError(false);
-    // Finish releasing the underlying navigation before loading a modal.
-    flushSync(()=>beforeOpen());
+    beforeOpen();
     void import("./NavigationSearch").then(({NavigationSearch})=>{
       if(mounted.current)setLoaded(()=>NavigationSearch);
     }).catch(()=>{
@@ -38,10 +36,10 @@ export function NavigationSearchLauncher(props:Omit<NavigationSearchProps,"initi
   if(Loaded)return <Loaded {...props} initialOpen/>;
   return <>
     <button type="button" aria-label="Verein durchsuchen" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"
-      aria-busy={loading} onClick={request} title={error?"Suche konnte nicht geladen werden. Bitte erneut versuchen.":undefined}
+      aria-busy={loading} onClick={request}
       className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-2 min-[1840px]:h-10 min-[1840px]:w-64 min-[1840px]:justify-start min-[1840px]:rounded-xl min-[1840px]:border min-[1840px]:border-[var(--border)] min-[1840px]:px-3">
-      {loading?<LoaderCircle size={19} aria-hidden className="animate-spin motion-reduce:animate-none"/>:error?<AlertCircle size={19} aria-hidden className="text-[var(--sce-danger)]"/>:<Search size={19} aria-hidden/>}<span className="hidden flex-1 truncate text-left text-sm min-[1840px]:block">{loading?"Suche wird geladen …":error?"Suche erneut versuchen":"Verein durchsuchen …"}</span><kbd className="hidden text-xs min-[1840px]:block">Ctrl K</kbd>
+      <Search size={19} aria-hidden/><span className="hidden flex-1 truncate text-left text-sm min-[1840px]:block">Verein durchsuchen …</span><kbd className="hidden text-xs min-[1840px]:block">Ctrl K</kbd>
     </button>
-    {(loading||error)&&<span role="status" className="sr-only">{loading?"Suche wird geladen …":"Suche konnte nicht geladen werden. Bitte erneut versuchen."}</span>}
+    {error&&<span role="status" className="sr-only">Suche konnte nicht geladen werden. Bitte erneut versuchen.</span>}
   </>;
 }

@@ -1,0 +1,9 @@
+{
+  "areas": ["module-review", "branding", "membership"],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "The same authenticated finance budget URL uses a single resolved page with its existing season context and neutral loading feedback. Exact hover media CSS partition remains a web delivery change only. No native screen or mobile API change.",
+  "access": "Unchanged authenticated root, request-local finance identity, budget capability and explicit permission guards. Committed import retains all existing subtree refreshes and explicitly refreshes relocated routes. No changed permission grants, mutation semantics, migration, or external writes.",
+  "verification": "Local route scan, Next typegen, 26/26 focused cases, four stylesheet partition tests and exact generated CSS order checks passed. New route visual evidence stays PENDING; local Chromium binary unavailable. Existing mandatory authenticated and matched performance runner will measure the exact revision before any STAGE release.",
+  "backlog": "docs/roadmap/SCE-PROCUREMENT-AUTHENTICATED-PERFORMANCE-20261231.md"
+}

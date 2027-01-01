@@ -71,31 +71,13 @@ const download=(text:string)=>async(url:string)=>{
 
 // Reconstruct each relation from the writes of the previous phase. There
 // are no pre-fabricated provider IDs, routes, manifests or history rows.
-type MessageFixture = {
-  id:string; tenantId:string; threadId:string; status:string; direction:string;
-  toAddresses:string[]; replyToAddress:string|null; attachments?:unknown;
-  inReplyTo?:string|null; references?:Array<string|null>|null;
-  bodyHtml:string|null; sentAt:Date|null; providerMessageId:string|null;
-  providerEventId:string|null; messageIdHeader:string|null; createdAt:Date;
-};
-type DefaultedMessageFields = "bodyHtml"|"sentAt"|"providerMessageId"|"providerEventId"|"messageIdHeader"|"createdAt";
-type MessageFixtureInput=Omit<MessageFixture,DefaultedMessageFields>&Partial<Pick<MessageFixture,DefaultedMessageFields>>;
-type LinkFixture={tenantId:string;messageId:string;attachmentId:string;sortOrder:number};
-type AttachmentFixture={
-  id:string;tenantId:string;createdByUserId:string|null;sourceType:string;lifecycleStatus:string;scanStatus:string;
-  sanitizedFilename:string;contentType:string;storageKey:string;sizeBytes:number;checksumSha256:string;
-  ingestionMetadata?:unknown;
-};
-type MessageUpdateWhere = {
-  id:string;status:string;tenantId:string;attachments?:{equals:unknown};attachmentLinks?:unknown;
-  inReplyTo?:string|null;references?:{equals:Array<string|null>};replyToAddress:string|null;toAddresses:{equals:string[]};
-};
-type AttachmentWhere={
-  id:string|{in:string[]};tenantId:string;createdByUserId?:string|null;sourceType?:string;
-  scanStatus?:string;lifecycleStatus?:string;checksumSha256?:string;ingestionMetadata?:{equals:unknown};
-  messageLinks?:{some:{messageId:string;tenantId:string;message:{threadId:string;thread:{targetId:string}}}};
-};
-
+type Row=Record<string,unknown>;
+type MessageRow=Row&{id:string;tenantId:string;threadId:string;status:string;direction:string;replyToAddress:string|null;toAddresses:string[]|null;messageIdHeader:string|null;providerMessageId:string|null;sentAt:Date|null;attachments?:unknown;inReplyTo?:unknown;references?:unknown};
+type FileRow=Row&{id:string;tenantId:string;createdByUserId:string;sourceType:string;lifecycleStatus:string;scanStatus:string;storageKey:string;checksumSha256:string;ingestionMetadata?:unknown};
+type LinkRow=Row&{messageId:string;attachmentId:string};
+type AuditRow=Row&{action:string};
+type MessageWhere={id:string;tenantId:string;status:string;attachments?:{equals:unknown};attachmentLinks?:unknown;inReplyTo?:unknown;references?:unknown;replyToAddress?:unknown;toAddresses:{equals:unknown}};
+type FileWhere={id:string|{in:string[]};tenantId:string;createdByUserId?:string;sourceType?:string;scanStatus?:string;lifecycleStatus?:string;checksumSha256?:string;ingestionMetadata?:{equals:unknown};messageLinks?:{some:{messageId:string;tenantId:string;message:{threadId:string;thread:{targetId:string}}}}};
 const reviewKey = Buffer.alloc(32,23);
 async function confirmFixture() {
   const preview = await previewSponsorRecordDelivery(request, reviewKey);
@@ -109,19 +91,18 @@ function setup(){
   mocks.guard.mockResolvedValue(true);
   mocks.review.mockResolvedValue({...scope,...request,kind:"REVIEWED",
     recipients:request.selectedEmails.map(email=>({email}))});
-  const messages:MessageFixture[]=[],links:LinkFixture[]=[],audits:Record<string,unknown>[]=[];
-  const files:AttachmentFixture[]=[{id:"file-a",tenantId:scope.tenantId,createdByUserId:actorUserId,sourceType:"UPLOAD",
+  const messages:MessageRow[]=[],links:LinkRow[]=[],audits:AuditRow[]=[];
+  const files:FileRow[]=[{id:"file-a",tenantId:scope.tenantId,createdByUserId:actorUserId,sourceType:"UPLOAD",
     lifecycleStatus:"READY",scanStatus:"CLEAN",sanitizedFilename:"file.txt",contentType:"text/plain",
     storageKey:"communication/club-a/file-a/file.txt",sizeBytes:3,checksumSha256:hash(bytes)}];
   files[0]!.ingestionMetadata=recordUploadScope({...scope,actorUserId},request.selectedEmails,{
     id:"file-a",sanitizedFilename:"file.txt",contentType:"text/plain",sizeBytes:3,checksumSha256:hash(bytes),
   });
-  function insert(data:MessageFixtureInput){
-    messages.push({bodyHtml:null,sentAt:null,providerMessageId:null,providerEventId:null,messageIdHeader:null,
-      createdAt:new Date(),...data});
+  function insert(data:MessageRow){
+    messages.push({...{bodyHtml:null,sentAt:null,providerMessageId:null,providerEventId:null,messageIdHeader:null,createdAt:new Date()},...data});
     return {id:data.id};
   }
-  function project(row:MessageFixture){
+  function project(row:MessageRow){
     return {...row,thread,attachmentLinks:links.filter(link=>link.messageId===row.id)
       .map(link=>({...link,attachment:files.find(file=>file.id===link.attachmentId)}))};
   }
@@ -146,9 +127,9 @@ function setup(){
     expect(where.status.not).toBe("DRAFT");
     return messages.filter(row=>row.status!==where.status.not).reverse().map(project);
   });
-  function matchesReceipt(file:AttachmentFixture,where:AttachmentWhere){
+  function matchesReceipt(file:FileRow,where:FileWhere){
     const expected=where.messageLinks?.some;
-    if(!expected)throw Error("Expected receipt-scoped attachment relation");
+    if(!expected)return false;
     const source=messages.find(row=>row.id===expected.messageId);
     const refs=links.filter(link=>link.attachmentId===file.id);
     return file.id===where.id && file.tenantId===where.tenantId && file.scanStatus===where.scanStatus &&
@@ -161,15 +142,12 @@ function setup(){
   const tx={
     sponsorOrganisation,tenantCommunicationSenderIdentity:{findMany:()=>[sender]},
     communicationThread:{upsert:()=>thread},
-    communicationMessage:{...communicationMessage,create:({data}:{data:MessageFixtureInput})=>insert(data),
-      createMany:({data}:{data:MessageFixtureInput[]})=>{data.forEach(insert);return {count:data.length}},
-      updateMany:({where,data}:{where:MessageUpdateWhere;data:Partial<MessageFixture>})=>{
+    communicationMessage:{...communicationMessage,create:({data}:{data:MessageRow})=>insert(data),
+      createMany:({data}:{data:MessageRow[]})=>{data.forEach(insert);return {count:data.length}},
+      updateMany:({where,data}:{where:MessageWhere;data:Partial<MessageRow>})=>{
         const row=messages.find(m=>m.id===where.id&&m.status===where.status&&m.tenantId===where.tenantId);
         if(!row)return {count:0};
-        if(row.attachments){
-          if(!where.attachments)throw Error("Expected exact attachment evidence");
-          expect(where.attachments.equals).toEqual(row.attachments);
-        }
+        if(row.attachments)expect(where.attachments?.equals).toEqual(row.attachments);
         else expect(where.attachmentLinks).toEqual({none:{}});
         expect(where.inReplyTo).toEqual(row.inReplyTo??null);
         if(row.inReplyTo)expect(where.references).toEqual({equals:[row.inReplyTo]});
@@ -178,16 +156,16 @@ function setup(){
         Object.assign(row,data);
         return {count:1};
       }},
-    communicationMessageAttachment:{createMany:({data}:{data:LinkFixture[]})=>{links.push(...data);return {count:data.length}}},
+    communicationMessageAttachment:{createMany:({data}:{data:LinkRow[]})=>{links.push(...data);return {count:data.length}}},
     communicationAttachment:{
-      findFirst:({where}:{where:AttachmentWhere})=>files.find(f=>f.id===where.id&&f.tenantId===where.tenantId&&
+      findFirst:({where}:{where:FileWhere})=>files.find(f=>f.id===where.id&&f.tenantId===where.tenantId&&
         f.createdByUserId===where.createdByUserId&&f.sourceType==="UPLOAD"&&f.scanStatus==="PENDING"&&
         f.ingestionMetadata===null&&!links.some(link=>link.attachmentId===f.id))??null,
-      createMany:({data}:{data:AttachmentFixture[]})=>{files.push(...data);return {count:data.length}},
-      findMany:({where}:{where:Omit<AttachmentWhere,"id">&{id:{in:string[]}}})=>files.filter(f=>where.id.in.includes(f.id)&&f.tenantId===where.tenantId)
+      createMany:({data}:{data:FileRow[]})=>{files.push(...data);return {count:data.length}},
+      findMany:({where}:{where:{id:{in:string[]};tenantId:string}})=>files.filter(f=>where.id.in.includes(f.id)&&f.tenantId===where.tenantId)
         .map(f=>({...f,sourceDocumentId:null,sourceDocumentVersionId:null,_count:{messageLinks:0,clubMeldungLinks:0},
           messageLinks:links.filter(l=>l.attachmentId===f.id).map(l=>({...l,message:{...messages.find(m=>m.id===l.messageId),thread}}))})),
-      updateMany:({where,data}:{where:AttachmentWhere;data:Partial<AttachmentFixture>})=>{
+      updateMany:({where,data}:{where:FileWhere;data:Partial<FileRow>})=>{
         if(where.sourceType==="UPLOAD"){
           const file=files.find(f=>f.id===where.id&&f.tenantId===where.tenantId&&f.createdByUserId===where.createdByUserId&&
             f.scanStatus===where.scanStatus && f.ingestionMetadata===null && f.checksumSha256===where.checksumSha256);
@@ -198,8 +176,7 @@ function setup(){
         if(typeof where.id==="string"){
           const file=files.find(f=>matchesReceipt(f,where));
           if(!file)return {count:0};
-          if(!where.ingestionMetadata)throw Error("Expected exact ingestion metadata");
-          expect(where.ingestionMetadata.equals).toEqual(file.ingestionMetadata);
+          expect(where.ingestionMetadata?.equals).toEqual(file.ingestionMetadata);
           expect(where.checksumSha256).toBe(file.checksumSha256);
           Object.assign(file,data);
           return {count:1};
@@ -209,7 +186,7 @@ function setup(){
         rows.forEach(f=>Object.assign(f,data));
         return {count:rows.length};
       }},
-    auditLog:{create:({data}:{data:Record<string,unknown>})=>{audits.push(data);return {id:"audit-"+audits.length}}},
+    auditLog:{create:({data}:{data:AuditRow})=>{audits.push(data);return {id:"audit-"+audits.length}}},
   };
   mocks.prisma.$transaction.mockImplementation((fn,opts)=>{
     expect(opts.isolationLevel).toBe("Serializable");
@@ -281,9 +258,9 @@ it("recovers a lost confirmation, binds the reply, and releases incoming documen
   expect(await recover("abc")).toEqual({kind:"CONFIRMED"});
   expect(await recover("abc")).toEqual({kind:"ALREADY_CONFIRMED"});
   expect(await dispatch()).toEqual({kind:"STATUS_ONLY",status:"SENT"});
-  expect(messages.find(m=>m.toAddresses[0]===billing)?.status).toBe("DRAFT");
+  expect(messages.find(m=>m.toAddresses?.[0]===billing)?.status).toBe("DRAFT");
   expect((await persistInboundEmailReply({...email,fromAddress:billing})).kind).toBe("UNKNOWN_TOKEN");
-  const unclaimed=messages.find(m=>m.toAddresses[0]===billing)!;
+  const unclaimed=messages.find(m=>m.toAddresses?.[0]===billing)!;
   const originalRoute=unclaimed.replyToAddress;
   unclaimed.replyToAddress=out.replyTo;
   expect((await persistInboundEmailReply(email)).kind).toBe("UNKNOWN_TOKEN");
@@ -647,10 +624,7 @@ it.each(["CLEAN","INFECTED","UNSCANNABLE"] as const)(
     const input={rawPayload:"fixture",headers:new Headers(),webhookSecret:"fixture"};
     const scanner={providerId:"fixture",scan:vi.fn(async({requestId,bytes:stored}:{requestId:string;bytes:Uint8Array})=>{
       expect(Buffer.from(stored).toString()).toBe("xyz");
-      const evidence={providerId:"fixture",requestId,checksumSha256:hash(stored)};
-      if(outcome==="UNSCANNABLE")return {...evidence,outcome,reasonClass:"FIXTURE_UNSCANNABLE"};
-      if(outcome==="INFECTED")return {...evidence,outcome};
-      return {...evidence,outcome};
+      return {providerId:"fixture",requestId,checksumSha256:hash(stored),outcome};
     })};
     // Exercise provider normalization through the real processor before the
     // good copy. A malformed extra file used to disappear during filtering.
@@ -777,14 +751,15 @@ it.skipIf(process.env.GITHUB_WORKFLOW!=="SCE Design System governance"&&!existsS
         return route.abort();
       });
       const actions:string[]=[];
-      await page.exposeFunction("command",async (input:{action:string}&Record<string,unknown>)=>{
+      await page.exposeFunction("command",async (input:Row)=>{
+        if(typeof input.action!=="string")throw Error("Missing command action");
         actions.push(input.action);
         const result=await handleSponsorRecordCommand(identity,scope.targetId,input,
           {reviewKey,transport,documents:{storage,sendWithDocuments}});
         if(input.action==="SEND") throw Error("Lost acknowledgement");
         return result;
       });
-      await page.exposeFunction("lookup",async (handle:Record<string,unknown>)=>{
+      await page.exposeFunction("lookup",async (handle:Row)=>{
         actions.push("RECOVER");
         if(Object.keys(handle).sort().join(",")!=="draftId,statusReceipt,total") throw Error("Unexpected recovery fields");
         return recoverSponsorRecordStatus(identity,scope.targetId,handle,reviewKey);

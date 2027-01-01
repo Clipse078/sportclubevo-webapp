@@ -71,7 +71,7 @@ export default function PlanningHubCalendarClusterBlock({
     setOpen(false);
   }
 
-  if (open && items.length === 0) setOpen(false);
+  if(open&&items.length===0)setOpen(false);
 
   return (
     <>

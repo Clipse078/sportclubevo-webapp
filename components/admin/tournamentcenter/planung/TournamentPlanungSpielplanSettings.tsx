@@ -144,10 +144,11 @@ export default function TournamentPlanungSpielplanSettings({
     },
   });
 
+  const { matchDurationMinutes, transitionMinutes } = settings;
   useEffect(() => {
-    setTimingDraft(timingDraftFromSettings(settings));
+    setTimingDraft({ matchDurationMinutes, transitionMinutes });
     setSyncError(null);
-  }, [settings.matchDurationMinutes, settings.transitionMinutes]);
+  }, [matchDurationMinutes, transitionMinutes]);
 
   const timingDirty = useMemo(
     () => timingDraftDirty(timingDraft, settings),

@@ -116,6 +116,7 @@ export function hasPersonalAssignmentOnTeam(
  * Technical permissions must not expand personal relevance.
  * Club Admin / events.view alone does not make teams relevant.
  */
-export function permissionKeysArePersonalRelevance(_permissionKeys: string[]): boolean {
+export function permissionKeysArePersonalRelevance(permissionKeys: string[]): boolean;
+export function permissionKeysArePersonalRelevance(): boolean {
   return false;
 }

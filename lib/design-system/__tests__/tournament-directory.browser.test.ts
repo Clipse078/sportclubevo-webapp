@@ -1,4 +1,5 @@
 // @vitest-environment node
+type BrowserFixture = Window & { show(props:Record<string,unknown>):void; paths:string[]; leave():void };
 import { tmpdir } from "node:os";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -6,8 +7,6 @@ import { build } from "esbuild";
 import { chromium } from "playwright";
 import { compile } from "tailwindcss";
 import { expect, it } from "vitest";
-
-type FixtureWindow = typeof window & { show(props?: Record<string,unknown>): void; paths: string[]; leave(): void; };
 
 const binary = process.env.SCE_TEST_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const browserTest = it.skipIf(process.env.GITHUB_WORKFLOW !== "SCE Design System governance" && !existsSync(binary));
@@ -71,8 +70,8 @@ browserTest("tournament scope, reset, search navigation and compact layout",asyn
     await page.addStyleTag({content:styles});
     await page.addScriptTag({content:bundle.outputFiles[0]!.text});
 
-    const show=(props:Record<string,unknown>={})=>page.evaluate(p=>(window as FixtureWindow).show(p),props);
-    const paths=()=>page.evaluate(()=>(window as FixtureWindow).paths.splice(0));
+    const show=(props:Record<string,unknown>={})=>page.evaluate(p=>(window as typeof window & BrowserFixture).show(p),props);
+    const paths=()=>page.evaluate(()=>(window as typeof window & BrowserFixture).paths.splice(0) as string[]);
     const query=async()=>{
       const history=await paths();
       expect(history).toHaveLength(1);
@@ -148,7 +147,7 @@ browserTest("tournament scope, reset, search navigation and compact layout",asyn
       const result=await page.evaluate(()=>({
         overflow:document.documentElement.scrollWidth-innerWidth,
         clipped:Array.from(document.querySelectorAll("nav,[role=group],label,section,[data-testid=turniere-filter-rail]"))
-          .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>({tag:el.tagName,id:el.getAttribute("data-testid"),overflow:el.scrollWidth-el.clientWidth})),
+          .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.tagName),
         small:Array.from(document.querySelectorAll("select,input,a,[data-sce-binary-setting-row] label, [data-testid=turniere-filter-own-only] label, [data-testid=turniere-filter-public-only] label"))
           .filter(el=>el.clientWidth>0&&el.getBoundingClientRect().height<44).map(el=>el.textContent),
         motion:getComputedStyle(document.querySelector("[data-testid=turniere-tab-all]")!).transitionDuration,
@@ -168,7 +167,7 @@ browserTest("tournament scope, reset, search navigation and compact layout",asyn
     await page.evaluate(()=>document.getElementById("root")!.setAttribute("data-sce-theme","dark"));
     expect(await bg()).toBe("none");
     await search.fill("Cup 4");
-    await page.evaluate(()=>(window as FixtureWindow).leave());
+    await page.evaluate(()=>(window as typeof window & BrowserFixture).leave());
     await page.clock.fastForward(500);
     expect(await paths()).toEqual([]);
     expect(errors).toEqual([]);
@@ -200,7 +199,7 @@ browserTest("tournament scope, reset, search navigation and compact layout",asyn
       await page.goto(url);
       await page.addStyleTag({content:styles});
       await page.addScriptTag({content:bundle.outputFiles[0]!.text});
-      await page.evaluate(()=>(window as FixtureWindow).show({teamFilter:"a"}));
+      await page.evaluate(()=>(window as typeof window & BrowserFixture).show({teamFilter:"a"}));
       await page.locator("article").first().waitFor();
       await page.bringToFront();
       const before=await page.evaluate(()=>({w:innerWidth,dpr:devicePixelRatio}));

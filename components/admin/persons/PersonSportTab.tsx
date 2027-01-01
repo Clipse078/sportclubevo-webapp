@@ -30,7 +30,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  * the tab registry in PersonDetailTabs.
  */
 
-import { Users2, UserCheck, ChevronDown, ChevronRight, Trophy, Building2, AlertCircle } from "lucide-react";
+import { UserCheck, ChevronDown, ChevronRight, Trophy, AlertCircle } from "lucide-react";
 import { useState } from "react";
 import type { PersonSquadMembership, PersonTrainerMembership, PersonAssignment, PersonAssessmentRecord, TenantCriterion } from "@/lib/people/queries";
 import { getPersonFunctionLabel } from "@/lib/people/functions";

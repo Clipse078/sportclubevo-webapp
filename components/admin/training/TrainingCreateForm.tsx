@@ -157,9 +157,9 @@ export default function TrainingCreateForm({
     serverHydrated?.weekdaySchedules[0]?.endsAt ??
       defaultTrainingCreateEndTime(defaultTrainingDurationMinutes),
   );
-  const endsAtManualRef = useRef(Boolean(serverHydrated?.weekdaySchedules[0]));
+  const endsAtManualRef = useRef(false);
 
-  const [recurringRows, setWeekdayRows] = useState<TrainingWeekdayScheduleRow[]>(() =>
+  const [weekdayRows, setWeekdayRows] = useState<TrainingWeekdayScheduleRow[]>(() =>
     serverHydrated?.weekdaySchedules.length
       ? WEEKDAY_ORDER.map((weekday) => {
           const match = serverHydrated.weekdaySchedules.find((row) => row.weekday === weekday);
@@ -192,59 +192,44 @@ export default function TrainingCreateForm({
     initialResumeDraft?.payload ?? null,
   );
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [submitAttempted, setSubmitAttempted] = useState(false);
+
 
   const selectedTeamSeason = useMemo(
     () => teamSeasons.find((ts) => ts.id === teamSeasonId) ?? null,
     [teamSeasons, teamSeasonId],
   );
 
-  if (!title.trim() && selectedTeamSeason) {
-    setTitle(`${selectedTeamSeason.teamName} Training`);
+  if (!title.trim() && selectedTeamSeason) setTitle(`${selectedTeamSeason.teamName} Training`);
+  const defaultsKey = JSON.stringify([validFrom,serverHydrated?.weekdaySchedules.length??0,startsAt,endsAt]);
+  const [previousDefaultsKey,setPreviousDefaultsKey]=useState<string|null>(null);
+  if(previousDefaultsKey!==defaultsKey){
+    setPreviousDefaultsKey(defaultsKey);
+    if(!serverHydrated?.weekdaySchedules.length)setWeekdayRows(buildDefaultWeekdayRows(validFrom,startsAt,endsAt));
   }
-
-  // The single training follows its actual calendar date. A weekly draft is
-  // independent: changing its start date must not erase selected weekdays or
-  // distinct per-day times, including when resuming a persisted draft.
-  const singleDayRows = useMemo(
-    () => buildDefaultWeekdayRows(validFrom, startsAt, endsAt),
-    [validFrom, startsAt, endsAt],
-  );
-  const weekdayRows = recurrenceEnabled ? recurringRows : singleDayRows;
-
-  function handleValidFromChange(value: string) {
-    if (recurrenceEnabled && !validFrom && !recurringRows.some((row) => row.enabled)) {
-      setWeekdayRows(buildDefaultWeekdayRows(value, startsAt, endsAt));
+  const anchorKey=JSON.stringify([recurrenceEnabled,validFrom,startsAt,endsAt]);
+  const [previousAnchorKey,setPreviousAnchorKey]=useState<string|null>(null);
+  if(previousAnchorKey!==anchorKey){
+    setPreviousAnchorKey(anchorKey);
+    if(!recurrenceEnabled&&validFrom){
+      let anchorWeekday:Weekday|null=null;
+      try{anchorWeekday=weekdayFromDate(new Date(`${validFrom}T00:00:00.000Z`))}catch{/* invalid date */}
+      if(anchorWeekday)setWeekdayRows(rows=>rows.map(row=>({...row,enabled:row.weekday===anchorWeekday,startsAt,endsAt})));
     }
-    setValidFrom(value);
-  }
-
-  function handleRecurrenceChange(enabled: boolean) {
-    if (enabled && !recurrenceEnabled) {
-      setWeekdayRows(singleDayRows);
-    }
-    setRecurrenceEnabled(enabled);
   }
 
   function handleStartsAtChange(value: string) {
     setStartsAt(value);
-    const nextEnd = !endsAtManualRef.current
-      ? addMinutesToTrainingWallClockTime(value, defaultTrainingDurationMinutes)
-      : null;
-    if (nextEnd) setEndsAt(nextEnd);
-    if (recurrenceEnabled) {
-      setWeekdayRows((rows) => rows.map((row) => (
-        row.enabled ? { ...row, startsAt: value, endsAt: nextEnd ?? row.endsAt } : row
-      )));
+    if (!endsAtManualRef.current) {
+      const nextEnd = addMinutesToTrainingWallClockTime(value, defaultTrainingDurationMinutes);
+      if (nextEnd) setEndsAt(nextEnd);
     }
+    setWeekdayRows((rows) => rows.map((row) => (row.enabled ? { ...row, startsAt: value } : row)));
   }
 
   function handleEndsAtChange(value: string) {
     endsAtManualRef.current = true;
     setEndsAt(value);
-    if (recurrenceEnabled) {
-      setWeekdayRows((rows) => rows.map((row) => (row.enabled ? { ...row, endsAt: value } : row)));
-    }
+    setWeekdayRows((rows) => rows.map((row) => (row.enabled ? { ...row, endsAt: value } : row)));
   }
 
   const scheduleInterval = useMemo(() => {
@@ -316,10 +301,6 @@ export default function TrainingCreateForm({
 
   const composerDraft = useMemo(() => buildPayload(), [buildPayload]);
 
-  const tabErrors = useMemo(
-    () => (submitAttempted ? computeTrainingCreateTabErrors(buildPayload()) : {}),
-    [submitAttempted, buildPayload],
-  );
 
   const resumeDraft = useMemo((): SceActivityCreateResumeDraft<TrainingComposerDraftPayload> | undefined => {
     if (!draftId || !persistedBaseline) return undefined;
@@ -369,7 +350,7 @@ export default function TrainingCreateForm({
         };
       },
       submitDraft: async (draft) => {
-        setSubmitAttempted(true);
+
         const payload = { ...buildPayload(), ...draft };
         const res = await fetch("/api/training/composer/commit", {
           method: "POST",
@@ -465,14 +446,9 @@ export default function TrainingCreateForm({
       setValidUntil(hydrated.validUntil);
       setRecurrenceEnabled(hydrated.recurrenceEnabled);
       if (hydrated.weekdaySchedules[0]) {
-        endsAtManualRef.current = true;
         setStartsAt(hydrated.weekdaySchedules[0].startsAt);
         setEndsAt(hydrated.weekdaySchedules[0].endsAt);
       }
-      const pitch = hydrated.resources.find((row) => row.kind === "pitch_hall");
-      const dressing = hydrated.resources.find((row) => row.kind === "dressing_room");
-      setPitchDraft(pitch ? { localId: nextLocalId("pitch"), facilityResourceId: pitch.facilityResourceId, facilityResourceName: pitch.facilityResourceName } : null);
-      setDressingDraft(dressing ? { localId: nextLocalId("dressing"), facilityResourceId: dressing.facilityResourceId, facilityResourceName: dressing.facilityResourceName } : null);
       setWeekdayRows(
         WEEKDAY_ORDER.map((weekday) => {
           const match = hydrated.weekdaySchedules.find((row) => row.weekday === weekday);
@@ -569,7 +545,7 @@ export default function TrainingCreateForm({
           <SceActivityDateInput
             label={recurrenceEnabled ? "Startdatum" : "Datum"}
             value={validFrom}
-            onChange={handleValidFromChange}
+            onChange={setValidFrom}
             required
             testId="training-create-date"
             inputClassName="h-8"
@@ -607,7 +583,7 @@ export default function TrainingCreateForm({
         <SwitchToggle
           id="training-create-recurrence-toggle"
           checked={recurrenceEnabled}
-          onChange={handleRecurrenceChange}
+          onChange={setRecurrenceEnabled}
           label="Wöchentliche Wiederholung"
           description={
             recurrenceEnabled

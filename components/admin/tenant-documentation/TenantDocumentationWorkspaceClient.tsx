@@ -244,7 +244,8 @@ function DocumentationPage(props: Props) {
         method: "POST",
       });
       if (!response.ok || !(await response.json())?.id) throw new Error();
-      window.location.assign("/dashboard/dokumentation/p/" + encodeURIComponent(props.pageId));
+      router.push("/dashboard/dokumentation/p/" + encodeURIComponent(props.pageId));
+      router.refresh();
     } catch {
       setPublishError(true);
     } finally {

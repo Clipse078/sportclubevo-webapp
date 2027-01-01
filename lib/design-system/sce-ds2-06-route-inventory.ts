@@ -19,6 +19,18 @@ export type SceDs206RouteInventoryEntry = {
 
 export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
   {
+    "route": "/dashboard/finance/budget",
+    "source": "app/(admin)/(finance-budget)/dashboard/finance/budget/page.tsx",
+    "pageArchitecture": "canonical",
+    "headerFinanceAligned": true,
+    "tabsFinanceAligned": true,
+    "typographyConsistent": true,
+    "colorsContrastRisk": false,
+    "interactionsLegacy": false,
+    "priority": "Low",
+    "action": "none"
+  },
+  {
     "route": "/admin",
     "source": "app/(admin)/admin/page.tsx",
     "pageArchitecture": "canonical",
@@ -1025,18 +1037,6 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
     "interactionsLegacy": false,
     "priority": "Low",
     "action": "DS2-07: align header/tabs tokens"
-  },
-  {
-    "route": "/dashboard/finance/budget",
-    "source": "app/(admin)/dashboard/finance/budget/page.tsx",
-    "pageArchitecture": "canonical",
-    "headerFinanceAligned": true,
-    "tabsFinanceAligned": true,
-    "typographyConsistent": true,
-    "colorsContrastRisk": false,
-    "interactionsLegacy": false,
-    "priority": "Low",
-    "action": "none"
   },
   {
     "route": "/dashboard/finance/commitments/approvals",

@@ -327,6 +327,10 @@ function WeekPlannerWorkspaceBody({
 
   const resolvedUrlState = useMemo(() => ({ ...urlState, week: week.param }), [urlState, week.param]);
 
+  const [lazyFacilityGroups, setLazyFacilityGroups] = useState<PlanningHubFacilityGroups | null>(
+    null,
+  );
+
   const needsTimelineCatalog =
     isPlanningHubResourceTimelinePerspective(urlState.perspective) ||
     !!canonicalEditing ||
@@ -338,24 +342,19 @@ function WeekPlannerWorkspaceBody({
     overrideEditing?.facilityGroupsByAllocationGroup ??
     null;
 
-  // Tie lazy results to the current server snapshot and demand interval. Never
-  // display a previous request's catalog while a replacement is loading.
-  const catalogRequest = useMemo(
-    () => ({ week, needed: needsTimelineCatalog && !serverFacilityCatalog }),
-    [week, needsTimelineCatalog, serverFacilityCatalog],
-  );
-  const [lazyCatalog, setLazyCatalog] = useState<{
-    request: typeof catalogRequest;
-    groups: PlanningHubFacilityGroups;
-  } | null>(null);
+  // Authoritative server catalog replaces any stale lazy client fetch after RSC refresh.
+  if(serverFacilityCatalog&&lazyFacilityGroups!==null)setLazyFacilityGroups(null);
 
   useEffect(() => {
-    if (!catalogRequest.needed) return;
+    if (!needsTimelineCatalog) return;
+    if (serverFacilityCatalog) {
+      return;
+    }
     let cancelled = false;
     resetPlanningHubFacilityGroupsClientFetch();
     fetchPlanningHubFacilityGroupsClient()
       .then((groups) => {
-        if (!cancelled) setLazyCatalog({ request: catalogRequest, groups });
+        if (!cancelled) setLazyFacilityGroups(groups);
       })
       .catch(() => {
         /* sheet/manipulation falls back to week item refs until retry */
@@ -363,10 +362,9 @@ function WeekPlannerWorkspaceBody({
     return () => {
       cancelled = true;
     };
-  }, [catalogRequest]);
+  }, [needsTimelineCatalog, serverFacilityCatalog, week]);
 
-  const manipulationFacilityGroups =
-    serverFacilityCatalog ?? (lazyCatalog?.request === catalogRequest ? lazyCatalog.groups : null);
+  const manipulationFacilityGroups = serverFacilityCatalog ?? lazyFacilityGroups;
 
   const resourceRowsForManipulation = useMemo(() => {
     if (!isPlanningHubResourceTimelinePerspective(urlState.perspective) || !manipulationFacilityGroups) {

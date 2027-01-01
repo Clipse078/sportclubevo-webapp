@@ -1,6 +1,5 @@
 import "server-only";
 
-import { ClubStrategyScopeType } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { resolveStrategyTitle } from "./club-strategy-service";
 

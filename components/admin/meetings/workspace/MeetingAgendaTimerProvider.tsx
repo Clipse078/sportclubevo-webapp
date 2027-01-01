@@ -165,31 +165,22 @@ function ScopedMeetingAgendaTimerProvider({ scope, canManage, agendaItems, displ
     return map;
   }, [agendaItems]);
 
-  // Reconcile the authoritative agenda/permission snapshot before rendering
-  // or persisting. Use the last committed timer sample for permission removal.
-  const [previousValidIds, setPreviousValidIds] = useState(validIds);
-  if (previousValidIds !== validIds) {
-    setPreviousValidIds(validIds);
-    setState(sanitizeTimerStateForAgendaItems(state, validIds));
-  } else if (!canManage && state.modeActive) {
-    setState(endSitzungsmodus(state, nowMs));
-    setResetConfirmOpen(false);
-  } else if (canManage && focusPresentationActive && state.modeActive &&
-             !state.activeAgendaItemId && orderedItemIds.length > 0) {
-    const defaultId = pickDefaultSitzungsmodusAgendaItemId(orderedItemIds, agendaItems);
-    if (defaultId) setState(selectAgendaTopic(state, defaultId, nowMs, plannedDurationById[defaultId]));
+  if(!state.modeActive&&focusPresentationActive)setFocusPresentationActive(false);
+  const agendaIdentity=JSON.stringify([...validIds].sort());
+  const [previousAgendaIdentity,setPreviousAgendaIdentity]=useState(agendaIdentity);
+  if(previousAgendaIdentity!==agendaIdentity){
+    setPreviousAgendaIdentity(agendaIdentity);
+    setState(s=>sanitizeTimerStateForAgendaItems(s,validIds));
   }
-  if ((!state.modeActive || !canManage) && focusPresentationActive) {
-    setFocusPresentationActive(false);
+  if(!canManage&&state.modeActive)setState(s=>endSitzungsmodus(s,nowMs));
+  if(focusPresentationActive&&state.modeActive&&!state.activeAgendaItemId&&orderedItemIds.length){
+    const defaultId=pickDefaultSitzungsmodusAgendaItemId(orderedItemIds,agendaItems);
+    if(defaultId)setState(s=>selectAgendaTopic(s,defaultId,nowMs,plannedDurationById[defaultId]));
   }
-
-  useEffect(() => {
-    if (state.modeActive) {
-      saveMeetingSitzungsmodusFocusPresentation(scope, focusPresentationActive);
-    } else {
-      clearMeetingSitzungsmodusFocusPresentation(scope);
-    }
-  }, [focusPresentationActive, scope, state.modeActive]);
+  useEffect(()=>{
+    if(state.modeActive)saveMeetingSitzungsmodusFocusPresentation(scope,focusPresentationActive);
+    else clearMeetingSitzungsmodusFocusPresentation(scope);
+  },[focusPresentationActive,scope,state.modeActive]);
 
   useEffect(() => {
     lastAnnouncedMilestoneRef.current = null;
@@ -259,7 +250,7 @@ function ScopedMeetingAgendaTimerProvider({ scope, canManage, agendaItems, displ
     setState((s) =>
       cues.reduce((acc, cue) => markChimeMilestone(acc, chimeMilestoneSecondFromCue(cue)), s),
     );
-  }, [remainingSec, state.chimeEnabled, state.phase, state.activeTopicHasStarted, state.activeAgendaItemId, state.chimedMilestonesByTopicId]);
+  }, [remainingSec, state]);
 
   useEffect(() => {
     const milestone = resolveTimerLiveRegionMilestone(presentation, lifecycle, remainingSec);

@@ -91,8 +91,6 @@ export function useOrgUnitContextualPreview(
     setOpenAnchor(null);
     hoverUnitRef.current = null;
     previewHoveredRef.current = false;
-    focusUnitRef.current = null;
-    previewFocusedRef.current = false;
     anchorElementRef.current = null;
     pendingAnchorRef.current = null;
   }, [clearCloseTimer, clearOpenTimer]);
@@ -134,26 +132,24 @@ export function useOrgUnitContextualPreview(
     setOpenAnchor(anchorRectFromElement(anchorElementRef.current));
   }, [openUnitId]);
 
-  if (openUnitId !== null && (suppressReason !== "none" || openUnitId === selectedUnitId)) {
+  if((openUnitId||openAnchor)&&(suppressReason!=="none"||(selectedUnitId&&openUnitId===selectedUnitId))){
     setOpenUnitId(null);
     setOpenAnchor(null);
   }
 
-  // Cancel a pending hover/focus request when the interaction scope changes.
-  // A timer captured under the previous selection must not reopen a card.
-  useEffect(() => {
+  useEffect(()=>{
+    if(suppressReason==="none")return;
     clearOpenTimer();
-    if (suppressReason !== "none") {
-      clearCloseTimer();
-      hoverUnitRef.current = null;
-      focusUnitRef.current = null;
-      previewHoveredRef.current = false;
-      previewFocusedRef.current = false;
-      anchorElementRef.current = null;
-      pendingAnchorRef.current = null;
-    }
-    return () => { clearOpenTimer(); clearCloseTimer(); };
-  }, [suppressReason, selectedUnitId, clearOpenTimer, clearCloseTimer]);
+    clearCloseTimer();
+    hoverUnitRef.current=null;
+    previewHoveredRef.current=false;
+    anchorElementRef.current=null;
+    pendingAnchorRef.current=null;
+  },[suppressReason,clearOpenTimer,clearCloseTimer]);
+
+  useEffect(()=>{
+    if(selectedUnitId&&hoverUnitRef.current===selectedUnitId)clearOpenTimer();
+  },[selectedUnitId,clearOpenTimer]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {

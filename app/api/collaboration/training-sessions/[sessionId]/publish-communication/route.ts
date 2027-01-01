@@ -28,7 +28,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   }
 
   const senderUserId = auth.session.user.effectiveUserId ?? auth.session.user.id;
-  const { sessionId: _sessionId } = await params;
+  await params;
 
   const body = await request.json().catch(() => null);
   if (!body || typeof body.draftId !== "string" || typeof body.teamId !== "string") {

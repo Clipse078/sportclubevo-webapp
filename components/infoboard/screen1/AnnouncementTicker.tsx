@@ -88,11 +88,11 @@ export function AnnouncementTicker({ text }: AnnouncementTickerProps) {
     }
   }, []); // stable — only uses refs and window APIs
 
-  // Measure in the committed ref lifecycle (including when a new text is
-  // committed) rather than in a second render-triggering effect.
-  const setViewport = useCallback((node: HTMLDivElement | null) => {
-    viewportRef.current = node;
-    if (node && text) measure();
+  /** Re-measure when text changes. */
+  useEffect(() => {
+    // Read geometry after the new text has reached the browser layout pass.
+    const frame=requestAnimationFrame(measure);
+    return ()=>cancelAnimationFrame(frame);
   }, [text, measure]);
 
   /**
@@ -102,23 +102,20 @@ export function AnnouncementTicker({ text }: AnnouncementTickerProps) {
    */
   useEffect(() => {
     const viewport = viewportRef.current;
-    if (!viewport) return;
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    ro?.observe(viewport);
-    if (firstCopyRef.current) ro?.observe(firstCopyRef.current);
-    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    motion?.addEventListener?.("change", measure);
-    window.addEventListener("resize", measure);
+    if (!viewport || typeof ResizeObserver === "undefined") return;
+
+    const ro = new ResizeObserver(() => {
+      measure();
+    });
+    ro.observe(viewport);
     return () => {
-      ro?.disconnect();
-      motion?.removeEventListener?.("change", measure);
-      window.removeEventListener("resize", measure);
+      ro.disconnect();
     };
   }, [measure]);
 
   return (
     <div
-      ref={setViewport}
+      ref={viewportRef}
       className={
         reducedMotion ? styles.tickerViewportReduced : styles.tickerViewport
       }

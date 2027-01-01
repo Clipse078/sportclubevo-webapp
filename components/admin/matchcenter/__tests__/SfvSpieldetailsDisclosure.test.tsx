@@ -286,6 +286,7 @@ describe("SfvSpieldetailsDisclosure", () => {
     render(<SfvSpieldetailsDisclosure matchId="m-1" enabled matchBrief={BRIEF} testId="sfv-kb" />);
     const toggle = screen.getByTestId("sfv-kb-toggle");
     await user.tab();
+    expect(toggle).toHaveFocus();
     await user.keyboard("{Enter}");
     await waitFor(() => {
       expect(screen.getByTestId("sfv-kb-panel")).toBeInTheDocument();

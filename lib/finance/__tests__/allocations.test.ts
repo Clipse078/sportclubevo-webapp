@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { allocationProblem, distribution } from "../budget/allocations";
 import { storeAllocations } from "../budget/allocations-server";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
 
 const row = {
   name: "Nachwuchs",
@@ -40,7 +40,7 @@ it("requires management rights, a matching draft, a current expense limit and te
     stored: unknown;
   const tx = {
     financeBudgetVersion: {
-      updateMany: ({ where }: {where: Prisma.FinanceBudgetVersionWhereInput}) => {
+      updateMany: ({ where }: {where:unknown}) => {
         expect(where).toEqual({
           id: "draft",
           budget: { tenantId: "club" },
@@ -49,7 +49,7 @@ it("requires management rights, a matching draft, a current expense limit and te
         });
         return { count };
       },
-      update: ({ data }: {data: {allocations: unknown}}) => {
+      update: ({ data }: {data:{allocations:unknown}}) => {
         stored = data.allocations;
       },
     },
@@ -59,7 +59,7 @@ it("requires management rights, a matching draft, a current expense limit and te
       ],
     },
     team: {
-      findMany: ({ where }: {where: Prisma.TeamWhereInput}) => {
+      findMany: ({ where }: {where:unknown}) => {
         expect(where).toMatchObject({ tenantId: "club", isActive: true });
         return allowed ? [{ id: "u", name: "Official" }] : [];
       },

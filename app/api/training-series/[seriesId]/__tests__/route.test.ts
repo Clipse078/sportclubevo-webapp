@@ -55,7 +55,7 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 
 import { PUT, DELETE } from "../route";
-import { TrainingSeriesNotFoundError, TrainingSeriesValidationError, TrainingSeriesConflictError } from "@/lib/training/errors";
+import { TrainingSeriesValidationError, TrainingSeriesConflictError } from "@/lib/training/errors";
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 

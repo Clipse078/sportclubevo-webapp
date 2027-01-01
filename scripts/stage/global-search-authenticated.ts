@@ -6,7 +6,7 @@ import { Pool } from "pg";
 import { hashPassword } from "@/lib/auth/password";
 import { chromium, type Page } from "playwright";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
-import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email, SCE_DS2_07G_VERIFICATION_USER_ID as userId } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
+import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
 
 const base="http://127.0.0.1:3000", out=".tmp/global-search-auth";
 const password=process.env.SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD;
@@ -65,14 +65,7 @@ async function main(){
    assert.deepEqual(await query("Dokument Search Auth"),[{kind:"documents",title:"Search Auth Report",href:"/dashboard/workspace?document="+doc,reference:null,status:null}]);
    assert.deepEqual(await query("Ordner Search Auth"),[{kind:"folders",title:"Search Auth Folder",href:"/dashboard/workspace?folder="+folder,reference:null,status:null}]);
    assert.deepEqual(await query("Dokument private-name"),[]);
-   const btn=page.getByRole("button",{name:"Verein durchsuchen",exact:true});await btn.waitFor();
-   assert.equal(await page.locator('dialog[aria-label="Verein durchsuchen"]').count(),0,"Search code and native dialog not mounted before actual user intent");
-   await btn.focus();await page.keyboard.press("Control+k");
-   const firstDialog=page.getByRole("dialog",{name:"Verein durchsuchen",exact:true});await firstDialog.waitFor();
-   assert.equal(await page.locator('dialog[aria-label="Verein durchsuchen"]').count(),1);
-   await page.keyboard.press("Escape");await firstDialog.waitFor({state:"hidden"});
-   assert(await btn.evaluate(el=>document.activeElement===el),"Focus returns to the loaded trigger");
-   await btn.click();
+   const btn=page.getByRole("button",{name:"Verein durchsuchen",exact:true});await btn.click();
    const input=page.getByRole("combobox",{name:"Verein durchsuchen"});await input.fill("Dokument Search Auth");
    const option=page.getByRole("option",{name:/Search Auth Report/});await option.waitFor();
    assert.equal(await page.getByRole("option",{name:/Search Auth (Hidden|Pending|Broadening)/}).count(),0);

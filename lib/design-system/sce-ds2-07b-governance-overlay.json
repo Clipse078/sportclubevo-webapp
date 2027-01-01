@@ -1,5 +1,12 @@
 {
-  "lifecycle": [],
+  "lifecycle": [
+    {
+      "sourceFile": "app/(admin)/dashboard/finance/budget/page.tsx",
+      "change": "MOVED",
+      "destinationSource": "app/(admin)/(finance-budget)/dashboard/finance/budget/page.tsx",
+      "rationale": "Preserve the authenticated finance budget URL, season provider, permission checks and neutral loading UI while resolving season and page data together without the redundant async layout fragment."
+    }
+  ],
   "recordOverrides": {
     "app/(admin)/dashboard/dokumentation/p/[pageId]/v/[versionId]/page.tsx": {
       "architecture": "NOT_APPLICABLE",

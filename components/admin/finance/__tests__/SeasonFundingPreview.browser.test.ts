@@ -44,9 +44,14 @@ browserTest("supports keyboard and touch-sized, responsive local-only planning a
     await page.addStyleTag({content:css.text+'\n*{box-sizing:border-box}body{margin:0;padding:12px;font:16px system-ui}button,input,select{font:inherit}button{background:none;border:0;cursor:pointer}:root{--sce-primary:#925024;--foreground:#18304a;--muted:#52606f;--surface:#fff;--surface-2:#f8f6f3;--surface-3:#eef0f2;--border:#c8d1dc;--border-strong:#aebbc9}'});
     await page.addScriptTag({content:js.text});
     const region=page.getByRole("region",{name:"Saisonbudgets planen"});
-    await region.getByRole("button",{name:"Vorschau öffnen"}).focus();
+    const previewTrigger=region.getByRole("button",{name:"Vorschau öffnen"});
+    await previewTrigger.waitFor();
+    expect(await region.getByRole("combobox").count()).toBe(0);
+    const originalTrigger=await previewTrigger.elementHandle();
+    await previewTrigger.focus();
     await page.keyboard.press("Enter");
     await region.getByRole("combobox",{name:"Saison",exact:true}).waitFor();
+    expect(await originalTrigger?.evaluate(el=>el.isConnected&&el.textContent==="Neu laden")).toBe(true);
     await region.getByRole("combobox",{name:"Team",exact:true}).selectOption("first");
     await region.getByRole("combobox",{name:"Aufwandskonto",exact:true}).selectOption("line");
     await region.getByLabel("Betrag (CHF)").fill("250");

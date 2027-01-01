@@ -5,7 +5,9 @@ import type {
   MeetingAgendaTimerState,
   MeetingAgendaTopicTimerSnapshot,
 } from "./meeting-agenda-timer-types";
-import { MEETING_AGENDA_TIMER_STORAGE_VERSION } from "./meeting-agenda-timer-types";
+import {
+  MEETING_AGENDA_TIMER_STORAGE_VERSION,
+} from "./meeting-agenda-timer-types";
 import {
   chimeMilestoneSecondFromCue,
   collectDueChimeCues,
@@ -279,7 +281,8 @@ export function extendAgendaTimerOneMinute(
 export function resetActiveAgendaTimer(state: MeetingAgendaTimerState): MeetingAgendaTimerState {
   if (!state.activeAgendaItemId) return state;
   const budget = state.budgetSec > 0 ? state.budgetSec : state.temporaryDurationSec ?? 0;
-  const { [state.activeAgendaItemId]: _removed, ...rest } = state.topicSnapshots;
+  const rest = { ...state.topicSnapshots };
+  delete rest[state.activeAgendaItemId];
   return {
     ...state,
     phase: "idle",

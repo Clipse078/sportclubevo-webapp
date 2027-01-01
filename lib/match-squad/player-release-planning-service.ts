@@ -613,7 +613,7 @@ export async function buildPlayerReleasePlan(input: {
   const invalidCombinationCount = combinations.filter((row) => row.state === "INVALID").length;
   const warningCount = combinations.filter((row) => row.state === "WARNING").length;
 
-  const totalPossible = candidates.players.length * selectedActivities.length;
+
   const invalidNote =
     invalidCombinationCount > 0
       ? `${invalidCombinationCount} Kombination${invalidCombinationCount === 1 ? "" : "en"} ist nicht möglich.`

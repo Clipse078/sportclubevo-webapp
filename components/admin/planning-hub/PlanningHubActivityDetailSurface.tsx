@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useCallback, useId, useState } from "react";
+import { type ReactNode, useCallback, useId, useRef, useState } from "react";
 import {
   FloatingFocusManager,
   FloatingPortal,
@@ -58,11 +58,12 @@ export default function PlanningHubActivityDetailSurface({
   timezone,
   geometry,
   children,
+
 }: PlanningHubActivityDetailSurfaceProps) {
-  const [measureRoot, setMeasureRoot] = useState<HTMLDivElement | null>(null);
+  const measureRootRef = useRef<HTMLDivElement>(null);
   const isAggregateDetail =
     aggregateItems != null && aggregateItems.length > 0 && aggregateTimeLabel != null;
-  const aggregateOffer = useActivityClippedDetailOffer(measureRoot, geometry);
+  const aggregateOffer = useActivityClippedDetailOffer(measureRootRef, geometry);
   const offerDisclosure = isAggregateDetail ? aggregateOffer : Boolean(item);
   const detailId = useId();
   const [open, setOpen] = useState(false);
@@ -90,12 +91,11 @@ export default function PlanningHubActivityDetailSurface({
   const role = useRole(context, { role: "tooltip" });
   const { getReferenceProps, getFloatingProps } = useInteractions([hover, focus, dismiss, role]);
 
-  const setReference = useCallback((node: HTMLElement | null) => {
-    refs.setReference(node);
-  }, [refs]);
-  const setFloating = useCallback((node: HTMLDivElement | null) => {
-    refs.setFloating(node);
-  }, [refs]);
+  const referenceCallback=useCallback((node:HTMLElement|null)=>{refs.setReference(node)},[refs]);
+  const floatingCallback=useCallback((node:HTMLDivElement|null)=>{refs.setFloating(node)},[refs]);
+  const setMeasureRoot = useCallback((node: HTMLDivElement | null) => {
+    measureRootRef.current = node;
+  }, []);
 
   const model =
     isAggregateDetail
@@ -119,7 +119,7 @@ export default function PlanningHubActivityDetailSurface({
             offerDisclosure
               ? {
                   ...getReferenceProps(),
-                  ref: setReference,
+                  ref:referenceCallback,
                 }
               : {},
           )}
@@ -130,7 +130,7 @@ export default function PlanningHubActivityDetailSurface({
         <FloatingPortal>
           <FloatingFocusManager context={context} modal={false} initialFocus={-1}>
             <div
-              ref={setFloating}
+              ref={floatingCallback}
               style={floatingStyles}
               id={detailId}
               data-testid="planning-hub-activity-detail"

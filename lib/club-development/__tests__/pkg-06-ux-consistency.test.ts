@@ -8,10 +8,6 @@ import {
   collectVereinsentwicklungWorkspaceViolations,
 } from "../sce-vereinsentwicklung-visual-governance";
 import { SCE_CONTEXTUAL_CREATE_INLINE_ENTRY_PATHS } from "../sce-contextual-create-governance";
-import {
-  SCE_VORHABEN_INLINE_CREATE_FORM_INNER_CLASS,
-  SCE_VORHABEN_INLINE_CREATE_SHELL_CLASS,
-} from "../vorhaben-inline-create-layout";
 import { buildDevelopmentSprintBreadcrumbs, sprintReviewUnavailableCopy } from "../sprint-workspace-chrome";
 import { pathnameMatchesVereinsentwicklungNavHref } from "../vereinsentwicklung-nav-path-aliases";
 import { isNavigationHrefActive } from "@/lib/nav/app-navigation-model";

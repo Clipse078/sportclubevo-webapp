@@ -112,11 +112,9 @@ export function MeetingSitzungsmodusFocusExperience(props: MeetingSitzungsmodusF
     }).length;
   }, [
     activeItem,
-    activePosition,
     props.actions,
     props.agendaLinkedTasks,
     props.decisions,
-    props.meeting.id,
     props.meetingSlug,
   ]);
 

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+
+
 import { fireEvent, render, screen } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
@@ -81,10 +81,6 @@ import {
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 
 const TENANT_ID = "tenant-kampagnen-ux";
-
-function readRelative(relativePath: string): string {
-  return readFileSync(join(process.cwd(), relativePath), "utf8");
-}
 
 const sampleCampaign = {
   id: "camp-1",

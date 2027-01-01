@@ -9,7 +9,7 @@ import { prisma } from "@/lib/db/prisma";
 const STAGE_FP = "acd3b37682911890";
 const B1_TS = "cmsoczv2t000504juhvod5hi9";
 const B2_TS = "cmsoczvt0000604ju1f1eindm";
-const B1_TEAM = "cmrkh1mb1000i04jurtajh262";
+
 const B2_TEAM = "cmrkh1mo4000k04ju4c4302w9";
 const TENANT = "cmomwboak0000tsf3zzivrs46";
 const TEST_PLAYER_IDS = [

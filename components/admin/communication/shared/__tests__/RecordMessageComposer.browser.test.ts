@@ -117,7 +117,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     });
     expect(await unloadPrevented()).toBe(false);
     expect(await first.getAttribute("role")).toBe("switch");
-    expect(await page.getByRole("checkbox").count()).toBe(0);
+    expect(await first.getAttribute("data-sce-checkbox")).toBe("true");
     const search=page.getByRole("searchbox",{name:"Adressen suchen"});
     const subject=page.getByRole("textbox",{name:"Betreff"});
     const body=page.getByRole("textbox",{name:"Nachricht",exact:true});
@@ -173,7 +173,7 @@ browserTest("record message composer: explicit scoped review, responsive and rec
     expect(await body.evaluate(el=>el===document.activeElement)).toBe(true);
     expect(await body.inputValue()).toBe(" Beispielnachricht ");
     expect(await page.evaluate(()=>(window as FixtureWindow).requests.length)).toBe(1);
-    // Canonical toggle keeps a visible focus-within row outline even when
+    // Canonical native switch keeps a visible focus-within row outline even when
     // forced-colors removes decorative box shadows.
     await page.emulateMedia({forcedColors:"active",reducedMotion:"reduce"});
     const currentSwitch=page.getByRole("switch").first();

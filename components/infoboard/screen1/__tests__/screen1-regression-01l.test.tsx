@@ -40,8 +40,7 @@ const BRANDING = {
 
 const NORMAL_SELECTOR =
   '.eventCard[data-type="TRAINING"][data-group-density="spacious"]';
-const STANDARD_SELECTOR =
-  '.eventCard[data-type="TRAINING"][data-group-density="standard"]';
+
 const COMPACT_SELECTOR =
   '.eventCard[data-type="TRAINING"][data-group-density="compact"]';
 const DENSE_SELECTOR =

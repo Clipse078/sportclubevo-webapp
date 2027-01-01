@@ -3,6 +3,7 @@
  */
 
 import "@testing-library/jest-dom/vitest";
+import { readFileSync } from "node:fs";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { buildFinanceTabNavigationConfig } from "@/lib/finance/finance-tab-config";
@@ -44,6 +45,12 @@ function renderMatchNav(tab = "uebersicht", clientOnlyTabs = false) {
     </SceContextDirtyGuardProvider>,
   );
 }
+
+it("uses intent-only route links, without eager prefetch of visible context tabs", () => {
+  const source = readFileSync("components/sce/context-tabs/SceContextTabs.tsx", "utf8");
+  expect(source).toContain('import Link from "@/components/sce/navigation/IntentLink"');
+  expect(source.match(/prefetch=\{config.clientOnlyTabs \? false : undefined\}/g)).toHaveLength(2);
+});
 
 describe("SCE-UI-ROLLOUT-01B — SceContextTabs", () => {
   it("preserves local composer state without reading the URL router", () => {

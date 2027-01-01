@@ -1,5 +1,7 @@
 (async()=>{
- const [{PGlite},{default:assert},{readFileSync}]=await Promise.all([import('@electric-sql/pglite'),import('node:assert/strict'),import('node:fs')]);
+ const {PGlite}=await import('@electric-sql/pglite');
+ const {default:assert}=await import('node:assert/strict');
+ const {readFileSync}=await import('node:fs');
  const db=new PGlite();
  const sql=readFileSync('prisma/migrations/20261228235000_development_archive_locks/migration.sql','utf8');
  const run=q=>db.exec(q);

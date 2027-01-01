@@ -49,9 +49,9 @@ export function SceActivityDateInput({
   const [draftText, setDraftText] = useState(() => (value ? formatIsoDateKeyToDisplay(value) : ""));
   const [localError, setLocalError] = useState<string | null>(null);
 
-  const [previousValue, setPreviousValue] = useState(value);
-  if (previousValue !== value) {
-    setPreviousValue(value);
+  const [sourceValue, setSourceValue] = useState(value);
+  if (sourceValue !== value) {
+    setSourceValue(value);
     setDraftText(value ? formatIsoDateKeyToDisplay(value) : "");
     setLocalError(null);
   }

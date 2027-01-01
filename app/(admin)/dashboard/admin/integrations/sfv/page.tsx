@@ -24,7 +24,6 @@ import SfvTenantConfigPanel from "@/components/admin/integrations/SfvTenantConfi
 import SfvConfigDeleteButton from "@/components/admin/integrations/SfvConfigDeleteButton";
 import { getSfvConfigForTenant } from "@/lib/integrations/sfv/tenant-config-service";
 import { getTeamsListDataCached } from "@/lib/server/request-cache";
-import type { TenantSfvConfig } from "@/lib/integrations/sfv/tenant-config-types";
 
 export const dynamic = "force-dynamic";
 

@@ -94,15 +94,6 @@ const DOC_ID = "doc-test-01";
 const TENANT_A = "tenant-a";
 const TENANT_B = "tenant-b";
 
-function makeDocumentWithVersions(versions: { id: string; storageKey: string; storageUrl?: string | null }[]) {
-  return {
-    id: DOC_ID,
-    tenantId: TENANT_A,
-    name: "Test Document",
-    versions,
-  };
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.workspaceDocumentDelete.mockResolvedValue({ id: DOC_ID });

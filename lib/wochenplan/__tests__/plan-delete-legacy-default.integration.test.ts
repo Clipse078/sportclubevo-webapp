@@ -24,7 +24,6 @@ type PlanRow = {
 const TENANT_FCA = "tenant-fca";
 const PLAN_LEGACY = "wcp-legacy";
 const PLAN_STANDARD = "wcp-standard";
-const WEEK_ID = "2026-08-24";
 
 function makePlans(): Map<string, PlanRow> {
   return new Map([

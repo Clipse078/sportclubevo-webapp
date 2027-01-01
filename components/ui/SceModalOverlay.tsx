@@ -43,9 +43,9 @@ export type SceModalOverlayProps = {
  *
  * Portalled to document.body so admin shell transforms never become the containing block.
  */
-const subscribePortal = () => () => {};
-const getPortalTarget = () => document.body;
-const getServerPortalTarget = () => null;
+const subscribePortal=()=>()=>{};
+const clientPortal=()=>typeof document==="undefined"?null:document.body;
+const serverPortal=()=>null;
 
 export function SceModalOverlay({
   open,
@@ -57,7 +57,7 @@ export function SceModalOverlay({
   stackLayer = "default",
 }: SceModalOverlayProps) {
   /** Client-only portal target — never render overlay inline in the React tree (SCE-RESPONSIVE-01G). */
-  const portalTarget = useSyncExternalStore(subscribePortal, getPortalTarget, getServerPortalTarget);
+  const portalTarget=useSyncExternalStore(subscribePortal,clientPortal,serverPortal);
   const openLifecycleRef = useRef<ReturnType<typeof applySceModalOpenSideEffects> | null>(null);
 
   useLayoutEffect(() => {

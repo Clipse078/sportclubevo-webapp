@@ -4,7 +4,7 @@ import {useSeason} from "./SeasonProvider";
 import {seasonSlice} from "@/lib/finance/finance-season";
 import { useCallback, useState } from "react";
 import { FinancePeriod } from "./FinancePeriod";
-import s from "./trends.module.css";
+import s from "./financePeriod.module.css";
 
 export function monthKeys(dates: (string|null|undefined)[]) {
   let first = "", last = "";

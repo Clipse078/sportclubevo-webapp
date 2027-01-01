@@ -1,6 +1,6 @@
 # CR058/059/061/064 — seasonal funding and commitment integrity
 
-**HOLD — integrated successor of first-six candidate 29794cc3 (includes STAGE a7b68d7).** Target: [CR058 finance budget](../design/targets/CR058/finance-budget-v1.webp) and existing Finance reference. 
+**HOLD — integrated successor of first-six candidate 29794cc3 (includes STAGE a7b68d7).** Target: [CR058 finance budget](../design/targets/CR058/finance-budget-v1.webp) and existing Finance reference.
 
 ## Actual scope
 
@@ -13,7 +13,7 @@
 
 - Full strict integrated build/typecheck, lint, migration/route/performance/design governance.
 - Real migrated isolated synthetic cases for reviewed persistence, stable slice identity, cap/period/tenant/permission isolation, stale context/revision and transaction audit. PGlite is not physical PostgreSQL concurrency evidence. Verify concurrency, transaction rollback and migration on disposable separate physical PostgreSQL clients before acceptance.
-- Actual Chromium responsive preview and review-toggle state, reload, no spend entitlement; no skips. Signed-in desktop/mobile plus target comparison and independent measured 9.5/10 remain required. 
+- Actual Chromium responsive preview and review-toggle state, reload, no spend entitlement; no skips. Signed-in desktop/mobile plus target comparison and independent measured 9.5/10 remain required.
 - Missing supplier receipt reconciliation, material-specific reviewer thresholds, trainer usable totals, and remaining actual procurement integration stay HOLD. Stock reservation work is included but not yet verified. Do not count these CRs as accepted or deploy without satisfying all gates.
 
 ## Integrated successor — explicit attribution and reservation
@@ -25,3 +25,20 @@
 
 ### Physical fixture (authored, not run)
 The existing material-custody authenticated CI job now additionally runs the eight-case funding suite on the already provisioned isolated local PostgreSQL catalog, checks the applied attribution migration, obtains two distinct PostgreSQL backend PIDs, races two individually valid but jointly excessive commitments at the same reviewed revision and verifies exactly one assignment/audit plus 409 for the losing and renewed attempt. PGlite retains its seven sequential cases. No skipped cases are accepted, no new service or runner, no hosted DB use. Real signed-in attribution, full integrated gates and independent 9.5 still HOLD until executed.
+
+## CR058 · Direct access to season funding (31 December 2026)
+
+Review of exact predecessor synthetic phone and desktop evidence showed the season-funding sections below a long annual account table. Preserve the annual summary/table and both existing planning tools; add two visible 44px native in-page links from the authorized budget context to the focusable season and cross-year funding regions (with sticky-header scroll margin). Localized labels in de/en/fr/it. No route fetch, auto-open, save, new permissions, funding approval, external data or additional service. Reference: [cross-year desktop](../design/targets/CR058/cross-year-funding-desktop-v1.svg) and [mobile](../design/targets/CR058/cross-year-funding-mobile-v1.svg) targets. No change to existing target card content.
+
+21/21 local focused tests across three suites, no skips; exact candidate authenticated lab adds keyboard activation, target focus, no horizontal overflow and bounded viewport screenshots at 1440 and 390 separately from unchanged paired performance and persistence tests. Final browser evidence, matched performance comparison, full integrated gates, native device where applicable, owner/independent 9.5 and hosted signed-in smoke remain HOLD. Previous full-page screenshots captured while scrolled can show the sticky header in the middle of the full-page image; viewport captures are required for unambiguous review. Mobile contract unchanged, no new management data/feed. Prepared locally on b2bcb276; no release or waiver.
+
+### 1 January 00:41 CET — bounded currency formatter reuse
+
+Exact candidate cc494967 artifact 18367336439: 390 uncached funding LCP/useful p75 1304/1337.06ms; material 936/1015.24ms; warm funding600/632.46 and material292/399.58. Candidate authenticated funding jump links and real write checks completed, exact paired base pending. Reuse invariant Intl ISO currency fraction digits in a bounded 256-code map and avoid duplicate factor derivation per management amount, preserving currency independence, precision, signed rounding and explicit ISO suffix. Add all 19 canonical money-formatting cases to the existing adjacent finance gate (8 suites, minimum79). No change to amounts, transactions, API, data or performance thresholds. Local microbenchmark is a pure formatter observation, not actual application LCP acceptance.
+
+Exact matched comparator completed (baseline 1b0b6861, candidate cc494967; artifact 18368215274 / 18367336439): 3 hard budget failures and 5 >10% relative signals. Mobile uncached repeat funding LCP 1268→1272ms, useful 1293.79→1323.40ms; material useful 1019.55→1015.24ms, LCP920→936ms. Funding transfer 494425→480579 bytes. All 19 local finance money cases pass; five separate 3000-format CHF/de-CH source benchmark repeats medians 86.33→3.53ms, identical checksum 124555, no actual browser performance claim.
+
+
+### 01 January 2027, 07:35 CET — initial finance editor cost (HOLD)
+
+The exact previous integrated candidate 83ba8917b5370a7f8aceeaa3706d194c7e446195 recorded uncached phone repeat funding LCP 1268 ms and useful route 1288.96 ms against the unchanged 1000 ms hard budgets; initial CSS finished around 902 ms, FCP 932 ms, first repeat LCP 1256 ms. Material 884/955 ms was within the hard bounds, but comparative signals remained. This is not independent 9.5/10 acceptance. Reconcile the isolated finance release draft onto exact current STAGE, preserving separate funding/physical procurement gates and no production action. The closed single- and cross-year planner shells retain the exact titles, fragment targets, explanatory text and stable keyboard activation while loading the interactive field components and pure rule modules concurrently with the explicit authorised context request. Pointer/focus intent may warm editor code only, never load private data before the click. Approved/read-only account rows retain the currency/archived labels/pagination and never allocate editable-input refs/state or an unused input format. Existing judgement, tenant and role gates, explicit initially-off review switch, persistence/revision/audit and non-binding cross-year semantics remain unchanged. Actual mounted intent and read-only/editable row regressions added; actual Chromium checks that the initial form is closed and keyboard activation keeps the original connected trigger. Existing full funding/procurement tests, actual signed-in workflow, paired exact baseline/candidate, timings and hard/relative thresholds are mandatory and not reduced. No new performance or deployment claim until evidence runs.

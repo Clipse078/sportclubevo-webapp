@@ -120,15 +120,13 @@ export default function TrainingSeriesRowContextMenu({
   const editableEntries = seriesEntries.filter((entry) => entry.status !== "ARCHIVED");
   const multiSeries = seriesEntries.length > 1;
 
-  function changeOpen(next:boolean) {
-    setOpen(next);
-    if (!next) {
-      setChooserPanel(null);
-      setEntry(null);
-      setDeleteEntry(null);
-    }
+  function closeMenu() {
+    setOpen(false);
   }
-  function closeMenu() { changeOpen(false); }
+
+  if(!open&&(chooserPanel||archiveEntry||deleteEntry)){
+    setChooserPanel(null);setEntry(null);setDeleteEntry(null);
+  }
 
   function renderRootMenu() {
     return (
@@ -365,7 +363,7 @@ export default function TrainingSeriesRowContextMenu({
         data-testid={`training-team-menu-${teamSeasonId}`}
         onClick={(event) => {
           event.stopPropagation();
-          changeOpen(!open);
+          setOpen((value) => !value);
         }}
         className={cn(
           "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)]/80 bg-transparent text-[var(--text-2)]",
@@ -379,7 +377,7 @@ export default function TrainingSeriesRowContextMenu({
 
       <PopoverContent
         open={open}
-        onOpenChange={changeOpen}
+        onOpenChange={setOpen}
         anchorRef={triggerRef}
         placement="bottom-end"
         matchAnchorWidth={false}

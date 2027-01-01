@@ -1,7 +1,4 @@
-import {
-  isKnownKickoffForMatch,
-  SCE_UNKNOWN_KICKOFF_TIME_LABEL,
-} from "@/lib/match/kickoff-semantics";
+import { SCE_UNKNOWN_KICKOFF_TIME_LABEL } from "@/lib/match/kickoff-semantics";
 import type { MatchcenterMatchDetail, MatchcenterMatchSummary } from "./types";
 import {
   assessMatchOperationalState,

@@ -32,12 +32,9 @@ export function useScreen2PresentationRotation({
   );
   const presentationRef = useRef<Screen2PresentationId>(SCREEN2_PRESENTATION_INITIAL);
   const enteredAtRef = useRef<number>(0);
+  const [currentSession,setCurrentSession]=useState(sessionKey);
+  if(currentSession!==sessionKey){setCurrentSession(sessionKey);setPresentation(SCREEN2_PRESENTATION_INITIAL);}
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [previousSessionKey, setPreviousSessionKey] = useState(sessionKey);
-  if (previousSessionKey !== sessionKey) {
-    setPreviousSessionKey(sessionKey);
-    setPresentation(SCREEN2_PRESENTATION_INITIAL);
-  }
 
   const clearScheduledAdvance = useCallback(() => {
     if (timeoutRef.current !== null) {

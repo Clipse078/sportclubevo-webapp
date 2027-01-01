@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type RefObject } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ClubCrest, type ClubCrestVisualSize } from "@/components/sporting-activity/ClubCrest";
@@ -28,6 +28,7 @@ export type SceTournamentParticipantTileProps =
       density: TournamentLobbyGridDensity;
       onActivate: () => void;
       disabled?: boolean;
+      triggerRef?: RefObject<HTMLButtonElement | null>;
       testId?: string;
     };
 
@@ -37,31 +38,7 @@ export function SceTournamentParticipantTile(props: SceTournamentParticipantTile
     density === "spacious" ? "p-3 min-h-[8rem]" : density === "balanced" ? "p-2.5 min-h-[7rem]" : "p-2 min-h-[6.5rem]";
 
   if (props.variant === "add") {
-    return (
-      <button
-        type="button"
-        onClick={props.onActivate}
-        disabled={props.disabled}
-        data-testid={props.testId ?? "tournament-participant-add-tile"}
-        className={cn(
-          "group flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-strong)]",
-          "bg-[var(--surface-2)]/40 text-[var(--text-2)] transition-colors",
-          "hover:border-[var(--sce-accent)] hover:bg-[var(--surface-2)]/70 hover:text-[var(--foreground)]",
-          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-focus-ring)]",
-          tilePadding,
-        )}
-      >
-        <span
-          className={cn(
-            "inline-flex items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-1)]",
-            density === "spacious" ? "h-11 w-11" : density === "balanced" ? "h-10 w-10" : "h-9 w-9",
-          )}
-        >
-          <Plus className={density === "dense" ? "h-5 w-5" : "h-6 w-6"} aria-hidden />
-        </span>
-        <span className="text-center text-sm font-semibold text-[var(--foreground)]">Teilnehmer hinzufügen</span>
-      </button>
-    );
+    return <AddParticipantTile {...props} tilePadding={tilePadding} />;
   }
 
   return <TournamentParticipantTile key={props.model.localId} {...props} />;
@@ -139,5 +116,36 @@ function TournamentParticipantTile(props: Extract<SceTournamentParticipantTilePr
       </div>
       ) : null}
     </article>
+  );
+}
+
+function AddParticipantTile({
+  triggerRef, onActivate, disabled, testId, density, tilePadding,
+}: Extract<SceTournamentParticipantTileProps, {variant:"add"}> & {tilePadding:string}) {
+  return (
+    <button
+      ref={triggerRef}
+      type="button"
+      onClick={onActivate}
+      disabled={disabled}
+      data-testid={testId ?? "tournament-participant-add-tile"}
+      className={cn(
+        "group flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-strong)]",
+        "bg-[var(--surface-2)]/40 text-[var(--text-2)] transition-colors",
+        "hover:border-[var(--sce-accent)] hover:bg-[var(--surface-2)]/70 hover:text-[var(--foreground)]",
+        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-focus-ring)]",
+        tilePadding,
+      )}
+    >
+      <span
+        className={cn(
+          "inline-flex items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-1)]",
+          density === "spacious" ? "h-11 w-11" : density === "balanced" ? "h-10 w-10" : "h-9 w-9",
+        )}
+      >
+        <Plus className={density === "dense" ? "h-5 w-5" : "h-6 w-6"} aria-hidden />
+      </span>
+      <span className="text-center text-sm font-semibold text-[var(--foreground)]">Teilnehmer hinzufügen</span>
+    </button>
   );
 }

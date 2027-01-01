@@ -1,5 +1,6 @@
 "use client";
 
+import { listenForEditorKeydown } from "@/lib/sce-writing/editor-keydown";
 import { useCallback, useEffect, useId, useState } from "react";
 import type { Editor } from "@tiptap/react";
 
@@ -119,8 +120,7 @@ function ActiveWritingInsertMenu({ editor, profile }: Omit<Props, "disabled">) {
       }
     };
     // Capture phase so TipTap keymaps cannot consume Enter/arrow keys while the menu is open.
-    editor.view.dom.addEventListener("keydown", onKeyDown, true);
-    return () => editor.view.dom.removeEventListener("keydown", onKeyDown, true);
+    return listenForEditorKeydown(editor, onKeyDown, true);
   }, [editor, open, applyItem, reset, items, activeIndex]);
 
   if (!open) return null;

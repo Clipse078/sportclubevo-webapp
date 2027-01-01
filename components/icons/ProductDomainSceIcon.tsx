@@ -6,6 +6,7 @@ import type { SceIconRegistryName } from "@/components/design-system/icons/regis
 import { cn } from "@/lib/cn";
 
 type ProductDomainSceIconProps = {
+  svgRef?: React.Ref<SVGSVGElement>;
   name: SceIconRegistryName;
   size?: SceIconSize;
   className?: string;
@@ -15,6 +16,7 @@ type ProductDomainSceIconProps = {
 /** Decorative domain semantic icon — pair with visible text unless `title` is set. */
 export function ProductDomainSceIcon({
   name,
+  svgRef,
   size = 20,
   className,
   title,
@@ -27,7 +29,7 @@ export function ProductDomainSceIcon({
     >
       {/* This surface always uses the copper set. Keep the other artwork out of its imports. */}
       {Object.hasOwn(copperPaths, name) ? (
-        <CopperGlyph name={name} size={size} title={title} />
+        <CopperGlyph svgRef={svgRef} name={name} size={size} title={title} />
       ) : (
         <span data-sce-icon-missing={name} aria-hidden="true" />
       )}

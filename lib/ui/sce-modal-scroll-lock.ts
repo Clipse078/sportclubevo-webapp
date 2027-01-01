@@ -20,10 +20,12 @@ export function captureSceDocumentScrollSnapshot(): SceDocumentScrollSnapshot {
 }
 
 /** No-op — retained for API compatibility; must not write overflow or call scrollTo. */
-export function applySceDocumentScrollLock(_snapshot: SceDocumentScrollSnapshot): void {}
+export function applySceDocumentScrollLock(snapshot: SceDocumentScrollSnapshot): void;
+export function applySceDocumentScrollLock(): void {}
 
 /** No-op */
-export function releaseSceDocumentScrollLock(_snapshot: SceDocumentScrollSnapshot): void {}
+export function releaseSceDocumentScrollLock(snapshot: SceDocumentScrollSnapshot): void;
+export function releaseSceDocumentScrollLock(): void {}
 
 export function lockSceDocumentScroll(): () => void {
   return () => {};

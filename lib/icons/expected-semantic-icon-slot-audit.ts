@@ -149,27 +149,7 @@ function classifyMobileAlternateMarkup(src: string, rel: string): ExpectedIconSl
   return "UTILITY_CORRECT";
 }
 
-function classifyObserved(symbol: string): ExpectedIconSlotClassification {
-  if (/SceIcon|ProductDomainSceIcon|NavDestinationSceIcon|ActivitySceIcon|OrgUnitTypeSceIcon/.test(symbol)) {
-    return "SCE_CORRECT";
-  }
-  if (/Lucide|from "lucide-react"/.test(symbol) || /^[A-Z][a-zA-Z]+$/.test(symbol)) {
-    return "LEGACY_DOMAIN";
-  }
-  if (/initials|Avatar|crest|logo|thumbnail/i.test(symbol)) {
-    return "CONTENT_IDENTITY_CORRECT";
-  }
-  if (/CheckCircle|XCircle|Alert|Status|Badge/.test(symbol)) {
-    return "STATUS_CORRECT";
-  }
-  if (/Search|Plus|Chevron|MoreHorizontal|Filter|X\b/.test(symbol)) {
-    return "UTILITY_CORRECT";
-  }
-  if (/none|text-only|no icon/i.test(symbol)) {
-    return "TEXT_ONLY_BY_DESIGN";
-  }
-  return "UNKNOWN_REQUIRES_REVIEW";
-}
+
 
 function pushSlot(
   slots: ExpectedIconSlotRecord[],

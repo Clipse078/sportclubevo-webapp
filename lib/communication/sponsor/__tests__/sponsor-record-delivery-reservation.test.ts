@@ -3,8 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { reserveSponsorRecordDelivery } from "@/lib/communication/sponsor/sponsor-record-delivery-reservation";
 
-type ReservedFixtureRow = {id:string; toAddresses:string[]; replyToAddress:string; attachments?:{recordDocumentSetV1:string}; status:string};
-
 const mocks=vi.hoisted(()=>({review:vi.fn(),sender:vi.fn(),existing:vi.fn(),guard:vi.fn(),defaults:vi.fn(),upsert:vi.fn(),createMany:vi.fn(),attachmentRows:vi.fn(),linkMany:vi.fn(),transaction:vi.fn()}));
 vi.mock("@/lib/communication/sponsor/sponsor-record-message-review",()=>({reviewSponsorRecordMessage:mocks.review}));
 vi.mock("@/lib/communication/email-sender-service",()=>({resolveTenantEmailSender:mocks.sender}));
@@ -34,7 +32,7 @@ describe("canonical sponsor text message reservation",()=>{
     expect(mocks.transaction.mock.calls[0]![1]).toEqual({isolationLevel:"Serializable"});
     expect(mocks.guard).toHaveBeenCalledExactlyOnceWith(tx,{tenantId:"club-a",tenantKey:"a",targetType:"SPONSOR_ORGANISATION",targetId:"sponsor-a",actorUserId:"actor-a"},["a@example.com","b@example.com"]);
     expect(mocks.upsert.mock.calls[0]![0].where).toEqual({tenantId_targetType_targetId:{tenantId:"club-a",targetType:"SPONSOR_ORGANISATION",targetId:"sponsor-a"}});
-    const rows: ReservedFixtureRow[]=mocks.createMany.mock.calls[0]![0].data;
+    const rows=mocks.createMany.mock.calls[0]![0].data;
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({tenantId:"club-a",threadId:"thread-a",createdByUserId:"actor-a",status:"DRAFT",toAddresses:["a@example.com"],provider:"resend"});
     expect(rows[1].toAddresses).toEqual(["b@example.com"]);
@@ -79,23 +77,23 @@ describe("canonical sponsor text message reservation",()=>{
     expect(mocks.review).toHaveBeenCalledWith(withAttachment,{deferAttachmentValidationToReservation:true});
     expect(mocks.transaction).toHaveBeenCalledOnce();
     expect(mocks.transaction.mock.calls[0]![1]).toEqual({isolationLevel:"Serializable"});
-    const rows: ReservedFixtureRow[]=mocks.createMany.mock.calls[0]![0].data;
-    expect(rows[0].attachments?.recordDocumentSetV1).toMatch(/^[a-f0-9]{64}$/);
+    const rows=mocks.createMany.mock.calls[0]![0].data;
+    expect(rows[0].attachments.recordDocumentSetV1).toMatch(/^[a-f0-9]{64}$/);
     expect(rows[0].attachments).not.toEqual(rows[1].attachments);
     expect(JSON.stringify(rows[0].attachments)).not.toMatch(/file.pdf|reply\+|example.com|communication\//);
-    const links=rows.map((row:ReservedFixtureRow)=>({tenantId:"club-a",messageId:row.id,attachmentId:"file-a",sortOrder:0}));
+    const links=rows.map((row:{id:string; attachments:unknown})=>({tenantId:"club-a",messageId:row.id,attachmentId:"file-a",sortOrder:0}));
     expect(mocks.linkMany).toHaveBeenCalledExactlyOnceWith({data:links});
     expect(mocks.createMany.mock.invocationCallOrder[0]).toBeLessThan(mocks.linkMany.mock.invocationCallOrder[0]);
     expect(mocks.attachmentRows.mock.invocationCallOrder[0]).toBeLessThan(mocks.createMany.mock.invocationCallOrder[0]);
-    mocks.existing.mockResolvedValue(rows.map((row:ReservedFixtureRow)=>({...row,attachmentLinks:[{attachmentId:"file-a",sortOrder:0}]})));
-    mocks.attachmentRows.mockResolvedValue([{...file(),messageLinks:links.map((link,index:number)=>({...link,message:{
+    mocks.existing.mockResolvedValue(rows.map((row:{id:string; attachments:unknown})=>({...row,attachmentLinks:[{attachmentId:"file-a",sortOrder:0}]})));
+    mocks.attachmentRows.mockResolvedValue([{...file(),messageLinks:links.map((link:{tenantId:string;messageId:string;attachmentId:string;sortOrder:number},index:number)=>({...link,message:{
       tenantId:"club-a",createdByUserId:"actor-a",direction:"OUTBOUND",channel:"EMAIL",provider:"resend",toAddresses:rows[index].toAddresses,
       thread:{tenantId:"club-a",targetType:"SPONSOR_ORGANISATION",targetId:"sponsor-a"},
     }}))}]);
     expect(await reserveSponsorRecordDelivery(withAttachment)).toEqual({...result, created:false});
     expect(mocks.createMany).toHaveBeenCalledOnce();
     expect(mocks.linkMany).toHaveBeenCalledOnce();
-    mocks.existing.mockResolvedValueOnce(rows.map((row:ReservedFixtureRow)=>({...row,attachments:rows[0].attachments,attachmentLinks:[{attachmentId:"file-a",sortOrder:0}]})));
+    mocks.existing.mockResolvedValueOnce(rows.map((row:{id:string; attachments:unknown})=>({...row,attachments:rows[0].attachments,attachmentLinks:[{attachmentId:"file-a",sortOrder:0}]})));
     await expect(reserveSponsorRecordDelivery(withAttachment)).rejects.toMatchObject({code:"INVALID_INPUT"});
     mocks.attachmentRows.mockResolvedValue([{...file(),messageLinks:[]}]);
     await expect(reserveSponsorRecordDelivery(withAttachment)).rejects.toMatchObject({code:"INVALID_INPUT"});
@@ -128,7 +126,7 @@ describe("canonical sponsor text message reservation",()=>{
   });
   it("returns exactly the existing immutable attempts, including unresolved QUEUED state",async()=>{
     await reserveSponsorRecordDelivery(request);
-    const rows: ReservedFixtureRow[]=mocks.createMany.mock.calls[0]![0].data.map((row:ReservedFixtureRow)=>({...row,status:"QUEUED",attachmentLinks:[]}));
+    const rows=mocks.createMany.mock.calls[0]![0].data.map((row:{id:string; attachments:unknown})=>({...row,status:"QUEUED",attachmentLinks:[]}));
     mocks.existing.mockResolvedValue(rows);
     const again=await reserveSponsorRecordDelivery(request);
     expect(again).toMatchObject({kind:"RESERVED",attempts:[{status:"QUEUED"},{status:"QUEUED"}]});
@@ -139,7 +137,7 @@ describe("canonical sponsor text message reservation",()=>{
   });
   it("does not write another attempt after a serialization or uniqueness conflict",async()=>{
     await reserveSponsorRecordDelivery(request);
-    const rows: ReservedFixtureRow[]=mocks.createMany.mock.calls[0]![0].data.map((row:ReservedFixtureRow)=>({...row,attachmentLinks:[]}));
+    const rows=mocks.createMany.mock.calls[0]![0].data.map((row:{id:string; attachments:unknown})=>({...row,attachmentLinks:[]}));
     mocks.transaction.mockRejectedValueOnce({code:"P2034"});mocks.existing.mockResolvedValueOnce(rows);
     expect(await reserveSponsorRecordDelivery(request)).toMatchObject({kind:"RESERVED",created:false});
     expect(mocks.createMany).toHaveBeenCalledTimes(1);
@@ -149,7 +147,7 @@ describe("canonical sponsor text message reservation",()=>{
   });
   it("does not disclose an existing reservation after revocation, even on conflict recovery",async()=>{
     await reserveSponsorRecordDelivery(request);
-    const rows: ReservedFixtureRow[]=mocks.createMany.mock.calls[0]![0].data.map((row:ReservedFixtureRow)=>({...row,attachmentLinks:[]}));
+    const rows=mocks.createMany.mock.calls[0]![0].data.map((row:{id:string; attachments:unknown})=>({...row,attachmentLinks:[]}));
     mocks.existing.mockResolvedValue(rows);
     mocks.guard.mockResolvedValueOnce(false);
     await expect(reserveSponsorRecordDelivery(request)).rejects.toMatchObject({code:"SEND_FORBIDDEN"});

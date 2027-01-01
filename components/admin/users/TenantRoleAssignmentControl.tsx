@@ -32,19 +32,10 @@ export default function TenantRoleAssignmentControl({
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  // Reset the draft if the server's authoritative assignments or the person changes.
-  // A refresh with the same IDs must not wipe a pending edit.
-  const baselineKey = JSON.stringify([userId, [...initialRoleIds].sort()]);
-  const [previousBaseline, setPreviousBaseline] = useState(baselineKey);
-  if (previousBaseline !== baselineKey) {
-    setPreviousBaseline(baselineKey);
-    setSelectedIds(new Set(initialRoleIds));
-    setError(null);
-  }
-
   const isDirty =
     selectedIds.size !== initialRoleIds.length ||
     initialRoleIds.some((id) => !selectedIds.has(id));
+
 
   function resolveSaveErrorMessage(raw: string | undefined, status: number): string {
     if (raw && raw !== "Forbidden") return raw;

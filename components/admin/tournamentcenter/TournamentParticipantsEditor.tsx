@@ -2,7 +2,7 @@
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
-import { ChevronDown, ChevronRight, Pencil, Trash2, UsersRound } from "lucide-react";
+import { ChevronDown, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import {
   TournamentDressingRoomLabelIcon,
   TournamentTeamLogo,

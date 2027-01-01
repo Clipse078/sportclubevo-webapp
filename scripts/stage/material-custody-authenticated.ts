@@ -405,8 +405,17 @@ async function main(){
     await db.team.create({data:{id:otherTeam,tenantId,slug:otherTeam,name:"Other Synthetic Team",category:"JUNIOREN",isActive:true}});
     const otherBody={title:"Other private stock",category:"Synthetic",location:"Other storage",note:"",detail:"",minimum:1,archived:false,stock:{total:5,repair:0,loans:{["team:"+otherTeam]:2}},lots:[{holder:"team:"+otherTeam,quantity:2,due}]};
     await db.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action) VALUES(${tenantId},'custody-other-item','stock',1,${JSON.stringify(otherBody)}::jsonb,${userId},'Fixture')`;
-    const cockpit="/dashboard/teams/"+team;
     await page.setViewportSize({width:1440,height:900});
+    // Locked booking overview is selected-team-only; the booking picker stays separate.
+    await page.goto(base+path+"?batch=1&team="+team);
+    const lockedOverview=page.getByRole("region",{name:"Team-Material"});
+    await lockedOverview.waitFor();
+    assert(await lockedOverview.getByText("Synthetic Ball",{exact:true}).isVisible());
+    assert.equal(await lockedOverview.getByText("Other private stock",{exact:true}).count(),0);
+    assert.equal(await lockedOverview.getByText("Other Synthetic Team",{exact:true}).count(),0);
+    assert.equal(await page.getByRole("combobox",{name:"Team",exact:true}).inputValue(),holder);
+    assert(await page.getByRole("combobox",{name:"Team",exact:true}).isDisabled());
+    const cockpit="/dashboard/teams/"+team;
     await page.goto(base+cockpit+"/material");
     await page.getByRole("region",{name:"Team-Material"}).waitFor();
     assert(await page.getByRole("heading",{name:"Material",exact:true}).isVisible());

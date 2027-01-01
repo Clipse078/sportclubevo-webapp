@@ -33,12 +33,9 @@ type Props = {
   onViewAllStaff?: (unitId: string) => void;
 };
 
-function subscribeViewport(notify: () => void) {
-  window.addEventListener("resize", notify);
-  return () => window.removeEventListener("resize", notify);
-}
-function clientViewport() { return `${window.innerWidth}:${window.innerHeight}`; }
-function serverViewport() { return ""; }
+const subscribeViewport=(callback:()=>void)=>{window.addEventListener("resize",callback);return()=>window.removeEventListener("resize",callback);};
+const readViewport=()=>typeof window==="undefined"?"":`${window.innerWidth}:${window.innerHeight}`;
+const serverViewport=()=>"";
 
 export default function OrgUnitContextualPreviewLayer({
   openUnitId,
@@ -54,7 +51,7 @@ export default function OrgUnitContextualPreviewLayer({
   onOpenDetails,
   onViewAllStaff,
 }: Props) {
-  const viewport = useSyncExternalStore(subscribeViewport, clientViewport, serverViewport);
+  const viewport=useSyncExternalStore(subscribeViewport,readViewport,serverViewport);
 
   const unit = useMemo(
     () => (openUnitId ? orgUnits.find((u) => u.id === openUnitId) : undefined),
@@ -81,17 +78,10 @@ export default function OrgUnitContextualPreviewLayer({
     });
   }, [unit, enrichment, resolveRoleName]);
 
-  const placement = useMemo(() => {
-    if (!openUnitId || !openAnchor || !viewport) return null;
-    const [viewportWidth, viewportHeight] = viewport.split(":").map(Number);
-    return computeOrgUnitPreviewPlacement({
-      anchor: openAnchor,
-      viewportWidth,
-      viewportHeight,
-      previewWidth: SCE_ORG_UNIT_PREVIEW_WIDTH_PX,
-      chromeInsets,
-    });
-  }, [openUnitId, openAnchor, viewport, chromeInsets]);
+  const [viewportWidth,viewportHeight]=viewport.split(":").map(Number);
+  const placement=openUnitId&&openAnchor&&viewport?computeOrgUnitPreviewPlacement({
+    anchor:openAnchor,viewportWidth,viewportHeight,previewWidth:SCE_ORG_UNIT_PREVIEW_WIDTH_PX,chromeInsets
+  }):null;
 
   if (!openUnitId || !unit || !model || !openAnchor || !placement || typeof document === "undefined") {
     return null;

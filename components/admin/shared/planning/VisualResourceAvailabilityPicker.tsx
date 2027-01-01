@@ -34,7 +34,10 @@ import type {
   FacilityGroup,
   ResourceAvailabilityAnnotation,
 } from "@/components/admin/training/FacilityResourceSelector";
-import { RESOURCE_CARD_PITCH_SELECTED_CLASSES, RESOURCE_CARD_PITCH_SELECTED_SUMMARY_CLASSES } from "./resource-card-selection-style";
+import {
+  RESOURCE_CARD_PITCH_SELECTED_CLASSES,
+  RESOURCE_CARD_PITCH_SELECTED_SUMMARY_CLASSES,
+} from "./resource-card-selection-style";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -207,7 +210,6 @@ type ResourceCardProps = {
 };
 
 function ResourceCard({
-  facilityName,
   facilityType,
   resourceName,
   resourceId,
@@ -219,7 +221,6 @@ function ResourceCard({
   onSelect,
   onDeselect,
   testId,
-  compact = false,
 }: ResourceCardProps) {
   const [pendingOccupiedConfirm, setPendingOccupiedConfirm] = useState(false);
   const state = availabilityState(annotation, isSelected);
@@ -228,13 +229,7 @@ function ResourceCard({
   const isNeutral = !annotation;
   const isSharedSelection = isSelected && isOccupied;
 
-  const [previousResourceId, setPreviousResourceId] = useState(resourceId);
-  if (previousResourceId !== resourceId) {
-    setPreviousResourceId(resourceId);
-    setPendingOccupiedConfirm(false);
-  } else if ((isSelected || !isOccupied) && pendingOccupiedConfirm) {
-    setPendingOccupiedConfirm(false);
-  }
+  if((isSelected||!isOccupied)&&pendingOccupiedConfirm)setPendingOccupiedConfirm(false);
 
   const handleClick = useCallback(() => {
     if (disabled) return;

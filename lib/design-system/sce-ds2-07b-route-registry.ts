@@ -6,6 +6,37 @@ import type { SceDs207bRegistryEntry, SceDs207bSummary } from "./sce-ds2-07b-met
 
 export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
   {
+    "urlPattern": "/dashboard/finance/budget",
+    "routeKey": "/dashboard/finance/budget",
+    "sourceFile": "app/(admin)/(finance-budget)/dashboard/finance/budget/page.tsx",
+    "inheritedLayouts": [
+      "app/(admin)/layout.tsx",
+      "app/layout.tsx"
+    ],
+    "module": "finance",
+    "authenticationScope": "AUTHENTICATED",
+    "routeKind": "RENDERABLE_PAGE",
+    "intercept": false,
+    "parallelSlot": null,
+    "architecture": "CANONICAL",
+    "migrationStatus": "IMPLEMENTED",
+    "migrationPackage": "DS2-07G",
+    "priority": "Low",
+    "visualVerificationStatus": "PENDING",
+    "accessibilityVerificationStatus": "PENDING",
+    "functionalVerificationStatus": "PENDING",
+    "exceptionId": null,
+    "exceptionRationale": null,
+    "redirectDestination": null,
+    "introducedAfterBaseline": false,
+    "verificationEvidence": {
+      "visual": null,
+      "accessibility": null,
+      "functional": null,
+      "responsive": null
+    }
+  },
+  {
     "urlPattern": "/admin",
     "routeKey": "/admin",
     "sourceFile": "app/(admin)/admin/page.tsx",
@@ -2772,39 +2803,6 @@ export const SCE_DS2_07B_ROUTE_REGISTRY: SceDs207bRegistryEntry[] = [
       "accessibility": "Playwright verified keyboard focus and Enter on Preview at all three widths to open the Raiffeisen disclosure and reveal the request button without submitting. No full WCAG audit.",
       "functional": "Playwright protected Preview with temporary synthetic QA administrator, open the Raiffeisen disclosure and reveal the request button without submitting. No live transactions.",
       "responsive": "Playwright signed-in Preview at 390, 1440 and 3440px with no page overflow before or after the action."
-    }
-  },
-  {
-    "urlPattern": "/dashboard/finance/budget",
-    "routeKey": "/dashboard/finance/budget",
-    "sourceFile": "app/(admin)/dashboard/finance/budget/page.tsx",
-    "inheritedLayouts": [
-      "app/(admin)/dashboard/finance/layout.tsx",
-      "app/(admin)/dashboard/layout.tsx",
-      "app/(admin)/layout.tsx",
-      "app/layout.tsx"
-    ],
-    "module": "finance",
-    "authenticationScope": "AUTHENTICATED",
-    "routeKind": "RENDERABLE_PAGE",
-    "intercept": false,
-    "parallelSlot": null,
-    "architecture": "CANONICAL",
-    "migrationStatus": "IMPLEMENTED",
-    "migrationPackage": "DS2-07G",
-    "priority": "Low",
-    "visualVerificationStatus": "PENDING",
-    "accessibilityVerificationStatus": "PENDING",
-    "functionalVerificationStatus": "PENDING",
-    "exceptionId": null,
-    "exceptionRationale": null,
-    "redirectDestination": null,
-    "introducedAfterBaseline": false,
-    "verificationEvidence": {
-      "visual": null,
-      "accessibility": null,
-      "functional": null,
-      "responsive": null
     }
   },
   {
@@ -10013,7 +10011,7 @@ export const SCE_DS2_07B_SUMMARY: SceDs207bSummary = {
   "publicRenderableCount": 42,
   "publicRedirectCount": 1,
   "routeHandlerCount": 746,
-  "frameworkFileCount": 42,
+  "frameworkFileCount": 43,
   "architecture": {
     "CANONICAL": 234,
     "PARTIAL": 0,

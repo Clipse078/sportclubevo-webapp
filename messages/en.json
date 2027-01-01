@@ -304,6 +304,9 @@
       "assignedToday": "Assigned today",
       "priorityUrgent": "Urgent",
       "priorityHigh": "High",
+      "shortOverdue": "{count} overdue",
+      "shortDue": "{count} due today",
+      "shortAssigned": "{count} assigned today",
       "assignedTodayCount": "{count, plural, one {# task assigned today} other {# tasks assigned today}}",
       "refreshFailed": "Tasks could not be refreshed."
     }
@@ -1247,6 +1250,9 @@
     "budget": {
       "pageTitle": "Budget",
       "pageDescription": "Plan amounts against your financial accounts for a financial year. Approval establishes the protected baseline.",
+      "fundingNavigation": "Season budget navigation",
+      "seasonFundingJump": "Plan season budgets",
+      "crossYearFundingJump": "Season budgets across financial years",
       "yearLabel": "Financial year",
       "currencyLabel": "Currency",
       "currencyUnsetHint": "Set a base currency in finance setup so planned amounts are unambiguous.",
@@ -2031,6 +2037,15 @@
       "platformGovernance": "Governance",
       "platformCommercial": "Commercial",
       "platformOperations": "Operations"
+    },
+    "adaptive": {
+      "areas": "Club areas",
+      "expand": "Expand navigation",
+      "collapse": "Collapse navigation",
+      "overview": "Overview",
+      "personal": "My tasks",
+      "tasks": "Tasks",
+      "submenu": "Submenu"
     }
   }
 }

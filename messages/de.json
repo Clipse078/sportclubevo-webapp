@@ -686,6 +686,9 @@
       "assignedToday": "Heute zugewiesen",
       "priorityUrgent": "Dringend",
       "priorityHigh": "Hoch",
+      "shortOverdue": "{count} überfällig",
+      "shortDue": "{count} heute fällig",
+      "shortAssigned": "{count} heute zugewiesen",
       "assignedTodayCount": "{count, plural, one {# heute zugewiesene Aufgabe} other {# heute zugewiesene Aufgaben}}",
       "refreshFailed": "Aufgaben konnten nicht aktualisiert werden."
     }
@@ -1665,6 +1668,9 @@
     "budget": {
       "pageTitle": "Budget",
       "pageDescription": "Planbeträge pro Konto und Finanzjahr. Freigabe schützt die genehmigte Baseline.",
+      "fundingNavigation": "Saisonbudget-Navigation",
+      "seasonFundingJump": "Saisonbudgets planen",
+      "crossYearFundingJump": "Saisonbudget über Finanzjahre",
       "yearLabel": "Finanzjahr",
       "currencyLabel": "Währung",
       "currencyUnsetHint": "Legen Sie in der Finanz-Einrichtung eine Basiswährung fest, damit Planbeträge eindeutig sind.",
@@ -2491,6 +2497,15 @@
       "platformGovernance": "Governance",
       "platformCommercial": "Commercial",
       "platformOperations": "Operations"
+    },
+    "adaptive": {
+      "areas": "Vereinsbereiche",
+      "expand": "Navigation ausklappen",
+      "collapse": "Navigation einklappen",
+      "overview": "Übersicht",
+      "personal": "Meine Aufgaben",
+      "tasks": "Aufgaben",
+      "submenu": "Untermenü"
     }
   },
   "sce": {

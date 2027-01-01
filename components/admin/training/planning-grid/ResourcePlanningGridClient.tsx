@@ -131,7 +131,7 @@ export default function ResourcePlanningGridClient({
     showFacilityFilter,
     density,
     date,
-    suggestedDaySegment,
+
   } = viewModel;
 
   const allDayBlocks = useMemo(() => [...blocks, ...unplannedBlocks], [blocks, unplannedBlocks]);
@@ -558,10 +558,9 @@ export default function ResourcePlanningGridClient({
 
 function PlanningToolbar({
   dayLabel,
-  dayParam,
   previousDayParam,
   nextDayParam,
-  basePath,
+
   hrefParams,
   categories,
   facilities,
@@ -964,7 +963,6 @@ function MobileActivityCard({
   locale,
   timezone,
   canManage,
-  lanes,
   onSelect,
   onChangeResource,
 }: {

@@ -77,11 +77,7 @@ function narrativeSnapshot(dto: ClubStrategyAuthoringDto) {
   };
 }
 
-export default function StrategyAuthoringPanel(props:Props) {
-  return <StrategyAuthoringDraft key={props.initial.id ?? "new-strategy"} {...props}/>;
-}
-
-function StrategyAuthoringDraft({
+export default function StrategyAuthoringPanel({
   initial,
   titleInHeading = false,
   canManage,
@@ -121,9 +117,10 @@ function StrategyAuthoringDraft({
   const [pendingSave, startSave] = useTransition();
   const [documentReferences, setDocumentReferences] = useState(initial.documentReferences);
 
-  const [previousInput,setPreviousInput]=useState({initial,editing});
-  if(previousInput.initial!==initial || previousInput.editing!==editing) {
-    setPreviousInput({initial,editing});
+  // A completed/cancelled edit or new canonical payload resets the local draft before it is painted.
+  const [lastSync,setLastSync]=useState({initial,editing});
+  if(lastSync.initial!==initial||lastSync.editing!==editing){
+    setLastSync({initial,editing});
     if (!editing) {
       setStrategyTitle(initial.title?.trim() || (initial.scopeOrgUnitLabels[0] ? "Strategie "+initial.scopeOrgUnitLabels[0] : "Strategie"));
       setOrgScope(initialOrgScopeFromAuthoring(initial));

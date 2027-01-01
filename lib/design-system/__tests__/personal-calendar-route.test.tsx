@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, expect, it, vi } from "vitest";
-import { Children, isValidElement, type ComponentProps, type ReactNode } from "react";
+import { Children, isValidElement, type ReactNode, type ComponentProps } from "react";
 import Page from "@/app/(admin)/dashboard/mein-programm/page";
 import Calendar from "@/app/(admin)/dashboard/kalender/page";
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
@@ -38,24 +38,17 @@ vi.mock("@/lib/personal-agenda/calendar-range",()=>({
 vi.mock("@/components/admin/kalender/PersonalKalenderWorkspace",()=>({default:f.calendar}));
 vi.mock("@/components/sce/activity-create/SceActivityCreateMenu",()=>({default:()=>null}));
 
-function find<P>(node:ReactNode,component:unknown):P|undefined{
+type CalendarProps=ComponentProps<typeof import('@/components/admin/kalender/PersonalKalenderWorkspace').default>;
+type FilterProps=ComponentProps<typeof import('@/components/admin/mein-programm/PersonalProgrammeFilterBar').default>;
+type ListProps=ComponentProps<typeof import('@/components/admin/mein-programm/PersonalProgrammeListeView').default>;
+function find<T=Record<string,unknown>>(node:ReactNode,component:unknown):T|undefined{
   for(const element of Children.toArray(node)){
     if(!isValidElement<{children?:ReactNode}>(element)) continue;
-    if(element.type===component) return element.props as P;
-    const result=find<P>(element.props.children,component);
+    if(element.type===component) return element.props as T;
+    const result=find<T>(element.props.children,component);
     if(result)return result;
   }
 }
-
-function requiredProps<P>(node:ReactNode,component:unknown):P{
-  const result=find<P>(node,component);
-  if(!result)throw new Error("Expected fixture component");
-  return result;
-}
-type CalendarProps=ComponentProps<typeof import("@/components/admin/kalender/PersonalKalenderWorkspace").default>;
-type FilterProps=ComponentProps<typeof import("@/components/admin/mein-programm/PersonalProgrammeFilterBar").default>;
-type ListProps=ComponentProps<typeof import("@/components/admin/mein-programm/PersonalProgrammeListeView").default>;
-type ReplyProps=ComponentProps<typeof import("@/components/ui/calendar/InvitationReply").InvitationReply>;
 
 const render=(query:Record<string,string>)=>Page({searchParams:Promise.resolve(query)});
 const month={ansicht:"kalender",monat:"2026-12"};
@@ -79,15 +72,15 @@ it("uses only the calendar range and scopes team choices to the current membersh
   expect(f.programme).toHaveBeenCalledWith(expect.objectContaining({userId:"member",tenantId:"club",from:new Date("2026-11-30T00:00:00Z")}));
   expect(f.teams.mock.calls[0]![0].where).toEqual({tenantId:"club",id:{in:["t1"]}});
   expect(f.tasks).not.toHaveBeenCalled();
-  expect(requiredProps<CalendarProps>(tree,f.calendar).itemsByDayKey["2026-12-21"][0].title).toBe("Termin");
-  expect(requiredProps<FilterProps>(tree,f.filter).teamLabels).toEqual({t1:"U12"});
+  expect(find<CalendarProps>(tree,f.calendar)!.itemsByDayKey["2026-12-21"][0].title).toBe("Termin");
+  expect(find<FilterProps>(tree,f.filter)!.teamLabels).toEqual({t1:"U12"});
 });
 it("keeps tasks-only reads on the assignee query and skips sport and team queries",async()=>{
   const tree=await render({...month,teams:"other",typ:"MATCH",quelle:"aufgaben"});
   expect(f.programme).not.toHaveBeenCalled();
   expect(f.teams).not.toHaveBeenCalled();
   expect(f.tasks.mock.calls[0]![0].where).toMatchObject({tenantId:"club",assignees:{some:{tenantId:"club",userId:"member"}}});
-  const items=requiredProps<CalendarProps>(tree,f.calendar).itemsByDayKey["2026-12-21"];
+  const items=find<CalendarProps>(tree,f.calendar)!.itemsByDayKey["2026-12-21"];
   expect(items).toHaveLength(1);
   expect(items[0].semanticType).toBe("TASK");
   expect(f.menu).not.toHaveBeenCalled();
@@ -97,11 +90,11 @@ it("never widens tasks to managed or tenant-wide deadlines",async()=>{
   const tree=await render({...month,quelle:"aufgaben"});
   expect(f.tasks).not.toHaveBeenCalled();
   expect(f.programme).not.toHaveBeenCalled();
-  expect(requiredProps<CalendarProps>(tree,f.calendar).supported).toBe(false);
+  expect(find<CalendarProps>(tree,f.calendar)!.supported).toBe(false);
 });
 it("keeps deadlines independent of team and activity filters",async()=>{
   const tree=await render({...month,typ:"MATCH",teams:"foreign"});
-  const items=requiredProps<CalendarProps>(tree,f.calendar).itemsByDayKey["2026-12-21"];
+  const items=find<CalendarProps>(tree,f.calendar)!.itemsByDayKey["2026-12-21"];
   expect(items.map(item=>item.semanticType)).toEqual(["TASK"]);
   expect(items[0].deepLink).toContain("2026-12-21");
   expect(f.teams.mock.calls[0]![0].where.id.in).toEqual(["t1"]);
@@ -110,7 +103,7 @@ it("keeps list queries independent of the remembered calendar source",async()=>{
   const tree=await render({quelle:"aufgaben",teams:"t1"});
   expect(f.programme).toHaveBeenCalledTimes(1);
   expect(f.tasks).not.toHaveBeenCalled();
-  expect(requiredProps<ListProps>(tree,f.list).items).toHaveLength(1);
+  expect(find<ListProps>(tree,f.list)!.items).toHaveLength(1);
   expect(find(tree,f.calendar)).toBeUndefined();
 });
 it("resolves the effective user once for the calendar, tasks and create menu",async()=>{
@@ -130,7 +123,7 @@ it.each([Page,Calendar])("rejects cross-tenant personal reads before lookup",asy
 it("keeps the invitation guard and does not retrieve a calendar for a receipt",async()=>{
   f.user.mockResolvedValue({user:{id:"member",actorUserId:"operator",activeTenantId:"club",isImpersonating:true}});
   const tree=await render({antwort:"ja",einladung:"synthetic"});
-  expect(requiredProps<ReplyProps>(tree,f.reply).view).toBeNull();
+  expect(find(tree,f.reply)!.view).toBeNull();
   expect(f.invitation).not.toHaveBeenCalled();
   expect(f.programme).not.toHaveBeenCalled();
 });
@@ -147,8 +140,9 @@ it("retains the month, view and filters on the way out of an unavailable tasks-o
   );
   const {default:Link}=await import("next/link");
   expect(find(tree,f.filter)).toBeUndefined();
-  const recovery=requiredProps<{href:string}>(Workspace(requiredProps<CalendarProps>(tree,f.calendar)),Link);
-  const params=new URL(recovery.href,"https://fixture.invalid").searchParams;
+  const recovery=find<ComponentProps<typeof Link>>(Workspace(find<CalendarProps>(tree,f.calendar)!),Link)!;
+  expect(typeof recovery.href).toBe("string");
+  const params=new URL(String(recovery.href),"https://fixture.invalid").searchParams;
   expect(Object.fromEntries(params)).toEqual({...month,teams:"t1",typ:"MATCH"});
   expect(f.tasks).not.toHaveBeenCalled();
 });

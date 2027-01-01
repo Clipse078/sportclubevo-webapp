@@ -35,11 +35,7 @@ import {
   type SchedulerManipulationCapabilities,
 } from "@/lib/planning-hub/manipulation-capabilities";
 import type { PlanningHubUrlState } from "@/lib/planning-hub/planner-url";
-import {
-  calendarDayDeltaFromPixelDrag,
-  calendarMoveWithDayAndTimeDelta,
-  resolveCalendarTargetDayKey,
-} from "@/lib/planning-hub/scheduler/calendar-date-shift";
+import { calendarDayDeltaFromPixelDrag, calendarMoveWithDayAndTimeDelta } from "@/lib/planning-hub/scheduler/calendar-date-shift";
 import {
   preserveDurationOnMove,
   resizeEndPreservingStart,

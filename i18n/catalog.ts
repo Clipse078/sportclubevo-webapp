@@ -1,5 +1,4 @@
 import messages from "../messages/de.json";
-import { WORKSPACE_LOCALE } from "./locale";
 
-// The complete canonical server catalog remains available to all server routes.
-export const catalog = { locale: WORKSPACE_LOCALE, messages } as const;
+// The server and client must use the same fixed locale until locale routing ships.
+export const catalog = { locale: "de", messages } as const;

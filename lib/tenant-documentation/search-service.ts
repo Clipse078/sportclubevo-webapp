@@ -19,7 +19,7 @@ export async function searchPublishedDocumentation(
   if (normalized.length < 2) return [];
 
   const tenantId = actor.identity.tenantId;
-  const like = `%${normalized}%`;
+
 
   const pages = await prisma.tenantDocumentationPage.findMany({
     where: {

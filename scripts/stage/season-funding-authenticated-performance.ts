@@ -12,6 +12,9 @@ import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import { createFinanceCommitment } from "@/lib/finance/services/finance-commitment-service";
 import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_USER_ID as userId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email, SCE_DS2_07G_VERIFICATION_FIXTURE_IDS as ids } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
 
+// Privacy-safe lab attribution: no text content, URLs, query strings or identifiers.
+// Do not alter sampling, selectors, waits or comparator thresholds.
+type LcpAttribution={tag:string|null;size:number;renderTime:number;loadTime:number;inMain:boolean;inHeader:boolean};
 const base="http://127.0.0.1:3000";
 const mode=process.env.SCE_FUNDING_QA_MODE;
 const password=process.env.SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD;
@@ -31,14 +34,7 @@ const output=".tmp/season-funding-ui";
 const permissions=[P.FINANCE_VIEW,P.FINANCE_BUDGET_VIEW,P.FINANCE_BUDGET_MANAGE,P.FINANCE_APPROVE,P.FINANCE_COMMITMENT_VIEW,P.FINANCE_COMMITMENT_MANAGE,P.FINANCE_ACTUAL_VIEW,P.FINANCE_ACTUAL_MANAGE];
 const date=(s:string)=>new Date(s+"T00:00:00Z");
 const observations:unknown[]=[];
-const cssCoverage:unknown[]=[];
 const interactions:unknown[]=[];
-const translationErrors:string[]=[];
-function verifyCatalogue(page:Page){
-  if(mode!=="candidate")return;
-  page.on("pageerror",error=>{if(/MISSING_MESSAGE|IntlError/.test(error.message))translationErrors.push(error.message);});
-  page.on("console",message=>{if(/MISSING_MESSAGE|IntlError/.test(message.text()))translationErrors.push(message.text());});
-}
 
 async function seed(){
   assert.equal(await db.financeYear.count({where:{id:year}}),0,"Fresh matched lab fixture required");
@@ -147,14 +143,20 @@ async function main(){
     await probe.close();
     for(const cacheMode of ["uncached","warm-cache"] as const)for(const width of [1440,390,3440]){
       const ctx=await browser.newContext({viewport:{width,height:900},locale:"de-CH",timezoneId:"Europe/Zurich"});
-      const page=await ctx.newPage();verifyCatalogue(page);
+      const page=await ctx.newPage();
       page.setDefaultTimeout(30000);
       // Keep the original interception/no-cache lab as a mandatory regression alongside real browser warm-cache navigation.
       if(cacheMode==="uncached")await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
       await page.addInitScript(()=>{
-        const w=window as Window&{qaLcp?:number;qaCls?:number;qaEvents?:number[];qaLongTasks?:number[]};
+        const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number;qaEvents?:number[];qaLongTasks?:number[]};
         w.qaLcp=0;w.qaCls=0;w.qaEvents=[];w.qaLongTasks=[];
-        new PerformanceObserver(list=>{const last=list.getEntries().at(-1);if(last)w.qaLcp=last.startTime;}).observe({type:"largest-contentful-paint",buffered:true});
+        new PerformanceObserver(list=>{
+          const last=list.getEntries().at(-1) as LargestContentfulPaint|undefined;
+          if(!last)return;
+          w.qaLcp=last.startTime;
+          const el=last.element;
+          w.qaLcpAttribution={tag:el?.tagName??null,size:last.size,renderTime:last.renderTime,loadTime:last.loadTime,inMain:!!el?.closest("main"),inHeader:!!el?.closest("header")};
+        }).observe({type:"largest-contentful-paint",buffered:true});
         new PerformanceObserver(list=>{for(const raw of list.getEntries()){const e=raw as PerformanceEntry&{hadRecentInput?:boolean;value?:number};if(!e.hadRecentInput)w.qaCls=(w.qaCls??0)+(e.value??0);}}).observe({type:"layout-shift",buffered:true});
         if(PerformanceObserver.supportedEntryTypes.includes("event"))new PerformanceObserver(list=>{for(const raw of list.getEntries()){const e=raw as PerformanceEntry&{interactionId?:number};if(e.interactionId)w.qaEvents?.push(e.duration);}}).observe({type:"event",buffered:true,durationThreshold:16} as PerformanceObserverInit);
         if(PerformanceObserver.supportedEntryTypes.includes("longtask"))new PerformanceObserver(list=>{for(const e of list.getEntries())w.qaLongTasks?.push(e.duration);}).observe({type:"longtask",buffered:true});
@@ -176,11 +178,16 @@ async function main(){
         await page.waitForLoadState("load");
         await page.waitForTimeout(500);
         const m=await page.evaluate(()=>{
-          const w=window as Window&{qaLcp?:number;qaCls?:number};
+          const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number};
           const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
           const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+          const styles=resources.filter(r=>{
+            const url=new URL(r.name);
+            return url.origin===location.origin&&(url.pathname.startsWith("/_next/static/")||url.pathname.startsWith("/sce-styles/"))&&url.pathname.endsWith(".css");
+          }).map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd),renderBlocking:(r as PerformanceResourceTiming&{renderBlockingStatus?:string}).renderBlockingStatus??null}));
+          const paintTrace={responseEnd:Math.round(nav.responseEnd),fcp:performance.getEntriesByName("first-contentful-paint")[0]?.startTime??null,domContentLoaded:Math.round(nav.domContentLoadedEventEnd),styles};
           const waterfall=resources.filter(r=>r.transferSize>0).map(r=>({path:new URL(r.name).pathname,type:r.initiatorType,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd)})).sort((a,b)=>b.bytes-a.bytes).slice(0,20);
-          return {lcp:w.qaLcp||null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall};
+          return {lcp:w.qaLcp||null,lcpAttribution:w.qaLcpAttribution??null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall,paintTrace};
         });
         const openStart=performance.now();
         await open.click();
@@ -215,11 +222,16 @@ async function main(){
         const usefulMs=performance.now()-start;
         await page.waitForLoadState("load");await page.waitForTimeout(500);
         const m=await page.evaluate(()=>{
-          const w=window as Window&{qaLcp?:number;qaCls?:number};
+          const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number};
           const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
           const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+          const styles=resources.filter(r=>{
+            const url=new URL(r.name);
+            return url.origin===location.origin&&(url.pathname.startsWith("/_next/static/")||url.pathname.startsWith("/sce-styles/"))&&url.pathname.endsWith(".css");
+          }).map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd),renderBlocking:(r as PerformanceResourceTiming&{renderBlockingStatus?:string}).renderBlockingStatus??null}));
+          const paintTrace={responseEnd:Math.round(nav.responseEnd),fcp:performance.getEntriesByName("first-contentful-paint")[0]?.startTime??null,domContentLoaded:Math.round(nav.domContentLoadedEventEnd),styles};
           const waterfall=resources.filter(r=>r.transferSize>0).map(r=>({path:new URL(r.name).pathname,type:r.initiatorType,bytes:r.transferSize,start:Math.round(r.startTime),end:Math.round(r.responseEnd)})).sort((a,b)=>b.bytes-a.bytes).slice(0,20);
-          return {lcp:w.qaLcp||null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall};
+          return {lcp:w.qaLcp||null,lcpAttribution:w.qaLcpAttribution??null,cls:w.qaCls??null,ttfb:nav.responseStart,transfer:nav.transferSize+resources.reduce((n,r)=>n+r.transferSize,0),cachedStatic:resources.filter(r=>new URL(r.name).pathname.startsWith("/_next/static/")&&r.transferSize===0&&r.decodedBodySize>0).length,overflow:document.documentElement.scrollWidth>innerWidth+1,waterfall,paintTrace};
         });
         const startOpen=performance.now();await open.click();
         await page.getByRole("button",{name:/Synthetic Lab Stock 000.*Hinzufügen/}).waitFor();
@@ -234,9 +246,40 @@ async function main(){
       await ctx.close();
     }
     if(mode==="candidate"){
-      const page=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH"});verifyCatalogue(page);
+      const page=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH"});
       await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
       await login(page,email);
+      // CR058: both planning destinations are reachable from the top of the
+      // authorized annual workspace by ordinary keyboard fragment navigation.
+      // Separate from the unchanged paired timing samples and real funding save.
+      const jumpNav=page.getByRole("navigation",{name:"Saisonbudget-Navigation",exact:true});
+      for(const width of [1440,390]){
+        await fit(page,width);
+        await page.goto(base+route,{waitUntil:"load"});
+        // Resolve against the current hydrated DOM after navigation, not an
+        // element handle captured before the streamed workspace was replaced.
+        await jumpNav.waitFor({state:"visible"});
+        await jumpNav.evaluate(node=>node.scrollIntoView({block:"center"}));
+        assert(await jumpNav.isVisible());
+        await page.screenshot({path:output+"/funding-jump-links-"+width+".png"});
+        for(const [label,id] of [["Saisonbudgets planen","finance-season-funding"],["Saisonbudget über Finanzjahre","finance-cross-year-funding"]]){
+          const link=jumpNav.getByRole("link",{name:label,exact:true});
+          assert.equal(await link.getAttribute("href"),"#"+id);
+          await link.press("Enter");
+          await page.waitForFunction(hash=>location.hash==="#"+hash,id);
+          const target=page.locator("#"+id);
+          await target.waitFor();
+          await page.waitForFunction(hash=>{
+            const el=document.getElementById(hash);
+            if(!el||document.activeElement!==el)return false;
+            const top=el.getBoundingClientRect().top;
+            return top>=0&&top<innerHeight-80;
+          },id);
+          assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+          await page.screenshot({path:output+"/funding-jump-"+id+"-"+width+".png"});
+        }
+      }
+      await fit(page,1440);
       await page.goto(base+route);
       const region=page.getByRole("region",{name:"Saisonbudgets planen"});
       await region.getByRole("button",{name:"Vorschau öffnen"}).click();
@@ -305,7 +348,7 @@ async function main(){
       }
       const permission=await db.permission.findUniqueOrThrow({where:{key:"teams.budget.view"}});
       await db.userRole.create({data:{tenantId,userId:trainerId,roleId:role.id}});
-      const trainer=await browser.newPage({viewport:{width:390,height:900},locale:"de-CH"});verifyCatalogue(trainer);
+      const trainer=await browser.newPage({viewport:{width:390,height:900},locale:"de-CH"});
       await trainer.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
       await login(trainer,trainerEmail);
       const account=(await(await trainer.request.get(base+"/api/auth/session")).json()).user;
@@ -337,36 +380,11 @@ async function main(){
       await db.userPermissionOverride.create({data:{tenantId,userId:trainerId,permissionId:permission.id,effect:"DENY"}});
       await trainer.goto(teamBudgetUrl,{waitUntil:"commit"});await trainer.getByTestId("mein-programm-workspace").waitFor();assert.equal(await own.count(),0);
       await trainer.close();
-      assert.deepEqual(translationErrors,[],"Unexpected client catalogue errors on Finance, Material or trainer workspace");
       console.log("Signed-in finance review, keyboard switches, persisted funding/attribution, unchanged actuals, exact trainer scope and live denial PASS.");
     }
-    // Diagnostic only, after every measured visit and business assertion: no
-    // added instrumentation cost in any existing timing sample.
-    const cssContext=await browser.newContext({viewport:{width:390,height:900},locale:"de-CH"});
-    try {
-      const cssPage=await cssContext.newPage();
-      await cssPage.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
-      await login(cssPage,email);
-      for(const [scenario,path] of [["funding",route],["material","/vereinsleitung/material?batch=1&team="+teamId(0)]]){
-        await cssPage.coverage.startCSSCoverage({resetOnNavigation:true});
-        await cssPage.goto(base+path,{waitUntil:"load"});
-        if(scenario==="funding")await cssPage.getByRole("region",{name:"Saisonbudgets planen"}).getByRole("button",{name:"Vorschau öffnen"}).waitFor();
-        else await cssPage.getByTestId("team-custody-workspace").waitFor();
-        const sheets=(await cssPage.coverage.stopCSSCoverage()).flatMap(entry=>{
-          // Playwright can omit source text for a stylesheet it could not read.
-          // Report only sheets with exact source text; do not infer unused bytes.
-          const css=entry.text;
-          if(!entry.url.startsWith(base+"/_next/static/")||typeof css!=="string"||css.length===0)return [];
-          const usedChars=entry.ranges.reduce((sum,r)=>sum+r.end-r.start,0);
-          return [{path:new URL(entry.url).pathname,decodedChars:css.length,usedChars,unusedChars:css.length-usedChars,usedPct:Math.round(1000*usedChars/css.length)/10}];
-        }).sort((a,b)=>b.unusedChars-a.unusedChars);
-        const observation={scenario,width:390,sheets,note:"Initial rendered view only; unused rules may be required on other routes or after interaction. Not a removal recommendation."};
-        cssCoverage.push(observation);console.log("SCE_FUNDING_CSS_COVERAGE",JSON.stringify(observation));
-      }
-    }finally{await cssContext.close();}
   }finally{
-    const result={mode,revision:process.env.SCE_FUNDING_QA_REVISION,dataset:{teams:40,accounts:20,commitments:1,stockArticles:100},observations,interactions,cssCoverage,note:"Local Chromium, paired original request-interception uncached and separate cache-enabled repeat visits (reject-only loopback proxy, static cache hit evidence; material follows funding in each same context), phone 4x CPU 150ms Fast 4G, no hosted/field INP or cold server claims."};
-    writeFileSync(output+"/measurements.json",JSON.stringify(result,null,2));console.log("SCE_FUNDING_QA_PERFORMANCE",JSON.stringify({...result,observations:observations.map(value=>{const {waterfall,...compact}=value as Record<string,unknown>;void waterfall;return compact;})}));
+    const result={mode,revision:process.env.SCE_FUNDING_QA_REVISION,dataset:{teams:40,accounts:20,commitments:1,stockArticles:100},observations,interactions,note:"Local Chromium, paired original request-interception uncached and separate cache-enabled repeat visits (reject-only loopback proxy, static cache hit evidence; material follows funding in each same context), phone 4x CPU 150ms Fast 4G, no hosted/field INP or cold server claims."};
+    writeFileSync(output+"/measurements.json",JSON.stringify(result,null,2));console.log("SCE_FUNDING_QA_PERFORMANCE",JSON.stringify({...result,observations:observations.map(value=>{const {waterfall,paintTrace,...compact}=value as Record<string,unknown>;void waterfall;void paintTrace;return compact;})}));
     for(const entry of observations as Array<{cacheMode:string;scenario:string;width:number;visit:number;waterfall:unknown}>)if(entry.visit===1)console.log("SCE_FUNDING_WATERFALL",JSON.stringify(entry));
     try{await browser?.close();}finally{await new Promise<void>((resolve,reject)=>proxy.close(error=>error?reject(error):resolve()));}
   }

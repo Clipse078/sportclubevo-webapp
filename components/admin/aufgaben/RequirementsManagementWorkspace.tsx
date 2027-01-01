@@ -53,8 +53,8 @@ export default function RequirementsManagementWorkspace({
   totalCount,
   page,
   pageCount,
-  canCreate,
-  canCreateInModal = false,
+
+
   loadError = false,
 }: Props) {
   const basePath = "/dashboard/aufgaben";
