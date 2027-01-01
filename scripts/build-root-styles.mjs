@@ -53,7 +53,10 @@ for (const name of ["globals", "warm-layout", "status-colors"]) {
 }
 
 // Same cascade in every viewport; balance critical ranges, isolate only a few substantial conditional runs.
-const parts = partitionRootStyles(ordered, measure);
+// The exact workspace trace showed six universal requests delaying the final
+// route CSS by ~420ms. Coalesce the smaller universal ranges to the existing
+// STAGE-sized 22KB target; conditional CSS and cascade are still intact.
+const parts = partitionRootStyles(ordered, measure, { criticalTargetBytes: 22000 });
 
 await mkdir("public/sce-styles", { recursive: true });
 await mkdir("generated", { recursive: true });

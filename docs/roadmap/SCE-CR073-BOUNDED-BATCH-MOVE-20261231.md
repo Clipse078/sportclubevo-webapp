@@ -24,3 +24,8 @@ The earlier plan to release the broader train together is superseded by its meas
 ### Independent source review — 05:52 CET
 
 The current bounded move already guards the expected source, but the same existing API also serves legacy single-file callers without it. Reject any actual DB source that differs from the actor graph, even when the optional client precondition is absent; no authorization against a stale parent envelope. Also require the service tenant, actor identity, graph tenant and effective audit actor to agree before resource lookup, and fail closed if the graph lacks the document. Preserve the existing update predicate and transaction audit. Add three exact focused regressions (minimum 158 cases across the same 16 suites) without altering existing assertions. This does not claim atomic immunity against every concurrent ACL membership mutation. Prepared only; rerun exact gates before merging if published.
+
+
+## 09:59 CET · signed-in mobile visual correction (HOLD)
+
+Exact 3dd4afed / 164474151931 real synthetic screenshot shows mobile full-height batch confirmation starts 24px below viewport top and ends outside the viewport; desktop is correctly centered. Canonical Dialog mobile adaptive viewport now has no desktop gutter, correctly sized panel host and device safe-area padding; 44px mobile confirmation/cancel controls. New actual browser hit-testing and panel containment checks at 320×640, 390×900, 430×932 and 1440×900 retain all access, partial move and audit assertions. Current candidate has four paired absolute performance misses and eleven relative signals; no release or independent score claimed. New candidate must pass exact mandatory gates.

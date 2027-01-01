@@ -106,9 +106,9 @@ export function WorkspaceBatchMoveDialog({ documents, folders, scopeValid, onClo
   return (
     <Dialog open onClose={close} title={t("title", { count: documents.length })} description={t("description")}
       footer={<>
-        <Button variant="secondary" disabled={busy} onClick={close}>{t(result ? "closeRefresh" : "cancel")}</Button>
-        {phase === "ready" && scopeValid ? <Button variant="primary" onClick={() => void performMove()}>{t("confirm")}</Button> :
-          phase !== "done" && phase !== "moving" ? <Button variant="primary" loading={phase === "previewing"} disabled={!canCheck} onClick={() => void checkImpact()}>{t("check")}</Button> : null}
+        <Button variant="secondary" className="max-md:min-h-11" disabled={busy} onClick={close}>{t(result ? "closeRefresh" : "cancel")}</Button>
+        {phase === "ready" && scopeValid ? <Button variant="primary" className="max-md:min-h-11" onClick={() => void performMove()}>{t("confirm")}</Button> :
+          phase !== "done" && phase !== "moving" ? <Button variant="primary" className="max-md:min-h-11" loading={phase === "previewing"} disabled={!canCheck} onClick={() => void checkImpact()}>{t("check")}</Button> : null}
       </>}
     >
       <div className="space-y-4">
