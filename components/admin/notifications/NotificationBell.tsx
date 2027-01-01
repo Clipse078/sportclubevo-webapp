@@ -2,67 +2,55 @@
 
 import { watchNotificationSummary } from "./notification-refresh";
 import { updateNotificationReadState } from "./notification-read-state";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { SwitchThumb } from "@/components/ui/SwitchToggle";
-import { CheckCheck } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
 import { HeaderPopover, warmPopover } from "@/components/admin/layout/HeaderPopover";
 import { cn } from "@/lib/cn";
 import type { NotificationListItem } from "@/lib/notifications/read-service";
-import { notificationListIcon } from "@/lib/notifications/notification-presentation";
+import type { NotificationBellPanelProps, NotificationSummary } from "./NotificationBellPanel";
 
-type SummaryResponse = {
-  unreadCount: number;
-  latest: NotificationListItem[];
-};
-
-function formatRelativeTime(iso: string): string {
-  const date = new Date(iso);
-  const diffMs = Date.now() - date.getTime();
-  const minutes = Math.floor(diffMs / 60000);
-  if (minutes < 1) return "Gerade eben";
-  if (minutes < 60) return `vor ${minutes} Min.`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `vor ${hours} Std.`;
-  return date.toLocaleDateString("de-CH", {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
+// Keep the notification list, icons and preferences out of the initial shell.
+type PanelComponent = typeof import("./NotificationBellPanel").NotificationBellPanel;
+let loadedPanel: PanelComponent | null = null;
+let panelPromise: Promise<PanelComponent> | undefined;
+function loadPanel() {
+  return panelPromise ??= import("./NotificationBellPanel").then(module => {
+    loadedPanel = module.NotificationBellPanel;
+    return loadedPanel;
+  }).catch(error => {
+    panelPromise = undefined;
+    throw error;
   });
 }
 
-function NotificationIcon({ item }: { item: NotificationListItem }) {
-  const { sceIcon, className, utilityIcon: UtilityIcon } = notificationListIcon({
-    category: item.category,
-    type: item.type,
-  });
-  return (
-    <span
-      className={cn(
-        "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--surface-2)]",
-        className,
-      )}
-    >
-      {UtilityIcon ? (
-        <UtilityIcon className="h-4 w-4" aria-hidden="true" />
-      ) : (
-        <CopperGlyph name={sceIcon} size={16} />
-      )}
-      <span className="sr-only">{item.type}</span>
-    </span>
-  );
+function DeferredPanel(props: NotificationBellPanelProps) {
+  const [Panel, setPanel] = useState<PanelComponent | null>(() => loadedPanel);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (Panel) return;
+    let cancelled = false;
+    void loadPanel().then(component => {
+      if (!cancelled) setPanel(() => component);
+    }, () => {
+      if (!cancelled) setFailed(true);
+    });
+    return () => { cancelled = true; };
+  }, [Panel, retry]);
+  if (failed) return <div role="alert" className="p-4 text-sm">
+    Benachrichtigungen konnten nicht geladen werden. <button type="button" className="min-h-11 underline" onClick={() => { setFailed(false); setRetry(value => value + 1); }}>Erneut versuchen</button>
+  </div>;
+  if (!Panel) return <p role="status" className="p-4 text-sm">Benachrichtigungen werden geladen …</p>;
+  return <Panel {...props} />;
 }
 
 export default function NotificationBell() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const refreshId = useId();
   const [autoRefresh, setAutoRefresh] = useState(process.env.NEXT_PUBLIC_SCE_NOTIFICATION_REFRESH === "1");
   const [loading, setLoading] = useState(false);
-  const [summary, setSummary] = useState<SummaryResponse>({ unreadCount: 0, latest: [] });
+  const [summary, setSummary] = useState<NotificationSummary>({ unreadCount: 0, latest: [] });
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   const latest = useRef(0);
@@ -79,7 +67,7 @@ export default function NotificationBell() {
         throw new Error("Session unavailable");
       }
       if (!res.ok) throw new Error("Summary unavailable");
-      const data = (await res.json()) as SummaryResponse;
+      const data = (await res.json()) as NotificationSummary;
       if (latest.current !== request) return;
       setLoadFailed(false);
       setSummary(data);
@@ -141,7 +129,10 @@ export default function NotificationBell() {
         onPointerEnter={warmPopover}
         onFocus={warmPopover}
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          if (!open) void loadPanel().catch(() => undefined);
+          setOpen((value) => !value);
+        }}
         className={cn(
           "relative flex h-8 w-8 items-center justify-center rounded-md",
           "text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]",
@@ -168,82 +159,15 @@ export default function NotificationBell() {
         maxHeight={480}
         className="w-[min(24rem,calc(100vw-1.5rem))] p-0"
       >
-        <div className="border-b border-[var(--border)] px-4 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">Benachrichtigungen</h2>
-            {summary.unreadCount > 0 ? (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void markAllRead()}
-                className="inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-medium focus-visible:outline-2 text-[var(--sce-primary)] hover:underline"
-              >
-                <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Alle als gelesen markieren
-              </button>
-            ) : null}
-          </div>
-          <label htmlFor={refreshId} className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-[var(--text-2)]">
-            <SwitchThumb id={refreshId} checked={autoRefresh} onChange={setAutoRefresh} />
-            In diesem Tab alle 30 Sekunden aktualisieren
-          </label>
-        </div>
-
-        <div className="max-h-[min(24rem,60vh)] overflow-y-auto">
-          {saveFailed && <p role="alert" className="px-4 py-2 text-sm text-[var(--destructive)]">Lesestatus konnte nicht gespeichert werden. <button type="button" className="min-h-11 underline" onClick={() => setSaveFailed(false)}>Schließen</button></p>}
-          {loadFailed && <div role="alert" className="px-4 py-3 text-sm">
-            Aktualisierung fehlgeschlagen. <button className="sce-link-primary min-h-11" disabled={loading} type="button" onClick={() => void refresh()}>Erneut versuchen</button>
-          </div>}
-          {loadFailed && summary.latest.length === 0 ? null : loading && summary.latest.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-[var(--muted)]">Laden…</p>
-          ) : summary.latest.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-[var(--muted)]">Keine neuen Benachrichtigungen</p>
-          ) : (
-            <ul className="divide-y divide-[var(--border)]">
-              {summary.latest.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => void openNotification(item)}
-                    className={cn(
-                      "flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--surface-2)]",
-                      item.unread && "bg-[var(--surface-1)]",
-                    )}
-                  >
-                    <NotificationIcon item={item} />
-                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                      <span className="flex items-start justify-between gap-2">
-                        <span className="text-sm font-semibold text-[var(--foreground)]">{item.title}</span>
-                        {item.unread ? (
-                          <span
-                            className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[var(--sce-primary)]"
-                            aria-label="Ungelesen"
-                          />
-                        ) : null}
-                      </span>
-                      <span className="mt-0.5 block whitespace-pre-line text-xs text-[var(--text-2)] line-clamp-2">
-                        {item.body}
-                      </span>
-                      <span className="mt-1 block text-[11px] text-[var(--muted)]">
-                        {formatRelativeTime(item.createdAt)}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="border-t border-[var(--border)] px-4 py-1">
-          <Link
-            href="/dashboard/notifications"
-            className="inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-[var(--sce-primary)] hover:underline focus-visible:outline-2"
-            onClick={() => setOpen(false)}
-          >
-            Alle Benachrichtigungen
-          </Link>
-        </div>
+        <DeferredPanel
+          {...{summary, autoRefresh, loading, loadFailed, saving, saveFailed}}
+          onSetAutoRefresh={setAutoRefresh}
+          onMarkAllRead={() => void markAllRead()}
+          onDismissSaveError={() => setSaveFailed(false)}
+          onRefresh={() => void refresh()}
+          onOpenNotification={openNotification}
+          onClose={() => setOpen(false)}
+        />
       </HeaderPopover>}
     </>
   );
