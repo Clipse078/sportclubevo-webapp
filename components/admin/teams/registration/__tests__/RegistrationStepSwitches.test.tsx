@@ -1,9 +1,11 @@
 /** @vitest-environment jsdom */
-import { render, screen } from "@testing-library/react";
+import { render, screen, cleanup } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import StepPublication from "../StepPublication";
+import TeamRegistrationWorkspace from "../TeamRegistrationWorkspace";
+vi.mock("next/navigation",()=>({useRouter:()=>({push:vi.fn(),refresh:vi.fn()})}));
 import StepSeasonAndOrgUnit from "../StepSeasonAndOrgUnit";
 import type { EligibleOrgUnit, EligibleSeason } from "../types";
 
@@ -29,4 +31,38 @@ it("keeps independent organisation switches and explicit primary changes separat
   expect(b).toHaveAccessibleDescription("Primär");
   await user.click(a);expect(a).toHaveAttribute("aria-checked","false");expect(b).toHaveAttribute("aria-checked","true");
   expect(screen.queryByRole("checkbox")).toBeNull();
+});
+
+
+const initialRegistration = {
+  seasons:[{id:"current",key:"2026",name:"2026/27",isActive:true,startDate:"2026-07-01",endDate:"2027-06-30",lifecycleStatus:"ONGOING",lifecycleStatusLabel:"Laufend"}],
+  orgUnits:[{id:"a",name:"Junioren",key:"A",type:"DEPARTMENT",status:"ACTIVE"}],
+  existingTeams:[],eligibleCompetitions:[],unmappedFederationTeams:[],tenantConfig:{websiteEnabled:true,sportCategory:null},organisationDefaults:null,
+};
+it("uses authorised initial choices immediately, with active season and no hydration GET",async()=>{
+  const fetchMock=vi.fn();vi.stubGlobal("fetch",fetchMock);
+  try{
+    render(<TeamRegistrationWorkspace initialData={initialRegistration}/>);
+    expect(screen.getByLabelText("Teamname *")).toBeEnabled();
+    expect(screen.getByRole("combobox",{name:"Saison *"})).toHaveValue("current");
+    expect(screen.getByRole("option",{name:"Junioren"})).toBeTruthy();
+    expect(screen.getByRole("switch",{name:"Website sichtbar"})).toBeDisabled();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    await userEvent.setup().type(screen.getByLabelText("Teamname *"),"Synthetic");
+    expect(screen.getByLabelText("Teamname *")).toHaveValue("Synthetic");
+    expect(fetchMock).not.toHaveBeenCalled();
+  }finally{cleanup();vi.unstubAllGlobals();}
+});
+it("does not silently retry a failed initial read; explicit retry uses the same guarded API",async()=>{
+  const fetchMock=vi.fn().mockResolvedValue({ok:true,json:async()=>initialRegistration});vi.stubGlobal("fetch",fetchMock);
+  try{
+    render(<TeamRegistrationWorkspace initialData={null} initialError="Registrierungsdaten nicht verfügbar."/>);
+    expect(screen.getByRole("alert")).toHaveTextContent("Registrierungsdaten nicht verfügbar.");
+    expect(screen.queryByLabelText("Teamname *")).toBeNull();expect(fetchMock).not.toHaveBeenCalled();
+    await userEvent.setup().click(screen.getByRole("button",{name:"Neu laden"}));
+    expect(await screen.findByLabelText("Teamname *")).toBeEnabled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith("/api/teams/register-eligible-data",expect.objectContaining({cache:"no-store"}));
+    expect(screen.getByRole("combobox",{name:"Saison *"})).toHaveValue("current");
+  }finally{cleanup();vi.unstubAllGlobals();}
 });

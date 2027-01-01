@@ -2,10 +2,12 @@
 # Existing isolated runner only. The reset is restricted to its disposable loopback database.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-case "${1:-}" in baseline|candidate|cart|shortage|search|photo|receipt|quote|receipt-bill|cross-year|handoff|trainer-equipment) ;; *) exit 2;; esac
-export SCE_FUNDING_QA_MODE="$1" SCE_FUNDING_QA_REVISION="$(git rev-parse HEAD)"
+case "${1:-}" in baseline|candidate|material-baseline|material-candidate|cart|shortage|search|photo|receipt|quote|receipt-bill|cross-year|handoff|trainer-equipment) ;; *) exit 2;; esac
+export SCE_FUNDING_QA_SCOPE=all
+case "$1" in material-baseline|material-candidate) export SCE_FUNDING_QA_SCOPE=material ;; esac
+export SCE_FUNDING_QA_MODE="${1#material-}" SCE_FUNDING_QA_REVISION="$(git rev-parse HEAD)"
 # No inherited provider keys, production/acceptance credentials, or deployment inputs.
-env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_FUNDING_QA_MODE="$SCE_FUNDING_QA_MODE" SCE_FUNDING_QA_REVISION="$SCE_FUNDING_QA_REVISION" bash -euo pipefail <<'SH'
+env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_FUNDING_QA_MODE="$SCE_FUNDING_QA_MODE" SCE_FUNDING_QA_REVISION="$SCE_FUNDING_QA_REVISION" SCE_FUNDING_QA_SCOPE="$SCE_FUNDING_QA_SCOPE" bash -euo pipefail <<'SH'
 export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
 export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
 export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION

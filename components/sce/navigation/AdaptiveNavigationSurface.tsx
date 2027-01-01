@@ -23,6 +23,12 @@ function subscribe(callback:()=>void){
 }
 const wideSnapshot=()=>window.matchMedia(media).matches;
 const serverWide=()=>true;
+const railMedia="(min-width: 768px)";
+function subscribeRail(callback:()=>void){
+  const match=window.matchMedia(railMedia);match.addEventListener("change",callback);
+  return ()=>match.removeEventListener("change",callback);
+}
+const railSnapshot=()=>window.matchMedia(railMedia).matches;
 const current=(active:boolean)=>active?"page" as const:undefined;
 function useOpenGroups(initial:string|null,route:string) {
   const [open,setOpen]=useState<string[]>(initial?[initial]:[]);
@@ -37,8 +43,8 @@ function useOpenGroups(initial:string|null,route:string) {
 }
 
 const noAction=()=>{};
-const NavigationTree=memo(function NavigationTree({navigation,active,pathname,search,resolveHref,domainLabel,labels,compact,onExpand,onNavigate,mobile=false}:
-  Pick<Props,"navigation"|"active"|"pathname"|"search"|"resolveHref"|"domainLabel"|"labels">&{compact:boolean;onExpand:()=>void;onNavigate:()=>void;mobile?:boolean}){
+const NavigationTree=memo(function NavigationTree({navigation,active,pathname,search,resolveHref,domainLabel,labels,compact,onExpand,onNavigate,mobile=false,visible=true}:
+  Pick<Props,"navigation"|"active"|"pathname"|"search"|"resolveHref"|"domainLabel"|"labels">&{compact:boolean;onExpand:()=>void;onNavigate:()=>void;mobile?:boolean;visible?:boolean}){
   const id=useId(), personalActive=personalShortcutActive(pathname,search,navigation.personal);
   const activeDomain=personalActive||active.activeDomainId==="dashboard"?null:active.activeDomainId;
   const route=pathname+"?"+search.toString();
@@ -48,6 +54,9 @@ const NavigationTree=memo(function NavigationTree({navigation,active,pathname,se
     entry.links.some(link=>link.key===active.activeChildKey||link.key===active.activeDestinationKey)):undefined;
   const autoEntry=activeGroup&&activeEntry?activeGroup.domain.id+":"+activeEntry.key:null;
   const subgroups=useOpenGroups(autoEntry,route);
+  // Keep disclosure state across viewport changes, but do not retain a second
+  // permission-derived link tree in the phone DOM once the viewport is known.
+  if(!visible)return null;
   const desktopShortcuts=navigation.shortcuts.filter(item=>item.key!=="planning"&&(item.key!=="personal"||navigation.personal));
   function groupActive(group:AdaptiveGroup){return group.domain.id===activeDomain}
   return <nav aria-label={mobile?labels.navigation:labels.areas} className="sce-adaptive-tree">
@@ -168,6 +177,7 @@ function SidebarSize({sidebarId,right}:{sidebarId:string;right:boolean}) {
 export function AdaptiveNavigationSurface(props:Props){
   const {navigation,active,pathname,search,resolveHref,labels,moreOpen,onMoreChange}=props;
   const wide=useSyncExternalStore(subscribe,wideSnapshot,serverWide);
+  // SSR still renders the complete desktop/tablet rail. The responsive CSS\n  // hides it on phones before hydration; afterwards omit its unused DOM.\n  const railVisible=useSyncExternalStore(subscribeRail,railSnapshot,serverWide);
   const [mode,setMode]=useState<"auto"|"expanded"|"collapsed"|"header-expanded">("auto");
   const routeKey=pathname+"?"+search.toString();
   const [retainedMoreRoute,setRetainedMoreRoute]=useState<string|null>(null);
@@ -265,7 +275,7 @@ export function AdaptiveNavigationSurface(props:Props){
           title={compact?labels.expand:labels.collapse} aria-expanded={!compact}
           onClick={()=>setMode(compact?"expanded":"collapsed")}>{compact?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button>
       </div>
-      <NavigationTree {...treeProps} compact={compact} onExpand={expandTree} onNavigate={noAction}/>
+      <NavigationTree {...treeProps} compact={compact} visible={railVisible} onExpand={expandTree} onNavigate={noAction}/>
     </aside>
     <SidebarSize sidebarId={sidebarId} right={right}/>
     {keepMore&&<section key="more-drawer" className="sce-adaptive-mobile-more" id={drawerId} aria-label={labels.navigation}

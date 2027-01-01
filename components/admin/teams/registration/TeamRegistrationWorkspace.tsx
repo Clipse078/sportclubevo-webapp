@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { SwitchToggle } from "@/components/ui/SwitchToggle";
 import { INITIAL_FORM_DATA, PARTICIPATION_TYPES, type WizardFormData, type EligibleSeason, type EligibleOrgUnit, type ExistingTeam, type EligibleCompetition, type UnmappedFederationTeam } from "./types";
@@ -27,18 +27,27 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 const slugify = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-export default function TeamRegistrationWorkspace() {
+const subscribeHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+const defaultSeason = (data: EligibleData | null | undefined) => data?.seasons.find(s => s.isActive)?.id || data?.seasons[0]?.id || "";
+
+export default function TeamRegistrationWorkspace({ initialData, initialError = null }: { initialData?: EligibleData | null; initialError?: string | null } = {}) {
   const router = useRouter();
-  const [form, setForm] = useState<WizardFormData>(() => ({ ...INITIAL_FORM_DATA, standingsEnabled: false }));
-  const [data, setData] = useState<EligibleData | null>(null);
+  const hydrated = useSyncExternalStore(subscribeHydration, clientReady, serverReady);
+  const [form, setForm] = useState<WizardFormData>(() => ({ ...INITIAL_FORM_DATA, standingsEnabled: false, seasonId: defaultSeason(initialData) }));
+  const [data, setData] = useState<EligibleData | null>(initialData ?? null);
   const [mode, setMode] = useState<RegistrationMode>("DRAFT");
   const [reviewed, setReviewed] = useState<RegistrationReview | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(initialData === undefined);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   const [federationId, setFederationId] = useState("");
   const [reload, setReload] = useState(0);
   useEffect(() => {
+    // The server-rendered snapshot already passed the canonical live API guard.
+    // Only an explicit retry (or a legacy caller without a snapshot) fetches again.
+    if (initialData !== undefined && reload === 0) return;
     const controller = new AbortController();
     fetch("/api/teams/register-eligible-data", { signal: controller.signal, cache: "no-store" })
       .then(async response => {
@@ -47,7 +56,7 @@ export default function TeamRegistrationWorkspace() {
         if (!result.tenantConfig) throw new Error("Aktiver Mandant erforderlich.");
         if (controller.signal.aborted) return;
         setData(result);
-        setForm(previous => ({ ...previous, seasonId: previous.seasonId || result.seasons.find(s => s.isActive)?.id || result.seasons[0]?.id || "" }));
+        setForm(previous => ({ ...previous, seasonId: previous.seasonId || defaultSeason(result) }));
         setLoading(false);
       }).catch((err: unknown) => {
         if (controller.signal.aborted) return;
@@ -55,7 +64,7 @@ export default function TeamRegistrationWorkspace() {
         setLoading(false);
       });
     return () => controller.abort();
-  }, [reload]);
+  }, [reload, initialData]);
   const update = <K extends keyof WizardFormData>(key: K, value: WizardFormData[K]) => {
     setForm(previous => ({ ...previous, [key]: value }));
     setReviewed(null);
@@ -98,7 +107,7 @@ export default function TeamRegistrationWorkspace() {
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!ready || busy) return;
+    if (!hydrated || !ready || busy) return;
     setBusy(true); setError(null);
     try {
       const response = await fetch("/api/teams/register", {
@@ -127,7 +136,9 @@ export default function TeamRegistrationWorkspace() {
   }
   if (loading) return <p role="status">Registrierungsdaten werden geladen…</p>;
   if (!data) return <div role="alert">{error} <button className={secondary} onClick={() => { setLoading(true); setError(null); setReload(n => n + 1); }}>Neu laden</button></div>;
-  return <form onSubmit={submit} className="mx-auto w-full max-w-[1440px] space-y-5" data-testid="team-registration-workspace">
+  return <form onSubmit={submit} aria-busy={!hydrated} className="mx-auto w-full max-w-[1440px]" data-testid="team-registration-workspace">
+    <fieldset disabled={!hydrated} className="min-w-0 space-y-5 border-0 p-0 m-0">
+    {!hydrated && <span role="status" className="sr-only">Registrierungsformular wird vorbereitet …</span>}
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><h1 className="text-2xl font-bold">Team registrieren</h1><p className="text-sm text-[var(--muted)]">Saison, Organisation und Veröffentlichung auf einer Seite.</p></div>
       <button type="button" className={secondary} onClick={() => router.push("/dashboard/teams")}>Abbrechen</button>
@@ -216,5 +227,6 @@ export default function TeamRegistrationWorkspace() {
         </Panel>
       </aside>
     </div>
+    </fieldset>
   </form>;
 }

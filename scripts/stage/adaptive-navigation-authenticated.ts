@@ -142,6 +142,14 @@ async function main(){
       assert.equal(await club.getAttribute("aria-expanded"),"true");
       assert(["page","location"].includes((await people.getAttribute("aria-current"))??"")||await people.locator("..").getAttribute("data-active")==="true");
       await viewportEvidence(page,"desktop-context");
+      // The desktop tree may leave the phone DOM, but its disclosures and the
+      // same rail remain available immediately after resizing back.
+      await page.setViewportSize({width:390,height:844});
+      await page.locator(".sce-adaptive-sidebar .sce-adaptive-tree").waitFor({state:"detached"});
+      await page.getByRole("navigation",{name:"Mobile Hauptnavigation"}).waitFor();
+      await page.setViewportSize({width:1440,height:900});
+      await geometry(252);await club.waitFor();
+      assert.equal(await club.getAttribute("aria-expanded"),"true");await people.waitFor();
       const grip=page.getByRole("separator",{name:"Navigationsbreite"});
       const rect=await grip.boundingBox();
       assert(rect);
@@ -241,6 +249,7 @@ async function main(){
         const mobile=page.getByRole("navigation",{name:"Mobile Hauptnavigation"});
         const more=mobile.getByRole("button",{name:"Mehr"});await more.waitFor();
         assert.equal(await side.isVisible(),false);
+        await page.locator(".sce-adaptive-sidebar .sce-adaptive-tree").waitFor({state:"detached"});
         assert.deepEqual(await mobile.getByRole("link").allTextContents(),["Übersicht","Planung","Aufgaben"]);
         await mobile.getByRole("link",{name:"Übersicht"}).click();
         await page.waitForURL(u=>u.pathname==="/dashboard");

@@ -1,13 +1,16 @@
 "use client";
 
 import {lazy,Suspense,useCallback,useId,useRef,useState,useTransition} from "react";
-import {PersonPicker} from "./PersonPicker";
 import type {OperationAction} from "./OperationForm";
 import type {Selection} from "./StockBatchSelectionForm";
 import {BATCH_LIMIT,type BatchSearch} from "./inventory-batch";
 
 const loadSelectionForm=()=>import("./StockBatchSelectionForm");
 const StockBatchSelectionForm=lazy(()=>loadSelectionForm().then(module=>({default:module.StockBatchSelectionForm})));
+const loadPersonPicker=()=>import("./PersonPicker");
+const PersonPicker=lazy(()=>loadPersonPicker().then(module=>({default:module.PersonPicker})));
+const warmSelectionForm=()=>{void loadSelectionForm().catch(()=>undefined);};
+const pickerFallback=<p className="min-h-12" role="status">Personenauswahl wird geladen …</p>;
 
 type Mode="issue"|"return"|"handover";
 type Team={id:string;name:string;isActive:boolean};
@@ -63,9 +66,9 @@ function BatchEditor({mode,issue,teams,people,custodyPeople,today,load,lookup,sa
   };
   function search(){
     const seq=++sequence.current;
-    // Warm form code on the same explicit stock request, not on route entry.
-    // No additional stock/custodian query or permission widening.
-    void loadSelectionForm().catch(()=>undefined);
+    // Load only code needed for the requested destination. Do not compete
+    // with the article preview by loading the detailed booking form yet.
+    if(destination&&custodyPeople)void loadPersonPicker().catch(()=>undefined);
     start(async()=>{
       try{const next=await load(holder,issue,term);if(sequence.current===seq){setResult(next);setCatalogOpen(true);if(next.ok&&destination&&teamSeasonId&&!next.seasons?.some(s=>s.id===teamSeasonId)){setTeamSeasonId("");setCustodian("");}}}
       catch{if(sequence.current===seq)setResult({ok:false})}
@@ -83,7 +86,7 @@ function BatchEditor({mode,issue,teams,people,custodyPeople,today,load,lookup,sa
         <option value="">Team wählen</option>
         {teams.filter(team=>!(issue||handover)||team.isActive).map(team=><option key={team.id} value={"team:"+team.id}>{team.name}{!team.isActive?" · inaktiv":""}</option>)}
       </select>
-    </label>:people?<PersonPicker lookup={personLookup} onChoice={changeHolder}/>:<p role="status">Keine berechtigten Teams verfügbar.</p>}
+    </label>:people?<Suspense fallback={pickerFallback}><PersonPicker lookup={personLookup} onChoice={changeHolder}/></Suspense>:<p role="status">Keine berechtigten Teams verfügbar.</p>}
     <div className={lockedTeam?"grid gap-2":"grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"}>
       <label>Artikel suchen<input type="search" className={field} maxLength={100} value={term} onChange={e=>setTerm(e.target.value)}
         onKeyDown={e=>{if(e.key==="Enter"&&holder&&!pending){e.preventDefault();search()}}}/></label>
@@ -95,7 +98,7 @@ function BatchEditor({mode,issue,teams,people,custodyPeople,today,load,lookup,sa
       <h3 className="font-semibold">{handover?"Neue Verantwortung":"Saison und Verantwortung"}</h3>
       {!custodyPeople||!result.seasons?.length?<p role="status">Keine berechtigte aktive Teamsaison verfügbar. Eine Ausgabe oder Übergabe benötigt eine aktive Saison und Personenberechtigung.</p>:<>
       <label>Saison<select className={field} value={teamSeasonId} onChange={ev=>setTeamSeasonId(ev.target.value)}><option value="">Saison wählen</option>{result.seasons.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-      <PersonPicker key={holder} staff lookup={custodianLookup} onChoice={setCustodian}/></>}
+      <Suspense fallback={pickerFallback}><PersonPicker key={holder} staff lookup={custodianLookup} onChoice={setCustodian}/></Suspense></>}
     </div>}
     {result?.ok&&<div className="space-y-2">
       <button type="button" className={button+" flex w-full items-center justify-between"} aria-expanded={catalogOpen} aria-controls={catalogId} onClick={()=>setCatalogOpen(open=>!open)}><span>Artikelauswahl · {result.articles.length}</span><span aria-hidden>{catalogOpen?"−":"+"}</span></button>
@@ -107,7 +110,8 @@ function BatchEditor({mode,issue,teams,people,custodyPeople,today,load,lookup,sa
           const chosen=selected.some(row=>row.article.id===article.id);
           return <li key={article.id}><button type="button" aria-pressed={chosen} disabled={!chosen&&selected.length>=BATCH_LIMIT}
             className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left [overflow-wrap:anywhere] hover:bg-[var(--surface-2)]"
-            onClick={()=>{const key=++nextKey.current;setSelected(rows=>rows.some(row=>row.article.id===article.id)?rows.filter(row=>row.article.id!==article.id):
+            onPointerEnter={warmSelectionForm} onFocus={warmSelectionForm}
+            onClick={()=>{warmSelectionForm();const key=++nextKey.current;setSelected(rows=>rows.some(row=>row.article.id===article.id)?rows.filter(row=>row.article.id!==article.id):
               rows.length>=BATCH_LIMIT?rows:[...rows,{key,article,quantity:"1",action:issue?"issue":handover?"handover":"return",returnDue:""}])}}>
             <span className="min-w-0">{article.name}<span className="block text-xs text-[color:var(--text-2)]">{article.quantity} {issue?"frei":"ausgeliehen"}</span></span>
             <span className="shrink-0 font-semibold">{chosen?"Entfernen":"+ Hinzufügen"}</span>

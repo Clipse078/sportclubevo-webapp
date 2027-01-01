@@ -1,5 +1,9 @@
 {
   "Workspace": {
+    "folderReadOnly": {
+      "label": "Read only",
+      "hint": "You can view this folder. Uploading and creating folders require edit access."
+    },
     "table": {
       "fileTypeLabel": "File type",
       "nameHeader": "Name",

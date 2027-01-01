@@ -221,6 +221,9 @@ async function main(){
     assert.equal(await page.getByRole("button",{name:/Synthetic Shirt.*Hinzufügen/}).count(),0);
     await page.getByRole("button",{name:/Synthetic Ball.*Hinzufügen/}).click();
     const sourceLots=page.getByRole("combobox",{name:"Ausleihe"});
+    // The intent-loaded form mounts asynchronously. Wait for the real control,
+    // then require the exact tenant- and source-season-scoped option count.
+    await sourceLots.waitFor({state:"visible"});
     assert.equal(await sourceLots.locator("option").count(),2);
     assert((await sourceLots.locator("option").last().textContent())?.includes("Synthetic 2027/28"));
     for(const width of [1920,1440,1280,430,390,360]){

@@ -3,7 +3,7 @@
 import { formatWorkspaceDateTime } from "./workspace-document-formatters";
 
 import { useRouter } from "next/navigation";
-import { Suspense, useMemo, useState, useCallback } from "react";
+import { Suspense, lazy, useMemo, useState, useCallback } from "react";
 import { WorkspaceAccessManagementDialog, WorkspaceDocumentVersionHistoryDialog } from "./WorkspaceDeferredDialogs";
 import { WorkspaceDialogLoading } from "./WorkspaceDialogLoading";
 import { isExternalFileDrag } from "@/lib/workspace/drag-transfer";
@@ -25,19 +25,23 @@ import { WorkspaceDocumentEmptyState } from "./WorkspaceDocumentEmptyState";
 import { WorkspaceUploadDropzone } from "./WorkspaceUploadDropzone";
 
 import { WorkspaceAccessSummaryPanel } from "./WorkspaceAccessSummaryPanel";
-import { WorkspaceCommandBar } from "./WorkspaceCommandBar";
 import { WorkspaceUploadProvider } from "./WorkspaceUploadContext";
 
 import { WorkspaceUploadProgress } from "./WorkspaceUploadProgress";
 import { WorkspaceDocumentInspectorActionsProvider } from "./inspector/WorkspaceDocumentInspectorActionsContext";
 import type { DocumentInspectorWorkflowCapabilitiesDto } from "@/lib/workspace/document-inspector/document-inspector-dto";
 import type { ContextualTaskCreateDialogProps } from "@/components/admin/aufgaben/contextual/ContextualTaskCreateDialog";
-import { WorkspaceDocumentInspectorSkeleton } from "./inspector/WorkspaceDocumentInspectorView";
+import { WorkspaceDocumentInspectorSkeleton } from "./inspector/WorkspaceDocumentInspectorSkeleton";
 import { useWorkspaceRecentRecorder } from "./useWorkspaceCollaboration";
 import { useOptionalWorkspaceCollaborationScope } from "./WorkspaceCollaborationProvider";
 import { WorkspaceFavoriteToggle } from "./WorkspaceFavoriteToggle";
 import { WorkspaceActiveBrowseLayout } from "./WorkspaceActiveBrowseLayout";
 import { WorkspaceInspectorToggleButton } from "./WorkspaceInspectorToggleButton";
+
+// A read-only folder with no selected document has no command controls to mount.
+// Keep the bar as a separate chunk; selecting a file or entering an editable
+// folder renders the existing action bar unchanged.
+const WorkspaceCommandBar = lazy(() => import("./WorkspaceCommandBar").then(module => ({default: module.WorkspaceCommandBar})));
 
 export type WorkspaceClientShellPane = "all" | "main" | "inspector";
 
@@ -187,6 +191,7 @@ function WorkspaceClientShellInner({
     [canUpload],
   );
 
+  const readOnlyBrowse = lifecycleView === "active" && !selectedDocument && !canUpload && !canCreateFolder;
   const docCount = documents.length;
   const hasDocuments = docCount > 0;
   const countLabel =
@@ -200,14 +205,19 @@ function WorkspaceClientShellInner({
           <div className="min-w-0">
             <WorkspaceBreadcrumbs path={folderPath} />
             <h2 className="mt-1 [overflow-wrap:anywhere] text-base font-semibold text-[var(--text)]">{folderName}</h2>
-            <p className="mt-0.5 text-xs text-[var(--muted)]">{countLabel}</p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)]">
+              <p>{countLabel}</p>
+              {readOnlyBrowse ? <span data-testid="workspace-folder-read-only" className="inline-flex items-center gap-1 font-medium text-[var(--text-2)]" title={t("folderReadOnly.hint")}>
+                <span aria-hidden="true">·</span>{t("folderReadOnly.label")}<span className="sr-only">: {t("folderReadOnly.hint")}</span>
+              </span> : null}
+            </div>
           </div>
           <div className="flex max-w-full flex-wrap items-center gap-2">
             {resizableLayout ? <WorkspaceInspectorToggleButton /> : null}
           </div>
         </div>
 
-        <WorkspaceCommandBar
+        {!readOnlyBrowse ? <Suspense fallback={<div className="min-h-11 border-b border-[var(--border)] px-5 py-2.5 text-xs text-[var(--muted)]" role="status">{t("discovery.loading")}</div>}><WorkspaceCommandBar
           context={commandContext}
           selectedDocument={selectedDocument}
           onOpenVersionHistory={() => setVersionHistoryOpen(true)}
@@ -220,7 +230,7 @@ function WorkspaceClientShellInner({
           }
           folderTree={folderTree}
           currentFolderLabel={folderPath.map((p) => p.name).join(" / ") || folderName}
-        />
+        /></Suspense> : null}
 
         <div className="border-b border-[var(--border)] px-5 py-2 empty:hidden">
           <WorkspaceUploadProgress />

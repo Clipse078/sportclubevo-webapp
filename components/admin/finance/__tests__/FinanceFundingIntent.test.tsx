@@ -20,7 +20,7 @@ const first={year:{yearId:"y26",baselineId:"b26",name:"2026",currency:"CHF",from
 const second={year:{yearId:"y27",baselineId:"b27",name:"2027",currency:"CHF",from:"2027-01-01",through:"2027-12-31"},context:{kind:"ready",baselineId:"b27",financeYearName:"2027",currency:"CHF",teams:[{...first.context.teams[0],from:"2027-01-01",through:"2027-06-30",annualShareMinor:12000}],lines:[{id:"line27",name:"Material",amountMinor:20000}]}} satisfies CrossYearFundingContext;
 const years:[CrossYearFundingContext,CrossYearFundingContext]=[first,second];
 
-it("does not initialize closed forms, warms code without data on keyboard intent, and keeps reviewed planning anchored", async()=>{
+it("does not initialize closed forms, warms code without data on keyboard and pointer intent, and keeps reviewed planning anchored", async()=>{
   const load=vi.fn(async()=>first.context);
   const loadOptions=vi.fn<() => Promise<YearOptions>>().mockResolvedValueOnce({kind:"ready",years:years.map(x=>x.year)}).mockRejectedValueOnce(new Error("denied"));
   const loadContexts=vi.fn<(selection:CrossYearFundingSelection[]) => Promise<CrossYearFundingLoad>>().mockResolvedValue({kind:"ready",years});
@@ -49,7 +49,7 @@ it("does not initialize closed forms, warms code without data on keyboard intent
   expect(screen.getByRole("button",{name:"Neu laden"})).toBe(primary);
   expect(document.getElementById("finance-season-funding")?.contains(primary)).toBe(true);
 
-  fireEvent.focus(cross);
+  fireEvent.pointerEnter(cross);
   await waitFor(()=>expect(crossModule).toHaveBeenCalledTimes(1));
   expect(loadOptions).not.toHaveBeenCalled();
   fireEvent.click(cross);

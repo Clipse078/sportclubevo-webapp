@@ -86,6 +86,7 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     const mobile=page.getByRole("navigation",{name:labelsMobile()});
     await mobile.getByRole("button",{name:"Mehr"}).waitFor();
     expect(await sidebar.isVisible()).toBe(false);await noOverflow();
+    await page.locator(".sce-adaptive-sidebar .sce-adaptive-tree").waitFor({state:"detached"});
     expect(await mobile.getByRole("link").allTextContents()).toEqual(["Übersicht","Planung","Aufgaben"]);
     await mobile.getByRole("button",{name:"Mehr"}).click();
     const more=page.getByRole("region",{name:"Navigation"});
@@ -122,6 +123,8 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     // visible tablet control. Returning to a phone must not resurrect it.
     await page.setViewportSize({width:1024,height:900});
     await expect.poll(()=>more.count()).toBe(0);
+    await club.waitFor();expect(await club.getAttribute("aria-expanded")).toBe("true");
+    await teams.waitFor();
     await expect.poll(()=>sidebar.getByRole("button",{name:"Navigation einklappen"}).evaluate(el=>document.activeElement===el)).toBe(true);
     expect(await main.isVisible()).toBe(true);
     expect(await page.locator("html").getAttribute("data-sce-adaptive-more-open")).toBeNull();

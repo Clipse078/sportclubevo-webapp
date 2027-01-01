@@ -202,6 +202,11 @@ async function main(){
     await login(page,reader);
     await page.goto(base+path+"?folder="+folderId);
     const files=page.getByRole("searchbox",{name:"Dateien in diesem Ordner suchen",exact:true});
+    const readOnly=page.getByTestId("workspace-folder-read-only");
+    await readOnly.waitFor({state:"visible"});
+    assert((await readOnly.textContent())?.includes("Nur lesen"));
+    assert((await readOnly.getAttribute("title"))?.includes("Keine Bearbeitungsberechtigung"));
+    assert.equal(await page.getByRole("toolbar",{name:"Workspace-Aktionen",exact:true}).count(),0);
     const folders=page.getByRole("searchbox",{name:"Ordner suchen",exact:true});
     await files.waitFor();await folders.waitFor();
     // Grid geometry is responsive even before matchMedia hydration; no

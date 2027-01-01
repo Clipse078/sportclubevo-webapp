@@ -1,5 +1,9 @@
 {
   "Workspace": {
+    "folderReadOnly": {
+      "label": "Nur lesen",
+      "hint": "Keine Bearbeitungsberechtigung für diesen Ordner. Upload und Ordnererstellung erfordern Bearbeiten."
+    },
     "globalDiscovery": {
       "title": "Dateien und Ordner suchen",
       "placeholder": "Dateien und Ordner suchen …",

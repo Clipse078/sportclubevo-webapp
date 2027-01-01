@@ -14,9 +14,11 @@ import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATIO
 
 // Privacy-safe lab attribution: no text content, URLs, query strings or identifiers.
 // Do not alter sampling, selectors, waits or comparator thresholds.
-type LcpAttribution={tag:string|null;size:number;renderTime:number;loadTime:number;inMain:boolean;inHeader:boolean};
+type LcpAttribution={tag:string|null;size:number;renderTime:number;loadTime:number;inMain:boolean;inHeader:boolean;surface:string|null};
 const base="http://127.0.0.1:3000";
 const mode=process.env.SCE_FUNDING_QA_MODE;
+const scope=process.env.SCE_FUNDING_QA_SCOPE??"all";
+assert(scope==="all"||scope==="material");
 const password=process.env.SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD;
 assert((mode==="baseline"||mode==="candidate")&&password&&process.env.CI==="true"&&process.env.APP_ENV==="local");
 assertVerificationMutationAuthorized();
@@ -30,7 +32,7 @@ const teamId=(i:number)=>prefix+"team-"+i, seasonId=(i:number)=>prefix+"team-sea
 const teamName=(i:number)=>"Synthetic Funding Team "+String(i).padStart(2,"0");
 const trainerId=prefix+"trainer",trainerEmail="funding-ui-trainer@example.test";
 const route="/dashboard/finance/budget?yearId="+year;
-const output=".tmp/season-funding-ui";
+const output=scope==="material"?".tmp/material-release-ui":".tmp/season-funding-ui";
 const permissions=[P.FINANCE_VIEW,P.FINANCE_BUDGET_VIEW,P.FINANCE_BUDGET_MANAGE,P.FINANCE_APPROVE,P.FINANCE_COMMITMENT_VIEW,P.FINANCE_COMMITMENT_MANAGE,P.FINANCE_ACTUAL_VIEW,P.FINANCE_ACTUAL_MANAGE];
 const date=(s:string)=>new Date(s+"T00:00:00Z");
 const observations:unknown[]=[];
@@ -141,7 +143,7 @@ async function main(){
     await assert.rejects(()=>probe.goto("https://sce-perf-egress-check.invalid/",{waitUntil:"commit"}));
     assert(blockedConnect>connectBefore,"HTTPS CONNECT must reach the local rejecting proxy");
     await probe.close();
-    for(const cacheMode of ["uncached","warm-cache"] as const)for(const width of [1440,390,3440]){
+    for(const cacheMode of ["uncached","warm-cache"] as const)for(const width of scope==="material"?[1440,390,320,3440]:[1440,390,3440]){
       const ctx=await browser.newContext({viewport:{width,height:900},locale:"de-CH",timezoneId:"Europe/Zurich"});
       const page=await ctx.newPage();
       page.setDefaultTimeout(30000);
@@ -155,20 +157,21 @@ async function main(){
           if(!last)return;
           w.qaLcp=last.startTime;
           const el=last.element;
-          w.qaLcpAttribution={tag:el?.tagName??null,size:last.size,renderTime:last.renderTime,loadTime:last.loadTime,inMain:!!el?.closest("main"),inHeader:!!el?.closest("header")};
+          const surfaces=[["#finance-season-funding","season-funding"],["#finance-cross-year-funding","cross-year-funding"],["[data-finance-surface=context]","budget-context"],["[data-finance-surface=summary]","budget-summary"],["[data-finance-surface=budget-section]","budget-accounts"],["[data-finance-surface=revision-start]","revision-start"],["[data-testid=team-custody-workspace]","team-custody"],["header","header"],["main","main"]];
+          w.qaLcpAttribution={tag:el?.tagName??null,size:last.size,renderTime:last.renderTime,loadTime:last.loadTime,inMain:!!el?.closest("main"),inHeader:!!el?.closest("header"),surface:surfaces.find(([selector])=>el?.closest(selector))?.[1]??null};
         }).observe({type:"largest-contentful-paint",buffered:true});
         new PerformanceObserver(list=>{for(const raw of list.getEntries()){const e=raw as PerformanceEntry&{hadRecentInput?:boolean;value?:number};if(!e.hadRecentInput)w.qaCls=(w.qaCls??0)+(e.value??0);}}).observe({type:"layout-shift",buffered:true});
         if(PerformanceObserver.supportedEntryTypes.includes("event"))new PerformanceObserver(list=>{for(const raw of list.getEntries()){const e=raw as PerformanceEntry&{interactionId?:number};if(e.interactionId)w.qaEvents?.push(e.duration);}}).observe({type:"event",buffered:true,durationThreshold:16} as PerformanceObserverInit);
         if(PerformanceObserver.supportedEntryTypes.includes("longtask"))new PerformanceObserver(list=>{for(const e of list.getEntries())w.qaLongTasks?.push(e.duration);}).observe({type:"longtask",buffered:true});
       });
-      if(width===390){
+      if(width===390||width===320){
         const client=await ctx.newCDPSession(page);
         await client.send("Emulation.setCPUThrottlingRate",{rate:4});
         await client.send("Network.enable");
         await client.send("Network.emulateNetworkConditions",{offline:false,latency:150,downloadThroughput:1600000/8,uploadThroughput:750000/8});
       }
       await login(page,email);
-      for(let visit=0;visit<6;visit++){
+      if(scope==="all")for(let visit=0;visit<6;visit++){
         const start=performance.now();
         await page.goto(base+route,{waitUntil:"domcontentloaded"});
         const region=page.getByRole("region",{name:"Saisonbudgets planen"});
@@ -245,7 +248,7 @@ async function main(){
       }
       await ctx.close();
     }
-    if(mode==="candidate"){
+    if(mode==="candidate"&&scope==="all"){
       const page=await browser.newPage({viewport:{width:1440,height:900},locale:"de-CH"});
       await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
       await login(page,email);
@@ -281,6 +284,22 @@ async function main(){
       }
       await fit(page,1440);
       await page.goto(base+route);
+      // The initial batch is compact; expand the actual authorised scope,
+      // preserving the complete annual total and every synthetic account.
+      const expenses=page.locator('[data-flow="expense"]');
+      const annualResult=page.locator('[data-budget-summary="result"]');
+      await annualResult.waitFor();
+      const totalBefore=await annualResult.innerText();
+      const rows=expenses.locator("tbody tr");
+      assert.equal(await rows.count(),10);
+      const more=expenses.getByRole("button",{name:/Weitere Konten anzeigen/});
+      while(await more.count()){
+        const before=await rows.count();
+        await more.click();
+        await page.waitForFunction(previous=>document.querySelectorAll('[data-flow="expense"] tbody tr').length>previous,before);
+      }
+      for(let account=0;account<20;account++)assert.equal(await expenses.getByText("Synthetic funding account "+String(account).padStart(2,"0"),{exact:true}).count(),1);
+      assert.equal(await annualResult.innerText(),totalBefore);
       const region=page.getByRole("region",{name:"Saisonbudgets planen"});
       await region.getByRole("button",{name:"Vorschau öffnen"}).click();
       await region.getByRole("combobox",{name:"Saison",exact:true}).selectOption(season);
@@ -383,7 +402,7 @@ async function main(){
       console.log("Signed-in finance review, keyboard switches, persisted funding/attribution, unchanged actuals, exact trainer scope and live denial PASS.");
     }
   }finally{
-    const result={mode,revision:process.env.SCE_FUNDING_QA_REVISION,dataset:{teams:40,accounts:20,commitments:1,stockArticles:100},observations,interactions,note:"Local Chromium, paired original request-interception uncached and separate cache-enabled repeat visits (reject-only loopback proxy, static cache hit evidence; material follows funding in each same context), phone 4x CPU 150ms Fast 4G, no hosted/field INP or cold server claims."};
+    const result={mode,scope,revision:process.env.SCE_FUNDING_QA_REVISION,dataset:{teams:40,accounts:20,commitments:1,stockArticles:100},observations,interactions,note:scope==="material"?"Local Chromium direct isolated procurement/material; same material selectors, visits and thresholds, 320px under phone throttling. Not hosted/field or final acceptance.":"Local Chromium, paired original request-interception uncached and separate cache-enabled repeat visits (reject-only loopback proxy, static cache hit evidence; material follows funding in each same context), phone 4x CPU 150ms Fast 4G, no hosted/field INP or cold server claims."};
     writeFileSync(output+"/measurements.json",JSON.stringify(result,null,2));console.log("SCE_FUNDING_QA_PERFORMANCE",JSON.stringify({...result,observations:observations.map(value=>{const {waterfall,paintTrace,...compact}=value as Record<string,unknown>;void waterfall;void paintTrace;return compact;})}));
     for(const entry of observations as Array<{cacheMode:string;scenario:string;width:number;visit:number;waterfall:unknown}>)if(entry.visit===1)console.log("SCE_FUNDING_WATERFALL",JSON.stringify(entry));
     try{await browser?.close();}finally{await new Promise<void>((resolve,reject)=>proxy.close(error=>error?reject(error):resolve()));}

@@ -877,9 +877,10 @@ export function BudgetSection(props: {
 }) {
   const t = useTranslations("Finance.budget");
 
-  // Keep entered values and validation errors mounted as the list grows.
-  // Totals, approval checks and the chart still use the entire draft.
-  const [limit, setLimit] = useState(25);
+  // A compact initial set keeps the annual workspace usable while funding
+  // loads, especially on phones. Keep entered values and validation errors
+  // mounted as the list grows. Totals, approval and chart use the entire draft.
+  const [limit, setLimit] = useState(10);
   const visible = props.rows.slice(0, limit);
 
   return (
