@@ -4895,17 +4895,13 @@
         "deployment": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       },
       "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.\n14:39 CET: #1252 concurrent CR001/052 evaluation exact STAGE 9667f946, 68/82 original deployed, 14 original + CR084 not deployed. PROD verified unchanged at 37713ee. #1240 candidate previously exact CI green, now 24 incoming paths incl 11 overlaps must reconcile before republishing. New actual signed-in financial QA and matched lab authored; not yet published or executed.\n14:45 CET: #1240 draft reconciled/published at 89a313126256c980167f8cbfbf4a21b776cf4d39 directly on latest STAGE 9667f946069b9399777b5b32fa290eb687b687eb (215 paths, zero behind). New source/test and comparative QA gates must pass exact CI. 68/82 deployed evaluation (14 original + CR084 remain); no change to PROD, no final acceptance claim.\n14:49 CET: #1240 exact successor CI 52975566834 running; 167/167 custody + 49 route regressions already green. CR062 next successor d6b092a62b550037e2d1549d80388d244a3abab5 prepared, not published or tested; nearest release stays first.\n14:55 CET: #1253 concurrently delivered CR062 evaluation to STAGE ab220220fdd97c2969f60260d0347e198afd8e64; alias verified READY/health/ACCEPTANCE identity, PROD unchanged. 69/82 original deployed evaluation, 13 original plus CR084 not deployed. Existing #1240 exact build/typecheck/funding/custody/kits and ancillary green; signed-in extended job still running. New concurrent CR062 takes precedence over unpublished local duplicate; reconcile three overlaps, do not duplicate feature.\n21:45 CET: exact STAGE health/diag 200, deployment READY, identity PASS, DB fingerprint unchanged. 82/82 original evaluation scopes, 40 historical independent runtime verifications, CR084 outstanding. Latest exact current branch and compare evidence in checkpoint; no final acceptance.\n22:00 CET: exact STAGE READY and both health endpoints 200, ACCEPTANCE identity PASS, fingerprint unchanged. New CR084 repeat task improvement but warm feedback and paired auth hold; new finance redirect fix CI, immutable reconciled CSS fallback. No new delivery or acceptance.\n22:15 CET: exact STAGE 41b49d9d READY, health and diagnostic 200, ACCEPTANCE identity PASS and unchanged isolated fingerprint; PROD 37713ee unchanged. 82/82 original evaluation scopes, 40 historical independently runtime verified; CR084 not deployed; no new release or final claim. #1237 10/13 applicable CI green, 3 actual authenticated jobs running; #1268 7/8 green, stock-first and exact candidate signed-in finance lab passed execution, paired baseline/strict comparison pending. Exact overlapping tree reconciliation and local document search diagnostics recorded.\n22:30 CET: same exact STAGE 41b49d9d READY, health/diag both 200, isolated ACCEPTANCE identity PASS fingerprint f2b339b5eb5271d1. PROD 37713ee unchanged. No new delivery since #1272, 82/82 original evaluation scopes, 40 historical independently runtime verified, CR084 undeployed; no final acceptance. Both prior paired labs completed and failed hard budgets; published exact reconciled successors on existing PRs only, no new paid runner/service/waiver. #1268 9f092d18 run 53040897225; #1237 eccb9349 run 53041236338. Evidence below.\n23:15 CET: externally merged #1268 at 1b0b6861 (exact finance tree), new deployment BUILDING, stable alias still prior 41b49d9d READY/health+diag 200/ACCEPTANCE PASS. PROD unchanged. No new runtime-delivered CR confirmed. #1237 completed 12/13, hard mobile LCP 1.312/1.320s; actual nav and native auth fixture passed. #1268 seven applicable success, comparative baseline cancelled after external merge. Combined exact tree validated 76 tests, local lint and route tests; full TSC unverified due memory. Re-anchor on new Git STAGE before publishing further candidates; no waiver or PROD change.\n23:19 CET: exact concurrent #1268 stable STAGE READY and both health endpoints HTTP 200, ACCEPTANCE identity PASS, unchanged isolated database fingerprint. 82 original evaluation scopes plus partial CR084 evaluation available, 40 historical independently runtime-verified originals; final acceptance not established. 23:22 CET: #1237 exact integrated successor 9f4f44c963cdf7085d2f30a6c1039e965b750f84 published on existing draft based on current STAGE; existing 17 applicable CI jobs running. No new evaluation exception or PROD change.",
-      "currentGitStage": {
-        "sha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
-        "tree": "f196e39ce7296f306208e12bb16f7fced2cd58fd",
-        "asOf": "2027-01-01T05:30:58.009Z"
-      },
+      "currentGitStage": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
       "currentStageAlias": {
         "sha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
-        "deployment": "dpl_FgtrdomMyzxKDzppdQzUyZAE3n5M",
+        "deployment": "dpl_Cvncqge1Exj4SjnxMHp3DT1a41y7",
         "state": "READY",
         "alias": "stage.sportclubevo.com",
-        "metadataCheckedAt": "2027-01-01T04:45:32.571Z",
+        "metadataCheckedAt": "2027-01-01T05:30:58.009Z",
         "health": "UNVERIFIED for this SHA",
         "diagnostic": "UNVERIFIED for this SHA",
         "signedInHosted": "UNVERIFIED; browser/executor helper unavailable",
@@ -4915,10 +4911,7 @@
           "health": 200,
           "diag": 200,
           "identity": "PASS"
-        },
-        "checkedAt": "2027-01-01T05:30:58.009Z",
-        "deploymentId": "dpl_Cvncqge1Exj4SjnxMHp3DT1a41y7",
-        "status": "READY_METADATA_HTTP_UNVERIFIED"
+        }
       },
       "deployedOriginalStageEvaluation": 82,
       "originalNotYetDeployed": 0,
