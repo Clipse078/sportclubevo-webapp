@@ -85,13 +85,9 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
   const accounts = suppliers ? Prisma.sql`
     SELECT p.key, p.name, p.email, p.archived,
       l.single_number
-    FROM parties p LEFT JOIN LATERAL (
-      SELECT d.number single_number FROM docs d
-      WHERE d.key=p.key
-      ORDER BY d.number DESC
-      LIMIT 1
-    ) l ON p.key LIKE 'single:%'
-    WHERE p.supplier
+    FROM parties p LEFT JOIN (
+      SELECT key,max(number) single_number FROM docs WHERE key LIKE 'single:%' GROUP BY key
+    ) l USING(key) WHERE p.supplier
   ` : Prisma.sql`
     WITH directory AS (${directory(ctx, false)}), latest AS (
       SELECT DISTINCT ON (key) key, name, email, number FROM docs ORDER BY key, number DESC
@@ -108,7 +104,7 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
     WITH parties AS (
       SELECT coalesce(source,'party:'||id) key,id,name,email,archived,customer,supplier
       FROM "ClubFinanceParty" WHERE "tenantId"=${tenant}
-    ), docs AS (${source}), accounts AS (${accounts}), scoped AS (
+    ), docs AS MATERIALIZED (${source}), accounts AS (${accounts}), scoped AS (
       SELECT key,due,status,currency,amount ${search ? Prisma.sql`,number,title` : Prisma.empty},
         status NOT IN ('PAID','VOID') unpaid FROM docs WHERE ${inPeriod}
     ), stats AS (
