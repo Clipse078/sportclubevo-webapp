@@ -1,7 +1,7 @@
 "use server";
 import {prisma} from "@/lib/db/prisma";
 import {invoiceContext} from "@/lib/finance/invoicing/access";
-import {registerData,updateRegister} from "@/lib/finance/invoicing/register";
+import {updateRegister} from "@/lib/finance/invoicing/register";
 import {InvoiceError} from "@/lib/finance/invoicing/service";
 
 export async function saveRegister(tenantId:string,command:unknown) {
@@ -9,7 +9,10 @@ export async function saveRegister(tenantId:string,command:unknown) {
   if (ctx.tenantId!==tenantId) return {error:"Verein gewechselt. Bitte neu laden."};
   try {
     const id=await updateRegister(prisma,ctx,command);
-    return {id,data:await registerData(prisma,ctx)};
+    const party=await prisma.clubFinanceParty.findUniqueOrThrow({
+      where:{tenantId_id:{tenantId,id}},select:{source:true},
+    });
+    return {id,key:party.source??"party:"+id};
   }catch(error){
     if(error instanceof InvoiceError)return {error:error.message};
     if((error as {code?:string})?.code==="P2002")

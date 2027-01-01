@@ -1,0 +1,99 @@
+import { beforeAll, afterAll, describe, it, expect } from "vitest";
+import { accessMigratedDatabase } from "../../../../scripts/stage/access-memory.mjs";
+import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { registerPage, registerBounds, type RegisterRequest } from "../register-page";
+import { registerData } from "../register";
+import { registerInvoices } from "../service";
+
+let fixture: Awaited<ReturnType<typeof accessMigratedDatabase>>;
+const tenantId = "window-a";
+const other = "window-b";
+const actor = { tenantId, userId:"reviewer", permissionKeys:new Set<string>([
+  PERMISSIONS.FINANCE_VIEW,PERMISSIONS.FINANCE_ADMIN,
+]) };
+const all: RegisterRequest = { role:"suppliers", search:"", filter:"all", period:null, page:1 };
+const key=(i:number)=>"fixture-"+String(i).padStart(3,"0");
+
+beforeAll(async()=>{
+  fixture=await accessMigratedDatabase();
+  const db=fixture.db;
+  await db.tenant.createMany({data:[tenantId,other].map(id=>({id,key:id,name:id}))});
+  await db.clubFinanceParty.createMany({data:Array.from({length:68},(_,i)=>({
+    tenantId:i===67?other:tenantId,id:key(i),name:i===67?"Foreign":"Synthetic",email:"",
+    address:{},identity:key(i),customer:true,supplier:true,archived:i===66,updatedBy:"fixture",
+  }))});
+  await db.clubSupplierBill.createMany({data:Array.from({length:66},(_,i)=>({
+    tenantId,id:key(i),partyId:key(i),supplierName:"Synthetic",number:key(i),normalized:key(i),
+    title:i===65?"Literal 100%_":"Season",issuedOn:i<32?"2025-03-01":"2025-04-01",dueOn:"2025-06-10",
+    amountMinor:100,currency:i%2?"EUR":"CHF",evidence:"private",createdBy:"author",
+    status:i===64?"PAID":"PENDING",
+  }))});
+  await db.clubInvoice.createMany({data:[0,1,2,3].map(i=>({
+    tenantId:i===3?other:tenantId,id:key(i),number:key(i),batch:key(i),
+    target:i===2?"party:"+key(0):"manual:same",reference:key(i),amountMinor:1250,
+    issuedOn:"2025-03-26",dueOn:"2025-03-31",pdf:new Uint8Array([0]),
+    snapshot:{debtor:{name:i===3?"Foreign":"One-off",email:""},terms:{title:"Spring"},secret:"private"},
+  }))});
+},90000);
+afterAll(async()=>{if(fixture)await fixture.close()});
+
+describe("bounded tenant finance register",()=>{
+  it("orders duplicate names and deadlines deterministically and scopes totals before pagination",async()=>{
+    const pages=await Promise.all([1,2,3].map(page=>registerPage(fixture.db,actor,{...all,page})));
+    expect(pages.map(p=>p.rows.length)).toEqual([30,30,6]);
+    expect(new Set(pages.flatMap(p=>p.rows.map(r=>r.key))).size).toBe(66);
+    expect(pages[0].rows[0].key).toBe("party:"+key(0));
+    expect(pages[2].rows.at(-1)?.key).toBe("party:"+key(64));
+    expect(pages[0].open).toEqual([{currency:"CHF",amountMinor:3200},{currency:"EUR",amountMinor:3300}]);
+    expect(pages[1].approvals).toBe(65);
+    expect(JSON.stringify(pages)).not.toMatch(/Foreign|private|evidence|createdBy/);
+  });
+  it("applies literal search, period, approval and archive filters before clamping the page",async()=>{
+    const period={start:"2025-04",end:"2025-04",cutoff:"2025-04-30"};
+    const filtered=await registerPage(fixture.db,actor,{...all,page:9,filter:"approve",period,search:"Season"});
+    expect([filtered.total,filtered.page,filtered.rows.length,filtered.active,filtered.outside]).toEqual([32,2,2,34,true]);
+    const match=await registerPage(fixture.db,actor,{...all,search:"%_",page:2});
+    expect([match.page,match.total,match.rows[0].key]).toEqual([1,1,"party:"+key(65)]);
+    const none=await registerPage(fixture.db,actor,{...all,search:"Foreign",page:2});
+    expect([none.page,none.total,none.active,none.rows]).toEqual([1,0,66,[]]);
+    expect((await registerPage(fixture.db,actor,{...all,filter:"archive"})).total).toBe(1);
+    expect(await registerBounds(fixture.db,actor,"suppliers")).toEqual(["2025-03-01","2025-04-01"]);
+  });
+  it("keeps manual invoices distinct and limits detail reads to the requested account",async()=>{
+    const result=await registerPage(fixture.db,actor,{...all,role:"customers",search:"One-off"});
+    expect(result.rows.map(row=>row.key)).toEqual(["single:"+key(0),"single:"+key(1)]);
+    expect(result.open).toEqual([{currency:"CHF",amountMinor:3750}]);
+    expect(JSON.stringify(result)).not.toContain("private");
+    const detail=await registerData(fixture.db,actor,true,"party:"+key(0));
+    expect(detail.parties.map(p=>p.id)).toEqual([key(0)]);
+    expect(detail.bills.map(b=>b.id)).toEqual([key(0)]);
+    expect((await registerInvoices(fixture.db,actor,"single:"+key(1))).map(r=>r.id)).toEqual([key(1)]);
+    expect(await registerInvoices(fixture.db,actor,"single:"+key(3))).toEqual([]);
+  });
+  it("includes only current permitted member and sponsor sources in the tenant",async()=>{
+    const db=fixture.db;
+    for(const id of ["active","expired","foreign"]){
+      const owner=id==="foreign"?other:tenantId;
+      await db.person.create({data:{id,tenantId:owner,firstName:"Directory",lastName:id}});
+      await db.personMembership.create({data:{tenantId:owner,personId:id,startsAt:new Date("2020-01-01"),
+        endsAt:id==="expired"?new Date("2021-01-01"):null}});
+    }
+    await db.sponsorOrganisation.create({data:{tenantId,id:"donor",name:"Directory sponsor"}});
+    await db.sponsorContact.create({data:{tenantId,sponsorOrganisationId:"donor",firstName:"A",lastName:"B",
+      isPrimary:true,email:"primary@fixture.invalid"}});
+    const request: RegisterRequest={...all,role:"customers",search:"Directory"};
+    expect((await registerPage(db,actor,request)).total).toBe(0);
+    const both={...actor,permissionKeys:new Set([...actor.permissionKeys,PERMISSIONS.PEOPLE_VIEW,PERMISSIONS.SPONSORING_VIEW])};
+    const visible=await registerPage(db,both,request);
+    expect(visible.rows.map(r=>r.key)).toEqual(["member:active","sponsor:donor"]);
+    expect(visible.rows[1].email).toBe("primary@fixture.invalid");
+    const denied={...both,deniedPermissionKeys:new Set([PERMISSIONS.PEOPLE_VIEW])};
+    expect((await registerPage(db,denied,request)).rows.map(r=>r.key)).toEqual(["sponsor:donor"]);
+  });
+  it("fails closed on missing or explicitly denied rights and malformed bounds",async()=>{
+    await expect(registerPage(fixture.db,{...actor,permissionKeys:new Set([PERMISSIONS.FINANCE_VIEW])},all)).rejects.toThrow();
+    await expect(registerPage(fixture.db,{...actor,deniedPermissionKeys:new Set([PERMISSIONS.FINANCE_ADMIN])},all)).rejects.toThrow();
+    await expect(registerPage(fixture.db,actor,{...all,page:0})).rejects.toThrow();
+    await expect(registerPage(fixture.db,actor,{...all,period:{start:"2025-03",end:"2025-02",cutoff:null}})).rejects.toThrow();
+  });
+});

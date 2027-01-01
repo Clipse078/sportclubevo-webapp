@@ -1,8 +1,10 @@
 "use client";
 import { sceStatusTone } from "@/lib/design-system/status-tone";
 import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
-import {useMemo,useState} from "react";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
+import type { RegisterRequest, RegisterPage } from "@/lib/finance/invoicing/register-page";
+import { readRegisterAccount, readRegisterPage, readRegisterSources } from "./register-read";
+import {useEffect,useMemo,useReducer,useState} from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, ChevronRight, FileText, Plus, Search, Users, Building2, Clock3, Pencil, Archive } from "lucide-react";
 import type {RegisterData} from "@/lib/finance/invoicing/register";
@@ -18,7 +20,7 @@ type Item={key:string;name:string;email:string;master?:Party;contact?:Contact;in
 type Entry={status:string;amountMinor:number;dueOn:string;currency?:string};
 const open=(r:Entry)=>!["PAID","VOID"].includes(r.status);
 const amount=(n:number,currency="CHF")=>new Intl.NumberFormat("de-CH",{style:"currency",currency}).format(n/100);
-function totals(entries:Entry[]) {
+function totals(entries:Pick<Entry,'amountMinor'|'currency'>[]) {
  const grouped=new Map<string,number>();
  for(const item of entries){
   const currency=item.currency??"CHF";
@@ -50,66 +52,79 @@ export function accounts(data:RegisterData,people:Contact[],rows:Row[]) {
  return [...result.values()];
 }
 
-type Props={tenantId:string;role:"customers"|"suppliers";initial:RegisterData;people:Contact[];rows:Row[];day:string;configured:boolean};
+type Props={tenantId:string;role:"customers"|"suppliers";dates:(string|null)[];day:string;configured:boolean};
 const base="/dashboard/finance/invoices";
 const status:Record<string,string>={PENDING:"Zur Freigabe",APPROVED:"Freigegeben",OPEN:"Offen",PAID:"Bezahlt",VOID:"Storniert"};
 const fields={name:"Name / Firma",email:"E-Mail",street:"Strasse",houseNumber:"Nr.",postalCode:"PLZ",city:"Ort",countryCode:"Land (ISO)"};
 const dayLabel=(iso:string)=>new Date(iso).toLocaleDateString("de-CH",{timeZone:"Europe/Zurich"});
-export function PartyRegister({tenantId,role,initial,people,rows,day,configured}:Props){
- const [data,setData]=useState(initial);
+export function PartyRegister({tenantId,role,dates,day,configured}:Props){
+ const [detail,setDetail]=useState<NonNullable<Awaited<ReturnType<typeof readRegisterAccount>>>>();
+ const [sources,setSources]=useState<Contact[]>([]);
  const [search,query]=useState("");
- const [filter,setFilter]=useState("all");
+ const [filter,setFilter]=useState<RegisterRequest["filter"]>("all");
  const [selected,choose]=useState("");
  const [mode,screen]=useState("");
  const [source,link]=useState("");
  const [busy,wait]=useState(false);
  const [error,fail]=useState("");
  const [message,tell]=useState("");
- const [limit,more]=useState(30);
+ const [page,move]=useState(1);
+ const [generation,reload]=useReducer((n:number)=>n+1,0);
  const [billId,selectBill]=useState("");
  const supplier=role==="suppliers";
- const items=useMemo(()=>accounts(data,people,rows),[data,people,rows]);
- const current=items.find(p=>p.key===selected);
+ const people=detail?.people??sources;
+ const current=detail ? accounts(detail.data,detail.people,detail.rows).find(p=>p.key===selected) : undefined;
  const party=current?.master;
  const bill=current?.bills.find(b=>b.id===billId);
  const profile=source ? people.find(p=>p.key===source) : (current?.contact&&!current.key.startsWith("party:")?current.contact:undefined);
- const period=useFinanceRange((supplier?data.bills:rows).map(r=>r.issuedOn),"de-CH","Rechnungsdatum",()=>more(30),true);
- const {active: limited, contains}=period;
+ const [addedDates,addDate]=useState<string[]>([]);
+ const period=useFinanceRange([...dates,...addedDates],"de-CH","Rechnungsdatum",()=>move(1),true);
+ const {active:limited,start,end,cutoff}=period;
+ const request=useMemo<RegisterRequest>(()=>({
+   role,filter,search:search.trim(),page,period:limited?{start,end,cutoff}:null,
+ }),[role,filter,search,page,limited,start,end,cutoff]);
+ const token=JSON.stringify([tenantId,request,generation]);
+ const [response,setResponse]=useState<{token:string;data:RegisterPage|null}>();
+ const listing=!selected&&!mode;
+ useEffect(()=>{
+   if(!listing||response?.token===token)return;
+   let cancelled=false;
+   const timer=setTimeout(()=>{
+     void readRegisterPage(tenantId,request).then(data=>{
+       if(!cancelled)setResponse({token,data});
+     }).catch(()=>{if(!cancelled)setResponse({token,data:null});});
+   },request.search?250:0);
+   return ()=>{cancelled=true;clearTimeout(timer)};
+ },[listing,request,token,response?.token,tenantId]);
+ const result=response?.token===token?response.data:undefined;
+ const metrics:[RegisterRequest["filter"],string,string][]=result?[
+   ["all",supplier?"Lieferanten":"Debitoren",String(result.active)],
+   ["open","Offen",totals(result.open)],
+   ["late","Überfällig",totals(result.late)],
+ ]:[];
+ if(supplier&&result)metrics.push(["approve","Zur Freigabe",String(result.approvals)]);
  const late=(r:Entry)=>open(r)&&r.dueOn<day;
- // Build one index per reporting period. Search and status filters share the same documents.
- const registerItems=useMemo(()=>items.filter(p=>supplier ? p.master?.supplier : p.invoices.length||p.master?.customer||p.contact&&!p.key.startsWith("party:")),[items,supplier]);
- const scoped=useMemo(()=>{
-   const list=registerItems;
-   return list.map(p=>{
-     const documents=(supplier?p.bills:p.invoices).filter(r=>contains(r.issuedOn));
-     const outstanding=documents.filter(open);
-     const deadline=outstanding.reduce<string|undefined>((first,r)=>!first||r.dueOn<first?r.dueOn:first,undefined);
-     const text=[p.name,p.email,...documents.flatMap(r=>[r.number,r.title])].join(" ").toLowerCase();
-     return {p,documents,outstanding,deadline,text};
-   }).filter(entry=>!limited||entry.documents.length)
-     .sort((a,b)=>(a.deadline??"z").localeCompare(b.deadline??"z")||a.p.name.localeCompare(b.p.name,"de"));
- },[registerItems,supplier,contains,limited]);
- const metrics=useMemo(()=>{
-   const active=scoped.filter(({p})=>!p.master?.archived);
-   const outstanding=active.flatMap(entry=>entry.outstanding);
-   return [
-     ["all",supplier?"Lieferanten":"Debitoren",String(active.length)],
-     ["open","Offen",totals(outstanding)],
-     ["late","Überfällig",totals(outstanding.filter(r=>r.dueOn<day))],
-     ...(supplier?[["approve","Zur Freigabe",String(outstanding.filter(x=>x.status==="PENDING").length)]]:[])
-   ];
- },[scoped,supplier,day]);
- const needle=search.toLowerCase().trim();
- const visible=scoped.filter(({p,outstanding,text})=>{
-    if (!!p.master?.archived !== (filter==="archive")) return false;
-    if (filter==="open"&&!outstanding.length) return false;
-    if (filter==="late"&&!outstanding.some(late)) return false;
-    if (filter==="approve"&&!outstanding.some(r=>r.status==="PENDING")) return false;
-    return text.includes(needle);
- });
- const selectedSources=useMemo(()=>new Set(data.parties.map(p=>p.source)),[data.parties]);
  function navigate(key="",view="",id=""){
+   if(!key){setDetail(undefined);if(!view)setSources([])}
    choose(key);screen(view);selectBill(id);fail("");tell("");link("");
+ }
+ async function showAccount(key:string){
+   const next=await readRegisterAccount(tenantId,key);
+   if(!next||!accounts(next.data,next.people,next.rows).some(item=>item.key===key))throw new Error("unavailable");
+   setDetail(next);navigate(key);
+ }
+ async function inspect(key?:string){
+   if(busy)return;
+   wait(true);fail("");
+   try {
+     if(key)await showAccount(key);
+     else{
+       const candidates=await readRegisterSources(tenantId);
+       if(!candidates)throw new Error("unavailable");
+       setSources(candidates);navigate("","save");
+     }
+   }catch{fail("Kontakt nicht verfügbar. Bitte neu laden.")}
+   finally{wait(false)}
  }
  async function submit(form:FormData) {
   if(busy)return;
@@ -129,14 +144,15 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
   wait(true);fail("");
   try {
    const response=await saveRegister(tenantId,command);
-   if(!response.data){fail(response.error??"Eintrag prüfen.");return;}
-   const found=response.data.parties.find(p=>p.id===response.id);
-   setData(response.data);navigate(found?.source??"party:"+response.id);
+   if(!response.key){fail(response.error??"Eintrag prüfen.");return;}
+   if(mode==="bill"&&supplier){const issued=value("issuedOn");addDate(prev=>[...prev,issued]);}
+   reload();
+   try{await showAccount(response.key)}
+   catch{navigate();fail("Gespeichert. Kontaktdetails konnten nicht geladen werden. Bitte neu laden.");return;}
    tell(mode==="paid"?"Zahlung dokumentiert. Keine Überweisung ausgelöst.":"Gespeichert.");
   }catch{fail("Verbindung unterbrochen. Bitte vor einem neuen Versuch neu laden.")}
   finally{wait(false)}
  }
- const emptyRegister=registerItems.length===0 && !(supplier?data.bills:rows).length;
  const heading=mode==="save"?(party?"Kontakt bearbeiten":"Kontakt hinzufügen"):mode==="bill"?"Eingangsrechnung erfassen":
   mode==="paid"?"Zahlung dokumentieren":mode==="approve"?"Rechnung freigeben":mode==="void"?"Rechnung stornieren":
   mode==="archive"?(party?.archived?"Kontakt wiederherstellen":"Kontakt archivieren"):
@@ -147,7 +163,7 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
   {(current||mode)&&<button className={s.back} type="button" disabled={busy} onClick={()=>navigate(mode?selected:"")}><ArrowLeft size={16}/>Zurück</button>}
   <header><div>{(current||mode)&&<small>{supplier?"Ausgaben · Lieferanten":"Rechnungen · Kunden"}</small>}<h2 className="sce-type-section-title">{heading}</h2>
     {current&&!mode&&<p>{current.email} {party?.archived?" · Archiv":""}</p>}</div>
-    {!mode&&!current&&<button className={s.primary} onClick={()=>navigate("","save")}><Plus size={17}/>Kontakt hinzufügen</button>}
+    {!mode&&!current&&<button className={s.primary} disabled={busy} onClick={()=>void inspect()}><Plus size={17}/>Kontakt hinzufügen</button>}
     {current&&!mode&&<div className={s.tools}>
       {party&&!party.archived&&<button onClick={()=>navigate(selected,"save")}><Pencil size={15}/>Bearbeiten</button>}
       {party&&<button onClick={()=>navigate(selected,"archive")}><Archive size={15}/>{party.archived?"Wiederherstellen":"Archivieren"}</button>}
@@ -157,26 +173,35 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
     </div>}
   </header>
   {message&&<p role="status">{message}</p>}
-  {!mode&&!current&&emptyRegister&&<div className={s.card} role="status"><strong>{supplier?"Noch keine Lieferanten":"Noch keine Debitoren"}</strong><p>{supplier?"Füge einen Kontakt hinzu, um die erste Eingangsrechnung zu erfassen.":"Füge einen Kontakt hinzu, um die erste Rechnung zu erstellen."}</p></div>}
-  {!mode&&!current&&!emptyRegister&&<>
-    <div className={s.lookup}><label className={s.search}><Search size={17}/><input type="search" aria-label="Kontakte und Rechnungen suchen" placeholder={supplier?"Lieferant oder Rechnungsnr.":"Debitor oder Rechnungsnr."} value={search} onChange={e=>{query(e.target.value);more(30)}}/></label>
-      <button title="Archiv" aria-label="Archiv" aria-pressed={filter==="archive"} onClick={()=>{setFilter(filter==="archive"?"all":"archive");more(30)}}><Archive size={17}/><span>Archiv</span></button></div>
+  {listing&&error&&<p role="alert">{error}</p>}
+  {listing&&busy&&<p role="status">Kontakt wird geladen …</p>}
+  {listing&&result&&!result.available&&<div className={s.card} role="status"><strong>{supplier?"Noch keine Lieferanten":"Noch keine Debitoren"}</strong><p>{supplier?"Füge einen Kontakt hinzu, um die erste Eingangsrechnung zu erfassen.":"Füge einen Kontakt hinzu, um die erste Rechnung zu erstellen."}</p></div>}
+  {listing&&result?.available!==false&&<>
+    <div className={s.lookup}><label className={s.search}><Search size={17}/><input type="search" maxLength={200} aria-label="Kontakte und Rechnungen suchen" placeholder={supplier?"Lieferant oder Rechnungsnr.":"Debitor oder Rechnungsnr."} value={search} onChange={e=>{query(e.target.value);move(1)}}/></label>
+      <button type="button" title="Archiv" aria-label="Archiv" aria-pressed={filter==="archive"} onClick={()=>{setFilter(filter==="archive"?"all":"archive");move(1)}}><Archive size={17}/><span>Archiv</span></button></div>
     {period.control}
-    {period.active&&(supplier?data.bills:rows).some(r=>open(r)&&!period.contains(r.issuedOn))&&<p role="status">Weitere offene Rechnungen ausserhalb des Zeitraums. <button type="button" onClick={period.showAll}>Alle anzeigen</button></p>}
-    <div className={s.metrics}>{metrics.map(([id,title,val])=><button key={id} type="button" aria-pressed={filter===id}
-      onClick={()=>{setFilter(filter===id?"all":id);more(30)}}>
+    {result?.outside&&<p role="status">Weitere offene Rechnungen ausserhalb des Zeitraums. <button type="button" onClick={period.showAll}>Alle anzeigen</button></p>}
+    {result&&<div className={s.metrics}>{metrics.map(([id,title,val])=><button key={id} type="button" aria-pressed={filter===id}
+      onClick={()=>{setFilter(filter===id?"all":id);move(1)}}>
       <span>{id==="all"?(supplier?<Building2/>:<Users/>):id==="late"?<Clock3/>:<FileText/>}{title}</span><b>{val}</b>
-    </button>)}</div>
-    <div className={s.card}>
-     
-     {(filter!=="all"||search)&&<button className={s.reset} onClick={()=>{query("");setFilter("all");more(30)}}>Filter zurücksetzen</button>}<small role="status">{Math.min(visible.length,limit)} von {visible.length} angezeigt · Fälligkeit zuerst</small>
-     {visible.slice(0,limit).map(({p,documents,outstanding,deadline})=><button className={s.row} key={p.key} onClick={()=>navigate(p.key)}>
+    </button>)}</div>}
+    <div className={s.card} aria-busy={result===undefined}>
+     {(filter!=="all"||search)&&<button type="button" className={s.reset} onClick={()=>{query("");setFilter("all");move(1)}}>Filter zurücksetzen</button>}
+     {result===undefined?<p role="status">Register wird geladen …</p>:result===null?
+       <p role="alert">Register nicht verfügbar. <button type="button" onClick={reload}>Erneut laden</button></p>:<>
+     <small role="status">{result.total?(result.page-1)*result.size+1:0}–{Math.min(result.total,result.page*result.size)} von {result.total} · Fälligkeit zuerst</small>
+     {result.rows.map(p=><button type="button" disabled={busy} className={s.row} key={p.key} onClick={()=>void inspect(p.key)}>
        <span className={s.avatar}>{p.name.slice(0,1).toUpperCase()}</span>
-       <span><b>{p.name}</b><small>{p.key.startsWith("single:")?"Einmalrechnung · "+p.invoices[0].number:p.email||"Keine E-Mail"}</small></span>
-       <span className={s.right}><b data-late={outstanding.length>0&&outstanding.every(late)}>{totals(outstanding)}</b><small data-late={documents.some(late)}>{deadline?(deadline<day?"Überfällig":"Fällig")+" · "+dateLabel(deadline):documents.length?"Ausgeglichen":"Keine Belege"}</small></span>
+       <span><b>{p.name}</b><small>{p.singleNumber?"Einmalrechnung · "+p.singleNumber:p.email||"Keine E-Mail"}</small></span>
+       <span className={s.right}><b data-late={p.allLate}>{totals(p.balances)}</b><small data-late={!!p.deadline&&p.deadline<day}>{p.deadline?(p.deadline<day?"Überfällig":"Fällig")+" · "+dateLabel(p.deadline):p.documents?"Ausgeglichen":"Keine Belege"}</small></span>
        <ChevronRight size={16}/></button>)}
-     {!visible.length&&<p>{filter==="archive"&&!search&&!limited?"Das Archiv ist leer.":limited?"Keine Treffer im gewählten Zeitraum. Zeitraum oder Filter ändern.":"Keine Treffer. Suche oder Filter zurücksetzen."}</p>}
-     {visible.length>limit&&<button onClick={()=>more(limit+50)}>Mehr anzeigen</button>}
+     {!result.total&&<p>{filter==="archive"&&!search&&!limited?"Das Archiv ist leer.":limited?"Keine Treffer im gewählten Zeitraum. Zeitraum oder Filter ändern.":"Keine Treffer. Suche oder Filter zurücksetzen."}</p>}
+     {result.total>result.size&&<nav aria-label="Registerseiten" className={s.tools}>
+       <button type="button" disabled={result.page===1||busy} onClick={()=>move(result.page-1)}>Zurück</button>
+       <span>Seite {result.page} von {Math.ceil(result.total/result.size)}</span>
+       <button type="button" disabled={result.page*result.size>=result.total||busy} onClick={()=>move(result.page+1)}>Weiter</button>
+     </nav>}
+     </>}
     </div>
   </>}
   {!mode&&current&&<>
@@ -216,7 +241,7 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
   <fieldset disabled={busy}>
    {mode==="save"&&<>
     {!current&&<label>Kontakt übernehmen<select value={source} onChange={e=>link(e.target.value)}>
-     <option value="">Neuer Kontakt</option>{people.filter(p=>!p.key.startsWith("party:")&&!selectedSources.has(p.key)).map(p=><option key={p.key} value={p.key}>{p.name} · {p.email}</option>)}
+     <option value="">Neuer Kontakt</option>{people.map(p=><option key={p.key} value={p.key}>{p.name} · {p.email}</option>)}
     </select></label>}
     <div key={source||selected} className={s.grid}>
      {Object.entries(fields).map(([name,label])=>{
@@ -224,8 +249,8 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
        return <label key={k}>{label}<input name={k} required={k==="name"||k==="countryCode"} type={k==="email"?"email":"text"} readOnly={k==="name"&&!!profile} defaultValue={k==="name"&&profile?profile.name:party?.[k]??profile?.[k]??(k==="countryCode"?"CH":"")}/></label>
      })}
      <div className={s.tools}>
-      <label><SceCheckbox name="customer" disabled={!!profile} defaultChecked={!!profile||(party?.customer??!supplier)}/> Debitor</label>
-      <label><SceCheckbox name="supplier" defaultChecked={party?.supplier??supplier}/> Kreditor</label>
+      <label><NativeSwitch name="customer" disabled={!!profile} defaultChecked={!!profile||(party?.customer??!supplier)}/> Debitor</label>
+      <label><NativeSwitch name="supplier" defaultChecked={party?.supplier??supplier}/> Kreditor</label>
      </div>
     </div>
    </>}

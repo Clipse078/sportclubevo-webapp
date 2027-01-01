@@ -6,9 +6,10 @@ import { sponsorInvoiceRecipient } from "@/lib/sponsoring/engagements/recipient"
 import type { Appearance } from "./theme";
 import { ageOn, catalog, pricingSchema, quote } from "./pricing";
 import { randomUUID } from "node:crypto";
-import type { PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
 import {
+  hasFinancePermission,
   requireFinanceAdmin,
   requireFinanceView,
 } from "@/lib/finance/finance-authorization";
@@ -155,7 +156,7 @@ export async function contacts(
   const sponsors = ids("sponsor:");
   const custom = ids("party:");
   const [people, clubs, saved] = await Promise.all([
-    permissionKeys.has(PERMISSIONS.PEOPLE_VIEW) && (!members || members.length)
+    hasFinancePermission(ctx, PERMISSIONS.PEOPLE_VIEW) && (!members || members.length)
       ? db.person.findMany({
           where: {
             tenantId,
@@ -183,7 +184,7 @@ export async function contacts(
           orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
         })
       : [],
-    permissionKeys.has(PERMISSIONS.SPONSORING_VIEW) &&
+    hasFinancePermission(ctx, PERMISSIONS.SPONSORING_VIEW) &&
     (!sponsors || sponsors.length)
       ? db.sponsorOrganisation.findMany({
           where: {
@@ -306,14 +307,18 @@ export type RegisterInvoice = Pick<Row,"id"|"number"|"name"|"email"|"target"|"ti
 
 // Range totals and full-text matching use the complete compact index.
 // No snapshot address, payment instructions or event payload crosses this boundary.
-export async function registerInvoices(db: PrismaClient, ctx: FinanceAuthContext) {
+export async function registerInvoices(db: PrismaClient, ctx: FinanceAuthContext, key?: string) {
   authorize(ctx);
   return db.$queryRaw<RegisterInvoice[]>`
     SELECT id, number, target, status, "amountMinor", "issuedOn", "dueOn",
       COALESCE(snapshot->'debtor'->>'name','') AS name,
       COALESCE(snapshot->'debtor'->>'email','') AS email,
       COALESCE(snapshot->'terms'->>'title','') AS title
-    FROM "ClubInvoice" WHERE "tenantId"=${ctx.tenantId} ORDER BY number DESC`;
+    FROM "ClubInvoice" WHERE "tenantId"=${ctx.tenantId}
+      ${key === undefined ? Prisma.empty : key.startsWith("single:")
+        ? Prisma.sql`AND target LIKE 'manual:%' AND id=${key.slice(7)}`
+        : Prisma.sql`AND target=${key} AND target NOT LIKE 'manual:%'`}
+      ORDER BY number DESC`;
 }
 
 export async function ledger(

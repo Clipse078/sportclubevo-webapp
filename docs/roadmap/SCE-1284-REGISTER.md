@@ -1,0 +1,7 @@
+# SCE-1284 · Finance register · 1 January 2027
+
+[Proposed register target v1](../design/targets/SCE-1284/register-window-v1.svg) covers the filtered final page at desktop and phone widths. Retain the existing shell, date selector and metrics on /dashboard/finance/invoices?register=customers and ?register=suppliers. Reuse the native form switches from CR084. No new navigation, schema, permissions, delivery channel or native API.
+
+One scoped query returns at most 30 account summaries after period, status and literal search filters. Totals cover the active reporting period independently of the search. Opening an account loads only that account's documents, including both roles. The existing source chooser is fetched on explicit contact creation. A successful write reloads the affected account and invalidates the list. There is no cross-request cache.
+
+Before release verify two tenants, explicit denial, active membership, source permissions, multiple currencies, manual invoice separation, period cutoff and page reset. Test desktop and phone focus, touch, no horizontal overflow and cancellation. Compare cold and warm register timing and payload at larger volumes. Full-period aggregates still scan relevant documents. Review the detail history and the contact chooser separately at high volume. No payment, sending or external integration is part of acceptance. Hold until independent 9.5/10 evidence on the integrated candidate.

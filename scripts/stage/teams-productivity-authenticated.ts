@@ -49,7 +49,7 @@ async function fit(page:Page,width:number){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Horizontal overflow at "+width);
 }
 async function main(){
-  const permissions=[...workflowRolePrerequisites.rosterRead.keys,PERMISSIONS.PEOPLE_VIEW,PERMISSIONS.TASKS_VIEW];
+  const permissions=[...workflowRolePrerequisites.rosterRead.keys,PERMISSIONS.PEOPLE_VIEW,PERMISSIONS.TASKS_VIEW,PERMISSIONS.FINANCE_VIEW,PERMISSIONS.FINANCE_ADMIN];
   for(const key of permissions){
     const p=await db.permission.findUniqueOrThrow({where:{key}});
     await db.rolePermission.createMany({data:[{roleId:ids.clubAdminRoleId,permissionId:p.id}],skipDuplicates:true});
@@ -123,6 +123,15 @@ async function main(){
     await denied.goto(base+"/dashboard");
     assert.equal(await denied.getByText("Synthetic other account private priority",{exact:true}).count(),0);
     assert.equal(await denied.getByText("Synthetic assigned task 1",{exact:true}).count(),0);
+    await db.clubFinanceParty.createMany({data:Array.from({length:36},(_,i)=>{
+      const id="register-check-"+String(i).padStart(2,"0");
+      return {tenantId,id,identity:id,name:"Isolated supplier "+id,email:"",address:{},
+        supplier:true,customer:false,updatedBy:userId};
+    })});
+    const registerUrl=base+"/dashboard/finance/invoices?register=suppliers";
+    await denied.goto(registerUrl);
+    await denied.waitForURL(url=>url.pathname==="/dashboard");
+    assert.equal(await denied.getByRole("searchbox",{name:"Kontakte und Rechnungen suchen"}).count(),0);
     await deniedContext.close();
     await page.goto(base+"/dashboard");
     const tasks=page.getByTestId("personal-dashboard-tasks-section");
@@ -231,6 +240,35 @@ async function main(){
       await fit(page,width);
       await grid.screenshot({path:".tmp/teams-productivity-auth/calendar-"+width+".png"});
       console.log("SCE_CALENDAR_SMOKE",JSON.stringify({width,initialMs,filterMs}));
+      await page.goto(registerUrl);
+      const searchBox=page.getByRole("searchbox",{name:"Kontakte und Rechnungen suchen"});
+      await searchBox.fill("register-check-");
+      await page.getByText("1–30 von 36 · Fälligkeit zuerst",{exact:true}).waitFor();
+      const pager=page.getByRole("navigation",{name:"Registerseiten"});
+      await pager.getByRole("button",{name:"Weiter"}).click();
+      await page.getByText("31–36 von 36 · Fälligkeit zuerst",{exact:true}).waitFor();
+      await fit(page,width);
+      await page.screenshot({path:".tmp/teams-productivity-auth/register-"+width+".png"});
+      await searchBox.fill("register-check-35");
+      await page.getByText("1–1 von 1 · Fälligkeit zuerst",{exact:true}).waitFor();
+      await page.getByRole("button",{name:/Isolated supplier register-check-35/}).click();
+      await page.getByRole("button",{name:"Bearbeiten",exact:true}).click();
+      const customer=page.getByRole("switch",{name:"Debitor",exact:true});
+      const supplier=page.getByRole("switch",{name:"Kreditor",exact:true});
+      await customer.waitFor();
+      assert.equal(await customer.isChecked(),false);
+      assert.equal(await supplier.isChecked(),true);
+      await customer.focus();
+      await page.keyboard.press("Space");
+      assert.equal(await customer.isChecked(),true);
+      await customer.click();
+      assert.equal(await customer.isChecked(),false);
+      await fit(page,width);
+      await page.getByRole("button",{name:"Abbrechen",exact:true}).click();
+      assert.equal((await db.clubFinanceParty.findUniqueOrThrow({
+        where:{tenantId_id:{tenantId,id:"register-check-35"}},
+      })).version,1);
+      console.log("SCE_REGISTER_SMOKE",width,"page 2, filtered reset, isolated detail, switch, cancel");
       console.log("Overlap verified",width);
     }
     console.log("Signed-in real application: current and historical season analytics, publication and org drilldown, restricted team-only role, synthetic 1-to-3 task assignments with same-browser invalidation; desktop/mobile evidence. Foreground remote-device revision check tested; no push mechanism or real assignment form asserted.");
