@@ -1,3 +1,4 @@
+import { withoutFields } from "../../../shared/without-fields";
 import { recordUploadScope } from "../../record-upload-scope";
 import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -45,7 +46,7 @@ describe("single sponsor upload before reservation",()=>{
     expect(mocks.authorize).toHaveBeenCalledTimes(2);
     expect(mocks.read.mock.calls[0][0].where).toMatchObject({...noLinks,id:"upload",tenantId:"t1",createdByUserId:"actor",
       sourceType:"UPLOAD",sourceDocumentId:null,sourceDocumentVersionId:null,lifecycleStatus:"READY",scanStatus:"PENDING"});
-    const {ingestionMetadata: _meta,...original}=file;
+    const original=withoutFields(file,"ingestionMetadata");
     const receipt=recordUploadScope({...target,targetType:"SPONSOR_ORGANISATION"},target.selectedEmails,file);
     expect(mocks.write.mock.calls[0][0]).toMatchObject({where:{...noLinks,...original,ingestionMetadata:{equals:expect.anything()}},
       data:{scanStatus:"CLEAN",lifecycleStatus:"READY",ingestionMetadata:receipt}});

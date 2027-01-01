@@ -10,11 +10,7 @@ import {
   SCE_RESPONSIVE_SYSTEM_LOCKS,
   SCE_TOUCH_TARGET_CONTRACT,
 } from "@/lib/design-system/sce-responsive-accessibility-foundation";
-import {
-  SCE_DIALOG_MOBILE_SHELL_CLASS,
-  SCE_ICON_BUTTON_TOUCH_TARGET_CLASS,
-  SCE_PAGE_OVERFLOW_GUARD_CLASS,
-} from "@/lib/design-system/sce-responsive-accessibility-micro-ux";
+import { SCE_DIALOG_MOBILE_SHELL_CLASS, SCE_PAGE_OVERFLOW_GUARD_CLASS } from "@/lib/design-system/sce-responsive-accessibility-micro-ux";
 import {
   SCE_DESIGN_SYSTEM_09_DOC_MARKERS,
   SCE_DESIGN_SYSTEM_09_DS10_HANDOFF,

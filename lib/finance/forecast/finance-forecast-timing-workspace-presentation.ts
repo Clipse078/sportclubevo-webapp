@@ -94,9 +94,8 @@ export function financeForecastTimingSummaryShowsGlobalCreateCta(input: {
 }
 
 /** FIN-04E-07R5 — analytical movement chart is reusable intelligence, not Zeitplanung UI. */
-export function financeForecastTimingWorkspaceMountsMovementChart(
-  _state: FinanceForecastTimingWorkspacePresentationContext,
-): boolean {
+export function financeForecastTimingWorkspaceMountsMovementChart(state: FinanceForecastTimingWorkspacePresentationContext): boolean;
+export function financeForecastTimingWorkspaceMountsMovementChart(): boolean {
   return false;
 }
 

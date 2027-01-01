@@ -2,7 +2,7 @@
  * SCE — planning.allocations.* Club Admin reconciliation tests.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
 import {
   PLANNING_ALLOCATIONS_PERMISSION_KEYS,

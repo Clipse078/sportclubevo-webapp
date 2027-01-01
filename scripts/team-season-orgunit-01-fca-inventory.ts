@@ -164,7 +164,6 @@ async function main() {
     console.log("  (none)");
   } else {
     for (const team of grouped["unresolved"]) {
-      const ts = team.teamSeasons[0];
       const legacyOu = team.orgUnitId ? orgUnits.find((ou) => ou.id === team.orgUnitId) : null;
       console.log(`  ${team.name.padEnd(40)} legacy=${legacyOu ? legacyOu.key : "null"} orgUnitId=${team.orgUnitId ?? "null"}`);
     }

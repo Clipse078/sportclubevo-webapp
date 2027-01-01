@@ -22,25 +22,7 @@ import { OrgUnitSceIcon } from "@/components/icons/domain-sce-icon-components";
  */
 
 import { useState, useEffect, useRef } from "react";
-import {
-  MousePointerClick,
-  LayoutTemplate,
-  Newspaper,
-  Calendar,
-  Users,
-  CalendarDays,
-  Award,
-  LayoutPanelLeft,
-  Blocks,
-  Clock,
-  Globe,
-  GlobeLock,
-  Eye,
-  EyeOff,
-  Check,
-  AlertCircle,
-  Save,
-  Bookmark } from "lucide-react";
+import { MousePointerClick, LayoutTemplate, Newspaper, Calendar, Users, CalendarDays, Award, LayoutPanelLeft, Blocks, Clock, GlobeLock, Eye, EyeOff, Check, AlertCircle, Save, Bookmark } from "lucide-react";
 import type { HomepageSectionAdminItem } from "@/lib/homepage/admin-queries";
 import { getBlockDefinition } from "@/lib/homepage/block-registry";
 import {

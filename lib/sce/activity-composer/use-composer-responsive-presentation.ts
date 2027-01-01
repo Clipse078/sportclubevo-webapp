@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import type {
   SceActivityComposerContainerMode,
   SceActivityComposerResolvedPresentation,
@@ -22,31 +22,19 @@ export function resolveComposerPresentation(
   return "overlay";
 }
 
+function subscribeWidth(notify: () => void) {
+  window.addEventListener("resize", notify);
+  return () => window.removeEventListener("resize", notify);
+}
+
+const narrow = () => window.innerWidth <= SCE_ACTIVITY_COMPOSER_FULLSCREEN_MAX_WIDTH_PX;
+const desktop = () => false;
+const noSubscription = () => () => {};
+
 export function useComposerResponsivePresentation(
   containerMode: SceActivityComposerContainerMode,
 ): SceActivityComposerResolvedPresentation {
-  const [presentation, setPresentation] = useState<SceActivityComposerResolvedPresentation>(() =>
-    typeof window === "undefined"
-      ? containerMode === "page"
-        ? "page"
-        : "overlay"
-      : resolveComposerPresentation(containerMode, window.innerWidth),
-  );
-
-  useEffect(() => {
-    if (containerMode === "page") {
-      setPresentation("page");
-      return;
-    }
-
-    function sync() {
-      setPresentation(resolveComposerPresentation(containerMode, window.innerWidth));
-    }
-
-    sync();
-    window.addEventListener("resize", sync);
-    return () => window.removeEventListener("resize", sync);
-  }, [containerMode]);
-
-  return presentation;
+  const page = containerMode === "page";
+  const small = useSyncExternalStore(page ? noSubscription : subscribeWidth, page ? desktop : narrow, desktop);
+  return page ? "page" : small ? "fullscreen" : "overlay";
 }

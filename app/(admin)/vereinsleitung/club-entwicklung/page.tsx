@@ -1,3 +1,4 @@
+import { resolveDevelopmentHubLegacyEntry } from "@/lib/club-development/resolve-development-hub-legacy-entry";
 import ArchiveHistory from "@/components/admin/club-development/ArchiveHistory";
 import { journal } from "@/lib/club-development/journal";
 import DevelopmentSummaryFields from "@/components/admin/club-development/DevelopmentSummaryFields";
@@ -48,14 +49,8 @@ export default async function ClubEntwicklungPage({ searchParams }: PageProps) {
   const planning = hasSprintManagePermission(actor);
   const views = filterVisibleConnectedViews(permissions, planning);
   const goals = views.includes("ziele");
-  if (query.ansicht || query.bereiche || query.initiativeId) {
-    const params = new URLSearchParams();
-    if (org) params.set("orgEinheit", org.id);
-    for (const key of ["strategyId","targetId","fokus"]) {
-      if (query[key]) params.set(key, query[key]);
-    }
-    redirect("/vereinsleitung/club-entwicklung" + (params.size ? "?" + params.toString() : ""));
-  }
+  const legacyEntry = await resolveDevelopmentHubLegacyEntry(query, actor, org?.id);
+  if (legacyEntry) redirect(legacyEntry);
   if (!goals) return <PageShell fullWidth><ListPagePattern title="Vereinsentwicklung"><p>Keine Berechtigung für Strategie und Ziele.</p></ListPagePattern></PageShell>;
   const strategyId = goals ? query.strategyId?.trim() || null : null;
   const targetId = query.targetId?.trim() || undefined;

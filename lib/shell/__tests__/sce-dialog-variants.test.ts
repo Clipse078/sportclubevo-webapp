@@ -79,7 +79,7 @@ describe("SCE dialog variants SCE-RESPONSIVE-01J", () => {
 
     for (const _scrollY of scrollPositions) {
       const bounds = computeFlexCenteredDialogBounds(region, width);
-      expect(bounds).toEqual(baseline);
+      expect(bounds, `scrollY=${_scrollY}`).toEqual(baseline);
     }
   });
 });

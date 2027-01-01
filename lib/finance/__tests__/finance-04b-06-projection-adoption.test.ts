@@ -280,7 +280,6 @@ function makeAdoptionDb(store: AdoptionStore) {
     financeForecastVersion: {
       findFirst: async ({
         where,
-        orderBy,
       }: {
         where: { forecastId: string };
         orderBy: { versionNumber: "desc" };

@@ -54,7 +54,7 @@ export default function OrgUnitReparentDialog({
     }
   }, [open, unitId]);
 
-  const selectedParent = selectableOptions.find((o) => o.id === newParentId);
+
   const invalidSelection =
     newParentId &&
     (newParentId === unitId ||

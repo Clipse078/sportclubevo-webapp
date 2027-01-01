@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, ShieldCheck } from "lucide-react";
 import { PeoplePicker, type PersonPickerResult } from "@/components/shared/PeoplePicker";
 import { PersonPreview } from "@/components/shared/PersonPreview";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { Button } from "@/components/ui/Button";
 import { roleKeys, staffRoles, type StaffCommand, type StaffRole, type StaffRow } from "@/lib/teams/staff";
 
@@ -24,6 +24,7 @@ const keys = Object.keys(rights) as (keyof typeof rights)[];
 
 export default function TeamStaffPanel({ teamId, seasonId, season, teamName, rows, canManage }: Props) {
   const router = useRouter();
+  const accessId = useId();
   const [pending, refresh] = useTransition();
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState("");
@@ -103,9 +104,9 @@ export default function TeamStaffPanel({ teamId, seasonId, season, teamName, row
             <div>
               <h4 className="flex items-center gap-2 font-semibold"><ShieldCheck size={17} />Zusätzliche Rechte</h4>
               <div className="flex flex-wrap gap-x-6">
-                {keys.map(key => <label key={key} className="flex min-h-11 cursor-pointer items-center gap-2">
-                  <SceCheckbox checked={access[key]} onChange={e => setAccess({ ...access, [key]: e.target.checked })} />
-                  {rights[key]}
+                {keys.map(key => <label key={key} htmlFor={accessId + "-" + key} className="flex min-h-11 cursor-pointer items-center gap-2">
+                  <SwitchThumb id={accessId + "-" + key} checked={access[key]} disabled={busy} aria-label={rights[key]} onChange={checked => setAccess(previous => ({ ...previous, [key]: checked }))} />
+                  <span className="min-w-0 break-words">{rights[key]}</span>
                 </label>)}
               </div>
               <p className="text-xs leading-5 text-[var(--muted)]">Nur für dieses Team in dieser Saison. Erfordert ein aktives Vereinskonto. Rechte aus anderen Rollen bleiben bestehen.</p>

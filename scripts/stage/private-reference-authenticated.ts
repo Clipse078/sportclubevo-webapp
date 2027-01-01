@@ -59,7 +59,7 @@ async function main(){
   await db.tenantMembership.create({data:{tenantId,userId:reader,isActive:true}});
   await db.userRole.create({data:{tenantId,userId:reader,roleId:role.id}});
   await db.taskAssignee.create({data:{tenantId,taskId:task,userId:reader,assignedByUserId:userId}});
-  const strategyApi=base+"/api/club-development/club-strategy/document-references",goalApi=base+"/api/targets/"+goal+"/documents";
+  const strategyApi=base+"/api/club-development/club-strategy/document-references";
   const strategyPage=base+"/vereinsleitung/club-entwicklung?strategyId="+strategy,goalPage=base+"/vereinsleitung/targets/"+goal,taskPage=base+"/dashboard/aufgaben/"+task;
   mkdirSync(out,{recursive:true});const browser=await chromium.launch({headless:true});
   try{

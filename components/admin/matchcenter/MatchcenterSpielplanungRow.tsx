@@ -1,13 +1,6 @@
 import Link from "next/link";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import {
-  CalendarDays,
-  CheckCircle2,
-  CircleAlert,
-  Clock3,
-  MapPin,
-  Radio,
-} from "lucide-react";
+import { CalendarDays, CheckCircle2, CircleAlert, Clock3, Radio } from "lucide-react";
 import type { MatchcenterMatchSummary } from "@/lib/matchcenter/types";
 import type { MatchcenterOperationalAssessment } from "@/lib/matchcenter/operational-state";
 import { getMatchcenterResultLabel, isMatchLive } from "@/lib/matchcenter/match-lifecycle";

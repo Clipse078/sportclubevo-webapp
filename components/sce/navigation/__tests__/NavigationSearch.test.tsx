@@ -127,6 +127,13 @@ describe("SCE search dialog", () => {
     fireEvent.change(input, { target: { value: "SCE-47" } });
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("vorübergehend"));
     fireEvent.click(screen.getByRole("button", { name: "Suche schliessen" }));
+    const trigger = screen.getByRole("button", { name: "Verein durchsuchen" });
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole("dialog");
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    expect(dialog.hasAttribute("open")).toBe(false);
+    expect(document.activeElement).toBe(trigger);
     expect(navigate).not.toHaveBeenCalled();
   });
 });

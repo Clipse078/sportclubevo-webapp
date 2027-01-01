@@ -243,7 +243,7 @@ function WorkspaceClientShellInner({
               }`}
             >
               <WorkspaceDocumentTable
-                key={`${folderId ?? "root"}:${lifecycleView}`}
+                key={`${collaborationScope?.tenantId ?? ""}:${collaborationScope?.actorUserId ?? ""}:${folderId ?? "root"}:${lifecycleView}`}
                 documents={documents}
                 selectedDocumentId={selectedDocumentId}
                 onSelectDocument={handleSelectDocument}

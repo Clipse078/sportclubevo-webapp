@@ -283,7 +283,7 @@ describe("SCE-PLANNER-OPS-01 Liste expansion runtime", () => {
   });
 
   it("provider + panel composition tolerates ISO week transport for match and training", () => {
-    function WeekProbe({ item }: { item: WeekplannerTrainingItem }) {
+    function WeekProbe() {
       const ctx = usePlanningHubPlannerWeek();
       const weekItem = ctx?.week.days[0]?.items[0];
       if (!weekItem || weekItem.type !== "TRAINING") return null;
@@ -317,7 +317,7 @@ describe("SCE-PLANNER-OPS-01 Liste expansion runtime", () => {
 
     renderWithToast(
       <PlanningHubPlannerWeekProvider serverWeek={week} timezone="Europe/Zurich">
-        <WeekProbe item={trainingItem()} />
+        <WeekProbe />
       </PlanningHubPlannerWeekProvider>,
     );
 

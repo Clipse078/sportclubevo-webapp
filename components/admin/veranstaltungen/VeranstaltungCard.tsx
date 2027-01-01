@@ -5,15 +5,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import {
-  CalendarDays,
-  MapPin,
-  User,
-  Pencil,
-  Archive,
-  ArchiveRestore,
-  Trash2,
-} from "lucide-react";
+import { CalendarDays, User, Pencil, Archive, ArchiveRestore, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getVeranstaltungHref } from "@/lib/events/veranstaltung-navigation";
 

@@ -91,7 +91,7 @@ export default function SceActivityComposerWorkflowNav<TTabId extends ContextTab
   idPrefix = "sce-activity-composer-tab",
   localNavigation = false,
 }: Props<TTabId>) {
-  const { activeTab, navigateToTab, hrefForTab } = useContextDetailTab(config);
+  const { activeTab, navigateToTab, hrefForTab } = useContextDetailTab<TTabId>();
   const dirtyNav = useOptionalContextDirtyNavigation();
   const tablistRef = useRef<HTMLDivElement>(null);
 

@@ -146,13 +146,13 @@ test("history carries the preceding balance across a page boundary and redacts i
   m.role.mockResolvedValue(null);
   const rows=Array.from({length:21},(_,i)=>({
     revision:21-i,action:"Rückgabe",actor:"private-actor",holder:i===2?"person:p":"team:tt",
-    note:null,changed:new Date("2026-12-25T23:30Z"),total:30,repair:1,borrowed:2+i,fields:[],body:"sensitive"
+    note:null,changed:new Date("2026-12-25T23:30Z"),total:30,repair:1,borrowed:2+i,reserved:i===19?2:i===20?3:0,fields:[],body:"sensitive"
   }));
   m.read.mockResolvedValueOnce(rows);
   const page=await stockHistory("club","a","kit",21,21);
   expect(page?.entries).toHaveLength(20);
   expect(page?.next).toBe(1);
-  expect(page?.entries[19]).toMatchObject({free:8,previousFree:7,by:"Vereinsverwaltung",holder:"Nicht verfügbar"});
+  expect(page?.entries[19]).toMatchObject({free:6,previousFree:4,reserved:2,by:"Vereinsverwaltung",holder:"Nicht verfügbar"});
   expect(JSON.stringify(page)).not.toMatch(/private-actor|person:p|team:tt|sensitive/);
   expect(m.people).not.toHaveBeenCalled();
   expect(m.teams).not.toHaveBeenCalled();

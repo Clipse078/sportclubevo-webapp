@@ -4,6 +4,8 @@
 
 SCE implements the [Tulip Digital manifest](../TULIP-DIGITAL-MANIFEST.md) §§6.5–6.6 and §8.4.1. The [SCE appendix](../roadmap/SCE-Manifest-v2.md) defines product-specific access and release controls. All colour literals and references to copper below describe default theme values. Resolve shared defaults, then project colours, then validated customer overrides. Keep geometry, typography hierarchy, navigation, toggles, focus behaviour and interaction patterns consistent. Preserve original tenant logos.
 
+**Selection controls:** Every independent user-facing Boolean state, including multi-file/multi-row selection and interactive checklist completion, uses the canonical labelled switch (`SwitchToggle`, `SwitchThumb` or `NativeSwitch`) with accessible checked state, keyboard operation and a 44px touch target. Keep row navigation and selection separate. Non-interactive text/list markers are content, not form controls; they must not become clickable checkboxes. See the toggle-only interaction standard below.
+
 Use Sunrise gradient accents for signature vector icons and restrained surface gradients for hierarchy. Use currentColor for small utility glyphs. Test solid fallbacks and contrast across each gradient. Keep status chips flat with a label and icon.
 
 | Shared role | SCE examples | Default family |
@@ -67,9 +69,10 @@ Use the configured tenant logo in its original colours and proportions. Keep a v
 
 The product owner requires **toggles, never checkboxes** across SportClubEvo, including independent multi-selection rows and approval/consent review. Use canonical labelled `SwitchToggle` or inline `SwitchThumb`; for native form semantics, use `NativeSwitch` (visually a toggle with accessible switch role). No raw checkbox, direct `SceCheckbox`, checkbox visual or user-facing checkbox role in new or revised UI. Existing legacy checkboxes must be migrated as the corresponding workflows are changed.
 
-- Preserve independent and bulk selection, clear/reset, accessible naming, keyboard, focus, disabled and required behaviour. No selection based on colour alone.
-- Consequential review starts off, requires a separate explicit commit and resets on a change to reviewed inputs.
-- Verify desktop/phone, keyboard, current permissions and tenant scope without weakening tests or automatically confirming or changing stored values. Governance baseline allowlists are migration debt only.
+- Use clear on/off or selected/unselected labels; preserve independent and bulk selection, clear/reset, keyboard, focus, disabled and required behaviour. No selection based on visual colour alone.
+- For consequential actions (publication, consent, review, finance), default confirmation off, disclose the effect and require a separate explicit commit action. Changing reviewed inputs invalidates confirmation.
+- Check desktop, phone, touch and keyboard, native form submission/validation if applicable, accessible names and switch state, focus, long labels and tenant themes. Report actual workflow evidence. Do not weaken tests, grant permissions, auto-confirm or mutate stored values during migration.
+- Historic DS checkbox allowlists exist only for legacy migration tracking. The stronger rule in AGENTS.md is authoritative for changed and new product UI.
 
 ## Layout and interactions
 
@@ -77,7 +80,7 @@ The product owner requires **toggles, never checkboxes** across SportClubEvo, in
 - Desktop summary shows the primary figure on the left, explanation in the centre and a dated secondary value on the right. Separate the last column with a fine rule. For warnings, identify the problem, state the consequence and give one repair action.
 - At tablet widths wrap controls before labels collide. On phones stack the header and summaries, preserve active-tab visibility, place filters before results, and collapse the chart pair to one column. Keep scrolling within wide tables or charts. Never truncate a monetary sign, task or validation message.
 - Make every point accessible by touch and keyboard. Include a textual summary or table, exact units and periods, visible focus, reduced-motion support, and explicit loading, empty, error, denied and success states. Missing observations are distinct from zero. Use the tenant calendar and label frozen forecast dates separately.
-- Reference implementation: [Finance overview](../../components/admin/finance/overview.module.css), [period and charts](../../components/admin/finance/trends.module.css), [member import](../../components/admin/persons/MemberUpload.tsx). Prefer existing primitives to page-wide overrides.
+- Reference implementation: [Finance overview](../../components/admin/finance/overview.module.css), [period and activity](../../components/admin/finance/financePeriod.module.css), [charts](../../components/admin/finance/trends.module.css), [member import](../../components/admin/persons/MemberUpload.tsx). Prefer existing primitives to page-wide overrides.
 
 ## Rollout and acceptance
 

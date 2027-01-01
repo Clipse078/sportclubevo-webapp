@@ -117,11 +117,8 @@ export function defaultDaypartForLocalTime(
   return "spaet";
 }
 
-export function normalizeInvalidCalendarZeit(
-  raw: string | undefined,
-  _now: Date,
-  _timeZone: string,
-): PlanningHubCalendarZeitParam | undefined {
+export function normalizeInvalidCalendarZeit(raw: string | undefined, now: Date, timeZone: string): PlanningHubCalendarZeitParam | undefined;
+export function normalizeInvalidCalendarZeit(raw: string | undefined): PlanningHubCalendarZeitParam | undefined {
   const parsed = parsePlanningHubCalendarZeitParam(raw);
   if (parsed) return parsed;
   return undefined;
@@ -132,10 +129,7 @@ export type ResolvedCalendarViewport =
   | { mode: "full" };
 
 /** PLANNING-UX-03D — calendar uses Sichtbarer Zeitraum; legacy `zeit` no longer selects daypart windows. */
-export function resolveCalendarViewport(
-  _calendarZeit: PlanningHubCalendarZeitParam | undefined,
-  _now: Date,
-  _timeZone: string,
-): ResolvedCalendarViewport {
+export function resolveCalendarViewport(calendarZeit: PlanningHubCalendarZeitParam | undefined, now: Date, timeZone: string): ResolvedCalendarViewport;
+export function resolveCalendarViewport(): ResolvedCalendarViewport {
   return { mode: "full" };
 }

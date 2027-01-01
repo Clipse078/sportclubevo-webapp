@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { FinanceDomainError } from "@/lib/finance/errors";
 import {
   EXPECTED_FINANCIAL_EVENT_04E_03_ARCHITECTURE_LOCKS,
   EXPECTED_FINANCIAL_EVENT_CAPABILITY_KEY,

@@ -2,20 +2,46 @@ import {teamKitRow,kitTargets} from "./team-kit";
 import {validOrderCart,type TeamOrderCart} from "./team-order-cart";
 import {lineStock} from "./team-order-fulfilment";
 import type {Inventory} from "./inventory";
+import {available} from "./workflows";
+import {reservationQuantity,type MaterialRequest} from "./requests";
 export type SupplierParty={id:string;name:string;version:number};
-export type DemandLine={article:string;revision:number;title:string;teamSeasonId:string;team:string;season:string;shortage:number;free:number;net:number;cartId?:string;cartRevision?:number};
+export type DemandLine={article:string;revision:number;title:string;teamSeasonId:string;team:string;season:string;shortage:number;held:number;free:number;net:number;cartId?:string;cartRevision?:number};
 export type SeasonScope={id:string;teamId:string;team:string;season:string};
 export type Choice={article:string;revision:number;teamSeasonId:string;quantity:number;supplierId:string;supplierVersion:number;cartId?:string;cartRevision?:number};
-export function demandLines(rows:{id:string;revision:number;body:Inventory}[],seasons:SeasonScope[]):DemandLine[]{
+type StockRow={id:string;revision:number;body:Inventory};
+export type DemandReservation={id:string;workflowValid:boolean;material:MaterialRequest|null};
+const sourceRows=(rows:StockRow[])=>rows.filter(({body})=>!body.archived&&!body.sample&&(body.trackingMode??"quantity")==="quantity");
+export function reservationRequestIds(rows:StockRow[]):string[]{
+  const ids=new Set<string>();
+  for(const {body} of sourceRows(rows)){
+    available(body.stock);
+    for(const id of Object.keys(body.stock.reservations??{})){
+      if(ids.has(id)||ids.size>=2000)throw Error("Reservierungen prüfen");
+      ids.add(id);
+    }
+  }
+  return [...ids];
+}
+export function demandLines(rows:StockRow[],seasons:SeasonScope[],holds:DemandReservation[]=[]):DemandLine[]{
+  const ids=reservationRequestIds(rows),byId=new Map(holds.map(h=>[h.id,h]));
+  if(holds.length!==ids.length||byId.size!==ids.length||ids.some(id=>!byId.has(id)))throw Error("Reservierungen prüfen");
   const bySeason=new Map(seasons.map(s=>[s.id,s]));
   const result:DemandLine[]=[];
-  for(const {id,revision,body} of rows){
-    if(body.archived||body.sample||(body.trackingMode??"quantity")!=="quantity")continue;
+  for(const {id,revision,body} of sourceRows(rows)){
+    const scopedHolds=new Map<string,number>();
+    for(const [requestId,quantity] of Object.entries(body.stock.reservations??{})){
+      const hold=byId.get(requestId),m=hold?.material;
+      if(!hold?.workflowValid||!m||m.article!==id||m.reservationId!==requestId||!validId(m.team)||!validId(m.teamSeasonId)||!integer(m.quantity)||reservationQuantity(m)!==quantity)throw Error("Reservierungen prüfen");
+      const scope=bySeason.get(m.teamSeasonId);
+      if(scope&&scope.teamId!==m.team)throw Error("Reservierungen prüfen");
+      if(scope)scopedHolds.set(scope.id,(scopedHolds.get(scope.id)??0)+quantity);
+    }
     const lines=kitTargets(body).flatMap(target=>{
       const scope=bySeason.get(target.teamSeasonId);
       if(!scope)return [];
       const item=teamKitRow(body,scope.teamId,scope.id);
-      return item.shortage?[{article:id,revision,title:[body.title,body.variant].filter(Boolean).join(" · "),teamSeasonId:scope.id,team:scope.team,season:scope.season,shortage:item.shortage,free:item.free,net:0}]:[];
+      const held=Math.min(item.shortage,scopedHolds.get(scope.id)??0),shortage=item.shortage-held;
+      return shortage?[{article:id,revision,title:[body.title,body.variant].filter(Boolean).join(" · "),teamSeasonId:scope.id,team:scope.team,season:scope.season,shortage,held,free:item.free,net:0}]:[];
     });
     const net=Math.max(0,lines.reduce((sum,row)=>sum+row.shortage,0)-(lines[0]?.free??0));
     if(net>0)result.push(...lines.map(line=>({...line,net})));
@@ -39,7 +65,7 @@ export function reviewedDemandLines(rows:{id:string;revision:number;body:Invento
       const key=line.id+":"+scope.id;
       if(seen.has(key))throw Error("Doppelter Teambedarf");
       seen.add(key);
-      result.push({article:line.id,revision:row.revision,title:line.title,teamSeasonId:scope.id,team:scope.team,season:scope.season,shortage:Math.min(line.reviewedShortage,view.remaining),free:view.free,net:0,cartId:cart.id,cartRevision:cart.revision});
+      result.push({article:line.id,revision:row.revision,title:line.title,teamSeasonId:scope.id,team:scope.team,season:scope.season,shortage:Math.min(line.reviewedShortage,view.remaining),held:0,free:view.free,net:0,cartId:cart.id,cartRevision:cart.revision});
       if(result.length>2000)throw Error("Zu viele Bedarfslinien");
     }
   }

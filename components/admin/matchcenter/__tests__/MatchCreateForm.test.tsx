@@ -5,6 +5,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import MatchCreateForm from "@/components/admin/matchcenter/MatchCreateForm";
+import { createEmptyMatchComposerDraft } from "@/lib/matchcenter/composer/match-composer-draft-types";
 import type { FacilityGroup } from "@/components/admin/training/FacilityResourceSelector";
 import type { SceActivityEffectiveGovernance } from "@/lib/sce/activity-governance/types";
 
@@ -112,6 +113,29 @@ describe("MatchCreateForm — composer tabs (01E)", () => {
     renderForm();
     expect(screen.getByTestId("match-create-tab-termin")).toBeTruthy();
     expect(screen.getByTestId("match-create-location")).toBeTruthy();
+  });
+
+  it("restores explicit publication toggles from a remotely resumed draft", async () => {
+    const payload = { ...createEmptyMatchComposerDraft(), seasonId:"archived-season",
+      teamId:"team-1", homeAway:"AWAY" as const,
+      publication:{websiteVisible:false, infoboardVisible:false, homepageVisible:false,
+        wochenplanVisible:false, teamPageVisible:false} };
+    vi.stubGlobal("fetch",vi.fn(async(url:string)=>{
+      if(url==="/api/match/composer/drafts/draft-1") return jsonResponse({draftId:"draft-1",payload});
+      throw new Error(`Unexpected fetch: ${url}`);
+    }));
+    renderForm({initialDraftId:"draft-1"});
+    await waitFor(()=>expect(screen.getByText(/keine Vereinsressourcen zugewiesen/)).toBeTruthy());
+    const website=screen.getByRole("switch",{name:"channels.website.label"});
+    const plan=screen.getByRole("switch",{name:"channels.wochenplan.label"});
+    expect(website.getAttribute("aria-checked")).toBe("false");
+    expect(plan.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(screen.getByTestId("match-create-home-away-switch"));
+    expect(website.getAttribute("aria-checked")).toBe("false");
+    expect(plan.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(website);
+    expect(website.getAttribute("aria-checked")).toBe("true");
+    expect(plan.getAttribute("aria-checked")).toBe("false");
   });
 
   async function pickOwnTeam() {

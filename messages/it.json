@@ -1,5 +1,38 @@
 {
   "Workspace": {
+    "table": {
+      "fileTypeLabel": "Tipo di file",
+      "nameHeader": "Nome",
+      "modifiedHeader": "Modificato",
+      "sizeHeader": "Dimensione",
+      "versionHeader": "Versione",
+      "uploadedByHeader": "Caricato da",
+      "favoriteHeader": "Preferito",
+      "actionsHeader": "Azioni",
+      "tableAriaLabel": "Documenti",
+      "searchInFolder": "Cerca file in questa cartella",
+      "filterAll": "Tutti i tipi di file",
+      "filterImages": "Immagini",
+      "filterOther": "Altri file",
+      "filterUnversioned": "Senza versione",
+      "sortLabel": "Ordina file",
+      "sortDefault": "Predefinito",
+      "sortName": "Nome A–Z",
+      "sortNewest": "Ultima modifica",
+      "filteredCount": "{count} di {total} documenti",
+      "noMatchingFiles": "Nessun file corrispondente in questa cartella.",
+      "clearFilters": "Ripristina filtri",
+      "bulkSelection": "Selezione multipla",
+      "bulkSelectedCount": "{count, plural, one {# file selezionato} other {# file selezionati}}",
+      "bulkSelectVisible": "Seleziona tutti i visibili",
+      "bulkClear": "Cancella selezione",
+      "bulkCopyLinks": "Copia link",
+      "bulkLinkHint": "I link interni funzionano solo con i diritti di accesso esistenti.",
+      "bulkLimit": "Massimo {count} file per selezione.",
+      "bulkCopied": "{count, plural, one {# link copiato} other {# link copiati}}",
+      "bulkCopyFailed": "Impossibile copiare i link. Riprova.",
+      "bulkSelectDocument": "Seleziona file: {name}"
+    },
     "preview": {
       "retryPreview": "Riprova",
       "previewTooLarge": "Questo file è troppo grande per l’anteprima compatta.",
@@ -255,6 +288,12 @@
       "overdueCount": "{count, plural, one {# compito scaduto} other {# compiti scaduti}}",
       "dueTodayCount": "{count, plural, one {# compito in scadenza oggi} other {# compiti in scadenza oggi}}",
       "assignedToday": "Assegnata oggi",
+      "priorityUrgent": "Urgente",
+      "priorityHigh": "Alta",
+      "shortOverdue": "{count} in ritardo",
+      "shortDue": "{count} in scadenza oggi",
+      "shortAssigned": "{count, plural, one {# assegnato oggi} other {# assegnati oggi}}",
+      "assignedTodayCount": "{count, plural, one {# compito assegnato oggi} other {# compiti assegnati oggi}}",
       "refreshFailed": "Impossibile aggiornare le attività."
     }
   },
@@ -958,6 +997,15 @@
       "platformGovernance": "Governance",
       "platformCommercial": "Commercial",
       "platformOperations": "Operazioni"
+    },
+    "adaptive": {
+      "areas": "Aree del club",
+      "expand": "Espandi navigazione",
+      "collapse": "Comprimi navigazione",
+      "overview": "Panoramica",
+      "personal": "I miei compiti",
+      "tasks": "Compiti",
+      "submenu": "Sottomenu"
     }
   }
 }

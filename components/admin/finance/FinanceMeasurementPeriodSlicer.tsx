@@ -10,7 +10,7 @@ import type {
   FinanceQuarterSlicerOption,
 } from "@/lib/finance/actual/finance-measurement-period-slicer";
 import { FinancePeriod } from "./FinancePeriod";
-import s from "./trends.module.css";
+import s from "./financePeriod.module.css";
 
 type MonthSlicerProps = {
   locale?: string;

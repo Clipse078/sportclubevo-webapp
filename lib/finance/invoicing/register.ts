@@ -1,3 +1,4 @@
+import { withoutFields } from "../../shared/without-fields";
 import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import type { FinanceAuthContext } from "@/lib/finance/finance-authorization";
@@ -36,11 +37,11 @@ export async function registerData(db:PrismaClient,ctx:FinanceAuthContext) {
     db.clubSupplierBill.findMany({where,orderBy:[{dueOn:"asc"},{number:"asc"}]}),
   ]);
   return {
-    parties:parties.map(({tenantId,updatedAt,updatedBy,identity,address,...p})=>({
-      ...p,...(address as {street:string;houseNumber:string;city:string;countryCode:string;postalCode:string}),
+    parties:parties.map(({address,...p})=>({
+      ...withoutFields(p,"tenantId","updatedAt","updatedBy","identity"),...(address as {street:string;houseNumber:string;city:string;countryCode:string;postalCode:string}),
     })),
-    bills:bills.map(({createdBy,approvedBy,closedBy,tenantId,normalized,createdAt,approvedAt,closedAt,...b})=>({
-      ...b,canApprove:createdBy!==ctx.userId && canApproveFinanceCommitments(ctx),
+    bills:bills.map(({createdBy,createdAt,approvedAt,closedAt,...b})=>({
+      ...withoutFields(b,"approvedBy","closedBy","tenantId","normalized"),canApprove:createdBy!==ctx.userId && canApproveFinanceCommitments(ctx),
       createdAt:createdAt.toISOString(),approvedAt:approvedAt?.toISOString(),closedAt:closedAt?.toISOString(),
     })),
   };

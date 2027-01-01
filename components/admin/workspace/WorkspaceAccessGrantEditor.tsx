@@ -152,13 +152,14 @@ export function WorkspaceAccessGrantEditor({
     [organisationLabel],
   );
 
+  const effectiveAccess = viewModel.effectiveAccess;
   const effectiveByAudienceKey = useMemo(() => {
-    const map = new Map<string, (typeof viewModel.effectiveAccess)[number]>();
-    for (const entry of viewModel.effectiveAccess) {
+    const map = new Map<string, (typeof effectiveAccess)[number]>();
+    for (const entry of effectiveAccess) {
       map.set(entry.audienceKey, entry);
     }
     return map;
-  }, [viewModel.effectiveAccess]);
+  }, [effectiveAccess]);
 
   const persistPolicy = useCallback(
     async (input: {

@@ -330,7 +330,6 @@ export default function VlBulkInvitationWorkspace({ canInvite }: { canInvite: bo
                 lang="de"
                 aria-label="Einladungs-E-Mail Vorschau mit Beispieldaten"
                 className="max-h-[420px] overflow-auto rounded border border-border bg-white p-0"
-                // eslint-disable-next-line react/no-danger
                 dangerouslySetInnerHTML={{ __html: emailPreview.html }}
               />
             </div>

@@ -57,7 +57,7 @@ export function StockMovement({action,loan,free,repairs,trackingMode="quantity",
 export type StockSummary={
   id:string; title:string; category:string; location:string; responsible:string; sample:boolean;
   trackingMode?:TrackingMode;serialNumber?:string;
-  free:number; total:number; repair:number; late:number; soon:number; firstLate:string; firstSoon:string; borrowed:number; low:boolean; archive:boolean;
+  free:number; total:number; repair:number; late:number; soon:number; firstLate:string; firstSoon:string; borrowed:number; reserved:number; low:boolean; archive:boolean;
 };
 const match=(x:StockSummary,key:Filter)=>key==="archive"?x.archive:!x.archive&&
   (key==="all"|| (key==="out"?x.borrowed>0:Boolean(x[key])));
@@ -150,7 +150,7 @@ export function StockList({items, initialFilter="all", canIssue=false}:{
             <div className={x.low?"h-full bg-[var(--sce-color-status-warning)]":"h-full bg-[var(--sce-color-status-success)]"} style={{width:(x.total>0?100*x.free/x.total:0)+"%"}}/>
           </div>
           <div className="flex flex-wrap gap-x-3 text-xs text-[color:var(--text-2)]">
-            {x.borrowed>0&&<p>{x.borrowed} ausgeliehen</p>}{x.repair>0&&<p>{x.repair} in Reparatur</p>}
+            {x.borrowed>0&&<p>{x.borrowed} ausgeliehen</p>}{x.reserved>0&&<p>{x.reserved} reserviert</p>}{x.repair>0&&<p>{x.repair} in Reparatur</p>}
           </div>
         </div>
         <div className="space-y-1 pr-6 text-sm tabular-nums">
@@ -172,11 +172,11 @@ export function StockList({items, initialFilter="all", canIssue=false}:{
   </>;
 }
 
-export function Stocktake({action,free,lastCount}:{
-  action:OperationAction; free:number; lastCount?:string;
+export function Stocktake({action,physical,lastCount}:{
+  action:OperationAction; physical:number; lastCount?:string;
 }){
   const [raw,setRaw]=useState("");
-  const delta=/^\d{1,7}$/.test(raw)?Number(raw)-free:null;
+  const delta=/^\d{1,7}$/.test(raw)?Number(raw)-physical:null;
   const changed=delta!==null && delta!==0;
   return <details className="mt-3 border-t border-[var(--border)]">
     <summary className="cursor-pointer py-3 font-semibold">Inventur
@@ -184,12 +184,12 @@ export function Stocktake({action,free,lastCount}:{
     </summary>
     <OperationForm action={action} className="grid gap-3">
       <input type="hidden" name="action" value="count"/>
-      <p className="text-[color:var(--text-2)]">Nur einsatzbereite Stücke im Lager zählen. Ausleihen und Reparaturen bleiben unverändert.</p>
+      <p className="text-[color:var(--text-2)]">Alle einsatzbereiten Stücke im Lager zählen, einschliesslich reservierter Stücke. Ausleihen und Reparaturen bleiben unverändert.</p>
       <label>Gezählt im Lager
         <input type="text" inputMode="numeric" pattern="[0-9]{1,7}" name="quantity" className={field}
           required value={raw} onChange={e=>setRaw(e.target.value)}/>
       </label>
-      <output className="font-medium">Soll {free} Stück{delta===null?"":delta===0?" · Bestand stimmt":" · Differenz "+(delta>0?"+":"")+delta+" Stück"}</output>
+      <output className="font-medium">Soll {physical} Stück{delta===null?"":delta===0?" · Bestand stimmt":" · Differenz "+(delta>0?"+":"")+delta+" Stück"}</output>
       <label>{changed?"Grund für die Abweichung":"Vermerk (optional)"}
         <input className={field} name="movementNote" maxLength={300} required={changed}/>
       </label>
@@ -243,7 +243,7 @@ export function StockHistory({revision,load}:{revision:number;load:(cursor:numbe
           <p className="tabular-nums">
             Verfügbar {r.previousFree!==null&&r.previousFree!==r.free&&<>{r.previousFree} → </>}{r.free} von {r.total}
           </p>
-          {(r.borrowed>0||r.repair>0)&&<p className="text-xs">{r.borrowed} ausgeliehen · {r.repair} in Reparatur</p>}
+          {(r.borrowed>0||r.repair>0||r.reserved>0)&&<p className="text-xs">{r.borrowed} ausgeliehen · {r.reserved} reserviert · {r.repair} in Reparatur</p>}
           {r.note&&<p className="whitespace-pre-wrap">{r.note}</p>}
           <p className="text-xs text-[color:var(--text-2)]"><time dateTime={r.instant}>{r.when}</time> · {r.by}</p>
         </li>)}

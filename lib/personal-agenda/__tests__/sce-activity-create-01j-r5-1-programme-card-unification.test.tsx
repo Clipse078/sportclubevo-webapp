@@ -70,7 +70,7 @@ describe("SCE-ACTIVITY-CREATE-01J R5.1 — match reference-split programme fixtu
       competitionLabel: "Meister",
     });
 
-    const { container } = render(
+    render(
       <SceMatchCard
         model={model}
         density="COMPACT"

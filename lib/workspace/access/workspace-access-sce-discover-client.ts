@@ -1,6 +1,5 @@
 import type { SceListSelectorFetchParams } from "@/lib/sce/list-selector/use-sce-list-selector-query";
 import type { SceSelectorResultGroup } from "@/lib/sce/list-selector/types";
-import { sceSelectorPresentation } from "@/lib/sce/list-selector/entity-presentation";
 
 /**
  * Prepends tenant organisation browse row for workspace ACL selector (canonical function keys stay on ROLE source).

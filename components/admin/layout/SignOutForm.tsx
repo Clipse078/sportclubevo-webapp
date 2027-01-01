@@ -17,7 +17,8 @@ export default function SignOutForm({ children, className }: SignOutFormProps) {
     const installationId = getOrCreatePushInstallationId();
     await unsubscribeLocalWebPushSubscription();
     await signOutAction(installationId);
-    window.location.assign("/login");
+    // Clear the authenticated document and keep it out of the Back history.
+    window.location.replace("/login");
   }
 
   return (

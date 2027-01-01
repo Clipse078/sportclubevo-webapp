@@ -24,21 +24,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  */
 
 import { useState, useEffect, useCallback } from "react";
-import {
-  Mail,
-  Phone,
-  Calendar,
-  MapPin,
-  Plus,
-  Pencil,
-  Trash2,
-  X,
-  ExternalLink,
-  Loader2,
-  AlertCircle,
-  Shield,
-  Star,
-} from "lucide-react";
+import { Phone, Calendar, Plus, Pencil, Trash2, X, ExternalLink, Loader2, AlertCircle, Star } from "lucide-react";
 import Link from "next/link";
 import type { PersonDetail } from "@/lib/people/queries";
 import { PeoplePicker, type PersonPickerResult } from "@/components/shared/PeoplePicker";

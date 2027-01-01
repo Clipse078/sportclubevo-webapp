@@ -87,10 +87,10 @@ function normalizeNotes(value: string | null | undefined): string {
 export function MeetingTraktandumOutcomeActions({
   meetingId,
   meetingSlug,
-  meetingTitle,
+
   agendaItemId,
-  agendaTitle,
-  agendaPosition,
+
+
   agendaNotes,
   canManage,
   testIdPrefix,

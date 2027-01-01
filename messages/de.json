@@ -254,6 +254,16 @@
       "actionsHeader": "Aktionen",
       "tableAriaLabel": "Dokumente",
       "searchInFolder": "Dateien in diesem Ordner suchen",
+      "bulkSelection": "Mehrfachauswahl",
+      "bulkSelectedCount": "{count, plural, one {# Datei ausgewählt} other {# Dateien ausgewählt}}",
+      "bulkSelectVisible": "Alle sichtbaren auswählen",
+      "bulkClear": "Auswahl leeren",
+      "bulkCopyLinks": "Links kopieren",
+      "bulkLinkHint": "Interne Links funktionieren nur mit bestehenden Zugriffsrechten.",
+      "bulkLimit": "Maximal {count} Dateien pro Auswahl.",
+      "bulkCopied": "{count, plural, one {# Link kopiert} other {# Links kopiert}}",
+      "bulkCopyFailed": "Links konnten nicht kopiert werden. Bitte erneut versuchen.",
+      "bulkSelectDocument": "Datei auswählen: {name}",
       "filterAll": "Alle Dateitypen",
       "filterImages": "Bilder",
       "filterOther": "Weitere Dateien",
@@ -674,6 +684,12 @@
       "overdueCount": "{count, plural, one {# überfällige Aufgabe} other {# überfällige Aufgaben}}",
       "dueTodayCount": "{count, plural, one {# heute fällige Aufgabe} other {# heute fällige Aufgaben}}",
       "assignedToday": "Heute zugewiesen",
+      "priorityUrgent": "Dringend",
+      "priorityHigh": "Hoch",
+      "shortOverdue": "{count} überfällig",
+      "shortDue": "{count} heute fällig",
+      "shortAssigned": "{count} heute zugewiesen",
+      "assignedTodayCount": "{count, plural, one {# heute zugewiesene Aufgabe} other {# heute zugewiesene Aufgaben}}",
       "refreshFailed": "Aufgaben konnten nicht aktualisiert werden."
     }
   },
@@ -2478,6 +2494,15 @@
       "platformGovernance": "Governance",
       "platformCommercial": "Commercial",
       "platformOperations": "Operations"
+    },
+    "adaptive": {
+      "areas": "Vereinsbereiche",
+      "expand": "Navigation ausklappen",
+      "collapse": "Navigation einklappen",
+      "overview": "Übersicht",
+      "personal": "Meine Aufgaben",
+      "tasks": "Aufgaben",
+      "submenu": "Untermenü"
     }
   },
   "sce": {

@@ -29,7 +29,6 @@ import type {
   PublishingEventStatus,
   TemporalBucket,
 } from "../event-types";
-import type { PublicationPolicyEvent } from "../policy/publication-policy";
 import {
   resolveOpponentDisplayName,
   resolveCompetitionDisplay,

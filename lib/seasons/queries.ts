@@ -227,6 +227,7 @@ export async function getSeasonDependencyCounts(seasonId: string): Promise<Seaso
  *
  * @deprecated No longer used in the delete path. Kept for test coverage only.
  */
-export function hasSeasonDependencies(_counts: SeasonDependencyCounts): boolean {
+export function hasSeasonDependencies(counts: SeasonDependencyCounts): boolean;
+export function hasSeasonDependencies(): boolean {
   return false;
 }

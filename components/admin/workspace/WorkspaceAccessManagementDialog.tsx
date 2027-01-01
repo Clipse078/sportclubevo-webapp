@@ -87,7 +87,7 @@ export function WorkspaceAccessManagementDialog({
     } finally {
       setLoading(false);
     }
-  }, [apiBase, summaryBase]);
+  }, [apiBase, summaryBase, t]);
 
   useEffect(() => {
     if (open) void load();

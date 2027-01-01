@@ -169,7 +169,7 @@ async function main() {
     assert.equal(await db.team.count({where:{tenantId,slug:"synthetic-revoked-legacy"}}),0);
     // Force just one synthetic audit write to fail in this disposable database.
     // Identity, season and association rows must all roll back with the audit.
-    await db.$executeRaw`CREATE FUNCTION sce_registration_qa_reject_audit() RETURNS trigger LANGUAGE plpgsql AS $ BEGIN RAISE EXCEPTION 'Synthetic audit failure'; END; $`;
+    await db.$executeRaw`CREATE FUNCTION sce_registration_qa_reject_audit() RETURNS trigger LANGUAGE plpgsql AS $qa$ BEGIN RAISE EXCEPTION 'Synthetic audit failure'; END; $qa$`;
     try {
       await db.$executeRaw`CREATE TRIGGER sce_registration_qa_reject_audit BEFORE INSERT ON "AuditLog" FOR EACH ROW WHEN (NEW."moduleKey" = 'teams' AND NEW."afterJson"->>'slug' = 'synthetic-registration-audit-failure') EXECUTE FUNCTION sce_registration_qa_reject_audit()`;
       try {

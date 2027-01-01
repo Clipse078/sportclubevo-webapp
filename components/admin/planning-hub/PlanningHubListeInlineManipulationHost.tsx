@@ -26,7 +26,7 @@ export default function PlanningHubListeInlineManipulationHost({
   focus = null,
   locale = "de-CH",
   timezone = "Europe/Zurich",
-  onSaved,
+
 }: Props) {
   const manipulation = usePlanningHubManipulation();
 

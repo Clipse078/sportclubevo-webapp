@@ -25,6 +25,7 @@ import {
   CheckCircle2,
   Archive,
 } from "lucide-react";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { PopoverContent } from "@/components/ui/Popover";
 import { cn } from "@/lib/cn";
 import type { RegistrationListItem } from "@/lib/registrations/queries";
@@ -575,13 +576,8 @@ export default function RegistrationInbox({
               </p>
               <div className="space-y-1.5">
                 {(Object.keys(secondaryFilterLabels) as ToggleFilterKey[]).map((key) => (
-                  <label key={key} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-[var(--surface-2)]">
-                    <input
-                      type="checkbox"
-                      checked={toggleFilters.has(key)}
-                      onChange={() => toggleFilter(key)}
-                      className="h-4 w-4 shrink-0 rounded border-[var(--border)] accent-[var(--sce-primary)]"
-                    />
+                  <label key={key} htmlFor={filterId + "-" + key} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 hover:bg-[var(--surface-2)]">
+                    <SwitchThumb id={filterId + "-" + key} checked={toggleFilters.has(key)} onChange={() => toggleFilter(key)} aria-label={secondaryFilterLabels[key]} />
                     <span className="text-xs text-[var(--foreground)]">{secondaryFilterLabels[key]}</span>
                   </label>
                 ))}

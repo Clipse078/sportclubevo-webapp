@@ -12,7 +12,6 @@ import {
 import { prisma } from "@/lib/db/prisma";
 import type { TenantDocumentationActorContext } from "@/lib/tenant-documentation/authorization";
 import { actorMatchesAudience } from "@/lib/workspace/access/audience-match";
-import type { AudienceRef } from "@/lib/workspace/access/audience";
 
 export type TenantDocumentationPublishAudience =
   | { mode: "club" }
@@ -51,13 +50,7 @@ export function grantsToAudience(
   return { mode: "org_units", orgUnitIds };
 }
 
-async function loadParentId(pageId: string, tenantId: string): Promise<string | null> {
-  const page = await prisma.tenantDocumentationPage.findFirst({
-    where: { id: pageId, tenantId },
-    select: { parentId: true, spaceId: true },
-  });
-  return page?.parentId ?? null;
-}
+
 
 async function loadSpaceDefaultAudience(
   spaceId: string,

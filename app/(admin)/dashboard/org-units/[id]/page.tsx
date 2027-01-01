@@ -2,14 +2,7 @@ import Link from "next/link";
 import { OrgUnitSceIcon, WorkflowSceIcon } from "@/components/icons/domain-sce-icon-components";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { redirect, notFound } from "next/navigation";
-import {
-  ArrowLeft,
-  Building2,
-  ChevronRight,
-  Clock,
-  Pencil,
-  Shield,
-  Users } from "lucide-react";
+import { ArrowLeft, ChevronRight, Clock, Pencil } from "lucide-react";
 import { auth } from "@/auth";
 import { getOrgUnitById } from "@/lib/org/queries";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
@@ -69,14 +62,7 @@ const CHILD_TYPE_COLORS: Record<string, string> = {
 
 type PageProps = { params: Promise<{ id: string }> };
 
-function getInitials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join("");
-}
+
 
 export default async function OrgUnitDetailPage({ params }: PageProps) {
   const session = await auth();

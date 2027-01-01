@@ -11,17 +11,7 @@ import {
   listTournamentGroupsForPhase,
 } from "../competition-structure/competition-structure-service";
 import type { TournamentCompetitionFormat } from "../competition-structure/types";
-import {
-  TournamentCompetitionConflictError,
-  TournamentCompetitionNotFoundError,
-  TournamentCompetitionValidationError,
-  TournamentFixtureSetConflictError,
-  TournamentFixturesAlreadyExistError,
-  TournamentFormatUnsupportedError,
-  TournamentGenerationInvalidError,
-  TournamentMeetingsPerOpponentInvalidError,
-  TournamentSmartMixTargetInvalidError,
-} from "../errors";
+import { TournamentCompetitionConflictError, TournamentCompetitionNotFoundError, TournamentCompetitionValidationError, TournamentFixtureSetConflictError, TournamentFormatUnsupportedError, TournamentGenerationInvalidError, TournamentMeetingsPerOpponentInvalidError, TournamentSmartMixTargetInvalidError } from "../errors";
 import { canonicalizeParticipantIds, compareParticipantId } from "../fixtures/ordering";
 import {
   generateRoundRobinFixtures,

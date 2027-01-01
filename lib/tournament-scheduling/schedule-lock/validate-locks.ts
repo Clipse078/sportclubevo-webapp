@@ -243,9 +243,7 @@ function buildLockWitnessState(params: {
     ) {
       params.diagnostics.push(
         diag(
-          participantOverlapOrRest(resourceBookings, participantIds, state)
-            ? "PARTICIPANT_OVERLAP"
-            : "MINIMUM_REST",
+          "PARTICIPANT_OVERLAP",
           [lock.fixtureId],
           "Locked assignment conflicts with participant overlap or minimum rest",
           "H3",
@@ -256,12 +254,4 @@ function buildLockWitnessState(params: {
     applyFeasibilitySlot(state, fixture.fixtureId, participantIds, slot);
   }
   return state;
-}
-
-function participantOverlapOrRest(
-  _resourceBookings: unknown,
-  _participantIds: string[],
-  _state: FeasibilitySearchState,
-): boolean {
-  return true;
 }

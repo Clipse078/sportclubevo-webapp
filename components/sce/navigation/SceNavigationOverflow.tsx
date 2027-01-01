@@ -23,9 +23,7 @@ type SceNavigationOverflowProps = {
 
 export function SceNavigationOverflow({
   overflowDomains,
-  activeDomainId,
   openDomainPanelId,
-  routeActiveDisabled,
   isDomainActive,
   overflowOpen,
   onToggle,

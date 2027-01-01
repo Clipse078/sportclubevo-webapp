@@ -185,7 +185,7 @@ export async function resetPlatformAccountPassword(input: {
       intent: "ADMIN_RESET",
     });
 
-    const changedAt = await applyAuthorizedCredentialUpdate(tx, {
+    await applyAuthorizedCredentialUpdate(tx, {
       userId: user.id,
       email: user.email,
       passwordHash,

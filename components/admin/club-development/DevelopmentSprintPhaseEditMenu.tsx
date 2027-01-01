@@ -61,12 +61,15 @@ export default function DevelopmentSprintPhaseEditMenu({
 
   const editable = canManage && sprint.status !== "COMPLETED";
 
-  useEffect(() => {
+  const snapshotKey = JSON.stringify([sprint.id, sprint.title, sprint.goal, sprint.startsAt, sprint.endsAt]);
+  const [previousSnapshot, setPreviousSnapshot] = useState(snapshotKey);
+  if (previousSnapshot !== snapshotKey) {
+    setPreviousSnapshot(snapshotKey);
     setTitle(sprint.title);
     setGoal(sprint.goal ?? "");
     setStartsAt(toDateInputValue(sprint.startsAt));
     setEndsAt(toDateInputValue(sprint.endsAt));
-  }, [sprint.endsAt, sprint.goal, sprint.startsAt, sprint.title]);
+  }
 
   useEffect(() => {
     if (!menuOpen) return;

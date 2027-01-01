@@ -158,10 +158,10 @@ const operationPersonas = new Map([
   ["app/(admin)/vereinsleitung/material/page.tsx", "Synthetic Tenant Admin with Vereinsleitung access and targets.manage or meetings.manage"],
 ]);
 
-export function inferPermissions(module, sourceFile) {
+export function inferPermissions(module, sourceFile, guards) {
   if (sourceFile === "app/(admin)/dashboard/teams/[teamId]/material/page.tsx") return ["teams.view", "users.manage_memberships"];
   if (operationPersonas.has(sourceFile)) return ["users.manage_memberships"];
-  const extracted = extractRequiredPermissions(sourceFile);
+  const extracted = guards ? guards.found : extractRequiredPermissions(sourceFile);
   if (extracted?.length) return extracted;
   return PERMISSION_FALLBACK[module] ?? PERMISSION_FALLBACK.workspace;
 }
@@ -184,8 +184,8 @@ export function isHighRiskRoute(urlPattern) {
   );
 }
 
-export function runStaticCanonicalAudit() {
-  const entries = loadRegistryEntries().filter(
+export function runStaticCanonicalAudit(registry = loadRegistryEntries()) {
+  const entries = registry.filter(
     (entry) =>
       entry.migrationPackage === "DS2-07G" &&
       entry.routeKind === "RENDERABLE_PAGE" &&
@@ -206,16 +206,16 @@ export function runStaticCanonicalAudit() {
   return { entriesScanned: entries.length, defects };
 }
 
-export function buildVerificationMatrix({ evidenceBySource = {}, authenticatedBrowserAvailable = false } = {}) {
-  const registry = loadRegistryEntries();
+export function buildVerificationMatrix({ evidenceBySource = {}, registry = loadRegistryEntries() } = {}) {
   const rows = [];
   for (const entry of registry) {
     if (entry.migrationPackage !== "DS2-07G" || entry.routeKind !== "RENDERABLE_PAGE") continue;
     const evidence = evidenceBySource[entry.sourceFile] ?? null;
-    const permissions = inferPermissions(entry.module, entry.sourceFile);
+    const guards = inspectedGuards(entry.sourceFile);
+    const permissions = inferPermissions(entry.module, entry.sourceFile, guards);
     const archetype = inferPageArchetype(entry.sourceFile, entry.intercept);
     const persona = operationPersonas.get(entry.sourceFile) ??
-      (inspectedGuards(entry.sourceFile).platform ? "Synthetic SCE Superadmin (global context)" :
+      (guards.platform ? "Synthetic SCE Superadmin (global context)" :
         permissions.some(key => key === "billing.view" || key === "billing.manage") ? "Synthetic SCE Superadmin (platform billing permission)" :
           inferTestPersona(entry.module));
     const automated = entry.architecture === "CANONICAL" ? "PASSED" : "PENDING";

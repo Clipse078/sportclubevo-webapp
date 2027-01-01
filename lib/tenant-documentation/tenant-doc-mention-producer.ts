@@ -11,9 +11,6 @@ import { createNotificationIdempotent } from "@/lib/notifications/notification-s
 import { loadEffectivePreferencesForUsers } from "@/lib/notifications/preference-service";
 import { buildTenantDocMentionCopy } from "@/lib/notifications/tenant-documentation-copy";
 import { tenantDocumentationPageHref } from "@/lib/tenant-documentation/navigation";
-import { resolvePageEffectiveAccess } from "@/lib/tenant-documentation/page-access-service";
-import { TenantDocumentationAccessLevel } from "@prisma/client";
-import { accessLevelPermits } from "@/lib/tenant-documentation/authorization";
 import { resolveTenantDocumentationActor } from "@/lib/tenant-documentation/authorization";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 

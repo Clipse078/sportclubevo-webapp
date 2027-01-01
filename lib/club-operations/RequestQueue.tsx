@@ -7,7 +7,7 @@ import type {RequestState} from "./workflows";
 const labels:Record<RequestState,string>={
   draft:"Entwurf",submitted:"Eingereicht",returned:"Zur Ergänzung",approved:"Genehmigt",rejected:"Abgelehnt",withdrawn:"Zurückgezogen"
 };
-type Summary={id:string;title:string;category:string;state:RequestState;material:boolean;archived:boolean;mine:boolean;changed:string;counterpart?:string;returnBy?:{iso:string;label:string;expired:boolean;today:boolean}};
+type Summary={id:string;title:string;category:string;state:RequestState;material:boolean;shortageReview?:boolean;archived:boolean;mine:boolean;changed:string;counterpart?:string;returnBy?:{iso:string;label:string;expired:boolean;today:boolean}};
 export function RequestQueue({rows,inbox,initial}:{rows:Summary[];inbox:boolean;initial:string}){
   const [q,search]=useState(initial);
   const [state,filter]=useState("");
@@ -66,6 +66,7 @@ export function RequestQueue({rows,inbox,initial}:{rows:Summary[];inbox:boolean;
       className="grid min-w-0 items-center gap-2 border-t border-[var(--border)] p-4 hover:bg-[var(--surface-2)] sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
       <div>
         <strong>{r.title}</strong>
+        {r.shortageReview&&<p className="mt-1 text-sm font-medium" data-sce-status-tone="waiting">Beschaffungsprüfung</p>}
         {r.counterpart&&<p className="mt-1 text-sm">{r.mine?"Freigabe durch":"Von"} {r.counterpart}</p>}
         <p className="mt-1 text-xs text-[color:var(--text-2)]">
           {[r.category,r.id.slice(-8),r.material?"Material":""].filter(Boolean).join(" · ")}

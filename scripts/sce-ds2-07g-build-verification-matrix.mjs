@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   buildVerificationMatrix,
+  loadRegistryEntries,
   runStaticCanonicalAudit,
   summarizeMatrix,
 } from "./lib/sce-ds2-07g-verification.mjs";
@@ -23,7 +24,9 @@ function loadEvidenceBySource() {
   }
 }
 
-const staticAudit = runStaticCanonicalAudit();
+// One immutable input snapshot for both passes of this generation.
+const registry = loadRegistryEntries();
+const staticAudit = runStaticCanonicalAudit(registry);
 if (staticAudit.defects.length > 0) {
   console.error(
     `[sce-ds2-07g] static canonical audit found ${staticAudit.defects.length} defect(s); matrix still generated`,
@@ -37,7 +40,7 @@ const evidenceBySource = loadEvidenceBySource();
 const authenticatedBrowserAvailable = Boolean(
   process.env.SCE_DS2_07G_LOGIN_EMAIL?.trim() && process.env.SCE_DS2_07G_LOGIN_PASSWORD?.trim(),
 );
-const rows = buildVerificationMatrix({ evidenceBySource, authenticatedBrowserAvailable });
+const rows = buildVerificationMatrix({ evidenceBySource, authenticatedBrowserAvailable, registry });
 const summary = summarizeMatrix(rows, { authenticatedBrowserAvailable, evidenceBySource });
 
 mkdirSync(join(ROOT, "lib/design-system"), { recursive: true });

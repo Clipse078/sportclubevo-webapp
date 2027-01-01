@@ -26,16 +26,7 @@ import { useRef, useState } from "react";
 import { SceOverflowMenu, SceOverflowMenuItem } from "@/components/sce/actions/SceOverflowMenu";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import {
-  ExternalLink,
-  Save,
-  ChevronLeft,
-  Copy,
-  Check,
-  MoreHorizontal,
-  Monitor,
-  Wifi,
-} from "lucide-react";
+import { ExternalLink, Save, ChevronLeft, Copy, Check, MoreHorizontal, Wifi } from "lucide-react";
 import type { InboardRow } from "@/lib/infoboard/types";
 import { STATUS_META, TEMPLATE_LABELS, infoboardKioskUrl } from "@/lib/infoboard/types";
 import {
@@ -94,7 +85,7 @@ export function InboardDetailClient({
 
   // Anzeige tab state
   const [displayTheme, setDisplayTheme] = useState<string | null>(board.displayTheme);
-  const [anzeigeNameValue, setAnzeigeNameValue] = useState(board.name);
+  const [anzeigeNameValue] = useState(board.name);
   const [anzeigeTemplatetype, setAnzeigeTemplatetype] = useState(board.templateType);
   const [trainingShowLogos, setTrainingShowLogos] = useState(
     board.screen1TrainingShowLogos ?? true,
@@ -320,7 +311,7 @@ export function InboardDetailClient({
                   ? "border-[var(--sce-primary)] text-[var(--sce-primary)]"
                   : "border-transparent text-[var(--text-2)] hover:text-[var(--foreground)]"
               }`}
-              aria-selected={activeTab === tab.id}
+              aria-current={activeTab === tab.id ? "page" : undefined}
               data-testid={`tab-${tab.id}`}
             >
               {tab.label}

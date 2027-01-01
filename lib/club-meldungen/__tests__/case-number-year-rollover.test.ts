@@ -3,7 +3,6 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { PrismaClient } from "@prisma/client";
 import {
   calendarYearInTenantTimezone,
   calendarYearInTimeZone,

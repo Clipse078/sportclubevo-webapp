@@ -28,16 +28,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import {
-  fetchMeteoSwissWeather,
-  parseVqha80Csv,
-  parseVqha80Timestamp,
-  deriveCondition,
-  METEOSWISS_STATION,
-  REVALIDATE_SECONDS,
-  STALE_THRESHOLD_MS,
-} from "../providers/meteoswiss-weather-provider";
-import { WEATHER_UNAVAILABLE } from "../weather-types";
+import { fetchMeteoSwissWeather, parseVqha80Csv, parseVqha80Timestamp, METEOSWISS_STATION, REVALIDATE_SECONDS, STALE_THRESHOLD_MS } from "../providers/meteoswiss-weather-provider";
 
 // ── VQHA80 CSV fixture ────────────────────────────────────────────────────────
 
@@ -92,7 +83,6 @@ function makeTimestamp(offsetMs = -5 * 60 * 1_000): string {
 }
 
 const CURRENT_DATE = makeTimestamp();
-const CURRENT_MS = Date.now();
 
 // ── Fetch mocks ───────────────────────────────────────────────────────────────
 

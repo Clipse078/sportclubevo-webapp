@@ -1,7 +1,8 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { Globe, Monitor } from "lucide-react";
+
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { cn } from "@/lib/cn";
 import type { WizardFormData } from "./types";
 
@@ -109,36 +110,14 @@ function ToggleRow({
         >
           {label}
         </p>
-        <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-2)]">
+        <p id={id + "-description"} className="mt-0.5 text-xs leading-relaxed text-[var(--text-2)]">
           {description}
         </p>
       </div>
 
       {/* Toggle */}
       <div className="mt-0.5 shrink-0">
-        <input
-          id={id}
-          type="checkbox"
-          role="switch"
-          checked={checked}
-          onChange={(e) => onChange(e.target.checked)}
-          aria-checked={checked}
-          className="sr-only"
-        />
-        <div
-          className={cn(
-            "relative h-5 w-9 rounded-full transition-colors duration-150",
-            checked ? "bg-[var(--sce-primary)]" : "bg-[var(--border-strong)]",
-          )}
-          aria-hidden="true"
-        >
-          <span
-            className={cn(
-              "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-150",
-              checked ? "translate-x-4" : "translate-x-0.5",
-            )}
-          />
-        </div>
+        <SwitchThumb id={id} checked={checked} onChange={onChange} aria-label={label} aria-describedby={id + "-description"} />
       </div>
     </label>
   );

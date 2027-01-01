@@ -1,5 +1,38 @@
 {
   "Workspace": {
+    "table": {
+      "fileTypeLabel": "Type de fichier",
+      "nameHeader": "Nom",
+      "modifiedHeader": "Modifié",
+      "sizeHeader": "Taille",
+      "versionHeader": "Version",
+      "uploadedByHeader": "Importé par",
+      "favoriteHeader": "Favori",
+      "actionsHeader": "Actions",
+      "tableAriaLabel": "Documents",
+      "searchInFolder": "Rechercher des fichiers dans ce dossier",
+      "filterAll": "Tous les types",
+      "filterImages": "Images",
+      "filterOther": "Autres fichiers",
+      "filterUnversioned": "Sans version",
+      "sortLabel": "Trier les fichiers",
+      "sortDefault": "Par défaut",
+      "sortName": "Nom A–Z",
+      "sortNewest": "Dernière modification",
+      "filteredCount": "{count} documents sur {total}",
+      "noMatchingFiles": "Aucun fichier correspondant dans ce dossier.",
+      "clearFilters": "Réinitialiser les filtres",
+      "bulkSelection": "Sélection multiple",
+      "bulkSelectedCount": "{count, plural, one {# fichier sélectionné} other {# fichiers sélectionnés}}",
+      "bulkSelectVisible": "Tout sélectionner (visible)",
+      "bulkClear": "Effacer la sélection",
+      "bulkCopyLinks": "Copier les liens",
+      "bulkLinkHint": "Les liens internes nécessitent les droits d’accès existants.",
+      "bulkLimit": "{count} fichiers au maximum par sélection.",
+      "bulkCopied": "{count, plural, one {# lien copié} other {# liens copiés}}",
+      "bulkCopyFailed": "Impossible de copier les liens. Veuillez réessayer.",
+      "bulkSelectDocument": "Sélectionner le fichier : {name}"
+    },
     "preview": {
       "retryPreview": "Réessayer",
       "previewTooLarge": "Ce fichier est trop volumineux pour l’aperçu compact.",
@@ -255,6 +288,12 @@
       "overdueCount": "{count, plural, one {# tâche en retard} other {# tâches en retard}}",
       "dueTodayCount": "{count, plural, one {# tâche à terminer aujourd’hui} other {# tâches à terminer aujourd’hui}}",
       "assignedToday": "Attribuée aujourd’hui",
+      "priorityUrgent": "Urgente",
+      "priorityHigh": "Élevée",
+      "shortOverdue": "{count} en retard",
+      "shortDue": "{count} pour aujourd’hui",
+      "shortAssigned": "{count, plural, one {# attribuée aujourd’hui} other {# attribuées aujourd’hui}}",
+      "assignedTodayCount": "{count, plural, one {# tâche attribuée aujourd’hui} other {# tâches attribuées aujourd’hui}}",
       "refreshFailed": "Impossible d’actualiser les tâches."
     }
   },
@@ -958,6 +997,15 @@
       "platformGovernance": "Gouvernance",
       "platformCommercial": "Commercial",
       "platformOperations": "Opérations"
+    },
+    "adaptive": {
+      "areas": "Espaces du club",
+      "expand": "Développer la navigation",
+      "collapse": "Réduire la navigation",
+      "overview": "Aperçu",
+      "personal": "Mes tâches",
+      "tasks": "Tâches",
+      "submenu": "Sous-menu"
     }
   }
 }

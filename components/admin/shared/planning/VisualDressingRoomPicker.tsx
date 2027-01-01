@@ -16,7 +16,7 @@
  * distinguish the two assignment slots.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Check, DoorOpen, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type {
@@ -27,7 +27,6 @@ import {
   RESOURCE_CARD_DRESSING_SELECTED_CLASSES,
   RESOURCE_CARD_DRESSING_SELECTED_ICON_TILE_CLASSES,
   RESOURCE_CARD_DRESSING_SELECTED_SUMMARY_CLASSES,
-  RESOURCE_SEMANTIC_DRESSING_ICON_CLASS,
 } from "./resource-card-selection-style";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -94,9 +93,7 @@ function OccupiedRoomChip({
   const [pendingOccupiedConfirm, setPendingOccupiedConfirm] = useState(false);
   const isSharedSelection = isSelected;
 
-  useEffect(() => {
-    if (isSelected) setPendingOccupiedConfirm(false);
-  }, [isSelected, resourceId]);
+  if(isSelected&&pendingOccupiedConfirm)setPendingOccupiedConfirm(false);
 
   const conflictTime =
     annotation?.conflictStartAt && annotation?.conflictEndAt

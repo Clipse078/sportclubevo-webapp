@@ -7,7 +7,8 @@ import { TaskContextType } from "@prisma/client";
 export function isPrimaryDocumentContextForImmutableEvidence(task: {
   contextType: TaskContextType | null;
   contextId: string | null;
-}): boolean {
+}): boolean;
+export function isPrimaryDocumentContextForImmutableEvidence(): boolean {
   return false;
 }
 

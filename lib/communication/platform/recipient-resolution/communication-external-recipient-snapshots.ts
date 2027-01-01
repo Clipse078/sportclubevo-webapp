@@ -5,15 +5,8 @@
 import { prisma } from "@/lib/db/prisma";
 import type { CommunicationAudienceSpec } from "@/lib/communication/platform/audience/zielgruppe-definition";
 import type { PlatformCommunicationRecipientKind } from "@prisma/client";
-import {
-  EXTERNAL_IN_APP_UNAVAILABLE,
-  resolveExternalEmailDeliveryCapability,
-  type ExternalSnapshotDeliveryCapability,
-} from "@/lib/communication/platform-email/delivery-capability";
-import {
-  dedupeExternalContactsAgainstPersonEmails,
-  resolveExternalContactIdsFromAudience,
-} from "@/lib/communication/platform/recipient-resolution/external-contact-resolution";
+import { resolveExternalEmailDeliveryCapability, type ExternalSnapshotDeliveryCapability } from "@/lib/communication/platform-email/delivery-capability";
+import { dedupeExternalContactsAgainstPersonEmails } from "@/lib/communication/platform/recipient-resolution/external-contact-resolution";
 import { resolveAudienceCandidates } from "@/lib/communication/platform/recipient-resolution/audience-candidate-resolver";
 
 export type CommunicationExternalSnapshotRow = {

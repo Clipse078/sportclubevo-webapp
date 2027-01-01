@@ -77,7 +77,7 @@ function planningHubListeOperationalPanelId(itemId: string): string {
 
 export default function PlanningHubListeActivityRow({
   item,
-  dayKey: _dayKey,
+
   locale,
   timezone,
   tenantClubName,

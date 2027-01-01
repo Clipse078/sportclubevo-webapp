@@ -137,9 +137,15 @@ describe("SCE-TOURNAMENT-PLANNER-02D R6 — real creator flow", () => {
     const pitchRows = within(pitchesSection).getAllByTestId(/tournament-composer-pitch-row-/);
     expect(pitchRows).toHaveLength(3);
 
+    // Accepted DS-06-R3: SCE proposes fields and rounds, not playing formats.
     for (const row of pitchRows) {
-      const formatSelect = within(row).getByTestId(/tournament-pitch-format-/) as HTMLSelectElement;
-      expect(formatSelect.value).not.toBe("");
+      expect(within(row).getByTestId(/tournament-pitch-format-/)).toHaveValue("");
+    }
+    for (const [index, value] of ["3", "3", "6"].entries()) {
+      fireEvent.change(within(pitchRows[index]).getByTestId(/tournament-pitch-format-/), { target: { value } });
+    }
+    for (const [index, value] of ["3", "3", "6"].entries()) {
+      expect(within(pitchRows[index]).getByTestId(/tournament-pitch-format-/)).toHaveValue(value);
     }
 
     await waitFor(() => {

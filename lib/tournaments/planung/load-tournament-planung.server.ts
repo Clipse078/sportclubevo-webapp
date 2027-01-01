@@ -224,7 +224,7 @@ export async function loadTournamentPlanungViewModel(params: {
 
   let feasibility = null;
   let smartTiming = null;
-  let optimisation = null;
+  const optimisation = null;
   let scheduleConsistencyStatus: ReturnType<typeof assessPlanungScheduleConsistency> | null = null;
 
   const hasPersistedSchedule = assignments.length > 0;

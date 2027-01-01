@@ -1,4 +1,5 @@
 // @vitest-environment node
+type BrowserFixture = Window & { lookups: Array<(result:{kind:"ready"; products:unknown})=>void> };
 import {compile} from 'tailwindcss';
 import {existsSync,readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -63,8 +64,8 @@ browserTest('sponsor prices apply only after explicit selection and retain edita
  const pick=page.getByRole("combobox",{name:/Produkt oder bisherige/});
  const values=Array.from({length:200},(_,index)=>({name:index?"W".repeat(40)+index:"Trikotsponsor 26/27",amountMinor:75035+index}));
  const offer=async (index:number)=>{
-   await page.waitForFunction(i=>(window as any).lookups.length>i,index);
-   await page.evaluate(({index,values})=>(window as any).lookups[index]({kind:"ready",products:values}),{index,values});
+   await page.waitForFunction(i=>(window as typeof window & BrowserFixture).lookups.length>i,index);
+   await page.evaluate(({index,values})=>(window as typeof window & BrowserFixture).lookups[index]({kind:"ready",products:values}),{index,values});
  };
  await summary.waitFor();
  expect(await page.evaluate("window.lookups.length")).toBe(0);

@@ -201,10 +201,9 @@ export default function SceTournamentFixturePresentation({
   );
 
   if (asChildProps) {
-    const { className: _ignored, ...rest } = asChildProps;
     return (
       <div
-        {...rest}
+        {...asChildProps}
         className={rootClassName}
         data-testid={testId}
         data-sce-tournament-fixture-density={density}
