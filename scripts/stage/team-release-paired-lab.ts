@@ -223,14 +223,14 @@ async function main(){
             if(e.hadRecentInput)continue;
             w.qaCls=(w.qaCls??0)+(e.value??0);
             // Capture geometry only, no DOM content, personal data, selectors or URLs.
-            const rect=(r:DOMRectReadOnly)=>({x:Math.round(r.x),y:Math.round(r.y),width:Math.round(r.width),height:Math.round(r.height)});
             if((e.value??0)>0 && (w.qaShifts?.length??0)<12)w.qaShifts?.push({
               time:Math.round(e.startTime),value:e.value??0,
               sources:(e.sources??[]).slice(0,5).map(source=>{
                 const node=source.node;
                 const el=node instanceof Element?node:node?.parentElement;
                 return {tag:el?.tagName??null,inMain:!!el?.closest("main"),inHeader:!!el?.closest("header,[data-meeting-workspace-detail-header]"),
-                  previous:rect(source.previousRect),current:rect(source.currentRect)};
+                  previous:{x:Math.round(source.previousRect.x),y:Math.round(source.previousRect.y),width:Math.round(source.previousRect.width),height:Math.round(source.previousRect.height)},
+                  current:{x:Math.round(source.currentRect.x),y:Math.round(source.currentRect.y),width:Math.round(source.currentRect.width),height:Math.round(source.currentRect.height)}};
               }),
             });
           }
