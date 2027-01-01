@@ -2599,6 +2599,7 @@ model TeamSeasonCompetition {
 }
 
 model Person {
+  staffAvailability StaffAvailability[]
  dispatchJobs ConsentDispatchJob[]
  dispatchSettings ConsentDispatchSetting[]
  consentCampaignAuditEvents ConsentCampaignAuditEvent[] @relation("CampaignAuditActor")
@@ -13976,4 +13977,16 @@ model MaterialSupplierReceiptClaim {
   event MaterialSupplierOrderEvent @relation(fields: [tenantId, orderId, eventRevision], references: [tenantId, orderId, revision], onDelete: Cascade, onUpdate: Cascade, map: "MaterialSupplierReceiptClaim_event_fkey")
   @@id([tenantId, cartId, article, stockRevision])
   @@index([tenantId, orderId, eventRevision])
+}
+
+model StaffAvailability {
+  tenantId String
+  personId String
+  day String
+  state String
+  updatedBy String
+  updatedAt DateTime @updatedAt
+  person Person @relation(fields: [tenantId, personId], references: [tenantId, id], onDelete: Cascade)
+
+  @@id([tenantId, personId, day])
 }
