@@ -2067,6 +2067,23 @@ jobs:
             components/admin/teams/useDeferredDisclosure.ts \
             components/admin/teams/__tests__/TeamCockpitVisibilityBar.test.tsx \
             components/admin/teams/__tests__/sce-people-team-onboarding-01b-roster-ux.test.tsx
+      - name: Exact scoped shared shell and deferred notification regressions
+        if: github.event.pull_request.head.ref == 'codex/stage-release-team-creation-20261231'
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/team-shell-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" \
+            lib/nav/__tests__/adaptive-club-navigation.test.ts \
+            'app/(admin)/__tests__/admin-layout-auth-gate.test.ts' \
+            components/admin/notifications/__tests__/NotificationReadState.test.tsx \
+            components/admin/notifications/__tests__/notification-refresh.test.ts
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const suites=data.testResults??[];
+          const cases=suites.flatMap(suite=>suite.assertionResults??[]);
+          if(suites.length!==4||cases.length!==34||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(suite=>suite.status!=="passed"))process.exit(1);
+          console.log("Shared shell: "+cases.length+" passed, no skipped cases.");
+          JS
       - name: Focused directory, cockpit, publication, rollover and draft QA
         run: |
           set -euo pipefail
