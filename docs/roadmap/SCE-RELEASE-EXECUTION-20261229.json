@@ -4755,7 +4755,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2027-01-01T02:45:59.895Z",
+      "asOf": "2027-01-01T03:00:31.296Z",
       "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -7412,25 +7412,25 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2027-01-01T02:45:59.895Z",
-        "localTime": "2027-01-01T03:45:00+01:00",
+        "asOf": "2027-01-01T03:00:31.296Z",
+        "localTime": "2027-01-01T04:00:00+01:00",
         "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
         "prodExternalChange": "Earlier external #1207 observed 23:45 CET; unchanged since; no PROD/FCA writes by this run.",
         "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
-        "healthAt": "2027-01-01T02:45:25.864Z",
+        "healthAt": "2027-01-01T02:59:56.192Z",
         "health": 200,
         "diag": 200,
         "identity": "PASS",
         "newStageDeliveries": 0,
-        "deliveryAttribution": "No new deployment since 03:30. Exact #1274 external STAGE revision remains READY, HTTP 200 diagnostic identity PASS (ACCEPTANCE).",
+        "deliveryAttribution": "No new STAGE deployment since 03:45. Exact #1274 external release remains READY, healthy ACCEPTANCE.",
         "deployedOriginalStageEvaluation": 82,
         "verifiedOriginalStageEvaluation": 40,
         "originalNotYetDeployed": 0,
         "additionalCR084": "Partial STAGE evaluation; #1274 inline search/sidebar enhancements live, successor #1237 in CI; final HOLD.",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "Successor bdf6cf8 published and verified, 12/16 applicable green, four running, zero failures as of checkpoint; six governance green. Integrated build/typecheck and signed-in selected-team custody now green. Navigation and finance timed comparison outstanding. No final acceptance, merge, or deployment; no production/FCA writes."
+        "work": "14/16 applicable jobs green, six governance green; finance comparison failed (funding hard 2; relative 13), mobile material now passes both absolute budgets; navigation baseline still running after signed-in step failure, log not yet available. Independent anonymous Stage permissions: task and notification GET 401, session no user. Existing team source exact equality and strengthened browser coverage reconciled; no stale merge, no PROD/FCA writes, no final acceptance."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -13972,6 +13972,456 @@
         ],
         "stageIdentity": "PASS",
         "stageFingerprint": "f2b339b5eb5271d1"
+      },
+      "previousFifteenMinuteCheckpoint0400": {
+        "asOf": "2027-01-01T02:45:59.895Z",
+        "localTime": "2027-01-01T03:45:00+01:00",
+        "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+        "prodExternalChange": "Earlier external #1207 observed 23:45 CET; unchanged since; no PROD/FCA writes by this run.",
+        "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+        "healthAt": "2027-01-01T02:45:25.864Z",
+        "health": 200,
+        "diag": 200,
+        "identity": "PASS",
+        "newStageDeliveries": 0,
+        "deliveryAttribution": "No new deployment since 03:30. Exact #1274 external STAGE revision remains READY, HTTP 200 diagnostic identity PASS (ACCEPTANCE).",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial STAGE evaluation; #1274 inline search/sidebar enhancements live, successor #1237 in CI; final HOLD.",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "Successor bdf6cf8 published and verified, 12/16 applicable green, four running, zero failures as of checkpoint; six governance green. Integrated build/typecheck and signed-in selected-team custody now green. Navigation and finance timed comparison outstanding. No final acceptance, merge, or deployment; no production/FCA writes."
+      },
+      "reconciliation0400": {
+        "candidate": "bdf6cf87e7386bcb50f7a65df522062c273e9a12",
+        "tree": "329f144181b584bcd8a0ac3bf58f5e37359e28ef",
+        "run": 53076949543,
+        "pr": 1237,
+        "applicable": {
+          "passed": 14,
+          "failed": 1,
+          "inProgress": 1
+        },
+        "governancePassed": 6,
+        "finance": {
+          "job": 164357448222,
+          "status": "FAILED_COMPARISON_ALL_PRECEDING_FUNCTIONAL_STEPS_GREEN",
+          "candidateArtifact": 18375459108,
+          "baselineArtifact": 18377326585,
+          "hard": [
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat LCP",
+              "reason": "budget",
+              "after": 1224,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat useful route",
+              "reason": "budget",
+              "after": 1240.8648429999994,
+              "target": 1000
+            }
+          ],
+          "relative": [
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 1440,
+              "metric": "repeat TTFB",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 21.699999999953434,
+              "after": 25.099999999976717
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 3440,
+              "metric": "cold LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 440,
+              "after": 492
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "repeat TTFB",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 67.19999999995343,
+              "after": 75.09999999997672
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "repeat useful route",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 170.41540000000168,
+              "after": 188.93492999999944
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "open preview",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 119.55808199999956,
+              "after": 209.4544079999996
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "cold LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 144,
+              "after": 168
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "open preview",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 115.23397699999623,
+              "after": 130.02639299999282
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "funding",
+              "width": 1440,
+              "metric": "repeat TTFB",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 18.699999999953434,
+              "after": 23.70000000006985
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "funding",
+              "width": 3440,
+              "metric": "repeat TTFB",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 17.399999999906868,
+              "after": 22.5
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "repeat LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 96,
+              "after": 112
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "repeat TTFB",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 61.9000000001397,
+              "after": 76
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "repeat useful route",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 119.25659400000586,
+              "after": 135.91308800000115
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "cold LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 112,
+              "after": 128
+            }
+          ],
+          "mobile": [
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "cold LCP",
+              "before": 1268,
+              "after": 1304,
+              "target": 2500
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat LCP",
+              "before": 1236,
+              "after": 1224,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat TTFB",
+              "before": 152.30000000004657,
+              "after": 152.30000000004657,
+              "target": 300
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat useful route",
+              "before": 1245.2681329999978,
+              "after": 1240.8648429999994,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "open preview",
+              "before": 258.5066749999969,
+              "after": 264.2077669999999,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "CLS",
+              "before": 0.00038519112060778727,
+              "after": 0.00038519112060778727,
+              "target": 0.05
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "funding",
+              "width": 390,
+              "metric": "repeat transfer bytes",
+              "before": 496932,
+              "after": 482312,
+              "target": null
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "cold LCP",
+              "before": 900,
+              "after": 916,
+              "target": 2500
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat LCP",
+              "before": 896,
+              "after": 916,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat TTFB",
+              "before": 152.30000000004657,
+              "after": 152.30000000004657,
+              "target": 300
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat useful route",
+              "before": 956.4294489999884,
+              "after": 970.9185029999935,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "open preview",
+              "before": 290.7680909999981,
+              "after": 306.31702300000325,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "CLS",
+              "before": 0.000550400542101931,
+              "after": 0.000550400542101931,
+              "target": 0.05
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat transfer bytes",
+              "before": 441420,
+              "after": 436939,
+              "target": null
+            }
+          ],
+          "meaningfulProgress": "Material 390 uncached repeat LCP 916 ms and useful route 970.92 ms, both pass 1000; previous 20ed useful 1048.57 failed. Funding repeat LCP 1224 ms/useful 1240.86 ms remain above 1000, prior 1300/1335.64. FCP 880ms, CSS ends ~851ms, LCP 1232ms in representative candidate funding visit; suggests delayed route reveal after first paint, not yet proven causal. Material first paint/LCP 904ms in representative visit. Candidate funding repeat transfer 482312 vs baseline 496932 bytes. No waiver."
+        },
+        "navigation": {
+          "job": 164357448276,
+          "status": "RUNNING_BASELINE_AFTER_SIGNED_IN_STEP_FAILURE; exact failure log still unavailable",
+          "functionalArtifact": 18376692412,
+          "candidateArtifact": 18377400422
+        },
+        "receiptBill": {
+          "job": 164357448803,
+          "status": "PASS",
+          "artifact": 18377066479,
+          "visual": "Exact synthetic order/backorder desktop and phone images from logs reviewed; visible confirmation is toggle, amounts stacked/summary retained, narrow native commitment select truncates long option text. Actual receipt-bill full artifact not extracted; target WebP unavailable in image viewer, related SVG text examined. Not independent target 9.5."
+        },
+        "stageAnonymousSecurity": {
+          "at": "2027-01-01T02:53:43.817Z",
+          "out": [
+            {
+              "path": "/api/notifications/summary",
+              "status": 401,
+              "authorization": "DENIED",
+              "hasPrivatePayload": false
+            },
+            {
+              "path": "/api/tasks/context-options",
+              "status": 401,
+              "authorization": "DENIED",
+              "hasPrivatePayload": false
+            },
+            {
+              "path": "/api/auth/session",
+              "status": 200,
+              "authorization": "NO_AUTHENTICATED_USER",
+              "hasPrivatePayload": false
+            }
+          ]
+        },
+        "priorityPrs": [
+          {
+            "n": 1234,
+            "state": "closed",
+            "merged": true,
+            "head": "e2a18cd4bd7d7f3d38b2e0ec02084451f62f72d8",
+            "base": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
+            "mergeable": null
+          },
+          {
+            "n": 1235,
+            "state": "closed",
+            "merged": true,
+            "head": "e76ed1fc85322a62e257f15e4e466bb59b93ea28",
+            "base": "0f66629546259b6bafb9297ee17322eeae74a8b6",
+            "mergeable": null
+          },
+          {
+            "n": 1237,
+            "state": "open",
+            "merged": false,
+            "head": "bdf6cf87e7386bcb50f7a65df522062c273e9a12",
+            "base": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+            "mergeable": true
+          },
+          {
+            "n": 1238,
+            "state": "open",
+            "merged": false,
+            "head": "8f1aacf0b9a1f14626df0d349745f025bada8fd6",
+            "base": "04da81b549f65e1e393700e559c8af9b0abbc941",
+            "mergeable": false
+          },
+          {
+            "n": 1239,
+            "state": "open",
+            "merged": false,
+            "head": "059c818f818235b56cfa96c8fbf0208e623d47ac",
+            "base": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
+            "mergeable": false
+          },
+          {
+            "n": 1240,
+            "state": "open",
+            "merged": false,
+            "head": "24d3ec9e231b388d743f0fd64623d3427dcf9ada",
+            "base": "41b49d9d60ec62273c89601c53e5957304f91f23",
+            "mergeable": false
+          },
+          {
+            "n": 1241,
+            "state": "open",
+            "merged": false,
+            "head": "238e2dd1c6a1f7832544600279c60a1cfeb0ed88",
+            "base": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
+            "mergeable": false
+          },
+          {
+            "n": 1242,
+            "state": "open",
+            "merged": false,
+            "head": "751a79a7967cc0df0079a81f6baa410956f2b68c",
+            "base": "7b1acf07d5eaeb0b849d8463e9463573f429f96b",
+            "mergeable": false
+          },
+          {
+            "n": 1268,
+            "state": "closed",
+            "merged": true,
+            "head": "3e032a5d9cd4e62a38142c05a054c9c6ee90e2a4",
+            "base": "41b49d9d60ec62273c89601c53e5957304f91f23",
+            "mergeable": null
+          },
+          {
+            "n": 1274,
+            "state": "closed",
+            "merged": true,
+            "head": "84f5ae895eb19484ef34bdf33675dc7015ce31e9",
+            "base": "1b0b6861f510b443960143e87bacd00d8021202b",
+            "mergeable": null
+          }
+        ],
+        "teamSourceReconciliation": {
+          "paths": 16,
+          "identical": [
+            "app/api/teams/register/__tests__/route.test.ts",
+            "app/api/teams/register/route.ts",
+            "components/admin/seasons/TeamRolloverPanel.tsx",
+            "components/admin/seasons/__tests__/TeamRolloverPanel.selection.test.tsx",
+            "components/admin/teams/registration/TeamRegistrationWorkspace.tsx",
+            "docs/mobile/changes/SCE-CR023-024-028-team-registration.json",
+            "lib/teams/team-registration-service.ts"
+          ],
+          "different": [
+            ".github/workflows/sce-incremental-stage-qa.yml",
+            "AGENTS.md",
+            "components/sce/forms/SceCheckbox.tsx",
+            "components/ui/SwitchToggle.tsx",
+            "docs/design/SCE-WEBAPP-STYLE-GUIDE.md",
+            "docs/roadmap/SCE-CR023-024-028-TEAM-REGISTRATION-20261231.md",
+            "docs/roadmap/SCE-Manifest-v2.md",
+            "scripts/stage/team-registration-authenticated.ts",
+            "scripts/stage/teams-seasons-authenticated.ts"
+          ],
+          "note": "Core registration API/service/workspace and rollover panel/tests exact bytes; all old paths present. Current teams-seasons signed-in script adds 72 lines (no removed lines), staff-rights and transfer switch/no-checkbox/foreign-tenant tests; registration script same line count, corrected PostgreSQL trigger quotation. Exact current jobs passed. Shared docs, controls and workflow newer; no stale PR merge."
+        },
+        "executor": "HTTP 502 at 03:52; no browser tool available; hosted signed-in and independent final quality not verifiable",
+        "nextDraft": "Prepare optional finance activity read parallel to authorised annual workspace and render synchronously using exact resolved year; existing activity permission checks and existing routes preserved. Draft query-overlap regression, not published/tested. Await navigation exact log and combine coherent correction."
       }
     }
   }
