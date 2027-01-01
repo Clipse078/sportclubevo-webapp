@@ -20,7 +20,7 @@ export async function save(tenant: string, personId: string, day: string, form: 
     if (tenant !== tenantId || !await tx.person.findFirst({ where: { ...ctx.people, id: personId }, select: { id: true } })) return false;
     if (season && ctx.allocate) {
       const command = staffCommand.safeParse({ action: "create", personId, role: form.get("role"), readDocuments: false, recordAttendance: false });
-      if (!command.success) return false;
+      if (!command.success || command.data.action !== "create") return false;
       const row = await tx.teamSeason.findFirst({ where: { ...ctx.season, id: season }, select: { teamId: true } });
       if (!row) return false;
       const status = await changeStaff({ tenantId, membershipId, teamId: row.teamId, teamSeasonId: season }, userId, command.data, tx);
