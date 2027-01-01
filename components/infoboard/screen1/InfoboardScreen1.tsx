@@ -1,4 +1,6 @@
 "use client";
+import {artwork,readDesign} from "@/lib/infoboard/display-design";
+import designStyles from "./DisplayDesign.module.css";
 /**
  * components/infoboard/screen1/InfoboardScreen1.tsx
  *
@@ -1519,6 +1521,7 @@ function TrainingGroupCard({
             venuePresentationDensity,
           ),
           [TRAINING_ROW_COUNT_VAR]: items.length,
+          ...(design ? {"--board-art":artwork(design,theme==="LIGHT")} : {}),
           "--ib-training-logo-size": canonicalCrestClamp,
           [TRAINING_IDENTITY_CREST_SIZE_VAR]: canonicalCrestClamp,
           "--ib-training-club-font-size": scaleVenuePresentationClamp(
@@ -2055,6 +2058,7 @@ export function InfoboardScreen1({
   const studio = studioProp ?? EMPTY_SCREEN1_STUDIO_CONFIG;
   const { tenant } = feed;
   const timeZone = tenant.timezone;
+  const design=readDesign(studio.design);
   const themeAttr = theme.toLowerCase();
 
   const clockSeed = currentTimeIso ?? feed.generatedAt;
@@ -2275,7 +2279,7 @@ export function InfoboardScreen1({
 
   return (
     <div
-      className={styles.root}
+      className={design ? `${styles.root} ${designStyles.active}` : styles.root}
       data-testid="infoboard-screen1-root"
       data-theme={themeAttr}
       style={

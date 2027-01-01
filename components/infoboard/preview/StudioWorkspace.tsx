@@ -5,7 +5,7 @@ import { parseInfoboardPreviewDisplayTheme } from "@/lib/infoboard/preview-displ
 import { parseInfoboardPreviewMoment } from "@/lib/infoboard/preview-time";
 
 type PageProps = {
-  tenant: { id: string; timezone: string; infoboardDisplayTheme: Parameters<typeof parseInfoboardPreviewDisplayTheme>[1] };
+  tenant: import("../studio/DisplayStudio").ClubBrand & { id: string; timezone: string; infoboardDisplayTheme: Parameters<typeof parseInfoboardPreviewDisplayTheme>[1] };
   management?: import("react").ReactNode;
   canManageStudio: boolean;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -50,6 +50,7 @@ export async function StudioWorkspace({ searchParams, tenant, management, canMan
         initialDisplayTheme={initialDisplayTheme}
         timeZone={tenant.timezone}
         screen1BoardId={board?.id ?? null}
+        brand={{logoUrl:tenant.logoUrl,primaryColor:tenant.primaryColor,secondaryColor:tenant.secondaryColor}}
         initialStudio={boardConfig?.studio}
         canManageStudio={canManageStudio}
         />

@@ -1,3 +1,4 @@
+import {readDesign,type Design} from "./display-design";
 /**
  * Screen-1 Studio — per-card override and soft pagination preference types.
  *
@@ -34,6 +35,7 @@ export type Screen1CardOverride = {
 };
 
 export type Screen1StudioConfig = {
+  design?:Design;
   readonly cardOverrides: Readonly<Record<string, Screen1CardOverride>>;
 };
 
@@ -119,7 +121,8 @@ export function parseScreen1StudioJson(
       const normalized = normalizeCardOverride(raw);
       if (normalized != null) cardOverrides[key] = normalized;
     }
-    return { cardOverrides };
+    const design=readDesign((parsed as {design?:unknown}).design);
+    return design ? {cardOverrides,design} : {cardOverrides};
   } catch {
     return EMPTY_SCREEN1_STUDIO_CONFIG;
   }

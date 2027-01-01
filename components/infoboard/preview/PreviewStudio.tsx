@@ -32,6 +32,7 @@ type PreviewStudioProps = {
   initialDisplayTheme: InfoboardDisplayTheme;
   timeZone: string;
   screen1BoardId?: string | null;
+  brand?: import("../studio/DisplayStudio").ClubBrand;
   initialStudio?: Screen1StudioConfig;
   canManageStudio?: boolean;
 };
@@ -58,6 +59,7 @@ export function PreviewStudio({
   initialDisplayTheme,
   timeZone,
   screen1BoardId = null,
+  brand,
   initialStudio,
   canManageStudio = false,
 }: PreviewStudioProps) {
@@ -400,7 +402,7 @@ export function PreviewStudio({
           </div>
           <Screen1Studio
             onSaved={setSaved}
-            boardId={screen1BoardId}
+            brand={brand} light={displayTheme==="LIGHT"} boardId={screen1BoardId}
             initialStudio={studio}
             pages={studioPages}
             selectedKey={selectedCardKey}
