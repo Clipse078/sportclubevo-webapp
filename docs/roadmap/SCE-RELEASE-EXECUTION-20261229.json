@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-01T04:20:35.092Z",
+  "asOf": "2027-01-01T04:30:01.257Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -4598,7 +4598,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2027-01-01T04:20:35.092Z",
+    "asOf": "2027-01-01T04:30:01.257Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -4755,7 +4755,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2027-01-01T04:20:35.092Z",
+      "asOf": "2027-01-01T04:30:01.257Z",
       "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -4901,7 +4901,7 @@
         "deployment": "dpl_FgtrdomMyzxKDzppdQzUyZAE3n5M",
         "state": "READY",
         "alias": "stage.sportclubevo.com",
-        "metadataCheckedAt": "2027-01-01T04:20:35.092Z",
+        "metadataCheckedAt": "2027-01-01T04:30:01.257Z",
         "health": "UNVERIFIED for this SHA",
         "diagnostic": "UNVERIFIED for this SHA",
         "signedInHosted": "UNVERIFIED; no authorized signed-in hosted session",
@@ -7414,21 +7414,21 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2027-01-01T04:20:35.092Z",
-        "localTime": "2027-01-01T05:15:00+01:00",
+        "asOf": "2027-01-01T04:30:01.257Z",
+        "localTime": "2027-01-01T05:30:00+01:00",
         "stageSha": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
         "hostedStageSha": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
-        "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+        "prodSha": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
         "deployment": "dpl_FgtrdomMyzxKDzppdQzUyZAE3n5M",
-        "health": "Exact deployment READY; HTTP health/identity and signed-in hosted verification pending",
-        "newStageDeliveries": 1,
-        "deliveryAttribution": "Concurrent CR083 panel refinement #1276, no new original CR count and no independent final acceptance.",
+        "health": "READY metadata only; current HTTP health/identity and hosted signed-in unverified",
+        "newStageDeliveries": 0,
+        "deliveryAttribution": "No new STAGE delivery; prior #1276 live. PROD separately promoted via #1278, not this run.",
         "deployedOriginalStageEvaluation": 82,
         "verifiedOriginalStageEvaluation": 40,
         "originalNotYetDeployed": 0,
-        "additionalCR084": "Partial evaluation, #1237 HOLD",
+        "additionalCR084": "Partial evaluation; final independent 9.5 unverified",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "15/17 applicable candidate jobs green, two paired jobs still running; scanner and DB-only skips corrections prepared but not published. Concurrent CR083 release supersedes duplicate work; reconcile exact newer base before next candidate."
+        "work": "Current candidate 15/17 passed, navigation red hard mobile LCP/search limits, finance exact baseline still running; prepared reconciled successor on newer STAGE retains shipped CR083 and fixes audit/test/early authorized workspace scheduling and fallback geometry. Remain on HOLD; do not publish until prior exact comparison completes."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -15236,11 +15236,12 @@
       "activeReleaseCandidate": {
         "pr": 1237,
         "head": "415f183c5d83afaa292680e7574f7106a99801d0",
-        "tree": "38aa59f2dcd367144c003e219e43fccc7c7c62c4",
         "base": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "run": 53085342308,
-        "state": "DRAFT/HOLD: exact older-base CI in progress, STAGE now b09b930; reconcile without duplicate CR083 edits",
-        "reconciliation": "reconciliation0515"
+        "state": "DRAFT/HOLD; previous exact candidate red, new prepared successor untested and not published",
+        "prepared": "f3674041f660449a01aac2c7773ae94412178f4f",
+        "preparedBase": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+        "reconciliation": "reconciliation0530"
       },
       "previousFifteenMinuteCheckpoint0515": {
         "asOf": "2027-01-01T04:00:18.156Z",
@@ -15309,6 +15310,116 @@
         },
         "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
         "executor": "Offline. GitHub and read-only Vercel metadata available; no access expansion or bypass."
+      },
+      "previousFifteenMinuteCheckpoint0530": {
+        "asOf": "2027-01-01T04:20:35.092Z",
+        "localTime": "2027-01-01T05:15:00+01:00",
+        "stageSha": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+        "hostedStageSha": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+        "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+        "deployment": "dpl_FgtrdomMyzxKDzppdQzUyZAE3n5M",
+        "health": "Exact deployment READY; HTTP health/identity and signed-in hosted verification pending",
+        "newStageDeliveries": 1,
+        "deliveryAttribution": "Concurrent CR083 panel refinement #1276, no new original CR count and no independent final acceptance.",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial evaluation, #1237 HOLD",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "15/17 applicable candidate jobs green, two paired jobs still running; scanner and DB-only skips corrections prepared but not published. Concurrent CR083 release supersedes duplicate work; reconcile exact newer base before next candidate."
+      },
+      "reconciliation0530": {
+        "at": "2027-01-01T04:30:01.257Z",
+        "stage": {
+          "sha": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+          "deployment": "dpl_FgtrdomMyzxKDzppdQzUyZAE3n5M",
+          "state": "READY",
+          "alias": "stage.sportclubevo.com",
+          "runtimeHealth": "UNVERIFIED for exact SHA; no authorized protected probe or hosted signed-in session",
+          "newDelivery": 0
+        },
+        "prod": {
+          "sha": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
+          "prior": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+          "pr": 1278,
+          "mergedAt": "2027-01-01T04:21:38Z",
+          "attribution": "Separate concurrent promotion of STAGE including #1274/#1276; observed read-only, absolutely no PROD branch, deployment, database or alias mutation by this STAGE-only run."
+        },
+        "cr083Review": {
+          "head": "300a75321e99431cea590352729ce8b6f1ce071d",
+          "pr": 1276,
+          "run": 53085293090,
+          "applicableJobs": "6/6 green",
+          "taskJob": 164384158699,
+          "navJob": 164384158993,
+          "taskArtifact": 18380087607,
+          "navArtifact": 18378954054,
+          "screenshots": "Independently inspected actual signed-in synthetic task panel 390/1440 (3 open, actual assignment badges, noninteractive rings, one link per row), dashboard 1440/390 and desktop inline search. Real UI and target-specific structure retained on new STAGE, but empty/assigned-only screenshots and synthetic fixture do not establish all target edge cases, hosted signed-in or independent final 9.5. Existing STAGE mobile greeting still tall/duplicative; candidate compacts it."
+        },
+        "oldCandidate": {
+          "head": "415f183c5d83afaa292680e7574f7106a99801d0",
+          "base": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+          "run": 53085342308,
+          "passed": 15,
+          "failed": 1,
+          "pending": 1,
+          "governance": "5/6, design system scanner failure repaired in prepared successor; two retained DB-only skips still pending exact isolated run",
+          "nav": {
+            "job": 164384315485,
+            "hardFailures": [
+              "390 uncached 1-5 LCP",
+              "390 search open",
+              "320 uncached 1-5 LCP",
+              "320 search open"
+            ],
+            "exactPairedP75": [
+              {
+                "name": "390 uncached 1-5 LCP",
+                "base": 1284,
+                "candidate": 1368,
+                "budget": 1000
+              },
+              {
+                "name": "390 search open",
+                "base": 107.72437799999898,
+                "candidate": 106.3881970000075,
+                "budget": 100
+              },
+              {
+                "name": "320 uncached 1-5 LCP",
+                "base": 1280,
+                "candidate": 1284,
+                "budget": 1000
+              },
+              {
+                "name": "320 search open",
+                "base": 105.41825400001835,
+                "candidate": 105.70652500001597,
+                "budget": 100
+              }
+            ],
+            "actualMobile390SearchOpen": 114.8865509999996,
+            "actualMobile390SearchClose": 101.80242899999939,
+            "actualSearchBudget": 100,
+            "diagnostics": "CSS final blocking response 969ms/907ms at 390/320; FCP 1368/984, LCP 1368/1284. Trace supports stylesheet/reveal critical-path investigation; no performance gate lowered."
+          },
+          "finance": {
+            "job": 164384315431,
+            "state": "in progress, exact baseline comparison",
+            "candidateLabAlreadyRan": true
+          }
+        },
+        "successor": {
+          "base": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+          "alignedUnpublished": {
+            "sha": "09280047da72a121cb56fffcbf158170ea52249a",
+            "tree": "4965593558e893900359ff1ba15c588343d738b1"
+          },
+          "preparedUnpublished": "f3674041f660449a01aac2c7773ae94412178f4f",
+          "preparedTree": "98d65c8e6db18599363fbe459cf56a9bb715f3e7",
+          "scope": "Merge latest STAGE into candidate with active and STAGE parents; retain exact CR083 rendering, fixture, shell, signed-in screenshot and base translations. Fix grouped route scanner and two DB-only skips; start four existing authorized reads during greeting and direct-render ready nodes; keep one existing Suspense/slow/retry path and request identity; align loading geometry. No release or duplicate CR083 branch. Exact finance pairing pending before branch CAS, then all fresh gates on new SHA."
+        },
+        "executor": "Shell and browser helper failed to start after restored context; remote GitHub/Vercel metadata available. No access expansion, no test gate bypass."
       }
     }
   }
