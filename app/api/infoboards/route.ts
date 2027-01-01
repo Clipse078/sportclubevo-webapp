@@ -79,11 +79,11 @@ export async function POST(req: NextRequest) {
   const draft = request.draft === true;
   if (draft && (typeof request.subtitle !== "string" || !request.subtitle.trim() ||
       request.subtitle.length > 80 || !["DARK", "LIGHT"].includes(String(request.theme)) ||
-      typeof request.theme !== "string" || templateType !== "TAGESUEBERSICHT")) {
+      typeof request.theme !== "string" || (templateType !== "TAGESUEBERSICHT" && templateType !== "ANLAGENUEBERSICHT"))) {
     return NextResponse.json({ error: "Bitte prüfe Titel und Darstellung." }, { status: 422 });
   }
 
-  const slug = generateInfoboardSlug(trimmedName);
+  const slug = draft && templateType === 'ANLAGENUEBERSICHT' ? 'screen-2' : generateInfoboardSlug(trimmedName);
 
   const board = await createInfoboard({
     tenantId,

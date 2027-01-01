@@ -139,13 +139,22 @@ export function PreviewFrameScreen2(screenProps: InfoboardScreen2Props) {
 }
 
 export function PreviewFrameAnlageplan(props: InfoboardAnlageplanProps) {
+  const [draft,setDraft]=useState(props.studio);
+  useEffect(()=>{
+    function receive(event:MessageEvent){
+      if(event.origin!==window.location.origin || event.source!==window.parent)return;
+      if(event.data?.source===STUDIO_SOURCE && event.data.type==="SET_STUDIO")setDraft(event.data.studio);
+    }
+    window.addEventListener("message",receive);
+    return ()=>window.removeEventListener("message",receive);
+  },[]);
   useEffect(() => {
     notifyParent(0, 1, []);
   }, []);
 
   return (
     <PhysicalInfoboardViewport>
-      <InfoboardAnlageplan {...props} />
+      <InfoboardAnlageplan {...props} studio={draft} shellConfig={props.shellConfig?{...props.shellConfig,showWeather:draft?.showWeather??props.shellConfig.showWeather}:undefined} />
     </PhysicalInfoboardViewport>
   );
 }

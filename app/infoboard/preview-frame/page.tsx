@@ -90,10 +90,11 @@ export default async function InfoboardPreviewFramePage({
     );
   }
 
-  const data = await buildScreen2PreviewData(previewTenant, preview.now);
+  const data = await buildScreen2PreviewData(previewTenant, preview.now,first(params.board));
   if (data.renderer === "anlageplan") {
     return (
       <PreviewFrameAnlageplan
+        studio={data.studio} displayTheme={parseInfoboardPreviewDisplayTheme(first(params.theme2),data.displayTheme??data.payload.screen2.theme)}
         payload={data.payload}
         weather={data.weather}
         shellConfig={data.shellConfig}
@@ -111,7 +112,7 @@ export default async function InfoboardPreviewFramePage({
       branding={data.payload.branding}
       currentTimeIso={data.payload.currentTimeIso}
       weather={data.weather}
-      theme={data.payload.theme}
+      theme={parseInfoboardPreviewDisplayTheme(first(params.theme2),data.payload.theme)}
     />
   );
 }

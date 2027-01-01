@@ -28,6 +28,9 @@
  *   - NO editor geometry: no selection outlines, no bounding boxes, no drag handles
  */
 
+import designStyles from "../screen1/DisplayDesign.module.css";
+import {artwork,defaultDesign} from "@/lib/infoboard/display-design";
+import type {Screen1StudioConfig} from "@/lib/infoboard/screen1-studio-types";
 import type { ReactElement, CSSProperties } from "react";
 import type { AnlageplanLivePayload } from "@/lib/publishing/infoboard/anlageplan-live-service";
 import { groupFacilityPitches } from "@/lib/publishing/infoboard/facility-group";
@@ -67,6 +70,8 @@ export type InfoboardAnlageplanShellConfig = {
 };
 
 export type InfoboardAnlageplanProps = {
+  studio?:Screen1StudioConfig|null;
+  displayTheme?:"DARK"|"LIGHT";
   payload: AnlageplanLivePayload;
   weather?: WeatherResult | null;
   richEventCards?: boolean;
@@ -95,7 +100,7 @@ export function InfoboardAnlageplan({
   richEventCards = false,
   branding,
   shellConfig,
-  liveClock = true,
+  liveClock = true,studio,displayTheme,
   tenantKey = null,
   transport = null,
 }: InfoboardAnlageplanProps): ReactElement {
@@ -110,7 +115,8 @@ export function InfoboardAnlageplan({
   const subtitleEnabled = shellConfig?.subtitleEnabled !== false;
   const subtitleText = shellConfig?.subtitleText?.trim() ?? null;
   const announcement = shellConfig?.announcement ?? null;
-  const theme = screen2.theme;
+  const theme = displayTheme??screen2.theme;
+  const design=studio?.design??defaultDesign;
   const { shellTheme, subtitlePlacement } = resolveKioskShellThemePresentation(theme);
   const headerWelcomeSubtitle =
     subtitleEnabled && subtitleText != null
@@ -165,10 +171,11 @@ export function InfoboardAnlageplan({
 
   return (
     <div
-      className={styles.root}
+      className={`${styles.root} ${designStyles.active}`}
       data-testid="infoboard-anlageplan-root"
       data-theme={shellTheme}
-      style={KIOSK_SHELL_CSS_VARS as CSSProperties}
+      style={{...KIOSK_SHELL_CSS_VARS,"--board-accent":design.accent,
+        "--board-art":artwork(design,theme==="LIGHT"),"--footer-art":artwork(design,theme==="LIGHT",true)} as CSSProperties}
     >
       {/* ── SHARED HEADER ─────────────────────────────────────────────── */}
       <KioskShellHeader
