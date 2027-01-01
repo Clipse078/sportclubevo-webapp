@@ -98,33 +98,6 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
     FROM parties p FULL JOIN directory c USING(key) FULL JOIN latest l USING(key)
     WHERE p.customer OR c.key IS NOT NULL OR l.key IS NOT NULL
   `;
-  // The ordinary list does not need document search terms. Derive counts,
-  // deadlines and balances from one key/currency rollup rather than scanning all
-  // scoped documents once for statistics and again for balances. Keep the
-  // original globally number-ordered term aggregation on text searches.
-  const grouped = search ? Prisma.empty : Prisma.sql`
-    currency_rows AS (
-      SELECT key,currency,count(*) n,min(due) FILTER (WHERE unpaid) deadline,
-        max(due) FILTER (WHERE unpaid) last_due,count(*) FILTER (WHERE status='PENDING') approvals,
-        sum(amount) FILTER (WHERE unpaid) amount,
-        sum(amount) FILTER (WHERE unpaid AND due<${day}) overdue
-      FROM scoped GROUP BY key,currency
-    ),`;
-  const statistics = search ? Prisma.sql`
-    SELECT key,count(*) n,min(due) FILTER (WHERE unpaid) deadline,
-      max(due) FILTER (WHERE unpaid) last_due,count(*) FILTER (WHERE status='PENDING') approvals,
-      string_agg(concat_ws(' ',number,title),' ' ORDER BY number DESC) terms
-    FROM scoped GROUP BY key
-  ` : Prisma.sql`
-    SELECT key,sum(n) n,min(deadline) deadline,max(last_due) last_due,
-      sum(approvals) approvals,''::text terms FROM currency_rows GROUP BY key
-  `;
-  const balances = search ? Prisma.sql`
-    SELECT key,currency,sum(amount) amount,sum(amount) FILTER (WHERE due<${day}) overdue
-    FROM scoped WHERE unpaid GROUP BY key,currency
-  ` : Prisma.sql`
-    SELECT key,currency,amount,overdue FROM currency_rows WHERE amount IS NOT NULL
-  `;
   // Scope, aggregate and filter before paging. Manual invoices stay distinct. All
   // metrics share the same snapshot, even on a zero-hit search or a shrinking page.
   const [result] = await db.$queryRaw<{ payload: RegisterPage }[]>`
@@ -134,7 +107,12 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
     ), docs AS (${source}), accounts AS (${accounts}), scoped AS (
       SELECT key,due,status,currency,amount ${search ? Prisma.sql`,number,title` : Prisma.empty},
         status NOT IN ('PAID','VOID') unpaid FROM docs WHERE ${inPeriod}
-    ), ${grouped} stats AS (${statistics}), eligible AS (
+    ), stats AS (
+      SELECT key,count(*) n,min(due) FILTER (WHERE unpaid) deadline,
+        max(due) FILTER (WHERE unpaid) last_due, count(*) FILTER (WHERE status='PENDING') approvals,
+        ${search ? Prisma.sql`string_agg(concat_ws(' ',number,title),' ' ORDER BY number DESC)` : Prisma.sql`''::text`} terms
+      FROM scoped GROUP BY key
+    ), eligible AS (
       SELECT a.*,coalesce(s.n,0) n,deadline,last_due,coalesce(s.approvals,0) approvals,terms
       FROM accounts a LEFT JOIN stats s USING(key) WHERE ${period !== null ? Prisma.sql`s.n>0` : Prisma.sql`true`}
     ), matches AS (
@@ -148,13 +126,13 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
       SELECT * FROM matches ORDER BY deadline NULLS LAST,lower(name),key
       LIMIT 30 OFFSET (SELECT (current_page-1)*30 FROM bounds)
     ), account_balances AS (
-      ${balances}
+      -- Reuse one per-account/currency aggregation for the visible page and
+      -- whole-register metrics, instead of scanning/ joining each document twice.
+      SELECT key,currency,sum(amount) amount,sum(amount) FILTER (WHERE due<${day}) overdue
+      FROM scoped WHERE unpaid GROUP BY key,currency
     ), sums AS (
       SELECT s.key,s.currency,sum(s.amount) amount FROM account_balances s JOIN window_rows w USING(key)
       GROUP BY s.key,s.currency
-    ), row_balances AS (
-      SELECT key,jsonb_agg(jsonb_build_object('currency',currency,'amountMinor',amount) ORDER BY currency) balances
-      FROM sums GROUP BY key
     ), totals AS (
       SELECT currency,sum(amount) amount,sum(overdue) overdue
       FROM account_balances JOIN accounts USING(key) WHERE NOT archived GROUP BY currency
@@ -170,8 +148,9 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
       'rows',coalesce((SELECT jsonb_agg(jsonb_build_object(
         'key',w.key,'name',w.name,'email',w.email,'singleNumber',w.single_number,
         'documents',w.n,'deadline',w.deadline,'allLate',coalesce(w.last_due<${day},false),
-        'balances',coalesce(rb.balances,'[]')
-      ) ORDER BY w.deadline NULLS LAST,lower(w.name),w.key) FROM window_rows w LEFT JOIN row_balances rb USING(key)),'[]')
+        'balances',coalesce((SELECT jsonb_agg(jsonb_build_object('currency',currency,'amountMinor',amount)
+          ORDER BY currency) FROM sums WHERE sums.key=w.key),'[]')
+      ) ORDER BY deadline NULLS LAST,lower(name),key) FROM window_rows w),'[]')
     ) payload FROM bounds`;
   return result.payload;
 }
