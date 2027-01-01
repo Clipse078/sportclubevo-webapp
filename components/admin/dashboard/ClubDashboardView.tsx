@@ -21,7 +21,7 @@ import {
   runWithSceHotfixLogin01Trace,
   sceHotfixLogin01TraceEnabled,
 } from "@/lib/incident/sce-hotfix-login-01-trace";
-import ClubDashboardCommandCenter from "./ClubDashboardCommandCenter";
+import ClubDashboardCommandCenter, { prepareClubDashboardWorkspace } from "./ClubDashboardCommandCenter";
 import { SCE_PAGE_SHELL_WIDTH_CLASS } from "@/lib/shell/sce-page-layout";
 
 type ClubDashboardViewProps = {
@@ -50,8 +50,27 @@ export async function loadClubDashboardViewNode({
   }
   const tenantId = ctx?.id;
 
+  const fmtCfg = {
+    locale: ctx?.locale ?? "de-CH",
+    timezone: ctx?.timezone ?? undefined,
+  };
+
   const actor = session?.user && tenantId ? getDashboardActor(session.user.id, tenantId) : null;
-  const [profile, tWelcome, resolvedActor] = await Promise.all([
+  // Only the already resolved session, tenant and actor may start private reads.
+  // Let them run concurrently with the greeting/profile and translation work.
+  const dashboardUser = session?.user;
+  const preparedWorkspace = actor && tenantId && dashboardUser?.id ? actor.then(resolvedActor =>
+    prepareClubDashboardWorkspace({
+      tenantId,
+      userId: dashboardUser.effectiveUserId ?? dashboardUser.id,
+      tenantClubName: ctx?.name ?? "",
+      actor: resolvedActor,
+      permissionKeys: resolvedActor.permissionKeys as PermissionKey[],
+      fmtCfg,
+      calendarMonthParam,
+    }),
+  ) : null;
+  const [profile, tWelcome, resolvedActor, workspace] = await Promise.all([
     session?.user?.id && tenantId && tenantId === session.user.activeTenantId
       ? runWithSceHotfixLogin01Trace("person-first-name", () =>
           getPersonProfileByUserIdCached(session.user!.id, tenantId),
@@ -59,6 +78,7 @@ export async function loadClubDashboardViewNode({
       : null,
     getTranslations("PersonalDashboard.welcome"),
     actor,
+    preparedWorkspace,
   ]);
 
   if (resolvedActor && sceHotfixLogin01TraceEnabled()) logSceHotfixLogin01Milestone("T3_ACTOR");
@@ -76,10 +96,6 @@ export async function loadClubDashboardViewNode({
     tenantName: ctx?.name,
   });
 
-  const fmtCfg = {
-    locale: ctx?.locale ?? "de-CH",
-    timezone: ctx?.timezone ?? undefined,
-  };
 
   const todayFormatted = formatTodayDate(fmtCfg);
   const greeting = getPersonalizedGreeting(firstName);
@@ -121,6 +137,7 @@ export async function loadClubDashboardViewNode({
           permissionKeys={resolvedActor.permissionKeys as PermissionKey[]}
           fmtCfg={fmtCfg}
           calendarMonthParam={calendarMonthParam}
+          preparedWorkspace={workspace ?? undefined}
         />
       ) : null}
     </div>

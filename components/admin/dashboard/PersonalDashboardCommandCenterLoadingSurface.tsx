@@ -54,6 +54,45 @@ function ProgrammeRowSkeleton() {
   );
 }
 
+function ProgrammeSkeleton() {
+  return (
+    <section
+      className={SCE_WORKSPACE_SECTION_SHELL_CLASS}
+      data-testid="personal-dashboard-programme-section-loading"
+    >
+      <div className={SCE_WORKSPACE_SECTION_HEADER_CLASS}>
+        <Bone className="h-3.5 w-44" />
+        <Bone className="h-3 w-28" />
+      </div>
+      <div className={SCE_WORKSPACE_SECTION_BODY_CLASS}>
+        <ul className="space-y-2">
+          <ProgrammeRowSkeleton />
+          <ProgrammeRowSkeleton />
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function QuickAccessSkeleton() {
+  return (
+    <section
+      className={SCE_WORKSPACE_SECTION_SHELL_CLASS}
+      data-testid="personal-quick-access-loading"
+    >
+      <div className={SCE_WORKSPACE_SECTION_HEADER_CLASS}>
+        <Bone className="h-3.5 w-32" />
+        <Bone className="h-7 w-20 rounded-md" />
+      </div>
+      <div className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <Bone key={index} className="h-14 w-full rounded-lg" />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export type PersonalDashboardCommandCenterLoadingMode =
   | "full"
   | "workspace"
@@ -76,14 +115,33 @@ export function PersonalDashboardCommandCenterLoadingSurface({
   mode = "full",
   className,
 }: PersonalDashboardCommandCenterLoadingSurfaceProps) {
+  if (mode === "full" || mode === "workspace") {
+    return (
+      <div className={cn("@container min-w-0", className)} data-testid="personal-dashboard-command-center-loading" aria-busy="true" aria-label="Persönliche Übersicht wird geladen">
+        <div data-testid="personal-dashboard-workspace-loading">
+          <div className="grid min-w-0 items-start gap-4 @min-[52rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" data-testid="personal-dashboard-programme-tasks-grid-loading" data-sce-dashboard-layout="personal-day">
+            <div className="contents @min-[52rem]:flex @min-[52rem]:min-w-0 @min-[52rem]:flex-col @min-[52rem]:gap-4">
+              <div className="order-2 min-w-0 @min-[52rem]:order-none"><ProgrammeSkeleton /></div>
+              <div className="order-3 min-w-0 @min-[52rem]:order-none"><SectionChromeSkeleton rowCount={3} testId="personal-dashboard-tasks-section-loading" /></div>
+            </div>
+            <div className="contents @min-[52rem]:flex @min-[52rem]:min-w-0 @min-[52rem]:flex-col @min-[52rem]:gap-4">
+              <div className="order-1 min-w-0 @min-[52rem]:order-none"><SectionChromeSkeleton rowCount={2} testId="personal-dashboard-attention-section-loading" /></div>
+              <div className="order-4 min-w-0 @min-[52rem]:order-none"><QuickAccessSkeleton /></div>
+            </div>
+          </div>
+        </div>
+        <span className="sr-only">Dashboard wird geladen</span>
+      </div>
+    );
+  }
   const showAttention =
-    mode === "full" || mode === "workspace" || mode === "attention";
+    mode === "attention";
   const showProgrammePair =
-    mode === "full" || mode === "workspace" || mode === "programme" || mode === "tasks";
+    mode === "programme" || mode === "tasks";
   const showProgrammeOnly = mode === "programme";
   const showTasksOnly = mode === "tasks";
-  const showQuickAccess = mode === "full" || mode === "quick-access";
-  const showSecondary = mode === "full" || mode === "secondary";
+  const showQuickAccess = mode === "quick-access";
+  const showSecondary = mode === "secondary";
 
   return (
     <div
@@ -105,11 +163,7 @@ export function PersonalDashboardCommandCenterLoadingSurface({
             showProgrammeOnly || showTasksOnly
               ? "min-w-0"
               : "min-w-0 space-y-6",
-            mode === "full" || mode === "workspace" ? "space-y-6" : undefined,
           )}
-          data-sce-dashboard-layout={
-            mode === "full" || mode === "workspace" ? "cd-reference" : undefined
-          }
           data-testid="personal-dashboard-workspace-loading"
         >
           <div
@@ -119,25 +173,11 @@ export function PersonalDashboardCommandCenterLoadingSurface({
             )}
             data-testid="personal-dashboard-programme-tasks-grid-loading"
           >
-            {showProgrammeOnly || mode === "full" || mode === "workspace" ? (
-              <section
-                className={SCE_WORKSPACE_SECTION_SHELL_CLASS}
-                data-testid="personal-dashboard-programme-section-loading"
-              >
-                <div className={SCE_WORKSPACE_SECTION_HEADER_CLASS}>
-                  <Bone className="h-3.5 w-44" />
-                  <Bone className="h-3 w-28" />
-                </div>
-                <div className={SCE_WORKSPACE_SECTION_BODY_CLASS}>
-                  <ul className="space-y-2">
-                    <ProgrammeRowSkeleton />
-                    <ProgrammeRowSkeleton />
-                  </ul>
-                </div>
-              </section>
+            {showProgrammeOnly ? (
+              <ProgrammeSkeleton />
             ) : null}
 
-            {!showProgrammeOnly && (showTasksOnly || mode === "full" || mode === "workspace") ? (
+            {showTasksOnly ? (
               <SectionChromeSkeleton
                 rowCount={3}
                 testId="personal-dashboard-tasks-section-loading"
@@ -148,20 +188,7 @@ export function PersonalDashboardCommandCenterLoadingSurface({
       ) : null}
 
       {showQuickAccess ? (
-        <section
-          className={SCE_WORKSPACE_SECTION_SHELL_CLASS}
-          data-testid="personal-quick-access-loading"
-        >
-          <div className={SCE_WORKSPACE_SECTION_HEADER_CLASS}>
-            <Bone className="h-3.5 w-32" />
-            <Bone className="h-7 w-20 rounded-md" />
-          </div>
-          <div className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <Bone key={index} className="h-14 w-full rounded-lg" />
-            ))}
-          </div>
-        </section>
+        <QuickAccessSkeleton />
       ) : null}
 
       {showSecondary ? (

@@ -9,27 +9,45 @@ import { loadClubDashboardTasksSectionAsyncNode } from "./sections/ClubDashboard
 import { loadClubDashboardQuickAccessSectionAsyncNode } from "./sections/ClubDashboardQuickAccessSectionAsync";
 import { toPersonalDashboardSectionContext, type ClubDashboardSectionsBaseProps } from "./sections/ClubDashboardSectionContext";
 
-export type ClubDashboardCommandCenterProps = ClubDashboardSectionsBaseProps;
+export type ClubDashboardCommandCenterProps = ClubDashboardSectionsBaseProps & {
+  preparedWorkspace?: ReturnType<typeof prepareClubDashboardWorkspace>;
+};
+
+type WorkspaceNodes = Awaited<ReturnType<typeof loadClubDashboardWorkspace>>;
+
+// Start the same permission-projected reads during greeting preparation. The
+// state is private to this request; errors remain attached until the boundary.
+export function prepareClubDashboardWorkspace(input: ClubDashboardSectionsBaseProps) {
+  const props = { ...input, sectionContext: toPersonalDashboardSectionContext(input) };
+  let ready: WorkspaceNodes | undefined;
+  const settled = loadClubDashboardWorkspace(props).then(
+    value => { ready = value; return { kind: "ready" as const, value }; },
+    (error: unknown) => ({ kind: "failed" as const, error }),
+  );
+  return { settled, getReady: () => ready };
+}
 
 export default function ClubDashboardCommandCenter(props: ClubDashboardCommandCenterProps) {
   finishSceHotfixLogin01DashboardTrace();
-  // React cache compares object arguments by identity. Share only within this render.
-  const sectionContext = toPersonalDashboardSectionContext(props);
+  const prepared = props.preparedWorkspace ?? prepareClubDashboardWorkspace(props);
+  const ready = prepared.getReady();
 
   return (
     <div className="@container flex min-w-0 flex-col gap-4" data-testid="club-dashboard-command-center">
       <SceHotfixLogin01DashboardClientMarks />
-      {/* Resolve optional rows together so a disappearing placeholder never moves the programme. */}
-      <Suspense fallback={<PersonalDashboardSectionPendingFallback mode="workspace" />}>
-        <ResolvedClubDashboardWorkspace {...props} sectionContext={sectionContext} />
-      </Suspense>
+      {/* A ready workspace needs no streamed insertion. Keep the same slow
+          fallback when the authorized data is still in flight. */}
+      {ready ? renderClubDashboardWorkspace(ready) : (
+        <Suspense fallback={<PersonalDashboardSectionPendingFallback mode="workspace" />}>
+          <ResolvedClubDashboardWorkspace prepared={prepared} />
+        </Suspense>
+      )}
     </div>
   );
 }
 
 // Resolve the four independently authorised reads concurrently before rendering the one stable grid.
-// There is no separate asynchronous server component nested for each section.
-async function ResolvedClubDashboardWorkspace(props: ClubDashboardSectionsBaseProps) {
+async function loadClubDashboardWorkspace(props: ClubDashboardSectionsBaseProps) {
   const authorizedMs = dashboardPhase();
   const [programme, tasks, attention, quickAccess] = await Promise.all([
     loadClubDashboardProgrammeSectionAsyncNode(props),
@@ -37,6 +55,16 @@ async function ResolvedClubDashboardWorkspace(props: ClubDashboardSectionsBasePr
     loadClubDashboardAttentionSectionAsyncNode(props),
     loadClubDashboardQuickAccessSectionAsyncNode(props),
   ]);
+  return { programme, tasks, attention, quickAccess, authorizedMs };
+}
+
+async function ResolvedClubDashboardWorkspace({ prepared }: { prepared: ReturnType<typeof prepareClubDashboardWorkspace> }) {
+  const result = await prepared.settled;
+  if (result.kind === "failed") throw result.error;
+  return renderClubDashboardWorkspace(result.value);
+}
+
+function renderClubDashboardWorkspace({ programme, tasks, attention, quickAccess, authorizedMs }: WorkspaceNodes) {
   return (
     <div
       className="grid min-w-0 items-start gap-4 @min-[52rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
