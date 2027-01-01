@@ -557,6 +557,12 @@ jobs:
           mapfile -d '' files < <(git diff --name-only --diff-filter=ACMR -z "$BASE_SHA" HEAD -- '*.ts' '*.tsx' '*.mjs' '*.mts')
           test "${#files[@]}" -gt 0
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/eslint --max-warnings 0 -- "${files[@]}"
+      - name: Root CSS ordering and exact conditional delivery contract
+        if: github.event.pull_request.head.ref == 'codex/stage-release-external-order-20261231'
+        run: node --test scripts/root-style-partition.test.mjs
+      - name: Mandatory exact repository lint without warnings
+        if: github.event.pull_request.head.ref == 'codex/stage-release-external-order-20261231'
+        run: npm run lint -- --max-warnings=0
       - run: node_modules/.bin/playwright install --with-deps chromium
       - name: Actual Chromium and atomic stock custody
         env:
