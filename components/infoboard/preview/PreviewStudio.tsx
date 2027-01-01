@@ -72,6 +72,7 @@ export function PreviewStudio({
   const [view, setView] = useState(() => studioView(initialView, paired, initialScreen));
   const screen = view === "2" ? "2" : "1";
   const [managing, setManaging] = useState(false);
+  const [wide,setWide]=useState(false);
   const [editing, setEditing] = useState(false);
   const [live, setLive] = useState(startLive);
   const [past, setPast] = useState<Screen1StudioConfig[]>([]);
@@ -285,7 +286,7 @@ export function PreviewStudio({
           {canManageStudio && screen1BoardId && !managing && screen === "1" && (
             <button type="button" aria-expanded={editing} onClick={() => {
               if (!editing) { setView("1"); setLive(false); }
-              setEditing(!editing);
+              setWide(false);setEditing(!editing);
             }}>{editing ? "Schliessen" : "Tagesplan bearbeiten"}</button>
           )}
           {management && <button type="button" aria-pressed={managing} onClick={() => setManaging(!managing)}>
@@ -376,14 +377,14 @@ export function PreviewStudio({
         </span>
       </div>
 
-      <div className={showEditor ? styles.edit : styles.viewer}>
+      <div className={showEditor && !wide ? styles.edit : styles.viewer}>
         <div className={frames.length === 2 ? styles.pair : styles.single}>
           {frames.map(frame => (
             <div key={frame.screen} className={styles.board}>
               <iframe
                 ref={frame.screen === "1" ? frameRef : undefined}
                 key={frame.src}
-                src={fallbackSlug && frame.screen==="1" ? `${frame.src}&board=${encodeURIComponent(fallbackSlug)}` : frame.src}
+                src={frame.screen==="1" ? frame.src+(fallbackSlug?"&board="+encodeURIComponent(fallbackSlug):"")+(showEditor?"&example=1":"") : frame.src}
                 title={frame.screen === "1" ? "Vorschau Tagesplan" : paired ? "Vorschau Anlageplan" : "Vorschau Anzeige 2"}
                 onLoad={() => {
                   if (frame.screen === "1") pushStudioToFrame(studio);
@@ -392,6 +393,7 @@ export function PreviewStudio({
               <div className={styles.caption}>
                 <strong>{frame.screen === "1" ? "01 · Tagesplan" : paired ? "02 · Anlageplan" : "02 · Anzeige"}</strong>
                 {showEditor && <span aria-live="polite">{displayTheme==="LIGHT"?"09 Daylight":"01 Midnight"} · {designs[(studio.design??defaultDesign).id]}</span>}
+                {showEditor && <button type="button" aria-expanded={!wide} onClick={()=>setWide(!wide)}>{wide?"Editor einblenden":"Grosse Vorschau"}</button>}
                 {paired && <button type="button" onClick={() => selectScreen(view === "both" ? frame.screen : "both")}>
                   {view === "both" ? "Vergrössern" : "Beide anzeigen"}
                 </button>}
@@ -399,7 +401,7 @@ export function PreviewStudio({
             </div>
           ))}
         </div>
-        {showEditor && screen1BoardId && <div className={styles.inspector}>
+        {showEditor && screen1BoardId && <div className={styles.inspector} style={wide?{display:"none"}:undefined}>
           <div className={styles.actions}>
             <button type="button" disabled={!past.length} onClick={() => restore(false)}>Rückgängig</button>
             <button type="button" disabled={!future.length} onClick={() => restore(true)}>Wiederholen</button>

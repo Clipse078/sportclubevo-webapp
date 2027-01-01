@@ -192,7 +192,7 @@ export const designs = ["Brüel Wave",
 "Signature",
 "Pinstripe",
 "Seam"] as const;
-export const picks = [10,0,5,11,15,20,25,29,108,114,143,155];
+export const picks = [108,10,153,0,14,25,49,111,118,143,4,29];
 export type Design = { id:number; base:string; accent:string };
 export const defaultDesign:Design={id:10,base:palettes[0][1],accent:palettes[0][2]};
 export function validColor(v:unknown):v is string {
@@ -224,50 +224,126 @@ export function fromPixels(data:Uint8ClampedArray){
   const second=colors.find(c=>Math.hypot(...c.map((n,i)=>n-first[i]))>95);
   return {base:hex(first),accent:hex(second??first.map(n=>160+n*.35))};
 }
-// Sport-specific line drawings in a shared 100 × 100 viewBox.
-const emblems=[
-"M50 6a44 44 0 1 0 .1 0M6 50h88M50 6v88M18 20Q64 50 18 80M82 20Q36 50 82 80",
-"M50 6a44 44 0 1 0 .1 0M8 36Q47 34 36 91M63 9Q51 65 92 64",
-"M5 63q10 -10 22 0t22 0t22 0t22 0M5 80q10 -10 22 0t22 0t22 0t22 0M18 56l31 -20 -19 -17 16 -6 23 25 -11 18M78 32a9 9 0 1 0 .1 0",
-"M8 95Q8 15 95 15M22 95Q22 29 95 29M36 95Q36 43 95 43M50 95Q50 57 95 57",
-"M50 6a44 44 0 1 0 .1 0M50 50Q27 37 29 12M50 50Q81 38 91 64M50 50Q50 76 15 76M36 36Q68 10 89 31",
-"M20 8l29 67h39v12H42L8 12M68 62h20v5H68z",
-"M23 50a20 20 0 1 0 .1 0M77 50a20 20 0 1 0 .1 0M23 70l15 -31h25L47 70H23M47 70l16 -31 14 31M38 39l-5 -10h-8M63 39l-6 -16h12",
-"M4 84L42 18l23 40 12 -17 20 43ZM25 48l15 6 9 -12 11 10",
-"M45 86V9l39 15 -39 12M42 74Q3 79 21 89T85 83L54 74",
-"M50 6a44 44 0 1 0 .1 0M18 20Q55 50 18 80M82 20Q45 50 82 80M21 32l11 -6M26 47l12 -3M62 44l12 3M68 26l11 6",
-"M10 90Q4 4 90 10Q96 96 10 90ZM30 70l40 -40M33 56l11 11M43 46l11 11M53 36l11 11",
-"M9 9l82 82M91 9L9 91M9 9l6 24 18 -18ZM91 9l-6 24 -18 -18Z",
-"M14 70l20 18 57 -52 -30 -26ZM14 70Q3 97 34 88M25 76l45 -59M31 81l50 -55"
-];
-function sportArt(id:number,color:string){
-  if(id<30||id>=108)return "";
-  const path=emblems[Math.floor((id-30)/6)];
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path stroke="${color}" opacity=".13" stroke-width="3" fill="none" d="${path}"/></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${id%6<3?27:73}% center / auto ${[92,133,190][id%3]}% no-repeat,`;
+
+function mix(x:string,y:string,t:number){
+  return hex([1,3,5].map(i=>parseInt(x.slice(i,i+2),16)*(1-t)+parseInt(y.slice(i,i+2),16)*t));
 }
-export function artwork({id,base,accent}:Design,light:boolean,footer=false){
-  const x=24+(id*37)%59, angle=20+id*47%145;
-  const ink=light?"#ffffff":"#071222";
-  const shade=(c:string,p:number)=>"color-mix(in srgb,"+ink+" "+p+"%,"+c+")";
-  const a=shade(accent,light?78:68), b=shade(base,light?88:72);
-  const line=shade(accent,light?63:56);
-  const edge=shade(base,light?80:62);
-  if(id<5){
-    const wave=[footer?"M340 105 C530 -95 610 193 830 -10":"M100 110 Q390 -45 585 75 T1050 15",
-      "M-30 80 Q180 -35 420 62 T1080 20","M0 98 Q500 -70 1000 98",
-      "M0 10 C330 140 540 -75 1000 78","M0 95 C270 85 650 48 1000 75"][id];
-    const paths=[11,6,3,1].map(w=>`<path d="${wave}" stroke-width="${w}" opacity="${w===1 ? .66 : .068}"/>`).join("");
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 100" preserveAspectRatio="none" fill="none" stroke="${accent}">${paths}</svg>`;
-    return `url("data:image/svg+xml,${encodeURIComponent(svg)}") center / 100% 100% no-repeat,linear-gradient(${footer?12:172}deg,${b} 4%,${edge} 55%,${b} 98%)`;
-  }
-  const motif=[
-    `radial-gradient(ellipse 76% 145% at ${x}% -45%,${b} 54%,${line} 55%,${a} 56%,transparent 70%)`,
-    `radial-gradient(ellipse 38% 140% at ${x}% 0%,${line},transparent 74%)`,
-    `radial-gradient(circle closest-side at ${x}% 50%,transparent 75%,${line} 77% 80%,transparent 82%)`,
-    `linear-gradient(${angle}deg,transparent ${x}%,${line} ${x}%,${edge} ${x+12}%,transparent ${x+6}%)`,
-    `repeating-radial-gradient(ellipse at ${x}% 180%,transparent 0 25px,${line} 26px,transparent 28px)`,
-    `linear-gradient(0deg,${line} 4%,transparent 4%)`
-  ][id<30?Math.floor(id/5):id%6];
-  return sportArt(id,light?"#122033":"#ffffff")+motif+`,linear-gradient(${angle}deg,${b},${edge} ${x}%,${a})`;
+function vector(paths:string){
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 100" preserveAspectRatio="none">'+paths+'</svg>';
+  return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'") center / 100% 100% no-repeat';
+}
+// Paths, lighting gradients and mirrored footer from SCE-Club-Colours.
+function edition(i:number,base:string,accent:string,foot:boolean,l:boolean){
+const f=Math.floor((i-108)/5),v=(i-108)%5,x=foot?645:390
+const hi=mix(base,'#ffffff',l?.4:.64),ink=l?mix(base,'#081527',.25):mix(base,'#010915',.66),a=l?mix(accent,base,.2):mix(accent,'#ffffff',.18)
+let s='';const uid='m'+i+(foot?'f':'h')+(l?'l':'d')
+const id=(n:string)=>'url(#'+uid+n+')'
+function grad(n:string,cols:[string,number][],axis='x'){
+const radial=axis==='r',tag=radial?'radialGradient':'linearGradient'
+s+='<'+tag+' id="'+uid+n+'" '+(radial?'':axis==='y'?'x2="0" y2="1"':axis==='d'?'x2="1" y2="1"':'x2="1" y2="0"')+'>'+cols.map(([c,o],k)=>'<stop offset="'+(k/(cols.length-1))+'" stop-color="'+c+'" stop-opacity="'+o+'"/>').join('')+'</'+tag+'>'
+}
+s+='<defs>'
+grad('sky',[[base,.04],[base,.54],[a,.26],[base,.18],[base,0]])
+grad('mist',[[a,.68],[base,.25],[base,0]],'r')
+grad('face',[[hi,.09],[hi,.58],[base,.73],[ink,.21]],'d')
+grad('rim',[[a,0],[a,.65],[l?base:'#ffffff',.98],[a,.8],[hi,0]])
+grad('glass',[[hi,.76],[hi,.05],[base,.25],[ink,.7]],'y')
+grad('metal',[[ink,.25],[base,.65],[hi,.8],[a,.46],[ink,.22]],'d')
+s+='</defs>'
+function p(d:string,c:string,o=1,w=0){s+='<path d="'+d+'" opacity="'+o+'" '+(w?'stroke="'+c+'" stroke-width="'+w+'" fill="none"':'fill="'+c+'"')+'/>'}
+function oval(cx:number,cy:number,rx:number,ry:number,c:string,o=1,w=0,rot=0){s+='<ellipse transform="rotate('+rot+' '+cx+' '+cy+')" cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'" opacity="'+o+'" '+(w?'stroke="'+c+'" stroke-width="'+w+'" fill="none"':'fill="'+c+'"')+'/>'}
+const face=id('face'),rim=id('rim'),glass=id('glass'),metal=id('metal')
+s+='<g transform="translate('+x+' '+(foot?100:0)+') scale('+(foot?-1:1)+' '+(foot?-1:1)+')">'
+p('M-440 0H510V100H-440Z',id('sky'),.68)
+oval(22,64,238,123,id('mist'),.65)
+if(f===0){
+const d=['M-340 109 C-100 -95 -80 174 190 23 S480 93 560 8','M-350 21 C-95 212 -75 -107 116 60 S400 -50 540 46','M-340 140 Q-80 94 0 40 T490 65','M-370 15 Q-130 -17 -35 60 T215 23 T490 98','M-390 64 C-100 40 -108 109 55 32 S340 132 500 85'][v]
+for(let k=0;k<4;k++){s+='<g transform="translate('+(k-1)*29+' '+(k-1)*13+') rotate('+((k-1)*(v-2)*2)+')">';p(d+' L600 240H-420Z',k%2?face:glass,.64);p(d,rim,k===1?.95:.44,k===1?2:1);s+='</g>'}
+}else if(f===1){
+for(let k=0;k<[4,2,6,5,3][v];k++){
+const cx=[0,k*75-34,k*31-74,k*12,-50+k*60][v],cy=[83,45,49,0,66][v]
+const rx=[54+24*k,67,88,126-k*18,64][v],ry=[66+19*k,67,23,46+15*k,82][v]
+oval(cx,cy,rx,ry,k%2?metal:glass,.61,0,v===2?-31:0);oval(cx,cy,rx,ry,rim,.92,1.6,v===2?-31:0)}
+}else if(f===2){
+const points=[[-155,86,-64,4,36,81,166,0],[-155,16,-85,81,53,24,158,99],[-170,69,-21,35,85,93,195,6],[-172,8,-65,56,32,1,151,77],[-176,83,-102,36,70,65,175,4]][v]
+for(let j=0;j<3;j++){const [x1,y1,x2,y2]=points.slice(2*j);const d='M'+x1+' '+y1+'L'+x2+' '+y2;p(d+' L'+(x2+45)+' 120H'+(x1-80)+'Z',j===1?metal:face);p(d+' L'+(x1+36)+' -28Z',glass,.6);p(d,rim,.92,2)}
+}else if(f===3){
+for(let k=-4;k<5;k++){const t=k*[38,30,32,26,40][v],w=[23,10+2*(k+4),18,9,30][v],q=[67,118,44,88,20][v]
+const d=v===1?'M'+t+' 0l49 50 -49 50h'+w+'l49 -50 -49 -50Z':'M'+t+' 102l'+q+' -105h'+w+'l-'+q+' 105Z'
+p(d,k===v-2?a:k%2?glass:metal,k===v-2?.83:.55);if(v===3)p('M'+t+' 85h120',rim,.6,1)}
+}else if(f===4){
+for(let k=0;k<6;k++){const y=k*13-15,d=['M-230 '+y+'h103l53 44H74l53 -44H230','M-230 '+y+'l200 60h100l180 -56','M-240 '+y+'Q-16 '+(y+143)+' 240 '+y,'M-220 '+y+'h100l120 64 120 -64h110','M-250 '+y+'h95l45 27h70l50 25h130l140 -50'][v];p(d+'l250 70v120h-1050V60Z',k%2?glass:face,.74);p(d,rim,k===3?1:.4,k===3?2.5:1)}
+}else if(f===5){
+for(let k=0;k<36;k++){const t=k/35,h=3+Math.pow(Math.sin(Math.PI*t),1.6)*(10+34*Math.abs(Math.sin(t*[6,13,19,8,11][v]+v)));const y=v===3?94-h:50+Math.cos(t*6)*v*3;p('M'+(k*8.8-154)+' '+(y-h)+'v'+h*2,k%9===0?a:hi,.84,v===2?1.6:4)}
+}else if(f===6){
+for(let k=0;k<5;k++){const t=k*28-60,y=[108,74,123,125,83][v];const d='M'+(t-91)+' 122V'+y+'Q'+(t-91)+' '+(y-93)+' '+t+' '+(y-93)+'T'+(t+91)+' '+y+'V122';s+='<g transform="rotate('+[0,25,-28,8,50][v]+' 0 50)">';p(d,glass,.57);p(d,rim,.89,2);s+='</g>'}
+}else if(f===7){
+for(let k=0;k<4;k++)oval((k-1.5)*78,50+Math.cos(k*3+v)*53,132,42+v*8,k%2?id('mist'):face,.84,0,[18,-23,35,0,-45][v])
+p('M-280 '+(v*20)+'Q0 '+(110-v*20)+' 270 44',rim,.85,1.4)
+}else if(f===8){
+for(let k=-14;k<=14;k++)for(let j=0;j<9;j++){const z=(1+Math.cos(k*.28+j*.49+v))*.5,r=.68+z*2.85;oval(k*11,j*12+2,r,v===1?1.2:r,k%7===0?a:hi,.23+.53*z,0,v*12)}
+}else{
+const y=88-v*15,d='M-340 '+y+'H-95L-57 '+(y-21)+'H60L98 '+y+'H335'
+p(d+'V130H-340Z',face,.88);p(d,rim,1,2);p('M-57 '+(y-16)+'h117',a,.86,3)
+for(let k=0;k<v+1;k++)p('M'+(-30+12*k)+' '+(y-45)+'l-6 10',hi,.84,3)
+}
+s+='</g>'
+
+return vector(s);
+}
+function graphic(i:number,b:string,c:string,a:string,f:boolean){
+const family=Math.floor(i/5),v=i%5,x=f?680:380;
+let paths='',bg='linear-gradient('+(f?12:172)+'deg,'+b+' 4%,'+c+' 55%,'+b+' 98%)'
+function line(d:string,o=.5,w=1,color=a){paths+='<path d="'+d+'" stroke="'+color+'" opacity="'+o+'" fill="none" stroke-width="'+w+'"/>'}
+function shape(d:string,o=.2,color=a){paths+='<path d="'+d+'" fill="'+color+'" opacity="'+o+'"/>'}
+if(family===0){
+const d=[f?'M340 105 C530 -95 610 193 830 -10':'M100 110 Q390 -45 585 75 T1050 15', 'M-30 80 Q180 -35 420 62 T1080 20','M0 98 Q500 -70 1000 98','M0 10 C330 140 540 -75 1000 78','M0 95 C270 85 650 48 1000 75'][v]
+shape(d+' L1100 130H-50Z',.35,b);for(let k=0;k<4;k++)line(d,k===3?.66:.068,[11,6,3,1][k]);if(v===1||v===3)line('M0 34 Q355 105 580 24 T1000 60',.38)
+if(v===0&&!f)bg='linear-gradient(178deg,'+b+','+c+')'
+}else if(family===1){
+bg='radial-gradient(ellipse 23% 145% at '+(f?72:[36,40,35,43,39][v])+'% '+(f?'120%':'-25%')+','+a+'55,transparent),'+bg
+for(let k=0;k<6;k++){const t=x+(k-3)*(28+v*10);shape('M'+t+' -5 l'+(12+v*9)+' 110h'+(v+1)*9+'Z',.025+.011*k)}
+if(v===0)for(let k=0;k<12;k++)line('M'+(x-85+k*10)+' 9v4',.5,2)
+}else if(family===2){
+bg=b;const q=[x,500,f?780:290,x+30,x-30][v]
+for(let k=0;k<[1,1,3,2,1][v];k++){const r=(v===1?95:33)+k*15;line('M'+(q-r)+' 50a'+r+' 53 0 1 0 '+(r*2)+' 0a'+r+' 53 0 1 0 -'+(r*2)+' 0',.28)}
+line('M'+q+' 0v100',.35);if(v!==2)line('M0 '+(f?5:95)+'h1000',.44)
+if(v===3||v===4)line('M310 10h170v80H310ZM330 30h40v40H330Z',.35)
+}else if(family===3){
+bg=b;const q=f?710:335
+if(v===3)shape('M0 0H'+q+'l-40 50 40 50H0Z',.77,c)
+else if(v===4)shape('M0 0H440L470 100H0ZM560 0H1000V100H530Z',.78,c)
+else for(let k=0;k<[3,3,3][v];k++){const t=q+k*[13,31,48][v];shape('M'+t+' 0'+(v===1?'l27 50 -27 50h12l27 -50 -27 -50Z':'l-45 100h'+[6,12,22][v]+'l45 -100Z'),v===0?.65:.07+k*.042,k===0&&v===0?'#e47c40':a)}
+}else if(family===4){
+for(let k=0;k<8;k++){const t=k*11;line(['M160 120Q340 '+(-200+t*2)+' 520 '+t+'T940 110','M0 56Q240 '+t+' 460 48T1000 '+t,'M'+(x-t)+' 0q120 45 0 100','M'+(x+t)+' 110Q'+(x-200+t)+' -30 900 '+t,'M'+(x-200+t*3)+' 110l230 -125'][v],.12+k*.016,1)}
+}else{
+bg=v===4?bg:b
+if(v===0)line('M0 50H16M984 50h16',1,3)
+if(v===1)shape('M0 0H285L260 100H0Z',.72,c)
+if(v===2)shape('M435 0H565V100H435Z',.86,c)
+if(v===3)line(f?'M0 2h1000':'M0 98h1000',.85,1)
+if(v===4)line(f?'M720 2H1000':'M0 98H280',1,2)
+}
+if(i===2||i===11||i===23){line('M230 92 Q370 -55 462 91 M538 91 Q650 -55 770 92',.48,1.35)}
+if(i===25)bg=b
+if(i===18&&f)line('M575 0l34 50 -34 50',.55,1.5)
+if(i===16&&f)line('M660 0l30 50 -30 50',.5,1.3)
+
+return vector(paths)+','+bg;
+}
+const positions:Record<number,number[]>={12:[49,53],13:[50,75],14:[48,83],33:[48,54],35:[27,49],46:[32,60],47:[62,34],48:[74,43],55:[42,50],57:[43,60],59:[68,43],68:[31,51],69:[42,57],70:[35,56],71:[42,57],72:[52,64],83:[59,67],94:[35,46],96:[43,57],107:[34,52]};
+export function artwork(design:Design,light:boolean,footer=false){
+ const {id:i,base,accent}=readDesign(design)??defaultDesign;
+ const surface=light?mix('#ffffff',base,.06):mix('#051021',base,.24);
+ const high=light?mix('#ffffff',base,.17):mix('#0c1829',base,.34);
+ if(i>=108)return edition(i,base,accent,footer,light)+','+surface;
+ if(i<10 || (i>=15 && i<30))return graphic(i,surface,high,accent,footer);
+ const index=i===10?0:i<15?i-10:5+Math.floor((i-30)/3);
+ const cut=i<30?0:i%3;
+ const y=(positions[i+1]??[[50,50],[49.5,49.5],[52,79],[51,84],[61,58]][index]??[[50,57],[39,66],[60,44]][cut])[footer?1:0];
+ const w=footer?[44,35,32][cut]:[37,31,24][cut];
+ const x=footer?[39,43,59][cut]:[22,25,27][cut];
+ const fade=light?'#ffffff':surface;
+ const angle=cut===1?108:90;
+ return `linear-gradient(${angle}deg,${fade} ${x}%,${fade}35 ${x+w*.25}%,${fade}48 ${x+w*.74}%,${fade} ${x+w}%),url("/images/infoboard/studio/${index}.jpg") ${100*x/(100-w)}% ${y}% / ${w}% auto no-repeat,${fade}`;
 }

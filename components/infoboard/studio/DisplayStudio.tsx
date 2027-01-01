@@ -12,6 +12,7 @@ export function DisplayStudio({brand,value=defaultDesign,light,onChange}:{
   const [busy,setBusy]=useState(false);
   const [group,setGroup]=useState("Standardfarben");
   const [expanded,setExpanded]=useState(false);
+  const [limit,setLimit]=useState(24);
   const ids=expanded?designs.map((_,i)=>i).filter(i=>designs[i].toLowerCase().includes(query.trim().toLowerCase())):picks;
   async function sample(){
     if(!brand?.logoUrl)return;
@@ -36,7 +37,7 @@ export function DisplayStudio({brand,value=defaultDesign,light,onChange}:{
   const button="rounded-lg border border-current/20 p-2 text-xs hover:bg-sky-500/10 aria-pressed:ring-2 aria-pressed:ring-[var(--sce-primary)] disabled:opacity-50";
   return <fieldset disabled={busy} className="min-w-0 space-y-3 text-xs">
     <legend className="mb-2 font-semibold">Display Studio · {light?"09 Daylight":"01 Midnight"}</legend>
-    <div className="rounded-xl px-3 py-4 font-semibold" style={{background:artwork(value,light),color:light?"#101b29":"white"}}>{designs[value.id]}</div>
+    <div className="rounded-xl px-3 py-3 font-semibold" style={{background:artwork(value,light),color:light?"#101b29":"white"}}>{designs[value.id]}</div>
     <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--surface-2)] p-1">
       {["Designs","Farben"].map((name,i)=><button type="button" key={name}
         aria-pressed={colors===(i===1)} onClick={()=>setColors(i===1)}
@@ -70,12 +71,13 @@ export function DisplayStudio({brand,value=defaultDesign,light,onChange}:{
       </label>)}</div>
     </> : <>
     <button type="button" className={button} aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?"Top 12":"Weitere Designs · 158"}</button>
-    {expanded&&<input type="search" aria-label="Design suchen" placeholder="Design oder Sportart" value={query} onChange={e=>setQuery(e.target.value)} className="w-full rounded-lg border bg-transparent p-2"/>}
+    {expanded&&<input type="search" aria-label="Design suchen" placeholder="Design oder Sportart" value={query} onChange={e=>{setQuery(e.target.value);setLimit(24)}} className="w-full rounded-lg border bg-transparent p-2"/>}
     <div className="grid grid-cols-2 gap-2 p-1">
-      {ids.map(id=><button type="button" key={id} className={button} aria-pressed={id===value.id} onClick={()=>onChange({...value,id})}>
-        <span className="mb-1 block h-12 rounded-md" style={{background:artwork({...value,id},light)}}/>{designs[id]}
+      {ids.slice(0,limit).map(id=><button type="button" key={id} className={button} aria-pressed={id===value.id} onClick={()=>onChange({...value,id})}>
+        <span className="mb-1 block h-10 rounded-md" style={{background:artwork({...value,id},light)}}/>{designs[id]}
       </button>)}
       {!ids.length&&"Keine Treffer"}
+      {ids.length>limit&&<button type="button" className={button+" col-span-2"} onClick={()=>setLimit(limit+24)}>Mehr anzeigen · {limit} von {ids.length}</button>}
     </div>
     </>}
     <button type="button" className={button} onClick={()=>{onChange();setMessage("");setGroup("Standardfarben");}}>Standard wiederherstellen</button>

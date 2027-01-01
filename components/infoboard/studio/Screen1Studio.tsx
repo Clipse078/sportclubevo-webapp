@@ -1,4 +1,5 @@
 "use client";
+import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import {DisplayStudio,type ClubBrand} from "./DisplayStudio";
 
 import { useCallback, useMemo, useState } from "react";
@@ -190,7 +191,8 @@ export function Screen1Studio({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          screen1StudioJson: serializeScreen1StudioConfig(studio),
+          screen1StudioJson: serializeScreen1StudioConfig({cardOverrides:studio.cardOverrides,design:studio.design}),
+          ...(studio.showWeather===undefined?{}:{headerShowWeather:studio.showWeather}),
         }),
       });
       if (!response.ok) {
@@ -359,6 +361,10 @@ export function Screen1Studio({
       </div>
 
       <div className="border-t border-[var(--border)] px-4 py-3">
+        <div className="mb-2">
+          <SwitchToggle id="studio-header-weather" label="Wetter anzeigen" checked={studio.showWeather===true}
+            disabled={saving} onChange={showWeather=>onStudioChange({...studio,showWeather})}/>
+        </div>
         {error != null && (
           <p className="mb-2 text-xs text-red-600" role="alert">
             {error}

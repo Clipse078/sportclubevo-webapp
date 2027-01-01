@@ -36,6 +36,8 @@ export type Screen1CardOverride = {
 
 export type Screen1StudioConfig = {
   design?:Design;
+  /** Editor transport only. The canonical persisted field is headerShowWeather. */
+  showWeather?:boolean;
   readonly cardOverrides: Readonly<Record<string, Screen1CardOverride>>;
 };
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ExampleSchedule } from "@/components/infoboard/preview/ExampleSchedule";
 import { notFound } from "next/navigation";
 import {
   PreviewFrameScreen1,
@@ -73,6 +74,7 @@ export default async function InfoboardPreviewFramePage({
     );
     return (
       <PreviewFrameScreen1
+        emptyPreview={first(params.example)==="1" && payload.feed.isEmpty ? <ExampleSchedule /> : undefined}
         feed={payload.feed}
         branding={payload.branding}
         currentTimeIso={payload.currentTimeIso}
