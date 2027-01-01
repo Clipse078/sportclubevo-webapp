@@ -19,7 +19,13 @@ test("outer links are safe supersets of only monotonically narrower queries", ()
   assert.equal(media("(any-hover: hover)"), undefined);
   assert.equal(media("(prefers-reduced-motion: no-preference) and (any-hover: hover) and (width >= 40rem)"),
     "(min-width:40rem) and (any-hover:hover) and (prefers-reduced-motion:no-preference)");
-  assert.equal(media("(min-width: 40rem) and (any-hover: hover)"), undefined);
+  assert.equal(media("(min-width: 40rem) and (any-hover: hover)"), "(min-width:40rem)");
+  assert.equal(media("(orientation: landscape) and (min-width: 768px)"), "(min-width:640px)");
+  assert.equal(media("(min-width: 48rem) and (prefers-reduced-motion: no-preference)"), "(min-width:40rem)");
+  assert.equal(media("(min-width: 48rem) or (hover: hover)"), undefined);
+  assert.equal(media("not (min-width: 48rem) and (hover: hover)"), undefined);
+  assert.equal(media("(min-width: 48rem) and (hover: hover), (orientation: portrait)"), undefined);
+  assert.equal(media("(min-width: 39rem) and (hover: hover)"), undefined);
 });
 
 test("partition keeps every byte and exact cascade order including reopened layers", () => {
