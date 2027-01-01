@@ -193,8 +193,11 @@ async function main(){
           // delivery and frame scheduling, without changing any measured sample.
           if(mobile){
             try{
-              const raw=page.locator('dialog[aria-label="Verein durchsuchen"]');
-              await raw.evaluate(el=>{
+              // The mobile dialog can be hidden or not mounted between opens
+              // on either revision. Start the extra diagnostic on the same
+              // proven accessible open surface as the scored samples.
+              await openSearch();
+              await dialog.evaluate(el=>{
                 const modal=el as HTMLDialogElement;
                 const trace:{kind:string;ms:number}[]=[];
                 const mark=(kind:string,ms:number)=>{if(trace.length<100)trace.push({kind,ms:Math.round(ms*100)/100});};
@@ -220,6 +223,8 @@ async function main(){
                 };
               });
               try{
+                await closeSearch();
+                await page.waitForTimeout(50);
                 for(let diagnostic=0;diagnostic<5;diagnostic++){
                   await openSearch();await closeSearch();
                   await page.waitForTimeout(50);

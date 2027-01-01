@@ -220,13 +220,10 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     {/* Keep the already loaded phone dialog laid out while closed, but invisible
         and without hit testing. Skipping its subtree layout on close costs a
         full layout on every warm open; the native closed dialog plus visibility
-        keeps its descendants out of the accessible and focusable surface. */}
+        keeps its descendants out of the accessible and focusable surface.
+        Let Escape perform native cancellation and focus restoration; onClose
+        clears search state and repairs focus only when the browser did not. */}
     <dialog ref={dialog} data-sce-navigation-search aria-label="Verein durchsuchen"
-      onCancel={event => {
-        event.preventDefault();
-        event.currentTarget.close();
-        if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true});
-      }}
       onClose={() => { if (dialog.current?.open) return; resetSearch(); if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true}); }}
       onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
       className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] [contain:strict] max-sm:block max-sm:[&:not([open])]:invisible max-sm:[&:not([open])]:pointer-events-none max-sm:backdrop:hidden sm:[contain:none] sm:shadow-xl sm:backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">

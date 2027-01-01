@@ -5,11 +5,13 @@ const mocks = vi.hoisted(() => ({
   tenantFindUnique: vi.fn(),
   userRoleFindFirst: vi.fn(),
   userRoleFindMany: vi.fn(),
+  queryRaw: vi.fn(),
   isUsablePlatformSuperAdmin: vi.fn(),
 }));
 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
+    $queryRaw: mocks.queryRaw,
     tenantMembership: { findFirst: mocks.tenantMembershipFindFirst },
     tenant: { findUnique: mocks.tenantFindUnique },
     userRole: { findFirst: mocks.userRoleFindFirst, findMany: mocks.userRoleFindMany },
@@ -34,6 +36,7 @@ describe("userHasVereinsleitungWorkspaceAccess (SCE-CD-01R2)", () => {
     });
     mocks.userRoleFindFirst.mockResolvedValue(null);
     mocks.userRoleFindMany.mockResolvedValue([]);
+    mocks.queryRaw.mockResolvedValue([{membershipId:"member-1",tenantKey:"fc-demo",roles:[],overrides:[]}]);
   });
 
   it("allows SCE platform superadmin without tenant membership lookup", async () => {
@@ -98,64 +101,80 @@ describe("userHasVereinsleitungWorkspaceAccess (SCE-CD-01R2)", () => {
       user:{isActive:true,tenantMemberships:{some:{tenantId:"tenant-1",isActive:true}}},
     }])},select:{id:true}});
   });
+  const snapshot = (userId:string, tenantId:string|null, role: {key:string;isSystem?:boolean;canAccessVereinsleitung?:boolean}, active=true) => (
+    [{ membershipId:active?"member-1":null, tenantKey:active?"fc-demo":null, overrides:[],
+      roles:[{userId,tenantId,role:{key:role.key,isSystem:role.isSystem??false,
+        canAccessVereinsleitung:role.canAccessVereinsleitung??false,rolePermissions:[]}}] }]
+  );
+
   it("reuses the active unscoped platform role read only for the shell projection", async () => {
-    mocks.tenantMembershipFindFirst.mockResolvedValue(null);
-    mocks.userRoleFindMany.mockResolvedValue([{ tenantId: null, role: { key: "super_admin" } }]);
-    await expect(userHasVereinsleitungNavigationAccess("shell-super", "tenant-1")).resolves.toBe(true);
+    mocks.queryRaw.mockResolvedValue(snapshot("shell-super",null,{key:"super_admin"},false));
+    await expect(userHasVereinsleitungNavigationAccess("shell-super","tenant-1")).resolves.toBe(true);
     expect(mocks.isUsablePlatformSuperAdmin).not.toHaveBeenCalled();
-    expect(mocks.userRoleFindMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ userId: "shell-super", user: { isActive: true },
-        OR: expect.arrayContaining([{ tenantId: null, orgUnitId: null, scopeMode: null,
-          role: { scope: "PLATFORM", tenantId: null, isArchived: false, isTemplate: false } }]),
-      }),
-    }));
+    const [pieces,...bound] = mocks.queryRaw.mock.calls[0];
+    const sql=pieces.join("?");
+    expect(sql).toContain('u."isActive" = true');
+    expect(sql).toContain('ur."tenantId" IS NULL AND r."tenantId" IS NULL AND r."scope" = \'PLATFORM\'');
+    expect(sql).toContain('ur."orgUnitId" IS NULL AND ur."scopeMode" IS NULL');
+    expect(sql).toContain('r."isArchived" = false AND r."isTemplate" = false');
+    expect(bound).toEqual(["shell-super","tenant-1","tenant-1","tenant-1","tenant-1"]);
     expect(mocks.tenantFindUnique).toHaveBeenCalledWith({where:{id:"tenant-1",status:"ACTIVE"},select:{id:true}});
     mocks.tenantFindUnique.mockResolvedValue(null);
-    await expect(userHasVereinsleitungNavigationAccess("shell-super", "closed-tenant")).resolves.toBe(false);
+    await expect(userHasVereinsleitungNavigationAccess("shell-super","closed-tenant")).resolves.toBe(false);
+    expect(mocks.userRoleFindMany).not.toHaveBeenCalled();
   });
 
   it("projects ordinary navigation from the same live role rows, without a second assignment read", async () => {
-    mocks.userRoleFindMany.mockResolvedValue([{ tenantId: "tenant-1", role: { key: "super_admin" } }]);
-    await expect(userHasVereinsleitungNavigationAccess("shell-denied", "tenant-1")).resolves.toBe(false);
-    mocks.userRoleFindMany.mockResolvedValue([{ tenantId: "tenant-1", role: { key: "board", canAccessVereinsleitung: true } }]);
-    await expect(userHasVereinsleitungNavigationAccess("shell-granted", "tenant-1")).resolves.toBe(true);
-    expect(mocks.userRoleFindMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ userId: "shell-granted", user: { isActive: true },
-        OR: expect.arrayContaining([{ tenantId: "tenant-1", orgUnitId: null, scopeMode: null,
-          role: { scope: "TENANT", tenantId: "tenant-1", isArchived: false, isTemplate: false } }]),
-      }),
-      select: expect.objectContaining({ role: { select: expect.objectContaining({ canAccessVereinsleitung: true }) } }),
-    }));
-    mocks.tenantMembershipFindFirst.mockResolvedValue(null);
-    await expect(userHasVereinsleitungNavigationAccess("shell-inactive", "tenant-1")).resolves.toBe(false);
+    mocks.queryRaw.mockResolvedValue(snapshot("shell-denied","tenant-1",{key:"super_admin"}));
+    await expect(userHasVereinsleitungNavigationAccess("shell-denied","tenant-1")).resolves.toBe(false);
+    mocks.queryRaw.mockResolvedValue(snapshot("shell-granted","tenant-1",{key:"board",canAccessVereinsleitung:true}));
+    await expect(userHasVereinsleitungNavigationAccess("shell-granted","tenant-1")).resolves.toBe(true);
+    const [pieces,...bound] = mocks.queryRaw.mock.calls[1];
+    const sql=pieces.join("?");
+    expect(sql).toContain('ur."tenantId" = ? AND r."tenantId" = ? AND r."scope" = \'TENANT\'');
+    expect(sql).toContain('r."canAccessVereinsleitung"');
+    expect(sql).toContain('m."isActive" = true');
+    expect(sql).toContain('t."status" = \'ACTIVE\'');
+    expect(bound).toEqual(["shell-granted","tenant-1","tenant-1","tenant-1","tenant-1"]);
+    mocks.queryRaw.mockResolvedValue(snapshot("shell-inactive","tenant-1",{key:"board",canAccessVereinsleitung:true},false));
+    await expect(userHasVereinsleitungNavigationAccess("shell-inactive","tenant-1")).resolves.toBe(false);
     expect(mocks.userRoleFindFirst).not.toHaveBeenCalled();
+    expect(mocks.userRoleFindMany).not.toHaveBeenCalled();
+    expect(mocks.tenantMembershipFindFirst).not.toHaveBeenCalled();
     expect(mocks.isUsablePlatformSuperAdmin).not.toHaveBeenCalled();
     expect(mocks.tenantFindUnique).not.toHaveBeenCalled();
   });
 
   it("allows only the exact materialized system admin of the current tenant", async () => {
     for (const [user, tenantId, key, isSystem, expected] of [
-      ["correct", "tenant-1", "club_admin__fc-demo", true, true],
-      ["wrong-key", "tenant-1", "club_admin__other", true, false],
-      ["non-system", "tenant-1", "club_admin__fc-demo", false, false],
-      ["foreign", "tenant-2", "club_admin__fc-demo", true, false],
-      ["platform", null, "club_admin__fc-demo", true, false],
+      ["correct","tenant-1","club_admin__fc-demo",true,true],
+      ["wrong-key","tenant-1","club_admin__other",true,false],
+      ["non-system","tenant-1","club_admin__fc-demo",false,false],
+      ["platform",null,"club_admin__fc-demo",true,false],
     ] as const) {
-      mocks.userRoleFindMany.mockResolvedValue([{ tenantId, role: { key, isSystem } }]);
-      await expect(userHasVereinsleitungNavigationAccess(user, "tenant-1")).resolves.toBe(expected);
+      mocks.queryRaw.mockResolvedValue(snapshot(user,tenantId,{key,isSystem}));
+      await expect(userHasVereinsleitungNavigationAccess(user,"tenant-1")).resolves.toBe(expected);
     }
+    mocks.queryRaw.mockResolvedValue(snapshot("foreign","tenant-2",{key:"club_admin__fc-demo",isSystem:true}));
+    await expect(userHasVereinsleitungNavigationAccess("foreign","tenant-1")).rejects.toThrow("Invalid render permission snapshot");
     expect(mocks.userRoleFindFirst).not.toHaveBeenCalled();
   });
 
   it("allows an unscoped flagged platform role only for a current member and rejects foreign tenant rows", async () => {
-    mocks.userRoleFindMany.mockResolvedValue([{ tenantId: null, role: { key: "board", canAccessVereinsleitung: true } }]);
-    await expect(userHasVereinsleitungNavigationAccess("platform-board", "tenant-1")).resolves.toBe(true);
-    mocks.tenantMembershipFindFirst.mockResolvedValue(null);
-    await expect(userHasVereinsleitungNavigationAccess("platform-board-inactive", "tenant-1")).resolves.toBe(false);
-    mocks.tenantMembershipFindFirst.mockResolvedValue({ tenant: { key: "fc-demo" } });
-    mocks.userRoleFindMany.mockResolvedValue([{ tenantId: "tenant-2", role: { key: "board", canAccessVereinsleitung: true } }]);
-    await expect(userHasVereinsleitungNavigationAccess("foreign-board", "tenant-1")).resolves.toBe(false);
+    mocks.queryRaw.mockResolvedValue(snapshot("platform-board",null,{key:"board",canAccessVereinsleitung:true}));
+    await expect(userHasVereinsleitungNavigationAccess("platform-board","tenant-1")).resolves.toBe(true);
+    mocks.queryRaw.mockResolvedValue(snapshot("platform-board-inactive",null,{key:"board",canAccessVereinsleitung:true},false));
+    await expect(userHasVereinsleitungNavigationAccess("platform-board-inactive","tenant-1")).resolves.toBe(false);
+    mocks.queryRaw.mockResolvedValue(snapshot("foreign-board","tenant-2",{key:"board",canAccessVereinsleitung:true}));
+    await expect(userHasVereinsleitungNavigationAccess("foreign-board","tenant-1")).rejects.toThrow("Invalid render permission snapshot");
     expect(mocks.userRoleFindFirst).not.toHaveBeenCalled();
+  });
+
+  it("fails closed on incomplete permission source data or a failed query", async () => {
+    mocks.queryRaw.mockResolvedValue([{ membershipId:"member-1",tenantKey:"fc-demo",roles:[],overrides:null }]);
+    await expect(userHasVereinsleitungNavigationAccess("invalid","tenant-1")).rejects.toThrow("Invalid render permission snapshot");
+    mocks.queryRaw.mockRejectedValueOnce(new Error("database failure"));
+    await expect(userHasVereinsleitungNavigationAccess("failure","tenant-1")).rejects.toThrow("database failure");
   });
 
   it("keeps the navigation flag out of fresh transaction permission snapshots", async () => {

@@ -559,6 +559,8 @@ jobs:
             node -e 'const r=require("/tmp/sce-register-postgres.json"); if(r.numPassedTests!==9 || r.numTotalTests!==9 || !r.success)process.exit(1); console.log("Register exact PostgreSQL: 9 passed, none skipped.")'
             TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" SCE_DIRECTORY_REAL_POSTGRES=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-directory-postgres.json lib/people/__tests__/directory-structured-window-db.test.ts
             node -e 'const r=require("/tmp/sce-directory-postgres.json"); if(r.numPassedTests!==5 || r.numTotalTests!==5 || !r.success)process.exit(1); console.log("Structured directory exact PostgreSQL: 5 passed, none skipped.")'
+            TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" SCE_PERMISSION_RENDER_REAL_POSTGRES=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-render-permissions-postgres.json lib/permissions/services/__tests__/render-permission-snapshot-db.test.ts
+            node -e 'const r=require("/tmp/sce-render-permissions-postgres.json"); if(r.numPassedTests!==5 || r.numTotalTests!==5 || !r.success)process.exit(1); console.log("Render permission exact PostgreSQL: 5 passed, none skipped.")'
           fi
           SH
       - uses: actions/upload-artifact@v4
@@ -3309,7 +3311,7 @@ jobs:
           set -euo pipefail
           output="$RUNNER_TEMP/workspace-access-query.json"
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/permissions/__tests__/vereinsleitung-workspace-access.test.ts components/admin/vereinsleitung/__tests__/MaterialInventory.access.test.ts
-          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==24 || r.numTotalTests!==24 || !r.success)process.exit(1)' "$output"
+          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==25 || r.numTotalTests!==25 || !r.success)process.exit(1)' "$output"
       - name: Exact route projection, auth gate and actual Chromium viewport test
         # Run the independent suite even when repository lint fails; failed lint still blocks this job.
         if: ${{ !cancelled() }}

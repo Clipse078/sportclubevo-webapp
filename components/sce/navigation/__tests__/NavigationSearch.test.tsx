@@ -185,7 +185,11 @@ describe("SCE search dialog", () => {
     expect(document.activeElement).toBe(trigger);
     fireEvent.click(trigger);
     const dialog = screen.getByRole("dialog");
-    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    // jsdom does not implement modal cancellation's native default action.
+    // It must remain uncancelled; emulate the native close event here.
+    const uncancelled = fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    expect(uncancelled).toBe(true);
+    act(() => (dialog as HTMLDialogElement).close());
     expect(dialog.hasAttribute("open")).toBe(false);
     expect(document.activeElement).toBe(trigger);
     expect(navigate).not.toHaveBeenCalled();

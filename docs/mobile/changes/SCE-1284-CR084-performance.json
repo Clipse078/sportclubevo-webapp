@@ -5,7 +5,7 @@
   ],
   "impact": "web-only",
   "compatibility": "unchanged",
-  "reason": "Fix exact permission-test parse error and authenticated search assertion, materialize the bounded people projection once, avoid phone modal backdrop painting, and retain independent diagnostic phase timing. No native route or data contract change.",
-  "access": "Active role and membership filters remain identical; navigation only projects unscoped active exact-tenant rows. Canonical route/API and mutation checks stay unchanged and dashboard reads wait for actor authorization.",
-  "verification": "Exact 6d3afae build/typecheck and governance workflow passed; lint parser failure, OA11 18.512→20.279 ms p75, mobile search open 108.066/107.908 ms exceed 100 ms; desktop relative TTFB and mobile 95-margin gaps remain. Retest exact successor unchanged gates and signed-in scope/focus, real native QA pending."
+  "reason": "Reduce authenticated first-render database work with one request-only permission projection; native Escape cancellation and corrected separate timing diagnostics. No native API or route contract change.",
+  "access": "Exact active actor, tenant membership, tenant status, unscoped live role ownership and permission filters; permanent overrides through the existing canonical grant/deny mapper. Preview and write/transaction authority unchanged; malformed snapshots fail closed.",
+  "verification": "ed232fd OA09 9/9 and OA11 5/5 native PostgreSQL; signed-in desktop/390/320 functionality passed; paired comparison has zero hard/95-margin failures but 14 relative signals. Successor local strict TS, 64 role/governance, 16 search tests, and 5 parity tests on exact migrated disposable PGlite passed. Exact native PostgreSQL parity/revocation, Chromium/comparator and authenticated native acceptance remain required; no score or release inferred."
 }
