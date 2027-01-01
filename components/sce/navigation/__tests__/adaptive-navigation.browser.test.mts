@@ -113,7 +113,7 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     expect(await searchTrigger.evaluate(el=>el===document.activeElement)).toBe(true);
     const rawSearch=page.locator('dialog[aria-label="Verein durchsuchen"]');
     expect(await searchDialog.count()).toBe(0);
-    expect(await rawSearch.evaluate(el=>{const modal=el as HTMLDialogElement,previous=document.activeElement;modal.querySelector("input")?.focus({preventScroll:true});const style=getComputedStyle(modal);return {open:modal.open,visibility:style.visibility,pointerEvents:style.pointerEvents,hasLayout:modal.getBoundingClientRect().width>0,focusUnchanged:previous===document.activeElement}})).toEqual({open:false,visibility:"hidden",pointerEvents:"none",hasLayout:true,focusUnchanged:true});
+    expect(await rawSearch.evaluate(el=>{const modal=el as HTMLDialogElement,previous=document.activeElement;modal.querySelector("input")?.focus({preventScroll:true});const style=getComputedStyle(modal);return {open:modal.open,visibility:style.visibility,pointerEvents:style.pointerEvents,contentVisibility:style.contentVisibility,hasLayout:modal.getBoundingClientRect().width>0,focusUnchanged:previous===document.activeElement}})).toEqual({open:false,visibility:"hidden",pointerEvents:"none",contentVisibility:"visible",hasLayout:true,focusUnchanged:true});
     expect(await main.isVisible()).toBe(true);
     expect(await page.locator("html").getAttribute("data-sce-adaptive-more-open")).toBeNull();
     expect(await page.locator("html").evaluate(el=>getComputedStyle(el).overflowY)).not.toBe("hidden");

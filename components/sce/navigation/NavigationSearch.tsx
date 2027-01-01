@@ -217,6 +217,10 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
         dialog.current?.showModal();
         if(input.current!==document.activeElement)input.current?.focus({preventScroll:true});
       }}><Search size={19} aria-hidden /><span className="hidden flex-1 truncate text-left text-sm min-[1840px]:block">Verein durchsuchen …</span><kbd className="hidden text-xs min-[1840px]:block">Ctrl K</kbd></button>
+    {/* Keep the already loaded phone dialog laid out while closed, but invisible
+        and without hit testing. Skipping its subtree layout on close costs a
+        full layout on every warm open; the native closed dialog plus visibility
+        keeps its descendants out of the accessible and focusable surface. */}
     <dialog ref={dialog} data-sce-navigation-search aria-label="Verein durchsuchen"
       onCancel={event => {
         event.preventDefault();
@@ -225,7 +229,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
       }}
       onClose={() => { if (dialog.current?.open) return; resetSearch(); if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true}); }}
       onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
-      className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] [contain:strict] max-sm:block max-sm:[&:not([open])]:invisible max-sm:[&:not([open])]:pointer-events-none max-sm:[&:not([open])]:[content-visibility:hidden] sm:[contain:none] sm:shadow-xl sm:backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">
+      className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] [contain:strict] max-sm:block max-sm:[&:not([open])]:invisible max-sm:[&:not([open])]:pointer-events-none sm:[contain:none] sm:shadow-xl sm:backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">
       <div className="flex h-full max-h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)] sm:max-h-[80dvh] sm:overflow-y-auto">
         <div className="flex shrink-0 items-center gap-3 border-b border-[var(--border)] px-4 py-2">
           <Search size={20} aria-hidden />

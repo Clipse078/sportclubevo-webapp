@@ -5,7 +5,7 @@
   ],
   "impact": "web-only",
   "compatibility": "unchanged",
-  "reason": "CR084 bounded reveal and request-local shell role projection; keep the navigation flag out of batch and fresh finance authority reads. No native route or shared data contract change.",
+  "reason": "Keep the render-only role projection out of finance authority; aggregate bounded page relations once; retain a lazy-loaded closed phone search dialog's layout while preserving native focus and invisibility. No native routes or shared data contracts changed.",
   "access": "Active role and membership filters remain identical; navigation only projects unscoped active exact-tenant rows. Canonical route/API and mutation checks stay unchanged and dashboard reads wait for actor authorization.",
-  "verification": "Exact d0b4e09 integrated build/typecheck and focused navigation passed, sponsor QR governance failed on expanded projection. Successor requires unchanged sponsor disposable DB test, 24 role, 32 dashboard and 119 navigation focused checks, exact authenticated paired and directory/finance QA, visual and native actual-device acceptance. No final score."
+  "verification": "Exact d0b4e09 integrated build/typecheck and focused navigation passed, sponsor QR governance and OA11 paired DB latency failed; candidate mobile repeated LCP 948/940ms, search open 114/111ms exceeds 100ms. Successor requires all unchanged comparative budgets, sponsor and DB parity, 24 role, 32 dashboard and 119 navigation cases, authenticated visual/native checks. No final score."
 }
