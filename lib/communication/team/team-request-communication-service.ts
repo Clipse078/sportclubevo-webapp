@@ -141,7 +141,7 @@ async function assertOptionalEventLink(input: {
   return event.id;
 }
 
-function requestIsEffectivelyOpen(input: {
+export function requestIsEffectivelyOpen(input: {
   lifecycle: PlatformCommunicationRequestLifecycle;
   deadlineAt: Date | null;
   now?: Date;
@@ -216,7 +216,7 @@ function pickSnapshotForClaimAction(
   return direct ?? snapshots[0]!;
 }
 
-function computeSlotCapacity(
+export function computeSlotCapacity(
   slot: {
     id: string;
     sortOrder: number;
@@ -246,7 +246,7 @@ function computeSlotCapacity(
   };
 }
 
-function computeAggregate(slots: TeamRequestSlotCapacityDto[]): TeamRequestAggregateDto {
+export function computeAggregate(slots: TeamRequestSlotCapacityDto[]): TeamRequestAggregateDto {
   let totalRequired = 0;
   let totalClaimed = 0;
   let fullSlotCount = 0;
