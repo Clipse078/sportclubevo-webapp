@@ -67,35 +67,35 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
   const day = today();
   const size = 30;
   if (suppliers && !search && filter === "all" && period === null) {
-    type FastSupplierRow = { kind:"account"|"total"; key:string|null; name:string|null; email:string|null; archived:boolean; documents:number; deadline:string|null; last_due:string|null; approvals:number; single_number:string|null; currency:string|null; amount:number|null; overdue:number|null; total_count:number; total_approvals:number; current_page:number; available:boolean };
-    const fastRows = await db.$queryRaw<FastSupplierRow[]>`
-      WITH parties AS MATERIALIZED (
-        SELECT coalesce(source,'party:'||id) key,id,name,email,archived,supplier
-        FROM "ClubFinanceParty" WHERE "tenantId"=${tenant}
-      ), docs AS MATERIALIZED (
-        SELECT p.key,b.number,b."dueOn" due,b.status,b.currency,b."amountMinor" amount
-        FROM "ClubSupplierBill" b JOIN parties p ON p.id=b."partyId"
-        WHERE b."tenantId"=${tenant}
-      ), grouped AS MATERIALIZED (
-        SELECT key,currency,count(*) documents,
-          min(due) FILTER (WHERE status NOT IN ('PAID','VOID')) deadline,
-          max(due) FILTER (WHERE status NOT IN ('PAID','VOID')) last_due,
-          count(*) FILTER (WHERE status='PENDING') approvals,
-          (sum(amount) FILTER (WHERE status NOT IN ('PAID','VOID')))::int amount,
-          (sum(amount) FILTER (WHERE status NOT IN ('PAID','VOID') AND due<${day}))::int overdue,
-          max(number) FILTER (WHERE key LIKE 'single:%') single_number
-        FROM docs GROUP BY key,currency
-      ), stats AS (
-        SELECT key,sum(documents)::int documents,min(deadline) deadline,max(last_due) last_due,
-          sum(approvals)::int approvals,max(single_number) single_number
-        FROM grouped GROUP BY key
-      ), accounts AS (
-        SELECT p.key,p.name,p.email,p.archived,coalesce(s.documents,0) documents,s.deadline,s.last_due,
-          coalesce(s.approvals,0) approvals,s.single_number
-        FROM parties p LEFT JOIN stats s USING(key) WHERE p.supplier
+    // Aggregate each eligible supplier and currency exactly once. Carry party
+    // metadata through the grouping instead of repeatedly joining materialized
+    // CTEs: PostgreSQL's small-tenant estimate can choose quadratic nested loops.
+    // A left join also retains suppliers with no bills, while excluding accounts
+    // that are not suppliers from both the page and the independent totals.
+    const [result] = await db.$queryRaw<{ payload: RegisterPage }[]>`
+      WITH grouped AS MATERIALIZED (
+        SELECT coalesce(p.source,'party:'||p.id) key,p.name,p.email,p.archived,b.currency,
+          count(b.number) documents,
+          min(b."dueOn") FILTER (WHERE b.status NOT IN ('PAID','VOID')) deadline,
+          max(b."dueOn") FILTER (WHERE b.status NOT IN ('PAID','VOID')) last_due,
+          count(*) FILTER (WHERE b.status='PENDING') approvals,
+          sum(b."amountMinor") FILTER (WHERE b.status NOT IN ('PAID','VOID')) amount,
+          sum(b."amountMinor") FILTER (WHERE b.status NOT IN ('PAID','VOID') AND b."dueOn"<${day}) overdue,
+          max(b.number) FILTER (WHERE p.source LIKE 'single:%') single_number
+        FROM "ClubFinanceParty" p LEFT JOIN "ClubSupplierBill" b
+          ON b."tenantId"=p."tenantId" AND b."partyId"=p.id
+        WHERE p."tenantId"=${tenant} AND p.supplier
+        GROUP BY p.id,p.source,p.name,p.email,p.archived,b.currency
+      ), accounts AS MATERIALIZED (
+        SELECT key,name,email,archived,sum(documents) documents,
+          min(deadline) deadline,max(last_due) last_due,sum(approvals) approvals,
+          max(single_number) single_number,
+          coalesce(jsonb_agg(jsonb_build_object('currency',currency,'amountMinor',amount)
+            ORDER BY currency) FILTER (WHERE amount IS NOT NULL),'[]') balances
+        FROM grouped GROUP BY key,name,email,archived
       ), bounds AS (
-        SELECT count(*)::int total_count,coalesce(sum(approvals),0)::int total_approvals,
-          least(${page}::bigint,greatest(1,(count(*)+29)/30))::int current_page,
+        SELECT count(*) total_count,coalesce(sum(approvals),0) total_approvals,
+          least(${page}::bigint,greatest(1,(count(*)+29)/30)) current_page,
           EXISTS(SELECT FROM accounts) available
         FROM accounts WHERE NOT archived
       ), window_accounts AS (
@@ -103,39 +103,23 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
         ORDER BY deadline NULLS LAST,lower(name),key
         LIMIT 30 OFFSET (SELECT (current_page-1)*30 FROM bounds)
       ), totals AS (
-        SELECT currency,sum(amount)::int amount,sum(overdue)::int overdue
-        FROM grouped g JOIN parties p USING(key)
-        WHERE NOT p.archived GROUP BY currency
+        SELECT currency,sum(amount) amount,sum(overdue) overdue
+        FROM grouped WHERE NOT archived AND amount IS NOT NULL
+        GROUP BY currency
       )
-      SELECT 'account'::text kind,w.key,w.name,w.email,w.archived,w.documents,w.deadline,w.last_due,w.approvals,w.single_number,
-        g.currency,g.amount,g.overdue,b.total_count,b.total_approvals,b.current_page,b.available
-      FROM window_accounts w CROSS JOIN bounds b LEFT JOIN grouped g USING(key)
-      UNION ALL
-      SELECT 'total'::text kind,NULL,NULL,NULL,false,0,NULL,NULL,0,NULL,t.currency,t.amount,t.overdue,
-        b.total_count,b.total_approvals,b.current_page,b.available
-      FROM totals t CROSS JOIN bounds b`;
-    const rowsByKey = new Map<string, RegisterLine>();
-    const totals = new Map<string, { amount:number; overdue:number|null }>();
-    let totalCount=0,totalApprovals=0,currentPage=page,available=false;
-    for (const row of fastRows) {
-      totalCount=row.total_count; totalApprovals=row.total_approvals; currentPage=row.current_page; available=row.available;
-      if (row.kind === "total") {
-        if (row.currency && row.amount !== null) totals.set(row.currency,{amount:row.amount,overdue:row.overdue});
-        continue;
-      }
-      if (!row.key || !row.name) continue;
-      let account = rowsByKey.get(row.key);
-      if (!account) {
-        account = { key:row.key,name:row.name,email:row.email ?? "",singleNumber:row.single_number,documents:row.documents,
-          deadline:row.deadline,allLate:Boolean(row.last_due && row.last_due < day),balances:[] };
-        rowsByKey.set(row.key,account);
-      }
-      if (row.currency && row.amount !== null) account.balances.push({currency:row.currency,amountMinor:row.amount});
-    }
-    return {total:totalCount,page:currentPage,size,available,active:totalCount,approvals:totalApprovals,outside:false,
-      open:[...totals.keys()].sort().map(currency=>({currency,amountMinor:totals.get(currency)!.amount})),
-      late:[...totals.keys()].sort().flatMap(currency=>totals.get(currency)!.overdue===null?[]:[{currency,amountMinor:totals.get(currency)!.overdue!}]),
-      rows:[...rowsByKey.values()].map(row=>({...row,balances:[...row.balances].sort((a,b)=>a.currency.localeCompare(b.currency))}))};
+      SELECT jsonb_build_object(
+        'total',total_count,'page',current_page,'size',${size}::int,
+        'active',total_count,'approvals',total_approvals,'outside',false,'available',available,
+        'open',coalesce((SELECT jsonb_agg(jsonb_build_object('currency',currency,'amountMinor',amount)
+          ORDER BY currency) FROM totals),'[]'),
+        'late',coalesce((SELECT jsonb_agg(jsonb_build_object('currency',currency,'amountMinor',overdue)
+          ORDER BY currency) FROM totals WHERE overdue IS NOT NULL),'[]'),
+        'rows',coalesce((SELECT jsonb_agg(jsonb_build_object(
+          'key',key,'name',name,'email',email,'singleNumber',single_number,'documents',documents,
+          'deadline',deadline,'allLate',coalesce(last_due<${day},false),'balances',balances)
+          ORDER BY deadline NULLS LAST,lower(name),key) FROM window_accounts),'[]')
+      ) payload FROM bounds`;
+    return result.payload;
   }
   const inPeriod = period ? Prisma.sql`issued >= ${period.start + "-01"}
     AND issued <= ${period.cutoff ?? period.end + "-31"}` : Prisma.sql`true`;

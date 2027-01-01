@@ -187,6 +187,17 @@ describe("bounded tenant finance register",()=>{
       evidence:"private",createdBy:"fixture",status:"PAID",approvedBy:"reviewer",approvedAt:new Date("2019-12-02T12:00:00Z"),
       closedBy:"bookkeeper",closedAt:new Date("2019-12-03T12:00:00Z"),paidOn:"2019-12-03",note:"Synthetic payment",
     }});
+    // Historical supplier bills can remain when a party is no longer marked as
+    // a supplier. They must not contribute to the register or its totals.
+    await db.clubFinanceParty.create({data:{
+      tenantId,id:"Former",name:"Parity Former supplier",email:"",address:{},identity:"Former",
+      customer:true,supplier:false,updatedBy:"fixture",
+    }});
+    await db.clubSupplierBill.create({data:{
+      tenantId,id:"former",partyId:"Former",supplierName:"Former supplier",number:"former",normalized:"former",
+      title:"Former charge",issuedOn:"2019-12-01",dueOn:"2020-01-01",amountMinor:900,currency:"CHF",
+      evidence:"private",createdBy:"fixture",status:"PENDING",
+    }});
     const grouped=await registerPage(db,current,all),searched=await registerPage(db,current,{...all,search:"Parity"});
     expect(grouped).toEqual(searched);
     expect(grouped.approvals).toBe(3);
@@ -198,6 +209,11 @@ describe("bounded tenant finance register",()=>{
     const title=await registerPage(db,current,{...all,search:"Alpha"});
     expect(title.rows).toEqual([grouped.rows[0]]);
     expect(title.open).toEqual(grouped.open);expect(title.late).toEqual(grouped.late);
+    // Metadata must survive a zero-row window, even with only archived suppliers.
+    await db.clubFinanceParty.updateMany({where:{tenantId,supplier:true},data:{archived:true}});
+    const archivedOnly=await registerPage(db,current,{...all,page:9});
+    expect(archivedOnly).toEqual({total:0,page:1,size:30,available:true,active:0,approvals:0,
+      outside:false,open:[],late:[],rows:[]});
   });
   it("measures bounded register reads against the former whole-register projection at 900-document scale", async()=>{
     const db=fixture.db;
