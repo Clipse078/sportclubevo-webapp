@@ -1,5 +1,6 @@
 import { dashboardPhase } from "@/lib/dashboard/preview-startup";
 import { Suspense } from "react";
+import { resolveBeforeInitialRenderDeadline } from "@/lib/sce/initial-render-budget";
 import type { PermissionKey } from "@/lib/permissions/permissions";
 import { finishSceHotfixLogin01DashboardTrace } from "@/lib/incident/sce-hotfix-login-01-trace";
 import { SceHotfixLogin01DashboardClientMarks } from "@/components/admin/dashboard/SceHotfixLogin01DashboardClientMarks";
@@ -44,6 +45,18 @@ function trackWorkspace(work: Promise<WorkspaceNodes>) {
     (error: unknown) => ({ kind: "failed" as const, error }),
   );
   return { settled, getReady: () => ready };
+}
+
+/** Reuse the outer route's deadline, never start a new settling window.
+ * A fast workspace can be present in the first HTML instead of a hidden
+ * streamed segment; slow and failed work still belongs to its boundary. */
+export async function settlePreparedClubDashboardWorkspace(
+  prepared: ReturnType<typeof prepareClubDashboardWorkspace>,
+  deadline: number,
+): Promise<void> {
+  if (!prepared.getReady() && performance.now() < deadline) {
+    await resolveBeforeInitialRenderDeadline(prepared.settled, deadline);
+  }
 }
 
 export default function ClubDashboardCommandCenter(props: ClubDashboardCommandCenterProps) {

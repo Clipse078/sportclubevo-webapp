@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import ClubDashboardCommandCenter, { PreparedClubDashboardCommandCenter, prepareAuthorizedClubDashboardWorkspace, prepareClubDashboardWorkspace } from "../ClubDashboardCommandCenter";
+import ClubDashboardCommandCenter, { PreparedClubDashboardCommandCenter, prepareAuthorizedClubDashboardWorkspace, prepareClubDashboardWorkspace, settlePreparedClubDashboardWorkspace } from "../ClubDashboardCommandCenter";
 import type { ClubDashboardSectionsBaseProps } from "../sections/ClubDashboardSectionContext";
 
 const loaders = vi.hoisted(() => ({
@@ -99,6 +99,29 @@ describe("Dashboard workspace request preparation", () => {
     expect(await preparedWorkspace.settled).toEqual({ kind: "failed", error: failure });
     expect(preparedWorkspace.getReady()).toBeUndefined();
     gate.resolve(null);
+  });
+
+  it("includes a quickly resolved workspace in initial markup using only the shared deadline", async () => {
+    const preparedWorkspace = prepareClubDashboardWorkspace(context);
+    await settlePreparedClubDashboardWorkspace(preparedWorkspace, performance.now() + 100);
+    expect(preparedWorkspace.getReady()).toBeDefined();
+    const html = renderToStaticMarkup(<PreparedClubDashboardCommandCenter preparedWorkspace={preparedWorkspace} />);
+    expect(html).toContain('data-testid="personal-dashboard-workspace"');
+    expect(html).not.toContain('data-testid="pending-workspace"');
+    for (const load of all) expect(load).toHaveBeenCalledOnce();
+  });
+
+  it("does not create a new wait window after deadline and leaves slow work intact", async () => {
+    const gate = deferred();
+    loaders.tasks.mockReturnValueOnce(gate.promise);
+    const preparedWorkspace = prepareClubDashboardWorkspace(context);
+    await settlePreparedClubDashboardWorkspace(preparedWorkspace, performance.now() - 1);
+    expect(preparedWorkspace.getReady()).toBeUndefined();
+    expect(renderToStaticMarkup(<PreparedClubDashboardCommandCenter preparedWorkspace={preparedWorkspace} />))
+      .toContain('data-testid="pending-workspace"');
+    gate.resolve(null);
+    expect((await preparedWorkspace.settled).kind).toBe("ready");
+    for (const load of all) expect(load).toHaveBeenCalledOnce();
   });
 
   it("does not share prepared data or request context across actors or tenants", async () => {

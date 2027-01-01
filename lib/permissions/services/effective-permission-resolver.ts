@@ -430,6 +430,7 @@ function roleRows(prisma: Pick<PrismaClient, "userRole">, userId: string | { in:
         select: {
           key: true,
           isSystem: true,
+          canAccessVereinsleitung: true,
           rolePermissions: {
             select: {
               permission: {
@@ -459,6 +460,28 @@ export async function hasRenderPlatformSuperAdminRole(db: PrismaClient, userId: 
   return (await roleRowsForRender(db, userId, tenantId)).some(
     row => row.tenantId === null && row.role.key === PLATFORM_SUPERADMIN_ROLE_KEY,
   );
+}
+
+/** Authenticated shell visibility only: share both ordinary and platform role
+ * identities with the effective-key read. The active membership validates the
+ * exact tenant key; platform superadmins still require an active tenant check
+ * at the caller. Route/API/transaction authority continues to read live. */
+export async function getRenderVereinsleitungNavigationAccess(db: PrismaClient, userId: string, tenantId: string) {
+  if (!userId || !tenantId) return { superAdmin: false, regular: false };
+  const [rows, membership] = await Promise.all([
+    roleRowsForRender(db, userId, tenantId),
+    getActiveRenderMembership(db, userId, tenantId),
+  ]);
+  const tenantKey = membership?.tenant?.key;
+  const adminKey = tenantKey?.trim() ? getTenantClubAdminRoleKey(tenantKey) : null;
+  return {
+    superAdmin: rows.some(row => row.tenantId === null && row.role.key === PLATFORM_SUPERADMIN_ROLE_KEY),
+    regular: Boolean(tenantKey && rows.some(row =>
+      (row.tenantId === null || row.tenantId === tenantId) && (
+        row.role.canAccessVereinsleitung === true ||
+        (row.tenantId === tenantId && row.role.isSystem === true && row.role.key === adminKey)
+      ))),
+  };
 }
 
 function mapRoleRows(userRoles: Awaited<ReturnType<typeof roleRows>>, tenantId: string) {

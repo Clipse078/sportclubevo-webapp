@@ -113,19 +113,48 @@ describe("userHasVereinsleitungWorkspaceAccess (SCE-CD-01R2)", () => {
     await expect(userHasVereinsleitungNavigationAccess("shell-super", "closed-tenant")).resolves.toBe(false);
   });
 
-  it("keeps the canonical tenant membership and assignment check for ordinary shell users", async () => {
+  it("projects ordinary navigation from the same live role rows, without a second assignment read", async () => {
     mocks.userRoleFindMany.mockResolvedValue([{ tenantId: "tenant-1", role: { key: "super_admin" } }]);
     await expect(userHasVereinsleitungNavigationAccess("shell-denied", "tenant-1")).resolves.toBe(false);
-    expect(mocks.tenantFindUnique).not.toHaveBeenCalled();
-    mocks.userRoleFindFirst.mockResolvedValue({id:"authorized-role"});
+    mocks.userRoleFindMany.mockResolvedValue([{ tenantId: "tenant-1", role: { key: "board", canAccessVereinsleitung: true } }]);
     await expect(userHasVereinsleitungNavigationAccess("shell-granted", "tenant-1")).resolves.toBe(true);
-    expect(mocks.userRoleFindFirst).toHaveBeenCalledWith(expect.objectContaining({
-      where:{OR:expect.arrayContaining([expect.objectContaining({userId:"shell-granted", tenantId:"tenant-1"})])},
+    expect(mocks.userRoleFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ userId: "shell-granted", user: { isActive: true },
+        OR: expect.arrayContaining([{ tenantId: "tenant-1", orgUnitId: null, scopeMode: null,
+          role: { scope: "TENANT", tenantId: "tenant-1", isArchived: false, isTemplate: false } }]),
+      }),
+      select: expect.objectContaining({ role: { select: expect.objectContaining({ canAccessVereinsleitung: true }) } }),
     }));
     mocks.tenantMembershipFindFirst.mockResolvedValue(null);
-    await expect(userHasVereinsleitungNavigationAccess("shell-foreign", "other-tenant")).resolves.toBe(false);
+    await expect(userHasVereinsleitungNavigationAccess("shell-inactive", "tenant-1")).resolves.toBe(false);
+    expect(mocks.userRoleFindFirst).not.toHaveBeenCalled();
     expect(mocks.isUsablePlatformSuperAdmin).not.toHaveBeenCalled();
     expect(mocks.tenantFindUnique).not.toHaveBeenCalled();
+  });
+
+  it("allows only the exact materialized system admin of the current tenant", async () => {
+    for (const [user, tenantId, key, isSystem, expected] of [
+      ["correct", "tenant-1", "club_admin__fc-demo", true, true],
+      ["wrong-key", "tenant-1", "club_admin__other", true, false],
+      ["non-system", "tenant-1", "club_admin__fc-demo", false, false],
+      ["foreign", "tenant-2", "club_admin__fc-demo", true, false],
+      ["platform", null, "club_admin__fc-demo", true, false],
+    ] as const) {
+      mocks.userRoleFindMany.mockResolvedValue([{ tenantId, role: { key, isSystem } }]);
+      await expect(userHasVereinsleitungNavigationAccess(user, "tenant-1")).resolves.toBe(expected);
+    }
+    expect(mocks.userRoleFindFirst).not.toHaveBeenCalled();
+  });
+
+  it("allows an unscoped flagged platform role only for a current member and rejects foreign tenant rows", async () => {
+    mocks.userRoleFindMany.mockResolvedValue([{ tenantId: null, role: { key: "board", canAccessVereinsleitung: true } }]);
+    await expect(userHasVereinsleitungNavigationAccess("platform-board", "tenant-1")).resolves.toBe(true);
+    mocks.tenantMembershipFindFirst.mockResolvedValue(null);
+    await expect(userHasVereinsleitungNavigationAccess("platform-board-inactive", "tenant-1")).resolves.toBe(false);
+    mocks.tenantMembershipFindFirst.mockResolvedValue({ tenant: { key: "fc-demo" } });
+    mocks.userRoleFindMany.mockResolvedValue([{ tenantId: "tenant-2", role: { key: "board", canAccessVereinsleitung: true } }]);
+    await expect(userHasVereinsleitungNavigationAccess("foreign-board", "tenant-1")).resolves.toBe(false);
+    expect(mocks.userRoleFindFirst).not.toHaveBeenCalled();
   });
 
   it("uses the exact same unscoped live VL predicate in a transaction",async()=>{

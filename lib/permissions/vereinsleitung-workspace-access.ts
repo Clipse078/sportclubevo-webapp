@@ -4,7 +4,7 @@ import { cache } from "react";
 import { prisma } from "@/lib/db/prisma";
 import { tenantAdminAssignment } from "@/lib/roles/tenant-admin-recovery";
 import { isUsablePlatformSuperAdmin } from "@/lib/security/platform-superadmin";
-import { hasRenderPlatformSuperAdminRole } from "@/lib/permissions/services/effective-permission-resolver";
+import { getRenderVereinsleitungNavigationAccess } from "@/lib/permissions/services/effective-permission-resolver";
 import { capacityPreview } from "@/lib/db/preview-capacity";
 
 /**
@@ -63,8 +63,8 @@ const membershipWorkspaceAccess = cache(async (userId: string, tenantId: string)
 /** Only for the authenticated shell's navigation projection. The canonical
  * workspace route/API authority above and transaction predicate below retain
  * their existing live checks. The effective permission resolver already loads
- * the exact platform role, so it need not be queried again on this render.
- * Start the unchanged regular workspace check while that role read resolves.
+ * the exact active role identities, so neither platform nor ordinary role
+ * assignments need a second lookup for shell visibility on this render.
  */
 export const userHasVereinsleitungNavigationAccess = cache(async (
   userId: string, tenantId: string,
@@ -72,10 +72,7 @@ export const userHasVereinsleitungNavigationAccess = cache(async (
   if (!userId || !tenantId) return false;
   // The optional preview batch reader does not use the render role-row cache.
   if (capacityPreview()) return userHasVereinsleitungWorkspaceAccess(userId, tenantId);
-  const [superAdmin, regular] = await Promise.all([
-    hasRenderPlatformSuperAdminRole(prisma, userId, tenantId),
-    membershipWorkspaceAccess(userId, tenantId),
-  ]);
+  const { superAdmin, regular } = await getRenderVereinsleitungNavigationAccess(prisma, userId, tenantId);
   return superAdmin ? activeTenantForPlatform(tenantId) : regular;
 });
 

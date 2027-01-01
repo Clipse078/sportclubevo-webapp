@@ -5,7 +5,7 @@
   ],
   "impact": "web-only",
   "compatibility": "unchanged",
-  "reason": "CR084 first-response timing, shared already-authorized shell role projection, and mobile web More focus after scroll-lock cleanup. OA11 Prisma input shape corrected without changing the query, fields, filter, native routes or shared data contract.",
-  "access": "Existing authoritative role and tenant gates unchanged, actor resolves before dashboard data reads; request-local shell projection only, no new grants or global caches. No contact or native privacy scope change.",
-  "verification": "Exact predecessor 614d9aa failed Prisma typecheck; successor requires typecheck/full build, 21 role, 30 dashboard and 119 navigation focused checks, full authenticated comparative desktop/mobile and actual database directory parity/performance. Native backend and actual-device role/visual acceptance remain separate, unverified."
+  "reason": "CR084 bounded initial workspace reveal and reuse of exact request-local role rows for shell navigation. OA09/OA11 predecessor database and authenticated QA passed; no change to native routes or shared data contracts.",
+  "access": "Active role and membership filters remain identical; navigation only projects unscoped active exact-tenant rows. Canonical route/API and mutation checks stay unchanged and dashboard reads wait for actor authorization.",
+  "verification": "Exact ff801d2 mobile LCP failed; successor needs 23 role, 32 dashboard and 119 navigation focused checks, full build, authenticated paired performance, isolated role and directory/finance parity, visual and native actual-device acceptance. No release or final score."
 }

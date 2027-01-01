@@ -20,18 +20,21 @@ import {
   runWithSceHotfixLogin01Trace,
   sceHotfixLogin01TraceEnabled,
 } from "@/lib/incident/sce-hotfix-login-01-trace";
-import { PreparedClubDashboardCommandCenter, prepareAuthorizedClubDashboardWorkspace } from "./ClubDashboardCommandCenter";
+import { PreparedClubDashboardCommandCenter, prepareAuthorizedClubDashboardWorkspace, settlePreparedClubDashboardWorkspace } from "./ClubDashboardCommandCenter";
 import { SCE_PAGE_SHELL_WIDTH_CLASS } from "@/lib/shell/sce-page-layout";
 
 type ClubDashboardViewProps = {
   calendarMonthParam?: string | null;
   /** When provided by the dashboard page, avoids a second auth() round-trip. */
   authenticatedSession?: Session | null;
+  /** Absolute deadline shared with the outer route; no separate wait budget. */
+  initialWorkspaceDeadline?: number;
 };
 
 export async function loadClubDashboardViewNode({
   calendarMonthParam = null,
   authenticatedSession,
+  initialWorkspaceDeadline,
 }: ClubDashboardViewProps) {
   if (sceHotfixLogin01TraceEnabled()) {
     logSceHotfixLogin01Step("tenant");
@@ -55,9 +58,9 @@ export async function loadClubDashboardViewNode({
   };
 
   const actor = session?.user && tenantId ? getDashboardActor(session.user.id, tenantId) : null;
-  // Start the authorized workspace in parallel, but do not hold the greeting
-  // and navigation response for actor/section work. The existing workspace
-  // Suspense boundary reveals only resolved, permission-projected content.
+  // Start the authorized workspace in parallel with the greeting. Only use
+  // the remaining outer route budget to avoid a hidden streamed reveal on
+  // fast reads; the existing boundary still handles slower data.
   const dashboardUser = session?.user;
   const preparedWorkspace = actor && tenantId && dashboardUser?.id
     ? prepareAuthorizedClubDashboardWorkspace({
@@ -100,6 +103,10 @@ export async function loadClubDashboardViewNode({
 
   const contextLine = [todayFormatted, ctx?.name].filter(Boolean).join(" · ");
   const introLine = tWelcome("subtitle");
+
+  if (preparedWorkspace && initialWorkspaceDeadline !== undefined) {
+    await settlePreparedClubDashboardWorkspace(preparedWorkspace, initialWorkspaceDeadline);
+  }
 
   if (sceHotfixLogin01TraceEnabled()) {
     logSceHotfixLogin01Milestone("T1_SHELL");
