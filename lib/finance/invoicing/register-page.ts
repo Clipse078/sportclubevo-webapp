@@ -95,9 +95,9 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
         FROM parties p LEFT JOIN stats s USING(key) WHERE p.supplier
       ), bounds AS (
         SELECT count(*)::int total,least(${page}::bigint,greatest(1,(count(*)+29)/30)) current_page
-        FROM accounts
+        FROM accounts WHERE NOT archived
       ), window_rows AS (
-        SELECT * FROM accounts ORDER BY deadline NULLS LAST,lower(name),key
+        SELECT * FROM accounts WHERE NOT archived ORDER BY deadline NULLS LAST,lower(name),key
         LIMIT 30 OFFSET (SELECT (current_page-1)*30 FROM bounds)
       ), totals AS (
         SELECT currency,sum(amount) amount,sum(overdue) overdue
