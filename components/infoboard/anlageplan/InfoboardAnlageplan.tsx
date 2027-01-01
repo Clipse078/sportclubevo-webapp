@@ -223,6 +223,7 @@ export function InfoboardAnlageplan({
 
       {/* ── SHARED FOOTER ─────────────────────────────────────────────── */}
       <KioskShellFooter
+        shellTheme={shellTheme}
         productLogoSrc={branding.productLogoSrc}
         announcement={announcement ?? undefined}
         {...KIOSK_SHELL_FOOTER_AMBIENT}
