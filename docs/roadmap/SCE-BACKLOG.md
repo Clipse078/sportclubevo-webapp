@@ -1,5 +1,7 @@
 # SCE product backlog
 
+**1 January 2027 · Full review scope (24 additional roadmap items):** [OA01–OA14 overlap findings and CW01–CW10 club workflows, including source archive, family UX and tenant multi-offer billing, dependencies, acceptance criteria and release evidence](SCE-20270101-REVIEW-REGISTER.md). This register is the durable handoff for the autonomous development cycle: finish and verify the 14 overlaps before the ten ordered workflows below; no item is accepted purely from candidate code, an earlier green run or a prototype. Preserve the separate 82-CR ledger and #1279. Follow exact-head gates and record each item's disposition and evidence. The original HTML reports, interactive family study and PDF are versioned under [reviews/2027-01-01](reviews/2027-01-01).
+
 [Consolidated interactive CR001–077 status, dependencies and next work](SCE-CHANGE-REQUEST-REGISTER.md). Existing broader product requests below remain authoritative for their separate scope.
 
 ## 1 January 2027 · Club workflows following #1284
