@@ -6,11 +6,11 @@ import { useCallback, useState, type SyntheticEvent } from "react";
  * controls on the first real reveal and retain them across closing/reopening. */
 export function useDeferredDisclosure() {
   const [requested, setRequested] = useState(false);
-  const ref = useCallback((node: HTMLDetailsElement | null) => {
+  const attachDisclosure = useCallback((node: HTMLDetailsElement | null) => {
     if (node?.open) setRequested(true);
   }, []);
   const onToggle = useCallback((event: SyntheticEvent<HTMLDetailsElement>) => {
     if (event.currentTarget.open) setRequested(true);
   }, []);
-  return { requested, ref, onToggle };
+  return [requested, attachDisclosure, onToggle] as const;
 }

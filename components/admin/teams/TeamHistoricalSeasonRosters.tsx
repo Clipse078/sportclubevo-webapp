@@ -29,7 +29,7 @@ export function TeamHistoricalSeasonRosters({
   seasons,
   mode = "all",
 }: HistoricalSeasonsProps) {
-  const disclosure = useDeferredDisclosure();
+  const [requested, attachDisclosure, onToggle] = useDeferredDisclosure();
   const [selected, setSelected] = useState("");
   const entry = seasons.find((item) => item.id === selected) ?? seasons[0];
 
@@ -38,12 +38,12 @@ export function TeamHistoricalSeasonRosters({
   }
 
   return (
-    <details ref={disclosure.ref} onToggle={disclosure.onToggle} className="min-w-0 rounded-2xl border border-[var(--border)] bg-white">
+    <details ref={attachDisclosure} onToggle={onToggle} className="min-w-0 rounded-2xl border border-[var(--border)] bg-white">
       <summary onPointerEnter={warmRoster} onFocus={warmRoster} className="cursor-pointer px-4 py-4 text-sm font-semibold marker:text-[var(--sce-primary)]">
         Weitere Saisons ({seasons.length})
       </summary>
       <div className="space-y-4 border-t border-[var(--border)] bg-[var(--surface-2)] p-3 sm:p-5">
-        {disclosure.requested ? <>
+        {requested ? <>
         {seasons.length > 1 && (
           <label className="flex flex-wrap items-center gap-3 text-sm font-medium">
             Saison auswählen

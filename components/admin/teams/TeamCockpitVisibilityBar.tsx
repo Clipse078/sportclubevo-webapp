@@ -42,14 +42,14 @@ function ScopedVisibility({
   infoboardVisible,
   canManage,
 }: Props) {
-  const disclosure = useDeferredDisclosure();
+  const [requested, attachDisclosure, onToggle] = useDeferredDisclosure();
   const [visible,setVisible]=useState({
     websiteVisible:seasonActive && websiteEnabledForTeam && websiteVisible,
     infoboardVisible:seasonActive && infoboardEnabledForTeam && infoboardVisible,
   });
   return (
     <details
-      ref={disclosure.ref} onToggle={disclosure.onToggle}
+      ref={attachDisclosure} onToggle={onToggle}
       className="min-w-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] open:shadow-sm"
       data-testid="team-cockpit-header-bar"
     >
@@ -67,7 +67,7 @@ function ScopedVisibility({
           {seasonName ?? "Keine aktuelle Team-Saison"}
           {canManage && seasonActive ? " · Änderungen werden sofort gespeichert." : ""}
         </p>
-        {disclosure.requested ? <Suspense fallback={loadingVisibility}><TeamVisibilityControls
+        {requested ? <Suspense fallback={loadingVisibility}><TeamVisibilityControls
           key={JSON.stringify([teamSeasonId, websiteVisible, infoboardVisible, websiteEnabledForTeam, infoboardEnabledForTeam])}
           teamId={teamId}
           teamSeasonId={teamSeasonId ?? undefined}
