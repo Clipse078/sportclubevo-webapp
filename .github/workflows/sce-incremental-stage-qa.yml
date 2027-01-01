@@ -440,7 +440,7 @@ jobs:
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==17||cases.length!==99||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==17||cases.length!==100||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Team analytics and personal tasks: "+cases.length+" passed, no skipped cases, actual Chromium fixtures included.");
           JS
       - name: Upload synthetic screenshots
@@ -3269,6 +3269,8 @@ jobs:
       - run: node_modules/.bin/playwright install --with-deps chromium
       - name: Repository lint (no warnings)
         run: npm run lint -- --max-warnings=0
+      - name: Root stylesheet partition invariants
+        run: node --test scripts/root-style-partition.test.mjs
       - name: Exact route projection, auth gate and actual Chromium viewport test
         # Run the independent suite even when repository lint fails; failed lint still blocks this job.
         if: ${{ !cancelled() }}
@@ -3288,12 +3290,14 @@ jobs:
             components/sce/navigation/__tests__/NavigationSearch.test.tsx \
             lib/sce/global-search/__tests__/query.test.ts \
             app/api/sce/search/__tests__/records.integration.test.ts \
-            components/__tests__/release-accessible-interaction.test.tsx
+            components/__tests__/release-accessible-interaction.test.tsx \
+            components/admin/notifications/__tests__/NotificationReadState.test.tsx \
+            components/admin/notifications/__tests__/notification-refresh.test.ts
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==10||cases.length!==96||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==12||cases.length!==118||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Adaptive navigation: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
           JS
 

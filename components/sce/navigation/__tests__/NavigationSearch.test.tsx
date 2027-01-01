@@ -1,7 +1,8 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NavigationSearch } from "../NavigationSearch";
+import { useRef, useState } from "react";
+import { NavigationSearch, type NavigationSearchProps } from "../NavigationSearch";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import type { NavigationDomain } from "@/lib/nav/app-navigation-domains";
 
@@ -139,6 +140,39 @@ describe("SCE search dialog", () => {
     expect(input.getAttribute("aria-activedescendant")).toBe(activeId);
     expect(screen.getByRole("option", { selected: true }).textContent).toContain("Aufgaben");
     fireEvent.keyDown(input, { key: "Enter" });
+    expect(navigate).toHaveBeenCalledWith("/dashboard/aufgaben?season=fixture");
+  });
+  it("keeps the inline list mounted, aborts the old query and retains the deliberate selection", async () => {
+    const old = deferred(), fresh = deferred();
+    fetcher.mockReturnValueOnce(old.promise).mockReturnValueOnce(fresh.promise);
+    function Harness() {
+      const input = useRef<HTMLInputElement>(null);
+      const controller = useRef<NonNullable<NavigationSearchProps["inline"]>["controller"]["current"]>(null);
+      const [query, change] = useState("");
+      return <>
+        <input ref={input} aria-label="Inline search" value={query}
+          onChange={event => controller.current?.changeQuery(event.target.value)}
+          onKeyDown={event => controller.current?.handleKey(event)}/>
+        <NavigationSearch domains={model} domainLabel={() => "Verein"} navigate={navigate}
+          resolveHref={resolveHref} beforeOpen={() => {}} inline={{id:"fixture-inline",query,change,dismiss:()=>{},input,controller}}/>
+      </>;
+    }
+    render(<Harness/>);
+    const input=screen.getByRole("textbox",{name:"Inline search"});
+    const list=screen.getByRole("listbox");
+    fireEvent.change(input,{target:{value:"Auf"}});
+    await waitFor(()=>expect(fetcher).toHaveBeenCalledTimes(1));
+    fireEvent.change(input,{target:{value:"Aufg"}});
+    await waitFor(()=>expect(fetcher).toHaveBeenCalledTimes(2));
+    expect(fetcher.mock.calls[0][1].signal.aborted).toBe(true);
+    expect(screen.getByRole("listbox")).toBe(list);
+    fireEvent.keyDown(input,{key:"ArrowDown"});
+    await act(async()=>{fresh.resolve(response([{...row,title:"Current remote result"}]));});
+    await act(async()=>{old.resolve(response([row]));});
+    expect(screen.queryByText("Synthetic goal")).toBeNull();
+    expect(screen.getByRole("option",{selected:true}).textContent).toContain("Aufgaben");
+    expect(input.getAttribute("aria-activedescendant")).toBe(screen.getByRole("option",{selected:true}).id);
+    fireEvent.keyDown(input,{key:"Enter"});
     expect(navigate).toHaveBeenCalledWith("/dashboard/aufgaben?season=fixture");
   });
   it("shows an explicit fetch failure and clears results on close", async () => {

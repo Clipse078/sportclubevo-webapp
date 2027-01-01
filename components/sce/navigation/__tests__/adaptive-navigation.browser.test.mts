@@ -2,6 +2,8 @@
 import {existsSync,readFileSync} from "node:fs";
 import {build} from "esbuild";
 import {chromium} from "playwright";
+import postcss from "postcss";
+import tailwind from "@tailwindcss/postcss";
 import {expect,it} from "vitest";
 
 const executablePath=process.env.SCE_TEST_CHROMIUM_EXECUTABLE||chromium.executablePath();
@@ -21,6 +23,7 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
       import {createRoot} from "react-dom/client";
       import {useState} from "react";
       import {AdaptiveNavigationSurface} from "./components/sce/navigation/AdaptiveNavigationSurface";
+      import {NavigationSearchLauncher} from "./components/sce/navigation/NavigationSearchLauncher";
       import {adaptiveClubNavigation} from "./lib/nav/adaptive-club-navigation";
       import {buildAppNavigationModelForUser,resolveActiveAppNavigation,buildNavigationHref} from "./lib/nav/app-navigation-model";
       import {PERMISSIONS} from "./lib/permissions/permissions";
@@ -34,7 +37,8 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
         return <div data-sce-modal-background data-sce-adaptive-club className="sce-authenticated-app-shell sce-app-shell-global-nav" style={{display:"flex",minHeight:"100vh",flexDirection:"column"}}>
           <div className="sce-authenticated-sticky-shell-chrome">
             <div className="synthetic-safety">Synthetic STAGE safety notice</div>
-            <header className="sce-global-app-header sce-adaptive-header"><strong>Test club</strong><button type="button">Suche</button></header>
+            <header className="sce-global-app-header sce-adaptive-header"><strong>Test club</strong>
+              <NavigationSearchLauncher domains={model.domains} permissionKeys={Object.values(PERMISSIONS)} domainLabel={d=>d.fallbackLabel} resolveHref={href=>buildNavigationHref(href,search.get("season"))} navigate={setLocation} beforeOpen={()=>setMoreOpen(false)} underlayOpen={()=>Boolean(document.querySelector('.sce-adaptive-navigation[data-more-open="true"]'))}/></header>
             <AdaptiveNavigationSurface key={String(limited)} {...{navigation,active,pathname,search,labels,moreOpen}} onMoreChange={setMoreOpen}
               resolveHref={href=>buildNavigationHref(href,search.get("season"))} domainLabel={d=>d.id==="club"?"Verein":d.fallbackLabel}/>
           </div>
@@ -43,6 +47,7 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
       }
       createRoot(document.getElementById("root")).render(<Fixture/>);
     `}});
+  const root=(await postcss([tailwind({optimize:{minify:true}})]).process(readFileSync("app/globals.css","utf8"),{from:process.cwd()+"/app/globals.css"})).css;
   const css=["authenticated-shell","global-app-navigation","adaptive-club-navigation"].map(name=>readFileSync("app/(admin)/"+name+".css","utf8")).join("\n");
   const browser=await chromium.launch({executablePath,headless:true});
   try{
@@ -81,17 +86,48 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     const mobile=page.getByRole("navigation",{name:labelsMobile()});
     await mobile.getByRole("button",{name:"Mehr"}).waitFor();
     expect(await sidebar.isVisible()).toBe(false);await noOverflow();
+    await page.locator(".sce-adaptive-sidebar .sce-adaptive-tree").waitFor({state:"detached"});
     expect(await mobile.getByRole("link").allTextContents()).toEqual(["Übersicht","Planung","Aufgaben"]);
     await mobile.getByRole("button",{name:"Mehr"}).click();
     const more=page.getByRole("region",{name:"Navigation"});
     await expect.poll(()=>more.getByRole("button",{name:"Navigation schliessen"}).evaluate(el=>document.activeElement===el)).toBe(true);
     expect(await main.isVisible()).toBe(false);
+    expect(await page.locator("html").getAttribute("data-sce-adaptive-more-open")).toBe("true");
+    expect(await page.locator("html").evaluate(el=>getComputedStyle(el).overflowY)).toBe("hidden");
+    // Exercise the exact native dialog and retained phone drawer together,
+    // under real compiled Tailwind rules rather than jsdom modal mocks.
+    const rootStyle=await page.addStyleTag({content:root});
+    await rootStyle.evaluate(el=>document.head.prepend(el));
+    const searchTrigger=page.getByRole("button",{name:"Verein durchsuchen"});
+    const searchDialog=page.getByRole("dialog",{name:"Verein durchsuchen"});
+    await searchTrigger.click();await searchDialog.getByRole("combobox").waitFor();
+    expect(await searchDialog.evaluate(el=>el.matches(":modal")&&getComputedStyle(el).visibility==="visible")).toBe(true);
+    await more.waitFor({state:"detached"});
+    const cachedDrawer=page.locator(".sce-adaptive-mobile-more");
+    expect(await cachedDrawer.count()).toBe(1);
+    expect(await cachedDrawer.isVisible()).toBe(false);
+    expect(await cachedDrawer.getAttribute("inert")).not.toBeNull();
+    expect(await cachedDrawer.getAttribute("aria-hidden")).toBe("true");
+    expect(await cachedDrawer.evaluate(el=>{const style=getComputedStyle(el);return {hasLayout:el.getBoundingClientRect().width>0,visibility:style.visibility,pointerEvents:style.pointerEvents}})).toEqual({hasLayout:true,visibility:"hidden",pointerEvents:"none"});
+    await page.keyboard.press("Escape");await searchDialog.waitFor({state:"hidden"});
+    expect(await searchTrigger.evaluate(el=>el===document.activeElement)).toBe(true);
+    const rawSearch=page.locator('dialog[aria-label="Verein durchsuchen"]');
+    expect(await searchDialog.count()).toBe(0);
+    expect(await rawSearch.evaluate(el=>{const modal=el as HTMLDialogElement,previous=document.activeElement;modal.querySelector("input")?.focus({preventScroll:true});const style=getComputedStyle(modal);return {open:modal.open,visibility:style.visibility,pointerEvents:style.pointerEvents,hasLayout:modal.getBoundingClientRect().width>0,focusUnchanged:previous===document.activeElement}})).toEqual({open:false,visibility:"hidden",pointerEvents:"none",hasLayout:true,focusUnchanged:true});
+    expect(await main.isVisible()).toBe(true);
+    expect(await page.locator("html").getAttribute("data-sce-adaptive-more-open")).toBeNull();
+    expect(await page.locator("html").evaluate(el=>getComputedStyle(el).overflowY)).not.toBe("hidden");
+    await rootStyle.evaluate(el=>el.remove());await rootStyle.dispose();
+    await mobile.getByRole("button",{name:"Mehr"}).click();await more.waitFor();
     // Crossing the phone breakpoint closes More and transfers focus to the
     // visible tablet control. Returning to a phone must not resurrect it.
     await page.setViewportSize({width:1024,height:900});
     await expect.poll(()=>more.count()).toBe(0);
+    await club.waitFor();expect(await club.getAttribute("aria-expanded")).toBe("true");
+    await teams.waitFor();
     await expect.poll(()=>sidebar.getByRole("button",{name:"Navigation einklappen"}).evaluate(el=>document.activeElement===el)).toBe(true);
     expect(await main.isVisible()).toBe(true);
+    expect(await page.locator("html").getAttribute("data-sce-adaptive-more-open")).toBeNull();
     await page.setViewportSize({width:390,height:844});
     await mobile.getByRole("button",{name:"Mehr"}).waitFor();
     expect(await mobile.getByRole("button",{name:"Mehr"}).getAttribute("aria-expanded")).toBe("false");
@@ -102,7 +138,24 @@ browserTest("CR084 responsive navigation reserves content space and remains stab
     await mobile.getByRole("link",{name:"Übersicht"}).focus();
     expect(await mobile.isVisible()).toBe(true);await page.keyboard.press("Escape");await expect.poll(()=>more.count()).toBe(0);
     expect(await mobile.getByRole("button",{name:"Mehr"}).evaluate(el=>document.activeElement===el)).toBe(true);
-    await mobile.getByRole("button",{name:"Mehr"}).click();await page.evaluate(()=>(window as unknown as FixtureWindow).limited());
+    const hiddenPanel=page.locator(".sce-adaptive-mobile-more");
+    expect(await hiddenPanel.count()).toBe(1);
+    expect(await hiddenPanel.isVisible()).toBe(false);
+    expect(await hiddenPanel.getAttribute("inert")).not.toBeNull();
+    expect(await hiddenPanel.getAttribute("aria-hidden")).toBe("true");
+    expect(await hiddenPanel.evaluate(el=>{
+      const previous=document.activeElement,style=getComputedStyle(el);
+      el.querySelector("button")?.focus({preventScroll:true});
+      return {hasLayout:el.getBoundingClientRect().width>0,visibility:style.visibility,pointerEvents:style.pointerEvents,focusUnchanged:previous===document.activeElement};
+    })).toEqual({hasLayout:true,visibility:"hidden",pointerEvents:"none",focusUnchanged:true});
+    const originalPanel=await hiddenPanel.elementHandle();
+    await mobile.getByRole("button",{name:"Mehr"}).click();
+    expect(await more.isVisible()).toBe(true);
+    expect(await originalPanel?.evaluate(el=>el===document.querySelector(".sce-adaptive-mobile-more"))).toBe(true);
+    expect(await hiddenPanel.getAttribute("inert")).toBeNull();
+    expect(await hiddenPanel.getAttribute("aria-hidden")).toBeNull();
+    await originalPanel?.dispose();
+    await page.evaluate(()=>(window as unknown as FixtureWindow).limited());
     await expect.poll(()=>mobile.getByRole("link").allTextContents()).toEqual(["Übersicht","Aufgaben"]);
     await mobile.getByRole("button",{name:"Mehr"}).click();expect(await more.getByRole("button",{name:"Administration"}).count()).toBe(0);
     expect(await more.getByText("Finanzen",{exact:true}).count()).toBe(0);

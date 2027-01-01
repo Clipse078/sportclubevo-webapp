@@ -19,3 +19,17 @@ Exact 01fd81e97ebbd4e26ac2dc94b44960def96fb899 / 53116227401 / 164481022019: 5/6
 ### 1 January 10:20 CET — exact overlap functional green, paired navigation required (HOLD)
 
 Exact `5d94821f224bd8b6abf08fcb6a50a2dc5d64db91` against `0c43f5a73b16ed4373040982f33907bdf0606dd1`, run 53117151376, passed all six applicable incremental jobs and six governance checks. Actual signed-in navigation and task/productivity, including the repaired bounded register focus/hit-test, passed. These are not final performance evidence. Reuse the exact guarded CR084 paired lab and comparator from integrated `5f7fd93c5ed1604181f475af9c3b628258ceabd9` in this existing branch's navigation job only, with exact event base/head and independently reset disposable loopback fixtures. No new runner type, fixture, comparison threshold or route implementation; retain all existing actual workflow tests. The paired navigation comparison is not a complete register/calendar/task scale or independent quality assessment; all outstanding scoped release requirements remain. No merge or deployment.
+
+
+### 1 January — scale evidence preparation (HOLD)
+
+Add an isolated migrated database fixture with 300 supplier accounts and 900 documents in a separate tenant. Compare ten alternating warmed full-register and bounded page reads, recording timings and serialized output sizes; enforce one raw statement per window, at most 30 rows, stable page and search boundaries, unchanged reporting-period currency totals, separate scoped detail, and cross-tenant exclusion. Exact test count increases by one without altering any existing test or target. This is projection/fixture evidence only, not a real network, hosted, concurrent load, or independent 9.5/10 result. Keep the existing browser and paired navigation gates.
+
+### Shared release-train search and paint correction
+
+Reconciles the retained keyboard result by identity with the no-remount search controller, memoized authorized destinations, single mobile dialog scroll owner and conditional underlay dismissal from the adaptive train. No change to access projection, exact result checks or performance limits. Uses the same root stylesheet partition as the integrated train (three universal links, substantial width-only group), proven by serialization/partition tests. Exact success of prior work is not evidence of this new head; run full focused, signed-in and paired gates.
+
+
+### 1 January 11:11 CET — narrow-screen paint release-train consolidation (HOLD)
+
+Exact b890be97, run 53121271674, passed five of six incremental jobs and six governance checks. Actual task, calendar, permission and register flows passed. Paired navigation retained two hard narrow-screen LCP failures plus nine relative metrics and two lab-95 deficits. Reuse the integrated train's memoized permission-projected surface, explicitly retained inert phone drawer, joined authenticated nav projection, lazy platform-only shell and deferred notification panel; use its three-link root style partition. Keep the overlap-specific calendar/register/keyboard flows and bounded finance fixture. The focused navigation assertion count increases to 118 across twelve suites, including actual retained-drawer, permission-gate and notification intent regressions. Neither a code-object creation nor prior CI constitutes delivery or 9.5/10 acceptance; exact build, zero-warning lint, focused, integrated, security and paired browser gates must pass.

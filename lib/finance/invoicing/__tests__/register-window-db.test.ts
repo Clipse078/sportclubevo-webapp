@@ -1,4 +1,5 @@
 import { beforeAll, afterAll, describe, it, expect } from "vitest";
+import type { PrismaClient } from "@prisma/client";
 import { accessMigratedDatabase } from "../../../../scripts/stage/access-memory.mjs";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { registerPage, registerBounds, type RegisterRequest } from "../register-page";
@@ -94,6 +95,94 @@ describe("bounded tenant finance register",()=>{
     const denied={...both,deniedPermissionKeys:new Set([PERMISSIONS.PEOPLE_VIEW])};
     expect((await registerPage(db,denied,request)).rows.map(r=>r.key)).toEqual(["sponsor:donor"]);
   });
+  it("measures bounded register reads against the former whole-register projection at 900-document scale", async()=>{
+    const db=fixture.db;
+    const tenantId="window-scale";
+    const account={...actor,tenantId};
+    await db.tenant.create({data:{id:tenantId,key:tenantId,name:"Synthetic scale club"}});
+    const partyKey=(n:number)=>"scale-party-"+String(n).padStart(4,"0");
+    const docKey=(n:number)=>"scale-doc-"+String(n).padStart(4,"0");
+    for(let offset=0;offset<300;offset+=100){
+      await db.clubFinanceParty.createMany({data:Array.from({length:100},(_,i)=>{
+        const id=partyKey(offset+i);
+        return {tenantId,id,name:"Synthetic scale "+id,email:"",address:{},identity:id,
+          customer:false,supplier:true,archived:false,updatedBy:"fixture"};
+      })});
+    }
+    for(let offset=0;offset<900;offset+=100){
+      await db.clubSupplierBill.createMany({data:Array.from({length:100},(_,i)=>{
+        const n=offset+i,id=docKey(n);
+        return {tenantId,id,partyId:partyKey(n%300),supplierName:"Synthetic scale "+partyKey(n%300),number:id,normalized:id,
+          title:n===899?"Literal scale %_ target":"Synthetic quarterly charge",
+          issuedOn:n<300?"2025-03-01":"2025-04-01",dueOn:"2025-06-10",
+          amountMinor:100,currency:n%2?"EUR":"CHF",evidence:"private",createdBy:"fixture",status:"PENDING" as const};
+      })});
+    }
+
+    // Both modes use the same migrated, network-free fixture. This is a database
+    // projection comparison, not a browser, concurrent PostgreSQL or hosted timing.
+    const baseline={ms:[] as number[],bytes:[] as number[]};
+    const bounded={ms:[] as number[],bytes:[] as number[]};
+    const baselineRead=async()=>{
+      const start=performance.now();
+      const result=await registerData(db,account);
+      baseline.ms.push(performance.now()-start);
+      baseline.bytes.push(Buffer.byteLength(JSON.stringify(result)));
+      expect(result.parties).toHaveLength(300);
+      expect(result.bills).toHaveLength(900);
+    };
+    const boundedRead=async()=>{
+      let rawCalls=0;
+      const instrumented=new Proxy(db,{
+        get(client,key){
+          if(key!=="$queryRaw")return Reflect.get(client,key,client);
+          return async(...args:Parameters<PrismaClient["$queryRaw"]>)=>{
+            rawCalls++;
+            return client.$queryRaw(...args);
+          };
+        },
+      });
+      const start=performance.now();
+      const result=await registerPage(instrumented,account,all);
+      expect(rawCalls).toBe(1);
+      bounded.ms.push(performance.now()-start);
+      bounded.bytes.push(Buffer.byteLength(JSON.stringify(result)));
+      expect(result.rows).toHaveLength(30);
+      expect(result.total).toBe(300);
+      expect(result.approvals).toBe(900);
+      expect(result.open).toEqual([{currency:"CHF",amountMinor:45000},{currency:"EUR",amountMinor:45000}]);
+      expect(JSON.stringify(result)).not.toMatch(/private|evidence|createdBy|window-a|window-b/);
+    };
+    await baselineRead();
+    await boundedRead();
+    baseline.ms.length=baseline.bytes.length=bounded.ms.length=bounded.bytes.length=0;
+    for(let i=0;i<10;i++){
+      for(const read of i%2?[boundedRead,baselineRead]:[baselineRead,boundedRead])await read();
+    }
+    expect(bounded.bytes.every((bytes,i)=>bytes<baseline.bytes[i]/10)).toBe(true);
+    for(const [mode,metrics] of [["whole-register",baseline],["bounded",bounded]] as const){
+      const sorted=[...metrics.ms].sort((a,b)=>a-b);
+      console.log("SCE_REGISTER_SCALE",JSON.stringify({mode,accounts:300,documents:900,samples:sorted.length,
+        ...(mode==="bounded"?{rawCallsPerRead:1}:{}),
+        serializedBytes:metrics.bytes[0],p50:sorted[4],p75:sorted[7],p95:sorted[9],worst:sorted[9]}));
+    }
+    const first=await registerPage(db,account,all);
+    const last=await registerPage(db,account,{...all,page:100});
+    expect(last.page).toBe(10);
+    expect(last.rows).toHaveLength(30);
+    expect(first.rows.some(row=>last.rows.some(other=>other.key===row.key))).toBe(false);
+    const match=await registerPage(db,account,{...all,page:10,search:"%_ target"});
+    expect([match.page,match.total,match.rows[0]?.key]).toEqual([1,1,"party:"+partyKey(299)]);
+    const period={start:"2025-04",end:"2025-04",cutoff:"2025-04-30"};
+    const april=await registerPage(db,account,{...all,period});
+    expect(april.approvals).toBe(600);
+    expect(april.open).toEqual([{currency:"CHF",amountMinor:30000},{currency:"EUR",amountMinor:30000}]);
+    expect(april.outside).toBe(true);
+    const detail=await registerData(db,account,true,"party:"+partyKey(299));
+    expect(detail.parties).toHaveLength(1);
+    expect(detail.bills).toHaveLength(3);
+    expect(await registerData(db,actor,true,"party:"+partyKey(299))).toEqual({parties:[],bills:[]});
+  },60_000);
   it("fails closed on missing or explicitly denied rights and malformed bounds",async()=>{
     await expect(registerPage(fixture.db,{...actor,permissionKeys:new Set([PERMISSIONS.FINANCE_VIEW])},all)).rejects.toThrow();
     await expect(registerPage(fixture.db,{...actor,deniedPermissionKeys:new Set([PERMISSIONS.FINANCE_ADMIN])},all)).rejects.toThrow();

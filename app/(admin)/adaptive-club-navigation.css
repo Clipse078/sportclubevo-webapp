@@ -1,15 +1,17 @@
 /* CR084 — persistent club-only navigation. Document remains the page scroll owner.
    Reserve the sidebar before streamed identity/permissions arrive; CSS also sizes portals. */
-html:has([data-sce-adaptive-club]) { --sce-adaptive-inset: 0px; --sce-sidebar-effective-width: var(--sce-adaptive-inset); }
+:root { --sce-adaptive-inset: 0px; }
+/* Only a desktop rail needs an ancestor-relative inset. Phones inherit the
+   existing zero-width root/shell contract without document-wide :has matching. */
 @media (min-width: 768px) {
-  html:has([data-sce-adaptive-club]) { --sce-adaptive-inset: 72px; }
+  html:has([data-sce-adaptive-club]) { --sce-adaptive-inset: 72px; --sce-sidebar-effective-width: var(--sce-adaptive-inset); }
   html:has([data-sce-adaptive-club] .sce-adaptive-navigation[data-mode="expanded"]) { --sce-adaptive-inset: min(var(--sce-user-rail-width, 252px), max(252px, calc(100vw - 516px))); }
 }
 @media (min-width: 1200px) {
   html:has([data-sce-adaptive-club]) { --sce-adaptive-inset: min(var(--sce-user-rail-width, 252px), max(252px, calc(100vw - 516px))); }
   html:has([data-sce-adaptive-club] .sce-adaptive-navigation[data-mode="collapsed"]) { --sce-adaptive-inset: 72px; }
 }
-html[data-meeting-sitzungsmodus-focus]:has([data-sce-adaptive-club]) { --sce-adaptive-inset: 0px; }
+html[data-meeting-sitzungsmodus-focus] { --sce-adaptive-inset: 0px !important; }
 [data-sce-adaptive-club].sce-authenticated-app-shell.sce-app-shell-global-nav {
   --sce-sidebar-effective-width: var(--sce-adaptive-inset);
   --topnav-height: 4.125rem;
@@ -91,16 +93,20 @@ html[data-meeting-sitzungsmodus-focus]:has([data-sce-adaptive-club]) { --sce-ada
 .sce-adaptive-mobile-tabs button[data-active="true"] { color:var(--sce-primary); }
 @media (max-width:767px) {
   [data-sce-adaptive-club] .sce-adaptive-header { --topnav-height:3.75rem; }
-  .sce-adaptive-mobile-more { display:block; width:100%; padding:0.75rem 1rem; border-inline-end:0; scrollbar-gutter:auto;
+  .sce-adaptive-mobile-more { display:block; width:100%; padding:0.75rem 1rem; border-inline-end:0; scrollbar-gutter:auto; contain:strict;
     height:calc(100dvh - var(--sce-adaptive-chrome-height) - var(--sce-mobile-bottom-nav-height) - env(safe-area-inset-bottom,0px)); }
+  /* A retained phone panel must keep layout, but not accessibility, focus,
+     visibility or hit testing. HTML hidden triggers Tailwind preflight’s
+     layered display:none!important and defeats layout retention. */
+  .sce-adaptive-mobile-more[aria-hidden="true"] { visibility:hidden; pointer-events:none; }
   .sce-adaptive-mobile-heading {font-size:1.5rem; color:var(--foreground);}
   .sce-adaptive-mobile-more .sce-adaptive-groups {border:1px solid var(--border); border-radius:.875rem; padding:.25rem;}
   .sce-adaptive-mobile-more .sce-adaptive-groups>li+li {border-top:1px solid var(--border);}
   .sce-adaptive-mobile-more .sce-adaptive-groups>li>.sce-adaptive-row {min-height:56px;}
   .sce-adaptive-mobile-tabs .sce-mobile-bottom-nav-item span {font-family:var(--font-inter), "Inter", system-ui, sans-serif; font-size:.75rem; font-weight:500; line-height:1.2;}
   .sce-adaptive-mobile-tabs :is([aria-current],[data-active="true"]) span {font-weight:650;}
-  html:has([data-sce-adaptive-club] .sce-adaptive-navigation[data-more-open="true"]) { overflow:hidden; }
-  [data-sce-adaptive-club]:has(.sce-adaptive-navigation[data-more-open="true"]) .sce-app-main-with-mobile-nav { visibility:hidden; }
+  html[data-sce-adaptive-more-open="true"] { overflow:hidden; }
+  html[data-sce-adaptive-more-open="true"] [data-sce-adaptive-club] .sce-app-main-with-mobile-nav { visibility:hidden; }
 }
 html[data-meeting-sitzungsmodus-focus] .sce-adaptive-navigation { display:none !important; }
 @media print { .sce-adaptive-navigation { display:none !important; } [data-sce-adaptive-club] .sce-app-main-with-mobile-nav {margin-inline:0 !important;} }

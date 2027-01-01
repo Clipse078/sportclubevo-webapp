@@ -40,6 +40,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="de">
       <head>
+        {/* Keep root and route CSS on native stylesheet scheduling priority. */}
         {rootStyles.map(({href,media}) => <link key={href} rel="stylesheet" precedence="root" href={href} media={media} />)}
       </head>
       <body className={`${inter.variable} ${barlowSemiCondensed.variable}`}>

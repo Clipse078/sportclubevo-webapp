@@ -94,6 +94,30 @@ describe("admin layout auth gate", () => {
     const gate = shell.props.children;
     await expect(gate.type(gate.props)).rejects.toThrow("REDIRECT:/login");
   });
+  it("joins the exact permission projection before emitting the authenticated shell", async () => {
+    mockAuth.mockResolvedValue({user:{id:"fixture",activeTenantId:"club-a",email:"fixture@example.invalid"}});
+    const { resolveShellNavigationPermissionKeys } = await import("@/lib/nav/resolve-shell-navigation-permission-keys");
+    let release!: (value: Awaited<ReturnType<typeof resolveShellNavigationPermissionKeys>>) => void;
+    const pending = new Promise<Awaited<ReturnType<typeof resolveShellNavigationPermissionKeys>>>(resolve => { release=resolve; });
+    vi.mocked(resolveShellNavigationPermissionKeys).mockReturnValueOnce(pending);
+    const { default: AdminLayout } = await import("../layout");
+    let emitted=false;
+    const result=AdminLayout({children:"private marker"}).then(shell=>{emitted=true;return shell;});
+    await vi.waitFor(()=>expect(resolveShellNavigationPermissionKeys).toHaveBeenCalledWith({effectiveUserId:"fixture",activeTenantId:"club-a"}));
+    expect(emitted).toBe(false);
+    release([]);
+    await expect(result).resolves.toBeTruthy();
+    expect(emitted).toBe(true);
+  });
+
+  it("fails closed when the navigation permission projection rejects", async () => {
+    mockAuth.mockResolvedValue({user:{id:"fixture",activeTenantId:"club-a",email:"fixture@example.invalid"}});
+    const { resolveShellNavigationPermissionKeys } = await import("@/lib/nav/resolve-shell-navigation-permission-keys");
+    vi.mocked(resolveShellNavigationPermissionKeys).mockRejectedValueOnce(new Error("fixture permission unavailable"));
+    const { default: AdminLayout } = await import("../layout");
+    await expect(AdminLayout({children:"private marker"})).rejects.toThrow("fixture permission unavailable");
+  });
+
   it("isolates persistent navigation state by effective user and exact club membership", async () => {
     const { default: AdminLayout } = await import("../layout");
     function navKey(node: ReactNode): string | null {
@@ -119,6 +143,35 @@ describe("admin layout auth gate", () => {
     expect(await keyFor("u-1","club-b","m-2")).not.toBe(first);
     expect(await keyFor("u-2","club-a","m-3")).not.toBe(first);
     expect(await keyFor("u-1","club-a","m-4")).not.toBe(first);
+  });
+
+  it("projects the separate platform-only client boundary without changing club navigation", async () => {
+    const { default: AdminLayout } = await import("../layout");
+    function findNavigation(node: ReactNode): React.ReactElement | null {
+      if (Array.isArray(node)) {
+        for (const child of node) {
+          const match = findNavigation(child);
+          if (match) return match;
+        }
+      }
+      if (isValidElement<{children?:ReactNode}>(node)) {
+        if (typeof node.type === "function" && node.type.name === "ResolvedNavigation") return node;
+        return findNavigation(node.props.children);
+      }
+      return null;
+    }
+    for(const [activeTenantId,roleKeys,expected] of [
+      [null,["super_admin"],"PlatformAppShellNavigation"],
+      ["club-a",["super_admin"],"AdaptiveClubNavigation"],
+      ["club-a",[],"AdaptiveClubNavigation"],
+    ] as const){
+      mockAuth.mockResolvedValue({user:{id:"synthetic-user",activeTenantId,roleKeys,email:"synthetic@example.invalid"}});
+      const navigation=findNavigation(await AdminLayout({children:null}));
+      expect(navigation).not.toBeNull();
+      const resolve=navigation!.type as (props:unknown)=>Promise<React.ReactElement>;
+      const rendered=await resolve(navigation!.props);
+      expect((rendered.type as {name?:string}).name).toBe(expected);
+    }
   });
 
 });
