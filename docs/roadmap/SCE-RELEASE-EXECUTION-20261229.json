@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-01T05:16:09.778Z",
+  "asOf": "2027-01-01T05:30:58.009Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -4598,7 +4598,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2027-01-01T05:16:09.778Z",
+    "asOf": "2027-01-01T05:30:58.009Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -4755,7 +4755,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2027-01-01T05:16:09.778Z",
+      "asOf": "2027-01-01T05:30:58.009Z",
       "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -4895,9 +4895,13 @@
         "deployment": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X"
       },
       "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.\n14:39 CET: #1252 concurrent CR001/052 evaluation exact STAGE 9667f946, 68/82 original deployed, 14 original + CR084 not deployed. PROD verified unchanged at 37713ee. #1240 candidate previously exact CI green, now 24 incoming paths incl 11 overlaps must reconcile before republishing. New actual signed-in financial QA and matched lab authored; not yet published or executed.\n14:45 CET: #1240 draft reconciled/published at 89a313126256c980167f8cbfbf4a21b776cf4d39 directly on latest STAGE 9667f946069b9399777b5b32fa290eb687b687eb (215 paths, zero behind). New source/test and comparative QA gates must pass exact CI. 68/82 deployed evaluation (14 original + CR084 remain); no change to PROD, no final acceptance claim.\n14:49 CET: #1240 exact successor CI 52975566834 running; 167/167 custody + 49 route regressions already green. CR062 next successor d6b092a62b550037e2d1549d80388d244a3abab5 prepared, not published or tested; nearest release stays first.\n14:55 CET: #1253 concurrently delivered CR062 evaluation to STAGE ab220220fdd97c2969f60260d0347e198afd8e64; alias verified READY/health/ACCEPTANCE identity, PROD unchanged. 69/82 original deployed evaluation, 13 original plus CR084 not deployed. Existing #1240 exact build/typecheck/funding/custody/kits and ancillary green; signed-in extended job still running. New concurrent CR062 takes precedence over unpublished local duplicate; reconcile three overlaps, do not duplicate feature.\n21:45 CET: exact STAGE health/diag 200, deployment READY, identity PASS, DB fingerprint unchanged. 82/82 original evaluation scopes, 40 historical independent runtime verifications, CR084 outstanding. Latest exact current branch and compare evidence in checkpoint; no final acceptance.\n22:00 CET: exact STAGE READY and both health endpoints 200, ACCEPTANCE identity PASS, fingerprint unchanged. New CR084 repeat task improvement but warm feedback and paired auth hold; new finance redirect fix CI, immutable reconciled CSS fallback. No new delivery or acceptance.\n22:15 CET: exact STAGE 41b49d9d READY, health and diagnostic 200, ACCEPTANCE identity PASS and unchanged isolated fingerprint; PROD 37713ee unchanged. 82/82 original evaluation scopes, 40 historical independently runtime verified; CR084 not deployed; no new release or final claim. #1237 10/13 applicable CI green, 3 actual authenticated jobs running; #1268 7/8 green, stock-first and exact candidate signed-in finance lab passed execution, paired baseline/strict comparison pending. Exact overlapping tree reconciliation and local document search diagnostics recorded.\n22:30 CET: same exact STAGE 41b49d9d READY, health/diag both 200, isolated ACCEPTANCE identity PASS fingerprint f2b339b5eb5271d1. PROD 37713ee unchanged. No new delivery since #1272, 82/82 original evaluation scopes, 40 historical independently runtime verified, CR084 undeployed; no final acceptance. Both prior paired labs completed and failed hard budgets; published exact reconciled successors on existing PRs only, no new paid runner/service/waiver. #1268 9f092d18 run 53040897225; #1237 eccb9349 run 53041236338. Evidence below.\n23:15 CET: externally merged #1268 at 1b0b6861 (exact finance tree), new deployment BUILDING, stable alias still prior 41b49d9d READY/health+diag 200/ACCEPTANCE PASS. PROD unchanged. No new runtime-delivered CR confirmed. #1237 completed 12/13, hard mobile LCP 1.312/1.320s; actual nav and native auth fixture passed. #1268 seven applicable success, comparative baseline cancelled after external merge. Combined exact tree validated 76 tests, local lint and route tests; full TSC unverified due memory. Re-anchor on new Git STAGE before publishing further candidates; no waiver or PROD change.\n23:19 CET: exact concurrent #1268 stable STAGE READY and both health endpoints HTTP 200, ACCEPTANCE identity PASS, unchanged isolated database fingerprint. 82 original evaluation scopes plus partial CR084 evaluation available, 40 historical independently runtime-verified originals; final acceptance not established. 23:22 CET: #1237 exact integrated successor 9f4f44c963cdf7085d2f30a6c1039e965b750f84 published on existing draft based on current STAGE; existing 17 applicable CI jobs running. No new evaluation exception or PROD change.",
-      "currentGitStage": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+      "currentGitStage": {
+        "sha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+        "tree": "f196e39ce7296f306208e12bb16f7fced2cd58fd",
+        "asOf": "2027-01-01T05:30:58.009Z"
+      },
       "currentStageAlias": {
-        "sha": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+        "sha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
         "deployment": "dpl_FgtrdomMyzxKDzppdQzUyZAE3n5M",
         "state": "READY",
         "alias": "stage.sportclubevo.com",
@@ -4912,7 +4916,9 @@
           "diag": 200,
           "identity": "PASS"
         },
-        "checkedAt": "2027-01-01T05:16:09.778Z"
+        "checkedAt": "2027-01-01T05:30:58.009Z",
+        "deploymentId": "dpl_Cvncqge1Exj4SjnxMHp3DT1a41y7",
+        "status": "READY_METADATA_HTTP_UNVERIFIED"
       },
       "deployedOriginalStageEvaluation": 82,
       "originalNotYetDeployed": 0,
@@ -7415,21 +7421,21 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2027-01-01T05:16:09.778Z",
-        "localTime": "2027-01-01T06:15:00+01:00",
-        "stageSha": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
-        "hostedStageSha": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+        "asOf": "2027-01-01T05:30:58.009Z",
+        "localTime": "2027-01-01T06:30:00+01:00",
+        "stageSha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+        "hostedStageSha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
         "prodSha": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
-        "deployment": "dpl_FgtrdomMyzxKDzppdQzUyZAE3n5M",
-        "health": "Exact Vercel alias deployment READY; current HTTP and hosted signed-in acceptance unverified.",
+        "deployment": "dpl_Cvncqge1Exj4SjnxMHp3DT1a41y7",
+        "health": "Exact alias READY metadata; current HTTP/hosted signed-in not independently verified",
         "newStageDeliveries": 0,
-        "deliveryAttribution": "No new STAGE delivery; exact branch unchanged.",
+        "deliveryAttribution": "Zero deliveries by this run. External #1279 reached STAGE, not counted as new original CRs; reconcile both candidates.",
         "deployedOriginalStageEvaluation": 82,
         "verifiedOriginalStageEvaluation": 40,
         "originalNotYetDeployed": 0,
         "additionalCR084": "Partial evaluation, independent final acceptance unverified",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "Published exact #1273 6940286, 40 scope-reviewed files, security/first-paint/data/search fixes. 163/163 passed, no skips, exact build/typecheck/strict lint/all five applicable governance and actual signed-in functional step green. Paired test active. Prepared full union to evaluate common critical stylesheet and integrated nav/finance, no merge."
+        "work": "Scoped measured CLS -99.7%/zero, global search -43%/-31%/-43%, remaining six hard failures and two relative; exact draft integrated successor in CI for common stylesheet and wider train, stale after external merge. Prepared paginated all-results and mobile row improvement; no release."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -15240,13 +15246,13 @@
         "base": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
         "tree": "5128a34e5c5e2a1d89c6c87c2358ad4a8369c2ae",
         "run": 53092346925,
-        "state": "HOLD exact build/typecheck/strict lint/163 focused/functional signed-in/all applicable governance green; paired performance in progress, hosted final acceptance unavailable.",
+        "state": "HOLD stale base following external #1279; 6 hard/2 relative performance failures, mobile CLS and global-search improvements proven; new pagination/row actions prepared.",
         "scope": [
           "CR068",
           "CR069",
           "CR073"
         ],
-        "reconciliation": "reconciliation0615",
+        "reconciliation": "reconciliation0630",
         "heldIntegratedPR": 1237
       },
       "previousFifteenMinuteCheckpoint0515": {
@@ -15618,6 +15624,59 @@
           "state": "HOLD red prior exact nav/finance; reviewed intersection with workspace and prepared union source preserving new security/reponsive UI, both branch-specific and full train gates; no duplicate merge, no publication of broad successor yet. Shared root style coalescing remains unmeasured."
         },
         "counts": "82/82 historical evaluation; 40 prior independent runtime; 0 original undeployed; CR084 partial; final acceptance UNVERIFIED."
+      },
+      "previousFifteenMinuteCheckpoint0630": {
+        "asOf": "2027-01-01T05:16:09.778Z",
+        "localTime": "2027-01-01T06:15:00+01:00",
+        "stageSha": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+        "hostedStageSha": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+        "prodSha": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
+        "deployment": "dpl_FgtrdomMyzxKDzppdQzUyZAE3n5M",
+        "health": "Exact Vercel alias deployment READY; current HTTP and hosted signed-in acceptance unverified.",
+        "newStageDeliveries": 0,
+        "deliveryAttribution": "No new STAGE delivery; exact branch unchanged.",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial evaluation, independent final acceptance unverified",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "Published exact #1273 6940286, 40 scope-reviewed files, security/first-paint/data/search fixes. 163/163 passed, no skips, exact build/typecheck/strict lint/all five applicable governance and actual signed-in functional step green. Paired test active. Prepared full union to evaluate common critical stylesheet and integrated nav/finance, no merge."
+      },
+      "reconciliation0630": {
+        "asOf": "2027-01-01T05:30:58.009Z",
+        "stage": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+        "stageTree": "f196e39ce7296f306208e12bb16f7fced2cd58fd",
+        "prod": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
+        "deployment": "dpl_Cvncqge1Exj4SjnxMHp3DT1a41y7",
+        "stageStatus": "Vercel stable alias READY exact external #1279; current actual hosted HTTP identity/health and signed-in unverified. Last HTTP/diag PASS c1407254 at 04:29 CET.",
+        "newDeliveries": 0,
+        "externalDelivery": {
+          "pr": 1279,
+          "head": "8230f7e6bf90007795d945542cb1bcd2a31ad464",
+          "merge": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+          "scope": "Dashboard search shortcuts, expanded navigation, Meine Aufgaben; 5 changed files including workflow and authenticated script. Not this run; no new original unique CR count claimed."
+        },
+        "workspace": {
+          "pr": 1273,
+          "head": "694028605be932574757c9e42f02e0b265e50a79",
+          "run": 53092346925,
+          "job": 164406543755,
+          "status": "HOLD exact prior STAGE b09, now stale. 163/163 tests 17 suites zero skip, build/typecheck/lint/functional/5 governance green.",
+          "comparisonArtifact": 18383975806,
+          "measured": "390 CLS .0002015 vs .0696155 (-99.71%) fresh/uncached; warm-repeat zero; 320 all zero vs .005556/.005409. Global result 1440 256.384 vs453.722 (-43.5%), 390 644.761 vs933.831 (-31.0%), 320 623.107 vs1091.017 (-42.9%). Hard failures 11→6, relative 12→2.",
+          "hard": "390/320 uncached repeat LCP1456/1460 >1000, useful1522.541/1528.273 >1000, clear234.091/229.093 >100 (base228.302/223.062).",
+          "relative": "1440 singleton uncached useful677.512 vs609.751, warm initial TTFB28.3 vs18.8. No waiver.",
+          "next": "Prepared mobile action sizing/visibility, one dialog state per row, deferred menu translation, 20-result paginated list with full authorized search/count/selection and 50-file dataset checks; not published. Reconcile exact new STAGE first. Existing hard budgets and full cross-page access retained."
+        },
+        "integrated": {
+          "pr": 1237,
+          "head": "59cdd2722d4033261d85d1b284450d643bc605c4",
+          "tree": "d0ae783a12bf741abb54b79a632180f15c76d050",
+          "base": "b09b9302964988af8aa3ec10a9e641ba3ca2eb25",
+          "status": "PUBLISHED draft HOLD, now stale on external STAGE. 229 files, workspace exact 33 of 40 and semantic locale/workflow/doc union. Exact run 53093464099, build/typecheck and 10 focused/signed-in jobs green; paired workspace, navigation, finance in progress, diagnostics only after external merge; all applicable governance and Clubcorner import checks green. Preserve exact #1279 improvements then rerun; no duplicate merge."
+        },
+        "executor": "Recheck 06:18 failed 409 environment_offline. Continue GitHub CI and exact source work; no share URL bypass.",
+        "counts": "82/82 historical evaluation, 40 prior independent runtime, 0 undeployed, CR084 partial, all 82 final acceptance HOLD; preexisting CR004 separate VERIFIED_LIVE."
       }
     }
   }
