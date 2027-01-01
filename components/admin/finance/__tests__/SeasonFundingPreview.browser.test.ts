@@ -32,6 +32,16 @@ it("keeps the initial planner shell independent of editor-only styling",()=>{
     expect(source).not.toContain('from "./budgetReview.module.css"');
     expect(source).toContain("data-finance-budget-planner");
   }
+  // Rules live in the one lazy editor graph, not a second root import chain.
+  for(const file of ["SeasonFundingPreview.tsx","CrossYearSeasonFundingPreview.tsx"]){
+    const source=readFileSync(resolve("components/admin/finance",file),"utf8");
+    expect(source).toContain("loadFields()");
+    expect(source).not.toMatch(/const loadRules|setRules|rules=\{rules\}/);
+  }
+  for(const file of ["SeasonFundingFields.tsx","CrossYearSeasonFundingFields.tsx"]){
+    const source=readFileSync(resolve("components/admin/finance",file),"utf8");
+    expect(source).toMatch(/import \{ (previewSeasonFunding|commonFundingTeamSeasons)/);
+  }
   const shell=readFileSync(resolve("components/admin/finance/budgetPlannerShell.module.css"),"utf8");
   expect(shell).toContain("container-type:inline-size");
   expect(shell).not.toMatch(/\.fundingFields|\.attributionGrid|\.distribution/);

@@ -3,10 +3,10 @@
 import { lazy, Suspense, useMemo, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { AlertCircle, CheckCircle2, Plus, Trash2 } from "lucide-react";
 import { formatBudgetPlanningMinor, parseBudgetInputToMinor } from "@/lib/finance/budget/budget-amount-presentation";
-import type { SeasonFundingPlanningContext, SeasonFundingDraft } from "@/lib/finance/budget/season-funding-preview";
+import { previewSeasonFunding, seasonFundingStateLabel, SEASON_FUNDING_DRAFT_LIMIT, type SeasonFundingPlanningContext, type SeasonFundingDraft } from "@/lib/finance/budget/season-funding-preview";
 import { SwitchToggle } from "@/components/ui/SwitchToggle";
 import s from "./budgetReview.module.css";
-import type { FundingRules, SeasonFundingPreviewProps } from "./SeasonFundingPreview";
+import type { SeasonFundingPreviewProps } from "./SeasonFundingPreview";
 const SeasonFundingAttribution = lazy(() => import("./SeasonFundingAttribution").then(module => ({ default: module.SeasonFundingAttribution })));
 
 const invalid = {
@@ -23,7 +23,6 @@ const invalid = {
 
 type Props = Omit<SeasonFundingPreviewProps, "load"> & {
   context: Extract<SeasonFundingPlanningContext, { kind: "ready" }>;
-  rules: FundingRules;
   heading: string;
   busy: boolean;
   dirty: boolean;
@@ -35,7 +34,7 @@ type Props = Omit<SeasonFundingPreviewProps, "load"> & {
 };
 
 /** Interactive form loaded only after an explicit, authorised preview request. */
-export function SeasonFundingFields({ context, rules, heading, yearId, baselineId, locale, persist, attribution, busy, dirty, pending, setBusy, setDirty, setError, setData }: Props) {
+export function SeasonFundingFields({ context, heading, yearId, baselineId, locale, persist, attribution, busy, dirty, pending, setBusy, setDirty, setError, setData }: Props) {
   const [confirm, setConfirm] = useState(false);
   const [seasonId, setSeasonId] = useState(context.teams[0]?.seasonId ?? "");
   const [teamId, setTeamId] = useState("");
@@ -52,8 +51,11 @@ export function SeasonFundingFields({ context, rules, heading, yearId, baselineI
   const reviewPages = Math.ceil(review.length / 25);
   const team = teams.find(team => team.id === teamId);
   const candidate = { teamSeasonId: teamId, budgetLineId: lineId, amountMinor: parseBudgetInputToMinor(amount) ?? -1, from, through };
-  const proposed = context && rules ? rules.previewSeasonFunding(context, [...drafts, candidate]) : null;
-  const total = context && rules && drafts.length ? rules.previewSeasonFunding(context, drafts) : null;
+  // An untouched/partial form cannot add a draft. Avoid indexing all eligible
+  // teams and lines until the three input fields are present; still validate
+  // missing dates and every complete candidate against the original rules.
+  const proposed = teamId && lineId && amount ? previewSeasonFunding(context, [...drafts, candidate]) : null;
+  const total = useMemo(() => drafts.length ? previewSeasonFunding(context, drafts) : null, [context, drafts]);
   const money = (value: number) => formatBudgetPlanningMinor(value, context?.currency ?? null, locale);
   const dateLabel = (value: string) => new Date(value + "T00:00:00Z").toLocaleDateString(locale, { timeZone: "UTC" });
   function add() {
@@ -95,7 +97,7 @@ export function SeasonFundingFields({ context, rules, heading, yearId, baselineI
                 </select></label>
                 <label>Team<select aria-label="Team" value={teamId} onChange={e => { const next = teams.find(value => value.id === e.target.value); setTeamId(e.target.value); setFrom(next?.from ?? ""); setThrough(next?.through ?? ""); }}>
                   <option value="">Team wählen</option>
-                  {teams.map(value => <option key={value.id} value={value.id} disabled={value.state !== "ELIGIBLE"}>{value.name}{value.state !== "ELIGIBLE" ? " · " + rules.seasonFundingStateLabel[value.state] : ""}</option>)}
+                  {teams.map(value => <option key={value.id} value={value.id} disabled={value.state !== "ELIGIBLE"}>{value.name}{value.state !== "ELIGIBLE" ? " · " + seasonFundingStateLabel[value.state] : ""}</option>)}
                 </select></label>
                 <label>Aufwandskonto<select aria-label="Aufwandskonto" value={lineId} onChange={e => setLineId(e.target.value)}>
                   <option value="">Konto wählen</option>
@@ -107,7 +109,7 @@ export function SeasonFundingFields({ context, rules, heading, yearId, baselineI
               </div>
               {team && <p role="status">{team.primaryOrgUnit?.name} · Jahresanteil: {team.annualShareMinor === null ? "nicht zugeteilt – prüfen" : money(team.annualShareMinor)}.</p>}
               {teamId && lineId && amount && proposed?.kind === "invalid" && <p role="status">{invalid[proposed.reason]}</p>}
-              <button type="button" className={s.commit} disabled={busy || proposed?.kind !== "valid" || drafts.length >= rules.SEASON_FUNDING_DRAFT_LIMIT} onClick={add}><Plus size={16} aria-hidden /> In Vorschau aufnehmen</button>
+              <button type="button" className={s.commit} disabled={busy || proposed?.kind !== "valid" || drafts.length >= SEASON_FUNDING_DRAFT_LIMIT} onClick={add}><Plus size={16} aria-hidden /> In Vorschau aufnehmen</button>
               {drafts.length > 0 && <>
                 <ul className={s.teamReviewList}>
                   {drafts.map((draft, index) => {
@@ -139,7 +141,7 @@ export function SeasonFundingFields({ context, rules, heading, yearId, baselineI
           {review.length > 0 && <div className={s.fundingReview}>
             <button type="button" className={s.teamReviewToggle} aria-expanded={reviewOpen} aria-controls={heading + "-review"} onClick={() => { setReviewOpen(!reviewOpen); setReviewPage(0); }}>Teamzuordnungen prüfen · {review.length}</button>
             <div id={heading + "-review"} hidden={!reviewOpen}>{reviewOpen && <>
-              <ul className={s.teamReviewList}>{review.slice(reviewPage * 25, (reviewPage + 1) * 25).map(value => <li key={value.id}><b>{value.name}</b><span>{rules.seasonFundingStateLabel[value.state]}</span></li>)}</ul>
+              <ul className={s.teamReviewList}>{review.slice(reviewPage * 25, (reviewPage + 1) * 25).map(value => <li key={value.id}><b>{value.name}</b><span>{seasonFundingStateLabel[value.state]}</span></li>)}</ul>
               {reviewPages > 1 && <div className={s.teamReviewPager}><button type="button" disabled={reviewPage === 0} onClick={() => setReviewPage(reviewPage - 1)}>Zurück</button><span aria-live="polite">Seite {reviewPage + 1} von {reviewPages}</span><button type="button" disabled={reviewPage + 1 >= reviewPages} onClick={() => setReviewPage(reviewPage + 1)}>Weiter</button></div>}
             </>}</div>
           </div>}

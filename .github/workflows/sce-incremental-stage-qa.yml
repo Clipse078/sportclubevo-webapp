@@ -546,6 +546,19 @@ jobs:
         with:
           node-version: '24'
       - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Exact live operator predicate and independent material gates
+        if: github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-final-five-20261231'
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/material-authority-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/club-operations/mutation-authority.test.mts
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const suites=data.testResults??[];
+          const cases=suites.flatMap(suite=>suite.assertionResults??[]);
+          if(suites.length!==1||cases.length!==7||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(suite=>suite.status!=="passed"))process.exit(1);
+          console.log("Material authority: "+cases.length+" passed, no skipped cases.");
+          JS
       - run: node_modules/.bin/playwright install --with-deps chromium
       - name: Actual Chromium and atomic stock custody
         env:
@@ -644,6 +657,18 @@ jobs:
             rm -f "$physical_output"
           fi
           npm run ds2-07g:seed-verification-fixtures
+          if [ "$FUNDING_PHYSICAL" = true ]; then
+            authority_output="$(mktemp /tmp/sce-material-authority.XXXXXX.json)"
+            SCE_MATERIAL_AUTHORITY_PHYSICAL_DB=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$authority_output" lib/club-operations/mutation-authority-db.test.mts
+            node - "$authority_output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const suites=data.testResults??[];
+          const cases=suites.flatMap(suite=>suite.assertionResults??[]);
+          if(suites.length!==1||cases.length!==10||cases.some(c=>c.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(s=>s.status!=="passed"))process.exit(1);
+          console.log("Exact material authority: "+cases.length+" PostgreSQL16 cases, no skips.");
+          JS
+            rm -f "$authority_output"
+          fi
           node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-auth-server.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT

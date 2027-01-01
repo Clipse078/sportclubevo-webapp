@@ -13,8 +13,8 @@ export type CrossYearSeasonFundingPreviewProps={locale:string;loadOptions:()=>Pr
 
 type CrossYearFields = typeof import("./CrossYearSeasonFundingFields")["CrossYearSeasonFundingFields"];
 const loadFields = () => import("./CrossYearSeasonFundingFields");
-const loadRules = () => import("@/lib/finance/budget/cross-year-season-funding-preview");
-export function warmCrossYearFundingEditor(){void Promise.all([loadFields(),loadRules()]).catch(()=>{});}
+// The closed shell has one deferred editor graph, including its rules.
+export function warmCrossYearFundingEditor(){void loadFields().catch(()=>{});}
 const button = "fca-button-secondary min-h-11";
 
 export function CrossYearSeasonFundingPreview({locale,loadOptions,loadContexts,evaluate}:CrossYearSeasonFundingPreviewProps){
@@ -22,7 +22,6 @@ export function CrossYearSeasonFundingPreview({locale,loadOptions,loadContexts,e
   const section=useRef<HTMLElement>(null);
   useFundingEditorProximity(section,true,warmCrossYearFundingEditor);
   const [options,setOptions]=useState<YearOptions>();
-  const [rules,setRules]=useState<CrossYearRules>();
   const [Fields,setFields]=useState<CrossYearFields>();
   const [busy,setBusy]=useState(false),[error,setError]=useState("");
   const pending=useRef(false);
@@ -31,8 +30,8 @@ export function CrossYearSeasonFundingPreview({locale,loadOptions,loadContexts,e
     if(busy||pending.current)return;
     pending.current=true;setBusy(true);setError("");setOptions(undefined);
     try{
-      const [next,nextRules,module]=await Promise.all([loadOptions(),loadRules(),loadFields()]);
-      setRules(nextRules);setFields(()=>module.CrossYearSeasonFundingFields);setOptions(next);
+      const [next,module]=await Promise.all([loadOptions(),loadFields()]);
+      setFields(()=>module.CrossYearSeasonFundingFields);setOptions(next);
     }catch{setError("Freigegebene Finanzjahre konnten nicht geladen werden.");}
     finally{pending.current=false;setBusy(false);}
   }
@@ -41,6 +40,6 @@ export function CrossYearSeasonFundingPreview({locale,loadOptions,loadContexts,e
     <p className="text-sm">Eine Team-Saison über zwei explizite freigegebene Jahresbudgets planen. Nur Vorschau: keine freigegebene Saisonfinanzierung, Reservierung oder Ausgabenberechtigung.</p>
     {error&&<p role="alert">{error}</p>}
     {options?.kind==="unavailable"&&<p role="alert">Finanzjahre nicht verfügbar. Keine Teilvorschau.</p>}
-    {options?.kind==="ready"&&rules&&Fields&&<Fields years={options.years} rules={rules} locale={locale} loadContexts={loadContexts} evaluate={evaluate} busy={busy} setBusy={setBusy} setError={setError}/>}
+    {options?.kind==="ready"&&Fields&&<Fields years={options.years} locale={locale} loadContexts={loadContexts} evaluate={evaluate} busy={busy} setBusy={setBusy} setError={setError}/>}
   </section>;
 }
