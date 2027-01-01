@@ -1,5 +1,5 @@
 import { FinanceActivityPresentation, readFinanceActivity } from "@/components/admin/finance/FinanceActivity";
-import financeStyles from "@/components/admin/finance/overview.module.css";
+import financeStyles from "@/components/admin/finance/financeWorkspaceChrome.module.css";
 import { getTranslations } from "next-intl/server";
 import { PageShell } from "@/components/ui/page";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
