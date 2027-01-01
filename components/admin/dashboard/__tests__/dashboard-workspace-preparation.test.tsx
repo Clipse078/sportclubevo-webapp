@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import ClubDashboardCommandCenter, { prepareClubDashboardWorkspace } from "../ClubDashboardCommandCenter";
+import ClubDashboardCommandCenter, { PreparedClubDashboardCommandCenter, prepareAuthorizedClubDashboardWorkspace, prepareClubDashboardWorkspace } from "../ClubDashboardCommandCenter";
 import type { ClubDashboardSectionsBaseProps } from "../sections/ClubDashboardSectionContext";
 
 const loaders = vi.hoisted(() => ({
@@ -47,6 +47,28 @@ describe("Dashboard workspace request preparation", () => {
     gates.forEach(gate => gate.resolve(null));
     expect((await prepared.settled).kind).toBe("ready");
     expect(prepared.getReady()).toBeDefined();
+  });
+
+  it("can send a pending workspace before actor resolution without reading private sections", async () => {
+    let authorize!: (actor: NonNullable<ClubDashboardSectionsBaseProps["actor"]>) => void;
+    const actor = new Promise<NonNullable<ClubDashboardSectionsBaseProps["actor"]>>(resolve => { authorize = resolve; });
+    const { actor: expectedActor, permissionKeys, ...input } = context;
+    const preparedWorkspace = prepareAuthorizedClubDashboardWorkspace(input, actor);
+    expect(renderToStaticMarkup(<PreparedClubDashboardCommandCenter preparedWorkspace={preparedWorkspace} />))
+      .toContain('data-testid="pending-workspace"');
+    for (const load of all) expect(load).not.toHaveBeenCalled();
+    authorize(expectedActor!);
+    expect((await preparedWorkspace.settled).kind).toBe("ready");
+    for (const load of all) {
+      expect(load).toHaveBeenCalledOnce();
+      expect(load.mock.calls[0][0].sectionContext).toMatchObject({
+        tenantId: context.tenantId, userId: context.userId, actor: expectedActor, permissionKeys,
+      });
+    }
+    const html = renderToStaticMarkup(<PreparedClubDashboardCommandCenter preparedWorkspace={preparedWorkspace} />);
+    expect(html).toContain('data-testid="personal-dashboard-workspace"');
+    expect(html).not.toContain('data-testid="pending-workspace"');
+    for (const load of all) expect(load).toHaveBeenCalledOnce();
   });
 
   it("uses the resolved workspace directly without invoking any loader again", async () => {

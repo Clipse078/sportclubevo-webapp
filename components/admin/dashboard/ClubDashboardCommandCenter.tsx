@@ -1,5 +1,6 @@
 import { dashboardPhase } from "@/lib/dashboard/preview-startup";
 import { Suspense } from "react";
+import type { PermissionKey } from "@/lib/permissions/permissions";
 import { finishSceHotfixLogin01DashboardTrace } from "@/lib/incident/sce-hotfix-login-01-trace";
 import { SceHotfixLogin01DashboardClientMarks } from "@/components/admin/dashboard/SceHotfixLogin01DashboardClientMarks";
 import { PersonalDashboardSectionPendingFallback } from "./PersonalDashboardSectionPendingFallback";
@@ -18,9 +19,27 @@ type WorkspaceNodes = Awaited<ReturnType<typeof loadClubDashboardWorkspace>>;
 // Start the same permission-projected reads during greeting preparation. The
 // state is private to this request; errors remain attached until the boundary.
 export function prepareClubDashboardWorkspace(input: ClubDashboardSectionsBaseProps) {
-  const props = { ...input, sectionContext: toPersonalDashboardSectionContext(input) };
+  return trackWorkspace(loadForContext(input));
+}
+
+function loadForContext(input: ClubDashboardSectionsBaseProps) {
+  return loadClubDashboardWorkspace({ ...input, sectionContext: toPersonalDashboardSectionContext(input) });
+}
+
+/** Do not delay the greeting while authorization and section reads settle.
+ * A private workspace never starts until its actor has been resolved. */
+export function prepareAuthorizedClubDashboardWorkspace(
+  input: Omit<ClubDashboardSectionsBaseProps, "actor" | "permissionKeys" | "sectionContext">,
+  actor: Promise<NonNullable<ClubDashboardSectionsBaseProps["actor"]>>,
+) {
+  return trackWorkspace(actor.then(resolvedActor => loadForContext({
+    ...input, actor: resolvedActor, permissionKeys: [...resolvedActor.permissionKeys] as PermissionKey[],
+  })));
+}
+
+function trackWorkspace(work: Promise<WorkspaceNodes>) {
   let ready: WorkspaceNodes | undefined;
-  const settled = loadClubDashboardWorkspace(props).then(
+  const settled = work.then(
     value => { ready = value; return { kind: "ready" as const, value }; },
     (error: unknown) => ({ kind: "failed" as const, error }),
   );
@@ -28,8 +47,13 @@ export function prepareClubDashboardWorkspace(input: ClubDashboardSectionsBasePr
 }
 
 export default function ClubDashboardCommandCenter(props: ClubDashboardCommandCenterProps) {
+  return <PreparedClubDashboardCommandCenter preparedWorkspace={props.preparedWorkspace ?? prepareClubDashboardWorkspace(props)} />;
+}
+
+export function PreparedClubDashboardCommandCenter({ preparedWorkspace: prepared }: {
+  preparedWorkspace: ReturnType<typeof prepareClubDashboardWorkspace>;
+}) {
   finishSceHotfixLogin01DashboardTrace();
-  const prepared = props.preparedWorkspace ?? prepareClubDashboardWorkspace(props);
   const ready = prepared.getReady();
 
   return (

@@ -70,11 +70,20 @@ describe("CR084 disclosure, route state and accessibility",()=>{
     const more=within(nav).getByRole("button",{name:"Mehr"});await user.click(more);
     const panel=screen.getByRole("region",{name:"Navigation"});
     expect(within(panel).getByRole("button",{name:labels.close})).toHaveFocus();
+    expect(document.documentElement).toHaveAttribute("data-sce-adaptive-more-open","true");
     const club=within(panel).getByRole("button",{name:"Verein"});await user.click(club);
     await user.click(within(panel).getByRole("link",{name:"Personen & Teams"}));
     expect(panel).not.toBeInTheDocument();
+    expect(document.documentElement).not.toHaveAttribute("data-sce-adaptive-more-open");
     expect(within(nav).getAllByRole("link").map(x=>x.textContent)).toEqual(["Übersicht","Planung","Aufgaben"]);
-    await user.click(more);await user.keyboard("{Escape}");
+    await user.click(more);
+    const closePanel=screen.getByRole("region",{name:"Navigation"});
+    const focusedStates: boolean[]=[];
+    more.addEventListener("focus",()=>focusedStates.push(
+      !document.documentElement.hasAttribute("data-sce-adaptive-more-open")&&closePanel.hasAttribute("inert")
+    ));
+    await user.keyboard("{Escape}");
+    expect(focusedStates).toEqual([true]);
     expect(more).toHaveFocus();
     expect(more).toHaveAttribute("aria-expanded","false");
   });

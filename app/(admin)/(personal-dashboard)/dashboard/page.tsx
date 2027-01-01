@@ -31,11 +31,10 @@ export default async function DashboardPage({
     ? await runWithSceHotfixLogin01Trace("search-params", () => searchParams)
     : await searchParams;
 
-  const { view, deadline } = startInitialRender(async deadline => {
+  const { view, deadline } = startInitialRender(async () => {
     const personalDashboard = await loadClubDashboardViewNode({
       authenticatedSession: session,
       calendarMonthParam: params.monat ?? null,
-      initialWorkspaceDeadline: deadline,
     });
     return <PageShell fullWidth>
       <SceWorkspaceChrome breadcrumbs={[{ label: "Dashboard" }]} density="standard">

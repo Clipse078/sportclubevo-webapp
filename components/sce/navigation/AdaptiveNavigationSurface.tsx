@@ -194,6 +194,11 @@ export function AdaptiveNavigationSurface(props:Props){
   const compact=mode==="collapsed"||(mode==="auto"&&!wide);
   const aside=useRef<HTMLElement>(null),more=useRef<HTMLButtonElement>(null),close=useRef<HTMLButtonElement>(null);
   const drawerId=useId(),sidebarId=useId();
+  const restoreMoreFocus=useRef(false);
+  const closeMore=useCallback((restore=true)=>{
+    restoreMoreFocus.current=restore;
+    onMoreChange(false);
+  },[onMoreChange]);
   useEffect(()=>{
     if(mode==="header-expanded"){
       aside.current?.querySelector<HTMLButtonElement>(".sce-adaptive-toggle")?.focus({preventScroll:true});
@@ -212,12 +217,20 @@ export function AdaptiveNavigationSurface(props:Props){
   // Set/clear before paint (including route, resize and unmount cleanup);
   // avoid a document-wide relational selector on every phone DOM mutation.
   useLayoutEffect(()=>{
-    if(!moreOpen)return;
+    if(!moreOpen){
+      // The previous effect has removed the scroll lock and React has made
+      // the panel inert. Restore focus only after that committed state.
+      if(restoreMoreFocus.current){
+        restoreMoreFocus.current=false;
+        more.current?.focus({preventScroll:true});
+      }
+      return;
+    }
     const root=document.documentElement;
     root.setAttribute("data-sce-adaptive-more-open","true");
+    close.current?.focus({preventScroll:true});
     return ()=>root.removeAttribute("data-sce-adaptive-more-open");
   },[moreOpen]);
-  useEffect(()=>{if(moreOpen)close.current?.focus({preventScroll:true})},[moreOpen]);
   // The full-screen More page may move focus to persistent mobile tabs or
   // header controls. Escape must still close it and return to its trigger.
   // A foreground modal owns its own Escape handling.
@@ -227,12 +240,11 @@ export function AdaptiveNavigationSurface(props:Props){
       if(event.key!=="Escape"||event.defaultPrevented||event.isComposing||
         document.querySelector('dialog[open], [aria-modal="true"]'))return;
       event.preventDefault();
-      onMoreChange(false);
-      more.current?.focus({preventScroll:true});
+      closeMore();
     };
     window.addEventListener("keydown",dismiss);
     return()=>window.removeEventListener("keydown",dismiss);
-  },[moreOpen,onMoreChange]);
+  },[moreOpen,closeMore]);
   // More is a phone-only surface. Crossing into the tablet/desktop layout
   // must dismiss it rather than reopening an abandoned drawer on return.
   useEffect(()=>{
@@ -248,13 +260,12 @@ export function AdaptiveNavigationSurface(props:Props){
       const restoreFocus=focused===document.body||focused===null||
         Boolean(close.current?.closest("section")?.contains(focused)||focused===more.current);
       setRetainedMoreRoute(null);
-      onMoreChange(false);
+      closeMore(false);
       if(restoreFocus)aside.current?.querySelector<HTMLButtonElement>(".sce-adaptive-toggle")?.focus();
     };
     breakpoint.addEventListener("change",onResize);
     return()=>breakpoint.removeEventListener("change",onResize);
-  },[moreOpen,onMoreChange]);
-  const closeMore=useCallback((restore=true)=>{onMoreChange(false);if(restore)more.current?.focus({preventScroll:true});},[onMoreChange]);
+  },[moreOpen,closeMore]);
   const expandTree=useCallback(()=>setMode("expanded"),[]);
   const navigateMore=useCallback(()=>{setRetainedMoreRoute(null);closeMore(false)},[closeMore]);
   const openMore=()=>{setRetainedMoreRoute(routeKey);onMoreChange(true);};

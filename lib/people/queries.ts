@@ -93,7 +93,7 @@ function directoryRowSelect(tenantId:string,day:string,includeContact:boolean,in
           team: { select: { id: true, name: true, shortName: true } },
         },
       },
-    } as const;
+    } satisfies Prisma.PersonSelect;
 }
 
 export type DirectoryRowSource = Prisma.PersonGetPayload<{select:ReturnType<typeof directoryRowSelect>}>;

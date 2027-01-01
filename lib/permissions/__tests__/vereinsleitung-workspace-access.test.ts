@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   tenantMembershipFindFirst: vi.fn(),
   tenantFindUnique: vi.fn(),
   userRoleFindFirst: vi.fn(),
+  userRoleFindMany: vi.fn(),
   isUsablePlatformSuperAdmin: vi.fn(),
 }));
 
@@ -11,7 +12,7 @@ vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     tenantMembership: { findFirst: mocks.tenantMembershipFindFirst },
     tenant: { findUnique: mocks.tenantFindUnique },
-    userRole: { findFirst: mocks.userRoleFindFirst },
+    userRole: { findFirst: mocks.userRoleFindFirst, findMany: mocks.userRoleFindMany },
   },
 }));
 
@@ -20,7 +21,7 @@ vi.mock("@/lib/security/platform-superadmin", () => ({
   PLATFORM_SUPERADMIN_ROLE_KEY: "super_admin",
 }));
 
-import { hasVereinsleitungAssignment, userHasVereinsleitungWorkspaceAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
+import { hasVereinsleitungAssignment, userHasVereinsleitungWorkspaceAccess, userHasVereinsleitungNavigationAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
 
 describe("userHasVereinsleitungWorkspaceAccess (SCE-CD-01R2)", () => {
   beforeEach(() => {
@@ -31,6 +32,7 @@ describe("userHasVereinsleitungWorkspaceAccess (SCE-CD-01R2)", () => {
       tenant: { key: "fc-demo" },
     });
     mocks.userRoleFindFirst.mockResolvedValue(null);
+    mocks.userRoleFindMany.mockResolvedValue([]);
   });
 
   it("allows SCE platform superadmin without tenant membership lookup", async () => {
@@ -95,6 +97,37 @@ describe("userHasVereinsleitungWorkspaceAccess (SCE-CD-01R2)", () => {
       user:{isActive:true,tenantMemberships:{some:{tenantId:"tenant-1",isActive:true}}},
     }])},select:{id:true}});
   });
+  it("reuses the active unscoped platform role read only for the shell projection", async () => {
+    mocks.tenantMembershipFindFirst.mockResolvedValue(null);
+    mocks.userRoleFindMany.mockResolvedValue([{ tenantId: null, role: { key: "super_admin" } }]);
+    await expect(userHasVereinsleitungNavigationAccess("shell-super", "tenant-1")).resolves.toBe(true);
+    expect(mocks.isUsablePlatformSuperAdmin).not.toHaveBeenCalled();
+    expect(mocks.userRoleFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ userId: "shell-super", user: { isActive: true },
+        OR: expect.arrayContaining([{ tenantId: null, orgUnitId: null, scopeMode: null,
+          role: { scope: "PLATFORM", tenantId: null, isArchived: false, isTemplate: false } }]),
+      }),
+    }));
+    expect(mocks.tenantFindUnique).toHaveBeenCalledWith({where:{id:"tenant-1",status:"ACTIVE"},select:{id:true}});
+    mocks.tenantFindUnique.mockResolvedValue(null);
+    await expect(userHasVereinsleitungNavigationAccess("shell-super", "closed-tenant")).resolves.toBe(false);
+  });
+
+  it("keeps the canonical tenant membership and assignment check for ordinary shell users", async () => {
+    mocks.userRoleFindMany.mockResolvedValue([{ tenantId: "tenant-1", role: { key: "super_admin" } }]);
+    await expect(userHasVereinsleitungNavigationAccess("shell-denied", "tenant-1")).resolves.toBe(false);
+    expect(mocks.tenantFindUnique).not.toHaveBeenCalled();
+    mocks.userRoleFindFirst.mockResolvedValue({id:"authorized-role"});
+    await expect(userHasVereinsleitungNavigationAccess("shell-granted", "tenant-1")).resolves.toBe(true);
+    expect(mocks.userRoleFindFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where:{OR:expect.arrayContaining([expect.objectContaining({userId:"shell-granted", tenantId:"tenant-1"})])},
+    }));
+    mocks.tenantMembershipFindFirst.mockResolvedValue(null);
+    await expect(userHasVereinsleitungNavigationAccess("shell-foreign", "other-tenant")).resolves.toBe(false);
+    expect(mocks.isUsablePlatformSuperAdmin).not.toHaveBeenCalled();
+    expect(mocks.tenantFindUnique).not.toHaveBeenCalled();
+  });
+
   it("uses the exact same unscoped live VL predicate in a transaction",async()=>{
     await userHasVereinsleitungWorkspaceAccess("user-1","tenant-1");
     const fromCombined=mocks.userRoleFindFirst.mock.calls[0][0].where.OR[0];

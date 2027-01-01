@@ -33,8 +33,10 @@ describe("Personal dashboard loading UX", () => {
     expect(commandCenter).toContain("prepared.getReady()");
     expect(commandCenter).toContain("ready ? renderClubDashboardWorkspace(ready)");
     const view = read("components/admin/dashboard/ClubDashboardView.tsx");
-    expect(view.indexOf("prepareClubDashboardWorkspace({")).toBeLessThan(view.indexOf("const [profile, tWelcome, resolvedActor, workspace]"));
-    expect(view).toContain("preparedWorkspace={workspace ?? undefined}");
+    expect(view.indexOf("prepareAuthorizedClubDashboardWorkspace({")).toBeGreaterThan(-1);
+    expect(view.indexOf("prepareAuthorizedClubDashboardWorkspace({")).toBeLessThan(view.indexOf("const [profile, tWelcome]"));
+    expect(view).toContain("preparedWorkspace={preparedWorkspace}");
+    expect(view).not.toContain("await resolveBeforeInitialRenderDeadline(workspace.settled");
   });
 
   it("dedupes work-section fetch between attention and tasks", () => {

@@ -3309,7 +3309,7 @@ jobs:
           set -euo pipefail
           output="$RUNNER_TEMP/workspace-access-query.json"
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/permissions/__tests__/vereinsleitung-workspace-access.test.ts components/admin/vereinsleitung/__tests__/MaterialInventory.access.test.ts
-          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==19 || r.numTotalTests!==19 || !r.success)process.exit(1)' "$output"
+          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==21 || r.numTotalTests!==21 || !r.success)process.exit(1)' "$output"
       - name: Exact route projection, auth gate and actual Chromium viewport test
         # Run the independent suite even when repository lint fails; failed lint still blocks this job.
         if: ${{ !cancelled() }}
@@ -3353,7 +3353,7 @@ jobs:
             lib/dashboard/__tests__/personal-dashboard-loading.test.ts \
             lib/nav/__tests__/sce-perf-02-navigation-route-loading.test.ts \
             'app/(admin)/dashboard/__tests__/superadmin-shell-01b-dashboard-routing.test.tsx'
-          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==29 || r.numTotalTests!==29 || !r.success)process.exit(1)' "$output"
+          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==30 || r.numTotalTests!==30 || !r.success)process.exit(1)' "$output"
 
   adaptive-navigation-authenticated:
     if: >-

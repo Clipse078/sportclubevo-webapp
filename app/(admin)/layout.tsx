@@ -22,7 +22,7 @@ import "./global-app-navigation.css";
 import "./adaptive-club-navigation.css";
 import { resolvePersonalParticipationNavCapability } from "@/lib/personal-actions/access";
 import { resolveShellNavigationPermissionKeys } from "@/lib/nav/resolve-shell-navigation-permission-keys";
-import { userHasVereinsleitungWorkspaceAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
+import { userHasVereinsleitungNavigationAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
 import {
   initSceHotfixLogin01DashboardTrace,
   logSceHotfixLogin01Milestone,
@@ -57,7 +57,7 @@ function loadNavigation(userId: string, actorUserId: string, activeTenantId: str
           })
       : Promise.resolve(false),
     activeTenantId
-      ? userHasVereinsleitungWorkspaceAccess(actorUserId, activeTenantId)
+      ? userHasVereinsleitungNavigationAccess(actorUserId, activeTenantId)
       : Promise.resolve(false),
   ]).then(values => ({ values }), (error: unknown) => ({ error }));
 }
