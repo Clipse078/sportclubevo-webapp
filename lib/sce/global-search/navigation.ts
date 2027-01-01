@@ -23,10 +23,23 @@ export function matchDestinations(rows: Destination[], raw: string) {
   const query = foldSearch(raw.slice(0, 180));
   const tokens = query.split(" ");
   const seen = new Set<string>();
+  // Empty search is the stable original-order, score-zero shortcut list.
+  // Stop as soon as the first eight distinct permitted destinations are
+  // available; normalizing and sorting every row here does no useful work.
+  if (!query) {
+    const shortcuts: Array<Destination & { score: number }> = [];
+    for (const row of rows) {
+      if (seen.has(row.href)) continue;
+      seen.add(row.href);
+      shortcuts.push({ ...row, score: 0 });
+      if (shortcuts.length === 8) break;
+    }
+    return shortcuts;
+  }
   return rows.map(row => {
     const title = foldSearch(row.title);
     const text = title + " " + foldSearch(row.path);
-    const score = !query ? 0 : title === query ? 4 : title.startsWith(query) ? 3 :
+    const score = title === query ? 4 : title.startsWith(query) ? 3 :
       title.includes(query) ? 2 : tokens.every(token => text.includes(token)) ? 1 : -1;
     return { ...row, score };
   }).filter(row => row.score >= 0).sort((a, b) => b.score - a.score)

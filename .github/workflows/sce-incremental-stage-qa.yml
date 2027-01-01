@@ -443,6 +443,30 @@ jobs:
           if(results.length!==17||cases.length!==100||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Team analytics and personal tasks: "+cases.length+" passed, no skipped cases, actual Chromium fixtures included.");
           JS
+      - name: Overlap request capacity and claim contracts
+        if: github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101'
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/request-capacity-overlap.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/communication/team/__tests__/sce-comm-08-requests-helfereinsaetze.test.ts
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const cases=data.testResults.flatMap(result=>result.assertionResults??[]);
+          if(data.testResults.length!==1||cases.length!==25||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          console.log("Request capacity and claim overlap: "+cases.length+" passed, no skips.");
+          JS
+      - name: Overlap directory contact projection contract
+        if: github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101'
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/directory-contact-overlap.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/people/__tests__/directory-contact-boundary.test.ts
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const cases=data.testResults.flatMap(result=>result.assertionResults??[]);
+          if(data.testResults.length!==1||cases.length!==4||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          console.log("Directory contact projection overlap: "+cases.length+" passed, no skips.");
+          JS
       - name: Upload synthetic screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -3297,7 +3321,7 @@ jobs:
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==12||cases.length!==118||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==12||cases.length!==119||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Adaptive navigation: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
           JS
 
