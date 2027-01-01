@@ -335,7 +335,7 @@ async function main(){
         await shortcuts.waitFor();
         assert(await shortcuts.evaluate(el=>el.scrollWidth<=el.clientWidth+1),"No horizontal shortcut scrolling on phones");
         if(width===390)await viewportEvidence(page,"phone-shortcuts-390");
-        assert(await searchDialog.evaluate(el=>el.matches(":modal")&&getComputedStyle(el).visibility==="visible"));
+        assert(await searchDialog.evaluate(el=>el.matches(":modal")&&getComputedStyle(el).visibility==="visible"&&getComputedStyle(el).contentVisibility==="visible"));
         await drawer.waitFor({state:"detached"});
         const cachedDrawer=page.locator(".sce-adaptive-mobile-more");
         assert.equal(await cachedDrawer.count(),1);
@@ -355,9 +355,9 @@ async function main(){
           const modal=el as HTMLDialogElement,previous=document.activeElement;
           modal.querySelector("input")?.focus({preventScroll:true});
           const style=getComputedStyle(modal);
-          return {open:modal.open,visibility:style.visibility,pointerEvents:style.pointerEvents,width:modal.getBoundingClientRect().width,focusUnchanged:previous===document.activeElement};
+          return {open:modal.open,visibility:style.visibility,pointerEvents:style.pointerEvents,contentVisibility:style.contentVisibility,width:modal.getBoundingClientRect().width,focusUnchanged:previous===document.activeElement};
         });
-        assert.equal(closed.open,false);assert.equal(closed.visibility,"hidden");assert.equal(closed.pointerEvents,"none");
+        assert.equal(closed.open,false);assert.equal(closed.visibility,"hidden");assert.equal(closed.pointerEvents,"none");assert.equal(closed.contentVisibility,"hidden");
         assert(closed.width>0&&closed.focusUnchanged,"Closed phone search retains layout only, never focus");
         assert(await main.isVisible(),"Search dismissal must restore the workspace, not reopen More");
         assert.equal(await page.locator("html").getAttribute("data-sce-adaptive-more-open"),null);
