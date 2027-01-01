@@ -3,7 +3,9 @@ import { downloadWorkspaceDocument } from "./download-workspace-document";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { Archive, Download, FileUp, History, Link2, MoreHorizontal, Pencil, Star, Trash2, FolderInput } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { Suspense, useRef, useState, type ReactNode } from "react";
+import { WorkspaceAccessManagementDialog, WorkspaceDocumentVersionHistoryDialog, WorkspaceDocumentRenameDialog, WorkspaceDocumentMoveDialog } from "./WorkspaceDeferredDialogs";
+import { WorkspaceDialogLoading } from "./WorkspaceDialogLoading";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -13,11 +15,11 @@ import type { DocumentInspectorWorkflowCapabilitiesDto } from "@/lib/workspace/d
 import type { ContextualTaskCreateDialogProps } from "@/components/admin/aufgaben/contextual/ContextualTaskCreateDialog";
 import ContextualTaskCreateTrigger from "@/components/admin/aufgaben/contextual/ContextualTaskCreateTrigger";
 
-import { WorkspaceAccessManagementDialog } from "./WorkspaceAccessManagementDialog";
+
 import { WorkspaceDocumentDeleteControl } from "./WorkspaceDocumentDeleteControl";
-import { WorkspaceDocumentVersionHistoryDialog } from "./WorkspaceDocumentVersionHistoryDialog";
-import { WorkspaceDocumentRenameDialog } from "./WorkspaceDocumentRenameDialog";
-import { WorkspaceDocumentMoveDialog } from "./WorkspaceDocumentMoveDialog";
+
+
+
 import { WorkspaceFloatingContextMenu } from "./WorkspaceFloatingContextMenu";
 import { buildWorkspaceInternalLink } from "@/lib/workspace/internal-links";
 import { useOptionalWorkspaceFavoritesContext } from "./WorkspaceCollaborationProvider";
@@ -325,7 +327,7 @@ export function WorkspaceDocumentActions({
   ) : null;
 
   const dialogs = activeDialog !== null ? (
-    <>
+    <Suspense fallback={<WorkspaceDialogLoading />}>
       {versionHistoryOpen ? (
         <WorkspaceDocumentVersionHistoryDialog
           documentId={workspaceDocument.id}
@@ -363,7 +365,7 @@ export function WorkspaceDocumentActions({
           folders={folders}
         />
       ) : null}
-    </>
+    </Suspense>
   ) : null;
 
   if (layout === "row") {

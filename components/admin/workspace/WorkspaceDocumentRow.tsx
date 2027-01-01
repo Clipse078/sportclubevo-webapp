@@ -1,7 +1,9 @@
 "use client";
 
 import { Pencil } from "lucide-react";
-import { useId, useState } from "react";
+import { Suspense, memo, useId, useState } from "react";
+import { WorkspaceDocumentRenameDialog } from "./WorkspaceDeferredDialogs";
+import { WorkspaceDialogLoading } from "./WorkspaceDialogLoading";
 import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { useTranslations } from "next-intl";
 
@@ -14,7 +16,7 @@ import type { WorkspaceListColumnPrefs } from "@/lib/workspace/ui/workspace-view
 import type { WorkspaceListDensity } from "@/lib/workspace/ui/workspace-view-preferences";
 
 import { WorkspaceDocumentActions } from "./WorkspaceDocumentActions";
-import { WorkspaceDocumentRenameDialog } from "./WorkspaceDocumentRenameDialog";
+
 import { WorkspaceFileIcon } from "./WorkspaceFileIcon";
 import {
   formatWorkspaceDate,
@@ -52,7 +54,7 @@ function renameAffordanceClass(isSelected: boolean): string {
   ].join(" ");
 }
 
-export function WorkspaceDocumentRow({
+export const WorkspaceDocumentRow = memo(function WorkspaceDocumentRow({
   document,
   isSelected = false,
   rowIndex,
@@ -236,13 +238,13 @@ export function WorkspaceDocumentRow({
       </tr>
 
       {document.canEditDocument && renameOpen ? (
-        <WorkspaceDocumentRenameDialog
+        <Suspense fallback={<WorkspaceDialogLoading />}><WorkspaceDocumentRenameDialog
           open={renameOpen}
           onClose={() => setRenameOpen(false)}
           documentId={document.id}
           currentName={document.name}
-        />
+        /></Suspense>
       ) : null}
     </>
   );
-}
+});

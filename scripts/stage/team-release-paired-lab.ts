@@ -33,6 +33,7 @@ type Entry={scenario:string;width:number;cache:"fresh-browser"|"uncached"|"warm-
 type Interaction={scenario:string;width:number;action:string;sample:number;elapsedMs:number};
 const entries:Entry[]=[];
 const actions:Interaction[]=[];
+const reviewReversals:Interaction[]=[];
 async function login(page:Page){
   const csrf=await page.request.get(base+"/api/auth/csrf");assert(csrf.ok());
   const result=await page.request.post(base+"/api/auth/callback/credentials",{form:{csrfToken:(await csrf.json()).csrfToken,email,password:password!,json:"true"}});
@@ -75,8 +76,14 @@ const scenarios:Scenario[]=[
     await p.getByLabel("Teamname *",{exact:true}).fill("Synthetic lab review");
     await p.getByLabel("Saison *",{exact:true}).selectOption(current);
     await p.getByLabel("Organisationseinheit hinzufügen").selectOption(unit);
+    await p.getByLabel("Teilnahmetyp",{exact:true}).selectOption("TRAINING");
     await (await control(p,"Team-Saison aktivieren")).press("Space");
     await (await control(p,"Website sichtbar")).press("Space");
+    // Exact STAGE has a one-way review button; the candidate offers a true switch.
+    if(mode==="baseline"){
+      const button=p.getByRole("button",{name:"Vorschau bestätigen",exact:true});
+      await button.waitFor();assert.equal(await button.count(),1);return button;
+    }
     return control(p,"Vorschau bestätigt");
   }},
   {name:"staff",path:"/dashboard/teams/"+team+"/trainerteam",ready:p=>p.getByRole("region",{name:"Staff-Rollen"}).getByRole("button",{name:"Synthetic Staff · Betreuung bearbeiten",exact:true}),prepare:async p=>{
@@ -254,6 +261,35 @@ async function main(){
           const state=()=>toggle.evaluate(el=>el instanceof HTMLInputElement?el.checked:el.getAttribute("aria-checked")==="true");
           await toggle.focus();
           if(mode==="candidate")await page.screenshot({path:output+"/"+scenario.name+"-"+width+".png",fullPage:false});
+          if(scenario.name==="registration"){
+            const pending=page.getByRole("button",{name:"Vorschau bestätigen",exact:true});
+            const confirmed=page.getByRole("button",{name:"Vorschau bestätigt",exact:true});
+            async function confirm(){
+              const started=performance.now();
+              await toggle.press("Space");
+              if(mode==="candidate")assert.equal(await state(),true);
+              else await confirmed.waitFor();
+              assert(await page.getByRole("button",{name:"Team registrieren",exact:true}).isEnabled(),"Confirmed registration must be ready");
+              return performance.now()-started;
+            }
+            async function reset(){
+              if(mode==="candidate"){
+                const started=performance.now();await toggle.press("Space");assert.equal(await state(),false);
+                assert(await page.getByRole("button",{name:"Team registrieren",exact:true}).isDisabled());
+                return performance.now()-started;
+              }
+              const website=await control(page,"Website sichtbar");
+              await website.press("Space");await website.press("Space");
+              await pending.waitFor();assert(await page.getByRole("button",{name:"Team registrieren",exact:true}).isDisabled());
+              return 0;
+            }
+            await confirm();await reset();
+            for(let sample=0;sample<30;sample++){
+              actions.push({scenario:scenario.name,width,action:"confirm review",sample,elapsedMs:await confirm()});
+              const elapsedMs=await reset();
+              if(mode==="candidate")reviewReversals.push({scenario:scenario.name,width,action:"revoke review",sample,elapsedMs});
+            }
+          }else{
           const prior=await state();
           // Warm one reversible operation without saving it.
           await toggle.press("Space");assert.equal(await state(),!prior);
@@ -269,6 +305,7 @@ async function main(){
             actions.push({scenario:scenario.name,width,action:"toggle review",sample,elapsedMs:performance.now()-started});
           }
           assert.equal(await state(),prior);
+          }
           // Deliberately no Save/Submit: functional job separately verifies
           // authenticated mutations, reviewed writes and transaction audit.
         }
@@ -277,8 +314,9 @@ async function main(){
     }
     assert.equal(entries.length,scenarios.length*widths.length*17);
     assert.equal(actions.length,scenarios.length*widths.length*30);
-    const conditions="Exact same isolated fixture and authenticated session; independent fresh contexts, uncached and warm repeat visits; mobile 4x CPU and 150ms Fast4G; route-specific useful marker and 30 real keyboard reversible control interactions; no external network, saves or production data. Lab not real-user INP.";
-    const result={sha:expectedSha,mode,entries,actions,conditions};
+    assert.equal(reviewReversals.length,mode==="candidate"?90:0);
+    const conditions="Exact same isolated fixture and authenticated session; independent fresh contexts, uncached and warm repeat visits; mobile 4x CPU and 150ms Fast4G; route-specific useful marker and 30 real keyboard interactions per scenario/viewport, same positive registration confirmation with separate candidate-only reversible review proof; no external network, saves or production data. Lab not real-user INP.";
+    const result={sha:expectedSha,mode,entries,actions,reviewReversals,conditions};
     writeFileSync(output+"/lab.json",JSON.stringify(result,null,2)+"\n");
     console.log("SCE_TEAMS_PAIRED_LAB",JSON.stringify({...result,entries:entries.map(({staticWaterfall,paintTrace,...entry})=>{void staticWaterfall;void paintTrace;return entry;})}));
   }finally{await browser?.close();await new Promise<void>((resolve,reject)=>proxy.close(err=>err?reject(err):resolve()));}

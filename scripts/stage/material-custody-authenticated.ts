@@ -85,6 +85,17 @@ async function main(){
     await page.getByRole("heading",{name:"Synthetic Custody Team",exact:true}).waitFor();
     assert.equal(await page.getByRole("combobox",{name:"Team",exact:true}).inputValue(),holder);
     assert(await page.getByRole("combobox",{name:"Team",exact:true}).isDisabled());
+    for(const width of [1440,390,320]){
+      await fit(page,width);
+      const booking=await page.locator("#booking").boundingBox();
+      const overview=await page.getByRole("region",{name:"Team-Material"}).boundingBox();
+      const load=await page.getByRole("button",{name:"Verfügbaren Bestand laden"}).boundingBox();
+      assert(booking&&overview&&load&&load.height>=44,"Booking and exact scoped overview remain usable");
+      if(width<768)assert(booking.y<overview.y&&load.y+load.height<=900,"Primary booking must be reachable before the mobile custody overview");
+      else assert(booking.x>overview.x,"Desktop keeps overview left and booking right");
+    }
+    await fit(page,1440);
+    assert.equal(await page.getByRole("button",{name:"Ausgabe bestätigen"}).count(),0);
     await page.getByRole("button",{name:"Verfügbaren Bestand laden"}).click();
     await page.getByRole("combobox",{name:"Saison",exact:true}).selectOption("custody-ts1");
     await page.getByRole("combobox",{name:"Verantwortung ändern"}).fill("Custodian Alpha");

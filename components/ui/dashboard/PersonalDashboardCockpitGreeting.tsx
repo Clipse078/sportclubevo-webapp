@@ -40,8 +40,8 @@ export function PersonalDashboardCockpitGreeting({
             <AccountAvatar {...account} size={48} />
           </Link>
         )}
-        <div className="min-w-0 space-y-1">
-          <DashboardCompactWelcome greeting={greeting} highlightName={highlightName} className="min-w-0 text-2xl tracking-tight sm:text-3xl" />
+        <div className="min-w-0 flex-1 space-y-1">
+          <DashboardCompactWelcome greeting={greeting} highlightName={highlightName} className="min-w-0 text-2xl tracking-tight max-sm:truncate max-sm:text-[clamp(1.125rem,5.5vw,1.5rem)] max-sm:leading-[1.25] sm:text-3xl" />
           {introLine ? (
             <p className="hidden max-w-3xl text-sm text-[var(--muted)] xl:block" data-testid="personal-dashboard-intro">{introLine}</p>
           ) : null}

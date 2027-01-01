@@ -88,15 +88,16 @@ it("bounds select-all to 50 active files and prevents selection above the cap", 
   // Every one of the 50 individual selections remains accessible; paging
   // does not reset the selection scope or relax the original cap.
   for(let i=0;i<50;i++){
-    if(i===20||i===40)fireEvent.click(screen.getByRole("button",{name:"paginationNext"}));
+    if(i>0&&i%10===0)fireEvent.click(screen.getByRole("button",{name:"paginationNext"}));
     fireEvent.click(screen.getByRole("switch",{name:"Select File "+i,exact:true}));
   }
+  fireEvent.click(screen.getByRole("button",{name:"paginationNext"}));
   expect(screen.getByRole("switch",{name:"Select File 50",exact:true})).toBeDisabled();
   fireEvent.click(screen.getByRole("button",{name:"bulkClear"}));
   expect(screen.getByRole("switch",{name:"Select File 50",exact:true})).toBeEnabled();
 });
 
-it("exposes bulk move only for a bounded same-folder editable selection and invalidates its dialog when access changes",()=>{
+it("exposes bulk move only for a bounded same-folder editable selection and invalidates its dialog when access changes",async()=>{
   const editable=documents.map(document=>({...document,canEditDocument:true}));
   const folders=[{id:"target",parentId:null,name:"Target",description:null,displayOrder:1,createdByUserId:null,updatedByUserId:null,createdAt:"2026-12-01",updatedAt:"2026-12-01",children:[]}];
   const {rerender}=render(<WorkspaceDocumentTable documents={editable} folders={folders}/>);
@@ -108,7 +109,7 @@ it("exposes bulk move only for a bounded same-folder editable selection and inva
   fireEvent.click(screen.getByRole("switch",{name:"Select Protokoll 2"}));
   expect(move).toBeEnabled();
   fireEvent.click(move);
-  expect(screen.getByRole("dialog",{name:"Batch move"})).toHaveTextContent("a,b;true");
+  expect(await screen.findByRole("dialog",{name:"Batch move"})).toHaveTextContent("a,b;true");
   rerender(<WorkspaceDocumentTable documents={[{...editable[0]!,canEditDocument:false},editable[1]!,editable[2]!]} folders={folders}/>);
   expect(screen.getByRole("dialog",{name:"Batch move"})).toHaveTextContent("a,b;false");
   expect(move).toBeDisabled();
@@ -119,24 +120,24 @@ it("pages all authorized matches, preserves cross-page selection and exact total
   render(<WorkspaceDocumentTable documents={many}/>);
   const grid=screen.getByRole("grid");
   expect(grid).toHaveAttribute("aria-rowcount","51");
-  expect(within(grid).getAllByRole("row")).toHaveLength(21);
-  expect(screen.queryByText("File 20")).not.toBeInTheDocument();
+  expect(within(grid).getAllByRole("row")).toHaveLength(11);
+  expect(screen.queryByText("File 10")).not.toBeInTheDocument();
   const next=screen.getByRole("button",{name:"paginationNext"});
   const previous=screen.getByRole("button",{name:"paginationPrevious"});
   expect(previous).toBeDisabled();
   fireEvent.click(screen.getByRole("button",{name:"bulkSelection"}));
   fireEvent.click(screen.getByRole("switch",{name:"Select File 0",exact:true}));
   fireEvent.click(next);
-  expect(screen.getByText("File 20").closest("tr")).toHaveAttribute("aria-rowindex","22");
-  fireEvent.click(screen.getByRole("switch",{name:"Select File 20",exact:true}));
+  expect(screen.getByText("File 10").closest("tr")).toHaveAttribute("aria-rowindex","12");
+  fireEvent.click(screen.getByRole("switch",{name:"Select File 10",exact:true}));
   expect(screen.getByText('bulkSelectedCount {"count":2}')).toBeVisible();
-  fireEvent.click(next);
+  for(let i=0;i<3;i++)fireEvent.click(next);
   expect(within(grid).getAllByRole("row")).toHaveLength(11);
   expect(screen.getByText("File 49").closest("tr")).toHaveAttribute("aria-rowindex","51");
   expect(next).toBeDisabled();
   fireEvent.click(screen.getByRole("button",{name:"bulkSelectVisible"}));
   expect(screen.getByText('bulkSelectedCount {"count":50}')).toBeVisible();
-  fireEvent.click(previous);fireEvent.click(previous);
+  for(let i=0;i<4;i++)fireEvent.click(previous);
   expect(screen.getByRole("switch",{name:"Select File 0",exact:true})).toHaveAttribute("aria-checked","true");
   fireEvent.change(screen.getByRole("searchbox",{name:"searchInFolder"}),{target:{value:"File 49"}});
   expect(screen.getByText("File 49")).toBeVisible();
@@ -153,9 +154,9 @@ it("reveals a deep-linked selected document, respects manual paging, resets sort
   expect(screen.getByText("File 44")).toBeVisible();
   expect(screen.getByRole("button",{name:"paginationNext"})).toBeDisabled();
   fireEvent.click(screen.getByRole("button",{name:"paginationPrevious"}));
-  expect(screen.getByText("File 20")).toBeVisible();
+  expect(screen.getByText("File 30")).toBeVisible();
   rerender(<WorkspaceDocumentTable documents={many} selectedDocumentId="many-44"/>);
-  expect(screen.getByText("File 20")).toBeVisible();
+  expect(screen.getByText("File 30")).toBeVisible();
   rerender(<WorkspaceDocumentTable documents={many} selectedDocumentId="many-1"/>);
   expect(screen.getByText("File 1")).toBeVisible();
   fireEvent.click(screen.getByRole("button",{name:"paginationNext"}));
@@ -164,7 +165,7 @@ it("reveals a deep-linked selected document, respects manual paging, resets sort
   fireEvent.click(screen.getByRole("button",{name:"paginationNext"}));
   fireEvent.click(screen.getByRole("button",{name:"paginationNext"}));
   rerender(<WorkspaceDocumentTable documents={many.slice(0,12)} selectedDocumentId="many-1"/>);
-  expect(screen.queryByRole("button",{name:"paginationNext"})).toBeNull();
-  expect(screen.getByText("File 1")).toBeVisible();
+  expect(screen.getByRole("button",{name:"paginationNext"})).toBeDisabled();
+  expect(screen.getByText("File 11")).toBeVisible();
   expect(screen.getByRole("grid")).toHaveAttribute("aria-rowcount","13");
 });

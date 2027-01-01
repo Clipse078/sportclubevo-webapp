@@ -92,8 +92,8 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
       <div id="inventory" className="min-w-0 space-y-4 text-sm">
         {Object.hasOwn(notices,notice)&&<div role="alert" className="rounded-xl p-3" data-sce-status-tone="waiting">{notices[notice as keyof typeof notices]}</div>}
         {overview&&initialTeam?<><InventoryViewNav teams showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams}/><div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" data-testid="team-custody-workspace">
-          <TeamInventoryOverview result={overview} selected={initialTeam} season={sourceSeason} today={today} verifiedSeason={source?{id:sourceSeason,name:source.season.name}:undefined} bookingOpen/>
-          <div id="booking" className="min-w-0 scroll-mt-24">{booking}</div>
+          <div id="booking" className="min-w-0 scroll-mt-24 lg:col-start-2 lg:row-start-1">{booking}</div>
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1"><TeamInventoryOverview result={overview} selected={initialTeam} season={sourceSeason} today={today} verifiedSeason={source?{id:sourceSeason,name:source.season.name}:undefined} bookingOpen/></div>
         </div></>:booking}
       </div>
     </SceWorkspaceChrome>;

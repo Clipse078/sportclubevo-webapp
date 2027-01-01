@@ -32,6 +32,7 @@ export function DashboardCompactWelcome({
 }: DashboardCompactWelcomeProps) {
   return (
     <h1
+      title={greeting}
       className={cn(
         "text-lg font-semibold leading-tight tracking-tight text-[var(--foreground)] sm:text-xl",
         className,

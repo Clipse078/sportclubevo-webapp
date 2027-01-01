@@ -99,7 +99,19 @@ async function main(){
       async function assertDashboardGreeting(viewport:"desktop"|"tablet"|"phone"){
         const greeting=main.getByTestId("personal-dashboard-greeting");
         await greeting.waitFor();
-        assert(await greeting.getByRole("heading",{level:1}).isVisible());
+        const heading=greeting.getByRole("heading",{level:1});
+        assert(await heading.isVisible());
+        if(viewport==="phone"){
+          const metrics=await heading.evaluate(el=>{
+            const style=getComputedStyle(el),box=el.getBoundingClientRect();
+            return {height:box.height,lineHeight:parseFloat(style.lineHeight),whiteSpace:style.whiteSpace,
+              textOverflow:style.textOverflow,fullText:el.textContent?.trim(),title:el.getAttribute("title"),
+              fits:document.documentElement.scrollWidth<=innerWidth+1};
+          });
+          assert(metrics.fullText&&metrics.title===metrics.fullText,"Mobile greeting retains the full accessible name");
+          assert(metrics.whiteSpace==="nowrap"&&metrics.textOverflow==="ellipsis"&&metrics.height<=metrics.lineHeight+1&&metrics.fits,
+            "Mobile greeting must reserve one stable line through font swap and fit the viewport: "+JSON.stringify(metrics));
+        }
         assert(await greeting.getByTestId("personal-dashboard-date").isVisible());
         assert.equal(await greeting.getByTestId("personal-dashboard-tenant").isVisible(),viewport!=="phone");
         assert.equal(await greeting.getByTestId("personal-dashboard-intro").isVisible(),viewport==="desktop");

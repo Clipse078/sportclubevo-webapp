@@ -3,7 +3,9 @@
 import { formatWorkspaceDateTime } from "./workspace-document-formatters";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useCallback } from "react";
+import { Suspense, useMemo, useState, useCallback } from "react";
+import { WorkspaceAccessManagementDialog, WorkspaceDocumentVersionHistoryDialog } from "./WorkspaceDeferredDialogs";
+import { WorkspaceDialogLoading } from "./WorkspaceDialogLoading";
 import { isExternalFileDrag } from "@/lib/workspace/drag-transfer";
 import { CalendarClock, FolderClosed } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -21,11 +23,11 @@ import { WorkspaceBreadcrumbs } from "./WorkspaceBreadcrumbs";
 import { WorkspaceDocumentTable } from "./WorkspaceDocumentTable";
 import { WorkspaceDocumentEmptyState } from "./WorkspaceDocumentEmptyState";
 import { WorkspaceUploadDropzone } from "./WorkspaceUploadDropzone";
-import { WorkspaceAccessManagementDialog } from "./WorkspaceAccessManagementDialog";
+
 import { WorkspaceAccessSummaryPanel } from "./WorkspaceAccessSummaryPanel";
 import { WorkspaceCommandBar } from "./WorkspaceCommandBar";
 import { WorkspaceUploadProvider } from "./WorkspaceUploadContext";
-import { WorkspaceDocumentVersionHistoryDialog } from "./WorkspaceDocumentVersionHistoryDialog";
+
 import { WorkspaceUploadProgress } from "./WorkspaceUploadProgress";
 import { WorkspaceDocumentInspectorActionsProvider } from "./inspector/WorkspaceDocumentInspectorActionsContext";
 import type { DocumentInspectorWorkflowCapabilitiesDto } from "@/lib/workspace/document-inspector/document-inspector-dto";
@@ -390,24 +392,24 @@ function WorkspaceClientShellInner({
     <>
       {body}
 
-      {selectedDocument ? (
-        <WorkspaceDocumentVersionHistoryDialog
+      {selectedDocument && versionHistoryOpen ? (
+        <Suspense fallback={<WorkspaceDialogLoading />}><WorkspaceDocumentVersionHistoryDialog
           documentId={selectedDocument.id}
           documentName={selectedDocument.name}
           open={versionHistoryOpen}
           onClose={() => setVersionHistoryOpen(false)}
           canRestore={Boolean(selectedDocument.canEditDocument)}
-        />
+        /></Suspense>
       ) : null}
 
       {accessTarget ? (
-        <WorkspaceAccessManagementDialog
+        <Suspense fallback={<WorkspaceDialogLoading />}><WorkspaceAccessManagementDialog
           open
           onClose={() => setAccessTarget(null)}
           resourceType={accessTarget.resourceType}
           resourceId={accessTarget.resourceId}
           resourceName={accessTarget.resourceName}
-        />
+        /></Suspense>
       ) : null}
     </>
   );

@@ -72,7 +72,7 @@ for(const width of widths){
     assert.equal(audit.authorizedCount,50);
     assert.equal(audit.pageSizes.reduce((sum,n)=>sum+n,0),50);
     if(audit.mode==="paged"){
-      assert.deepEqual(audit.pageSizes,[20,20,10]);
+      assert.deepEqual(audit.pageSizes,audit===c?[10,10,10,10,10]:[20,20,10]);
       assert.equal(audit.transitions.length,30);
     }else{
       assert.equal(audit.mode,"single");assert.deepEqual(audit.pageSizes,[50]);assert.equal(audit.transitions.length,0);
