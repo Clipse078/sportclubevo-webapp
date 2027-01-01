@@ -37,55 +37,30 @@ export async function loadBudgetWorkspaceSnapshot(
   baseCurrency: string | null;
   annualCreation: AnnualBudgetCreationContext | null;
 }> {
-  const [years, financeConfig, accounts] = await Promise.all([
+  // Year and configuration resolve the tenant-owned budget identity without
+  // waiting for the separate account projection. Fetch version data while
+  // account labels are loading, then assemble the same authorised snapshot.
+  const yearContext = Promise.all([
     listFinanceYearsForBudget(db, ctx),
     setup?.tenantId === ctx.tenantId ? setup : db.financeConfiguration.findUnique({
       where: { tenantId: ctx.tenantId },
       select: { currentFinanceYearId: true, baseCurrency: true },
     }),
-    db.financialAccount.findMany({
-      where: { tenantId: ctx.tenantId },
-      select: { id: true, name: true, lifecycle: true, canonicalSemantic: true, reportingGroup: { select: { name: true } } },
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    }),
-  ]);
-
-  const baseCurrency = financeConfig?.baseCurrency ?? null;
-  const hasAccounts = accounts.some(
-    (a) => a.canonicalSemantic === "INCOME" || a.canonicalSemantic === "EXPENSE",
-  );
-
-  const selectedYearId = resolveBudgetSelectedYearId({
-    requestedYearId: financeYearId,
-    years,
-    currentFinanceYearId: financeConfig?.currentFinanceYearId ?? null,
+  ]).then(([years, financeConfig]) => {
+    const selectedYearId = resolveBudgetSelectedYearId({
+      requestedYearId: financeYearId,
+      years,
+      currentFinanceYearId: financeConfig?.currentFinanceYearId ?? null,
+    });
+    return {years, financeConfig, selectedYearId, year: years.find(y => y.id === selectedYearId) ?? null};
   });
-  if (!selectedYearId) {
-    return {
-      years,
-      snapshot: null,
-      hasAccounts,
-      selectedYearId: null,
-      baseCurrency,
-      annualCreation: null,
-    };
-  }
-
-  const year = years.find((y) => y.id === selectedYearId) ?? null;
-  if (!year) {
-    return {
-      years,
-      snapshot: null,
-      hasAccounts,
-      selectedYearId: null,
-      baseCurrency,
-      annualCreation: null,
-    };
-  }
-
-  // The selected year has already been resolved from this tenant's authorised
-  // year list. Keep the lookup tenant-scoped and leave allocation JSON lazy.
-  const budget = await db.financeBudget.findUnique({
+  const accountsRead = db.financialAccount.findMany({
+    where: { tenantId: ctx.tenantId },
+    select: { id: true, name: true, lifecycle: true, canonicalSemantic: true, reportingGroup: { select: { name: true } } },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+  // The selected year has been resolved from this tenant's authorised year list.
+  const budgetRead = yearContext.then(({year}) => year ? db.financeBudget.findUnique({
     where: { tenantId_financeYearId: { tenantId: ctx.tenantId, financeYearId: year.id } },
     select: {
       id: true, currentBaselineVersionId: true,
@@ -99,7 +74,23 @@ export async function loadBudgetWorkspaceSnapshot(
         },
       },
     },
-  });
+  }) : null);
+  const [{years, financeConfig, selectedYearId, year}, accounts, budget] =
+    await Promise.all([yearContext, accountsRead, budgetRead]);
+  const baseCurrency = financeConfig?.baseCurrency ?? null;
+  const hasAccounts = accounts.some(
+    (a) => a.canonicalSemantic === "INCOME" || a.canonicalSemantic === "EXPENSE",
+  );
+  if (!selectedYearId || !year) {
+    return {
+      years,
+      snapshot: null,
+      hasAccounts,
+      selectedYearId: null,
+      baseCurrency,
+      annualCreation: null,
+    };
+  }
   const accountById = new Map(accounts.map(a => [a.id, a]));
   function lineAccount(id: string) {
     const account = accountById.get(id);

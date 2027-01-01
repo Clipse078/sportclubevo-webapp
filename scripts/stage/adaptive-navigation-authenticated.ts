@@ -30,7 +30,7 @@ async function viewportEvidence(page:Page,name:string){
   await page.screenshot({path:out+"/"+name+".png",fullPage:false});
   // Expose bounded rendered evidence of isolated synthetic fixtures when binary
   // artifact retrieval is unavailable; retain the original lossless PNGs.
-  if(["desktop-right","desktop-search","desktop-expanded-1440","desktop-context","desktop-collapsed-1440","tablet-1024","tablet-768","tablet-dashboard-768","mobile-390","mobile-more-390","mobile-personal-390","reader-390"].includes(name)){
+  if(["desktop-right","desktop-search","desktop-expanded-1440","desktop-context","desktop-collapsed-1440","tablet-1024","tablet-768","tablet-dashboard-768","tablet-dashboard-1024","mobile-390","mobile-more-390","mobile-personal-390","reader-390"].includes(name)){
     assert.equal(new URL(page.url()).origin,base);
     let jpeg=await page.screenshot({type:"jpeg",quality:50,fullPage:false});
     if(jpeg.length>140000)jpeg=await page.screenshot({type:"jpeg",quality:30,fullPage:false});
@@ -108,7 +108,13 @@ async function main(){
         assert(await page.getByTestId("sce-global-navigation").getByRole("button",{name:"Konto-Menü",exact:true}).isVisible());
         assert(await page.getByTestId("sce-tenant-home-link").isVisible());
       }
-      await geometry(252);await assertDashboardGreeting("desktop");await viewportEvidence(page,"desktop-expanded");
+      async function assertDashboardColumns(expected:1|2){
+        const workspace=main.getByTestId("personal-dashboard-workspace");
+        await workspace.waitFor();
+        const layout=await workspace.evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(/\s+/).filter(Boolean).length,width:el.getBoundingClientRect().width}));
+        assert.equal(layout.columns,expected,`Dashboard columns must reflect available workspace width (${layout.width}px)`);
+      }
+      await geometry(252);await assertDashboardGreeting("desktop");await assertDashboardColumns(2);await viewportEvidence(page,"desktop-expanded");
       for(const width of [1280,1920,3440,5120,1440]){
         await page.setViewportSize({width,height:900});
         await geometry(252);await viewportEvidence(page,"desktop-expanded-"+width);
@@ -223,7 +229,7 @@ async function main(){
         await mobile.getByRole("link",{name:"Übersicht"}).click();
         await page.waitForURL(u=>u.pathname==="/dashboard");
         await main.getByText("Mein Tag",{exact:true}).first().waitFor();
-        await assertDashboardGreeting("phone");
+        await assertDashboardGreeting("phone");await assertDashboardColumns(1);
         assert.equal(await headerExpand.isVisible(),false);
         await viewportEvidence(page,"mobile-"+width);
         if(width===390){
@@ -259,6 +265,7 @@ async function main(){
         await searchTrigger.click();
         await searchInput.waitFor();
         assert(await searchDialog.evaluate(el=>el.matches(":modal")&&getComputedStyle(el).visibility==="visible"));
+        assert(await searchDialog.evaluate(el=>el.parentElement?.hasAttribute("data-sce-adaptive-club")),"Native search stays in the tenant-themed shell outside sticky header");
         await drawer.waitFor({state:"detached"});
         const cachedDrawer=page.locator(".sce-adaptive-mobile-more");
         assert.equal(await cachedDrawer.count(),1);
@@ -359,9 +366,15 @@ async function main(){
       }
       await mobileCdp.detach();
       // Tablet dashboard visual acceptance is separate from all timed interaction samples.
-      await page.setViewportSize({width:768,height:900});await page.goto(base+"/dashboard");
-      await main.getByText("Mein Tag",{exact:true}).first().waitFor();
-      await assertDashboardGreeting("tablet");await viewportEvidence(page,"tablet-dashboard-768");
+      for(const [width,columns] of [[1024,2],[768,1]] as const){
+        await page.setViewportSize({width,height:900});await page.goto(base+"/dashboard");
+        await main.getByText("Mein Tag",{exact:true}).first().waitFor();
+        const collapse=side.getByRole("button",{name:"Navigation einklappen",exact:true});
+        if(await collapse.isVisible())await collapse.click();
+        await geometry(72);
+        await assertDashboardGreeting("tablet");await assertDashboardColumns(columns);
+        await viewportEvidence(page,"tablet-dashboard-"+width);
+      }
       assert.deepEqual(trace.filter(item=>item.event==="pageerror"),[],"Browser exceptions during navigation");
     }catch(error){
       const state=await page.evaluate(()=>{

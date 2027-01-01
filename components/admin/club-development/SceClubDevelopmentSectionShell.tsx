@@ -9,6 +9,7 @@ import {
 
 type Props = {
   title: string;
+  titleDetail?: string;
   visuallyHideTitle?: boolean;
   children: ReactNode;
   href?: string;
@@ -21,6 +22,7 @@ type Props = {
 
 export default function SceClubDevelopmentSectionShell({
   title,
+  titleDetail,
   visuallyHideTitle = false,
   children,
   href,
@@ -33,7 +35,7 @@ export default function SceClubDevelopmentSectionShell({
   return (
     <section className={SCE_CD_SECTION_SHELL_CLASS} data-testid={testId}>
       <div className={visuallyHideTitle && !href && !headerAside ? "sr-only" : SCE_CD_SECTION_HEADER_CLASS}>
-        <h2 className="min-w-0 text-base font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] text-[var(--foreground)]">{title}</h2>
+        <h2 className={"min-w-0 text-base font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] text-[var(--foreground)]" + (titleDetail ? " flex-1" : "")}>{title}{titleDetail && <span className="block text-xs font-medium text-[var(--text-2)] sm:inline sm:text-sm"><span className="hidden sm:inline"> · </span>{titleDetail}</span>}</h2>
         {headerAside ??
           (href && linkLabel ? (
             <Link

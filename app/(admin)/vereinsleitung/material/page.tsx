@@ -20,7 +20,7 @@ import { InventoryReport } from "@/lib/club-operations/InventoryReport";
 import { parseReportFilter } from "@/lib/club-operations/inventory-report";
 import { readInventoryReport } from "@/lib/club-operations/inventory-report-reader";
 import { downloadInventoryReport, downloadTeamInventoryReport } from "@/lib/club-operations/inventory-report-actions";
-import { readTeamInventory } from "@/lib/club-operations/team-inventory-reader";
+import { readCockpitTeamInventory, readTeamInventory } from "@/lib/club-operations/team-inventory-reader";
 import { readStockCatalog } from "@/lib/club-operations/stock-catalog-reader";
 import { parseCatalogFilter } from "@/lib/club-operations/stock-catalog";
 import {readArticlePhotoViews} from "@/lib/club-operations/article-photo-reader";
@@ -80,7 +80,9 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     if(requestedTeam&&!initialTeam)notFound();
     const source=sourceSeason?await prisma.teamSeason.findFirst({where:{id:sourceSeason,teamId:initialTeam,team:{tenantId:t}},select:{season:{select:{name:true}}}}):null;
     if(sourceSeason&&!source)notFound();
-    const overview=initialTeam?await readTeamInventory(ctx):null;
+    // The locked-team overview never needs other teams or their custody labels.
+    // Booking candidates still come from the separately authorised batch action.
+    const overview=initialTeam?await readCockpitTeamInventory(ctx,initialTeam):null;
     if(!await currentOperationAuthority(prisma,t,user,{material:true,people:ctx.people,teams:ctx.teams}))notFound();
     const booking=<StockBatch key={JSON.stringify([t,user,initialTeam,pick("modus"),sourceSeason])} teams={teams.map((team,i)=>({...team,name:names[i].name}))} people={initialTeam?false:ctx.people} custodyPeople={ctx.people} today={today} initialTeam={initialTeam} lockedTeam={Boolean(initialTeam)} sourceSeasonName={source?source.season.name||"Ausgewählte Saison":undefined} initialMode={pick("modus")==="ruecknahme"||Boolean(initialTeam&&!teams[0]?.isActive)?"return":pick("modus")==="uebergabe"&&ctx.people?"handover":sourceSeason?"return":"issue"}
       load={initialTeam&&sourceSeason?readTeamSeasonStockBatch.bind(null,t,user,initialTeam,sourceSeason):initialTeam?readTeamStockBatch.bind(null,t,user,initialTeam):readStockBatch.bind(null,t,user)} lookup={findBatchHolders.bind(null,t,user)} save={initialTeam&&sourceSeason?saveTeamSeasonStockBatch.bind(null,t,user,initialTeam,sourceSeason):initialTeam?saveTeamStockBatch.bind(null,t,user,initialTeam):saveStockBatch.bind(null,t,user)}/>;

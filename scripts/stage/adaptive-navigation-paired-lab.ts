@@ -209,10 +209,10 @@ async function main(){
       await cdp.send("Network.enable");
       await cdp.send("Network.emulateNetworkConditions",{offline:false,latency:150,downloadThroughput:1600000/8,uploadThroughput:750000/8});
       await verifySession(diagnosticPage);
-      await diagnosticPage.addInitScript(()=>{
-        type Timeline={firstFallback:number|null;firstVisibleFallback:number|null;fallbackCleared:number|null;firstWorkspaceDOM:number|null;firstUnhiddenWorkspace:number|null;firstUnhiddenFrame:number|null;firstGreetingDOM:number|null;firstUnhiddenGreeting:number|null;fonts:{event:string;time:number}[];longTasks:{start:number;duration:number}[];frames:{start:number;duration:number;renderStart:number;styleAndLayoutStart:number;blockingDuration:number}[]};
-        const timeline:Timeline={firstFallback:null,firstVisibleFallback:null,fallbackCleared:null,firstWorkspaceDOM:null,firstUnhiddenWorkspace:null,firstUnhiddenFrame:null,firstGreetingDOM:null,firstUnhiddenGreeting:null,fonts:[],longTasks:[],frames:[]};
-        (window as Window&{scePaintTimeline?:Timeline}).scePaintTimeline=timeline;
+      // Plain browser JS avoids transpiler-injected helpers in serialized callbacks.
+      await diagnosticPage.addInitScript({content: String.raw`
+        const timeline={initialized:false,observerReady:false,errors:[],firstFallback:null,firstVisibleFallback:null,fallbackCleared:null,firstWorkspaceDOM:null,firstUnhiddenWorkspace:null,firstUnhiddenFrame:null,firstGreetingDOM:null,firstUnhiddenGreeting:null,fonts:[],longTasks:[],frames:[]};
+        window.scePaintTimeline=timeline;
         const now=()=>Math.round(performance.now());
         const fallbackSelector='[data-testid="sce-module-route-loading-dashboard"],[data-testid="sce-module-route-loading-neutral"],[data-testid="personal-dashboard-section-pending-workspace"]';
         const record=()=>{
@@ -230,18 +230,25 @@ async function main(){
             requestAnimationFrame(()=>{timeline.firstUnhiddenFrame=now();});
           }
         };
+        try{
         new MutationObserver(record).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden"]});
-        for(const event of ["loading","loadingdone","loadingerror"])document.fonts.addEventListener(event,()=>{timeline.fonts.push({event,time:now()});});
+        timeline.observerReady=true;
+        record();
+        document.addEventListener("DOMContentLoaded",record,{once:true});
+        window.addEventListener("load",record,{once:true});
+        if(document.fonts)for(const event of ["loading","loadingdone","loadingerror"])document.fonts.addEventListener(event,()=>{timeline.fonts.push({event,time:now()});});
         if(PerformanceObserver.supportedEntryTypes.includes("longtask")){
           new PerformanceObserver(list=>{for(const e of list.getEntries())if(timeline.longTasks.length<50)timeline.longTasks.push({start:Math.round(e.startTime),duration:Math.round(e.duration)});}).observe({type:"longtask",buffered:true});
         }
         if(PerformanceObserver.supportedEntryTypes.includes("long-animation-frame")){
           new PerformanceObserver(list=>{for(const raw of list.getEntries()){
-            const e=raw as PerformanceEntry&{renderStart:number;styleAndLayoutStart:number;blockingDuration:number};
+            const e=raw;
             if(timeline.frames.length<50)timeline.frames.push({start:Math.round(e.startTime),duration:Math.round(e.duration),renderStart:Math.round(e.renderStart),styleAndLayoutStart:Math.round(e.styleAndLayoutStart),blockingDuration:Math.round(e.blockingDuration)});
           }}).observe({type:"long-animation-frame",buffered:true});
         }
-      });
+        timeline.initialized=true;
+        }catch(e){timeline.errors.push(e instanceof Error?e.name:"Unknown");}
+      `});
       const diagnosticResponse=await diagnosticPage.goto(base+"/dashboard",{waitUntil:"domcontentloaded"});
       assert(diagnosticResponse!==null,"Diagnostic document response is required");
       assert(diagnosticResponse.ok()&&new URL(diagnosticPage.url()).pathname==="/dashboard");
@@ -254,7 +261,7 @@ async function main(){
       const markerCounts={pending:(html.match(/<!--\$\?-->/g)??[]).length,hiddenSegments:(html.match(/id="S:[^"]+"/g)??[]).length,revealCalls:(html.match(/\$RC\(/g)??[]).length,hasBatchedReveal:html.includes("$RV")};
       const paint=await diagnosticPage.evaluate(()=>{
         const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
-        return {responseEnd:Math.round(nav.responseEnd),firstContentfulPaint:performance.getEntriesByName("first-contentful-paint")[0]?.startTime??null,domContentLoaded:Math.round(nav.domContentLoadedEventEnd),timeline:(window as Window&{scePaintTimeline?:unknown}).scePaintTimeline};
+        return {responseEnd:Math.round(nav.responseEnd),firstContentfulPaint:performance.getEntriesByName("first-contentful-paint")[0]?.startTime??null,domContentLoaded:Math.round(nav.domContentLoadedEventEnd),timeline:(window as Window&{scePaintTimeline?:unknown}).scePaintTimeline,workspacePresent:Boolean(document.querySelector('[data-testid="personal-dashboard-workspace"]')),greetingPresent:Boolean(document.querySelector('[data-testid="personal-dashboard-greeting"]'))};
       });
       console.log("SCE_NAV_STREAMING_DIAGNOSTIC",JSON.stringify({sha:expectedSha,mode,width:390,markerCounts,...paint,nonScoring:true}));
       await cdp.detach();

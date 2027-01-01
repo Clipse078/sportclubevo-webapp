@@ -87,7 +87,7 @@ export function PersonalDashboardCommandCenterLoadingSurface({
 
   return (
     <div
-      className={cn("flex min-w-0 flex-col gap-6", className)}
+      className={cn("@container flex min-w-0 flex-col gap-6", className)}
       data-testid="personal-dashboard-command-center-loading"
       aria-busy="true"
       aria-label="Persönliche Übersicht wird geladen"
@@ -114,8 +114,8 @@ export function PersonalDashboardCommandCenterLoadingSurface({
         >
           <div
             className={cn(
-              "grid items-start gap-6 xl:grid-cols-2",
-              (showProgrammeOnly || showTasksOnly) && "grid-cols-1 xl:grid-cols-1",
+              "grid items-start gap-6 @min-[52rem]:grid-cols-2",
+              (showProgrammeOnly || showTasksOnly) && "grid-cols-1 @min-[52rem]:grid-cols-1",
             )}
             data-testid="personal-dashboard-programme-tasks-grid-loading"
           >
