@@ -66,6 +66,61 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
   const tenant = ctx.tenantId;
   const day = today();
   const size = 30;
+  if (suppliers && !search && filter === "all" && period === null) {
+    const [fastResult] = await db.$queryRaw<{ payload: RegisterPage }[]>`
+      WITH parties AS MATERIALIZED (
+        SELECT coalesce(source,'party:'||id) key,id,name,email,archived,supplier
+        FROM "ClubFinanceParty" WHERE "tenantId"=${tenant}
+      ), docs AS MATERIALIZED (
+        SELECT p.key,b.number,b."dueOn" due,b.status,b.currency,b."amountMinor" amount
+        FROM "ClubSupplierBill" b JOIN parties p ON p.id=b."partyId"
+        WHERE b."tenantId"=${tenant}
+      ), grouped AS (
+        SELECT key,currency,
+          count(*) documents,
+          min(due) FILTER (WHERE status NOT IN ('PAID','VOID')) deadline,
+          max(due) FILTER (WHERE status NOT IN ('PAID','VOID')) last_due,
+          count(*) FILTER (WHERE status='PENDING') approvals,
+          sum(amount) FILTER (WHERE status NOT IN ('PAID','VOID')) amount,
+          sum(amount) FILTER (WHERE status NOT IN ('PAID','VOID') AND due<${day}) overdue,
+          max(number) FILTER (WHERE key LIKE 'single:%') single_number
+        FROM docs GROUP BY key,currency
+      ), stats AS (
+        SELECT key,sum(documents)::int documents,min(deadline) deadline,max(last_due) last_due,
+          sum(approvals)::int approvals,max(single_number) single_number
+        FROM grouped GROUP BY key
+      ), accounts AS (
+        SELECT p.key,p.name,p.email,p.archived,
+          coalesce(s.documents,0) documents,s.deadline,s.last_due,coalesce(s.approvals,0) approvals,s.single_number
+        FROM parties p LEFT JOIN stats s USING(key) WHERE p.supplier
+      ), bounds AS (
+        SELECT count(*)::int total,least(${page}::bigint,greatest(1,(count(*)+29)/30)) current_page
+        FROM accounts
+      ), window_rows AS (
+        SELECT * FROM accounts ORDER BY deadline NULLS LAST,lower(name),key
+        LIMIT 30 OFFSET (SELECT (current_page-1)*30 FROM bounds)
+      ), totals AS (
+        SELECT currency,sum(amount) amount,sum(overdue) overdue
+        FROM grouped g JOIN parties p USING(key)
+        WHERE NOT p.archived GROUP BY currency
+      )
+      SELECT jsonb_build_object(
+        'total',total,'page',current_page,'size',${size}::int,
+        'available',EXISTS(SELECT FROM accounts),
+        'active',(SELECT count(*) FROM accounts WHERE NOT archived),
+        'approvals',(SELECT coalesce(sum(approvals),0) FROM accounts WHERE NOT archived),
+        'outside',false,
+        'open',coalesce((SELECT jsonb_agg(jsonb_build_object('currency',currency,'amountMinor',amount) ORDER BY currency) FROM totals),'[]'),
+        'late',coalesce((SELECT jsonb_agg(jsonb_build_object('currency',currency,'amountMinor',overdue) ORDER BY currency) FROM totals WHERE overdue IS NOT NULL),'[]'),
+        'rows',coalesce((SELECT jsonb_agg(jsonb_build_object(
+          'key',w.key,'name',w.name,'email',w.email,'singleNumber',w.single_number,
+          'documents',w.documents,'deadline',w.deadline,'allLate',coalesce(w.last_due<${day},false),
+          'balances',coalesce((SELECT jsonb_agg(jsonb_build_object('currency',currency,'amountMinor',amount) ORDER BY currency)
+            FROM grouped g WHERE g.key=w.key AND g.amount IS NOT NULL),'[]')
+        ) ORDER BY deadline NULLS LAST,lower(name),key) FROM window_rows w),'[]')
+      ) payload FROM bounds`;
+    return fastResult.payload;
+  }
   const inPeriod = period ? Prisma.sql`issued >= ${period.start + "-01"}
     AND issued <= ${period.cutoff ?? period.end + "-31"}` : Prisma.sql`true`;
   const source = suppliers ? Prisma.sql`
@@ -104,7 +159,7 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
     WITH parties AS (
       SELECT coalesce(source,'party:'||id) key,id,name,email,archived,customer,supplier
       FROM "ClubFinanceParty" WHERE "tenantId"=${tenant}
-    ), docs AS MATERIALIZED (${source}), accounts AS MATERIALIZED (${accounts}), scoped AS MATERIALIZED (
+    ), docs AS (${source}), accounts AS MATERIALIZED (${accounts}), scoped AS (
       SELECT d.key,d.due,d.status,d.currency,d.amount,a.archived,a.key IS NOT NULL account_exists ${search ? Prisma.sql`,d.number,d.title` : Prisma.empty},
         d.status NOT IN ('PAID','VOID') unpaid FROM docs d LEFT JOIN accounts a USING(key) WHERE ${inPeriod}
     ), stats AS (
