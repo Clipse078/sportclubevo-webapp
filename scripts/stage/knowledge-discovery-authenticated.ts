@@ -236,6 +236,19 @@ async function main(){
     assert.equal(await page.getByRole("toolbar",{name:"Workspace-Aktionen",exact:true}).count(),0);
     const folders=page.getByRole("searchbox",{name:"Ordner suchen",exact:true});
     await files.waitFor();await folders.waitFor();
+    // Shared deferred notification utility remains functional on the real reader shell.
+    for(const width of [390,1440]){
+      await page.setViewportSize({width,height:900});
+      const bell=page.getByRole("button",{name:/^Benachrichtigungen/});
+      await bell.waitFor();
+      assert.equal(await bell.getAttribute("aria-expanded"),"false");
+      await bell.click();
+      await page.getByRole("heading",{name:"Benachrichtigungen",exact:true}).waitFor();
+      assert(await page.getByRole("link",{name:"Alle Benachrichtigungen"}).isVisible());
+      await bell.press("Escape");
+      await page.getByRole("heading",{name:"Benachrichtigungen",exact:true}).waitFor({state:"hidden"});
+      assert.equal(await bell.getAttribute("aria-expanded"),"false");
+    }
     // Grid geometry is responsive even before matchMedia hydration; no
     // viewport-specific inline grid templates or hidden gutter on tablet.
     for(const width of [1440,1024,390,320]){

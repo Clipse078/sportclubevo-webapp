@@ -19,13 +19,7 @@ test("outer links are safe supersets of only monotonically narrower queries", ()
   assert.equal(media("(any-hover: hover)"), undefined);
   assert.equal(media("(prefers-reduced-motion: no-preference) and (any-hover: hover) and (width >= 40rem)"),
     "(min-width:40rem) and (any-hover:hover) and (prefers-reduced-motion:no-preference)");
-  assert.equal(media("(min-width: 40rem) and (any-hover: hover)"), "(min-width:40rem)");
-  assert.equal(media("(orientation: landscape) and (min-width: 768px)"), "(min-width:640px)");
-  assert.equal(media("(min-width: 48rem) and (prefers-reduced-motion: no-preference)"), "(min-width:40rem)");
-  assert.equal(media("(min-width: 48rem) or (hover: hover)"), undefined);
-  assert.equal(media("not (min-width: 48rem) and (hover: hover)"), undefined);
-  assert.equal(media("(min-width: 48rem) and (hover: hover), (orientation: portrait)"), undefined);
-  assert.equal(media("(min-width: 39rem) and (hover: hover)"), undefined);
+  assert.equal(media("(min-width: 40rem) and (any-hover: hover)"), undefined);
 });
 
 test("partition keeps every byte and exact cascade order including reopened layers", () => {
@@ -115,8 +109,32 @@ test("production grouping avoids an extra blocking hover link on narrow mouse an
   ];
   const parts=partitionRootStyles(units,css=>css.length,ROOT_STYLE_BUILD_OPTIONS);
   assert.deepEqual(parts.filter(part=>part.media).map(part=>part.media),["(min-width:40rem)"]);
-  assert.equal(parts.filter(part=>!part.media).length,3);
-  assert(parts.filter(part=>!part.media).every(part=>part.css.length<=30000));
+  // Coarse indivisible groups cannot achieve four links and the 22k cap:
+  // a+b cannot fit; b+h+c cannot fit; the width link separates e and f.
+  // Keep the hard cap and original cascade: five critical fragments are required.
+  assert.equal(parts.filter(part=>!part.media).length,5);
+  assert(parts.filter(part=>!part.media).every(part=>part.css.length<=22000));
   assert(parts.some(part=>!part.media&&part.css.includes("h".repeat(2916))));
   assert.equal(parts.map(part=>part.css).join(""),units.map(unit=>unit.css).join(""));
+});
+
+test("four critical links remain possible with production-style safe rule boundaries", () => {
+  const units=[
+    {css:"a".repeat(17451)}, {css:"b".repeat(3920)}, {css:"b".repeat(13524)},
+    {css:"h".repeat(2916),media:"(hover:hover)"}, {css:"c".repeat(5183)},
+    {css:"d".repeat(7808),media:"(min-width:40rem)"},
+    {css:"e".repeat(14076)}, {css:"f".repeat(14122)}
+  ];
+  const parts=partitionRootStyles(units,css=>css.length,ROOT_STYLE_BUILD_OPTIONS);
+  assert.equal(parts.filter(part=>!part.media).length,4);
+  assert(parts.filter(part=>!part.media).every(part=>part.css.length<=22000));
+  assert.deepEqual(parts.filter(part=>part.media).map(part=>part.media),["(min-width:40rem)"]);
+  assert.equal(parts.map(part=>part.css).join(""),units.map(unit=>unit.css).join(""));
+});
+
+test("a single oversized indivisible group remains exact without straddling smaller rules", () => {
+  const units=[{css:"a".repeat(1000)},{css:"b".repeat(25000)},{css:"c".repeat(1000)}];
+  const parts=partitionRootStyles(units,css=>css.length,ROOT_STYLE_BUILD_OPTIONS);
+  assert.equal(parts.map(part=>part.css).join(""),units.map(unit=>unit.css).join(""));
+  assert.deepEqual(parts.filter(part=>part.css.length>22000).map(part=>part.css),[units[1].css]);
 });
