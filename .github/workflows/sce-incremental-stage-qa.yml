@@ -3263,11 +3263,12 @@ jobs:
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=2 --reporter=default --reporter=json --outputFile="$output" \
             lib/nav/__tests__/sce-perf-02-navigation-route-loading.test.ts \
             lib/dashboard/__tests__/personal-dashboard-loading.test.ts \
-            components/admin/dashboard/__tests__/dashboard-sce-visual-07-cd-reference.test.ts
+            components/admin/dashboard/__tests__/dashboard-sce-visual-07-cd-reference.test.ts \
+            components/admin/dashboard/__tests__/dashboard-workspace-preparation.test.tsx
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const suites=data.testResults??[],cases=suites.flatMap(s=>s.assertionResults??[]);
-          if(suites.length!==3||cases.length!==15||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(s=>s.status!=="passed"))process.exit(1);
+          if(suites.length!==4||cases.length!==19||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(s=>s.status!=="passed"))process.exit(1);
           JS
       - name: Personal task inbox and deferred composer regression
         if: ${{ !cancelled() }}
