@@ -112,3 +112,5 @@ async function main(){
   }finally{await browser.close()}
 }
 main().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{await db.$disconnect();await pool.end()});
+
+// Repeat paired comparison for input and cold paint variance.
