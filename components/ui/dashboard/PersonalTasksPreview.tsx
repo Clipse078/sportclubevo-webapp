@@ -13,6 +13,15 @@ import SceWorkspaceEmptyState from "@/components/sce/workspace/SceWorkspaceEmpty
 import type { DashboardPersonalTaskPreviewItem } from "@/lib/dashboard/personal-attention";
 import type { LiveDashboardPersonalTaskSnapshot } from "@/lib/dashboard/live-personal-task-snapshot";
 
+export function PersonalTasksTitle({ label, count }: { label: string; count: string | null }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span>{label}</span>
+      {count && <span className="border-s border-[var(--border)] ps-3 text-sm font-normal tracking-normal tabular-nums">{count}</span>}
+    </span>
+  );
+}
+
 type Props = {
   previewItems: DashboardPersonalTaskPreviewItem[];
   totalCount?: number | null;
@@ -25,16 +34,18 @@ export async function PersonalTasksPreview({ previewItems, totalCount, urgency, 
   const hasItems = previewItems.length > 0;
 
   const list = hasItems ? (
-    <ul className={embedded ? "divide-y divide-[var(--border)]" : "space-y-2"} data-testid="personal-tasks-preview-list">
+    <ul className={embedded ? "@container divide-y divide-[var(--border)]" : "space-y-2"} data-testid="personal-tasks-preview-list">
       {previewItems.map((item) => {
         const priority = item.priority ? taskPriorityVisual(item.priority) : null;
         const PriorityIcon = item.priority === "URGENT" ? ChevronsUp : ChevronUp;
-        const metadata = [item.subtitle, item.workflowStatus ? t(item.workflowStatus === "OPEN" ? "statusOpen" : "statusInProgress") : null, item.assignedToday ? t("assignedToday") : null, item.metaLine].filter(Boolean).join(" · ");
+        const metadata = [item.subtitle, item.workflowStatus ? t(item.workflowStatus === "OPEN" ? "statusOpen" : "statusInProgress") : null, !embedded && item.assignedToday ? t("assignedToday") : null, item.metaLine].filter(Boolean).join(" · ");
         const inner = (
+          <>
+          {embedded && <span aria-hidden data-testid="task-ring" className="size-4 self-start rounded-full border-2 border-[var(--sce-primary)] mt-1 @lg:self-center @lg:mt-0" />}
           <div className="min-w-0 flex-1 basis-32 [overflow-wrap:anywhere]">
-            <p className="text-sm font-semibold text-[var(--foreground)]">{item.title}</p>
+            <p className="text-[0.9375rem] font-semibold leading-snug text-[var(--foreground)]">{item.title}</p>
             {priority || metadata ? (
-              <p className="mt-1 text-xs leading-relaxed text-[var(--text-2)]">
+              <p className="mt-0.5 text-[0.8125rem] leading-snug text-[var(--text-2)]">
                 {priority && item.priority ? (
                   <span data-testid="personal-task-priority" data-priority={item.priority}
                     className={cn("inline-flex items-center gap-1 align-middle font-medium", priority.className)}>
@@ -47,10 +58,15 @@ export async function PersonalTasksPreview({ previewItems, totalCount, urgency, 
               </p>
             ) : null}
           </div>
+          </>
         );
 
-        const deadline = item.deadline ? (
-          <div className="min-w-0 max-w-full shrink-0 text-right text-xs [overflow-wrap:anywhere] text-[var(--text-2)]">
+        const assigned = embedded && item.assignedToday;
+        const deadline = item.deadline || assigned ? (
+          <div className={cn("min-w-0 text-[0.8125rem] leading-snug [overflow-wrap:anywhere] text-[var(--text-2)]",
+            embedded ? "col-start-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 @lg:col-start-3 @lg:block @lg:text-right @lg:max-w-36" : "text-right")}>
+            {assigned && <p className="font-semibold text-blue-700 dark:text-blue-300">{t("assignedToday")}</p>}
+            {item.deadline && <>
             <p className={cn("font-medium", item.deadline.kind === "OVERDUE" && "text-[var(--sce-danger)]")}>
               {item.deadline.kind === "NONE" ? t("noDeadline") :
                 item.deadline.kind === "OVERDUE" ? t("overdue") :
@@ -58,27 +74,31 @@ export async function PersonalTasksPreview({ previewItems, totalCount, urgency, 
                 item.deadline.kind === "TOMORROW" ? t("tomorrow") : item.deadline.dateLabel}
             </p>
             {["OVERDUE", "TODAY", "TOMORROW"].includes(item.deadline.kind) && item.deadline.dateLabel ? (
-              <p className="mt-1 tabular-nums">{item.deadline.dateLabel}</p>
+              <p className="tabular-nums">{item.deadline.dateLabel}</p>
             ) : null}
+            </>}
           </div>
         ) : null;
+        const rowClass = cn(
+          SCE_WORKSPACE_RECORD_ROW_CLASS,
+          "min-h-11 items-center text-[var(--foreground)] no-underline focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
+          embedded
+            ? "grid grid-cols-[1rem_minmax(0,1fr)_1rem] gap-x-3 gap-y-1 rounded-none border-0 px-0 py-3 sm:px-0 @lg:grid-cols-[1rem_minmax(0,1fr)_auto_1rem] @lg:gap-x-4"
+            : "flex flex-wrap gap-3",
+        );
         return (
           <li key={item.id}>
             {item.href ? (
               <Link
                 href={withTaskReturnTo(item.href, "/dashboard")}
-                className={cn(
-                  SCE_WORKSPACE_RECORD_ROW_CLASS,
-                  embedded && "rounded-none border-0 px-0 sm:px-0",
-                  "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 text-[var(--foreground)] no-underline focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]",
-                )}
+                className={rowClass}
               >
                 {inner}
                 {deadline}
-                <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden />
+                <ChevronRight className={cn("size-4 shrink-0 text-[var(--sce-primary)]", embedded && "col-start-3 row-start-1 row-span-2 @lg:col-start-4 @lg:row-span-1")} aria-hidden />
               </Link>
             ) : (
-              <div className={cn(SCE_WORKSPACE_RECORD_ROW_CLASS, embedded && "rounded-none border-0 px-0 sm:px-0", "flex min-h-11 flex-wrap items-center gap-3")}>{inner}{deadline}</div>
+              <div className={rowClass}>{inner}{deadline}</div>
             )}
           </li>
         );
@@ -99,15 +119,15 @@ export async function PersonalTasksPreview({ previewItems, totalCount, urgency, 
     return (
       <div data-testid="personal-tasks-preview">
         {urgency && (urgency.overdueCount > 0 || urgency.dueTodayCount > 0 || (urgency.assignedTodayCount ?? 0) > 0) ? (
-          <p role="status" className="flex flex-wrap gap-x-3 gap-y-1 pb-2 text-sm font-medium tabular-nums" data-testid="personal-task-urgency">
+          <p role="status" className="flex flex-wrap items-center gap-y-1 pb-1 text-sm font-semibold tabular-nums divide-x divide-[var(--border)] [&>span]:pe-3 [&>span:not(:first-child)]:ps-3" data-testid="personal-task-urgency">
             {urgency.overdueCount > 0 ? (
-              <span className="text-[var(--sce-danger)]">{t("overdueCount", { count: urgency.overdueCount })}</span>
+              <span className="text-[var(--sce-danger)]" title={t("overdueCount", { count: urgency.overdueCount })}>{t("shortOverdue", { count: urgency.overdueCount })}</span>
             ) : null}
             {urgency.dueTodayCount > 0 ? (
-              <span className="text-[var(--text-2)]">{t("dueTodayCount", { count: urgency.dueTodayCount })}</span>
+              <span className="text-[var(--text-2)]" title={t("dueTodayCount", { count: urgency.dueTodayCount })}>{t("shortDue", { count: urgency.dueTodayCount })}</span>
             ) : null}
             {(urgency.assignedTodayCount ?? 0) > 0 ? (
-              <span className="text-[var(--text-2)]">{t("assignedTodayCount", { count: urgency.assignedTodayCount ?? 0 })}</span>
+              <span className="text-blue-700 dark:text-blue-300" title={t("assignedTodayCount", { count: urgency.assignedTodayCount ?? 0 })}>{t("shortAssigned", { count: urgency.assignedTodayCount ?? 0 })}</span>
             ) : null}
           </p>
         ) : null}
