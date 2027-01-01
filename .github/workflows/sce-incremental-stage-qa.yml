@@ -2582,11 +2582,11 @@ jobs:
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/team-registration.json"
-          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/teams/__tests__/team-registration-review.test.ts lib/teams/__tests__/team-registration-service.test.ts app/api/teams/register/__tests__/route.test.ts components/admin/teams/registration/__tests__/RegistrationStepSwitches.test.tsx components/admin/registrations/__tests__/registration-inbox-ux.test.tsx
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/teams/__tests__/team-registration-review.test.ts lib/teams/__tests__/team-registration-service.test.ts app/api/teams/register/__tests__/route.test.ts components/admin/teams/registration/__tests__/RegistrationStepSwitches.test.tsx components/admin/registrations/__tests__/registration-inbox-ux.test.tsx lib/teams/__tests__/team-registration-eligible-data.test.ts
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const cases=data.testResults.flatMap(result=>result.assertionResults);
-          if(data.testResults.length!==5||cases.length!==103||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests) process.exit(1);
+          if(data.testResults.length!==6||cases.length!==110||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests) process.exit(1);
           console.log("Registration: "+cases.length+" passed, none skipped.");
           JS
 

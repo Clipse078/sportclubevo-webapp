@@ -72,7 +72,7 @@ async function control(page:Page,name:string|RegExp){
   const either=sw.or(legacy);await either.waitFor();assert.equal(await either.count(),1);return either;
 }
 const scenarios:Scenario[]=[
-  {name:"registration",path:"/dashboard/teams/register",ready:p=>p.getByTestId("team-registration-workspace").getByLabel("Teamname *",{exact:true}),prepare:async p=>{
+  {name:"registration",path:"/dashboard/teams/register",ready:p=>p.getByTestId("team-registration-workspace").getByLabel("Teamname *",{exact:true}).and(p.locator(":enabled")),prepare:async p=>{
     await p.getByLabel("Teamname *",{exact:true}).fill("Synthetic lab review");
     await p.getByLabel("Saison *",{exact:true}).selectOption(current);
     await p.getByLabel("Organisationseinheit hinzufügen").selectOption(unit);
@@ -318,6 +318,11 @@ async function main(){
     const conditions="Exact same isolated fixture and authenticated session; independent fresh contexts, uncached and warm repeat visits; mobile 4x CPU and 150ms Fast4G; route-specific useful marker and 30 real keyboard interactions per scenario/viewport, same positive registration confirmation with separate candidate-only reversible review proof; no external network, saves or production data. Lab not real-user INP.";
     const result={sha:expectedSha,mode,entries,actions,reviewReversals,conditions};
     writeFileSync(output+"/lab.json",JSON.stringify(result,null,2)+"\n");
+    for(const scenario of scenarios)for(const width of [390,320]){
+      const samples=entries.filter(e=>e.scenario===scenario.name&&e.width===width&&e.cache==="uncached"&&e.visit>0);
+      const sample=samples.sort((a,b)=>a.usefulMs-b.usefulMs)[Math.ceil(samples.length*.75)-1];
+      if(sample)console.log("SCE_TEAMS_MOBILE_PAINT_TRACE",JSON.stringify(sample));
+    }
     console.log("SCE_TEAMS_PAIRED_LAB",JSON.stringify({...result,entries:entries.map(({staticWaterfall,paintTrace,...entry})=>{void staticWaterfall;void paintTrace;return entry;})}));
   }finally{await browser?.close();await new Promise<void>((resolve,reject)=>proxy.close(err=>err?reject(err):resolve()));}
 }

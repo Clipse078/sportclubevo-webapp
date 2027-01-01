@@ -67,8 +67,24 @@ async function main() {
       for(const [key,value] of Object.entries(expected))assert.deepEqual(data[key],value,"Audit "+key);
     }
     const path="/dashboard/teams/register";
+    const eligiblePath="/api/teams/register-eligible-data";
+    const initialApi=await page.request.get(base+eligiblePath);assert(initialApi.ok());
+    assert((initialApi.headers()["cache-control"]??"").includes("no-store"));
+    const eligible=await initialApi.json();
+    for(const unit of units)assert(eligible.orgUnits.some((row:{id:string})=>row.id===unit));
+    assert(!eligible.orgUnits.some((row:{id:string})=>row.id===foreign));
+    // Inspect actual authenticated server HTML before any browser JavaScript.
+    const html=await page.request.get(base+path);assert(html.ok());
+    const markup=await html.text();
+    assert(markup.includes('data-testid="team-registration-workspace"'));
+    assert(markup.includes("Synthetic Current Season")&&units.every(unit=>markup.includes(unit)));
+    assert(!markup.includes("Synthetic Foreign Unit")&&!markup.includes(foreign));
+    let duplicateReads=0;
+    page.on("request",request=>{if(new URL(request.url()).pathname===eligiblePath)duplicateReads++;});
     await page.goto(base+path);
     await page.getByTestId("team-registration-workspace").waitFor();
+    await page.getByLabel("Teamname *",{exact:true}).and(page.locator(":enabled")).waitFor();
+    assert.equal(duplicateReads,0,"No redundant hydration-time eligible-data GET");
     await page.getByLabel("Teamname *",{exact:true}).fill("Synthetic registration draft");
     await page.getByLabel("Saison *",{exact:true}).selectOption(season);
     for(const unit of units) await page.getByLabel("Organisationseinheit hinzufügen").selectOption(unit);
@@ -102,6 +118,8 @@ async function main() {
     const activated=await db.teamSeason.findUniqueOrThrow({where:{id:draft.id}});
     assert.equal(activated.status,"ACTIVE"); assert(!activated.websiteVisible && !activated.infoboardVisible);
     await page.goto(base+path);
+    await page.getByLabel("Teamname *",{exact:true}).and(page.locator(":enabled")).waitFor();
+    assert.equal(duplicateReads,0,"A new route visit also renders fresh authorised choices without a duplicate GET");
     await page.getByLabel("Teamname *",{exact:true}).fill("Synthetic registration public");
     await page.getByLabel("Saison *",{exact:true}).selectOption(season);
     await page.getByLabel("Organisationseinheit hinzufügen").selectOption(units[0]);
@@ -161,11 +179,17 @@ async function main() {
     assert.equal(bypass.status(),409,await bypass.text());
     assert.equal(await db.team.count({where:{tenantId,slug:"synthetic-legacy-public-bypass"}}),0);
     const read=await newPage(reader+"@example.test");
+    assert.equal((await read.request.get(base+eligiblePath)).status(),403);
+    const readerHtml=await (await read.request.get(base+path)).text();
+    assert(!readerHtml.includes('data-testid="team-registration-workspace"')&&!readerHtml.includes(units[0]));
     assert.equal((await read.request.post(api,{data:body})).status(),403);
     assert.equal((await read.request.post(api,{data:legacy})).status(),403);
     const revoked=await newPage(revokedEditor+"@example.test");
     const manage=await db.permission.findUniqueOrThrow({where:{key:"teams.manage"}});
     await db.userPermissionOverride.create({data:{tenantId,userId:revokedEditor,permissionId:manage.id,effect:"DENY"}});
+    assert.equal((await revoked.request.get(base+eligiblePath)).status(),403);
+    const revokedHtml=await (await revoked.request.get(base+path)).text();
+    assert(!revokedHtml.includes('data-testid="team-registration-workspace"')&&!revokedHtml.includes(units[0]));
     const denied=await revoked.request.post(api,{data:{...legacy,team:{name:"Synthetic revoked legacy"}}});
     assert.equal(denied.status(),403,await denied.text());
     assert.equal(await db.team.count({where:{tenantId,slug:"synthetic-revoked-legacy"}}),0);
