@@ -32,7 +32,7 @@
   grid-template-columns: 22% 39% 13% 26%;
   min-height: 0;
 }
-.eight { grid-template-columns: 22% 39% 39%; }
+.eight { grid-template-columns: 22% minmax(0,1fr); }
 .clock {
   position: relative;
   box-sizing: border-box;
@@ -107,3 +107,51 @@
   inset: -.34cqw 0 auto;
   border-top: 1px solid var(--day-rule);
 }
+
+.groups {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+}
+.meta strong, .club i, .clock i {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.meta strong { font-weight: 600; }
+.meta { grid-template-columns: auto 1fr 6.5cqw; gap: .6cqw; }
+.crest { display: grid; place-items: center; height: 100%; min-height: 0; }
+.groups .crest img { margin: 0; max-height: 100%; object-fit: contain; }
+.groups[data-columns="1"] .club { grid-template-columns: 6cqw 1fr 13cqw; font-size: 2.15cqw; }
+.groups[data-columns="1"] .meta { grid-template-columns: 1fr 25cqw 13cqw; }
+.groups[data-columns="3"] .club { grid-template-columns: 3cqw 1fr 5cqw; font-size: 1.38cqw; }
+.groups[data-columns="3"] .meta { grid-template-columns: auto 1fr 5cqw; font-size: 1cqw; }
+.groups[data-columns="3"] .meta b { font-size: 1.1cqw; }
+.groups[data-columns="3"] .club b { font-size: 1.5cqw; }
+.live {
+  flex-basis: 0;
+  min-height: 0;
+  container-type: size;
+  color: var(--day-ink);
+  font: 700 1rem/1.05 var(--font-inter, Inter), Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--day-rule);
+}
+.live .block { height: 100%; padding-block: min(.5cqw,2cqh); box-sizing: border-box; }
+.live .clock { font-size: min(4cqw,24cqh); gap: 1cqh; }
+.live .clock b, .live .clock i { font-size: min(2cqw,14cqh); }
+.live .clock small { font-size: min(1.25cqw,10cqh); }
+.live .clock svg { height: min(2.5cqw,14cqh); }
+.live .club, .live .meta, .live .club b, .live .meta b { max-height: 100%; font-size: min(1.7cqw,13cqh); }
+.live .meta { font-size: min(1.3cqw,10cqh); }
+.live .crest img { width: min(2.6cqw,16cqh); height: min(2.6cqw,16cqh); }
+.live .club b { overflow-wrap: anywhere; }
+
+.live .groups .club { font-size: min(1.85cqw,13cqh); }
+.live .groups .club b { font-size: min(1.8cqw,12cqh); }
+.live .groups[data-columns="3"] .club { font-size: min(1.38cqw,12cqh); }
+.live .groups[data-columns="3"] .meta,
+.live .groups[data-columns="3"] .meta b { font-size: min(1cqw,10cqh); }
+.live .groups .crest img { width: min(2.6cqw,16cqh); height: min(2.6cqw,16cqh); }
+.live .clock i { margin-right: .5cqw; white-space: normal; overflow-wrap: anywhere; max-height: 29cqh; }
