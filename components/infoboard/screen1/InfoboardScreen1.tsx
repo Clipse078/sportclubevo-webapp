@@ -207,6 +207,7 @@ export type InfoboardScreen1Branding = {
 };
 
 export type InfoboardScreen1Props = {
+  emptyPreview?: import("react").ReactNode;
   feed: InfoboardScreen1Feed;
   branding?: InfoboardScreen1Branding;
   /** Tenant-configurable announcement bar. Not persisted. */
@@ -2038,6 +2039,7 @@ function EventCard({
 // ── Root component ────────────────────────────────────────────────────────────
 
 export function InfoboardScreen1({
+  emptyPreview,
   feed,
   branding,
   announcement,
@@ -2070,7 +2072,7 @@ export function InfoboardScreen1({
   // Header visibility settings (per-board config or defaults)
   const showTime = headerConfig?.showTime !== false;
   const showDate = headerConfig?.showDate !== false;
-  const showWeather = headerConfig?.showWeather === true;
+  const showWeather = studio.showWeather ?? (headerConfig?.showWeather === true);
   const subtitleEnabled = headerConfig?.subtitleEnabled !== false;
   const subtitleText = headerConfig?.subtitleText?.trim() ?? null;
   const pageHeadingText = headerConfig?.pageHeadingText?.trim() ?? null;
@@ -2284,6 +2286,7 @@ export function InfoboardScreen1({
       data-display-design={design.id}
       style={
         {
+          "--board-accent":design.accent,
           "--board-art":artwork(design,theme==="LIGHT"),
           "--footer-art":artwork(design,theme==="LIGHT",true),
           "--ib-training-logo-size":
@@ -2342,7 +2345,7 @@ export function InfoboardScreen1({
             <span className={styles.boardTitleText}>{pageHeadingText.toUpperCase()}</span>
           </div>
         )}
-        {visibleFeed.isEmpty ? (
+        {visibleFeed.isEmpty && emptyPreview && !liveClock ? emptyPreview : visibleFeed.isEmpty ? (
           <div className={styles.emptyFull} data-testid="empty-state-full">
             <p className={styles.emptyFullMessage}>
               {visibleFeed.emptyStateReason === "DAY_COMPLETED"

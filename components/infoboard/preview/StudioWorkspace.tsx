@@ -54,7 +54,7 @@ export async function StudioWorkspace({ searchParams, tenant, fallbackSlug, mana
         timeZone={tenant.timezone}
         screen1BoardId={board?.id ?? null}
         brand={{logoUrl:tenant.logoUrl,primaryColor:tenant.primaryColor,secondaryColor:tenant.secondaryColor}}
-        initialStudio={boardConfig?.studio}
+        initialStudio={{...(boardConfig?.studio ?? {cardOverrides:{}}),showWeather:board?.headerShowWeather === true}}
         canManageStudio={canManageStudio}
         />
   );

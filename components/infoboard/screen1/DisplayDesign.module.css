@@ -52,5 +52,10 @@
   box-sizing: border-box;
 }
 .active[data-theme="dark"] [data-testid="product-branding"] img {
-  filter: brightness(0) invert(1);
+  filter: none;
 }
+
+.active[data-theme] [data-testid="product-branding"] img {filter:none!important;opacity:1;}
+.active[data-theme] [data-testid="kiosk-shell-header-bar"] {border-bottom-color:var(--board-accent)!important}
+.active[data-theme] [data-testid="empty-state-full"] {background:var(--ib-page-bg)!important}
+.active[data-theme] footer {border-top:1px solid var(--studio-line)}

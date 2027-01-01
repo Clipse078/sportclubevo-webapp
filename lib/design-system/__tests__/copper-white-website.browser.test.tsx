@@ -367,14 +367,19 @@ it.skipIf(!executablePath)("samples a local crest and fits Display Studio at pho
       ["rgb(8, 21, 37)","rgb(16, 34, 56)","none"],
       ["rgb(237, 241, 245)","rgb(255, 255, 255)","none"]
     ]);
-    await demo.getByRole("button",{name:"Club Stripe"}).click();
+    await demo.getByRole("button",{name:"Silk"}).click();
     const stripe=await surfaceState();
     for(let i=0;i<2;i++){
       expect(wave[i].header).toContain("image/svg+xml");
+      expect(stripe[i].header).toContain("image/svg+xml");
       expect(stripe[i].header).not.toBe(wave[i].header);
       expect(stripe[i].footer).not.toBe(wave[i].footer);
       expect(stripe[i].card).toBe(wave[i].card);
     }
+    await demo.getByRole("button",{name:"Touchline",exact:true}).click();
+    const photo=await surfaceState();
+    expect(photo[0].header).toContain("studio/0.jpg");
+    expect(photo[1].footer).toContain("studio/0.jpg");
     await demo.getByText("Farben",{exact:true}).click();
     await demo.getByText("Aus Vereinslogo").click({timeout:5000});
     await demo.getByText(/Vorschlag aus dem Logo/).waitFor({timeout:5000});

@@ -128,7 +128,7 @@ function renderCanonicalWeather(
   shellTheme: "dark" | "light",
 ): ReactElement | null {
   if (weather.isAvailable !== true) {
-    return null;
+    return <span role="status" style={{fontSize:"1.1em",lineHeight:1.2}}>Wetter aktuell nicht verfügbar</span>;
   }
 
   if (liveWeather) {
