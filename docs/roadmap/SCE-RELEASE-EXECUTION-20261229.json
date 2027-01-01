@@ -4755,7 +4755,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2027-01-01T02:15:56.140Z",
+      "asOf": "2027-01-01T02:32:04.904Z",
       "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -7412,25 +7412,25 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2027-01-01T02:15:56.140Z",
-        "localTime": "2027-01-01T03:15:00+01:00",
+        "asOf": "2027-01-01T02:32:04.904Z",
+        "localTime": "2027-01-01T03:30:00+01:00",
         "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
         "prodExternalChange": "Earlier external #1207 observed 23:45 CET; unchanged since; no PROD/FCA writes by this run.",
         "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
-        "healthAt": "2027-01-01T02:14:52.018Z",
+        "healthAt": "2027-01-01T02:32:04.904Z",
         "health": 200,
         "diag": 200,
         "identity": "PASS",
         "newStageDeliveries": 0,
-        "deliveryAttribution": "No new merge/deployment since 03:00; exact external #1274 remains healthy evaluation.",
+        "deliveryAttribution": "No new STAGE deployment since 03:15. #1274 external exact release remains READY and healthy in ACCEPTANCE.",
         "deployedOriginalStageEvaluation": 82,
         "verifiedOriginalStageEvaluation": 40,
         "originalNotYetDeployed": 0,
         "additionalCR084": "Partial STAGE evaluation; #1274 inline search/sidebar enhancements live, successor #1237 in CI; final HOLD.",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "20edfc5 exact 14/16 applicable green, six governance green. Full integrated build/typecheck/lint fixed, 111 focused navigation tests plus additional suites and signed-in team registration/seasons/productivity, knowledge discovery, kit and receipt-bill jobs green. Navigation signed-in functional step red; current candidate paired lab succeeds, baseline still active. Finance signed-in custody and reviewed-shortage steps green, candidate comparative lab active. Static toggle audit 59/59 changed UI file reads, no directly rendered user-facing checkbox. No new deployment or final acceptance."
+        "work": "20edfc5 final 14/16 applicable green, all six governance green; navigation and finance performance gates failed. No waiver, no merge. Candidate material and navigation functionality/QA passed; successor fixes in draft. Hosted signed-in QA and independent 9.5 unavailable; all original final acceptance remains HOLD."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -13685,6 +13685,62 @@
           "noWritesByThisRun": true,
           "earlierExternalPromotion": true
         }
+      },
+      "previousFifteenMinuteCheckpoint0330": {
+        "asOf": "2027-01-01T02:15:56.140Z",
+        "localTime": "2027-01-01T03:15:00+01:00",
+        "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+        "prodExternalChange": "Earlier external #1207 observed 23:45 CET; unchanged since; no PROD/FCA writes by this run.",
+        "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+        "healthAt": "2027-01-01T02:14:52.018Z",
+        "health": 200,
+        "diag": 200,
+        "identity": "PASS",
+        "newStageDeliveries": 0,
+        "deliveryAttribution": "No new merge/deployment since 03:00; exact external #1274 remains healthy evaluation.",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial STAGE evaluation; #1274 inline search/sidebar enhancements live, successor #1237 in CI; final HOLD.",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "20edfc5 exact 14/16 applicable green, six governance green. Full integrated build/typecheck/lint fixed, 111 focused navigation tests plus additional suites and signed-in team registration/seasons/productivity, knowledge discovery, kit and receipt-bill jobs green. Navigation signed-in functional step red; current candidate paired lab succeeds, baseline still active. Finance signed-in custody and reviewed-shortage steps green, candidate comparative lab active. Static toggle audit 59/59 changed UI file reads, no directly rendered user-facing checkbox. No new deployment or final acceptance."
+      },
+      "reconciliation0330": {
+        "candidate": "20edfc553d61f5ce25ecd33efa72cf9c2133c016",
+        "tree": "3de15a6be4f1840ad392e6f7678ae1db4e5c962c",
+        "run": 53073007207,
+        "applicable": {
+          "passed": 14,
+          "failed": 2
+        },
+        "governancePassed": 6,
+        "navJob": 164344649217,
+        "financeJob": 164344648460,
+        "nav": {
+          "functional": "Signed-in responsive and native dialog assertions pass; phone 390 search open p75 106.524ms >100ms. Paired uncached repeat LCP 1256ms/1252ms at 390/320 vs 1000ms budget; 320 search open 102.25ms >100ms; 26 relative signals; lab95 gaps 4.",
+          "diagnostic": "Candidate pending markers 3 versus baseline 5; both DOM timelines empty, causality not established.",
+          "artifacts": [
+            18374214752,
+            18374852314,
+            18375217032
+          ],
+          "visual": "Actual 390 first card top approximately 165px vs target 167px; 768 one column; 1024 target two columns requires container-aware layout. Synthetic fixtures differ from target content; not final acceptance."
+        },
+        "finance": {
+          "functional": "Signed-in custody, reviewed shortage, receipt/bill isolation pass.",
+          "paired": "390 funding LCP 1300ms, useful 1335.64ms; material useful 1048.57ms; >1000ms budget. Material LCP 944ms passes; nine additional relative signals.",
+          "artifacts": [
+            18375610850,
+            18375321898,
+            18374488807,
+            18374418359,
+            18375231709
+          ]
+        },
+        "toggleAudit": "59 changed UI source files read; no direct product checkbox; deprecated native primitive forms switch implementation only. Four canonical design-system docs updated on candidate, not yet deployed.",
+        "successor": "Draft container-based dashboard grid and direct section imports; inspect locked-team scoped inventory read, mobile native dialog scope and repair non-scoring diagnostic. Not yet published at checkpoint."
       }
     }
   }
