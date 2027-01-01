@@ -38,7 +38,7 @@ jobs:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - run: bash scripts/stage/feature-build-ci.sh install
-      - run: node_modules/.bin/vitest run "app/(admin)/dashboard/trainer-staff/planning.test.ts"
+      - run: node_modules/.bin/vitest run "trainer-staff/__tests__/planning.test.ts"
       - run: node_modules/.bin/playwright install --with-deps chromium
       - run: bash scripts/stage/feature-build-ci.sh build
       - name: Disposable signed-in trainer-staff workflows

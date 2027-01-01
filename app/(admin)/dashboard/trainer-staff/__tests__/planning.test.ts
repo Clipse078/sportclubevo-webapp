@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validDay, expiryLabel } from "./planning";
+import { validDay, expiryLabel } from "../planning";
 
 describe("Staff planning", () => {
   it("rejects rolled over dates", () => {
