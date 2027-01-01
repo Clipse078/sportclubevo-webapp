@@ -85,7 +85,10 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
           sum(amount) FILTER (WHERE status NOT IN ('PAID','VOID') AND due<${day}) overdue,
           max(number) FILTER (WHERE key LIKE 'single:%') single_number
         FROM docs GROUP BY key,currency
-      ), balances AS MATERIALIZED (\n        SELECT key,jsonb_agg(jsonb_build_object('currency',currency,'amountMinor',amount) ORDER BY currency) balances\n        FROM grouped WHERE amount IS NOT NULL GROUP BY key\n      ), stats AS (
+      ), balances AS MATERIALIZED (
+        SELECT key,jsonb_agg(jsonb_build_object('currency',currency,'amountMinor',amount) ORDER BY currency) balances
+        FROM grouped WHERE amount IS NOT NULL GROUP BY key
+      ), stats AS (
         SELECT key,sum(documents)::int documents,min(deadline) deadline,max(last_due) last_due,
           sum(approvals)::int approvals,max(single_number) single_number
         FROM grouped GROUP BY key
@@ -97,7 +100,8 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
         SELECT count(*)::int total,least(${page}::bigint,greatest(1,(count(*)+29)/30)) current_page
         FROM accounts WHERE NOT archived
       ), window_rows AS (
-        SELECT * FROM accounts WHERE NOT archived ORDER BY deadline NULLS LAST,lower(name),key
+        SELECT a.*,coalesce(b.balances,'[]') balances FROM accounts a LEFT JOIN balances b USING(key)
+        WHERE NOT a.archived ORDER BY deadline NULLS LAST,lower(name),key
         LIMIT 30 OFFSET (SELECT (current_page-1)*30 FROM bounds)
       ), totals AS (
         SELECT currency,sum(amount) amount,sum(overdue) overdue
@@ -115,8 +119,7 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
         'rows',coalesce((SELECT jsonb_agg(jsonb_build_object(
           'key',w.key,'name',w.name,'email',w.email,'singleNumber',w.single_number,
           'documents',w.documents,'deadline',w.deadline,'allLate',coalesce(w.last_due<${day},false),
-          'balances',coalesce((SELECT jsonb_agg(jsonb_build_object('currency',currency,'amountMinor',amount) ORDER BY currency)
-            FROM grouped g WHERE g.key=w.key AND g.amount IS NOT NULL),'[]')
+          'balances',w.balances
         ) ORDER BY deadline NULLS LAST,lower(name),key) FROM window_rows w),'[]')
       ) payload FROM bounds`;
     return fastResult.payload;
