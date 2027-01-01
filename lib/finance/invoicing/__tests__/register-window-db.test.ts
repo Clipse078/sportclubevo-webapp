@@ -1,12 +1,16 @@
 import { beforeAll, afterAll, describe, it, expect } from "vitest";
 import type { PrismaClient } from "@prisma/client";
 import { accessMigratedDatabase } from "../../../../scripts/stage/access-memory.mjs";
+import { assertSafeTestDatabase } from "@/lib/test/safe-test-database";
+import { createSafeTestPrismaClient } from "@/lib/test/safe-test-prisma";
+import { assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { registerPage, registerBounds, type RegisterRequest } from "../register-page";
 import { registerData } from "../register";
 import { registerInvoices } from "../service";
 
-let fixture: Awaited<ReturnType<typeof accessMigratedDatabase>>;
+const realPostgres=process.env.SCE_REGISTER_REAL_POSTGRES === "1";
+let fixture: Pick<Awaited<ReturnType<typeof accessMigratedDatabase>>,"db"|"close">;
 const tenantId = "window-a";
 const other = "window-b";
 const actor = { tenantId, userId:"reviewer", permissionKeys:new Set<string>([
@@ -16,7 +20,15 @@ const all: RegisterRequest = { role:"suppliers", search:"", filter:"all", period
 const key=(i:number)=>"fixture-"+String(i).padStart(3,"0");
 
 beforeAll(async()=>{
-  fixture=await accessMigratedDatabase();
+  if(realPostgres){
+    if(process.env.CI!=="true"||process.env.APP_ENV!=="local")throw Error("CI disposable PostgreSQL only");
+    assertVerificationMutationAuthorized();
+    const target=assertSafeTestDatabase();
+    const parsed=new URL(target);
+    if(target!==process.env.DATABASE_URL_VERIFICATION||parsed.hostname!=="127.0.0.1"||parsed.port!=="5432"||parsed.pathname!=="/sce_ds2_07g_verification")throw Error("Exact disposable loopback verification database required");
+    const {prisma,pool}=createSafeTestPrismaClient();
+    fixture={db:prisma,async close(){try{await prisma.$disconnect();}finally{await pool.end();}}};
+  }else fixture=await accessMigratedDatabase();
   const db=fixture.db;
   await db.tenant.createMany({data:[tenantId,other].map(id=>({id,key:id,name:id}))});
   await db.clubFinanceParty.createMany({data:Array.from({length:68},(_,i)=>({
@@ -219,9 +231,13 @@ describe("bounded tenant finance register",()=>{
     expect(bounded.bytes.every((bytes,i)=>bytes<baseline.bytes[i]/10)).toBe(true);
     for(const [mode,metrics] of [["whole-register",baseline],["bounded",bounded]] as const){
       const sorted=[...metrics.ms].sort((a,b)=>a-b);
-      console.log("SCE_REGISTER_SCALE",JSON.stringify({mode,accounts:300,documents:900,samples:sorted.length,
+      console.log("SCE_REGISTER_SCALE",JSON.stringify({database:realPostgres?"postgresql-16-loopback":"pglite-network-free",mode,accounts:300,documents:900,samples:sorted.length,
         ...(mode==="bounded"?{rawCallsPerRead:1}:{}),
         serializedBytes:metrics.bytes[0],p50:sorted[4],p75:sorted[7],p95:sorted[9],worst:sorted[9]}));
+    }
+    if(realPostgres){
+      const p75=(values:number[])=>[...values].sort((a,b)=>a-b)[7];
+      expect(p75(bounded.ms),"Exact local PostgreSQL paired p75 must not regress by more than 10%").toBeLessThanOrEqual(p75(baseline.ms)*1.1);
     }
     const first=await registerPage(db,account,all);
     const last=await registerPage(db,account,{...all,page:100});

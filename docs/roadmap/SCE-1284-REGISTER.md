@@ -54,3 +54,8 @@ Exact cd5891aa focused job164513489967 hit the same root cap assertion; subseque
 ### 11:50 CET — bounded monetary aggregation follow-through
 
 The exact `cd5891aab993fda7bbf38dd14319633a71ca3aa0` scoped run now passed 101 cases and real 1440/390 register page/filter/detail/switch/cancel, but the 300-account/900-document warmed alternating read still measured p75 51.16→71.67ms (bounded serialized bytes 379520→6547; one raw read). Preserve the exact no-widening, permission and search semantics, narrow unused scoped columns and avoid constructing title strings without search, and compute per-account/per-currency unpaid/overdue balances once for both window rows and total money metrics. Add one real migrated multi-currency case for paid exclusion, mixed deadlines, archived accounts, zero-hit search and out-of-period metrics; 102 exact scoped cases. Re-measure with same fixture, no performance or acceptance threshold changed. The prior bounded CSS correction is included in this ancestry; no release asserted.
+
+
+### 11:57 CET — actual PostgreSQL scale parity
+
+The previous warmed comparison used PGlite through a network-free pg protocol stream, not native PostgreSQL nor hosted latency. Continue exact PGlite cases and metrics; supplement with the same eight register cases on the existing already-migrated PostgreSQL 16 service after signed-in workflow completion, with server stopped and exact CI/local/operation authorization/loopback verification DB guard. Log database kind alongside both measurements and enforce actual paired p75 <=110% of former whole-register projection; no skip or extra runner. PGlite remains an additional diagnostic comparison, not substituted for actual PostgreSQL/hosted acceptance.

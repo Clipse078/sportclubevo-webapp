@@ -527,6 +527,13 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
           node_modules/.bin/tsx scripts/stage/teams-productivity-authenticated.ts
+          if [[ "${{ github.event.pull_request.head.ref }}" == 'codex/stage-release-overlap-reconciliation-0101' ]]; then
+            kill "$server" 2>/dev/null || true
+            wait "$server" 2>/dev/null || true
+            # Reuse this exact already-migrated disposable PostgreSQL service, not a hosted DB.
+            TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" SCE_REGISTER_REAL_POSTGRES=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-register-postgres.json lib/finance/invoicing/__tests__/register-window-db.test.ts
+            node -e 'const r=require("/tmp/sce-register-postgres.json"); if(r.numPassedTests!==8 || r.numTotalTests!==8 || !r.success)process.exit(1); console.log("Register exact PostgreSQL: 8 passed, none skipped.")'
+          fi
           SH
       - uses: actions/upload-artifact@v4
         if: always()
