@@ -2,6 +2,7 @@ import { reviewerLabels } from "@/lib/reviewer-labels";
 import { inventoryNotices as notices } from "@/lib/club-operations/operation-feedback";
 import { notFound } from "next/navigation";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
+import { materialTitleFont } from "./title-font";
 import { prisma } from "@/lib/db/prisma";
 import {currentOperationAuthority} from "@/lib/club-operations/mutation-authority";
 import { InventoryViewNav, TeamInventoryOverview } from "@/lib/club-operations/TeamInventoryOverview";
@@ -41,7 +42,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Material
     const booking=<StockBatch key={JSON.stringify([t,user,initialTeam,pick("modus"),sourceSeason])} teams={teams.map((team,i)=>({...team,name:names[i].name}))} people={initialTeam?false:ctx.people} custodyPeople={ctx.people} today={today} initialTeam={initialTeam} lockedTeam={Boolean(initialTeam)} sourceSeasonName={source?source.season.name||"Ausgewählte Saison":undefined} initialMode={pick("modus")==="ruecknahme"||Boolean(initialTeam&&!teams[0]?.isActive)?"return":pick("modus")==="uebergabe"&&ctx.people?"handover":sourceSeason?"return":"issue"}
       load={initialTeam&&sourceSeason?readTeamSeasonStockBatch.bind(null,t,user,initialTeam,sourceSeason):initialTeam?readTeamStockBatch.bind(null,t,user,initialTeam):readStockBatch.bind(null,t,user)} lookup={findBatchHolders.bind(null,t,user)} save={initialTeam&&sourceSeason?saveTeamSeasonStockBatch.bind(null,t,user,initialTeam,sourceSeason):initialTeam?saveTeamStockBatch.bind(null,t,user,initialTeam):saveStockBatch.bind(null,t,user)}/>;
     const back=initialTeam?path+"?"+new URLSearchParams({sicht:"teams",team:initialTeam,...(sourceSeason?{saison:sourceSeason}:{})}):path+"?sicht=katalog";
-    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
+    return <SceWorkspaceChrome className={`sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0 ${materialTitleFont.variable}`} density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={button} href={back}>Zur Übersicht</a>}}>
       <div id="inventory" className="min-w-0 space-y-4 text-sm">
         {Object.hasOwn(notices,notice)&&<div role="alert" className="rounded-xl p-3" data-sce-status-tone="waiting">{notices[notice as keyof typeof notices]}</div>}
