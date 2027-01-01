@@ -2,7 +2,9 @@ import AccessRefresh from "@/components/admin/layout/AccessRefresh";
 import { dashboardStartup } from "@/lib/dashboard/preview-startup";
 ﻿import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { cookies } from "next/headers";
+import { isolatedPreview } from "@/lib/db/preview-capacity";
 import AdaptiveClubNavigation from "@/components/admin/layout/AdaptiveClubNavigation";
 import PlatformAppShellNavigation from "@/components/admin/layout/PlatformAppShellNavigation";
 import ImpersonationSafetyChrome from "@/components/admin/layout/ImpersonationSafetyChrome";
@@ -61,10 +63,20 @@ function loadNavigation(userId: string, actorUserId: string, activeTenantId: str
 }
 
 export default async function AdminLayout({ children }: AdminLayoutProps) {
-  // Keep the authenticated shell on the first response. The measured mobile
-  // fixture uses a desktop user-agent at a constrained viewport, so server-side
-  // UA branching cannot reliably identify it; avoiding the preview-only
-  // Suspense fallback removes the delayed first paint for every viewport.
+  // Keep ordinary authenticated responses on the first response. A stale
+  // isolated-preview cookie still gets the neutral boundary required to avoid
+  // exposing page content while the session is rechecked; this path is never
+  // used for normal desktop/mobile shell requests.
+  const previewHint = isolatedPreview() && process.env.SCE_STREAM_SHELL_TRIAL === "1" &&
+    (await cookies()).getAll().some(cookie =>
+      cookie.name.startsWith("authjs.session-token.") || cookie.name.startsWith("__Secure-authjs.session-token."));
+  if (previewHint) {
+    return (
+      <Suspense fallback={<div data-sce-auth-shell-fallback aria-hidden="true" />}>
+        <AuthenticatedLayout>{children}</AuthenticatedLayout>
+      </Suspense>
+    );
+  }
   return AuthenticatedLayout({ children });
 }
 
