@@ -7,11 +7,10 @@ import type { SeasonFundingPlanningContext, SaveSeasonFundingInput } from "@/lib
 import type { SeasonFundingAttributionProps } from "./SeasonFundingAttribution";
 import s from "./budgetPlannerShell.module.css";
 
-export type FundingRules = typeof import("@/lib/finance/budget/season-funding-preview");
 type FundingFields = typeof import("./SeasonFundingFields")["SeasonFundingFields"];
 const loadFields = () => import("./SeasonFundingFields");
-const loadRules = () => import("@/lib/finance/budget/season-funding-preview");
-export function warmSeasonFundingEditor(){void Promise.all([loadFields(),loadRules()]).catch(()=>{});}
+// The editor imports its validation rules statically inside the same lazy graph.
+export function warmSeasonFundingEditor(){void loadFields().catch(()=>{});}
 
 export type SeasonFundingPreviewProps = {
   yearId: string;
@@ -34,7 +33,6 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist
   const section=useRef<HTMLElement>(null);
   useFundingEditorProximity(section,Boolean(baselineId),warmSeasonFundingEditor);
   const [data, setData] = useState<SeasonFundingPlanningContext>();
-  const [rules, setRules] = useState<FundingRules>();
   const [Fields, setFields] = useState<FundingFields>();
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
@@ -51,10 +49,10 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist
     pending.current = true;
     setBusy(true); setError(""); setData(undefined);
     try {
-      const [next, nextRules, module] = await Promise.all([
-        load(yearId, baselineId), loadRules(), loadFields(),
+      const [next, module] = await Promise.all([
+        load(yearId, baselineId), loadFields(),
       ]);
-      setRules(nextRules); setFields(() => module.SeasonFundingFields); setData(next);
+      setFields(() => module.SeasonFundingFields); setData(next);
       setDirty(false);
     } catch { setError("Saisonbudgets konnten nicht geladen werden. Bitte erneut versuchen."); }
     finally { pending.current = false; setBusy(false); }
@@ -69,8 +67,8 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist
       {!baselineId && <p>Ein freigegebenes Jahresbudget ist erforderlich.</p>}
       {error && <p role="alert">{error}</p>}
       {data?.kind === "unavailable" && <p role="status">{unavailable[data.reason]}</p>}
-      {data?.kind === "ready" && rules && Fields && (
-        <Fields context={data} rules={rules} heading={heading} yearId={yearId} baselineId={baselineId} locale={locale}
+      {data?.kind === "ready" && Fields && (
+        <Fields context={data} heading={heading} yearId={yearId} baselineId={baselineId} locale={locale}
           persist={persist} attribution={attribution} busy={busy} dirty={dirty} pending={pending}
           setBusy={setBusy} setDirty={setDirty} setError={setError} setData={setData} />
       )}

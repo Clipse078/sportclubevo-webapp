@@ -110,6 +110,7 @@ import { PLATFORM_SUPERADMIN_ROLE_KEY } from "@/lib/security/platform-superadmin
  */
 
 import type { PrismaClient } from "@prisma/client";
+import { cache } from "react";
 import {
   applyPermissionOverrides,
   type PermissionOverrideRow,
@@ -386,8 +387,10 @@ async function resolveCombinedPlatformAndTenantRoleKeys(
   prisma: PrismaClient,
   userId: string,
   tenantId: string,
+  requestScoped: boolean,
 ): Promise<{ platform: Set<string>; tenantRoleBaseline: Set<string> }> {
-  return mapRoleRows(await roleRows(prisma, userId, tenantId), tenantId);
+  const rows = await (requestScoped ? roleRowsForRender(prisma, userId, tenantId) : roleRows(prisma, userId, tenantId));
+  return mapRoleRows(rows, tenantId);
 }
 
 function roleRows(prisma: Pick<PrismaClient, "userRole">, userId: string | { in: string[] }, tenantId: string) {
@@ -441,6 +444,21 @@ function roleRows(prisma: Pick<PrismaClient, "userRole">, userId: string | { in:
       },
     },
   });
+}
+
+// One live, exact-tenant unscoped role read per server render. The shell's
+// board navigation and effective keys need the same platform role identity.
+// API/transaction callers continue to take their uncached authority snapshots.
+const roleRowsForRender = cache(async (db: PrismaClient, userId: string, tenantId: string) =>
+  await roleRows(db, userId, tenantId));
+
+export async function hasRenderPlatformSuperAdminRole(db: PrismaClient, userId: string, tenantId: string): Promise<boolean> {
+  if (!userId || !tenantId) return false;
+  // roleRows applies the same active account, platform/null tenant, unscoped,
+  // non-template/non-archived predicates as usablePlatformSuperAdminWhere.
+  return (await roleRowsForRender(db, userId, tenantId)).some(
+    row => row.tenantId === null && row.role.key === PLATFORM_SUPERADMIN_ROLE_KEY,
+  );
 }
 
 function mapRoleRows(userRoles: Awaited<ReturnType<typeof roleRows>>, tenantId: string) {
@@ -746,7 +764,7 @@ export class EffectivePermissionResolver {
     }
 
     const [roleKeys, active, overrides] = await Promise.all([
-      resolveCombinedPlatformAndTenantRoleKeys(this.prisma, userId, tenantId),
+      resolveCombinedPlatformAndTenantRoleKeys(this.prisma, userId, tenantId, this.requestScoped),
       this.requestScoped
         ? getActiveRenderMembership(this.prisma, userId, tenantId).then(Boolean)
         : this.prisma.tenantMembership.findUnique({

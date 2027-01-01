@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { formatBudgetPlanningMinor, parseBudgetInputToMinor } from "@/lib/finance/budget/budget-amount-presentation";
-import type { ApprovedFundingYear, CrossYearFundingLoad, CrossYearFundingDraft, CrossYearFundingPreview } from "@/lib/finance/budget/cross-year-season-funding-preview";
-import type { CheckResult, CrossYearRules, CrossYearSeasonFundingPreviewProps } from "./CrossYearSeasonFundingPreview";
+import { commonFundingTeamSeasons, previewCrossYearSeasonFunding, type ApprovedFundingYear, type CrossYearFundingLoad, type CrossYearFundingDraft, type CrossYearFundingPreview } from "@/lib/finance/budget/cross-year-season-funding-preview";
+import type { CheckResult, CrossYearSeasonFundingPreviewProps } from "./CrossYearSeasonFundingPreview";
 
 type FormRow={lineId:string;amount:string;from:string;through:string};
 const empty:FormRow={lineId:"",amount:"",from:"",through:""};
@@ -13,24 +13,23 @@ const button="fca-button-secondary min-h-11";
 
 type Props = Omit<CrossYearSeasonFundingPreviewProps,"loadOptions"> & {
   years: ApprovedFundingYear[];
-  rules: CrossYearRules;
   busy: boolean;
   setBusy: (busy: boolean)=>void;
   setError: (error: string)=>void;
 };
 
 /** Heavy comparison form is only loaded when the user explicitly opens it. */
-export function CrossYearSeasonFundingFields({years,rules,locale,loadContexts,evaluate,busy,setBusy,setError}:Props){
+export function CrossYearSeasonFundingFields({years,locale,loadContexts,evaluate,busy,setBusy,setError}:Props){
   const [first,setFirst]=useState(years[0]?.yearId??""),[second,setSecond]=useState(years[1]?.yearId??"");
   const [context,setContext]=useState<CrossYearFundingLoad>();
   const [teamId,setTeamId]=useState("");
   const [rows,setRows]=useState<Record<string,FormRow>>({});
   const [checked,setChecked]=useState<CheckResult>();
   const contexts=context?.kind==="ready"?context.years:undefined;
-  const teams=contexts&&rules?rules.commonFundingTeamSeasons(contexts):[];
+  const teams=useMemo(()=>contexts?commonFundingTeamSeasons(contexts):[],[contexts]);
   const selection=[first,second].flatMap(id=>{const y=years.find(v=>v.yearId===id);return y?[{yearId:y.yearId,baselineId:y.baselineId}]:[]});
   const drafts:CrossYearFundingDraft[]=contexts?.map(c=>{const r=rows[c.year.yearId]??empty;return {yearId:c.year.yearId,teamSeasonId:teamId,budgetLineId:r.lineId,amountMinor:parseBudgetInputToMinor(r.amount)??-1,from:r.from,through:r.through}})??[];
-  const provisional=contexts&&teamId&&rules?rules.previewCrossYearSeasonFunding(contexts,teamId,drafts):null;
+  const provisional=contexts&&teamId?previewCrossYearSeasonFunding(contexts,teamId,drafts):null;
   const money=(amount:number,currency:string)=>formatBudgetPlanningMinor(amount,currency,locale);
   const dateLabel=(value:string)=>new Date(value+"T00:00:00Z").toLocaleDateString(locale,{timeZone:"UTC"});
   function resetContext(){setContext(undefined);setTeamId("");setRows({});setChecked(undefined);setError("");}

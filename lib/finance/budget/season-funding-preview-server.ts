@@ -111,7 +111,10 @@ async function readSeasonFundingContextAfterAuthorization(
     const contextRevision = createHash("sha256").update(JSON.stringify(context)).digest("hex");
     const plan = await tx.financeSeasonFundingPlan.findFirst({
       where: { tenantId, budgetVersionId: baseline.id, budgetVersion: { budget: { tenantId } } },
-      include: { slices: { orderBy: [{ teamSeasonId: "asc" }, { budgetLineId: "asc" }], take: SEASON_FUNDING_DRAFT_LIMIT + 1 } },
+      select: { contextRevision: true, currency: true, revision: true, reviewedAt: true,
+        slices: { select: { teamSeasonId: true, budgetLineId: true, amountMinor: true, fundingFrom: true, fundingThrough: true },
+          orderBy: [{ teamSeasonId: "asc" }, { budgetLineId: "asc" }], take: SEASON_FUNDING_DRAFT_LIMIT + 1 },
+      },
     });
     const drafts = plan?.slices.map(slice => ({
       teamSeasonId: slice.teamSeasonId, budgetLineId: slice.budgetLineId, amountMinor: slice.amountMinor,

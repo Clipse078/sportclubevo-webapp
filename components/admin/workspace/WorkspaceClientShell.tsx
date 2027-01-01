@@ -42,6 +42,7 @@ import { WorkspaceInspectorToggleButton } from "./WorkspaceInspectorToggleButton
 // Keep the bar as a separate chunk; selecting a file or entering an editable
 // folder renders the existing action bar unchanged.
 const WorkspaceCommandBar = lazy(() => import("./WorkspaceCommandBar").then(module => ({default: module.WorkspaceCommandBar})));
+const WorkspaceFolderInspectorActions = lazy(() => import("./WorkspaceFolderInspectorActions").then(module => ({default: module.WorkspaceFolderInspectorActions})));
 
 export type WorkspaceClientShellPane = "all" | "main" | "inspector";
 
@@ -61,6 +62,8 @@ type WorkspaceClientShellProps = {
   canDelete?: boolean;
   lifecycleView?: WorkspaceLifecycleView;
   folderManagementSlot?: React.ReactNode;
+  /** Defined only by the authorized server route; null is a root parent. */
+  folderManagementParentId?: string | null;
   documentInspectorSlot?: React.ReactNode;
   documentWorkflowCapabilities?: DocumentInspectorWorkflowCapabilitiesDto;
   documentTaskCreateDialogProps?: Omit<
@@ -84,12 +87,14 @@ function WorkspaceClientShellInner({
   folderCreatedAt,
   folderUpdatedAt,
   folderPath,
+  canManage,
   canUpload = false,
   canCreateFolder = false,
   canManageFolderAccess = false,
   canDelete = false,
   lifecycleView = "active",
   folderManagementSlot,
+  folderManagementParentId,
   documentInspectorSlot,
   documentWorkflowCapabilities = { canCreateTask: false, canCreateRequirement: false },
   documentTaskCreateDialogProps = null,
@@ -339,6 +344,13 @@ function WorkspaceClientShellInner({
 
                 {folderManagementSlot ? (
                   <div className="border-t border-[var(--border)] pt-3">{folderManagementSlot}</div>
+                ) : canManage && folderManagementParentId !== undefined ? (
+                  <div className="border-t border-[var(--border)] pt-3">
+                    <Suspense fallback={<p role="status" className="text-xs text-[var(--muted)]">{t("discovery.loading")}</p>}>
+                      <WorkspaceFolderInspectorActions folderId={folderId} folderName={folderName}
+                        currentParentId={folderManagementParentId} folders={folderTree} canDelete={canDelete} />
+                    </Suspense>
+                  </div>
                 ) : null}
 
                 <div>
