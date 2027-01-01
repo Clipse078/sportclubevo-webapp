@@ -4,7 +4,7 @@
  * WORKSPACE-03 — portal-based context menu (escapes overflow-hidden panes).
  */
 
-import { type ReactNode, useCallback, useEffect } from "react";
+import { type ReactNode, useCallback, useEffect, useRef } from "react";
 import {
   FloatingPortal,
   FloatingFocusManager,
@@ -56,6 +56,7 @@ export function WorkspaceFloatingContextMenu({
     refs.setReference(anchorRef.current);
   }, [anchorRef, refs, open]);
 
+  const focusedDialogs = useRef(new WeakSet<HTMLDivElement>());
   const setFloatingRef = useCallback(
     (node: HTMLDivElement | null) => {
       // A portal leaves the themed workspace DOM. Preserve the anchor’s theme
@@ -66,8 +67,17 @@ export function WorkspaceFloatingContextMenu({
         else node.removeAttribute("data-sce-theme");
       }
       refs.setFloating(node);
+      // FloatingFocusManager's deferred initial focus can run a frame after
+      // the visible dialog receives keyboard focus. Focus once on attachment,
+      // then never steal focus on positioning, theme or preference rerenders.
+      if (node && presentation === "dialog" && !focusedDialogs.current.has(node)) {
+        focusedDialogs.current.add(node);
+        if (!node.contains(node.ownerDocument.activeElement)) {
+          node.querySelector<HTMLElement>("button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex='0']")?.focus({preventScroll:true});
+        }
+      }
     },
-    [anchorRef, refs],
+    [anchorRef, refs, presentation],
   );
 
   const dismiss = useDismiss(context, { outsidePressEvent: "pointerdown" });
@@ -88,5 +98,5 @@ export function WorkspaceFloatingContextMenu({
         {children}
       </div>
   );
-  return <FloatingPortal>{presentation === "dialog" ? <FloatingFocusManager context={context} modal={false} returnFocus>{content}</FloatingFocusManager> : content}</FloatingPortal>;
+  return <FloatingPortal>{presentation === "dialog" ? <FloatingFocusManager context={context} modal={false} initialFocus={-1} returnFocus={anchorRef}>{content}</FloatingFocusManager> : content}</FloatingPortal>;
 }

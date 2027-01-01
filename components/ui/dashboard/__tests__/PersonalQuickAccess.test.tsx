@@ -77,7 +77,16 @@ describe("PersonalQuickAccess", () => {
     expect(await screen.findByRole("dialog", {name:"Schnellzugriff anpassen"})).toBeVisible();
     expect(screen.getAllByRole("button", { name: "Nach oben" }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: "Nach unten" }).length).toBeGreaterThan(0);
-    fireEvent.keyDown(document,{key:"Escape"});
+    const heading=screen.getByRole("heading",{name:"Schnellzugriff anpassen"});
+    expect(heading).toHaveFocus();
+    fireEvent.keyDown(heading,{key:"Escape"});
+    await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(()=>expect(trigger).toHaveFocus());
+    fireEvent.click(trigger);
+    expect(await screen.findByRole("dialog",{name:"Schnellzugriff anpassen"})).toBeVisible();
+    const cancel=screen.getByRole("button",{name:"Abbrechen"});
+    cancel.focus();
+    fireEvent.keyDown(cancel,{key:"Escape"});
     await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(()=>expect(trigger).toHaveFocus());
     fireEvent.click(trigger);

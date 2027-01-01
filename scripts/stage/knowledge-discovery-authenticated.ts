@@ -213,6 +213,8 @@ async function main(){
       const preferences=page.getByRole("dialog",{name:"Listenansicht anpassen",exact:true});
       await preferences.waitFor();
       assert.equal(await preferences.getByRole("checkbox").count(),0);
+      const initialDensity=preferences.getByRole("button").first();
+      assert(await initialDensity.evaluate(el=>el===document.activeElement),"Visible preferences must receive initial focus immediately");
       // The portal must inherit the actual authenticated theme. A dark root
       // popup previously rendered the selected density in navy on navy.
       const theme=await optionsTrigger.evaluate(el=>{
@@ -222,21 +224,35 @@ async function main(){
       assert(theme&&theme.attribute==="white");
       assert.equal(await preferences.getAttribute("data-sce-theme"),theme.attribute);
       assert.equal(await preferences.evaluate(el=>getComputedStyle(el).getPropertyValue("--surface").trim()),theme.surface);
+      // Read actual browser-computed colors/geometry; calculate WCAG relative
+      // luminance on the runner, avoiding TSX's Node-only function-name helper
+      // in Playwright's serialized browser closure.
       const density=await preferences.getByRole("button",{pressed:true}).evaluate(el=>{
         const style=getComputedStyle(el);
-        const luminosity=(value:string)=>{
-          const rgb=value.match(/\d+(?:\.\d+)?/g)?.slice(0,3).map(Number);
-          if(!rgb||rgb.length!==3)return NaN;
-          return rgb.map(x=>{const v=x/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
-        };
-        const fg=luminosity(style.color),bg=luminosity(style.backgroundColor);
-        return {ratio:(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05),height:el.getBoundingClientRect().height};
+        return {foreground:style.color,background:style.backgroundColor,height:el.getBoundingClientRect().height};
       });
-      assert(density.ratio>=4.5&&density.height>=44,JSON.stringify({width,density}));
+      const luminosity=(value:string)=>{
+        const values=value.match(/[-+]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?/gi)?.map(Number);
+        if(!values||values.length<3||values.length>4||(values.length===4&&values[3]!==1))return NaN;
+        const srgb=value.startsWith("color(srgb ");
+        if(!srgb&&!value.startsWith("rgb(")&&!value.startsWith("rgba("))return NaN;
+        const channels=values.slice(0,3).map(x=>srgb?x:x/255);
+        if(channels.some(x=>x<0||x>1))return NaN;
+        return channels.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+      };
+      const foreground=luminosity(density.foreground),background=luminosity(density.background);
+      const ratio=(Math.max(foreground,background)+.05)/(Math.min(foreground,background)+.05);
+      assert(ratio>=4.5&&density.height>=44,JSON.stringify({width,density,ratio}));
       const modified=preferences.getByRole("switch",{name:"Geändert",exact:true});
       assert.equal(await modified.getAttribute("aria-checked"),"true");
-      await modified.press("Space");
+      await modified.focus();
+      await page.keyboard.press("Space");
       assert.equal(await modified.getAttribute("aria-checked"),"false");
+      assert(await modified.evaluate(el=>el===document.activeElement),"Preference placement must not steal keyboard focus");
+      const uploader=preferences.getByRole("switch",{name:"Hochgeladen von",exact:true});
+      assert.equal(await uploader.getAttribute("aria-checked"),"false");
+      await uploader.click();
+      assert.equal(await uploader.getAttribute("aria-checked"),"true");
       await page.screenshot({path:".tmp/knowledge-discovery-auth/view-options-"+width+".png"});
       await page.keyboard.press("Escape");
       await preferences.waitFor({state:"hidden"});
@@ -244,7 +260,11 @@ async function main(){
       await optionsTrigger.click();
       await preferences.waitFor();
       assert.equal(await modified.getAttribute("aria-checked"),"false");
+      assert.equal(await uploader.getAttribute("aria-checked"),"true");
       await modified.press("Space");
+      assert.equal(await modified.getAttribute("aria-checked"),"true");
+      await uploader.press("Space");
+      assert.equal(await uploader.getAttribute("aria-checked"),"false");
       await page.keyboard.press("Escape");
       await preferences.waitFor({state:"hidden"});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

@@ -1,9 +1,13 @@
 {
- "areas":["membership","module-review","schedule"],
- "impact":"web-only",
- "compatibility":"unchanged",
- "reason":"Responsive web toolbar and floating theme plus dashboard quick-access customizer delivery and bounded pure finance formatter reuse, reconciled dockable sidebar/inline search and coalesced authenticated shell rendering; native discovery, money display semantics, and API contracts remain identical.",
- "access":"The existing server permission-filtered workspace search, allowed scope, direct result links and authorized quick-access catalog/write API, actor checks and shell identity boundaries are unchanged.",
- "verification":"Exact mounted form, themed preferences and quick-access lifecycle checks; exact authenticated responsive geometry, existing ACL and real browser interaction evidence remain mandatory.",
- "backlog":"docs/roadmap/SCE-CR068-069-COMPACT-SEARCH-20270101.md"
+ "areas": [
+  "membership",
+  "module-review",
+  "schedule"
+ ],
+ "impact": "web-only",
+ "compatibility": "unchanged",
+ "reason": "Responsive web toolbar and floating theme plus dashboard quick-access customizer delivery and bounded pure finance formatter reuse, reconciled dockable sidebar/inline search and coalesced authenticated shell rendering; native discovery, money display semantics, and API contracts remain identical. Shared web Sheet handles focused Escape once; desktop search fixture follows the new inline control.",
+ "access": "The existing server permission-filtered workspace search, allowed scope, direct result links and authorized quick-access catalog/write API, actor checks and shell identity boundaries are unchanged.",
+ "verification": "Exact mounted form, themed preferences and quick-access lifecycle checks including immediate focus and independently persisted switches; exact authenticated responsive geometry, existing ACL and real browser interaction evidence remain mandatory. Exact focused-panel Escape and responsive global search still require CI.",
+ "backlog": "docs/roadmap/SCE-CR068-069-COMPACT-SEARCH-20270101.md"
 }

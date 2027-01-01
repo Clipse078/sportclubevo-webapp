@@ -60,7 +60,14 @@ export function Sheet({
   });
 
   function handlePanelKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key === "Escape") e.stopPropagation();
+    if (e.key !== "Escape") return;
+    // The shared document listener cannot receive a stopped panel event.
+    // Handle the focused sheet itself, but never close an ancestor modal
+    // or override a nested control that already handled Escape.
+    e.stopPropagation();
+    if (e.defaultPrevented || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    onClose();
   }
 
   return (
