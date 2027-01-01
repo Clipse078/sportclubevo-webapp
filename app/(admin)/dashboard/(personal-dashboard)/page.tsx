@@ -1,6 +1,6 @@
 ﻿import { redirect } from "next/navigation";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
-import ClubDashboardView from "@/components/admin/dashboard/ClubDashboardView";
+import { loadClubDashboardViewNode } from "@/components/admin/dashboard/ClubDashboardView";
 import { PageShell } from "@/components/ui/page";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { resolveWorkspaceContextFromSessionUser } from "@/lib/workspace/workspace-context";
@@ -29,13 +29,15 @@ export default async function DashboardPage({
     ? await runWithSceHotfixLogin01Trace("search-params", () => searchParams)
     : await searchParams;
 
+  const personalDashboard = await loadClubDashboardViewNode({
+    authenticatedSession: session,
+    calendarMonthParam: params.monat ?? null,
+  });
+
   return (
     <PageShell fullWidth>
       <SceWorkspaceChrome breadcrumbs={[{ label: "Dashboard" }]} breadcrumbsClassName="hidden sm:flex" density="standard">
-        <ClubDashboardView
-          authenticatedSession={session}
-          calendarMonthParam={params.monat ?? null}
-        />
+        {personalDashboard}
       </SceWorkspaceChrome>
     </PageShell>
   );

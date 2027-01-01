@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/components/admin/dashboard/ClubDashboardView", () => ({
   default: mocks.clubDashboard,
+  loadClubDashboardViewNode: mocks.clubDashboard,
 }));
 
 import DashboardPage from "../(personal-dashboard)/page";
@@ -47,5 +48,6 @@ describe("SCE-SUPERADMIN-SHELL-01B — /dashboard routing", () => {
 
     await expect(DashboardPage()).resolves.toBeDefined();
     expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.clubDashboard).toHaveBeenCalledWith(expect.objectContaining({authenticatedSession: expect.objectContaining({user: expect.objectContaining({activeTenantId: "tenant-1"})}), calendarMonthParam: null}));
   });
 });

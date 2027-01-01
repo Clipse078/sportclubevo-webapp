@@ -33,7 +33,8 @@ describe("FIN-01D budget editing performance contract", () => {
     expect(panel).toContain("yearPlaceholder");
     expect(panel).toContain('value={selectedYearId ?? ""}');
     const route = readFileSync(join(process.cwd(), "app/(admin)/dashboard/finance/budget/page.tsx"), "utf8");
-    expect(route).toContain('<FinanceBudgetPage searchParams={props.searchParams}');
+    expect(route).toContain("return loadFinanceBudgetPageNode({searchParams:props.searchParams, SceWorkspaceChrome, FinanceWorkspaceTabs})");
+    expect(route).not.toContain("<FinanceBudgetPage");
     const budgetPage = readFileSync(
       join(process.cwd(), "app/(admin)/dashboard/finance/budget/WorkspaceView.tsx"),
       "utf8",

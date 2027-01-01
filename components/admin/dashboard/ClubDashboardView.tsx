@@ -30,7 +30,7 @@ type ClubDashboardViewProps = {
   authenticatedSession?: Session | null;
 };
 
-export default async function ClubDashboardView({
+export async function loadClubDashboardViewNode({
   calendarMonthParam = null,
   authenticatedSession,
 }: ClubDashboardViewProps) {
@@ -137,4 +137,8 @@ async function getDashboardActor(userId: string, tenantId: string) {
   } catch {
     return denied;
   }
+}
+
+export default async function ClubDashboardView(props: ClubDashboardViewProps) {
+  return loadClubDashboardViewNode(props);
 }
