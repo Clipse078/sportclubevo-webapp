@@ -30,8 +30,29 @@ export function isolatedMedia(node) {
   return undefined;
 }
 
-function balancedSplit(units, count, measure) {
+function balancedSplit(units, count, measure, criticalTargetBytes) {
   const parts = [];
+  const cssOf = (start, end) => units.slice(start, end).map(unit => unit.css).join("");
+  // The balanced cut is a soft estimate because indivisible rule groups may
+  // straddle an equal-byte boundary. Enforce the actual cap for any splittable
+  // fragment, keeping a single oversized CSS rule intact rather than altering
+  // its syntax, layer, selector or cascade.
+  function emitBounded(start, end) {
+    const css = cssOf(start, end);
+    if (end - start === 1 || measure(css) <= criticalTargetBytes) {
+      parts.push({ css });
+      return;
+    }
+    let lo = start + 1;
+    let hi = end - 1;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (measure(cssOf(start, mid)) <= criticalTargetBytes) lo = mid;
+      else hi = mid - 1;
+    }
+    emitBounded(start, lo);
+    emitBounded(lo, end);
+  }
   let start = 0;
   for (let remaining = count; remaining > 1 && units.length - start >= remaining; remaining--) {
     const bytes = end => measure(units.slice(start, end).map(u => u.css).join(""));
@@ -44,10 +65,10 @@ function balancedSplit(units, count, measure) {
       else hi = mid;
     }
     if (lo > start + 1 && Math.abs(bytes(lo - 1) - target) < Math.abs(bytes(lo) - target)) lo--;
-    parts.push({ css: units.slice(start, lo).map(u => u.css).join("") });
+    emitBounded(start, lo);
     start = lo;
   }
-  if (start < units.length) parts.push({ css: units.slice(start).map(u => u.css).join("") });
+  if (start < units.length) emitBounded(start, units.length);
   return parts;
 }
 
@@ -77,7 +98,7 @@ export function partitionRootStyles(units, measure, { minimumConditionalBytes = 
     if (end <= start) return;
     const range = units.slice(start, end);
     const count = Math.min(range.length, Math.max(1, Math.ceil(measure(range.map(u=>u.css).join("")) / criticalTargetBytes)));
-    parts.push(...balancedSplit(range, count, measure));
+    parts.push(...balancedSplit(range, count, measure, criticalTargetBytes));
   };
   let start = 0;
   for (const run of selected) {
