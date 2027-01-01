@@ -90,6 +90,7 @@ export default async function InfoboardAdminPage({ searchParams }: {
             sport={tenantContext.sportCategory} light={tenantContext.infoboardDisplayTheme === "LIGHT"} />
         ) : tenantContext.timezone ? (
           <StudioWorkspace
+            fallbackSlug={boards.find(b=>b.templateType==="TAGESUEBERSICHT" && b.status!=="DISABLED")?.slug}
             searchParams={searchParams}
             tenant={{ ...tenantContext, timezone: tenantContext.timezone }}
             canManageStudio={sessionCanWriteInfoboard(session)}

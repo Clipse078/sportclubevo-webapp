@@ -1,0 +1,18 @@
+.active header, .active footer:not([data-testid="announcement-bar"]) {
+  background: var(--board-art) !important;
+}
+.active header img, .active main img {
+  object-fit: contain;
+  background: white;
+  border-radius: 16%;
+  padding: 2px;
+  box-sizing: border-box;
+}
+.active[data-theme="dark"] [data-testid="product-branding"] img {
+  filter: brightness(0) invert(1);
+}
+
+.active [data-testid="event-row"] {
+  box-shadow: inset 4px 0 var(--board-accent);
+  background-image: linear-gradient(105deg, color-mix(in srgb,var(--board-base) 7%,transparent),transparent 65%);
+}
