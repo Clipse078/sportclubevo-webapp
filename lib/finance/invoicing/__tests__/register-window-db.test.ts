@@ -1,5 +1,5 @@
 import { beforeAll, afterAll, describe, it, expect } from "vitest";
-import type { PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import { accessMigratedDatabase } from "../../../../scripts/stage/access-memory.mjs";
 import { assertSafeTestDatabase } from "@/lib/test/safe-test-database";
 import { createSafeTestPrismaClient } from "@/lib/test/safe-test-prisma";
@@ -60,7 +60,7 @@ describe("bounded tenant finance register",()=>{
     expect(pages.map(p=>p.rows.length)).toEqual([30,30,6]);
     expect(new Set(pages.flatMap(p=>p.rows.map(r=>r.key))).size).toBe(66);
     expect(pages[0].rows[0].key).toBe("party:"+key(0));
-    expect(pages[2].rows.at(-1)?.key).toBe("party:"+key(64));
+    expect(pages[2].rows.at(-1)).toMatchObject({key:"party:"+key(64),documents:1,deadline:null,allLate:false,balances:[]});
     expect(pages[0].open).toEqual([{currency:"CHF",amountMinor:3200},{currency:"EUR",amountMinor:3300}]);
     expect(pages[1].approvals).toBe(65);
     expect(JSON.stringify(pages)).not.toMatch(/Foreign|private|evidence|createdBy/);
@@ -156,6 +156,11 @@ describe("bounded tenant finance register",()=>{
     expect(result.open).toEqual(open);
     expect(result.late).toEqual(late);
     expect(result.approvals).toBe(3);
+    const searched=await registerPage(db,current,{...all,search:"Mixed supplier"});
+    expect(searched.rows).toEqual(result.rows);
+    expect(searched.approvals).toBe(result.approvals);
+    expect(searched.open).toEqual(result.open);
+    expect(searched.late).toEqual(result.late);
     const archived=await registerPage(db,current,{...all,filter:"archive"});
     expect(archived.rows).toEqual([expect.objectContaining({key:"party:archived",documents:1,allLate:true,balances:[{currency:"CHF",amountMinor:1000}]})]);
     expect(archived.open).toEqual(open); expect(archived.late).toEqual(late);
@@ -200,6 +205,7 @@ describe("bounded tenant finance register",()=>{
       expect(result.parties).toHaveLength(300);
       expect(result.bills).toHaveLength(900);
     };
+    let lastRawArgs:Parameters<PrismaClient["$queryRaw"]>|undefined;
     const boundedRead=async()=>{
       let rawCalls=0;
       const instrumented=new Proxy(db,{
@@ -207,6 +213,7 @@ describe("bounded tenant finance register",()=>{
           if(key!=="$queryRaw")return Reflect.get(client,key,client);
           return async(...args:Parameters<PrismaClient["$queryRaw"]>)=>{
             rawCalls++;
+            lastRawArgs=args;
             return client.$queryRaw(...args);
           };
         },
@@ -236,6 +243,19 @@ describe("bounded tenant finance register",()=>{
         serializedBytes:metrics.bytes[0],p50:sorted[4],p75:sorted[7],p95:sorted[9],worst:sorted[9]}));
     }
     if(realPostgres){
+      // Explain only after all paired samples. Retain the same ten observations,
+      // one raw call per measured read and exact 10% threshold. Do not emit SQL
+      // parameters or row content; the plan's operations and durations suffice.
+      if(!lastRawArgs||!Array.isArray(lastRawArgs[0]))throw Error("Expected the measured tagged SQL query");
+      const query=Prisma.sql(lastRawArgs[0] as unknown as TemplateStringsArray,...lastRawArgs.slice(1));
+      type PlanNode={"Node Type":string;"Actual Total Time"?:number;"Actual Rows"?:number;"Actual Loops"?:number;Plans?:PlanNode[]};
+      type PlanSummary={Plan:PlanNode;"Planning Time":number;"Execution Time":number};
+      const [explained]=await db.$queryRaw<{"QUERY PLAN":PlanSummary[]}[]>`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${query}`;
+      const plan=explained["QUERY PLAN"][0];
+      const flatten=(node:PlanNode):object[]=>[{
+        node:node["Node Type"],ms:node["Actual Total Time"],rows:node["Actual Rows"],loops:node["Actual Loops"],
+      },...(node.Plans??[]).flatMap(flatten)];
+      console.log("SCE_REGISTER_QUERY_PLAN",JSON.stringify({planningMs:plan["Planning Time"],executionMs:plan["Execution Time"],nodes:flatten(plan.Plan)}));
       const p75=(values:number[])=>[...values].sort((a,b)=>a-b)[7];
       expect(p75(bounded.ms),"Exact local PostgreSQL paired p75 must not regress by more than 10%").toBeLessThanOrEqual(p75(baseline.ms)*1.1);
     }
