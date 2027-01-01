@@ -1,3 +1,4 @@
+import { ActivityIcon } from "../screen1/ActivityIcon";
 import { TournamentGrid } from "../screen1/TournamentGrid";
 import Image from "next/image";
 import styles from "./ExampleSchedule.module.css";
@@ -9,7 +10,7 @@ export function ExampleSchedule({ teams = 8 }: { teams?: number } = {}){
     <div className={styles.notice}>BEISPIELPLAN · KEINE TERMINE AN DIESEM TAG · NUR IN DER VORSCHAU</div>
     <div className={styles.schedule}>
 <div className={styles.block+" "+styles.eight}>
-<div className={styles.clock}><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v5M7 21h10"/></svg>TURNIER</b>12:30<small>bis 15:00</small><i>Brüel Cup</i><small>F-Junioren · {teams} Teams</small></div>
+<div className={styles.clock}><b><ActivityIcon kind="TOURNAMENT" />TURNIER</b>12:30<small>bis 15:00</small><i>Brüel Cup</i><small>F-Junioren · {teams} Teams</small></div>
 <TournamentGrid example pitch={null} entries={[
   "FC Allschwil", "FC Therwil", "FC Reinach", "FC Aesch",
   "FC Pratteln", "SC Binningen", "FC Arlesheim", "FC Oberwil",
@@ -23,12 +24,12 @@ export function ExampleSchedule({ teams = 8 }: { teams?: number } = {}){
 <div>KABINE</div>
 <div>PLATZ</div></div>
 <div className={styles.block+" "+styles.grid+" "+styles.match}>
-<div className={styles.clock}><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M2 5h20v14H2ZM12 5v14M2 9h3v6H2M22 9h-3v6h3M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>TESTSPIEL</b>15:30<small>bis 17:15</small></div>
+<div className={styles.clock}><b><ActivityIcon kind="MATCH" />TESTSPIEL</b>15:30<small>bis 17:15</small></div>
 <div className={styles.team}><span><Image alt="" width={48} height={48} unoptimized src="/images/infoboard/studio/club-0.png" /><i>FC Allschwil II</i></span><span><Image alt="" width={48} height={48} unoptimized src="/images/infoboard/studio/club-1.png" /><i>FC Therwil II</i></span></div>
 <div className={styles.room}><span>01</span><span>02</span></div>
 <div className={styles.pitch}><span>HAUPTPLATZ</span></div></div>
 <div className={styles.block+" "+styles.grid+" "+styles.training}>
-<div className={styles.clock}><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M10 4h4l5 15H5ZM3 21h18M8 12h8"/></svg>TRAINING</b>18:45<small>bis 20:15</small></div>
+<div className={styles.clock}><b><ActivityIcon kind="TRAINING" />TRAINING</b>18:45<small>bis 20:15</small></div>
 <div className={styles.team}><span><Image alt="" width={48} height={48} unoptimized src="/images/infoboard/studio/club-0.png" /><i>Junioren B1</i></span><span><Image alt="" width={48} height={48} unoptimized src="/images/infoboard/studio/club-0.png" /><i>Junioren C1</i></span></div>
 <div className={styles.room}><span>E3</span><span>E2</span></div>
 <div className={styles.pitch}><span>KUNSTRASEN 2 B</span><span>KUNSTRASEN 3 A</span></div></div></div>
