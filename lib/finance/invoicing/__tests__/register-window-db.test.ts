@@ -95,6 +95,26 @@ describe("bounded tenant finance register",()=>{
     const denied={...both,deniedPermissionKeys:new Set([PERMISSIONS.PEOPLE_VIEW])};
     expect((await registerPage(db,denied,request)).rows.map(r=>r.key)).toEqual(["sponsor:donor"]);
   });
+  it("uses only stored supplier identities even for linked contacts, with exact legacy key parity",async()=>{
+    const db=fixture.db;
+    await db.clubFinanceParty.createMany({data:[
+      {tenantId,id:"linked-supplier",source:"member:active",identity:"member:active",name:"Stored supplier",email:"supplier@fixture.invalid",address:{},customer:true,supplier:true,updatedBy:"fixture"},
+      {tenantId:other,id:"linked-supplier",source:"member:active",identity:"member:active",name:"Foreign supplier",email:"foreign@fixture.invalid",address:{},customer:true,supplier:true,updatedBy:"fixture"},
+      {tenantId,id:"legacy-supplier",source:"single:legacy-bill",identity:"legacy-supplier",name:"Stored legacy",email:"",address:{},customer:false,supplier:true,updatedBy:"fixture"},
+    ]});
+    await db.clubSupplierBill.createMany({data:[1,2].map(i=>({
+      tenantId,id:"legacy-doc-"+i,partyId:"legacy-supplier",supplierName:"Stored legacy",number:"legacy-"+i,normalized:"legacy-"+i,
+      title:"Legacy projection",issuedOn:"2025-03-01",dueOn:"2025-06-10",amountMinor:100,currency:"CHF",evidence:"private",createdBy:"fixture",status:"PENDING",
+    }))});
+    const permitted={...actor,permissionKeys:new Set([...actor.permissionKeys,PERMISSIONS.PEOPLE_VIEW,PERMISSIONS.SPONSORING_VIEW])};
+    const current=await registerPage(db,permitted,{...all,search:"Stored supplier"});
+    expect(current.rows).toEqual([expect.objectContaining({key:"member:active",name:"Stored supplier",email:"supplier@fixture.invalid",documents:0,singleNumber:null})]);
+    expect((await registerPage(db,actor,{...all,search:"Stored supplier"})).rows).toEqual(current.rows);
+    expect((await registerPage(db,permitted,{...all,search:"Directory active"})).total).toBe(0);
+    expect((await registerPage(db,permitted,{...all,search:"Foreign supplier"})).total).toBe(0);
+    const legacy=await registerPage(db,actor,{...all,search:"Stored legacy"});
+    expect(legacy.rows).toEqual([expect.objectContaining({key:"single:legacy-bill",singleNumber:"legacy-2",documents:2,balances:[{currency:"CHF",amountMinor:200}]})]);
+  });
   it("measures bounded register reads against the former whole-register projection at 900-document scale", async()=>{
     const db=fixture.db;
     const tenantId="window-scale";

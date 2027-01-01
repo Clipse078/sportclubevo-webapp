@@ -70,7 +70,7 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
     AND issued <= ${period.cutoff ?? period.end + "-31"}` : Prisma.sql`true`;
   const source = suppliers ? Prisma.sql`
     SELECT p.key, b.number, b.title, b."issuedOn" issued, b."dueOn" due, b.status,
-      b.currency, b."amountMinor" amount, p.name, p.email
+      b.currency, b."amountMinor" amount
     FROM "ClubSupplierBill" b JOIN parties p ON p.id=b."partyId" WHERE b."tenantId"=${tenant}
   ` : Prisma.sql`
     SELECT CASE WHEN target LIKE 'manual:%' THEN 'single:' || id ELSE target END key,
@@ -78,22 +78,33 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
       'CHF'::text currency, "amountMinor" amount, snapshot->'debtor'->>'name' name,
       snapshot->'debtor'->>'email' email FROM "ClubInvoice" WHERE "tenantId"=${tenant}
   `;
+  // The supplier projection has no live member/sponsor directory and every
+  // supplier document already joins its tenant's stored party. Avoid sorting
+  // every bill and full-joining an empty directory just to recover the same
+  // party name/email. The conditional number retains legacy single-key parity.
+  const accounts = suppliers ? Prisma.sql`
+    SELECT p.key, p.name, p.email, p.archived,
+      l.single_number
+    FROM parties p LEFT JOIN (
+      SELECT key,max(number) single_number FROM docs WHERE key LIKE 'single:%' GROUP BY key
+    ) l USING(key) WHERE p.supplier
+  ` : Prisma.sql`
+    WITH directory AS (${directory(ctx, false)}), latest AS (
+      SELECT DISTINCT ON (key) key, name, email, number FROM docs ORDER BY key, number DESC
+    )
+    SELECT key, coalesce(CASE WHEN NOT coalesce(p.archived,false) THEN c.name END,p.name,l.name,'') name,
+      coalesce(p.email,c.email,l.email,'') email,coalesce(p.archived,false) archived,
+      CASE WHEN key LIKE 'single:%' THEN l.number END AS single_number
+    FROM parties p FULL JOIN directory c USING(key) FULL JOIN latest l USING(key)
+    WHERE p.customer OR c.key IS NOT NULL OR l.key IS NOT NULL
+  `;
   // Scope, aggregate and filter before paging. Manual invoices stay distinct. All
   // metrics share the same snapshot, even on a zero-hit search or a shrinking page.
   const [result] = await db.$queryRaw<{ payload: RegisterPage }[]>`
     WITH parties AS (
       SELECT coalesce(source,'party:'||id) key,id,name,email,archived,customer,supplier
       FROM "ClubFinanceParty" WHERE "tenantId"=${tenant}
-    ), directory AS (${directory(ctx, suppliers)}), docs AS (${source}),
-    latest AS (
-      SELECT DISTINCT ON (key) key, name, email, number FROM docs ORDER BY key, number DESC
-    ), accounts AS (
-      SELECT key, coalesce(CASE WHEN NOT coalesce(p.archived,false) THEN c.name END,p.name,l.name,'') name,
-        coalesce(p.email,c.email,l.email,'') email,coalesce(p.archived,false) archived,
-        CASE WHEN key LIKE 'single:%' THEN l.number END AS single_number
-      FROM parties p FULL JOIN directory c USING(key) FULL JOIN latest l USING(key)
-      WHERE ${suppliers ? Prisma.sql`p.supplier` : Prisma.sql`p.customer OR c.key IS NOT NULL OR l.key IS NOT NULL`}
-    ), scoped AS (
+    ), docs AS (${source}), accounts AS (${accounts}), scoped AS (
       SELECT *, status NOT IN ('PAID','VOID') unpaid FROM docs WHERE ${inPeriod}
     ), stats AS (
       SELECT key,count(*) n,min(due) FILTER (WHERE unpaid) deadline,
