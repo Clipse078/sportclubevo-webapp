@@ -102,34 +102,37 @@ export default async function AufgabenPage({ searchParams }: Props) {
           : "meine";
 
   if (effectiveBereich === "meine") {
-    const [linkedPerson,linkedPersonIdentity,inbox] = await Promise.all([
-      getPersonNameByUserId(session.user.id),
-      resolvePersonUserIdentityByUserId(tenantId, session.user.id),
-      inboxPage({tenantId,userId:session.user.id,permissionKeys:capabilities.permissionKeys},inboxFilter,params.page,timeZone),
+    // The route already resolved this user's platform and tenant permissions.
+    const actor = { tenantId, userId: session.user.id, permissionKeys: capabilities.permissionKeys };
+    const quickCreateCaps = resolveQuickCreateCapabilities(actor);
+    const canCreateTask = hasTaskPermission(actor, PERMISSIONS.TASKS_CREATE);
+    const canCreateReq = canCreateRequirement(actor);
+    const showTaskQuickCreate = canCreateTask && quickCreateCaps.canCreateSelf;
+
+    // The inbox and optional composer identity are independent authorized reads.
+    // Do not serialize the inbox behind identity lookups or load composer-only
+    // identity for users without the task quick-create control.
+    const [inbox, linkedPerson, linkedPersonIdentity] = await Promise.all([
+      inboxPage(actor, inboxFilter, params.page, timeZone),
+      showTaskQuickCreate ? getPersonNameByUserId(session.user.id) : null,
+      showTaskQuickCreate ? resolvePersonUserIdentityByUserId(tenantId, session.user.id) : null,
     ]);
-    if(inbox.page>inbox.pages) redirect(buildPersonalInboxFilterHref(inboxFilter));
+    if (inbox.page > inbox.pages) redirect(buildPersonalInboxFilterHref(inboxFilter));
     const identity = resolveAccountIdentityName({
       linkedPerson,
       sessionFirstName: session.user.firstName,
       sessionLastName: session.user.lastName,
       tenantName: tenant?.name,
     });
-
-    // The route already resolved this user's platform and tenant permissions.
-    const actor = { tenantId, userId: session.user.id, permissionKeys: capabilities.permissionKeys };
-    const quickCreateCaps = resolveQuickCreateCapabilities(actor);
-    const canCreateTask = hasTaskPermission(actor, PERMISSIONS.TASKS_CREATE);
-    const canCreateReq = canCreateRequirement(actor);
-
     const items = inbox.items.map(action=>mapPersonalActionToListItem(action,fmtCfg,locale,timeZone));
     const meineCreateChooser = (
       <AufgabenWorkspaceCreateChooser
         variant="meine"
-        canCreateTask={canCreateTask && quickCreateCaps.canCreateSelf}
+        canCreateTask={showTaskQuickCreate}
         canCreateRequirement={canCreateReq}
         timeZone={timeZone}
         meineQuickCreate={
-          quickCreateCaps.canCreateSelf
+          showTaskQuickCreate
             ? {
                 canCreateSelf: quickCreateCaps.canCreateSelf,
                 canAssignOthers: quickCreateCaps.canAssignOthers,

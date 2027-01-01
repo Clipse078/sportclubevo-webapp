@@ -1,0 +1,10 @@
+{
+  "areas": [
+    "module-review"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "Reuse the CR084 web task composer gate on the paginated personal inbox. No API, mobile route or data model change.",
+  "access": "Resolve task creation and self-assignment rights before loading the account label and linked person. Preserve tenant-scoped inbox visibility independently.",
+  "verification": "Signed-in phone and desktop filtered page transitions and keyboard navigation on an isolated tenant. Retain native verification before release."
+}

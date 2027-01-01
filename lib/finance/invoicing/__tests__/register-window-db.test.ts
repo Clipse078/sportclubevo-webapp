@@ -26,7 +26,11 @@ beforeAll(async()=>{
     tenantId,id:key(i),partyId:key(i),supplierName:"Synthetic",number:key(i),normalized:key(i),
     title:i===65?"Literal 100%_":"Season",issuedOn:i<32?"2025-03-01":"2025-04-01",dueOn:"2025-06-10",
     amountMinor:100,currency:i%2?"EUR":"CHF",evidence:"private",createdBy:"author",
-    status:i===64?"PAID":"PENDING",
+    ...(i===64 ? {
+      status:"PAID", approvedBy:"independent-reviewer", approvedAt:new Date("2025-04-02T12:00:00Z"),
+      closedBy:"bookkeeper", closedAt:new Date("2025-04-03T12:00:00Z"),
+      paidOn:"2025-04-03", note:"Synthetic payment record",
+    } : {status:"PENDING"}),
   }))});
   await db.clubInvoice.createMany({data:[0,1,2,3].map(i=>({
     tenantId:i===3?other:tenantId,id:key(i),number:key(i),batch:key(i),
