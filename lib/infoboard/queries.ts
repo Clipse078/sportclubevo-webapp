@@ -12,6 +12,8 @@
  *     not copied.
  */
 
+import {hasSharedLayout} from "./shared-layout";
+import {parseScreen1StudioJson} from "./screen1-studio-types";
 import { prisma } from "@/lib/db/prisma";
 import type {
   InboardRow,
@@ -100,6 +102,7 @@ export async function createInfoboard(
       ? Math.max(...existing.map((b) => b.sortOrder)) + 1
       : 0);
 
+  const linked=existing.length?(await prisma.infoboard.findMany({where:{tenantId:input.tenantId},select:{screen1StudioJson:true,displayTheme:true}})).find(b=>hasSharedLayout(b.screen1StudioJson)):undefined;
   return prisma.infoboard.create({
     data: {
       tenantId: input.tenantId,
@@ -113,6 +116,10 @@ export async function createInfoboard(
         displayTheme: input.draftSettings.theme,
       } : {}),
       templateType: input.templateType ?? "TAGESUEBERSICHT",
+      ...(linked?{displayTheme:linked.displayTheme,screen1StudioJson:JSON.stringify({
+        cardOverrides:{},design:parseScreen1StudioJson(linked.screen1StudioJson).design,
+        individualLayout:{theme:input.draftSettings?.theme??null}
+      })}:{}),
       sortOrder: nextSortOrder,
     },
   }) as unknown as Promise<InboardRow>;

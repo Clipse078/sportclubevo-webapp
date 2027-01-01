@@ -1,4 +1,5 @@
 "use client";
+import {defaultDesign,designs} from "@/lib/infoboard/display-design";
 
 import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -22,6 +23,11 @@ import type { InfoboardDisplayTheme } from "@/lib/publishing/infoboard/display-t
 import { cn } from "@/lib/cn";
 
 type PreviewStudioProps = {
+  startEditing?:boolean;
+  boards?: {slug:string;name:string;map:boolean}[];
+  secondBoardId?:string;
+  mapSlug?:string;
+  shared?:boolean;
   management?: ReactNode;
   paired?: boolean;
   initialView?: string;
@@ -32,6 +38,8 @@ type PreviewStudioProps = {
   initialDisplayTheme: InfoboardDisplayTheme;
   timeZone: string;
   screen1BoardId?: string | null;
+  fallbackSlug?:string;
+  brand?: import("../studio/DisplayStudio").ClubBrand;
   initialStudio?: Screen1StudioConfig;
   canManageStudio?: boolean;
 };
@@ -48,7 +56,7 @@ const STUDIO_SOURCE = "infoboard-preview-studio";
 const FRAME_SOURCE = "infoboard-preview-frame";
 
 export function PreviewStudio({
-  management,
+  startEditing=false,boards,secondBoardId,mapSlug,shared=false,management,
   paired = false,
   initialView,
   startLive = false,
@@ -58,6 +66,8 @@ export function PreviewStudio({
   initialDisplayTheme,
   timeZone,
   screen1BoardId = null,
+  fallbackSlug,
+  brand,
   initialStudio,
   canManageStudio = false,
 }: PreviewStudioProps) {
@@ -67,7 +77,8 @@ export function PreviewStudio({
   const [view, setView] = useState(() => studioView(initialView, paired, initialScreen));
   const screen = view === "2" ? "2" : "1";
   const [managing, setManaging] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [wide,setWide]=useState(false);
+  const [editing, setEditing] = useState(startEditing);
   const [live, setLive] = useState(startLive);
   const [past, setPast] = useState<Screen1StudioConfig[]>([]);
   const [future, setFuture] = useState<Screen1StudioConfig[]>([]);
@@ -97,7 +108,33 @@ export function PreviewStudio({
   };
 
   const [saved, setSaved] = useState(studio);
-  const dirty = saved !== studio;
+  const [sync,setSync]=useState(shared);
+  const [savedTheme,setSavedTheme]=useState(initialDisplayTheme);
+  const [refresh,setRefresh]=useState(false);
+  useEffect(()=>{if(refresh){const url=new URL(window.location.href);url.searchParams.delete('displayTheme');url.searchParams.set('edit','1');window.location.replace(url.href)}},[refresh]);
+  const dirty = !refresh && ( saved !== studio || sync!==shared || (editing && displayTheme!==savedTheme));
+  const second=screen==="2";
+  const boardId=second?secondBoardId:screen1BoardId;
+  const [pending,setPending]=useState(false);
+  const [failure,setFailure]=useState("");
+  async function createMap(){
+    setPending(true);
+    try{
+      const response=await fetch("/api/infoboards",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({name:"Anlageplan",templateType:"ANLAGENUEBERSICHT",draft:true,subtitle:"Feldbelegung",theme:displayTheme})});
+      if(!response.ok)throw new Error();
+      const result=await response.json();
+      navigateBoard("2",result.board.slug,true);
+    }catch{setFailure("Entwurf konnte nicht erstellt werden.");setPending(false)}
+  }
+  function navigateBoard(next:StudioView,slug?:string,edit=false){
+    const url=new URL(window.location.href);
+    url.searchParams.set("screen",next);
+    url.searchParams.delete("displayTheme");
+    if(slug)url.searchParams.set("board",slug);else url.searchParams.delete("board");
+    if(edit)url.searchParams.set("edit","1");else url.searchParams.delete("edit");
+    window.location.assign(url.href);
+  }
   useEffect(() => {
     if (!dirty) return;
     function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = ""; }
@@ -201,6 +238,7 @@ export function PreviewStudio({
   useEffect(() => {
     const url = new URL(window.location.href);
     url.searchParams.set("screen", view);
+    url.searchParams.delete("edit");
     url.searchParams.set("displayTheme", displayTheme);
     if (live) {
       url.searchParams.delete("date");
@@ -249,6 +287,7 @@ export function PreviewStudio({
   }
 
   function selectScreen(next: StudioView) {
+    if(boards && next!==view){navigateBoard(next,next==="2"?mapSlug:fallbackSlug);return}
     setView(next);
     setEditing(false);
     if (next === "2") updateSelectedCardKey(null);
@@ -263,7 +302,7 @@ export function PreviewStudio({
   }
 
   const frames = studioFrames(view, date, time, displayTheme, autoRotate);
-  const showEditor = editing && screen === "1" && screen1BoardId != null && canManageStudio;
+  const showEditor = editing && boardId != null && canManageStudio;
   return (
     <section className={styles.studio}>
       <div className={styles.toolbar}>
@@ -277,11 +316,17 @@ export function PreviewStudio({
         </div>
         <div className={styles.actions}>
           {dirty && <span role="status">Ungespeichert</span>}
-          {canManageStudio && screen1BoardId && !managing && screen === "1" && (
+          {boards && boards.length>0 && !managing && <select className="rounded-xl border bg-transparent p-2 text-sm" aria-label="Anzeige auswählen" value={(second?mapSlug:fallbackSlug)??""} onChange={e=>{
+            const item=boards.find(b=>b.slug===e.target.value);
+            if(item)navigateBoard(item.map?"2":"1",item.slug)
+          }}><option disabled value="">Anzeige auswählen</option>{boards.map(b=><option key={b.slug} value={b.slug}>{b.name}</option>)}</select>}
+          {canManageStudio && second && !boardId && !managing && <button type="button" disabled={pending} onClick={createMap}>Anzeige 2 als Entwurf anlegen</button>}
+          {failure && <span role="alert">{failure}</span>}
+          {canManageStudio && boardId && !managing && (
             <button type="button" aria-expanded={editing} onClick={() => {
-              if (!editing) { setView("1"); setLive(false); }
-              setEditing(!editing);
-            }}>{editing ? "Schliessen" : "Tagesplan bearbeiten"}</button>
+              if (!editing) { setView(screen); setLive(false); }
+              setWide(false);setEditing(!editing);
+            }}>{editing ? "Schliessen" : second?"Anlageplan bearbeiten":"Tagesplan bearbeiten"}</button>
           )}
           {management && <button type="button" aria-pressed={managing} onClick={() => setManaging(!managing)}>
             {managing ? "Zum Studio" : "Anzeigen verwalten"}
@@ -289,12 +334,12 @@ export function PreviewStudio({
         </div>
       </div>
       {managing ? management : <>
-      <div className={styles.moment}>
+      <div className={styles.moment} title={timeZone}>
         <button type="button" aria-pressed={live} onClick={() => live ? setLive(false) : resetToNow()}>
           {live ? "Jetzt · Zeit anhalten" : "Simulation · Zurück zu jetzt"}
         </button>
-        {screen === "1" && <div className="grid gap-1 text-xs font-medium text-[var(--muted)]">
-          Tagesplan
+        {<div className="grid gap-1 text-xs font-medium text-[var(--muted)]">
+          {second?"Anlageplan":"Tagesplan"}
           <div
             role="radiogroup"
             aria-label="Darstellung"
@@ -371,21 +416,23 @@ export function PreviewStudio({
         </span>
       </div>
 
-      <div className={showEditor ? styles.edit : styles.viewer}>
+      <div className={showEditor && !wide ? styles.edit : styles.viewer}>
         <div className={frames.length === 2 ? styles.pair : styles.single}>
           {frames.map(frame => (
             <div key={frame.screen} className={styles.board}>
               <iframe
-                ref={frame.screen === "1" ? frameRef : undefined}
+                ref={frame.screen === screen ? frameRef : undefined}
                 key={frame.src}
-                src={frame.src}
+                src={frame.screen==="1" ? frame.src+(fallbackSlug?"&board="+encodeURIComponent(fallbackSlug):"")+(showEditor?"&example=1":"") : frame.src+(mapSlug?"&board="+encodeURIComponent(mapSlug):"")+(view==="both"?"":"&theme2="+displayTheme)}
                 title={frame.screen === "1" ? "Vorschau Tagesplan" : paired ? "Vorschau Anlageplan" : "Vorschau Anzeige 2"}
                 onLoad={() => {
-                  if (frame.screen === "1") pushStudioToFrame(studio);
+                  if (frame.screen === screen && view!=="both") pushStudioToFrame(studio);
                 }}
               />
               <div className={styles.caption}>
                 <strong>{frame.screen === "1" ? "01 · Tagesplan" : paired ? "02 · Anlageplan" : "02 · Anzeige"}</strong>
+                {showEditor && <span aria-live="polite">{displayTheme==="LIGHT"?"09 Daylight":"01 Midnight"} · {designs[(studio.design??defaultDesign).id]}</span>}
+                {showEditor && <button type="button" aria-expanded={!wide} onClick={()=>setWide(!wide)}>{wide?"Editor einblenden":"Grosse Vorschau"}</button>}
                 {paired && <button type="button" onClick={() => selectScreen(view === "both" ? frame.screen : "both")}>
                   {view === "both" ? "Vergrössern" : "Beide anzeigen"}
                 </button>}
@@ -393,14 +440,14 @@ export function PreviewStudio({
             </div>
           ))}
         </div>
-        {showEditor && screen1BoardId && <div className={styles.inspector}>
+        {showEditor && boardId && <div className={styles.inspector} style={wide?{display:"none"}:undefined}>
           <div className={styles.actions}>
             <button type="button" disabled={!past.length} onClick={() => restore(false)}>Rückgängig</button>
             <button type="button" disabled={!future.length} onClick={() => restore(true)}>Wiederholen</button>
           </div>
           <Screen1Studio
-            onSaved={setSaved}
-            boardId={screen1BoardId}
+            onSaved={next=>{setSaved(next);setSavedTheme(displayTheme);if(sync||shared)setRefresh(true)}}
+            brand={brand} light={displayTheme==="LIGHT"} boardId={boardId} mapMode={second} sync={sync} onSync={setSync} wasShared={shared}
             initialStudio={studio}
             pages={studioPages}
             selectedKey={selectedCardKey}

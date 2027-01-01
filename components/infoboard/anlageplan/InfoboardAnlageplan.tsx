@@ -28,6 +28,9 @@
  *   - NO editor geometry: no selection outlines, no bounding boxes, no drag handles
  */
 
+import designStyles from "./FacilityShell.module.css";
+import {artwork,defaultDesign} from "@/lib/infoboard/display-design";
+import type {Screen1StudioConfig} from "@/lib/infoboard/screen1-studio-types";
 import type { ReactElement, CSSProperties } from "react";
 import type { AnlageplanLivePayload } from "@/lib/publishing/infoboard/anlageplan-live-service";
 import { groupFacilityPitches } from "@/lib/publishing/infoboard/facility-group";
@@ -67,6 +70,8 @@ export type InfoboardAnlageplanShellConfig = {
 };
 
 export type InfoboardAnlageplanProps = {
+  studio?:Screen1StudioConfig|null;
+  displayTheme?:"DARK"|"LIGHT";
   payload: AnlageplanLivePayload;
   weather?: WeatherResult | null;
   richEventCards?: boolean;
@@ -95,7 +100,7 @@ export function InfoboardAnlageplan({
   richEventCards = false,
   branding,
   shellConfig,
-  liveClock = true,
+  liveClock = true,studio,displayTheme,
   tenantKey = null,
   transport = null,
 }: InfoboardAnlageplanProps): ReactElement {
@@ -111,10 +116,12 @@ export function InfoboardAnlageplan({
   const subtitleText = shellConfig?.subtitleText?.trim() ?? null;
   const announcement = shellConfig?.announcement ?? null;
   const theme = screen2.theme;
-  const { shellTheme, subtitlePlacement } = resolveKioskShellThemePresentation(theme);
+  const chromeTheme=displayTheme??theme;
+  const design=studio?.design??defaultDesign;
+  const { shellTheme, subtitlePlacement } = resolveKioskShellThemePresentation(chromeTheme);
   const headerWelcomeSubtitle =
     subtitleEnabled && subtitleText != null
-      ? resolveKioskHeaderWelcomeSubtitle(subtitleText, theme)
+      ? resolveKioskHeaderWelcomeSubtitle(subtitleText, chromeTheme)
       : null;
   const venueHeaderBranding = resolveVenueHeaderBrandingInput({
     tenantPrimaryColor:
@@ -165,10 +172,12 @@ export function InfoboardAnlageplan({
 
   return (
     <div
-      className={styles.root}
+      className={`${styles.root} ${designStyles.active}`}
       data-testid="infoboard-anlageplan-root"
-      data-theme={shellTheme}
-      style={KIOSK_SHELL_CSS_VARS as CSSProperties}
+      data-theme={resolveKioskShellThemePresentation(theme).shellTheme}
+      data-shell={shellTheme}
+      style={{...KIOSK_SHELL_CSS_VARS,"--board-accent":design.accent,
+        "--board-art":artwork(design,chromeTheme==="LIGHT"),"--footer-art":artwork(design,chromeTheme==="LIGHT",true)} as CSSProperties}
     >
       {/* ── SHARED HEADER ─────────────────────────────────────────────── */}
       <KioskShellHeader
@@ -214,6 +223,7 @@ export function InfoboardAnlageplan({
 
       {/* ── SHARED FOOTER ─────────────────────────────────────────────── */}
       <KioskShellFooter
+        shellTheme={shellTheme}
         productLogoSrc={branding.productLogoSrc}
         announcement={announcement ?? undefined}
         {...KIOSK_SHELL_FOOTER_AMBIENT}

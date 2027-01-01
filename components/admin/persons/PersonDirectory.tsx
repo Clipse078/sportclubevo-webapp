@@ -3,7 +3,7 @@ import {MembershipPeriodPill} from "./PersonMembershipPeriodPill";
 import { MembershipCategoryPill } from "./MembershipCategoryManager";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useMemo, useState, useCallback, useEffect, useRef, useId } from "react";
+import { useMemo, useState, useCallback, useEffect, useLayoutEffect, useRef, useId } from "react";
 import Link from "next/link";
 import IntentLink from "@/components/sce/navigation/IntentLink";
 import { useRouter } from "next/navigation";
@@ -112,7 +112,10 @@ export default function PersonDirectory({
     },180);
     return ()=>{active=false;clearTimeout(timer);};
   },[initialWindow,readWindowAction,remoteChanged,filter,requestKey]);
+  const focusIntent=useRef<{index:number;trigger:HTMLElement}|null>(null);
   const resetWindow=useCallback(()=>{
+    // A newer search/filter intent supersedes a pending pagination focus.
+    focusIntent.current=null;
     setLimit(BATCH_SIZE);setPage(0);setRemoteChanged(true);setRequestEpoch(n=>n+1);
   },[]);
   const filtered=useMemo(()=>visiblePersons.filter(p=>matchesDirectoryFilter(p,filter)),[visiblePersons,filter]);
@@ -123,12 +126,17 @@ export default function PersonDirectory({
   const assignedCount=remote ? currentWindow?.assignedCount??0 : visiblePersons.filter(classified).length;
   const list = useRef<HTMLDivElement>(null);
   const searchInput=useRef<HTMLInputElement>(null);
-  const focusIndex = useRef<number | null>(null);
-  useEffect(() => {
-    if (focusIndex.current === null || loading) return;
-    const target=list.current?.children[focusIndex.current]?.querySelector("a");
+  // Commit focus with the matching page DOM, before it is painted. A passive
+  // effect can run after the next page is visible (and leave keyboard users on
+  // body). Never steal focus if the user moved to another control while loading.
+  useLayoutEffect(() => {
+    const intent=focusIntent.current;
+    if (!intent || loading) return;
+    focusIntent.current=null;
+    const active=document.activeElement;
+    if(active && active!==document.body && active!==intent.trigger) return;
+    const target=list.current?.children[intent.index]?.querySelector("a");
     if(target)target.focus();else searchInput.current?.focus();
-    focusIndex.current = null;
   }, [limit,currentWindow,loading]);
 
   const clearFilters = useCallback(() => {
@@ -474,15 +482,15 @@ export default function PersonDirectory({
           {remote && currentWindow && currentWindow.pages>1 ? (
             <nav aria-label="Personenseiten" className="flex flex-wrap items-center justify-center gap-2">
               <button type="button" className="fca-button-secondary min-h-11" disabled={currentWindow.page===0}
-                onClick={()=>{focusIndex.current=0;setRemoteChanged(true);setRequestEpoch(n=>n+1);setPage(currentWindow.page-1);}}>Zurück</button>
+                onClick={event=>{focusIntent.current={index:0,trigger:event.currentTarget};setRemoteChanged(true);setRequestEpoch(n=>n+1);setPage(currentWindow.page-1);}}>Zurück</button>
               <span className="text-xs tabular-nums text-[var(--muted)]">Seite {currentWindow.page+1} von {currentWindow.pages}</span>
               <button type="button" className="fca-button-secondary min-h-11" disabled={currentWindow.page+1>=currentWindow.pages}
-                onClick={()=>{focusIndex.current=0;setRemoteChanged(true);setRequestEpoch(n=>n+1);setPage(currentWindow.page+1);}}>Weiter</button>
+                onClick={event=>{focusIntent.current={index:0,trigger:event.currentTarget};setRemoteChanged(true);setRequestEpoch(n=>n+1);setPage(currentWindow.page+1);}}>Weiter</button>
             </nav>
           ) : !remote && visible.length < total ? (
             <button type="button" className="fca-button-secondary min-h-11"
-              onClick={() => {
-                focusIndex.current = visible.length;
+              onClick={event => {
+                focusIntent.current={index:visible.length,trigger:event.currentTarget};
                 setLimit(current => current + BATCH_SIZE);
               }}>
               Weitere {Math.min(BATCH_SIZE,total-visible.length)} anzeigen

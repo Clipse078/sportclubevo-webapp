@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ExampleSchedule } from "@/components/infoboard/preview/ExampleSchedule";
 import { notFound } from "next/navigation";
 import {
   PreviewFrameScreen1,
@@ -69,10 +70,11 @@ export default async function InfoboardPreviewFramePage({
     const { payload, weather, headerConfig } = await buildScreen1PreviewData(
       previewTenant,
       preview.now,
-      previewBuildOptions,
+      first(params.board) ? {...previewBuildOptions,boardSlug:first(params.board)} : previewBuildOptions,
     );
     return (
       <PreviewFrameScreen1
+        emptyPreview={first(params.example)==="1" && payload.feed.isEmpty ? <ExampleSchedule teams={first(params.teams) === "4" ? 4 : 8} /> : undefined}
         feed={payload.feed}
         branding={payload.branding}
         currentTimeIso={payload.currentTimeIso}
@@ -88,10 +90,11 @@ export default async function InfoboardPreviewFramePage({
     );
   }
 
-  const data = await buildScreen2PreviewData(previewTenant, preview.now);
+  const data = await buildScreen2PreviewData(previewTenant, preview.now,first(params.board));
   if (data.renderer === "anlageplan") {
     return (
       <PreviewFrameAnlageplan
+        studio={data.studio} displayTheme={parseInfoboardPreviewDisplayTheme(first(params.theme2),data.displayTheme??data.payload.screen2.theme)}
         payload={data.payload}
         weather={data.weather}
         shellConfig={data.shellConfig}
@@ -109,7 +112,7 @@ export default async function InfoboardPreviewFramePage({
       branding={data.payload.branding}
       currentTimeIso={data.payload.currentTimeIso}
       weather={data.weather}
-      theme={data.payload.theme}
+      theme={parseInfoboardPreviewDisplayTheme(first(params.theme2),data.payload.theme)}
     />
   );
 }

@@ -464,7 +464,7 @@ jobs:
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const cases=data.testResults.flatMap(result=>result.assertionResults??[]);
-          if(data.testResults.length!==9||cases.length!==39||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          if(data.testResults.length!==9||cases.length!==41||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
           console.log("Directory contact, family and consent picker overlap: "+cases.length+" passed, no skips.");
           JS
       - name: Upload synthetic screenshots
@@ -3434,7 +3434,9 @@ jobs:
         if: ${{ github.event.pull_request.head.ref == 'codex/stage-release-overlap-reconciliation-0101' && !cancelled() && steps.nav-candidate-build.outcome == 'success' }}
         run: |
           mkdir -p /tmp/sce-nav-paired
+          node --test scripts/stage/navigation-search-phase-probe.test.mjs
           cp scripts/stage/adaptive-navigation-paired-lab.ts /tmp/sce-nav-paired/lab.ts
+          cp scripts/stage/navigation-search-phase-probe.mjs /tmp/sce-nav-paired/navigation-search-phase-probe.mjs
           cp scripts/stage/compare-adaptive-navigation-lab.mjs /tmp/sce-nav-paired/compare.mjs
       - name: Exact candidate signed-in comparative navigation lab
         id: nav-paired-candidate
@@ -3502,6 +3504,7 @@ jobs:
           bash scripts/stage/feature-build-ci.sh install
           bash scripts/stage/feature-build-ci.sh build
           cp /tmp/sce-nav-paired/lab.ts scripts/stage/adaptive-navigation-paired-lab.ts
+          cp /tmp/sce-nav-paired/navigation-search-phase-probe.mjs scripts/stage/navigation-search-phase-probe.mjs
           env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_NAV_LAB_MODE=baseline SCE_NAV_LAB_SHA="$SCE_NAV_LAB_SHA" bash -euo pipefail <<'SH'
           export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
           export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"

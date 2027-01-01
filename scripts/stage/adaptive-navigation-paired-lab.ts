@@ -1,5 +1,6 @@
 // Same guarded synthetic fixture, selectors and conditions on the exact STAGE
 // baseline and candidate. This is a lab, not real-user task-time or field INP.
+import { SEARCH_PHASE_PROBE } from "./navigation-search-phase-probe.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -197,31 +198,9 @@ async function main(){
               // on either revision. Start the extra diagnostic on the same
               // proven accessible open surface as the scored samples.
               await openSearch();
-              await dialog.evaluate(el=>{
-                const modal=el as HTMLDialogElement;
-                const trace:{kind:string;ms:number}[]=[];
-                const mark=(kind:string,ms:number)=>{if(trace.length<100)trace.push({kind,ms:Math.round(ms*100)/100});};
-                const open=modal.showModal.bind(modal),close=modal.close.bind(modal);
-                modal.showModal=()=>{const t=performance.now();try{open();}finally{mark("native-open",performance.now()-t);}};
-                modal.close=(value?:string)=>{const t=performance.now();try{if(value===undefined)close();else close(value);}finally{mark("native-close",performance.now()-t);}};
-                const frames=new MutationObserver(()=>{
-                  const t=performance.now(),kind=modal.open?"open-frame":"close-frame";
-                  requestAnimationFrame(()=>mark(kind,performance.now()-t));
-                });
-                frames.observe(modal,{attributes:true,attributeFilter:["open"]});
-                const input=(event:Event)=>{
-                  if(event.target===modal||event.target instanceof Node&&modal.contains(event.target)||
-                    event.target instanceof Element&&event.target.closest('button[aria-label="Verein durchsuchen"]')){
-                    mark(event.type+"-dispatch",Math.max(0,performance.now()-event.timeStamp));
-                  }
-                };
-                document.addEventListener("click",input,true);
-                document.addEventListener("keydown",input,true);
-                (window as Window&{sceSearchPhaseCleanup?:()=>unknown}).sceSearchPhaseCleanup=()=>{
-                  frames.disconnect();document.removeEventListener("click",input,true);document.removeEventListener("keydown",input,true);
-                  Reflect.deleteProperty(modal,"showModal");Reflect.deleteProperty(modal,"close");return trace;
-                };
-              });
+              // Pass self-contained browser JavaScript. tsx may inject
+              // __name into nested named callbacks serialized by Playwright.
+              await page.evaluate(SEARCH_PHASE_PROBE);
               try{
                 await closeSearch();
                 await page.waitForTimeout(50);
@@ -237,7 +216,7 @@ async function main(){
                 console.log("SCE_NAV_SEARCH_PHASES",JSON.stringify({sha:expectedSha,mode,width,phases,nonScoring:true}));
               }
             }catch(error){
-              console.warn("SCE_NAV_SEARCH_PHASES_UNAVAILABLE",JSON.stringify({sha:expectedSha,mode,width,reason:error instanceof Error?error.name:"Unknown",nonScoring:true}));
+              console.warn("SCE_NAV_SEARCH_PHASES_UNAVAILABLE",JSON.stringify({sha:expectedSha,mode,width,reason:error instanceof Error?error.name:"Unknown",diagnosticCode:error instanceof Error&&error.message.includes("SEARCH_PHASE_NATIVE_DIALOG_NOT_FOUND")?"native-dialog-not-found":error instanceof Error&&error.message.includes("__name")?"transpiler-helper":"probe-execution",nonScoring:true}));
             }
           }
         }

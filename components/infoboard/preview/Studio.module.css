@@ -21,10 +21,19 @@
 .caption { padding:8px 0; font-size:.875rem; }
 .caption button { font-size:.8125rem; }
 .inspector { display:grid; gap:8px; }
-.inspector aside { max-height:70vh; }
+.inspector aside { height:clamp(370px, 64dvh, 690px); overflow:hidden; }
+.inspector > .actions button { flex:1; min-height:36px; padding:6px; }
+.edit .caption { gap:4px; flex-wrap:wrap; }
+.edit .caption span { color:var(--text-2); font-size:.8rem; }
+.edit .single { position:sticky; top:74px; z-index:2; background:var(--surface); border-radius:14px; }
+@container (max-width:919px) {
+  .edit .single { position:static; }
+  .edit .board iframe { max-height:42dvh; }
+  .inspector aside { height:clamp(360px, 55dvh, 560px); }
+}
 @container (min-width: 920px) {
   .pair { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .edit { grid-template-columns:minmax(0,1fr) 310px; }
+  .edit { grid-template-columns:minmax(0,1fr) 334px; }
 }
 @container (max-width: 520px) {
   .tabs { width:100%; }
@@ -34,4 +43,38 @@
   .moment label { min-width:0; flex:1 1 125px; }
   .moment input { max-width:100%; }
   .moment button { min-height:44px; }
+}
+
+.studio {gap:12px}
+.inspector aside {height:clamp(460px,68dvh,760px)}
+.moment {gap:6px;padding:9px 12px}
+.moment > button, .moment [aria-label="Schnelle Zeitanpassung"] button {font-size:.8125rem;padding-inline:10px}
+@container (min-width:920px){
+  .moment label {max-width:148px}
+  .edit .caption{font-size:.78rem}
+  .edit .caption button{padding:5px 9px;min-height:36px}
+  .edit .single{align-self:start}
+  .inspector{gap:6px}
+}
+@container (max-width:919px){
+  .edit .single {position:sticky;top:68px;z-index:3}
+  .edit .caption {padding:4px 0}
+  .edit .caption strong {display:none}
+  .edit .caption button {min-height:36px;padding:4px 8px}
+  .inspector aside {height:clamp(380px,52dvh,590px)}
+}
+
+@container (min-width:920px) and (max-width:1160px) {
+  .moment > span {display:none}
+  .moment label {max-width:132px}
+  .moment [aria-label="Schnelle Zeitanpassung"] {gap:4px}
+  .moment [aria-label="Schnelle Zeitanpassung"] button {padding-inline:7px;font-size:.75rem}
+  .moment > button {max-width:136px;padding:4px 8px;line-height:1.2}
+}
+@container (max-width:520px){
+  .edit .caption span {font-size:.75rem}
+  .edit .caption button {font-size:.75rem}
+  .moment [aria-label="Schnelle Zeitanpassung"] {display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+  .moment [aria-label="Schnelle Zeitanpassung"] button {padding-inline:3px}
+  .moment > span {display:none}
 }

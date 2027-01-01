@@ -1,4 +1,8 @@
 "use client";
+import { TournamentGrid, TEAMS_PER_PAGE } from "./TournamentGrid";
+import cup from "../preview/ExampleSchedule.module.css";
+import {artwork,readDesign,defaultDesign} from "@/lib/infoboard/display-design";
+import designStyles from "./DisplayDesign.module.css";
 /**
  * components/infoboard/screen1/InfoboardScreen1.tsx
  *
@@ -205,6 +209,7 @@ export type InfoboardScreen1Branding = {
 };
 
 export type InfoboardScreen1Props = {
+  emptyPreview?: import("react").ReactNode;
   feed: InfoboardScreen1Feed;
   branding?: InfoboardScreen1Branding;
   /** Tenant-configurable announcement bar. Not persisted. */
@@ -2036,6 +2041,7 @@ function EventCard({
 // ── Root component ────────────────────────────────────────────────────────────
 
 export function InfoboardScreen1({
+  emptyPreview,
   feed,
   branding,
   announcement,
@@ -2055,6 +2061,7 @@ export function InfoboardScreen1({
   const studio = studioProp ?? EMPTY_SCREEN1_STUDIO_CONFIG;
   const { tenant } = feed;
   const timeZone = tenant.timezone;
+  const design=readDesign(studio.design) ?? defaultDesign;
   const themeAttr = theme.toLowerCase();
 
   const clockSeed = currentTimeIso ?? feed.generatedAt;
@@ -2067,7 +2074,7 @@ export function InfoboardScreen1({
   // Header visibility settings (per-board config or defaults)
   const showTime = headerConfig?.showTime !== false;
   const showDate = headerConfig?.showDate !== false;
-  const showWeather = headerConfig?.showWeather === true;
+  const showWeather = studio.showWeather ?? (headerConfig?.showWeather === true);
   const subtitleEnabled = headerConfig?.subtitleEnabled !== false;
   const subtitleText = headerConfig?.subtitleText?.trim() ?? null;
   const pageHeadingText = headerConfig?.pageHeadingText?.trim() ?? null;
@@ -2127,11 +2134,25 @@ export function InfoboardScreen1({
     return computeEventDemand(event.type) * scale;
   }
 
-  const pages = paginateExpandedDisplayListWithPreferences(
+  const initialPages = paginateExpandedDisplayListWithPreferences(
     expandedItems,
     expandedDemands,
     { maxDemand: pageDemandMax, studio },
   );
+  // Rotate overflow through the existing board pager, even on a single-event day.
+  const pages: DisplayItem[][] = [];
+  const offsets = new Map<number, number>();
+  for (const page of initialPages) {
+    pages.push(page);
+    for (const entry of page) {
+      if (entry.kind !== "event" || entry.item.event.type !== "TOURNAMENT") continue;
+      const size = findEventExtension(entry.item.event.id, eventPresentation)?.participantAllocations?.length ?? 0;
+      for (let start = TEAMS_PER_PAGE; start < size; start += TEAMS_PER_PAGE) {
+        offsets.set(pages.length, start);
+        pages.push([entry]);
+      }
+    }
+  }
   const paginationContentKey = pages
     .map((page) =>
       page
@@ -2239,6 +2260,43 @@ export function InfoboardScreen1({
           const allocs = extension?.participantAllocations;
           const participantAllocations =
             allocs !== undefined && allocs.length > 0 ? allocs : undefined;
+          if (item.event.type === "TOURNAMENT" && participantAllocations?.length) {
+            const event = item.event;
+            const start = offsets.get(pageIndex) ?? 0;
+            const total = participantAllocations.length;
+            const from = formatTime(event.startAt, timeZone);
+            const to = event.endAt ? formatTime(event.endAt, timeZone) : null;
+            const logos = resolved.kind === "tournament"
+              ? resolved.presentation.showLogos : presentation.tournamentShowLogos;
+            return (
+              <li key={event.id} className={cup.live} data-type="TOURNAMENT"
+                style={{ flexGrow: demand }}>
+                <div className={cup.block + " " + cup.eight}>
+                  <div className={cup.clock}>
+                    <b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v5M7 21h10"/></svg>TURNIER</b>
+                    {from}
+                    {to && to !== from && <small>bis {to}</small>}
+                    <i>{event.displayTitle}</i>
+                    <small>{[statusLabel(item.temporal), total + (total === 1 ? " Team" : " Teams"),
+                      total > TEAMS_PER_PAGE ? (start / TEAMS_PER_PAGE + 1) + "/" + Math.ceil(total / TEAMS_PER_PAGE) : null
+                    ].filter(Boolean).join(" · ")}</small>
+                  </div>
+                  <TournamentGrid pitch={event.allocation.pitchLabel} offset={start}
+                    entries={participantAllocations.slice(start, start + TEAMS_PER_PAGE).map(team => {
+                      const identity = resolveTournamentParticipantIdentity(team);
+                      return {
+                        id: team.id,
+                        name: [identity.primary, identity.secondary].filter(Boolean).join(" · "),
+                        room: team.dressingRoomLabel,
+                        logo: <MatchClubLogo logoUrl={team.clubLogoUrl ?? null}
+                          clubName={identity.primary} testId={`tournament-participant-logo-${team.id}`}
+                          presentation="tournament" showLogos={logos} />,
+                      };
+                    })} />
+                </div>
+              </li>
+            );
+          }
           const cardStyle = resolveEventCardStyle(
             resolved,
             venuePresentationDensity,
@@ -2275,11 +2333,15 @@ export function InfoboardScreen1({
 
   return (
     <div
-      className={styles.root}
+      className={`${styles.root} ${designStyles.active}`}
       data-testid="infoboard-screen1-root"
       data-theme={themeAttr}
+      data-display-design={design.id}
       style={
         {
+          "--board-accent":design.accent,
+          "--board-art":artwork(design,theme==="LIGHT"),
+          "--footer-art":artwork(design,theme==="LIGHT",true),
           "--ib-training-logo-size":
             TRAINING_LOGO_SIZE_CSS[presentation.trainingLogoSize],
           "--ib-match-logo-size": MATCH_LOGO_SIZE_CSS[presentation.matchLogoSize],
@@ -2336,7 +2398,7 @@ export function InfoboardScreen1({
             <span className={styles.boardTitleText}>{pageHeadingText.toUpperCase()}</span>
           </div>
         )}
-        {visibleFeed.isEmpty ? (
+        {visibleFeed.isEmpty && emptyPreview && !liveClock ? emptyPreview : visibleFeed.isEmpty ? (
           <div className={styles.emptyFull} data-testid="empty-state-full">
             <p className={styles.emptyFullMessage}>
               {visibleFeed.emptyStateReason === "DAY_COMPLETED"
