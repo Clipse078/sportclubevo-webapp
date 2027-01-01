@@ -27,6 +27,14 @@ describe("Personal dashboard loading UX", () => {
     expect(commandCenter).toContain('mode="workspace"');
     expect(commandCenter.match(/<Suspense /g)).toHaveLength(1);
     expect(commandCenter).toContain("Suspense");
+    expect(commandCenter).toContain("const [programme, tasks, attention, quickAccess] = await Promise.all(");
+    expect(commandCenter).toContain("<ResolvedClubDashboardWorkspace");
+    expect(commandCenter).not.toMatch(/<ClubDashboard(?:Attention|Programme|Tasks|QuickAccess)SectionAsync/);
+    expect(commandCenter).toContain("prepared.getReady()");
+    expect(commandCenter).toContain("ready ? renderClubDashboardWorkspace(ready)");
+    const view = read("components/admin/dashboard/ClubDashboardView.tsx");
+    expect(view.indexOf("prepareClubDashboardWorkspace({")).toBeLessThan(view.indexOf("const [profile, tWelcome, resolvedActor, workspace]"));
+    expect(view).toContain("preparedWorkspace={workspace ?? undefined}");
   });
 
   it("dedupes work-section fetch between attention and tasks", () => {

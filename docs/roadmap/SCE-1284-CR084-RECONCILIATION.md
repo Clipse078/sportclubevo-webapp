@@ -1,0 +1,8 @@
+# CR084 reconciliation within #1284 (2027-01-01)
+
+- Exact predecessor `1873bacd19ced8a0fa358db03e902e15eee3d898`: authenticated paired lab [53185290982 / 164698029732](https://github.com/Clipse078/sportclubevo-webapp/actions/runs/53185290982/job/164698029732) failed only the hard mobile uncached p75 LCP gates at 390px (1248 ms) and 320px (1240 ms), both budget 1000 ms. Search opening at 390px/320px passed (67.8/66.8 ms); mobile CLS zero.
+- Earlier held #1237 exact candidate `5f7fd93c5ed1604181f475af9c3b628258ceabd9` demonstrated 948/956 ms at 390/320 on a separate branch ([paired verification](https://github.com/Clipse078/sportclubevo-webapp/actions/runs/53114420986/job/164475438046)); zero hard failures there, not final acceptance.
+- Reuse only the bounded request-local initial-render mechanism. Move the personal index out of the unconditional neutral ancestor loading boundary while retaining the URL, authenticated root layout, original platform redirect and exact dashboard loading component for slow reads. Start existing permission-projected section reads together with the greeting; resolve fast views within a shared 100ms deadline, preserve original pending/error/retry handling. No new access, cache or data timeout.
+- Preserve #1279 page markup, grid breakpoints, context line and section ordering; no held branch merge or unrelated layout changes. Governance lifecycle records the same URL as moved, not new.
+- Existing paired performance budgets remain unchanged; exact successor's authenticated desktop/mobile, full tests, visual review, native impact and 9.5/10 acceptance remain mandatory. No STAGE or PROD promotion based on predecessor/held evidence.
+

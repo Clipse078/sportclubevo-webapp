@@ -1,5 +1,12 @@
 {
-  "lifecycle": [],
+  "lifecycle": [
+    {
+      "sourceFile": "app/(admin)/dashboard/(personal-dashboard)/page.tsx",
+      "change": "MOVED",
+      "destinationSource": "app/(admin)/(personal-dashboard)/dashboard/page.tsx",
+      "rationale": "Keep the authenticated dashboard URL and route-specific loading UI while removing the redundant neutral ancestor loading boundary from the personal index only."
+    }
+  ],
   "recordOverrides": {
     "app/(admin)/dashboard/dokumentation/p/[pageId]/v/[versionId]/page.tsx": {
       "architecture": "NOT_APPLICABLE",

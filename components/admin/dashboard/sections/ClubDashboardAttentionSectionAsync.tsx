@@ -8,7 +8,7 @@ import {
   type ClubDashboardSectionsBaseProps,
 } from "./ClubDashboardSectionContext";
 
-export default async function ClubDashboardAttentionSectionAsync(
+export async function loadClubDashboardAttentionSectionAsyncNode(
   props: ClubDashboardSectionsBaseProps,
 ) {
   const [tAttention, tSection, outcome] = await Promise.all([
@@ -61,4 +61,8 @@ export default async function ClubDashboardAttentionSectionAsync(
       </div>
     </SceWorkspaceSectionShell>
   );
+}
+
+export default async function ClubDashboardAttentionSectionAsync(props: ClubDashboardSectionsBaseProps) {
+  return loadClubDashboardAttentionSectionAsyncNode(props);
 }

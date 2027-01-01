@@ -1,12 +1,6 @@
 [
   {
     "kind": "FRAMEWORK_FILE",
-    "sourceFile": "app/(admin)/dashboard/(personal-dashboard)/loading.tsx",
-    "urlPattern": "/dashboard",
-    "audience": "FRAMEWORK"
-  },
-  {
-    "kind": "FRAMEWORK_FILE",
     "sourceFile": "app/(admin)/dashboard/admin/commercial/billing/layout.tsx",
     "urlPattern": "/dashboard/admin/commercial/billing",
     "audience": "FRAMEWORK"

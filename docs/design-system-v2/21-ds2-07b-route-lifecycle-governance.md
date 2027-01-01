@@ -22,7 +22,7 @@ Authenticated browser coverage for this package: **none**.
 | Public renderable pages | 42 |
 | Public redirect aliases | 1 |
 | Route handlers | 746 |
-| Special Next.js framework files | 42 |
+| Special Next.js framework files | 41 |
 
 Redirect aliases reference a destination and are excluded from visual completion. Public pages keep public design-system rules and are not forced into authenticated workspace chrome. Print documents are an approved semantic exception.
 
@@ -132,7 +132,7 @@ None.
 | URL pattern | Architecture | Status | Priority | Source |
 | --- | --- | --- | --- | --- |
 | `/admin` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/admin/page.tsx` |
-| `/dashboard` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/(personal-dashboard)/page.tsx` |
+| `/dashboard` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/(personal-dashboard)/dashboard/page.tsx` |
 | `/dashboard/account` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/account/page.tsx` |
 | `/dashboard/activity/event/[eventId]` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/activity/event/[eventId]/page.tsx` |
 | `/dashboard/activity/training-session/[sessionId]` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/activity/training-session/[sessionId]/page.tsx` |
