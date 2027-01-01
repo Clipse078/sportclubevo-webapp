@@ -66,7 +66,7 @@ test("hover-only rules retain their exact conditional cascade position", () => {
   assert.equal(parts[2].media,undefined);
 });
 
-test("default partition prioritizes guaranteed narrow nonmatching links and coalesces blocking fragments", () => {
+test("default partition prioritizes guaranteed narrow nonmatching links and balances blocking fragments", () => {
   // Model the observed order/relative compressed sizes, while keeping the
   // real gzip measurement in the build script and every original CSS rule.
   const units=[
@@ -81,7 +81,8 @@ test("default partition prioritizes guaranteed narrow nonmatching links and coal
   assert.deepEqual(parts.filter(part=>part.media).map(part=>part.media),[
     "(min-width:40rem)","(min-width:40rem) and (any-hover:hover) and (prefers-reduced-motion:no-preference)"
   ]);
-  assert.equal(parts.filter(part=>!part.media).length,4);
+  assert.equal(parts.filter(part=>!part.media).length,5);
+  assert(parts.filter(part=>!part.media).every(part=>part.css.length<=19000), "No avoidable large blocking range");
   assert.equal(parts.map(part=>part.css).join(""),units.map(unit=>unit.css).join(""));
   assert(parts.some(part=>!part.media&&part.css.includes("h".repeat(2916))));
 });

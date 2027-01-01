@@ -25,6 +25,7 @@ import { WorkspaceVersionScanBadge } from "./WorkspaceVersionScanBadge";
 type WorkspaceDocumentRowProps = {
   document: WorkspaceDocumentListItemDto;
   isSelected?: boolean;
+  rowIndex?: number;
   /** Separate explicit multi-selection toggle; never changes inspector selection. */
   bulkSelected?: boolean;
   bulkDisabled?: boolean;
@@ -54,6 +55,7 @@ function renameAffordanceClass(isSelected: boolean): string {
 export function WorkspaceDocumentRow({
   document,
   isSelected = false,
+  rowIndex,
   bulkSelected,
   bulkDisabled = false,
   onToggleBulk,
@@ -128,6 +130,7 @@ export function WorkspaceDocumentRow({
     <>
       <tr
         role="row"
+        aria-rowindex={rowIndex}
         aria-selected={isSelected}
         tabIndex={0}
         data-row-selected={isSelected ? "true" : "false"}
@@ -180,7 +183,7 @@ export function WorkspaceDocumentRow({
                   event.stopPropagation();
                   setRenameOpen(true);
                 }}
-                className={`mt-0.5 inline-flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] ${renameAffordanceClass(isSelected)}`}
+                className={`mt-0.5 hidden size-9 shrink-0 sm:inline-flex sm:pointer-coarse:size-11 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] ${renameAffordanceClass(isSelected)}`}
                 data-testid="workspace-row-rename"
               >
                 <Pencil className="h-3.5 w-3.5" aria-hidden />

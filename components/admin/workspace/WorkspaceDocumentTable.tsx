@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { FolderInput, Layers, Link2, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, FolderInput, Layers, Link2, Search } from "lucide-react";
 import { buildWorkspaceInternalLink } from "@/lib/workspace/internal-links";
 import { discoverWorkspaceFiles, type WorkspaceFileFilter, type WorkspaceFileSort } from "@/lib/workspace/ui/workspace-list-discovery";
 
@@ -23,6 +23,7 @@ import { WorkspaceBatchMoveDialog } from "./WorkspaceBatchMoveDialog";
 import { WORKSPACE_BATCH_MOVE_LIMIT } from "@/lib/workspace/ui/workspace-batch-move";
 
 const BULK_LINK_LIMIT = 50;
+const DOCUMENT_PAGE_SIZE = 20;
 
 type BulkSelection = { scope: string; active: boolean; ids: string[]; status: "idle" | "pending" | "copied" | "failed" };
 
@@ -59,6 +60,28 @@ export function WorkspaceDocumentTable({
   const [sort, setSort] = useState<WorkspaceFileSort>("original");
   const filtered = useMemo(() => discoverWorkspaceFiles(documents, { query, filter, sort, locale }), [documents, query, filter, sort, locale]);
   const filterActive = query.trim() !== "" || filter !== "all";
+  // All matching authorized documents are still searched, counted and
+  // selectable. Render a finite page rather than mounting a folder's entire
+  // action-heavy table on a narrow device. Page changes never change scope.
+  const pageCount = Math.max(1, Math.ceil(filtered.length / DOCUMENT_PAGE_SIZE));
+  const selectionPage = () => {
+    const index = filtered.findIndex(document => document.id === selectedDocumentId);
+    return index < 0 ? null : Math.floor(index / DOCUMENT_PAGE_SIZE);
+  };
+  const [page, setPage] = useState(() => ({ index: selectionPage() ?? 0, selected: selectedDocumentId }));
+  if (page.selected !== selectedDocumentId) {
+    setPage({ index: selectionPage() ?? Math.min(page.index, pageCount - 1), selected: selectedDocumentId });
+  } else if (page.index >= pageCount) {
+    setPage({ ...page, index: pageCount - 1 });
+  }
+  const pageIndex = Math.min(page.index, pageCount - 1);
+  const pageStart = pageIndex * DOCUMENT_PAGE_SIZE;
+  const pageEnd = Math.min(pageStart + DOCUMENT_PAGE_SIZE, filtered.length);
+  const pageDocuments = filtered.slice(pageStart, pageEnd);
+  function goToPage(index: number) {
+    const target = Math.max(0, Math.min(index, pageCount - 1));
+    setPage(current => current.index === target ? current : { ...current, index: target });
+  }
   const eligible = useMemo(() => filtered.filter(document => document.status === "ACTIVE"), [filtered]);
   const scope = useMemo(() => JSON.stringify([query, filter, eligible.map(document => document.id).sort()]), [query, filter, eligible]);
   const [bulk, setBulk] = useState<BulkSelection>({ scope, active: false, ids: [], status: "idle" });
@@ -118,11 +141,11 @@ export function WorkspaceDocumentTable({
       <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] px-4 py-2">
         <label className="relative flex min-w-0 flex-1 basis-44 items-center">
           <Search className="pointer-events-none absolute left-3 h-4 w-4 text-[var(--muted)]" aria-hidden />
-          <input type="search" value={query} onChange={event => setQuery(event.target.value)}
+          <input type="search" value={query} onChange={event => { setQuery(event.target.value); goToPage(0); }}
             aria-label={t("searchInFolder")} placeholder={t("searchInFolder")}
             className="min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] pl-9 pr-3 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]" />
         </label>
-        <select value={filter} aria-label={t("fileTypeLabel")} onChange={event => setFilter(event.target.value as WorkspaceFileFilter)}
+        <select value={filter} aria-label={t("fileTypeLabel")} onChange={event => { setFilter(event.target.value as WorkspaceFileFilter); goToPage(0); }}
           className="min-h-11 max-w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-sm">
           <option value="all">{t("filterAll")}</option>
           <option value="pdf">PDF</option>
@@ -130,7 +153,7 @@ export function WorkspaceDocumentTable({
           <option value="other">{t("filterOther")}</option>
           <option value="unversioned">{t("filterUnversioned")}</option>
         </select>
-        <select value={sort} aria-label={t("sortLabel")} onChange={event => setSort(event.target.value as WorkspaceFileSort)}
+        <select value={sort} aria-label={t("sortLabel")} onChange={event => { setSort(event.target.value as WorkspaceFileSort); goToPage(0); }}
           className="min-h-11 max-w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-sm">
           <option value="original">{t("sortDefault")}</option>
           <option value="name">{t("sortName")}</option>
@@ -169,19 +192,37 @@ export function WorkspaceDocumentTable({
         {bulk.scope === scope && bulk.status === "failed" ? <p role="alert" className="basis-full text-sm text-[var(--sce-danger)]">{t("bulkCopyFailed")}</p> : null}
       </div> : null}
       {filterActive ? <p role="status" className="px-4 py-2 text-xs text-[var(--text-2)]">{t("filteredCount", { count: filtered.length, total: documents.length })}</p> : null}
+      {pageCount > 1 ? (
+        <nav aria-label={t("paginationLabel")} className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-1.5" data-testid="workspace-document-pagination">
+          <p role="status" className="min-w-0 text-xs font-medium tabular-nums text-[var(--text-2)]">
+            {t("paginationRange", { first: pageStart + 1, last: pageEnd, total: filtered.length })}
+          </p>
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" aria-label={t("paginationPrevious")} onClick={() => goToPage(pageIndex - 1)} disabled={pageIndex === 0}
+              className="inline-flex size-11 items-center justify-center rounded-lg border border-[var(--border)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] disabled:opacity-40">
+              <ChevronLeft size={18} aria-hidden />
+            </button>
+            <button type="button" aria-label={t("paginationNext")} onClick={() => goToPage(pageIndex + 1)} disabled={pageIndex + 1 >= pageCount}
+              className="inline-flex size-11 items-center justify-center rounded-lg border border-[var(--border)] focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] disabled:opacity-40">
+              <ChevronRight size={18} aria-hidden />
+            </button>
+          </div>
+        </nav>
+      ) : null}
       {filtered.length === 0 ? (
         <div className="px-4 py-8 text-center">
           <p className="text-sm text-[var(--text-2)]">{t("noMatchingFiles")}</p>
-          <button type="button" onClick={() => { setQuery(""); setFilter("all"); }} className="mt-3 min-h-11 rounded-lg border border-[var(--border)] px-3 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">{t("clearFilters")}</button>
+          <button type="button" onClick={() => { setQuery(""); setFilter("all"); goToPage(0); }} className="mt-3 min-h-11 rounded-lg border border-[var(--border)] px-3 text-sm focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)]">{t("clearFilters")}</button>
         </div>
       ) : <table
         className="w-full border-collapse text-left"
         role="grid"
         aria-label={t("tableAriaLabel")}
+        aria-rowcount={filtered.length + 1}
         data-density={density}
       >
         <thead>
-          <tr className="border-b border-[var(--border)] bg-[var(--surface-2)] text-xs font-semibold text-[var(--text-2)]">
+          <tr aria-rowindex={1} className="border-b border-[var(--border)] bg-[var(--surface-2)] text-xs font-semibold text-[var(--text-2)]">
             <th className={`w-10 pl-4 pr-2 ${headerPy}`}>
               <span className="sr-only">{t(bulk.active ? "bulkSelection" : "fileTypeLabel")}</span>
             </th>
@@ -205,10 +246,11 @@ export function WorkspaceDocumentTable({
         </thead>
 
         <tbody>
-          {filtered.map((document) => (
+          {pageDocuments.map((document, index) => (
             <WorkspaceDocumentRow
               key={document.id}
               document={document}
+              rowIndex={pageStart + index + 2}
               isSelected={selectedDocumentId === document.id}
               bulkSelected={bulk.active && document.status === "ACTIVE" ? selectedIds.includes(document.id) : undefined}
               bulkDisabled={busy || (selectedIds.length >= BULK_LINK_LIMIT && !selectedIds.includes(document.id))}

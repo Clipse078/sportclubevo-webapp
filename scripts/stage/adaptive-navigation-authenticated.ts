@@ -30,7 +30,7 @@ async function viewportEvidence(page:Page,name:string){
   await page.screenshot({path:out+"/"+name+".png",fullPage:false});
   // Expose bounded rendered evidence of isolated synthetic fixtures when binary
   // artifact retrieval is unavailable; retain the original lossless PNGs.
-  if(["desktop-right","desktop-search","desktop-expanded-1440","desktop-context","desktop-collapsed-1440","tablet-1024","tablet-768","tablet-dashboard-768","tablet-dashboard-1024","mobile-390","mobile-more-390","mobile-personal-390","reader-390"].includes(name)){
+  if(["desktop-shortcuts","phone-shortcuts-390","desktop-right","desktop-search","desktop-expanded-1440","desktop-context","desktop-collapsed-1440","tablet-1024","tablet-768","tablet-dashboard-768","tablet-dashboard-1024","mobile-390","mobile-more-390","mobile-personal-390","reader-390"].includes(name)){
     assert.equal(new URL(page.url()).origin,base);
     let jpeg=await page.screenshot({type:"jpeg",quality:50,fullPage:false});
     if(jpeg.length>140000)jpeg=await page.screenshot({type:"jpeg",quality:30,fullPage:false});
@@ -178,6 +178,10 @@ async function main(){
       assert(await field.evaluate(el=>el===document.activeElement));
       await field.blur();await page.keyboard.press("Control+k");
       await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox");
+      const shortcuts=page.getByRole("group",{name:"Häufige Suchanfragen"});
+      await shortcuts.waitFor();
+      assert(await shortcuts.evaluate(el=>el.scrollWidth<=el.clientWidth+1),"No horizontal shortcut scrolling");
+      await viewportEvidence(page,"desktop-shortcuts");
       await page.getByRole("listbox",{name:"Suchergebnisse"}).waitFor();
       await page.keyboard.press("Escape");
       await page.getByRole("listbox",{name:"Suchergebnisse"}).waitFor({state:"hidden"});
@@ -264,6 +268,9 @@ async function main(){
         // restores the actual workspace after the search dialog is closed.
         await searchTrigger.click();
         await searchInput.waitFor();
+        await shortcuts.waitFor();
+        assert(await shortcuts.evaluate(el=>el.scrollWidth<=el.clientWidth+1),"No horizontal shortcut scrolling on phones");
+        if(width===390)await viewportEvidence(page,"phone-shortcuts-390");
         assert(await searchDialog.evaluate(el=>el.matches(":modal")&&getComputedStyle(el).visibility==="visible"));
         await drawer.waitFor({state:"detached"});
         const cachedDrawer=page.locator(".sce-adaptive-mobile-more");

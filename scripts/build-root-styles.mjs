@@ -1,4 +1,4 @@
-// Keep blocking CSS coalesced on connections shared with hydration scripts.
+// Balance critical CSS links on connections shared with hydration scripts.
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -52,7 +52,7 @@ for (const name of ["globals", "warm-layout", "status-colors"]) {
   ordered.push(...units);
 }
 
-// Same cascade in every viewport; coalesce blocking ranges, isolate only a few substantial conditional runs.
+// Same cascade in every viewport; balance critical ranges, isolate only a few substantial conditional runs.
 const parts = partitionRootStyles(ordered, measure);
 
 await mkdir("public/sce-styles", { recursive: true });

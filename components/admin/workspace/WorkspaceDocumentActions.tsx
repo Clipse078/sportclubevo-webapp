@@ -45,7 +45,7 @@ type WorkspaceDocumentActionsProps = {
 
 type ActionButtonProps = {
   icon: ReactNode;
-  label: string;
+  label: ReactNode;
   onClick?: () => void;
   disabled?: boolean;
   destructive?: boolean;
@@ -64,7 +64,7 @@ function ActionButton({
       role="menuitem"
       disabled={disabled}
       onClick={onClick}
-      className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors hover:bg-[var(--surface-2)] disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors sm:min-h-9 sm:pointer-coarse:min-h-11 hover:bg-[var(--surface-2)] disabled:cursor-not-allowed disabled:opacity-50 ${
         destructive
           ? "text-[var(--sce-danger)] hover:text-[var(--sce-danger)]"
           : "text-[var(--text-2)] hover:text-[var(--foreground)]"
@@ -81,9 +81,16 @@ function ActionButton({
   );
 }
 
+// These namespaces are used only inside an opened menu, not 50 times
+// during a normal list mount or after a filter is cleared.
+function WorkspaceMenuTranslation({ message }: { message: "commandBar.copyLink" | "access.manageButton" }) {
+  const t = useTranslations("Workspace");
+  return t(message);
+}
+
 function rowQuickClass(isSelected: boolean): string {
   return [
-    "pointer-coarse:opacity-100 opacity-0 transition-opacity duration-100",
+    "opacity-100 transition-opacity duration-100 sm:opacity-0 sm:pointer-coarse:opacity-100",
     "group-hover:opacity-100 group-focus-within:opacity-100",
     isSelected ? "opacity-100" : "",
   ].join(" ");
@@ -104,15 +111,20 @@ export function WorkspaceDocumentActions({
   isSelected = false,
 }: WorkspaceDocumentActionsProps) {
   const t = useTranslations("Workspace.actions");
-  const tAccess = useTranslations("Workspace.access");
-  const tCmd = useTranslations("Workspace.commandBar");
   const router = useRouter();
   const upload = useWorkspaceUploadContext();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [versionHistoryOpen, setVersionHistoryOpen] = useState(false);
-  const [accessOpen, setAccessOpen] = useState(false);
-  const [renameOpen, setRenameOpen] = useState(false);
-  const [moveOpen, setMoveOpen] = useState(false);
+  // Each row may own at most one dialog. Closed rows need only one state
+  // slot and do not construct the inactive dialog subtree.
+  type DialogKind = "history" | "access" | "rename" | "move";
+  const [activeDialog, setActiveDialog] = useState<DialogKind | null>(null);
+  const versionHistoryOpen = activeDialog === "history";
+  const accessOpen = activeDialog === "access";
+  const renameOpen = activeDialog === "rename";
+  const moveOpen = activeDialog === "move";
+  function closeDialog(kind: DialogKind) {
+    setActiveDialog(current => current === kind ? null : current);
+  }
   const triggerRef = useRef<HTMLButtonElement>(null);
   const favoritesContext = useOptionalWorkspaceFavoritesContext();
 
@@ -127,12 +139,12 @@ export function WorkspaceDocumentActions({
 
   function openVersionHistory() {
     setMenuOpen(false);
-    setVersionHistoryOpen(true);
+    setActiveDialog("history");
   }
 
   function openAccessManagement() {
     setMenuOpen(false);
-    setAccessOpen(true);
+    setActiveDialog("access");
   }
 
   async function copyInternalLink() {
@@ -207,7 +219,7 @@ export function WorkspaceDocumentActions({
 
       <ActionButton
         icon={<Link2 className="h-4 w-4" />}
-        label={tCmd("copyLink")}
+        label={<WorkspaceMenuTranslation message="commandBar.copyLink" />}
         onClick={() => void copyInternalLink()}
       />
 
@@ -262,7 +274,7 @@ export function WorkspaceDocumentActions({
       {canManageAccess ? (
         <ActionButton
           icon={<ProductDomainSceIcon name="roles-access" size={16} />}
-          label={tAccess("manageButton")}
+          label={<WorkspaceMenuTranslation message="access.manageButton" />}
           onClick={openAccessManagement}
         />
       ) : null}
@@ -274,7 +286,7 @@ export function WorkspaceDocumentActions({
             label={t("rename")}
             onClick={() => {
               setMenuOpen(false);
-              setRenameOpen(true);
+              setActiveDialog("rename");
             }}
           />
           <ActionButton
@@ -282,7 +294,7 @@ export function WorkspaceDocumentActions({
             label={t("move")}
             onClick={() => {
               setMenuOpen(false);
-              setMoveOpen(true);
+              setActiveDialog("move");
             }}
           />
         </>
@@ -318,21 +330,21 @@ export function WorkspaceDocumentActions({
     </WorkspaceFloatingContextMenu>
   ) : null;
 
-  const dialogs = (
+  const dialogs = activeDialog !== null ? (
     <>
       {versionHistoryOpen ? (
         <WorkspaceDocumentVersionHistoryDialog
           documentId={workspaceDocument.id}
           documentName={workspaceDocument.name}
           open={versionHistoryOpen}
-          onClose={() => setVersionHistoryOpen(false)}
+          onClose={() => closeDialog("history")}
           canRestore={canEditDocument}
         />
       ) : null}
       {canManageAccess && accessOpen ? (
         <WorkspaceAccessManagementDialog
           open={accessOpen}
-          onClose={() => setAccessOpen(false)}
+          onClose={() => closeDialog("access")}
           resourceType="DOCUMENT"
           resourceId={workspaceDocument.id}
           resourceName={workspaceDocument.name}
@@ -341,7 +353,7 @@ export function WorkspaceDocumentActions({
       {canEditDocument && renameOpen ? (
         <WorkspaceDocumentRenameDialog
           open={renameOpen}
-          onClose={() => setRenameOpen(false)}
+          onClose={() => closeDialog("rename")}
           documentId={workspaceDocument.id}
           currentName={workspaceDocument.name}
         />
@@ -349,7 +361,7 @@ export function WorkspaceDocumentActions({
       {canEditDocument && moveOpen ? (
         <WorkspaceDocumentMoveDialog
           open={moveOpen}
-          onClose={() => setMoveOpen(false)}
+          onClose={() => closeDialog("move")}
           documentId={workspaceDocument.id}
           documentName={workspaceDocument.name}
           currentFolderId={workspaceDocument.folderId}
@@ -358,13 +370,13 @@ export function WorkspaceDocumentActions({
         />
       ) : null}
     </>
-  );
+  ) : null;
 
   if (layout === "row") {
     return (
       <>
         <div
-          className="relative flex w-[7.25rem] shrink-0 items-center justify-end gap-0.5"
+          className="relative flex w-[5.75rem] shrink-0 items-center justify-end gap-0.5 sm:w-[7.25rem] sm:pointer-coarse:w-[8.5rem]"
           data-row-selected={isSelected ? "true" : "false"}
           onClick={(e) => e.stopPropagation()}
         >
@@ -374,19 +386,19 @@ export function WorkspaceDocumentActions({
               aria-label={t("download")}
               title={t("download")}
               onClick={downloadDocument}
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] ${rowQuickClass(isSelected)}`}
+              className={`hidden size-8 items-center justify-center rounded-md text-[var(--text-2)] sm:inline-flex sm:pointer-coarse:size-11 hover:bg-[var(--surface-2)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)] ${rowQuickClass(isSelected)}`}
             >
               <Download className="h-4 w-4" aria-hidden />
             </button>
           ) : (
-            <span className="inline-block h-8 w-8 shrink-0" aria-hidden />
+            <span className="hidden size-8 shrink-0 sm:inline-block sm:pointer-coarse:size-11" aria-hidden />
           )}
 
           <div className={isFavorited ? "opacity-100" : rowQuickClass(isSelected)}>
             <WorkspaceFavoriteToggle
               resourceType="DOCUMENT"
               resourceId={workspaceDocument.id}
-              className="h-8 w-8"
+              className="!size-11 sm:!size-8 sm:pointer-coarse:!size-11"
             />
           </div>
 
@@ -398,7 +410,7 @@ export function WorkspaceDocumentActions({
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               onClick={handleToggleMenu}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-transparent text-[var(--text-2)] hover:border-[var(--border)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
+              className="inline-flex size-11 items-center justify-center rounded-md border border-transparent sm:size-8 sm:pointer-coarse:size-11 text-[var(--text-2)] hover:border-[var(--border)] hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sce-primary)]"
             >
               <MoreHorizontal className="h-4 w-4" aria-hidden />
             </button>

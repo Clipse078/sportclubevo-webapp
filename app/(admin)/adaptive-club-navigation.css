@@ -39,7 +39,7 @@ html[data-meeting-sitzungsmodus-focus] { --sce-adaptive-inset: 0px !important; }
   position:absolute; inset-inline-start:0; inset-block-start:100%;
   background:var(--sce-app-chrome,var(--surface)); color:var(--foreground);
   border-inline-end:1px solid var(--border); overscroll-behavior:contain;
-  overflow-y:auto; scrollbar-gutter:stable; overflow-x:hidden;
+  overflow-y:auto; scrollbar-width:thin; scrollbar-gutter:stable; overflow-x:hidden;
 }
 .sce-adaptive-sidebar {
   display:none; inline-size:var(--sce-adaptive-inset);
@@ -156,7 +156,7 @@ html[data-meeting-sitzungsmodus-focus] .sce-adaptive-navigation { display:none !
 .sce-header-field kbd {font-size:.6875rem; color:var(--text-2); white-space:nowrap;}
 .sce-header-results {
   display:flex; flex-direction:column; position:absolute; inset-inline-end:0; top:calc(100% + .5rem);
-  width:min(35rem,65vw); max-height:calc(100dvh - 6rem); overflow:auto; z-index:10;
+  width:min(31rem,65vw); max-height:calc(100dvh - 6rem); overflow:auto; z-index:10;
   background:var(--surface); color:var(--foreground); text-align:start;
   border:1px solid var(--border); border-radius:.875rem; box-shadow:0 12px 35px #10243b24;
 }
@@ -170,3 +170,19 @@ html[data-meeting-sitzungsmodus-focus] .sce-adaptive-navigation { display:none !
   }
   .sce-header-field input[role="combobox"], .sce-header-field kbd {display:none;}
 }
+
+.sce-adaptive-row[aria-expanded="true"]:not([data-active="true"]):not([aria-current]),
+.sce-adaptive-entry-line:not([data-active="true"]):has(.sce-adaptive-sub-toggle[aria-expanded="true"]) {
+  background:var(--surface-2); font-weight:600;
+}
+.sce-adaptive-tree .sce-adaptive-leaves:not([hidden]) {
+  margin-block:.25rem;
+  border-inline-start-color:color-mix(in srgb,var(--sce-primary) 38%,var(--border));
+}
+.sce-adaptive-leaves .sce-adaptive-entry:not([aria-current]) {color:var(--text-2);}
+.sce-adaptive-sidebar-heading {
+  position:sticky; top:-.5rem; z-index:1;
+  background:var(--sce-app-chrome,var(--surface)); padding-block:.5rem; margin-top:-.5rem;
+}
+.sce-adaptive-sidebar :is(a,button) {scroll-margin-block:4.5rem .5rem;}
+.sce-header-results [role="listbox"] {scrollbar-width:thin;}

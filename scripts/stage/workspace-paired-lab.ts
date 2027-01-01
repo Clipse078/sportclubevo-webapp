@@ -35,6 +35,8 @@ type Entry={width:number;cache:"fresh-browser"|"uncached"|"warm-cache";visit:num
 type Interaction={width:number;action:string;sample:number;elapsedMs:number};
 const entries:Entry[]=[];
 const actions:Interaction[]=[];
+type PageAudit={width:number;mode:"single"|"paged";authorizedCount:number;pageSizes:number[];transitions:number[]};
+const pageAudits:PageAudit[]=[];
 async function login(page:Page){
   const csrf=await page.request.get(base+"/api/auth/csrf");assert(csrf.ok());
   const result=await page.request.post(base+"/api/auth/callback/credentials",{form:{csrfToken:(await csrf.json()).csrfToken,email,password:password!,json:"true"}});
@@ -177,6 +179,49 @@ async function main(){
             start=performance.now();await local.fill("");await other.waitFor();
             actions.push({width,action:"local clear",sample,elapsedMs:performance.now()-start});
           }
+          // Separate real access/paging proof, after the original 30+30
+          // samples. The identical fixture must expose all 50 authorized
+          // names, never the hidden sentinel, on both revisions.
+          const table=page.getByRole("grid");
+          const pager=page.getByTestId("workspace-document-pagination");
+          const visibleNames=() => table.locator("tbody tr").evaluateAll(rows=>rows.map(row=>row.querySelector("td:nth-child(2) p")?.textContent?.trim()??""));
+          const names:string[]=[];
+          const pageSizes:number[]=[];
+          const transitions:number[]=[];
+          const paged=await pager.count()>0;
+          if(paged){
+            const next=pager.getByRole("button",{name:"Nächste Dateiseite",exact:true});
+            const previous=pager.getByRole("button",{name:"Vorherige Dateiseite",exact:true});
+            assert(await previous.isDisabled());
+            assert.equal(await table.getAttribute("aria-rowcount"),"51");
+            for(const control of [next,previous]){
+              const box=await control.boundingBox();
+              assert(box&&box.width>=44&&box.height>=44,"Pagination touch target");
+            }
+            for(const [first,last] of [["Workspace needle","Workspace sample 19"],["Workspace sample 20","Workspace sample 39"],["Workspace sample 40","Workspace sample 49"]] as const){
+              await table.getByText(first,{exact:true}).waitFor();
+              await table.getByText(last,{exact:true}).waitFor();
+              const current=await visibleNames();
+              names.push(...current);pageSizes.push(current.length);
+              if(last!=="Workspace sample 49")await next.click();
+            }
+            assert(await next.isDisabled());
+            await previous.click();await table.getByText("Workspace sample 20",{exact:true}).waitFor();
+            await previous.click();await table.getByText(sampleName,{exact:true}).waitFor();
+            for(let sample=0;sample<15;sample++){
+              let start=performance.now();await next.click();await table.getByText("Workspace sample 20",{exact:true}).waitFor();
+              transitions.push(performance.now()-start);
+              start=performance.now();await previous.click();await table.getByText(sampleName,{exact:true}).waitFor();
+              transitions.push(performance.now()-start);
+            }
+            assert.deepEqual(pageSizes,[20,20,10]);
+          }else{
+            const current=await visibleNames();names.push(...current);pageSizes.push(current.length);
+          }
+          const expected=[sampleName,...Array.from({length:49},(_,i)=>"Workspace sample "+String(i+1).padStart(2,"0"))];
+          assert.deepEqual([...names].sort(),[...expected].sort(),"Every authorized fixture file remains reachable exactly once, no hidden file");
+          assert.equal(await page.getByText("Workspace needle hidden",{exact:true}).count(),0);
+          pageAudits.push({width,mode:paged?"paged":"single",authorizedCount:names.length,pageSizes,transitions});
           // Same actual authorized search form submission and useful results.
           // This crosses the genuine server/auth/tenant path rather than a mocked API.
           for(let sample=1;sample<=5;sample++){
@@ -197,7 +242,8 @@ async function main(){
     }
     assert.equal(entries.length,widths.length*(5+2*6));
     assert.equal(actions.length,widths.length*(2*30+5));
-    const result={sha:expectedSha,mode,entries,actions,conditions:"Exact authenticated disposable 50-file workspace fixture, Chromium; one authentic session per revision, rechecked in every isolated context; five fresh browser contexts, uncached repeats (interception), and genuine warm-cache repeats, 320/390 4x CPU 150ms Fast4G, desktop unthrottled. Not cold server, field INP, or real-user tasks. Local filter/clear 30 repetitions and five actual global search results per width."};
+    assert.equal(pageAudits.length,widths.length);
+    const result={sha:expectedSha,mode,entries,actions,pageAudits,conditions:"Exact authenticated disposable 50-file workspace fixture, Chromium; one authentic session per revision, rechecked in every isolated context; five fresh browser contexts, uncached repeats (interception), and genuine warm-cache repeats, 320/390 4x CPU 150ms Fast4G, desktop unthrottled. Not cold server, field INP, or real-user tasks. Local filter/clear 30 repetitions and five actual global search results per width; separate complete 50-file access audit and 30 actual page transitions where pagination exists."};
     writeFileSync(output+"/lab.json",JSON.stringify(result,null,2)+"\n");
     // Keep the exact p75 mobile critical path accessible in CI logs as well as the ZIP.
     // This does not change the measurements, samples or comparison thresholds.

@@ -218,6 +218,31 @@ async function main(){
       assert.equal(geometry.columns,width>=1024?3:1,JSON.stringify({width,geometry}));
       assert(geometry.fit,JSON.stringify({width,geometry}));
     }
+    // Mobile file actions remain visible, adequately sized and complete even
+    // on a narrow browser whose pointer is not reported as coarse.
+    for (const width of [390,320]) {
+      await page.setViewportSize({width,height:900});
+      const row=page.getByRole("row").filter({hasText:"Protokoll 10"});
+      const menuButton=row.getByRole("button",{name:"Aktionen für Protokoll 10",exact:true});
+      const favorite=row.getByTestId("workspace-favorite-toggle");
+      await menuButton.waitFor();await favorite.waitFor();
+      for(const control of [menuButton,favorite]){
+        const box=await control.boundingBox();
+        assert(box&&box.width>=44&&box.height>=44,"Mobile row action target at "+width);
+        assert(await control.evaluate(el=>Number(getComputedStyle(el.parentElement!).opacity)>=.95));
+      }
+      assert.equal(await row.getByRole("button",{name:"Herunterladen",exact:true}).count(),0);
+      const selectedBefore=await row.getAttribute("aria-selected");
+      await menuButton.click();
+      const menu=page.getByRole("menu",{name:"Aktionen für Protokoll 10",exact:true});
+      await menu.waitFor();
+      assert(await menu.getByRole("menuitem",{name:"Herunterladen",exact:true}).isEnabled());
+      assert(await menu.getByRole("menuitem",{name:/Zu Favoriten|Aus Favoriten entfernen/}).isVisible());
+      assert.equal(await row.getAttribute("aria-selected"),selectedBefore);
+      await page.keyboard.press("Escape");
+      await menu.waitFor({state:"hidden"});
+      assert(await menuButton.evaluate(el=>el===document.activeElement));
+    }
     await page.setViewportSize({width:1440,height:900});
     await folders.fill("ubersicht");
     await page.getByRole("link",{name:"Übersicht Archiv"}).waitFor();

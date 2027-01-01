@@ -47,9 +47,9 @@ function balancedSplit(units, count, measure) {
  * Prefer width/print guarantees over a pure hover link: a narrow viewport
  * can still have a fine pointer (hybrid or resized desktop). Coalesce the
  * intervening blocking ranges to reduce connection contention and redundant
- * gzip dictionaries. The larger range may split when it exceeds 42k gzip.
+ * gzip dictionaries. The larger range may split when it exceeds 18k gzip.
  * Both matching and nonmatching viewports retain every rule in source order. */
-export function partitionRootStyles(units, measure, { minimumConditionalBytes = 1400, criticalTargetBytes = 42000, maximumConditionalLinks = 2 } = {}) {
+export function partitionRootStyles(units, measure, { minimumConditionalBytes = 1400, criticalTargetBytes = 18000, maximumConditionalLinks = 2 } = {}) {
   const runs = [];
   for (let start = 0; start < units.length;) {
     const media = units[start].media;
