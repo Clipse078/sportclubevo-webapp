@@ -125,7 +125,7 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
     ), window_rows AS (
       SELECT * FROM matches ORDER BY deadline NULLS LAST,lower(name),key
       LIMIT 30 OFFSET (SELECT (current_page-1)*30 FROM bounds)
-    ), account_balances AS (
+    ), account_balances AS MATERIALIZED (
       -- Reuse one per-account/currency aggregation for the visible page and
       -- whole-register metrics, instead of scanning/ joining each document twice.
       SELECT key,currency,sum(amount) amount,sum(amount) FILTER (WHERE due<${day}) overdue
