@@ -2,6 +2,112 @@
 
 [Consolidated interactive CR001–077 status, dependencies and next work](SCE-CHANGE-REQUEST-REGISTER.md). Existing broader product requests below remain authoritative for their separate scope.
 
+## 1 January 2027 · Club workflows following #1284
+
+Requested in full. All ten are pending implementation and acceptance. Complete overlap reconciliation first. Review staff #1281 and volunteer #1282 before extending their models. Keep family and match-day entry points in the existing dashboard and mobile navigation. Reuse calendar, tasks, identity, finance and document controls.
+
+Use isolated tenant fixtures, web and native permission checks, versioned UI targets, desktop and phone acceptance and measured performance before STAGE. Record evidence per workflow. Open decisions include pilot team selection, local expense policies, credential validity rules and any official J+S format. No live communication, transfers, automatic penalties, official filing or PROD changes.
+
+### 1. Familienbereich
+
+A parent with two children sees both schedules, conflicting start times, missing responses and outstanding forms. Every action names the child. Only the actual payer can see an invoice.
+
+Reuse guardian relationships, consent authority, household pricing, calendar and participation. Imported family links are navigation hints only. Recheck each right on every action.
+
+Pilot — Start with next seven days and missing responses for two junior teams. Test split households, revoked authority and an adult acting in two roles.
+
+Measure — Share of responses before deadline, follow-up messages per event, unauthorised disclosures (must stay zero).
+
+### 2. Spieltag & Einsatzbereitschaft
+
+On Thursday, show the weekend fixtures that still lack a pitch, referee, coach, kit, travel plan or minimum squad. Each exception has an owner and a deadline.
+
+Read match squads, facility allocations, staff, responses and equipment. Create one linked task per unresolved issue and close it when the source changes. Never treat missing data as confirmed.
+
+Pilot — Start with home fixtures, missing pitch and staff cover. Add referee acceptance and substitution later.
+
+Measure — Unresolved issues at T−24h and calls made on match day.
+
+### 3. Probetraining bis Eintritt
+
+A coach offers two actual training dates from the waiting list. A guardian chooses one. After attendance the coach records a decision, and the office converts the same record or releases the place.
+
+Use registration, waiting list, trial audiences and training sessions. Guard against duplicate people and two offers consuming one place. Keep a clear path back to the queue.
+
+Pilot — Pilot with one age group and one available place. Include a no-show and an expired offer.
+
+Measure — Median days to first session, trials awaiting a decision and unfilled places.
+
+### 4. Spesen & Entschädigungen
+
+Photograph a receipt, pick the team or event, submit the amount, route it for approval and show reimbursement status. Add mileage or agreed flat fees later.
+
+Reuse finance parties, cost centres, existing approvals, document controls and bank matching. Do not create a second ledger. Prevent self-approval, duplicate claims and duplicate payment.
+
+Pilot — One team submits travel and equipment expenses. Finance reconciles against an existing payment. No automatic transfers.
+
+Measure — Days to reimbursement, returned claims and duplicate submissions caught.
+
+### 5. Platzsperren & Ersatzplanung
+
+Close one pitch for an evening. Preview affected activities, available alternatives and all groups that need an update. Confirm moves together.
+
+Extend the weekly planner and move-request workflow. Preserve published schedules until confirmed. Recheck collisions at commit time and send one change notice per affected group.
+
+Pilot — Test one closure affecting two teams and a shared changing room, including rollback before publication.
+
+Measure — Minutes to replan, unresolved conflicts and duplicate messages.
+
+### 6. Trainingsinhalte & Entwicklung
+
+A coach builds a session from timed drills, age range, equipment and coaching points. Clone it next week and record a short observation against an existing development criterion.
+
+Scheduling, attendance and assessments already exist. Keep private assessment notes out of shared drill templates.
+
+Pilot — Start with ten club-owned exercises, a 75-minute session and a mobile pitch-side view.
+
+Measure — Weekly reuse by coaches and preparation time per session.
+
+### 7. Saisonwechsel & Verlängerung
+
+Ask each household whether players are returning. Show undecided members, missing coach coverage, team capacity and fee exceptions before activating the new season.
+
+Build on the season planner, team rosters, tariffs and membership end dates. Preview changes and keep prior season records intact.
+
+Pilot — Preview one junior age transition. Do not generate invoices until membership and debtor are confirmed.
+
+Measure — Unknown renewals, manual corrections after rollover and late fee changes.
+
+### 8. J+S Nachweisprüfung
+
+Show missing attendance records, sessions without a named leader and expiring credentials. Let the coordinator review exceptions and export a traceable list.
+
+Reuse attendance, staff credentials and session dates. Confirm current official requirements and export formats separately before promising eligibility, funding or submission.
+
+Pilot — First run a completeness review for one course. No automatic government reporting.
+
+Measure — Gaps caught before reporting and hours spent reconciling attendance.
+
+### 9. Helferstunden & Ersatzbörse
+
+When a volunteer withdraws, reopen the place and offer it to eligible replacements. After the event verify hours actually worked and make corrections visible.
+
+Extend team requests and #1282. Separate a promise from attendance. A guardian responding for a child is not necessarily the person doing the work.
+
+Pilot — Pilot at one tournament, with a coordinator recording check-in and swaps. Avoid automatic penalties.
+
+Measure — Vacant slots at T−24h, replacements filled and verified hours.
+
+### 10. Sponsoring-Leistungsnachweis
+
+Turn each promised sponsor benefit into a due date, owner and evidence link. Produce a season summary before the renewal conversation.
+
+Extend SponsorEngagement, existing linked tasks, contracts and media. Require explicit approval for recipient-visible material.
+
+Pilot — Track three commitments for one sponsor, such as banners, a match day and an approved post.
+
+Measure — Benefits delivered on time and effort to prepare a renewal review.
+
 ## 27 December 2026 · Teams and organisation change requests
 
 See the [interactive change register](SCE-INTERACTIVE-CR-20261227.md) for CR001–044, exact draft evidence and remaining acceptance. Bulk season rollover now starts new team seasons with Website and Infoboard off. Review the source season, primary organisation assignment and carry-over of sporting options next. Exercise effective channel rules separately before release.
