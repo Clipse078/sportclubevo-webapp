@@ -40,7 +40,7 @@ export function SceRouteLoadingShell({
             <p className="mt-1 text-xs text-[var(--muted)]">{subtitle}</p>
           ) : null}
         </div>
-        <PlanningHubLoadingProgressRail className="mt-6" />
+        <PlanningHubLoadingProgressRail className="mt-6" label={title} />
       </div>
     </div>
   );

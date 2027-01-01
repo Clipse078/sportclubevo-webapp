@@ -26,7 +26,7 @@ export type NavigationSearchProps = {
     change: (value: string) => void;
     dismiss: () => void;
     input: RefObject<HTMLInputElement | null>;
-    keys: RefObject<((event: ReactKey<HTMLInputElement>) => void) | null>;
+    controller: RefObject<{ handleKey: (event: ReactKey<HTMLInputElement>) => void; changeQuery: (value: string) => void } | null>;
   };
 };
 
@@ -67,7 +67,8 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     else setQuery(value);
     setRemote(null);
     setIndex(0);
-    dialog.current?.querySelector("ul")?.scrollTo?.(0, 0);
+    // Keep the authorised list mounted between keystrokes, but reset its scroll and selection immediately.
+    document.getElementById(id)?.scrollTo?.(0, 0);
   }
 
   useEffect(()=>{
@@ -143,7 +144,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
       document.getElementById(id + next)?.scrollIntoView?.({ block: "nearest" });
     }
   }
-  useImperativeHandle(inline?.keys ?? null, () => handleKey);
+  useImperativeHandle(inline?.controller ?? null, () => ({ handleKey, changeQuery }));
   const field = inline?.input;
   const activeId = results.length ? id + selected : undefined;
   useEffect(() => {

@@ -109,7 +109,13 @@ describe("SCE search dialog", () => {
     render(<ClubSearchLauncher domains={model} domainLabel={()=>"Verein"} navigate={navigate} resolveHref={resolveHref} beforeOpen={()=>{}} />);
     const input=screen.getByRole("combobox",{name:"Verein durchsuchen"});
     act(()=>{input.focus();});
-    await screen.findByRole("listbox",{name:"Suchergebnisse"});
+    const list=await screen.findByRole("listbox",{name:"Suchergebnisse"});
+    fireEvent.change(input,{target:{value:"A"}});
+    expect(screen.getByRole("listbox",{name:"Suchergebnisse"})).toBe(list);
+    expect(input).toHaveAttribute("aria-activedescendant",screen.getByRole("option",{name:/Aufgaben/}).id);
+    fireEvent.change(input,{target:{value:""}});
+    expect(screen.getByRole("listbox",{name:"Suchergebnisse"})).toBe(list);
+    expect(document.activeElement).toBe(input);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(input).toHaveAttribute("aria-expanded","true");
     fireEvent.keyDown(input,{key:"Escape"});

@@ -146,6 +146,15 @@ async function main(){
       timings.push({name:"inline Teams first result including typing",elapsedMs:performance.now()-searchStart});
       await viewportEvidence(page,"desktop-search");
       assert.equal(await field.inputValue(),"Teams");
+      const mountedList=await page.getByRole("listbox",{name:"Suchergebnisse"}).elementHandle();
+      assert(mountedList);
+      await field.fill("Team");
+      await page.getByRole("listbox",{name:"Suchergebnisse"}).getByRole("option").first().waitFor();
+      assert(await mountedList.evaluate(el=>el.isConnected&&el===document.getElementById(el.id)),"Inline typeahead must keep the same result list mounted");
+      await field.fill("Teams");
+      assert(await mountedList.evaluate(el=>el.isConnected&&el===document.getElementById(el.id)));
+      await mountedList.dispose();
+      assert(await field.evaluate(el=>el===document.activeElement));
       assert(!await searchDialog.isVisible());
       await page.keyboard.press("Escape");
       assert(await field.evaluate(el=>el===document.activeElement));

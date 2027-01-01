@@ -195,6 +195,72 @@ async function main(){
       if(sample)console.log("SCE_NAV_MOBILE_PAINT_TRACE",JSON.stringify({sha:expectedSha,mode,width,visit:sample.visit,lcp:sample.lcp,lcpAttribution:sample.lcpAttribution,paintTrace:sample.paintTrace,staticWaterfall:sample.staticWaterfall}));
     }
     console.log("SCE_NAV_PAIRED_LAB",JSON.stringify({...result,entries:entries.map(({staticWaterfall,paintTrace,...entry})=>{void staticWaterfall;void paintTrace;return entry;})}));
+    // One separate, non-scoring navigation per revision, after every mandatory
+    // sample. Determine whether Fizz's hidden streamed segments/paint batching
+    // or CSS/font/layout work is delaying the largest visible dashboard text.
+    // Only numeric timings and aggregate marker counts are exported.
+    try {
+      const diagnosticContext = await browser.newContext({viewport:{width:390,height:900},locale:"de-CH",timezoneId:"Europe/Zurich",colorScheme:"light",storageState:cookieState});
+    try {
+      const diagnosticPage=await diagnosticContext.newPage();
+      await diagnosticPage.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+      const cdp=await diagnosticContext.newCDPSession(diagnosticPage);
+      await cdp.send("Emulation.setCPUThrottlingRate",{rate:4});
+      await cdp.send("Network.enable");
+      await cdp.send("Network.emulateNetworkConditions",{offline:false,latency:150,downloadThroughput:1600000/8,uploadThroughput:750000/8});
+      await verifySession(diagnosticPage);
+      await diagnosticPage.addInitScript(()=>{
+        type Timeline={firstFallback:number|null;firstVisibleFallback:number|null;fallbackCleared:number|null;firstWorkspaceDOM:number|null;firstUnhiddenWorkspace:number|null;firstUnhiddenFrame:number|null;firstGreetingDOM:number|null;firstUnhiddenGreeting:number|null;fonts:{event:string;time:number}[];longTasks:{start:number;duration:number}[];frames:{start:number;duration:number;renderStart:number;styleAndLayoutStart:number;blockingDuration:number}[]};
+        const timeline:Timeline={firstFallback:null,firstVisibleFallback:null,fallbackCleared:null,firstWorkspaceDOM:null,firstUnhiddenWorkspace:null,firstUnhiddenFrame:null,firstGreetingDOM:null,firstUnhiddenGreeting:null,fonts:[],longTasks:[],frames:[]};
+        (window as Window&{scePaintTimeline?:Timeline}).scePaintTimeline=timeline;
+        const now=()=>Math.round(performance.now());
+        const fallbackSelector='[data-testid="sce-module-route-loading-dashboard"],[data-testid="sce-module-route-loading-neutral"],[data-testid="personal-dashboard-section-pending-workspace"]';
+        const record=()=>{
+          const fallback=document.querySelector(fallbackSelector);
+          const workspace=document.querySelector('[data-testid="personal-dashboard-workspace"]');
+          const greeting=document.querySelector('[data-testid="personal-dashboard-greeting"]');
+          if(fallback&&timeline.firstFallback===null)timeline.firstFallback=now();
+          if(fallback&&!fallback.closest("[hidden]")&&timeline.firstVisibleFallback===null)timeline.firstVisibleFallback=now();
+          if(!fallback&&timeline.firstFallback!==null&&timeline.fallbackCleared===null)timeline.fallbackCleared=now();
+          if(greeting&&timeline.firstGreetingDOM===null)timeline.firstGreetingDOM=now();
+          if(greeting&&!greeting.closest("[hidden]")&&timeline.firstUnhiddenGreeting===null)timeline.firstUnhiddenGreeting=now();
+          if(workspace&&timeline.firstWorkspaceDOM===null)timeline.firstWorkspaceDOM=now();
+          if(workspace&&!workspace.closest("[hidden]")&&timeline.firstUnhiddenWorkspace===null){
+            timeline.firstUnhiddenWorkspace=now();
+            requestAnimationFrame(()=>{timeline.firstUnhiddenFrame=now();});
+          }
+        };
+        new MutationObserver(record).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden"]});
+        for(const event of ["loading","loadingdone","loadingerror"])document.fonts.addEventListener(event,()=>{timeline.fonts.push({event,time:now()});});
+        if(PerformanceObserver.supportedEntryTypes.includes("longtask")){
+          new PerformanceObserver(list=>{for(const e of list.getEntries())if(timeline.longTasks.length<50)timeline.longTasks.push({start:Math.round(e.startTime),duration:Math.round(e.duration)});}).observe({type:"longtask",buffered:true});
+        }
+        if(PerformanceObserver.supportedEntryTypes.includes("long-animation-frame")){
+          new PerformanceObserver(list=>{for(const raw of list.getEntries()){
+            const e=raw as PerformanceEntry&{renderStart:number;styleAndLayoutStart:number;blockingDuration:number};
+            if(timeline.frames.length<50)timeline.frames.push({start:Math.round(e.startTime),duration:Math.round(e.duration),renderStart:Math.round(e.renderStart),styleAndLayoutStart:Math.round(e.styleAndLayoutStart),blockingDuration:Math.round(e.blockingDuration)});
+          }}).observe({type:"long-animation-frame",buffered:true});
+        }
+      });
+      const diagnosticResponse=await diagnosticPage.goto(base+"/dashboard",{waitUntil:"domcontentloaded"});
+      assert(diagnosticResponse?.ok()&&new URL(diagnosticPage.url()).pathname==="/dashboard");
+      await diagnosticPage.getByText("Mein Tag",{exact:true}).first().waitFor();
+      await diagnosticPage.waitForLoadState("load");
+      await diagnosticPage.waitForTimeout(500);
+      // This body belongs only to the authenticated synthetic loopback fixture;
+      // do not log, persist, or export it or any embedded identifiers.
+      const html=await diagnosticResponse.text();
+      const markerCounts={pending:(html.match(/<!--\$\?-->/g)??[]).length,hiddenSegments:(html.match(/id="S:[^"]+"/g)??[]).length,revealCalls:(html.match(/\$RC\(/g)??[]).length,hasBatchedReveal:html.includes("$RV")};
+      const paint=await diagnosticPage.evaluate(()=>{
+        const nav=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+        return {responseEnd:Math.round(nav.responseEnd),firstContentfulPaint:performance.getEntriesByName("first-contentful-paint")[0]?.startTime??null,domContentLoaded:Math.round(nav.domContentLoadedEventEnd),timeline:(window as Window&{scePaintTimeline?:unknown}).scePaintTimeline};
+      });
+      console.log("SCE_NAV_STREAMING_DIAGNOSTIC",JSON.stringify({sha:expectedSha,mode,width:390,markerCounts,...paint,nonScoring:true}));
+      await cdp.detach();
+    } finally { await diagnosticContext.close(); }
+    } catch(error) {
+      console.warn("SCE_NAV_STREAMING_DIAGNOSTIC_UNAVAILABLE",JSON.stringify({sha:expectedSha,mode,reason:error instanceof Error?error.name:"Unknown",nonScoring:true}));
+    }
   }finally{await browser?.close();await new Promise<void>((resolve,reject)=>proxy.close(err=>err?reject(err):resolve()));}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

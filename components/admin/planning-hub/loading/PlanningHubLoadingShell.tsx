@@ -1,5 +1,3 @@
-"use client";
-
 import PlanningHubLoadingProgressRail from "./PlanningHubLoadingProgressRail";
 import PlanningHubLoadingRing from "./PlanningHubLoadingRing";
 import PlanningHubLoadingStatus from "./PlanningHubLoadingStatus";
