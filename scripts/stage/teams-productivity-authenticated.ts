@@ -143,7 +143,12 @@ async function main(){
     assert.match(await tasks.innerText(),new RegExp("\\b"+(baselineCount+2)+" offen\\b"));
     await sender.close();
     for(const width of [1440,390]){
-      await fit(page,width);await tasks.screenshot({path:".tmp/teams-productivity-auth/tasks-"+width+".png"});
+      await fit(page,width);
+      assert.equal(await tasks.getByTestId("task-ring").count(),await tasks.getByRole("listitem").count());
+      const visual=await tasks.screenshot({type:"jpeg",quality:82});
+      const parts=visual.toString("base64").match(/.{1,10000}/g)??[];
+      parts.forEach((part,i)=>console.log("CR083_RENDER "+width+" "+i+" "+part));
+      await tasks.screenshot({path:".tmp/teams-productivity-auth/tasks-"+width+".png"});
     }
     // A separate Chromium context cannot receive the first context's
     // BroadcastChannel message. No focus or navigation after the commit.
@@ -166,7 +171,7 @@ async function main(){
     const deadlineWindow=resolveLiveTaskDeadlineWindow(new Date(),tenant.timezone??"Europe/Zurich");
     const assignedToday=await db.taskAssignee.count({where:{tenantId,userId,assignedAt:{gte:deadlineWindow.todayStart,lt:deadlineWindow.tomorrowStart},task:{tenantId,status:{in:["OPEN","IN_PROGRESS"]}}}});
     assert(assignedToday>0);
-    await remoteTasks.getByTestId("personal-task-urgency").getByText(new RegExp("^"+assignedToday+" heute zugewiesene Aufgabe")).waitFor();
+    await remoteTasks.getByTestId("personal-task-urgency").getByText(new RegExp("^"+assignedToday+" heute zugewiesen$")).waitFor();
     const row=remoteTasks.getByRole("link",{name:/Synthetic remote assignment/});
     assert.equal(await row.getByTestId("personal-task-priority").count(),0);
     await db.task.update({where:{id:"productivity-cross-device-task"},data:{priority:"URGENT"}});

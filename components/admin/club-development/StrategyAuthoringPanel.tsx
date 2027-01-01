@@ -6,7 +6,6 @@ import TaskDescriptionContent from "@/components/admin/aufgaben/TaskDescriptionC
 import { storedTaskDescriptionIsEmpty } from "@/lib/tasks/task-description";
 import {
   useCallback,
-  useEffect,
   useMemo,
   useState,
   useTransition,
@@ -118,7 +117,10 @@ export default function StrategyAuthoringPanel({
   const [pendingSave, startSave] = useTransition();
   const [documentReferences, setDocumentReferences] = useState(initial.documentReferences);
 
-  useEffect(() => {
+  // A completed/cancelled edit or new canonical payload resets the local draft before it is painted.
+  const [lastSync,setLastSync]=useState({initial,editing});
+  if(lastSync.initial!==initial||lastSync.editing!==editing){
+    setLastSync({initial,editing});
     if (!editing) {
       setStrategyTitle(initial.title?.trim() || (initial.scopeOrgUnitLabels[0] ? "Strategie "+initial.scopeOrgUnitLabels[0] : "Strategie"));
       setOrgScope(initialOrgScopeFromAuthoring(initial));
@@ -144,7 +146,7 @@ export default function StrategyAuthoringPanel({
     if (!editing) {
       setDocumentReferences(initial.documentReferences);
     }
-  }, [initial, editing]);
+  }
 
   const handleDocumentReferencesChanged = useCallback(
     (refs: ClubStrategyDocumentReferenceDto[]) => {

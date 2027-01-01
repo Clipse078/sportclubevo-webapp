@@ -14,7 +14,11 @@ vi.mock("next/navigation", () => ({
   redirect: (url: string) => { throw new Error(`Redirect ${url}`); },
 }));
 vi.mock("next/link", () => ({
-  default: ({ prefetch: _prefetch, ...props }: ComponentProps<"a"> & { prefetch?: boolean }) => <a {...props} />,
+  default: (props: ComponentProps<"a"> & { prefetch?: boolean }) => {
+    const link = { ...props };
+    delete link.prefetch;
+    return <a {...link} />;
+  },
 }));
 vi.mock("@prisma/client", () => ({
   VisibilityScope: { ORGANISATION: "ORGANISATION", RESTRICTED: "RESTRICTED", PRIVATE: "PRIVATE" },

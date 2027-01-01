@@ -49,16 +49,19 @@ export default function TournamentPlanungManualMoveDialog({
   const [startUtc, setStartUtc] = useState(initialStart);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
 
+  const [lastInput,setLastInput]=useState({open,initialPitch,initialStart});
+  if(lastInput.open!==open||lastInput.initialPitch!==initialPitch||lastInput.initialStart!==initialStart){
+    setLastInput({open,initialPitch,initialStart});
+    if(open){setPitchId(initialPitch);setStartUtc(initialStart);}
+  }
   useEffect(() => {
     if (open) {
       restoreFocusRef.current = document.activeElement as HTMLElement | null;
-      setPitchId(initialPitch);
-      setStartUtc(initialStart);
     } else if (restoreFocusRef.current) {
       restoreFocusRef.current.focus();
       restoreFocusRef.current = null;
     }
-  }, [open, initialPitch, initialStart]);
+  }, [open]);
 
   if (!cell || cell.kind !== "FIXTURE" || !model.timeScale) return null;
 

@@ -10,7 +10,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Monitor } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { InfoboardListItem } from "@/lib/infoboard/types";
 import { InboardCard } from "./InboardCard";
 import { CreateInboardDialog } from "./CreateInboardDialog";

@@ -3,7 +3,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useOrgUnitContextualPreview } from "@/lib/org/use-org-unit-contextual-preview";
 
-function mouseEnter(unitId: string) {
+function mouseEnter() {
   return {
     pointerType: "mouse",
     anchor: { top: 0, left: 0, right: 100, bottom: 40, width: 100, height: 40 },
@@ -53,7 +53,7 @@ describe("useOrgUnitContextualPreview", () => {
     );
 
     act(() => {
-      result.current.onNodePointerEnter("unit-a", mouseEnter("unit-a"));
+      result.current.onNodePointerEnter("unit-a", mouseEnter());
       vi.advanceTimersByTime(0);
     });
     expect(result.current.openUnitId).toBe("unit-a");
@@ -71,13 +71,13 @@ describe("useOrgUnitContextualPreview", () => {
     );
 
     act(() => {
-      result.current.onNodePointerEnter("unit-a", mouseEnter("unit-a"));
+      result.current.onNodePointerEnter("unit-a", mouseEnter());
       vi.advanceTimersByTime(0);
     });
     expect(result.current.openUnitId).toBeNull();
 
     act(() => {
-      result.current.onNodePointerEnter("unit-b", mouseEnter("unit-b"));
+      result.current.onNodePointerEnter("unit-b", mouseEnter());
       vi.advanceTimersByTime(0);
     });
     expect(result.current.openUnitId).toBe("unit-b");
@@ -89,7 +89,7 @@ describe("useOrgUnitContextualPreview", () => {
     );
 
     act(() => {
-      result.current.onNodePointerEnter("unit-a", mouseEnter("unit-a"));
+      result.current.onNodePointerEnter("unit-a", mouseEnter());
       vi.advanceTimersByTime(0);
       result.current.onNodePointerLeave("unit-a");
       result.current.onPreviewPointerEnter();
@@ -106,7 +106,7 @@ describe("useOrgUnitContextualPreview", () => {
     act(() => {
       result.current.onNodePointerEnter("unit-a", {
         pointerType: "touch",
-        anchor: mouseEnter("unit-a").anchor,
+        anchor: mouseEnter().anchor,
         element: document.createElement("div"),
       });
       vi.advanceTimersByTime(0);

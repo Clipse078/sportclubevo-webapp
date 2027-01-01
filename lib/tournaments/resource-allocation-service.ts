@@ -23,11 +23,7 @@
  */
 
 import { prisma } from "@/lib/db/prisma";
-import {
-  loadTenantFacilityResourceForWrite,
-  validateAssignableFacilityResource,
-  validateFacilityResourceAllocationGroup,
-} from "@/lib/facilities/facility-resource-write-validation";
+import { loadTenantFacilityResourceForWrite, validateAssignableFacilityResource } from "@/lib/facilities/facility-resource-write-validation";
 import type {
   CreateTournamentResourceAllocationInput,
   TournamentResourceAllocationDto,

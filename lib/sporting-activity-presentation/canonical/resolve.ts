@@ -50,7 +50,7 @@ export function resolveSceActivityPresentation(
         organiserDisplayName: source.organiserDisplayName,
       });
     default: {
-      const _exhaustive: never = source;
+      source satisfies never;
       throw new Error("Unsupported SceActivityPresentationSource");
     }
   }

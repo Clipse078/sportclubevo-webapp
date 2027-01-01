@@ -5,11 +5,7 @@
  * from screen1-studio-keys.ts.
  */
 
-import {
-  INFOBOARD_FONT_SIZES,
-  isInfoboardLogoSize,
-  type InfoboardFontSize,
-} from "./screen1-logo-settings";
+import { INFOBOARD_FONT_SIZES, type InfoboardFontSize } from "./screen1-logo-settings";
 
 /** null = inherit from global Screen-1 presentation setting. */
 export type Screen1OverrideSize = InfoboardFontSize | null;
@@ -153,10 +149,8 @@ export function clearSoftPaginationOverride(
   override: Screen1CardOverride | undefined,
 ): Screen1CardOverride | undefined {
   if (override == null) return undefined;
-  const {
-    preferNextPage: _preferNextPage,
-    softBreakAfterKeys: _softBreakAfterKeys,
-    ...rest
-  } = override;
+  const rest = { ...override };
+  delete rest.preferNextPage;
+  delete rest.softBreakAfterKeys;
   return Object.keys(rest).length > 0 ? rest : undefined;
 }

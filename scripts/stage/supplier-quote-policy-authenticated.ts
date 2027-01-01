@@ -68,7 +68,8 @@ async function main(){
     await page.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
     await login(page,email);
     await page.goto(base+path);
-    await page.getByRole("link",{name:"Bestellungen",exact:true}).click();
+    await page.getByRole("link",{name:"Lieferantenentwürfe",exact:true}).click();
+    await page.waitForURL(url=>url.pathname===path&&url.searchParams.get("sicht")==="lieferanten");
     await page.getByRole("heading",{name:"Lieferantenentwürfe"}).waitFor();
     const first=page.getByLabel("Lieferant Synthetic Training Ball Synthetic Team A Synthetic Procurement 2026/27",{exact:true});
     assert.equal(await first.locator("option").filter({hasText:"Synthetic Archived"}).count(),0);

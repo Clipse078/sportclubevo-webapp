@@ -100,10 +100,10 @@ export function SceInlineTaskAssigneeMultiPicker({
   });
   const open = active && allowAdd && !disabled && !loading && !error && (results.length > 0 || more);
 
+  if(open&&results.length&&focusedIndex>=results.length)setFocusedIndex(0);
   useEffect(() => {
     if (!open) return;
-    if (!results.length) return;
-    if (focusedIndex >= results.length) { setFocusedIndex(0); return; }
+    if (!results.length||focusedIndex>=results.length) return;
     document.getElementById(`${listboxId}-${focusedIndex}`)?.scrollIntoView?.({ block: "nearest" });
   }, [open, listboxId, focusedIndex, results.length]);
 

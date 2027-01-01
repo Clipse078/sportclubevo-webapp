@@ -23,7 +23,7 @@ type Props = {
 };
 
 export default function ContextRelatedRequirementsPanelView({
-  locale: _locale,
+
   resourceType,
   resourceId,
   requirements,

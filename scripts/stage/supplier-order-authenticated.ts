@@ -372,6 +372,12 @@ async function main(){
     // measurement and every authorization assertion. Repeat both directions at
     // the three required widths; phone uses the existing 4x / Fast 4G lab profile.
     const navigationBudgets: {width:number;direction:string;samples:number[];p75:number}[]=[];
+    const coldBudgets: {width:number;raw:{usefulMs:number;lcp:number;cls:number;ttfb:number}[];p75:{usefulMs:number;lcp:number;cls:number;ttfb:number}}[]=[];
+    await admin.addInitScript(()=>{
+      const lab=window as Window&{orderLcp?:number;orderCls?:number};lab.orderLcp=0;lab.orderCls=0;
+      new PerformanceObserver(list=>{const last=list.getEntries().at(-1);if(last)lab.orderLcp=last.startTime;}).observe({type:"largest-contentful-paint",buffered:true});
+      new PerformanceObserver(list=>{for(const raw of list.getEntries()){const value=raw as PerformanceEntry&{hadRecentInput?:boolean;value?:number};if(!value.hadRecentInput)lab.orderCls=(lab.orderCls??0)+(value.value??0);}}).observe({type:"layout-shift",buffered:true});
+    });
     const cdp=await admin.context().newCDPSession(admin);
     try {
       for(const width of [1440,390,3440]){
@@ -382,8 +388,28 @@ async function main(){
           offline:false,latency:constrained?150:0,
           downloadThroughput:constrained?1600000/8:-1,uploadThroughput:constrained?750000/8:-1,
         });
-        const samples:Record<string,number[]>={next:[],previous:[]};
+        const cold:{usefulMs:number;lcp:number;cls:number;ttfb:number}[]=[];
+        const p75=(values:number[])=>[...values].sort((a,b)=>a-b)[Math.ceil(values.length*.75)-1];
+        // A new document with interception/cache disabled; not a cold server.
         for(let repeat=0;repeat<5;repeat++){
+          const started=performance.now();
+          await admin.goto(base+path+"?sicht=lieferanten&quelle=geprueft&bestellseite=10",{waitUntil:"domcontentloaded"});
+          await pages.getByText("Seite 10",{exact:true}).waitFor();
+          await orderRegion.getByRole("article").last().waitFor();
+          assert.equal(await orderRegion.getByRole("article").count(),10);
+          const usefulMs=performance.now()-started;
+          await admin.waitForLoadState("load");await admin.waitForTimeout(500);
+          const metrics=await admin.evaluate(()=>{
+            const lab=window as Window&{orderLcp?:number;orderCls?:number};
+            const navigation=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+            return {lcp:lab.orderLcp??0,cls:lab.orderCls??0,ttfb:navigation.responseStart};
+          });
+          assert(metrics.lcp>0,"Missing cold document LCP");
+          cold.push({usefulMs,...metrics});
+        }
+        coldBudgets.push({width,raw:cold,p75:{usefulMs:p75(cold.map(v=>v.usefulMs)),lcp:p75(cold.map(v=>v.lcp)),cls:p75(cold.map(v=>v.cls)),ttfb:p75(cold.map(v=>v.ttfb))}});
+        const samples:Record<string,number[]>={next:[],previous:[]};
+        for(let repeat=0;repeat<30;repeat++){
           let started=performance.now();
           await pages.getByRole("link",{name:"Weiter",exact:true}).click();
           await pages.getByText("Seite 11",{exact:true}).waitFor();
@@ -409,6 +435,7 @@ async function main(){
       await cdp.detach();
     }
     for(const sample of navigationBudgets)console.log("SCE_ORDER_REPEAT_TIMING",JSON.stringify({...sample,cache:"request interception, no HTTP cache; authenticated in-app client transition",dataset:{orders:101,commitments:501},budget:1000}));
+    for(const sample of coldBudgets)console.log("SCE_ORDER_COLD_TIMING",JSON.stringify({...sample,cache:"request interception, no HTTP cache; fresh authenticated document, warm server",dataset:{orders:101,commitments:501},budgets:{lcp:2500,cls:0.1,ttfb:800}}));
     // One broken member of the bounded page must still hide the whole register,
     // not silently return a partial result. This mutation is of a disposable fixture only.
     const corrupted=await db.materialSupplierOrder.findUniqueOrThrow({where:{tenantId_id:{tenantId,id:"archive-order-0"}}});
@@ -427,7 +454,8 @@ async function main(){
     await pages.getByText("Seite 10",{exact:true}).waitFor();
     assert.equal(await orderRegion.getByRole("article").count(),10);
     // Do not let performance hide a functional or security assertion above.
-    assert(navigationBudgets.length===6&&navigationBudgets.every(v=>v.samples.length===5&&v.p75<=1000),"Order register repeat useful-content budget: "+JSON.stringify(navigationBudgets));
+    assert(navigationBudgets.length===6&&navigationBudgets.every(v=>v.samples.length===30&&v.p75<=1000),"Order register repeat useful-content budget: "+JSON.stringify(navigationBudgets));
+    assert(coldBudgets.length===3&&coldBudgets.every(v=>v.raw.length===5&&v.p75.lcp<=2500&&v.p75.cls<=0.1&&v.p75.ttfb<=800),"Order register cold document budget: "+JSON.stringify(coldBudgets));
     console.log("PASS signed-in external order, exact approved commitment, explicit deny, partial backorder and canonical documentary approved supplier bill reference: physical evidence retained, stale void and pending denied, concurrent duplicate rejected, finance/stock/cart untouched, trainer and explicit finance deny isolated, void history retained, desktop/mobile.");
   }finally{await browser.close();}
 }

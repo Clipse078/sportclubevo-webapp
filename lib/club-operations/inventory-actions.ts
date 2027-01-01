@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db/prisma";
 import { lookupPeople } from "./lookup-people";
 import { inventoryContext, operationTime } from "./access";
 import {currentOperationAuthority, concurrentOperation} from "./mutation-authority";
-import {available} from "./workflows";
+import {available,physicalAvailable,reserved} from "./workflows";
 import { normalizeBarcode, parseStockCode } from "./stock-identification";
 import {assertTracking,normalizedSerial,trackingLabels,type TrackingMode} from "./inventory-tracking";
 import { reviewerLabels } from "../reviewer-labels";
@@ -90,13 +90,14 @@ export async function saveInventory(tenant:string,actor:string,id:string,rev:num
     const counted=number("quantity"), note=value("movementNote");
     if(!Number.isSafeInteger(counted) || value("confirmCount")!=="yes") return fail("invalid");
     let before:number;
-    try { before=available(b.stock); } catch { return fail("stock"); }
+    try { before=physicalAvailable(b.stock); available(b.stock); } catch { return fail("stock"); }
     if(counted!==before && !note) return fail("reason");
     try {
       b=stocktake(b,counted,ctx.today,note);
-      label="Inventur · frei "+before+" → "+counted;
+      label="Inventur · Lager "+before+" → "+counted;
     } catch { return fail("stock"); }
   } else if(action==="archive" || action==="restore") {
+    try { available(b.stock); if(reserved(b.stock))return fail("open"); }catch{return fail("stock");}
     if(Object.keys(b.stock.loans).length || b.stock.repair || (action==="restore")!==b.archived) return fail("open");
     b.archived=action==="archive";
     label=b.archived?"Archiviert":"Wiederhergestellt";
@@ -163,12 +164,13 @@ export async function stockHistory(tenant:string, actor:string, id:string, revis
     !Number.isSafeInteger(revision) || !Number.isSafeInteger(cursor) || cursor<1 || cursor>revision)return null;
   type Snapshot={
     revision:number;action:string;changed:Date;actor:string;holder:string|null;note:string|null;
-    total:number;repair:number;borrowed:number;fields:string[]
+    total:number;repair:number;borrowed:number;reserved:number;fields:string[]
   };
   const rows=await prisma.$queryRaw<Snapshot[]>`
     SELECT s.revision,s.action,s.changed,s.actor,s.body->>'detail' AS holder,s.body->>'movementNote' AS note,
       (s.body#>>'{stock,total}')::float8 AS total,(s.body#>>'{stock,repair}')::float8 AS repair,
       COALESCE((SELECT SUM(value::numeric) FROM jsonb_each_text(s.body#>'{stock,loans}')),0)::float8 AS borrowed,
+      COALESCE((SELECT SUM(value::numeric) FROM jsonb_each_text(s.body#>'{stock,reservations}')),0)::float8 AS reserved,
       ARRAY(SELECT label FROM (VALUES ('title','Artikel'),('category','Kategorie'),('variant','Variante'),
         ('location','Standort'),('barcode','Barcode'),('trackingMode','Bestandsart'),('serialNumber','Seriennummer'),('kitTargets','Kit-Ziele'),('orderRule','Trainerkatalog / Bestelllimit'),('minimum','Mindestbestand'),('responsible','Verantwortung'),('note','Notiz')) AS f(key,label)
         WHERE prior.id IS NOT NULL AND coalesce(s.body->>f.key,'')<>coalesce(prior.body->>f.key,'')) AS fields
@@ -192,14 +194,14 @@ export async function stockHistory(tenant:string, actor:string, id:string, revis
   for(const p of reviewerLabels(people.map(p=>({id:p.id,name:p.firstName+" "+p.lastName})),"Person"))names.set("person:"+p.id,p.name);
   for(const t of reviewerLabels(teams,"Team"))names.set("team:"+t.id,t.name);
   const clock=operationTime(end.zone);
-  const free=(row:Snapshot)=>row.total-row.repair-row.borrowed;
+  const free=(row:Snapshot)=>row.total-row.repair-row.borrowed-row.reserved;
   return {entries:page.map((row,i)=>{
     const previous=rows[i+1];
     return {
       revision:row.revision,action:row.action,by:row.actor===actor?"Ich":"Vereinsverwaltung",
       instant:row.changed.toISOString(),when:clock.format(row.changed),
       holder:row.holder?names.get(row.holder)??"Nicht verfügbar":"",note:row.note??"",
-      free:free(row),total:row.total,borrowed:row.borrowed,repair:row.repair,changes:row.fields,
+      free:free(row),total:row.total,borrowed:row.borrowed,reserved:row.reserved,repair:row.repair,changes:row.fields,
       previousFree:previous?.revision===row.revision-1?free(previous):null
     };
   }),next:rows[20]?.revision??null};

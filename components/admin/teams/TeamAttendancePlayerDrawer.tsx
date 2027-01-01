@@ -20,46 +20,6 @@ export default function TeamAttendancePlayerDrawer({
   teamSeasonId,
   player,
 }: Props) {
-  const [history, setHistory] = useState<PlayerAttendanceHistoryEntry[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!open || !player) {
-      return;
-    }
-
-    let cancelled = false;
-    setLoading(true);
-
-    fetch(
-      `/api/teams/${teamId}/team-seasons/${teamSeasonId}/attendance/players/${player.personId}`,
-      { cache: "no-store" },
-    )
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error("history fetch failed");
-        }
-        const data = (await response.json()) as { history: PlayerAttendanceHistoryEntry[] };
-        if (!cancelled) {
-          setHistory(data.history);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setHistory([]);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [open, player, teamId, teamSeasonId]);
-
   return (
     <Sheet
       open={open}
@@ -76,9 +36,38 @@ export default function TeamAttendancePlayerDrawer({
           </div>
         ) : null}
 
-        {loading ? (
+        {open && player ? (
+          <PlayerAttendanceHistory key={JSON.stringify([teamId, teamSeasonId, player.personId])}
+            teamId={teamId} teamSeasonId={teamSeasonId} personId={player.personId} />
+        ) : null}
+      </div>
+    </Sheet>
+  );
+}
+
+function PlayerAttendanceHistory({teamId, teamSeasonId, personId}: {teamId:string; teamSeasonId:string; personId:string}) {
+  const [result, setResult] = useState<{kind:"loading"} | {kind:"ready";history:PlayerAttendanceHistoryEntry[]} | {kind:"error"}>({kind:"loading"});
+  useEffect(() => {
+    const controller = new AbortController();
+    // Key the mounted loader to the exact subject and season. A late response
+    // from a previously selected player can never expose their private notes.
+    fetch(`/api/teams/${encodeURIComponent(teamId)}/team-seasons/${encodeURIComponent(teamSeasonId)}/attendance/players/${encodeURIComponent(personId)}`,
+      {cache:"no-store", signal:controller.signal})
+      .then(async response => {
+        if (!response.ok) throw new Error("history fetch failed");
+        const data = await response.json() as {history?:PlayerAttendanceHistoryEntry[]};
+        if (!Array.isArray(data.history)) throw new Error("history response invalid");
+        if (!controller.signal.aborted) setResult({kind:"ready",history:data.history});
+      })
+      .catch(() => { if (!controller.signal.aborted) setResult({kind:"error"}); });
+    return () => controller.abort();
+  }, [teamId, teamSeasonId, personId]);
+  return <>
+      {result.kind === "loading" ? (
           <p className="text-sm text-[var(--muted)]">Lade Verlauf…</p>
-        ) : history.length === 0 ? (
+        ) : result.kind === "error" ? (
+          <p role="alert" className="text-sm text-[var(--sce-danger)]">Verlauf konnte nicht geladen werden.</p>
+        ) : result.history.length === 0 ? (
           <p className="text-sm text-[var(--muted)]">Noch keine Anwesenheit erfasst.</p>
         ) : (
           <div className="overflow-hidden rounded-lg border border-[var(--border)]">
@@ -92,7 +81,7 @@ export default function TeamAttendancePlayerDrawer({
                 </tr>
               </thead>
               <tbody>
-                {history.map((entry) => (
+                {result.history.map((entry) => (
                   <tr key={entry.id} className="border-b border-[var(--border)]/70">
                     <td className="px-3 py-2 tabular-nums">{entry.date}</td>
                     <td className="px-3 py-2">{entry.eventKindLabel}</td>
@@ -111,9 +100,7 @@ export default function TeamAttendancePlayerDrawer({
             </table>
           </div>
         )}
-      </div>
-    </Sheet>
-  );
+  </>;
 }
 
 function Stat({

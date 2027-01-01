@@ -85,19 +85,7 @@ vi.mock("@/lib/permissions/services/org-unit-permission-resolver", () => ({
 const mockLogAction = vi.fn();
 vi.mock("@/lib/audit/log-action", () => ({ logAction: mockLogAction }));
 
-import {
-  resolveTenantPerson,
-  resolveSeason,
-  resolveTeamSeasonContext,
-  resolveTenantCriterion,
-  resolveTenantAssessment,
-  isValidScore,
-  createAssessment,
-  updateAssessment,
-  deriveOverallScore,
-  SCORE_MIN,
-  SCORE_MAX,
-} from "@/lib/people/assessment-service";
+import { resolveTenantPerson, resolveSeason, resolveTeamSeasonContext, resolveTenantCriterion, isValidScore, createAssessment, deriveOverallScore, SCORE_MIN, SCORE_MAX } from "@/lib/people/assessment-service";
 
 import {
   resolvePersonDomainPermissions,

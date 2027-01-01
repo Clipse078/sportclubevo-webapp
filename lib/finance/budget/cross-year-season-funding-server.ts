@@ -3,7 +3,7 @@ import type {Prisma,PrismaClient} from "@prisma/client";
 import {requireFinanceBudgetView,type FinanceAuthContext} from "../finance-authorization";
 import {isSupportedIso4217CurrencyCode} from "../currency/iso4217-currency";
 import {isoDate} from "./season-funding-preview";
-import {readSeasonFundingPlanningContext} from "./season-funding-preview-server";
+import {readSeasonFundingContext} from "./season-funding-preview-server";
 import {orderedFundingYears,type ApprovedFundingYear,type CrossYearFundingContext,type CrossYearFundingLoad,type CrossYearFundingSelection} from "./cross-year-season-funding-preview";
 const LIMIT=25;
 const id=(v:unknown):v is string=>typeof v==="string"&&v.length>0&&v.length<=128&&/^[\w-]+$/.test(v);
@@ -43,9 +43,11 @@ export async function loadCrossYearSeasonFundingContext(db:PrismaClient,ctx:Fina
     if(ordered[0].currency!==ordered[1].currency)return {kind:"unavailable",reason:"CURRENCY"};
     const contexts:CrossYearFundingContext[]=[];
     for(const year of ordered){
-      const context=await readSeasonFundingPlanningContext(tx,ctx,year.yearId,year.baselineId);
+      const context=await readSeasonFundingContext(tx,ctx,year.yearId,year.baselineId);
       if(context.kind!=="ready")return {kind:"unavailable",reason:context.reason};
-      contexts.push({year,context});
+      // The scenario is non-binding: avoid returning saved funding plan or review metadata.
+      const {baselineId,financeYearName,currency,teams,lines}=context;
+      contexts.push({year,context:{kind:"ready",baselineId,financeYearName,currency,teams,lines}});
     }
     return {kind:"ready",years:contexts as [CrossYearFundingContext,CrossYearFundingContext]};
   },{isolationLevel:"RepeatableRead"});

@@ -206,7 +206,7 @@ export function runStaticCanonicalAudit(registry = loadRegistryEntries()) {
   return { entriesScanned: entries.length, defects };
 }
 
-export function buildVerificationMatrix({ evidenceBySource = {}, authenticatedBrowserAvailable = false, registry = loadRegistryEntries() } = {}) {
+export function buildVerificationMatrix({ evidenceBySource = {}, registry = loadRegistryEntries() } = {}) {
   const rows = [];
   for (const entry of registry) {
     if (entry.migrationPackage !== "DS2-07G" || entry.routeKind !== "RENDERABLE_PAGE") continue;

@@ -172,7 +172,6 @@ function makeRevisionDb(store: RevisionStore) {
     financeForecastVersion: {
       findFirst: async ({
         where,
-        orderBy,
       }: {
         where: { forecastId: string };
         orderBy: { versionNumber: "desc" };

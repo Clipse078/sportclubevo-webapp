@@ -13,7 +13,6 @@ import {
   type MatchcenterQueryDatabase,
 } from "@/lib/matchcenter/query-service";
 import type { MatchcenterMatchDetail, MatchcenterMatchSummary } from "@/lib/matchcenter/types";
-import { assessMatchOperationalState } from "@/lib/matchcenter/operational-state";
 import {
   isSportingMatchInResultsList,
   isSportingMatchInUpcomingList,

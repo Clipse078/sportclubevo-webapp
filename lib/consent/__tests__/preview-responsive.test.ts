@@ -267,11 +267,15 @@ it.skipIf(!executablePath)("keeps the synthetic consent flow usable from narrow 
    expect(await page.getByRole("radio",{name:"Als gesetzliche Vertretung"}).count()).toBe(0);
    expect(await page.getByRole("radio",{name:"Für mich selbst"}).count()).toBe(0);
    const declarationSwitch=page.getByRole("switch").first();
-   const trackAndThumb=()=>declarationSwitch.evaluate(el=>({
-    track:getComputedStyle(el).backgroundColor,
-    thumb:getComputedStyle(el.querySelector("span")!).backgroundColor,
-    surface:getComputedStyle(el.closest("label")!).backgroundColor,
-   }));
+   const trackAndThumb=()=>declarationSwitch.evaluate(async el=>{
+    const track=el.querySelector<HTMLElement>('[data-sce-switch-track="true"]');
+    const thumb=track?.querySelector<HTMLElement>('[data-sce-switch-thumb="true"]');
+    if(!track||!thumb)throw new Error("Shared switch visual markers missing");
+    // The 44px hit target is transparent; measure the painted 40x22 track and
+    // thumb, not the enclosing button. Wait for the real transition to settle.
+    await Promise.allSettled(track.getAnimations({subtree:true}).map(animation=>animation.finished));
+    return {track:getComputedStyle(track).backgroundColor,thumb:getComputedStyle(thumb).backgroundColor,surface:getComputedStyle(el.closest("label")!).backgroundColor};
+   });
    expect(await declarationSwitch.getAttribute("aria-checked")).toBe("false");
    const off=await trackAndThumb();
    expect.soft(contrastRatio(hex(off.track),hex(off.thumb)),width+" unchecked track / thumb").toBeGreaterThanOrEqual(3);

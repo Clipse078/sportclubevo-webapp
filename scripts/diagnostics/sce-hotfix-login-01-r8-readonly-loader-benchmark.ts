@@ -80,7 +80,7 @@ async function main(): Promise<void> {
 
   for (let i = 0; i < ITERATIONS; i++) {
     const started = performance.now();
-    const tProgramme = performance.now();
+
     await getPersonalCommandCenterData({
       tenantId: tenant.id,
       userId: user.id,

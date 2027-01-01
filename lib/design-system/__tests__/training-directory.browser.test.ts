@@ -1,4 +1,5 @@
 // @vitest-environment node
+type BrowserFixture = Window & { show(query:string,manager?:boolean):void; navigations:string[] };
 import { tmpdir } from "node:os";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -84,7 +85,7 @@ browserTest("training directory preserves scope, grouped totals and keyboard acc
     const rail=page.getByTestId("training-filter-rail");
     const list=page.getByTestId("training-list");
     const reset=page.getByTestId("training-filter-reset");
-    const show=(query:string,manager=true)=>page.evaluate(([q,m])=>(window as any).show(q,m),[query,manager]);
+    const show=(query:string,manager=true)=>page.evaluate(([q,m])=>(window as typeof window & BrowserFixture).show(q,m),[query,manager] as [string,boolean]);
     const initial="archived=1&seriesSearch=U12&seriesTeam=t0&seriesSort=WEEKDAY&page=2";
     await show(initial);
     await list.waitFor();
@@ -141,25 +142,25 @@ browserTest("training directory preserves scope, grouped totals and keyboard acc
     await page.keyboard.press("Tab");
     expect(await team.evaluate(el=>el===document.activeElement)).toBe(true);
     await team.selectOption("t5");
-    await page.waitForFunction(()=>(window as any).navigations.length===1);
-    expect(await page.evaluate(()=>(window as any).navigations.at(-1))).toBe("/dashboard/training?archived=1&seriesSearch=U12&seriesTeam=t5&seriesSort=WEEKDAY");
+    await page.waitForFunction(()=>(window as typeof window & BrowserFixture).navigations.length===1);
+    expect(await page.evaluate(()=>(window as typeof window & BrowserFixture).navigations.at(-1))).toBe("/dashboard/training?archived=1&seriesSearch=U12&seriesTeam=t5&seriesSort=WEEKDAY");
     await scope.selectOption("ARCHIVED");
-    expect(await page.evaluate(()=>(window as any).navigations.at(-1))).toContain("seriesStatus=ARCHIVED");
+    expect(await page.evaluate(()=>(window as typeof window & BrowserFixture).navigations.at(-1))).toContain("seriesStatus=ARCHIVED");
     await search.fill("Stale");
     await show("seriesTeam=missing",false);
     await page.getByText("Keine Trainings gefunden").waitFor();
     expect(await team.locator("option:checked").textContent()).toBe("Team nicht verfügbar");
     expect(await page.getByRole("link",{name:"Filter zurücksetzen"}).getAttribute("href")).toBe("/dashboard/training");
     await page.waitForTimeout(380);
-    expect(await page.evaluate(()=>(window as any).navigations.length)).toBe(2);
+    expect(await page.evaluate(()=>(window as typeof window & BrowserFixture).navigations.length)).toBe(2);
     await show("",false);
     await page.locator("article").first().waitFor();
     expect(await scope.locator("option:checked").textContent()).toBe("Alle ohne Archiv");
     expect(await reset.count()).toBe(0);
     expect(await page.locator('[data-testid^="training-series-edit-"]').count()).toBe(0);
     await search.fill("  F2  ");
-    await page.waitForFunction(()=>(window as any).navigations.length===3);
-    expect(await page.evaluate(()=>(window as any).navigations.at(-1))).toBe("/dashboard/training?seriesSearch=F2");
+    await page.waitForFunction(()=>(window as typeof window & BrowserFixture).navigations.length===3);
+    expect(await page.evaluate(()=>(window as typeof window & BrowserFixture).navigations.at(-1))).toBe("/dashboard/training?seriesSearch=F2");
     expect(await rail.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
     await page.emulateMedia({forcedColors:"active"});
     expect(await rail.evaluate(el=>getComputedStyle(el).backgroundImage)).toBe("none");
@@ -196,7 +197,7 @@ browserTest("training directory preserves scope, grouped totals and keyboard acc
       await page.goto(url);
       await page.addStyleTag({content:styles});
       await page.addScriptTag({content:bundle.outputFiles[0]!.text});
-      await page.evaluate(()=>(window as any).show("archived=1&seriesTeam=t0&seriesSort=WEEKDAY&page=2"));
+      await page.evaluate(()=>(window as typeof window & BrowserFixture).show("archived=1&seriesTeam=t0&seriesSort=WEEKDAY&page=2"));
       await page.locator("article").first().waitFor();
       await page.bringToFront();
       const before=await page.evaluate(()=>({w:innerWidth,dpr:devicePixelRatio}));

@@ -18,16 +18,9 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  *   canManage          — whether the actor holds a management permission
  */
 
-import { useState, useTransition, useId } from "react";
+import { useState, useTransition, useId, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ChevronUp,
-  Loader2,
-  Shield,
-  UserPlus,
-  Users,
-  X,
-} from "lucide-react";
+import { ChevronUp, Loader2, UserPlus, X } from "lucide-react";
 import AdminAvatar from "@/components/admin/shared/AdminAvatar";
 
 // ---------------------------------------------------------------------------
@@ -101,6 +94,7 @@ function UserPicker({
   const instanceId = useId();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
 
   const filtered = query.trim().length < 2
     ? []
@@ -113,9 +107,18 @@ function UserPicker({
         .slice(0, 12);
 
   const listboxId = `user-picker-listbox-${instanceId}`;
+  const active = open && activeIndex >= 0 ? filtered[activeIndex] : undefined;
+  const choose = (user: EligibleUser) => {
+    onSelect(user);
+    setQuery("");
+    setActiveIndex(-1);
+    setOpen(false);
+  };
 
   return (
-    <div className="relative">
+    <div className="relative" onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) { setOpen(false); setActiveIndex(-1); }
+    }}>
       <div className="flex items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2">
         <ProductDomainSceIcon name="people" size={16} className="h-4 w-4 flex-shrink-0 text-[var(--muted)]" />
         <input
@@ -123,24 +126,35 @@ function UserPicker({
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
+            setActiveIndex(-1);
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") { setOpen(false); setActiveIndex(-1); return; }
+            if ((event.key === "ArrowDown" || event.key === "ArrowUp") && filtered.length) {
+              event.preventDefault(); setOpen(true);
+              setActiveIndex(index => event.key === "ArrowDown" ? (index + 1) % filtered.length : (index <= 0 ? filtered.length - 1 : index - 1));
+            } else if (event.key === "Enter" && active) { event.preventDefault(); choose(active); }
+          }}
           placeholder="Benutzer suchen…"
           disabled={disabled}
           autoComplete="off"
           className="flex-1 bg-transparent text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none disabled:opacity-50"
+          role="combobox"
+          aria-label="Benutzer suchen"
           aria-autocomplete="list"
           aria-expanded={open && filtered.length > 0}
-          aria-controls={listboxId}
+          aria-controls={open && filtered.length > 0 ? listboxId : undefined}
+          aria-activedescendant={active ? `${listboxId}-${active.userId}` : undefined}
         />
         {query ? (
           <button
             type="button"
-            tabIndex={-1}
+            aria-label="Benutzersuche zurücksetzen"
             onClick={() => {
               setQuery("");
+              setActiveIndex(-1);
               setOpen(false);
             }}
             className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -158,17 +172,18 @@ function UserPicker({
           role="listbox"
           className="absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] py-1 shadow-lg"
         >
-          {filtered.map((user) => (
-            <li key={user.userId} role="option">
+          {filtered.map((user,index) => (
+            <li key={user.userId} role="presentation">
               <button
                 type="button"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  onSelect(user);
-                  setQuery("");
-                  setOpen(false);
-                }}
-                className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-[var(--surface-2)]"
+                id={`${listboxId}-${user.userId}`}
+                role="option"
+                tabIndex={-1}
+                aria-selected={active?.userId === user.userId}
+                onMouseEnter={() => setActiveIndex(index)}
+                onMouseDown={event => event.preventDefault()}
+                onClick={() => choose(user)}
+                className={`flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-[var(--surface-2)] ${active?.userId===user.userId?"bg-[var(--surface-2)]":""}`}
               >
                 <AdminAvatar
                   name={`${user.firstName} ${user.lastName}`}
@@ -217,6 +232,9 @@ function AddPanel({
 }: AddPanelProps) {
   const [selectedUser, setSelectedUser] = useState<EligibleUser | null>(null);
   const [roleId, setRoleId] = useState("");
+  const roleSelect=useRef<HTMLSelectElement>(null);
+  const roleSelectId=useId();
+  useEffect(()=>{if(selectedUser)roleSelect.current?.focus();},[selectedUser]);
   const [scopeMode, setScopeMode] = useState<"THIS_ORG_UNIT" | "THIS_ORG_UNIT_AND_DESCENDANTS">(
     "THIS_ORG_UNIT",
   );
@@ -275,6 +293,7 @@ function AddPanel({
             </div>
             <button
               type="button"
+              aria-label="Benutzerauswahl ändern"
               onClick={() => setSelectedUser(null)}
               className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--muted)] hover:bg-slate-200 hover:text-[var(--foreground)]"
             >
@@ -293,8 +312,10 @@ function AddPanel({
 
       {/* Role picker */}
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-[var(--text-2)]">Rolle</label>
+        <label htmlFor={roleSelectId} className="text-xs font-medium text-[var(--text-2)]">Rolle</label>
         <select
+          ref={roleSelect}
+          id={roleSelectId}
           value={roleId}
           onChange={(e) => setRoleId(e.target.value)}
           disabled={isPending || availableRoles.length === 0}

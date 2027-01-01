@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, Key, Settings2, Zap } from "lucide-react";
+import { ArrowLeft, CalendarDays, Key, Zap } from "lucide-react";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { hasPermission } from "@/lib/permissions/has-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";

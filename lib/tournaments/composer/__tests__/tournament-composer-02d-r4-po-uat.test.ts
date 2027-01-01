@@ -24,7 +24,6 @@ function read(rel: string): string {
 }
 
 const E_TEAM_OPTIONS = [{ id: "team-e1", name: "E1", ageGroup: "E", genderGroup: null }];
-const F_TEAM_OPTIONS = [{ id: "team-f1", name: "F1", ageGroup: "F", genderGroup: null }];
 
 describe("SCE-TOURNAMENT-PLANNER-02D R4 PO UAT", () => {
   it("regression — resolved proposal materialises pitches from generic Feld 1 default", () => {

@@ -34,19 +34,7 @@ import { OrgUnitSceIcon } from "@/components/icons/domain-sce-icon-components";
  */
 
 import { useState, useCallback } from "react";
-import { 
-  Monitor,
-  Megaphone,
-  Calendar,
-  Save,
-  CheckCircle,
-  Circle,
-  AlertCircle,
-  Loader2,
-  Pencil,
-  Eye,
-  RotateCcw,
-  AlertTriangle } from "lucide-react";
+import { Megaphone, Calendar, Save, CheckCircle, Circle, AlertCircle, Loader2, Pencil, Eye, RotateCcw, AlertTriangle } from "lucide-react";
 
 import { InboardDesignerCanvas } from "./InboardDesignerCanvas";
 import type { DesignerMode } from "./InboardDesignerCanvas";

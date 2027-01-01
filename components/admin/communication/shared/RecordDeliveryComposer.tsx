@@ -1,7 +1,7 @@
 "use client";
 
-import { type ComponentProps, useContext, useEffect, useRef, useState } from "react";
-import { SceCheckbox } from "@/components/sce/forms/SceCheckbox";
+import { type ComponentProps, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import {
   MAX_COMMUNICATION_ATTACHMENT_SIZE_BYTES, MAX_COMMUNICATION_ATTACHMENTS_PER_MESSAGE,
   MAX_COMMUNICATION_ATTACHMENT_TOTAL_BYTES,
@@ -76,17 +76,22 @@ export function RecordDeliveryComposer(props:Props) {
   return <DeliveryScope key={props.recovery.namespace} {...props}/>;
 }
 
+const subscribeDeliveryScope=()=>()=>{};
+const storageBlocked=Symbol("delivery-scope-blocked");
 function DeliveryScope(props:Props) {
   const key=storageKey(props.recovery.namespace);
-  const [pending,setPending]=useState<string|null>();
+  const stored=useSyncExternalStore<string|null|typeof storageBlocked|undefined>(subscribeDeliveryScope,()=>{
+    try{
+      if(!/^[a-f0-9]{64}$/.test(props.recovery.namespace))return storageBlocked;
+      return sessionStorage.getItem(key);
+    }catch{return storageBlocked}
+  },()=>undefined);
+  const [initialPending,setInitialPending]=useState<string|null|typeof storageBlocked|undefined>();
+  if(initialPending===undefined&&stored!==undefined)setInitialPending(stored);
+  const [cleared,setCleared]=useState(false);
   const [blocked,setBlocked]=useState(false);
-  useEffect(()=>{
-    try {
-      if(!/^[a-f0-9]{64}$/.test(props.recovery.namespace)) {setBlocked(true);return}
-      setPending(sessionStorage.getItem(key));
-    } catch {setBlocked(true)}
-  },[key,props.recovery.namespace]);
-  if(blocked) return <>
+  const pending=cleared?null:initialPending;
+  if(blocked||pending===storageBlocked) return <>
     <p role="alert">Versand gesperrt. Der Versandstatus kann in diesem Tab nicht gesichert werden.</p>
     {props.children}
   </>;
@@ -94,7 +99,7 @@ function DeliveryScope(props:Props) {
   if(pending===null) return <DeliveryEditor {...props}/>;
   return <>
     <Restored raw={pending} recovery={props.recovery} finish={()=>{
-      if(forget(key,pending)) setPending(null);
+      if(forget(key,pending)) setCleared(true);
       else setBlocked(true);
     }}/>
     {props.children}
@@ -184,7 +189,7 @@ function DeliveryEditor({ command, recovery, upload, documents = [], ...props }:
     {uploads.map((file,i)=><button key={i} type="button" className={button+" max-w-full [overflow-wrap:anywhere]"}
       onClick={()=>setUploads(previous=>previous.filter((_,index)=>index!==i))}>{file.name} · Entfernen</button>)}
     {documents.map(file => <label key={file.id} className="flex min-h-11 items-center gap-3 px-2 py-1 text-sm focus-within:outline-2 focus-within:outline-[var(--sce-primary)]">
-      <SceCheckbox checked={selected.some(item=>item.id===file.id && sameFile(item,file))}
+      <NativeSwitch checked={selected.some(item=>item.id===file.id && sameFile(item,file))}
         onChange={event=>{
           const checked=event.target.checked;
           setSelected(previous=>{

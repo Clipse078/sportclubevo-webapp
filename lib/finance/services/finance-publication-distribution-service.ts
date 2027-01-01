@@ -2,7 +2,7 @@
  * FIN-06E — distribute immutable publication versions via recipient-specific email delivery.
  */
 
-import { Prisma, type PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
 import { validateInvitationEmailSyntax } from "@/lib/admin/people-access/email-validation";
 import {
   auditFinancePublicationDistributionCompleted,
@@ -138,10 +138,6 @@ function normalizeOptionalMessage(raw: string | null | undefined): string | null
     );
   }
   return trimmed;
-}
-
-function isUniqueConstraintError(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
 
 async function loadPublishedVersionRow(

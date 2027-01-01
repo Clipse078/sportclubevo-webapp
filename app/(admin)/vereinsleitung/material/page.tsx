@@ -1,24 +1,26 @@
+import IntentLink from "@/components/sce/navigation/IntentLink";
 import { reviewerLabels } from "@/lib/reviewer-labels";
 import { inventoryNotices as notices } from "@/lib/club-operations/operation-feedback";
 import { OperationForm } from "@/lib/club-operations/OperationForm";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
-import IntentLink from "@/components/sce/navigation/IntentLink";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
 import { prisma } from "@/lib/db/prisma";
 import { inventoryContext,operationTime } from "@/lib/club-operations/access";
 import {currentOperationAuthority} from "@/lib/club-operations/mutation-authority";
 import { findHolders, saveInventory, stockHistory, resolveStockScan } from "@/lib/club-operations/inventory-actions";
-import { available } from "@/lib/club-operations/workflows";
+import { available, physicalAvailable, reserved } from "@/lib/club-operations/workflows";
 import { StockHistory, StockList, StockMovement, Stocktake } from "@/lib/club-operations/StockControls";
 import { shiftDay, stockFilter, returnWindow, byBorrower, loans, type Inventory } from "@/lib/club-operations/inventory";
 import { PersonPicker } from "@/lib/club-operations/PersonPicker";
 import { InventoryViewNav, TeamInventoryOverview } from "@/lib/club-operations/TeamInventoryOverview";
+import { MaterialOrderQueue } from "@/lib/club-operations/MaterialOrderQueue";
+import { readMaterialQueue } from "@/lib/club-operations/material-order-queue-reader";
 import { InventoryReport } from "@/lib/club-operations/InventoryReport";
 import { parseReportFilter } from "@/lib/club-operations/inventory-report";
 import { readInventoryReport } from "@/lib/club-operations/inventory-report-reader";
 import { downloadInventoryReport, downloadTeamInventoryReport } from "@/lib/club-operations/inventory-report-actions";
-import { readTeamInventory } from "@/lib/club-operations/team-inventory-reader";
+import { readCockpitTeamInventory, readTeamInventory } from "@/lib/club-operations/team-inventory-reader";
 import { readStockCatalog } from "@/lib/club-operations/stock-catalog-reader";
 import { parseCatalogFilter } from "@/lib/club-operations/stock-catalog";
 import {readArticlePhotoViews} from "@/lib/club-operations/article-photo-reader";
@@ -28,9 +30,9 @@ import { StockCatalog } from "@/lib/club-operations/StockCatalog";
 import { materialCameraEvaluation } from "@/lib/security/headers";
 import { StockScanner,StockQrLabel } from "@/lib/club-operations/StockScanner";
 import {loadCartReceiptEvidence,saveCartReceiptEvidence} from "@/lib/club-operations/cart-receipt-actions";
-import {fulfilTeamOrderLine,confirmTeamOrderShortage} from "@/lib/club-operations/team-order-fulfilment-actions";
 import {readTeamOrderReview} from "@/lib/club-operations/team-order-review";
 import {handoffStates,handoffLabel,handoffHint,parseHandoffFilter,procurementHandoff,summarizeHandoffs,searchHandoffRows,pageHandoffRows,parseHandoffPage} from "@/lib/club-operations/procurement-handoff";
+import {fulfilTeamOrderLine,confirmTeamOrderShortage} from "@/lib/club-operations/team-order-fulfilment-actions";
 import {canMatchReceiptBill} from "@/lib/club-operations/receipt-bill-actions";
 import {ReceiptBillRegister} from "@/lib/club-operations/ReceiptBillRegister";
 import {canReviewReceiptBillVariance} from "@/lib/club-operations/receipt-bill-variance-reader";
@@ -64,6 +66,38 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const pick=(name:string)=>typeof params[name]==="string"?String(params[name]):"";
   const id=pick("item"),creating=pick("new")==="1"&&!id,notice=pick("notice");
   const teamView=pick("sicht")==="teams";
+  if(pick("batch")==="1"&&!id&&!creating){
+    if(!ctx.people&&!ctx.teams)notFound();
+    // Resolve live rights before loading any recipient labels.
+    if(!await currentOperationAuthority(prisma,t,user,{material:true,people:ctx.people,teams:ctx.teams}))notFound();
+    const requestedTeam=pick("team"), sourceSeason=pick("saison");
+    if(sourceSeason&&(!requestedTeam||! /^[\w-]{1,110}$/.test(sourceSeason)))notFound();
+    if(requestedTeam&&(!ctx.teams||!/^[\w-]{1,110}$/.test(requestedTeam)))notFound();
+    const teams=ctx.teams?await prisma.team.findMany({where:{tenantId:t,...(requestedTeam?{id:requestedTeam}:{})},select:{id:true,name:true,isActive:true},orderBy:{name:"asc"}}):[];
+    const names=reviewerLabels(teams,"Team");
+    if(!await currentOperationAuthority(prisma,t,user,{material:true,people:ctx.people,teams:ctx.teams}))notFound();
+    const initialTeam=teams.some(team=>team.id===requestedTeam)?requestedTeam:undefined;
+    if(requestedTeam&&!initialTeam)notFound();
+    const source=sourceSeason?await prisma.teamSeason.findFirst({where:{id:sourceSeason,teamId:initialTeam,team:{tenantId:t}},select:{season:{select:{name:true}}}}):null;
+    if(sourceSeason&&!source)notFound();
+    // The locked-team overview never needs other teams or their custody labels.
+    // Booking candidates still come from the separately authorised batch action.
+    const overview=initialTeam?await readCockpitTeamInventory(ctx,initialTeam):null;
+    if(!await currentOperationAuthority(prisma,t,user,{material:true,people:ctx.people,teams:ctx.teams}))notFound();
+    const booking=<StockBatch key={JSON.stringify([t,user,initialTeam,pick("modus"),sourceSeason])} teams={teams.map((team,i)=>({...team,name:names[i].name}))} people={initialTeam?false:ctx.people} custodyPeople={ctx.people} today={today} initialTeam={initialTeam} lockedTeam={Boolean(initialTeam)} sourceSeasonName={source?source.season.name||"Ausgewählte Saison":undefined} initialMode={pick("modus")==="ruecknahme"||Boolean(initialTeam&&!teams[0]?.isActive)?"return":pick("modus")==="uebergabe"&&ctx.people?"handover":sourceSeason?"return":"issue"}
+      load={initialTeam&&sourceSeason?readTeamSeasonStockBatch.bind(null,t,user,initialTeam,sourceSeason):initialTeam?readTeamStockBatch.bind(null,t,user,initialTeam):readStockBatch.bind(null,t,user)} lookup={findBatchHolders.bind(null,t,user)} save={initialTeam&&sourceSeason?saveTeamSeasonStockBatch.bind(null,t,user,initialTeam,sourceSeason):initialTeam?saveTeamStockBatch.bind(null,t,user,initialTeam):saveStockBatch.bind(null,t,user)}/>;
+    const back=initialTeam?path+"?"+new URLSearchParams({sicht:"teams",team:initialTeam,...(sourceSeason?{saison:sourceSeason}:{})}):path+"?sicht=katalog";
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
+      header={{title:"Material & Inventar",primaryAction:<a className={button} href={back}>Zur Übersicht</a>}}>
+      <div id="inventory" className="min-w-0 space-y-4 text-sm">
+        {Object.hasOwn(notices,notice)&&<div role="alert" className="rounded-xl p-3" data-sce-status-tone="waiting">{notices[notice as keyof typeof notices]}</div>}
+        {overview&&initialTeam?<><InventoryViewNav teams showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams}/><div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" data-testid="team-custody-workspace">
+          <TeamInventoryOverview result={overview} selected={initialTeam} season={sourceSeason} today={today} verifiedSeason={source?{id:sourceSeason,name:source.season.name}:undefined} bookingOpen/>
+          <div id="booking" className="min-w-0 scroll-mt-24">{booking}</div>
+        </div></>:booking}
+      </div>
+    </SceWorkspaceChrome>;
+  }
   if(pick("sicht")==="teambedarf"&&!id&&!creating&&pick("batch")!=="1"){
     if(pick("belege")==="1"){
       if(!await canMatchReceiptBill(t,user))notFound();
@@ -105,7 +139,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     const canBills=await canMatchReceiptBill(t,user);
     const notice=pick("cartNotice");
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Team-Materialbedarf",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}><div className="space-y-4">
-      <InventoryViewNav teams={false} showTeams={ctx.teams} showTeamDemand teamDemand/>
+      <InventoryViewNav teams={false} showTeams={ctx.teams} showTeamDemand teamDemand showOrders={ctx.teams&&ctx.people} showSupplierDraft={canSupplier}/>
       <div className="flex flex-wrap gap-2">
         {canSupplier&&<a className={button} href={path+"?sicht=lieferanten&quelle=geprueft"}>Geprüfte Team-Fehlmengen planen</a>}
         {canBills&&<a className={button} href={path+"?sicht=teambedarf&belege=1"}>Wareneingang und Rechnungsbelege</a>}
@@ -152,7 +186,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     const registerHref=(n:number)=>path+"?sicht=lieferanten&quelle=geprueft&bestellseite="+n+"#bestellregister";
     if(!await canPreviewSupplierDraft(t,user))notFound();
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Lieferantenentwürfe",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}>
-      <div className="space-y-4"><InventoryViewNav teams={false} showTeams={ctx.teams} supplierDraft showSupplierDraft/>
+      <div className="space-y-4"><InventoryViewNav teams={false} showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people} supplierDraft showSupplierDraft showTeamDemand={ctx.teams}/>
         <nav aria-label="Bedarfsquelle" className="flex flex-wrap gap-2"><a className={reviewed?button:primary} aria-current={!reviewed?"page":undefined} href={path+"?sicht=lieferanten"}>Kit-Planung</a><a className={reviewed?primary:button} aria-current={reviewed?"page":undefined} href={path+"?sicht=lieferanten&quelle=geprueft"}>Geprüfte Team-Fehlmengen</a></nav>
         {source?<SupplierDraftWorkspace key={reviewed?"reviewed":"kit"} reviewed={reviewed} lines={source.lines} suppliers={source.suppliers} preview={(reviewed?previewReviewedSupplierDraft:previewSupplierDraft).bind(null,t,user)} quotePreview={previewSupplierQuotePolicy.bind(null,t,user,reviewed)} orderRegister={orderRegister} loadCommitments={mayManageOrders?loadOrderCommitments.bind(null,t,user):undefined} captureOrder={mayManageOrders?captureExternalSupplierOrder.bind(null,t,user):undefined}/>:<p role="alert">Bedarf nicht verfügbar. Es werden keine unvollständigen Zahlen angezeigt.</p>}
         {orderRegister?<div id="bestellregister" className="space-y-3">
@@ -166,33 +200,14 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
       </div>
     </SceWorkspaceChrome>;
   }
-  if(pick("batch")==="1"&&!id&&!creating){
-    if(!ctx.people&&!ctx.teams)notFound();
-    // Resolve live rights before loading any recipient labels.
-    if(!await currentOperationAuthority(prisma,t,user,{material:true,people:ctx.people,teams:ctx.teams}))notFound();
-    const requestedTeam=pick("team"), sourceSeason=pick("saison");
-    if(sourceSeason&&(!requestedTeam||! /^[\w-]{1,110}$/.test(sourceSeason)))notFound();
-    if(requestedTeam&&(!ctx.teams||!/^[\w-]{1,110}$/.test(requestedTeam)))notFound();
-    const teams=ctx.teams?await prisma.team.findMany({where:{tenantId:t,...(requestedTeam?{id:requestedTeam}:{})},select:{id:true,name:true,isActive:true},orderBy:{name:"asc"}}):[];
-    const names=reviewerLabels(teams,"Team");
-    if(!await currentOperationAuthority(prisma,t,user,{material:true,people:ctx.people,teams:ctx.teams}))notFound();
-    const initialTeam=teams.some(team=>team.id===requestedTeam)?requestedTeam:undefined;
-    if(requestedTeam&&!initialTeam)notFound();
-    const source=sourceSeason?await prisma.teamSeason.findFirst({where:{id:sourceSeason,teamId:initialTeam,team:{tenantId:t}},select:{season:{select:{name:true}}}}):null;
-    if(sourceSeason&&!source)notFound();
-    const overview=initialTeam?await readTeamInventory(ctx):null;
-    if(!await currentOperationAuthority(prisma,t,user,{material:true,people:ctx.people,teams:ctx.teams}))notFound();
-    const booking=<StockBatch key={JSON.stringify([t,user,initialTeam,pick("modus"),sourceSeason])} teams={teams.map((team,i)=>({...team,name:names[i].name}))} people={initialTeam?false:ctx.people} custodyPeople={ctx.people} today={today} initialTeam={initialTeam} lockedTeam={Boolean(initialTeam)} sourceSeasonName={source?source.season.name||"Ausgewählte Saison":undefined} initialMode={pick("modus")==="ruecknahme"||Boolean(initialTeam&&!teams[0]?.isActive)?"return":pick("modus")==="uebergabe"&&ctx.people?"handover":sourceSeason?"return":"issue"}
-      load={initialTeam&&sourceSeason?readTeamSeasonStockBatch.bind(null,t,user,initialTeam,sourceSeason):initialTeam?readTeamStockBatch.bind(null,t,user,initialTeam):readStockBatch.bind(null,t,user)} lookup={findBatchHolders.bind(null,t,user)} save={initialTeam&&sourceSeason?saveTeamSeasonStockBatch.bind(null,t,user,initialTeam,sourceSeason):initialTeam?saveTeamStockBatch.bind(null,t,user,initialTeam):saveStockBatch.bind(null,t,user)}/>;
-    const back=initialTeam?path+"?"+new URLSearchParams({sicht:"teams",team:initialTeam,...(sourceSeason?{saison:sourceSeason}:{})}):path+"?sicht=katalog";
-    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
-      header={{title:"Material & Inventar",primaryAction:<a className={button} href={back}>Zur Übersicht</a>}}>
-      <div id="inventory" className="min-w-0 space-y-4 text-sm">
-        {Object.hasOwn(notices,notice)&&<div role="alert" className="rounded-xl p-3" data-sce-status-tone="waiting">{notices[notice as keyof typeof notices]}</div>}
-        {overview&&initialTeam?<><InventoryViewNav teams/><div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" data-testid="team-custody-workspace">
-          <TeamInventoryOverview result={overview} selected={initialTeam} season={sourceSeason} today={today} verifiedSeason={source?{id:sourceSeason,name:source.season.name}:undefined} bookingOpen/>
-          <div id="booking" className="min-w-0 scroll-mt-24">{booking}</div>
-        </div></>:booking}
+  if(pick("sicht")==="bestellungen"&&!id&&!creating){
+    if(!ctx.teams||!ctx.people)notFound();
+    const result=await readMaterialQueue(ctx);
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1440px] min-w-0" density="dense"
+      header={{title:"Bestellungen",description:"Team-Anfragen, Lagerverfügbarkeit und Beschaffungsprüfung"}}>
+      <div className="min-w-0 space-y-4 text-sm" id="inventory">
+        <InventoryViewNav teams={false} orders showOrders showTeams showTeamDemand showSupplierDraft={await canPreviewSupplierDraft(t,user)}/>
+        <MaterialOrderQueue result={result} params={params} zone={ctx.zone}/>
       </div>
     </SceWorkspaceChrome>;
   }
@@ -203,7 +218,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-3 text-sm">
-        <InventoryViewNav teams={false} catalog showTeams={ctx.teams}/>
+        <InventoryViewNav teams={false} catalog showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams}/>
         {(ctx.people||ctx.teams)&&<a className={button} href={path+"?batch=1"}>Sammelbuchung</a>}
         <StockScanner lookup={resolveStockScan.bind(null,t,user)} cameraEnabled={materialCameraEvaluation(process.env)}/>
         <StockCatalog view={view} filter={filter} canIssue={ctx.people||ctx.teams} photos={photoViews.photos}/>
@@ -217,7 +232,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-4 text-sm">
-        <InventoryViewNav teams={false} report showTeams={ctx.teams}/>
+        <InventoryViewNav teams={false} report showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams}/>
         <InventoryReport report={report} filter={filter} page={/^\d{1,5}$/.test(page)?Number(page):1}
           load={downloadInventoryReport.bind(null,t,user,filter.status,filter.query)}/>
       </div>
@@ -236,7 +251,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-4 text-sm">
-        <InventoryViewNav teams/>{Object.hasOwn(notices,notice)&&<p role={notice==="batch"||notice==="kitSaved"?"status":"alert"} className="rounded-xl p-3" data-sce-status-tone={notice==="batch"||notice==="kitSaved"?"success":"waiting"}>{notices[notice as keyof typeof notices]}</p>}<TeamInventoryOverview result={result} selected={team} query={query} status={pick("status")} canHandover={ctx.people}
+        <InventoryViewNav teams showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams}/>{Object.hasOwn(notices,notice)&&<p role={notice==="batch"||notice==="kitSaved"?"status":"alert"} className="rounded-xl p-3" data-sce-status-tone={notice==="batch"||notice==="kitSaved"?"success":"waiting"}>{notices[notice as keyof typeof notices]}</p>}<TeamInventoryOverview result={result} selected={team} query={query} status={pick("status")} canHandover={ctx.people}
           page={/^\d{1,5}$/.test(page)?Number(page):1} season={season} today={ctx.today} verifiedSeason={verified?{id:season,name:verified.season.name}:undefined}
           eligibleSeasons={eligible} load={team?downloadTeamInventoryReport.bind(null,t,user,team,season):undefined}/>
         {activeSeason&&<TeamKitTargets key={team+":"+season} rows={kits} save={saveTeamKit.bind(null,t,user,team,season)}/>}
@@ -291,7 +306,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     const free=available(x.stock);
     return {id,title:[x.title,x.variant].filter(Boolean).join(" "),category:x.category,location:x.location,
       responsible:who(x.responsible),sample:Boolean(x.sample),trackingMode:x.trackingMode,serialNumber:x.serialNumber,free,total:x.stock.total,repair:x.stock.repair,
-      ...returnWindow(x,today,until),low:free<=x.minimum,borrowed:x.stock.total-x.stock.repair-free,archive:x.archived};
+      ...returnWindow(x,today,until),low:free<=x.minimum,borrowed:x.stock.total-x.stock.repair-free-reserved(x.stock),reserved:reserved(x.stock),archive:x.archived};
   }).sort((a,b)=>(a.firstLate||a.firstSoon||"9999-12-31").localeCompare(b.firstLate||b.firstSoon||"9999-12-31")||a.title.localeCompare(b.title,"de"));
   const quantity=<label>Menge<input className={input} type="number" name="quantity" min={1} max={9999999} defaultValue={1} required/></label>;
   const hasScoped=(holder:string)=>Boolean(b&&loans(b).some(l=>l.holder===holder&&l.custody));
@@ -321,7 +336,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
     }}
   >
     <div key={JSON.stringify([t,user,id,row?.revision])} id="inventory" className="min-w-0 scroll-mt-24 space-y-4 text-sm [overflow-wrap:anywhere]">
-    {!b&&!creating&&<><InventoryViewNav teams={false} showTeams={ctx.teams} showTeamDemand={ctx.teams} showSupplierDraft={ctx.teams&&await canPreviewSupplierDraft(t,user)}/><StockScanner lookup={resolveStockScan.bind(null,t,user)} cameraEnabled={materialCameraEvaluation(process.env)}/></>}
+    {!b&&!creating&&<><InventoryViewNav teams={false} showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams} showSupplierDraft={ctx.teams&&await canPreviewSupplierDraft(t,user)}/><StockScanner lookup={resolveStockScan.bind(null,t,user)} cameraEnabled={materialCameraEvaluation(process.env)}/></>}
     {!b&&!creating&&(ctx.people||ctx.teams)&&<a className={button} href={path+"?batch=1"}>Sammelbuchung</a>}
     {Object.hasOwn(notices,notice)&&<div role={notice==="batch"||notice==="orderRuleSaved"?"status":"alert"} data-sce-status-tone={notice==="batch"||notice==="orderRuleSaved"?"success":"waiting"} className="rounded-xl p-3">{notices[notice as keyof typeof notices]}</div>}
     {creating?<section className={panel}><h2 className="text-lg font-semibold">Artikel erfassen</h2>{editor}</section>:b?
@@ -333,7 +348,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
           <p className="text-sm text-[var(--text-2)]">{trackingLabels[b.trackingMode??"quantity"]}{b.serialNumber?" · Seriennummer "+b.serialNumber:""}</p>
           {row&&!b.archived&&!b.sample&&<StockQrLabel id={row.id} barcode={b.barcode}/>}
           <div className="flex flex-wrap gap-4">
-            <strong>{available(b.stock)} / {b.stock.total} verfügbar</strong><span>{b.stock.repair} in Reparatur</span>
+            <strong>{available(b.stock)} / {b.stock.total} verfügbar</strong><span>{reserved(b.stock)} reserviert</span><span>{b.stock.repair} in Reparatur</span>
             {low(b)&&<span data-sce-status-tone="waiting" className="inline-block rounded-full px-2 py-1 text-xs font-semibold">Nachbestellen · Minimum {b.minimum}</span>}
           </div>
           <p>Verantwortlich · {who(b.responsible)}</p><p className="whitespace-pre-wrap">{b.note}</p>
@@ -364,7 +379,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
         {!b.archived&&<section id="bestand-aendern" tabIndex={-1} className={panel+" scroll-mt-24"}>
           <h3 className="font-semibold">Bestand verändern</h3>
           <StockMovement key={"move:"+row?.id+":"+row?.revision} action={send} free={available(b.stock)} repairs={b.stock.repair} trackingMode={b.trackingMode} total={b.stock.total}/>
-          <Stocktake key={row?.id+":"+row?.revision} action={send} free={available(b.stock)} lastCount={b.lastCount}/>
+          <Stocktake key={row?.id+":"+row?.revision} action={send} physical={physicalAvailable(b.stock)} lastCount={b.lastCount}/>
         </section>}
       </div>
       <div className="min-w-0 space-y-4">
@@ -378,7 +393,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
         </section>}
         {row&&<StockHistory key={JSON.stringify([t,user,id,row.revision])} revision={row.revision}
           load={stockHistory.bind(null,t,user,id,row.revision)}/>}
-        <OperationForm action={send}><button name="action" value={b.archived?"restore":"archive"} className={button}>{b.archived?"Wiederherstellen":"Artikel archivieren"}</button></OperationForm>
+        <OperationForm action={send}><button name="action" value={b.archived?"restore":"archive"} disabled={!b.archived&&reserved(b.stock)>0} className={button}>{b.archived?"Wiederherstellen":"Artikel archivieren"}</button></OperationForm>
       </div>
     </div>:<StockList key={t+":"+user+":"+filter} items={items} initialFilter={filter} canIssue={ctx.people||ctx.teams}/>}
     </div>

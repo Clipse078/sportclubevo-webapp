@@ -1,6 +1,6 @@
 import { runTimingFeasibilityOracle } from "./feasibility-oracle";
 import { SMART_TIMING_PITCH_PROOF_SEARCH_MAX } from "../feasibility/constants";
-import type { FeasibilitySchedulingConfig, TournamentFeasibilityInput } from "../feasibility/types";
+import type { FeasibilitySchedulingConfig } from "../feasibility/types";
 import {
   MIN_BREAK_OPPORTUNITY_MINUTES,
   PRACTICAL_MATCH_DURATION_MINUTES,

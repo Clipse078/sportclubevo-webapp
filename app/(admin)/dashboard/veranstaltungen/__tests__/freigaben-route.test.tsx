@@ -3,7 +3,6 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import React from "react";
 import { render, screen } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({

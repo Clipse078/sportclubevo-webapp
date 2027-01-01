@@ -13,10 +13,8 @@ import type { SportingActivityDetail } from "./types";
  * Architecture integration path: Activity Detail → canonical 01C presentation model.
  * Does not mutate the underlying detail snapshot.
  */
-export function resolveSceActivityPresentationFromDetail(
-  detail: SportingActivityDetail,
-  options: { tenantLogoUrl?: string | null } = {},
-): SceActivityPresentationModel {
+export function resolveSceActivityPresentationFromDetail(detail: SportingActivityDetail, options?: { tenantLogoUrl?: string | null }): SceActivityPresentationModel;
+export function resolveSceActivityPresentationFromDetail(detail: SportingActivityDetail): SceActivityPresentationModel {
   const { presentation } = detail;
   const activityId = parseActivityIdFromResourceKey(detail.resourceKey);
 

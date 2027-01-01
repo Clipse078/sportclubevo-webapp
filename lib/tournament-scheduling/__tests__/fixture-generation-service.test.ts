@@ -59,7 +59,7 @@ function mockTenantName(name: string = "FC Allschwil") {
   vi.mocked(prisma.tenant.findFirst).mockResolvedValue({ name } as never);
 }
 
-function mockParticipants(participantIds: string[], tenantId: string = TENANT_A) {
+function mockParticipants(participantIds: string[]) {
   vi.mocked(prisma.tournamentParticipant.findMany).mockResolvedValue(
     participantIds.map((id, displayOrder) => ({ id, displayOrder })) as never,
   );

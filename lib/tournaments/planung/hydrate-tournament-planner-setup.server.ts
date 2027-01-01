@@ -124,7 +124,7 @@ export async function hydrateTournamentPlannerSetupDraft(input: {
     },
     pitches:
       pitches.length > 0
-        ? pitches.map((pitch, index) => ({
+        ? pitches.map((pitch) => ({
             localId: pitch.id,
             label: pitch.label,
             playersPerSide: pitch.playersPerSide,

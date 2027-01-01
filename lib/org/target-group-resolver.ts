@@ -23,6 +23,7 @@
  * meetings, initiatives, strategy, registrations, finance, mobile app.
  */
 
+import { withoutFields } from "../shared/without-fields";
 import { prisma } from "@/lib/db/prisma";
 import { savedRuleContainsRestrictedAudience } from "@/lib/communication/zielgruppen/saved-sponsor-scope";
 import { parseTargetGroupRuleJson } from "@/lib/communication/zielgruppen/rule-document";
@@ -93,7 +94,7 @@ export async function resolveTargetGroup(
     return null;
   }
 
-  const members = Array.from(memberMap.values()).map(({ _key: _ignored, ...m }) => m);
+  const members = Array.from(memberMap.values()).map(member => withoutFields(member, "_key"));
 
   return {
     targetGroupId,

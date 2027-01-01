@@ -45,8 +45,19 @@ describe("Club Verein L2 navigation order", () => {
     const hub = model.domains.find(d => d.id === "club")?.destinations.find(d => d.key === "club-entwicklung");
     expect(hub?.href).toBe("/vereinsleitung/club-entwicklung");
     expect(hub?.children ?? []).toHaveLength(0);
-    expect(developmentTreeNavigation(["ziele","uebersicht","vorhaben","aufgaben","umsetzungsphasen"], true).map(link => link.label)).toEqual([
-      "Strategie & Ziele", "Übersicht", "Prioritäten", "Aufgaben", "Umsetzungsphasen", "Sitzungen",
+    // The superseding single-tree product contract retains exactly one
+    // workspace destination plus the authorized meeting shortcut.
+    const links=developmentTreeNavigation(["ziele","uebersicht","vorhaben","aufgaben","umsetzungsphasen"], true, "synthetic-unit");
+    expect(links).toEqual([
+      {label:"Strategie & Ziele", href:"/vereinsleitung/club-entwicklung?orgEinheit=synthetic-unit", current:true},
+      {label:"Sitzungen", href:"/vereinsleitung/meetings", current:false},
     ]);
+    expect(developmentTreeNavigation(["ziele","aufgaben"], false)).toEqual([
+      {label:"Strategie & Ziele",href:"/vereinsleitung/club-entwicklung",current:true},
+    ]);
+    expect(developmentTreeNavigation(["aufgaben"], true)).toEqual([
+      {label:"Sitzungen",href:"/vereinsleitung/meetings",current:false},
+    ]);
+    expect(developmentTreeNavigation([], false)).toEqual([]);
   });
 });

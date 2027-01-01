@@ -34,7 +34,6 @@ import {
 import { useFacilityAvailability } from "@/hooks/use-facility-availability";
 import PlanningEditorSection from "@/components/admin/shared/planning-editor/PlanningEditorSection";
 import PlanningEditorSectionHeading from "@/components/admin/shared/planning-editor/PlanningEditorSectionHeading";
-import PlanningEditorActions from "@/components/admin/shared/planning-editor/PlanningEditorActions";
 import { SportingActivityFormIdentitySummary } from "@/components/sporting-activity/SportingActivityFormIdentitySummary";
 import PlanningPublicationPanel from "@/components/admin/shared/planning-editor/PlanningPublicationPanel";
 import {
@@ -142,7 +141,6 @@ export default function VeranstaltungCreateForm({
   const locale = useLocale();
   const t = useTranslations("Veranstaltungen.editor");
   const tf = useTranslations("Veranstaltungen.editor.fields");
-  const tc = useTranslations("PlanningEditor.common");
 
   const serverHydrated = initialResumeDraft?.payload
     ? hydrateClubEventComposerFormFromDraft(initialResumeDraft.payload, nextLocalId)
@@ -214,34 +212,7 @@ export default function VeranstaltungCreateForm({
     initialResumeDraft?.payload ?? null,
   );
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [submitAttempted, setSubmitAttempted] = useState(false);
 
-  const tabErrors = useMemo(
-    () =>
-      submitAttempted
-        ? computeClubEventCreateTabErrors({
-            seasonId,
-            title,
-            schedule,
-            audience,
-            recurrenceEnabled: recurrence.enabled,
-            recurrenceEndDate: recurrence.endDate,
-            recurrenceOccurrenceCount: String(recurrence.occurrenceCount),
-            recurrenceEndMode: recurrence.endMode,
-          })
-        : {},
-    [
-      submitAttempted,
-      seasonId,
-      title,
-      schedule,
-      audience,
-      recurrence.enabled,
-      recurrence.endDate,
-      recurrence.occurrenceCount,
-      recurrence.endMode,
-    ],
-  );
 
   const scheduleInterval = useMemo(() => {
     if (!schedule.startDate) return null;
@@ -570,7 +541,6 @@ export default function VeranstaltungCreateForm({
         };
       },
       submitDraft: async (draft) => {
-        setSubmitAttempted(true);
         const payload = { ...buildPayload(), ...draft };
         const res = await fetch("/api/club-events/composer/commit", {
           method: "POST",
@@ -615,15 +585,10 @@ export default function VeranstaltungCreateForm({
       tabs: [],
     };
   }, [
-    audience,
     buildPayload,
     composerTitle,
     draftId,
-    recurrence,
-    schedule,
-    seasonId,
     t,
-    title,
   ]);
 
   const handleComposerSuccess = useCallback(

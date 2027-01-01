@@ -242,13 +242,6 @@ describe("duplicate source team participants", () => {
   });
 });
 
-function homeSideCount(
-  fixtures: ReturnType<typeof generateRoundRobinFixtures>,
-  participantId: string,
-): number {
-  return fixtures.filter((f) => f.sideAParticipantId === participantId).length;
-}
-
 describe("fixture Home/Away relevance", () => {
   it("OFF keeps neutral side A as code-unit-smaller id", () => {
     const fixtures = generateRoundRobinFixtures({

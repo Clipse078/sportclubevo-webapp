@@ -10,11 +10,10 @@
  * remain on their existing routes.
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-type Params = { params: Promise<{ matchId: string }> };
 
-export async function POST(_request: NextRequest, { params: _params }: Params) {
+export async function POST() {
   return NextResponse.json(
     {
       error:

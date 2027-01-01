@@ -8,6 +8,7 @@
  * Newly selected assets are appended to the article's additional media.
  */
 
+import NextImage from "next/image";
 import { useState } from "react";
 import { ChevronUp, ChevronDown, X, ImageIcon, Film } from "lucide-react";
 import MediaPickerDialog from "@/components/admin/media/MediaPickerDialog";
@@ -170,10 +171,10 @@ export default function NewsArticleMediaGallery({
                 className={`relative overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface-2)] ${isPending ? "opacity-50" : ""}`}
               >
                 {isImage ? (
-                  <img
+                  <NextImage unoptimized width={1280} height={720}
                     src={item.mediaAsset.url}
                     alt={item.mediaAsset.altText ?? item.mediaAsset.filename}
-                    className="aspect-video w-full object-cover"
+                    className="aspect-video h-auto w-full object-cover"
                   />
                 ) : (
                   <div className="flex aspect-video w-full items-center justify-center bg-slate-100">

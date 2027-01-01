@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildFixturePdfDocumentData } from "./invoice-pdf-fixtures";
-import {
-  METADATA_INTER_GROUP_INK_GAP_MM,
-  METADATA_INTRA_GROUP_INK_GAP_MM,
-  METADATA_TO_ADDRESS_INK_GAP_MM,
-  planInvoiceCreativeLayout,
-} from "../invoice-creative-layout-planner";
+import { planInvoiceCreativeLayout } from "../invoice-creative-layout-planner";
 
 describe("invoice metadata spacing (SWISS-01E4C3)", () => {
   it("uses measured ink gaps within editorial targets", () => {

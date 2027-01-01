@@ -159,10 +159,16 @@ describe("SCE-TOURNAMENT-PLANNER-02D R7 — real FCA team contract", () => {
       /tournament-composer-pitch-row-/,
     );
     expect(pitchRows).toHaveLength(3);
-    const formats = pitchRows.map(
-      (row) => (within(row).getByTestId(/tournament-pitch-format-/) as HTMLSelectElement).value,
-    );
-    expect(formats).toEqual(["3", "3", "6"]);
+    // DS-06-R3 (accepted): template metadata must not auto-assign playing formats.
+    const readFormats = () => within(screen.getByTestId("tournament-create-pitches-section"))
+      .getAllByTestId(/tournament-composer-pitch-row-/)
+      .map((row) => (within(row).getByTestId(/tournament-pitch-format-/) as HTMLSelectElement).value);
+    expect(readFormats()).toEqual(["", "", ""]);
+    for (const [index, value] of ["3", "3", "6"].entries()) {
+      const row = within(screen.getByTestId("tournament-create-pitches-section")).getAllByTestId(/tournament-composer-pitch-row-/)[index];
+      fireEvent.change(within(row).getByTestId(/tournament-pitch-format-/), { target: { value } });
+    }
+    expect(readFormats()).toEqual(["3", "3", "6"]);
 
     await waitFor(() => {
       expect(screen.getByTestId("tournament-composer-schedule-preview")).toBeTruthy();

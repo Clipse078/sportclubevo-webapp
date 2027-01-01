@@ -87,7 +87,7 @@ export default function ProviderMappingDetail({
   teamSeason,
   currentMappings,
   canManage,
-  focusMappingId,
+
 }: Props) {
   const router = useRouter();
   const filterId = useId();

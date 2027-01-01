@@ -107,6 +107,36 @@ describe("real migrated stock batch",()=>{
     expect(bounded).toMatchObject({ok:true,more:true});
     expect(bounded.ok&&bounded.articles).toHaveLength(100);
   });
+  it("starts the authorised destination-season read while stock is pending, without weakening scope checks",async()=>{
+    mocks.authority.mockResolvedValueOnce(false);
+    expect(await readStockBatch(tenant,actor,team,true,"ball")).toEqual({ok:false});
+    expect(mocks.read).not.toHaveBeenCalled();
+    expect(mocks.teamSeason.findMany).not.toHaveBeenCalled();
+    mocks.authority.mockClear();
+    let releaseStock!:()=>void;
+    const gate=new Promise<void>(resolve=>{releaseStock=resolve;});
+    mocks.read.mockImplementationOnce(async (query:TemplateStringsArray|Prisma.Sql,...values:unknown[])=>{
+      await gate;
+      return fixture.db.$queryRaw(query,...values);
+    });
+    const pending=readStockBatch(tenant,actor,team,true,"ball");
+    try {
+      await vi.waitFor(()=>{
+        expect(mocks.read).toHaveBeenCalledOnce();
+        expect(mocks.teamSeason.findMany).toHaveBeenCalledWith(expect.objectContaining({
+          where:{teamId:"batch-team-a",team:{tenantId:tenant,isActive:true},status:"ACTIVE"},
+        }));
+      });
+      expect(mocks.authority).toHaveBeenCalledOnce();
+      expect(mocks.team.findFirst).toHaveBeenCalledOnce();
+    } finally {
+      releaseStock();
+      await pending;
+    }
+    expect(await pending).toMatchObject({ok:true,articles:[{id:"ball"}],seasons:[{id:"batch-season-next"},{id:"batch-season-a"}]});
+    expect(mocks.authority).toHaveBeenCalledTimes(2);
+    expect(mocks.team.findFirst).toHaveBeenCalledTimes(2);
+  });
   it("does not expose stale scope, revoked rights or changed account after lookup",async()=>{
     mocks.context.mockResolvedValueOnce(context).mockResolvedValueOnce({...context,user:"other"});
     expect(await readStockBatch(tenant,actor,team,true,"")).toEqual({ok:false});

@@ -58,7 +58,7 @@ export default function PlanningHubManipulationEditDialog({
   facilityGroups,
   allItems,
   onClose,
-  onSubmitDraft,
+
   onApplyDraft,
   applySaving,
   applyError,

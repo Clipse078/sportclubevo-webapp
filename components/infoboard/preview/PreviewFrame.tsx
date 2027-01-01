@@ -52,9 +52,8 @@ export function PreviewFrameScreen1({
     selectedKeyRef.current = key;
   }, []);
 
-  useEffect(() => {
-    setStudio(initialStudio ?? null);
-  }, [initialStudio]);
+  const [previousStudio,setPreviousStudio]=useState(initialStudio);
+  if(previousStudio!==initialStudio){setPreviousStudio(initialStudio);setStudio(initialStudio??null);}
 
   const reconcilePageCount = useCallback((nextCount: number) => {
     setPageCount(Math.max(1, nextCount));
@@ -107,7 +106,7 @@ export function PreviewFrameScreen1({
     }
     window.addEventListener("message", receiveCommand);
     return () => window.removeEventListener("message", receiveCommand);
-  }, [pageCount]);
+  }, [pageCount, updateSelectedKey]);
 
   return (
     <PhysicalInfoboardViewport>

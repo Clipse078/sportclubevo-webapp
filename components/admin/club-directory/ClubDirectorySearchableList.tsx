@@ -4,7 +4,7 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Search, Shield, Building2 } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import { ArchiveSceIcon } from "@/components/icons/domain-sce-icon-components";
 import { EmptyState } from "@/components/ui/page";
 import { ClubDirectoryRow, type ClubDirectoryListItem } from "./ClubDirectoryRow";

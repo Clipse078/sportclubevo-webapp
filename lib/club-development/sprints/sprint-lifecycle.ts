@@ -1,3 +1,4 @@
+import { withoutFields } from "../../shared/without-fields";
 import "server-only";
 
 import { DevelopmentSprintStatus } from "@prisma/client";
@@ -79,7 +80,7 @@ export async function patchDevelopmentSprintMetadata(
   if (input.status !== undefined && input.status !== sprint.status) {
     if (input.status === DevelopmentSprintStatus.ACTIVE && sprint.status === DevelopmentSprintStatus.PLANNED) {
       const started = await startDevelopmentSprint(tenantId, sprintId);
-      const { status: _status, ...metadata } = input;
+      const metadata = withoutFields(input, "status");
       if (Object.values(metadata).every((value) => value === undefined)) return started;
       return updateDevelopmentSprint(tenantId, sprintId, metadata);
     }

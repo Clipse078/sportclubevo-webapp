@@ -18,7 +18,7 @@ type Props = {
 };
 
 export function PersonalSignatureComposerField({
-  checkboxId: _checkboxId,
+
   enabled,
   onEnabledChange,
   signatureBody,

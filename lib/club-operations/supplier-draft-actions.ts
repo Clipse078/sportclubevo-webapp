@@ -6,7 +6,7 @@ import { readFreshRecordSources } from "@/lib/permissions/services/effective-per
 import { PERMISSIONS as P } from "@/lib/permissions/permissions";
 import {currentTrainerAllocationWhere} from "@/lib/teams/current-trainer-scope";
 import {validOrderCart,type TeamOrderCart} from "./team-order-cart";
-import { buildSupplierDraft,demandLines,reviewedDemandLines,type Choice,type SupplierParty,type DemandLine } from "./supplier-draft";
+import { buildSupplierDraft,demandLines,reservationRequestIds,reviewedDemandLines,type Choice,type SupplierParty,type DemandLine,type DemandReservation } from "./supplier-draft";
 import type {Inventory} from "./inventory";
 import {Prisma} from "@prisma/client";
 import {canReadFinanceCommitmentPolicy,canViewFinanceCommitments,canManageFinanceCommitments} from "@/lib/finance/commitment/finance-commitment-authorization";
@@ -38,7 +38,21 @@ async function snapshot(db:Prisma.TransactionClient,t:string,user:string):Promis
     db.teamSeason.findMany({where:{status:"ACTIVE",team:{tenantId:t,isActive:true}},select:{id:true,teamId:true,team:{select:{name:true}},season:{select:{name:true}}},take:501})
   ]);
   if(rows.length>1000||suppliers.length>500||seasons.length>500)return null;
-  try{return {suppliers,lines:demandLines(rows,seasons.map(s=>({id:s.id,teamId:s.teamId,team:s.team.name,season:s.season.name})))}}catch{return null;}
+  try{
+    const ids=reservationRequestIds(rows);
+    const holds=ids.length?await db.$queryRaw<DemandReservation[]>`
+      SELECT id,COALESCE(body->>'state'='submitted' AND NOT (body @> '{"archived":true}'::jsonb)
+        AND NULLIF(body->>'owner','') IS NOT NULL AND NULLIF(body->>'reviewer','') IS NOT NULL
+        AND body->>'owner'<>body->>'reviewer'
+        AND (NULLIF(body->>'assignedReviewer','') IS NULL OR body->>'assignedReviewer'=body->>'reviewer'),false) AS "workflowValid",
+        jsonb_strip_nulls(jsonb_build_object('article',body#>'{material,article}','title',body#>'{material,title}',
+          'team',body#>'{material,team}','teamName',body#>'{material,teamName}','teamSeasonId',body#>'{material,teamSeasonId}',
+          'quantity',body#>'{material,quantity}','due',body#>'{material,due}',
+          'reservationId',body#>'{material,reservationId}','shortage',body#>'{material,shortage}')) AS material
+      FROM (SELECT DISTINCT ON (id) id,body FROM "ClubOperation"
+        WHERE tenant=${t} AND kind='request' AND id IN (${Prisma.join(ids)}) ORDER BY id,revision DESC) latest`: [];
+    return {suppliers,lines:demandLines(rows,seasons.map(s=>({id:s.id,teamId:s.teamId,team:s.team.name,season:s.season.name})),holds)};
+  }catch{return null;}
 }
 export async function loadSupplierDraft(t:string,user:string){
   if(!await canPreviewSupplierDraft(t,user))return null;
@@ -159,11 +173,13 @@ export async function loadExternalOrderRegister(t:string,user:string,page=1):Pro
     // exact same tenant/transaction, per-order limits and fail-closed replay apply.
     const states=await readOrderStates(tx,t,rows);
     if(!states)return null;
+    const cartIds=[...new Set([...states.values()].flatMap(state=>state.complete?[]:state.allocations.map(a=>a.cartId)))];
+    const pageCarts=new Map((await latestReceiptCarts(tx,t,cartIds)).map(cart=>[cart.id,cart] as const));
     const orders:OrderSummary[]=[];
     for(const row of rows){
       const state=states.get(row.id);
       if(!state)return null;
-      const summary=await summarizeOrder(tx,t,row,state);
+      const summary=await summarizeOrder(tx,t,row,state,pageCarts);
       if(!summary)return null;
       orders.push(summary);
     }
@@ -244,10 +260,17 @@ async function readOrderState(db:Prisma.TransactionClient,t:string,row:OrderRow)
 }
 /** Only existing, explicit cart receipt attributions are eligible. The immutable
  * stock delta is rechecked; no physical stock movement is repeated. */
-async function canonicalReceiptChoices(db:Prisma.TransactionClient,t:string,state:SupplierOrderState):Promise<ReceiptChoice[]>{
+type ReceiptCart={id:string;revision:number;body:TeamOrderCart};
+async function latestReceiptCarts(db:Prisma.TransactionClient,t:string,cartIds:string[]):Promise<ReceiptCart[]>{
+  if(!cartIds.length)return [];
+  return db.$queryRaw<{id:string;revision:number;body:TeamOrderCart}[]>`SELECT DISTINCT ON(id) id,revision,body FROM "ClubOperation" WHERE tenant=${t} AND kind='request' AND id IN (${Prisma.join(cartIds)}) ORDER BY id,revision DESC`;
+}
+async function canonicalReceiptChoices(db:Prisma.TransactionClient,t:string,state:SupplierOrderState,pageCarts?:ReadonlyMap<string,ReceiptCart>):Promise<ReceiptChoice[]>{
   if(state.complete)return [];
   const cartIds=[...new Set(state.allocations.map(a=>a.cartId))];
-  const carts=await db.$queryRaw<{id:string;revision:number;body:TeamOrderCart}[]>`SELECT DISTINCT ON(id) id,revision,body FROM "ClubOperation" WHERE tenant=${t} AND kind='request' AND id IN (${Prisma.join(cartIds)}) ORDER BY id,revision DESC`;
+  // Isolate each order even when its page shares one transaction-local read.
+  // Mutations omit the page snapshot and always validate the current carts.
+  const carts=pageCarts?cartIds.flatMap(id=>{const row=pageCarts.get(id);return row?[row]:[]}):await latestReceiptCarts(db,t,cartIds);
   if(carts.some(c=>!validOrderCart(c.body)))return [];
   const candidates:ReceiptChoice[]=[];
   for(const a of state.allocations){
@@ -275,8 +298,8 @@ async function canonicalReceiptChoices(db:Prisma.TransactionClient,t:string,stat
     return before&&after&&receiptDelta(before,after)>=c.quantity;
   });
 }
-async function summarizeOrder(db:Prisma.TransactionClient,t:string,row:OrderRow,state:SupplierOrderState):Promise<OrderSummary|null>{
-  const receipts=await canonicalReceiptChoices(db,t,state);
+async function summarizeOrder(db:Prisma.TransactionClient,t:string,row:OrderRow,state:SupplierOrderState,pageCarts:ReadonlyMap<string,ReceiptCart>):Promise<OrderSummary|null>{
+  const receipts=await canonicalReceiptChoices(db,t,state,pageCarts);
 
   const physical=state.order.receiptEvidence.map(r=>({...r,articleId:r.article}));
   const refs=physical.length?await db.$queryRaw<{id:string;body:unknown}[]> `SELECT id,body FROM "ClubOperation" WHERE tenant=${t} AND kind='request' AND body->>'type'='team-material-receipt-bill-v1' AND id IN (${Prisma.join(physical.map(receiptBillKey))})`:[];

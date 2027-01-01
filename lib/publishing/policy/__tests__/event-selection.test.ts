@@ -80,7 +80,7 @@ function makeInput(
 function makeLoader<T extends PublicationPolicyEvent>(
   events: T[],
 ): PublicationEventLoader<T> {
-  return async (_input: PublicationEventLoadInput) => events;
+  return async () => events;
 }
 
 // ── Loader is called exactly once ─────────────────────────────────────────────
@@ -376,7 +376,7 @@ describe("no mutation: input array and event objects are not mutated", () => {
 describe("loader error propagation", () => {
   it("propagates a synchronous loader error", async () => {
     const loaderError = new Error("loader failed (sync)");
-    const loader = (_input: PublicationEventLoadInput): Promise<PublicationPolicyEvent[]> => {
+    const loader: (input: PublicationEventLoadInput) => Promise<PublicationPolicyEvent[]> = () => {
       throw loaderError;
     };
     await expect(
@@ -386,7 +386,7 @@ describe("loader error propagation", () => {
 
   it("propagates an asynchronous loader rejection", async () => {
     const loaderError = new Error("loader failed (async)");
-    const loader = async (_input: PublicationEventLoadInput): Promise<PublicationPolicyEvent[]> => {
+    const loader: (input: PublicationEventLoadInput) => Promise<PublicationPolicyEvent[]> = async () => {
       throw loaderError;
     };
     await expect(
@@ -398,7 +398,7 @@ describe("loader error propagation", () => {
     const loaderError = new Error("original error");
     await expect(
       selectEventsForPublication(
-        async (_input) => {
+        async () => {
           throw loaderError;
         },
         makeInput("INFOBOARD_SCREEN_1"),

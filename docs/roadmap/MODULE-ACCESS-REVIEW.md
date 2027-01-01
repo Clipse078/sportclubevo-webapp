@@ -1238,6 +1238,10 @@ GET /api/mobile/club and GET /api/mobile/work require canonical exact active own
 
 Existing preview and download routes retain live Workspace permission, tenant scope and resource ACL; after storage opens, re-resolve fresh account, membership, permissions, same actor, resource graph and scoped break-glass before releasing the stream. Exact version malware/content-delivery policy checked again; inline MIME must match stored browser-safe type. No new grant, no policy or upload activation; denied/canceled streams are not disclosed. Already delivered bytes cannot be recalled; real hosted storage/scanner and independent acceptance remain open.
 
+## CR058 own assigned team-season budget · 31 December 2026
+
+`teams.budget.view` is catalogued as an explicitly delegatable tenant permission, separate from ordinary teams.view and club-wide finance. The additive migration inserts the catalog entry only; no board, trainer, default role, user or tenant role assignment is added. No new navigation destination. The existing own-account Mein Programm page only projects budget for an exact current, active trainer allocation on the user's linked active person in the same tenant and season, with exact active membership and fresh permission source/deny checks before and after reading. It shows only allowed own-team integer amounts; no supplier, accounting or other-team data, commitment action, finance role grant or money movement. Inactive, foreign, delegated, impersonated, historical, unassigned, missing-grant and explicitly denied users see no budget. Existing presets remain unchanged; signed-in physical and independent acceptance still required.
+
 ## CR057 · Own-team planning cart (31 December 2026)
 
 Existing Team Cockpit Material tab is extended only for a current exact TeamSeason trainer allocation with own active account membership and fresh existing teams.view/manage permission. This does **not** confer the old admin-only inventory view, custodian labels, exports, stock bookings, generic approval or Finance rights. Direct page and every read/submit/withdraw recheck the actor, tenant, active canonical season, exact trainer assignment and live permission. Cart catalogue only exposes explicitly configured current-season kit items and safe product/availability fields. A submitted planning cart is a disjoint request type (orderOwner, not generic owner/reviewer), one open cart per team-season; actor-only withdrawal under exact revision. Separate material admin review requires existing Material + teams authority before/after read, returns only team/season and safe lines (not trainer identity). Team reader without current assignment, other team, stale/inactive assignment, impersonation and inactive account/membership denied; no role grants, no new native/API capability. See [CR057 delivery record](SCE-CR057-TEAM-MATERIAL-CART-20261231.md). Exact integrated/isolated QA and hosted/independent acceptance tracked in the release PR.
@@ -1292,13 +1296,23 @@ CR066 register paging uses the existing external-order manager checks on the ten
 
 Read-only minimized custody projection under the existing current trainer/active own tenant-account and Teams authority inside the existing cart snapshot, with fresh post-read recheck. No admin-equivalent role, personal identifiers, other team/season or legacy stock, private location/notes, finance information or writes. Fails closed on invalid ledger and over-limit reads. [Delivery record](SCE-CR048-TRAINER-EQUIPMENT-20261231.md).
 
+### CR058 · Scoped funding overview (candidate)
+
+Four complete same-currency reviewed annual-slice totals, utilization and display-only exact team-season filter are derived exclusively from the already authorized attribution snapshot. Invalid, duplicate or unsafe integer aggregates are withheld. No new role, data query, grant or mutation; filtered rows never change plan totals or assignment targets. The displayed remainder is not a purchase entitlement. The previous six synthetic screenshots were inspected against the original CR058 target: the review switches and trainer isolation are visible; the missing complete summary was a visual/functional scope gap. Actual exact candidate visual, performance and independent 9.5 acceptance remain HOLD.
+
 ### CR080 · Current requirement notification scope
 
 All five requirement events now share canonical self/guardian responder authority and exact tenant/recipient/requirement identity before count/page/read/snooze or queued email. Existing relation for new events, strictly validated server-key legacy fallback, no migration or new grants. Generic external copies avoid names and details; cancellation, current due, unread status and effective preferences rechecked. [Scope and limits](SCE-CR080-REQUIREMENT-NOTICE-ACCESS-20261231.md).
 
+
+Exact candidate 8ad0c5fc (job 164142416164) passed all signed-in functional regressions but failed the original uncached 390px repeat LCP/useful budgets: funding 2376/2416ms, material 2084/2162ms versus 1000ms. Warm mobile repeat funding 572/604ms and material 264/364ms; four relative warm signals require repeat. Candidate transfer funding 487463 bytes vs baseline 560607; shared ~75KB stylesheet remains on the critical path. Exclude static public assets, GitHub configuration, root markdown and lockfile from utility discovery (application/component/library sources unchanged), retain all original performance criteria and current target summary checks. No final acceptance claim.
+
 ### CR081 · Meeting title search
 
 Fresh active own tenant context and current Vereinsleitung workspace plus meetings.view/manage; actor permissions/role keys are intersected with current API authority. Exact canonical creator/user/organisation/restricted role/org/group predicate before bounded PostgreSQL candidates and canonical canSeeEntity after read. No protocol, description, participants, location or attachment data, no new permission or write; explicit source only. [Delivery record](SCE-CR081-MEETING-SEARCH-20261231.md).
+
+The integrated CR066 register loads the latest tenant cart revisions once per visible page within its repeatable-read transaction. Each order receives only its allocated carts. Receipt mutations read fresh evidence in their own transaction. Page links disable speculative prefetch. CR084 loads search on explicit activation or the existing keyboard shortcut. CR081 meeting access checks and permission-filtered search hints remain intact.
+
 ### CR082 · Training participant person cards
 
 Existing TRAININGS_VIEW/MANAGE and canonical tenant/team-season roster reads remain the authority. Active stable Person ID enables the shared card for already displayed name/avatar/trainer role or participation label only; inactive/legacy rows remain plain. No new profile link or lookup, permission/grant, contact data, write, migration or external provider. [Delivery record](SCE-CR082-TRAINING-PERSON-PREVIEW-20261231.md).

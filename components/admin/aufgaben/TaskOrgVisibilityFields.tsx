@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import type { TaskVisibilityScope } from "@prisma/client";
 import type { TaskAssigneeOption } from "@/lib/tasks/queries";
 import {
@@ -53,14 +53,13 @@ export default function TaskOrgVisibilityFields({
     defaultViewerUserGrantIds,
   );
 
-  const initialOrgGrantsKey = useMemo(() => initialOrgGrants.join("|"), [initialOrgGrants]);
-  const syncedOrgGrantsKeyRef = useRef(initialOrgGrantsKey);
-
-  useEffect(() => {
-    if (syncedOrgGrantsKeyRef.current === initialOrgGrantsKey) return;
-    syncedOrgGrantsKeyRef.current = initialOrgGrantsKey;
+  const initialOrgGrantsKey = JSON.stringify(initialOrgGrants);
+  const [syncedOrgGrantsKey, setSyncedOrgGrantsKey] = useState(initialOrgGrantsKey);
+  // No stale hidden grant may be submitted after the authoritative defaults change.
+  if (syncedOrgGrantsKey !== initialOrgGrantsKey) {
+    setSyncedOrgGrantsKey(initialOrgGrantsKey);
     setOrgUnitGrantIds(initialOrgGrants);
-  }, [initialOrgGrants, initialOrgGrantsKey]);
+  }
 
   const requiresOrgUnits = visibilityScope === "ORG_UNIT";
   const description = TASK_VISIBILITY_SCOPE_DESCRIPTIONS[visibilityScope];

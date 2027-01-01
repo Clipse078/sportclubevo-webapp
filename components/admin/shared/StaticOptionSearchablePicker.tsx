@@ -77,11 +77,9 @@ export default function StaticOptionSearchablePicker({
     return () => document.removeEventListener("mousedown", handlePointerDown);
   }, [open]);
 
-  useEffect(() => {
-    if (highlightIndex >= filtered.length) {
-      setHighlightIndex(Math.max(0, filtered.length - 1));
-    }
-  }, [filtered.length, highlightIndex]);
+  // Bound the current keyboard selection before it is exposed to ARIA or Enter.
+  const clampedHighlightIndex = Math.min(highlightIndex, Math.max(0, filtered.length - 1));
+  if (clampedHighlightIndex !== highlightIndex) setHighlightIndex(clampedHighlightIndex);
 
   const showListbox = open && !disabled;
 

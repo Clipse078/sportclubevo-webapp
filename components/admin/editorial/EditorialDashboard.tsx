@@ -1,21 +1,6 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-import {
-  ArchiveSceIcon,
-  CommunicationSceIcon,
-  DocumentsSceIcon,
-  FacilitySceIcon,
-  MemberSceIcon,
-  NewsSceIcon,
-  NotificationsSceIcon,
-  OrgUnitSceIcon,
-  PeopleSceIcon,
-  RequirementsSceIcon,
-  RolesAccessSceIcon,
-  SeasonSceIcon,
-  TasksSceIcon,
-  WebsiteSceIcon,
-} from "@/components/icons/domain-sce-icon-components";
+import { ArchiveSceIcon, WebsiteSceIcon } from "@/components/icons/domain-sce-icon-components";
 
 /**
  * components/admin/editorial/EditorialDashboard.tsx
@@ -33,27 +18,7 @@ import {
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  ArrowRight,
-  CalendarDays,
-  CheckCircle2,
-  Clock,
-  Eye,
-  EyeOff,
-  FileEdit,
-  FileText,
-  Globe,
-  Heart,
-  History,
-  Home,
-  Inbox,
-  Newspaper,
-  RefreshCw,
-  Send,
-  XCircle,
-  Zap,
-  Activity } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarDays, CheckCircle2, Clock, Eye, EyeOff, FileEdit, FileText, Heart, History, Home, Inbox, RefreshCw, Send, XCircle, Zap, Activity } from "lucide-react";
 import { SectionCard, EmptyState } from "@/components/ui/page";
 import { PUBLISHING_STATUS_BADGE_CLASS } from "@/lib/publishing/types";
 import type {

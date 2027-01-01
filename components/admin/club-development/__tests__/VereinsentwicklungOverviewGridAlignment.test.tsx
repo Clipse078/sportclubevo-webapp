@@ -114,7 +114,7 @@ function buildPreview(
 
 describe("VereinsentwicklungOverviewGridAlignment", () => {
   it("uses a single non-intrinsic grid template on all section headers", () => {
-    const { container } = render(
+    render(
       <VereinsentwicklungUebersichtRecordSections preview={buildPreview()} orgEinheitQuery={{}} />,
     );
     const headers = [

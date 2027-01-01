@@ -14,7 +14,8 @@ const mock=vi.hoisted(()=>({
 }));
 vi.mock("next-intl/server",()=>({getTranslations:async()=> (key:string)=>key}));
 vi.mock("next/link",()=>({default:({children,href,...props}:React.AnchorHTMLAttributes<HTMLAnchorElement> & {prefetch?:boolean})=>{
-  const {prefetch:_prefetch,...rest}=props;
+  const rest={...props};
+  delete rest.prefetch;
   return <a href={href} {...rest}>{children}</a>;
 }}));
 vi.mock("@/lib/finance/server/finance-page-context",()=>({loadFinanceWorkspaceContext:mock.workspace}));

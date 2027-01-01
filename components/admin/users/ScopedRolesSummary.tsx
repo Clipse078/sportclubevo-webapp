@@ -12,7 +12,6 @@ import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
  * "User Management consolidates it" (not the primary workflow).
  */
 
-import { Building2, Shield } from "lucide-react";
 import Link from "next/link";
 
 export type ScopedRoleItem = {

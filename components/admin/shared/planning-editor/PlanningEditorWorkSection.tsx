@@ -19,7 +19,7 @@ export default function PlanningEditorWorkSection({
   headingId,
   testId = "planning-work-section",
   persisted,
-  locale,
+
   tasksPanel,
   requirementsPanel = null,
 }: Props) {

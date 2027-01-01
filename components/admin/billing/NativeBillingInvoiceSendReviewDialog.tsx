@@ -16,20 +16,7 @@ type Props = {
   initialDelivery: SerializedInvoiceDeliverySummary | null;
 };
 
-function deliveryTone(
-  aggregateStatus: string,
-): "default" | "success" | "warning" | "muted" {
-  switch (aggregateStatus) {
-    case "SENT":
-      return "success";
-    case "FAILED":
-      return "warning";
-    case "SENDING":
-      return "default";
-    default:
-      return "muted";
-  }
-}
+
 
 function pdfAttachmentName(invoiceNumber: string | null): string {
   return invoiceNumber ? `Rechnung-${invoiceNumber}.pdf` : "Rechnung.pdf";

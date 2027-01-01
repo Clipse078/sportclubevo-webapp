@@ -72,8 +72,8 @@ function refsFromPitchCatalog(catalog: FacilityGroup[]): WeekplannerResourceRef[
 
 function matchWithDressing(
   room: WeekplannerResourceRef,
-  start = "2026-09-20T14:30:00.000Z",
-  end = "2026-09-20T17:00:00.000Z",
+
+
 ): WeekplannerItem {
   return {
     id: "match:m1",

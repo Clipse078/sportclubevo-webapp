@@ -1,0 +1,13 @@
+/* Finance workspace secondary navigation; isolated from the planning matrix bundle. */
+.subnav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.subnav{margin:12px 0 4px;font-size:14px}
+.subnav a{display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere}
+.subnav a{min-height:2.75rem}
+.subnav a:focus-visible{outline:2px solid var(--sce-primary);outline-offset:2px}
+.subnav a{padding:9px 14px;border-radius:10px;font-weight:600;cursor:pointer}
+.subnav a:hover{background:var(--surface)}
+.subnav a[aria-current]{color:#fff;background:var(--sce-action-fill)}
+@media(max-width:800px){
+.subnav{gap:2px}
+.subnav a{font-size:13px;padding:10px 9px}
+}

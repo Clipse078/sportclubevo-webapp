@@ -1,4 +1,4 @@
-import { endOfMonth, endOfWeek, startOfMonth, startOfWeek } from "date-fns";
+import { endOfMonth, endOfWeek, startOfWeek } from "date-fns";
 
 export function parseMonthParam(param: string | undefined, fallback: Date): Date {
   if (!param || !/^\d{4}-\d{2}$/.test(param)) {

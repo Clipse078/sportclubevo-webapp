@@ -27,7 +27,6 @@ describe("Smart Mix performance (observational)", () => {
     const elapsed = performance.now() - start;
     expect(fixtures.length).toBeGreaterThan(0);
     expect(elapsed).toBeLessThan(5000);
-    // eslint-disable-next-line no-console -- observational timing for package report
     console.info(`[smart-mix-perf] n=${n} target=${target} fixtures=${fixtures.length} ms=${elapsed.toFixed(1)}`);
   });
 });

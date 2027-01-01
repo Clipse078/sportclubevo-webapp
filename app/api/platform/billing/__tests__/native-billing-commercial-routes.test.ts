@@ -29,7 +29,7 @@ vi.mock("@/lib/billing/native-billing-commercial-service", () => ({
 }));
 
 import { GET as listContracts, POST as createContract } from "../contracts/route";
-import { GET as listInvoices, POST as createInvoice } from "../invoices/route";
+import { GET as listInvoices } from "../invoices/route";
 import { POST as finalize } from "../invoices/[invoiceKey]/finalize/route";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 

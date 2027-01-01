@@ -28,7 +28,7 @@ import {
   type VisibleTimeRange,
 } from "@/lib/planning-hub/scheduler/time-scale";
 import { useWeekplannerVisibleTimeRange } from "./WeekplannerVisibleTimeRangeContext";
-import { dayKeyInTimeZone, zonedMinutesFromMidnight } from "@/lib/planning-hub/scheduler/time-zone";
+import { zonedMinutesFromMidnight } from "@/lib/planning-hub/scheduler/time-zone";
 import type { WeekplannerItem, WeekplannerWeek } from "@/lib/weekplanner/types";
 import PlanningHubAllDayLane from "./PlanningHubAllDayLane";
 import PlanningHubActivityBlock from "./PlanningHubActivityBlock";

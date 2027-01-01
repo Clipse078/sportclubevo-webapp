@@ -30,7 +30,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   }
 
   const senderUserId = auth.session.user.effectiveUserId ?? auth.session.user.id;
-  const { eventId: _eventId } = await params;
+  await params;
 
   const body = (await request.json().catch(() => null)) as {
     draftId?: string;

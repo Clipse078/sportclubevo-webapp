@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
+import Link from "next/link";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 const push = vi.fn();
@@ -20,9 +21,9 @@ describe("MeetingWorkspaceDirtyShell", () => {
     render(
       <MeetingWorkspaceDirtyShell>
         <MeetingWorkspaceDirtyStateSync isDirty />
-        <a href="/vereinsleitung/meetings" data-testid="leave-link">
+        <Link href="/vereinsleitung/meetings" data-testid="leave-link">
           Liste
-        </a>
+        </Link>
       </MeetingWorkspaceDirtyShell>,
     );
 
@@ -37,9 +38,9 @@ describe("MeetingWorkspaceDirtyShell", () => {
     render(
       <MeetingWorkspaceDirtyShell>
         <MeetingWorkspaceDirtyStateSync isDirty />
-        <a href="/vereinsleitung/meetings" data-testid="leave-link">
+        <Link href="/vereinsleitung/meetings" data-testid="leave-link">
           Liste
-        </a>
+        </Link>
       </MeetingWorkspaceDirtyShell>,
     );
 

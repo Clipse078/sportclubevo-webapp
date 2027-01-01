@@ -368,8 +368,6 @@ describe("AUFGABEN-05 task reminders — processor integration (mocked)", () => 
 
   it("R23 — stale reminder skipped after deadline passed", async () => {
     const now = new Date("2026-10-01T10:00:00.000Z");
-    const dueAt = new Date("2026-09-30T10:00:00.000Z");
-    const reminder1At = new Date("2026-09-28T10:00:00.000Z");
 
     mocks.findMany.mockImplementation(async (args: { where?: Record<string, unknown> }) => {
       const where = args.where ?? {};

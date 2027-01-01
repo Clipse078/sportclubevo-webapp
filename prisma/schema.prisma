@@ -1191,6 +1191,7 @@ model TenantModuleSender {
 }
 
 model Tenant {
+  financeSeasonFundingPlans FinanceSeasonFundingPlan[]
   rosterPlanDrafts RosterPlanDraft[]
   moduleSenders TenantModuleSender[]
  consentCampaignAuditEvents ConsentCampaignAuditEvent[]
@@ -1596,6 +1597,7 @@ model LoginEmailChallenge {
 }
 
 model User {
+  financeSeasonFundingReviews FinanceSeasonFundingPlan[] @relation("SeasonFundingPlanReviewer")
   rosterPlanDrafts RosterPlanDraft[]
   loginEmailChallenge LoginEmailChallenge?
   id           String    @id @default(cuid())
@@ -3052,6 +3054,7 @@ model TeamExternalMapping {
 }
 
 model TeamSeason {
+  financeFundingSlices FinanceSeasonFundingSlice[]
   id                        String            @id @default(cuid())
   teamId                    String
   seasonId                  String
@@ -12253,6 +12256,9 @@ model FinanceActualEntry {
   createdBy        User?            @relation("FinanceActualEntryCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   updatedBy        User?            @relation("FinanceActualEntryUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
+  seasonFundingAllocations FinanceSeasonActualAllocation[]
+
+  @@unique([tenantId, id], map: "FinanceActualEntry_tenantId_id_key")
   @@index([tenantId, financeYearId])
   @@index([tenantId, financialAccountId])
   @@index([tenantId, financeYearId, effectiveDate])
@@ -12309,6 +12315,7 @@ model FinanceBudget {
 }
 
 model FinanceBudgetVersion {
+  seasonFundingPlan FinanceSeasonFundingPlan?
   allocations Json?
   allocationRevision Int @default(0)
   id               String                     @id @default(cuid())
@@ -12334,6 +12341,7 @@ model FinanceBudgetVersion {
 
 /// Planned amount against a financial account leaf — not actuals or forecast (FIN-01D).
 model FinanceBudgetLine {
+  seasonFundingSlices FinanceSeasonFundingSlice[]
   id                 String   @id @default(cuid())
   budgetVersionId    String
   financialAccountId String
@@ -12706,6 +12714,9 @@ model FinanceCommitment {
   updatedBy           User?               @relation("FinanceCommitmentUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   approvalDecisions   FinanceCommitmentApprovalDecision[]
 
+  seasonFundingAllocations FinanceSeasonCommitmentAllocation[]
+
+  @@unique([tenantId, id], map: "FinanceCommitment_tenantId_id_key")
   @@index([tenantId, lifecycleStatus])
   @@index([tenantId, approvalStatus])
   @@index([tenantId, financeYearId])
@@ -13845,6 +13856,78 @@ model DevelopmentOrder {
   scope String
   ids String[]
   @@id([tenantId, scope])
+}
+
+
+// CR058: reviewed funding plans only. Never a commitment, booking or spending entitlement.
+model FinanceSeasonFundingPlan {
+  id               String @id @default(cuid())
+  tenantId         String
+  budgetVersionId  String @unique
+  revision         Int @default(1)
+  contextRevision  String
+  currency         String
+  reviewedByUserId String?
+  reviewedAt       DateTime @default(now())
+  tenant           Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  budgetVersion    FinanceBudgetVersion @relation(fields: [budgetVersionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  reviewedBy       User? @relation("SeasonFundingPlanReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  slices           FinanceSeasonFundingSlice[]
+
+  @@unique([tenantId, id])
+}
+
+model FinanceSeasonFundingSlice {
+  id          String @id @default(cuid())
+  tenantId    String
+  planId      String
+  teamSeasonId String
+  budgetLineId String
+  amountMinor Int
+  fundingFrom DateTime @db.Date
+  fundingThrough DateTime @db.Date
+  plan        FinanceSeasonFundingPlan @relation(fields: [tenantId, planId], references: [tenantId, id], onDelete: Cascade, onUpdate: Cascade)
+  teamSeason  TeamSeason @relation(fields: [teamSeasonId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  budgetLine  FinanceBudgetLine @relation(fields: [budgetLineId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  commitmentAllocations FinanceSeasonCommitmentAllocation[]
+
+  @@unique([tenantId, id], map: "SeasonFundingSlice_tenantId_id_key")
+  @@unique([planId, teamSeasonId, budgetLineId])
+  @@index([tenantId, teamSeasonId])
+  @@index([budgetLineId])
+}
+
+/// Explicit attribution of an existing economic obligation to an approved seasonal funding slice.
+model FinanceSeasonCommitmentAllocation {
+  id             String @id @default(cuid())
+  tenantId       String
+  fundingSliceId String
+  commitmentId   String
+  amountMinor    Int
+  createdAt      DateTime @default(now())
+  fundingSlice   FinanceSeasonFundingSlice @relation(fields: [tenantId, fundingSliceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Cascade, map: "SeasonCommitAlloc_slice_fkey")
+  commitment     FinanceCommitment @relation(fields: [tenantId, commitmentId], references: [tenantId, id], onDelete: Restrict, onUpdate: Cascade, map: "SeasonCommitAlloc_commit_fkey")
+  actuals        FinanceSeasonActualAllocation[]
+
+  @@unique([tenantId, id], map: "SeasonCommitAlloc_tenantId_id_key")
+  @@unique([tenantId, commitmentId, fundingSliceId], map: "SeasonCommitAlloc_commit_slice_key")
+  @@index([tenantId, fundingSliceId], map: "SeasonCommitAlloc_slice_idx")
+}
+
+/// Attribution of an already posted actual entry; never creates an actual or payment.
+model FinanceSeasonActualAllocation {
+  id                      String @id @default(cuid())
+  tenantId                String
+  commitmentAllocationId  String
+  actualEntryId           String
+  amountMinor             Int
+  createdAt               DateTime @default(now())
+  commitmentAllocation    FinanceSeasonCommitmentAllocation @relation(fields: [tenantId, commitmentAllocationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Cascade, map: "SeasonActualAlloc_commit_fkey")
+  actualEntry             FinanceActualEntry @relation(fields: [tenantId, actualEntryId], references: [tenantId, id], onDelete: Restrict, onUpdate: Cascade, map: "SeasonActualAlloc_actual_fkey")
+
+  @@unique([tenantId, actualEntryId, commitmentAllocationId], map: "SeasonActualAlloc_actual_commit_key")
+  @@index([tenantId, commitmentAllocationId], map: "SeasonActualAlloc_commit_idx")
 }
 
 model MaterialSupplierOrder {

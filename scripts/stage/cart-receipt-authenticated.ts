@@ -62,7 +62,7 @@ async function main(){
   assert.equal(finance.length,2);
   await db.rolePermission.createMany({data:finance.map(p=>({roleId:ids.clubAdminRoleId,permissionId:p.id})),skipDuplicates:true});
   await db.clubFinanceParty.create({data:{tenantId,id:"cart-supplier",identity:"cart-supplier",name:"Synthetic Cart Supplier",email:"private@example.test",address:{street:"Private address"},customer:false,supplier:true,archived:false,updatedBy:adminActor.id}});
-  const assignment=await db.trainerTeamMember.create({data:{teamSeasonId:"cart-team-one-season",personId:"cart-fixture-person",status:"ACTIVE"}});
+  await db.trainerTeamMember.create({data:{teamSeasonId:"cart-team-one-season",personId:"cart-fixture-person",status:"ACTIVE"}});
   for(const [id,title,scope] of [["cart-ball","Synthetic Ball","cart-team-one-season"],["cart-bib","Synthetic Bib","cart-team-one-season"],["cart-private","Synthetic Other Article","cart-team-other-season"]]){
     const body:Inventory={title,category:"Training",location:"Private store",note:"Private note",minimum:0,archived:false,detail:"",stock:{total:2,repair:0,loans:{}},kitTargets:[{teamSeasonId:scope,minimum:1,target:5},...(id==="cart-ball"?[{teamSeasonId:"cart-team-other-season",minimum:1,target:5}]:[])]};
     await db.$executeRaw`INSERT INTO "ClubOperation"(tenant,id,kind,revision,body,actor,action) VALUES(${tenantId},${id},'stock',1,${JSON.stringify(body)}::jsonb,${trainerId},'Synthetic fixture')`;

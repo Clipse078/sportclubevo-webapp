@@ -30,7 +30,7 @@ async function seed(db, tenantId, scale) {
     email:tenantId+"."+suffix+"@example.invalid",isActive:suffix!=="inactive",...address,
     country:"CH",
     // Person uses postalCode/street/houseNumber/city but not countryCode.
-  })).map(({countryCode,...person})=>person)});
+  })).map(person=>{const row={...person};delete row.countryCode;return row;})});
   await db.personMembership.createMany({data:[
     ...["adult","child1","child2","expired","inactive"].map(suffix=>({
       id:memberId(tenantId,suffix)+"-membership",tenantId,personId:memberId(tenantId,suffix),
