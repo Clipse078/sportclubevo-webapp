@@ -50,6 +50,11 @@ it("uses authorised initial choices immediately, with active season and no hydra
     expect(screen.queryByRole("checkbox")).toBeNull();
     await userEvent.setup().type(screen.getByLabelText("Teamname *"),"Synthetic");
     expect(screen.getByLabelText("Teamname *")).toHaveValue("Synthetic");
+    expect(screen.getByRole("button",{name:"Entwurf speichern"})).toBeDisabled();
+    await userEvent.setup().selectOptions(screen.getByRole("combobox",{name:"Organisationseinheit hinzufügen"}),"a");
+    expect(screen.getAllByRole("button",{name:"Entwurf speichern"})).toHaveLength(1);
+    expect(screen.getByRole("button",{name:"Entwurf speichern"})).toBeEnabled();
+    expect(screen.getByText("Primärorganisation",{exact:true}).parentElement).toHaveTextContent("Junioren");
     expect(fetchMock).not.toHaveBeenCalled();
   }finally{cleanup();vi.unstubAllGlobals();}
 });

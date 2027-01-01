@@ -90,12 +90,26 @@ async function main() {
     await page.getByLabel("Saison *",{exact:true}).selectOption(season);
     for(const unit of units) await page.getByLabel("Organisationseinheit hinzufügen").selectOption(unit);
     await page.getByRole("button",{name:"Einheit 2 nach oben"}).click();
+    assert((await page.getByText("Primärorganisation",{exact:true}).locator("..").innerText()).includes(units[1]));
+    assert.equal(await page.getByTestId("team-registration-workspace").locator("button[type=submit]").count(),1);
     assert(await page.getByRole("switch",{name:"Website sichtbar"}).isDisabled());
     assert(await page.getByRole("switch",{name:"Infoboard freigeben"}).isDisabled());
     assert.equal(await page.getByTestId("team-registration-workspace").getByRole("checkbox").count(),0);
     for(const width of [1920,1440,1280,430,390,360]){
       await page.setViewportSize({width,height:900});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Overflow "+width);
+      const draftButton=page.getByRole("button",{name:"Entwurf speichern",exact:true});
+      const draftBox=await draftButton.boundingBox();
+      const headerBox=await page.getByTestId("team-registration-workspace").locator("header").boundingBox();
+      assert(draftBox&&headerBox&&draftBox.height>=44);
+      if(width>=1280)assert(Math.abs(draftBox.y-headerBox.y)<12,"Desktop header action "+width);
+      else{
+        assert(draftBox.y>headerBox.y+headerBox.height,"Touch action follows the review "+width);
+        for(const label of ["Teamname *","Saison *","Organisationseinheit hinzufügen"]){
+          const box=await page.getByLabel(label,{exact:true}).boundingBox();
+          assert(box&&box.height>=44,"Touch field "+label+" "+width);
+        }
+      }
       await page.screenshot({path:out+"/register-"+width+".png",fullPage:true});
       if(width===1440||width===390) await emitSyntheticVisualEvidence(page,"registration-"+width,path);
       // The shell's lazy notification surface still renders the actual accessible
@@ -158,6 +172,17 @@ async function main() {
       assert(await review.isVisible());
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       assert.equal(await page.getByTestId("team-registration-workspace").getByRole("checkbox").count(),0);
+      // Verify the real hit target, not only layout visibility under fixed mobile navigation.
+      assert(await review.evaluate(node=>{
+        const r=node.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return !!hit&&(node===hit||node.contains(hit));
+      }),"Publication review obscured at "+width);
+      if(width===390||width===1440)await emitSyntheticVisualEvidence(page,"publication-review-"+width,path);
+      await submit.scrollIntoViewIfNeeded();
+      assert(await submit.evaluate(node=>{
+        const r=node.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return !!hit&&(node===hit||node.contains(hit));
+      }),"Publication submit obscured at "+width);
       await page.screenshot({path:out+"/publication-review-"+width+".png",fullPage:true});
     }
     await submit.click();
