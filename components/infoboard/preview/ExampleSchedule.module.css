@@ -22,6 +22,7 @@
 .pool{padding-right:1.3cqw}
 .pool+.pool{border-left:1px solid var(--studio-line);padding: .4cqw 0 .4cqw 1.3cqw}
 .meta em,.club b{margin-left:auto;font-style:normal}
+.club b{flex:0 0 1.65em;text-align:left;font-variant-numeric:tabular-nums;font-kerning:none}
 .meta{font-size:1.16cqw;color:var(--ib-text-muted)}
 .club,.block span{display:flex;align-items:center;gap:.7cqw;font-size:1.95cqw}
 .club,.block span+span{border-top:1px solid var(--studio-line)}
