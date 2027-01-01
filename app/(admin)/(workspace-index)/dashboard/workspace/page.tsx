@@ -1,4 +1,3 @@
-import { WorkspaceDirectDocumentPanel } from "@/components/admin/workspace/WorkspaceDirectDocumentPanel";
 import { WorkspaceSearchPanel } from "@/components/admin/workspace/WorkspaceSearchPanel";
 import { parseWorkspaceSearch, searchWorkspace } from "@/lib/workspace/search-workspace";
 import { KnowledgeWorkspaceNav } from "@/components/admin/knowledge/KnowledgeWorkspaceNav";
@@ -7,7 +6,8 @@ import { Suspense } from "react";
 import { renderInitialRoute } from "@/components/sce/route-loading/InitialRouteContent";
 import { SceModuleRouteLoading } from "@/components/sce/route-loading/SceModuleRouteLoading";
 import { SCE_DASHBOARD_SEGMENT_LOADING_MODULE } from "@/lib/sce/route-module-loading";
-import { SCE_INITIAL_RENDER_BUDGET_MS } from "@/lib/sce/initial-render-budget";
+import { startInitialRender } from "@/lib/sce/initial-render-budget";
+import { readWorkspaceLifecycleRows } from "@/lib/workspace/lifecycle/read-lifecycle-rows";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import {
   resolveWorkspaceDocumentDirectLinkAccess,
@@ -52,12 +52,23 @@ import { TaskContextType } from "@prisma/client";
 import { getTaskServiceContext } from "@/lib/tasks/server-context";
 import { loadContextualTaskCreateView } from "@/lib/tasks/load-contextual-task-create-view";
 import { resolveDocumentWorkflowCapabilities } from "@/lib/workspace/document-inspector/load-workspace-document-inspector";
-import WorkspaceDocumentInspectorServer from "@/components/admin/workspace/inspector/WorkspaceDocumentInspectorServer";
 import { WorkspaceDocumentInspectorSkeleton } from "@/components/admin/workspace/inspector/WorkspaceDocumentInspectorSkeleton";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { buildWorkspaceBreadcrumbs } from "@/lib/workspace/breadcrumbs";
 import { PageShell } from "@/components/ui/page";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
+
+// Only explicit selected-document routes need the preview/inspector graph.
+type InspectorProps = Parameters<typeof import("@/components/admin/workspace/inspector/WorkspaceDocumentInspectorServer")["default"]>[0];
+async function DeferredWorkspaceDocumentInspector(props: InspectorProps) {
+  const { default: WorkspaceDocumentInspectorServer } = await import("@/components/admin/workspace/inspector/WorkspaceDocumentInspectorServer");
+  return <WorkspaceDocumentInspectorServer {...props} />;
+}
+type DirectDocumentProps = Parameters<typeof import("@/components/admin/workspace/WorkspaceDirectDocumentPanel")["WorkspaceDirectDocumentPanel"]>[0];
+async function DeferredWorkspaceDirectDocumentPanel(props: DirectDocumentProps) {
+  const { WorkspaceDirectDocumentPanel } = await import("@/components/admin/workspace/WorkspaceDirectDocumentPanel");
+  return <WorkspaceDirectDocumentPanel {...props} />;
+}
 
 type WorkspacePageProps = {
   searchParams?: Promise<{
@@ -183,10 +194,10 @@ async function WorkspacePageContent({
     await Promise.all([
       getWorkspaceFolderTree(tenantId, readWhere.folderIds),
       selectedFolderRead,
-      lifecycleView !== "trash" ? getArchivedWorkspaceFolders(tenantId, readWhere.folderIds) : [],
-      lifecycleView === "archived" ? getArchivedWorkspaceDocuments(tenantId, readWhere.documentIds) : [],
-      lifecycleView === "trash" ? getTrashedWorkspaceFolders(tenantId, readWhere.folderIds) : [],
-      lifecycleView === "trash" ? getTrashedWorkspaceDocuments(tenantId, readWhere.documentIds) : [],
+      readWorkspaceLifecycleRows(lifecycleView, "archived", () => getArchivedWorkspaceFolders(tenantId, readWhere.folderIds)),
+      readWorkspaceLifecycleRows(lifecycleView, "archived", () => getArchivedWorkspaceDocuments(tenantId, readWhere.documentIds)),
+      readWorkspaceLifecycleRows(lifecycleView, "trash", () => getTrashedWorkspaceFolders(tenantId, readWhere.folderIds)),
+      readWorkspaceLifecycleRows(lifecycleView, "trash", () => getTrashedWorkspaceDocuments(tenantId, readWhere.documentIds)),
       selectedFolderDocuments,
     ]);
 
@@ -298,7 +309,7 @@ async function WorkspacePageContent({
   const documentInspectorSlot =
     inspectorDocument != null ? (
       <Suspense fallback={<WorkspaceDocumentInspectorSkeleton />}>
-        <WorkspaceDocumentInspectorServer
+        <DeferredWorkspaceDocumentInspector
           tenantId={tenantId}
           document={inspectorDocument}
           folderName={selectedFolder?.name ?? ""}
@@ -408,7 +419,7 @@ async function WorkspacePageContent({
             }
           />
         ) : inspectorDocument && directLinkLifecycle === "ACTIVE" ? (
-          <WorkspaceDirectDocumentPanel tenantId={tenantId} document={inspectorDocument} locale={workspaceLocale} timeZone={workspaceTimeZone}/>
+          <DeferredWorkspaceDirectDocumentPanel tenantId={tenantId} document={inspectorDocument} locale={workspaceLocale} timeZone={workspaceTimeZone}/>
         ) : (
           <WorkspaceActiveBrowseLayout
             nav={
@@ -488,7 +499,7 @@ async function WorkspacePageContent({
  * audit/governance routes and their loading behavior remain where they were.
  * The same neutral skeleton is still shown for a slow, authenticated request. */
 export default async function WorkspacePage(props: WorkspacePageProps) {
-  const deadline = performance.now() + SCE_INITIAL_RENDER_BUDGET_MS;
-  return renderInitialRoute(WorkspacePageContent(props), deadline,
+  const { view, deadline } = startInitialRender(() => WorkspacePageContent(props));
+  return renderInitialRoute(view, deadline,
     <SceModuleRouteLoading module={SCE_DASHBOARD_SEGMENT_LOADING_MODULE} />);
 }

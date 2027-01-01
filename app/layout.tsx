@@ -40,7 +40,9 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="de">
       <head>
-        {rootStyles.map(({href,media}) => <link key={href} rel="stylesheet" precedence="root" href={href} media={media} />)}
+        {/* Universal blocking styles are the initial paint dependency. Let the
+            browser deprioritize nonmatching media, rather than compete with hydration. */}
+        {rootStyles.map(({href,media}) => <link key={href} rel="stylesheet" precedence="root" href={href} media={media} fetchPriority={media ? undefined : "high"} />)}
       </head>
       <body className={`${inter.variable} ${barlowSemiCondensed.variable}`}>
         <IconPaint />
