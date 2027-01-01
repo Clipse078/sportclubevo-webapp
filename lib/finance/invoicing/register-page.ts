@@ -85,7 +85,7 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
           sum(amount) FILTER (WHERE status NOT IN ('PAID','VOID') AND due<${day}) overdue,
           max(number) FILTER (WHERE key LIKE 'single:%') single_number
         FROM docs GROUP BY key,currency
-      ), stats AS (
+      ), balances AS MATERIALIZED (\n        SELECT key,jsonb_agg(jsonb_build_object('currency',currency,'amountMinor',amount) ORDER BY currency) balances\n        FROM grouped WHERE amount IS NOT NULL GROUP BY key\n      ), stats AS (
         SELECT key,sum(documents)::int documents,min(deadline) deadline,max(last_due) last_due,
           sum(approvals)::int approvals,max(single_number) single_number
         FROM grouped GROUP BY key
