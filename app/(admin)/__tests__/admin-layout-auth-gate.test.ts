@@ -121,6 +121,30 @@ describe("admin layout auth gate", () => {
     expect(await keyFor("u-1","club-a","m-4")).not.toBe(first);
   });
 
+  it("only streams a real authorized tenant identity while its navigation is pending", async () => {
+    const { default: AdminLayout } = await import("../layout");
+    const { getActiveTenant } = await import("@/lib/tenants/active-tenant");
+    const tenant = vi.mocked(getActiveTenant);
+    tenant.mockResolvedValueOnce({ name:"Synthetic authorized club", logoUrl:null } as NonNullable<Awaited<ReturnType<typeof getActiveTenant>>>);
+    mockAuth.mockResolvedValue({user:{id:"synthetic-user",activeTenantId:"club-a",roleKeys:[],email:"synthetic@example.invalid"}});
+    function pending(node: ReactNode): React.ReactElement | null {
+      if (Array.isArray(node)) {
+        for (const child of node) { const match=pending(child); if(match)return match; }
+      } else if (isValidElement<{children?:ReactNode;fallback?:ReactNode;"data-testid"?:string}>(node)) {
+        if (node.props["data-testid"]==="sce-pending-navigation") return node;
+        return pending(node.props.fallback) ?? pending(node.props.children);
+      }
+      return null;
+    }
+    const club=pending(await AdminLayout({children:null}));
+    expect(club).not.toBeNull();
+    expect(JSON.stringify(club)).toContain("Synthetic authorized club");
+    expect(JSON.stringify(club)).not.toContain("sce-global-navigation");
+    expect(JSON.stringify(club)).not.toContain("homeHref");
+    mockAuth.mockResolvedValue({user:{id:"platform-user",activeTenantId:null,roleKeys:["super_admin"],email:"synthetic@example.invalid"}});
+    expect(pending(await AdminLayout({children:null}))).toBeNull();
+  });
+
   it("projects the separate platform-only client boundary without changing club navigation", async () => {
     const { default: AdminLayout } = await import("../layout");
     function findNavigation(node: ReactNode): React.ReactElement | null {
