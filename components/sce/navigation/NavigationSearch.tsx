@@ -209,6 +209,11 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
         if(input.current!==document.activeElement)input.current?.focus({preventScroll:true});
       }}><Search size={19} aria-hidden /><span className="hidden flex-1 truncate text-left text-sm min-[1840px]:block">Verein durchsuchen …</span><kbd className="hidden text-xs min-[1840px]:block">Ctrl K</kbd></button>
     <dialog ref={dialog} aria-label="Verein durchsuchen"
+      onCancel={event => {
+        event.preventDefault();
+        event.currentTarget.close();
+        if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true});
+      }}
       onClose={() => { if (dialog.current?.open) return; resetSearch(); if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true}); }}
       onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
       className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] [contain:strict] max-sm:block max-sm:[&:not([open])]:invisible max-sm:[&:not([open])]:pointer-events-none sm:[contain:none] sm:shadow-xl sm:backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">

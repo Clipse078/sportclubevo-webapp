@@ -198,7 +198,7 @@ async function main(){
     // One separate, non-scoring navigation per revision, after every mandatory
     // sample. Determine whether Fizz's hidden streamed segments/paint batching
     // or CSS/font/layout work is delaying the largest visible dashboard text.
-    // Only numeric timings and aggregate marker counts are exported.
+    // Only numeric timings, aggregate marker counts and fixed landmark categories are exported.
     try {
       const diagnosticContext = await browser.newContext({viewport:{width:390,height:900},locale:"de-CH",timezoneId:"Europe/Zurich",colorScheme:"light",storageState:cookieState});
     try {
@@ -211,7 +211,7 @@ async function main(){
       await verifySession(diagnosticPage);
       // Plain browser JS avoids transpiler-injected helpers in serialized callbacks.
       await diagnosticPage.addInitScript({content: String.raw`
-        const timeline={initialized:false,observerReady:false,errors:[],firstFallback:null,firstVisibleFallback:null,fallbackCleared:null,firstWorkspaceDOM:null,firstUnhiddenWorkspace:null,firstUnhiddenFrame:null,firstGreetingDOM:null,firstUnhiddenGreeting:null,fonts:[],longTasks:[],frames:[]};
+        const timeline={initialized:false,observerReady:false,errors:[],firstFallback:null,firstVisibleFallback:null,fallbackCleared:null,firstWorkspaceDOM:null,firstUnhiddenWorkspace:null,firstUnhiddenFrame:null,firstGreetingDOM:null,firstUnhiddenGreeting:null,fonts:[],longTasks:[],frames:[],layoutShifts:[]};
         window.scePaintTimeline=timeline;
         const now=()=>Math.round(performance.now());
         const fallbackSelector='[data-testid="sce-module-route-loading-dashboard"],[data-testid="sce-module-route-loading-neutral"],[data-testid="personal-dashboard-section-pending-workspace"]';
@@ -239,6 +239,27 @@ async function main(){
         if(document.fonts)for(const event of ["loading","loadingdone","loadingerror"])document.fonts.addEventListener(event,()=>{timeline.fonts.push({event,time:now()});});
         if(PerformanceObserver.supportedEntryTypes.includes("longtask")){
           new PerformanceObserver(list=>{for(const e of list.getEntries())if(timeline.longTasks.length<50)timeline.longTasks.push({start:Math.round(e.startTime),duration:Math.round(e.duration)});}).observe({type:"longtask",buffered:true});
+        }
+        if(PerformanceObserver.supportedEntryTypes.includes("layout-shift")){
+          const landmarks=[
+            ["greeting",'[data-testid="personal-dashboard-greeting"]'],
+            ["programme",'[data-testid="personal-dashboard-programme-section"]'],
+            ["tasks",'[data-testid="personal-dashboard-tasks-section"]'],
+            ["attention",'[data-testid="personal-dashboard-attention-section"]'],
+            ["workspace",'[data-testid="personal-dashboard-workspace"]'],
+            ["shell",'[data-sce-shell-loading]'],
+            ["main","main"],["header","header"],["navigation","nav"],
+          ];
+          const geometry=rect=>rect?{x:Math.round(rect.x),y:Math.round(rect.y),w:Math.round(rect.width),h:Math.round(rect.height)}:null;
+          new PerformanceObserver(list=>{for(const entry of list.getEntries()){
+            if(entry.hadRecentInput||timeline.layoutShifts.length>=25)continue;
+            const sources=(entry.sources??[]).slice(0,5).map(source=>{
+              const node=source.node instanceof Element?source.node:source.node?.parentElement;
+              const landmark=landmarks.find(([,selector])=>node?.closest(selector))?.[0]??"other";
+              return {landmark,previous:geometry(source.previousRect),current:geometry(source.currentRect)};
+            });
+            timeline.layoutShifts.push({time:Math.round(entry.startTime),value:entry.value,sources});
+          }}).observe({type:"layout-shift",buffered:true});
         }
         if(PerformanceObserver.supportedEntryTypes.includes("long-animation-frame")){
           new PerformanceObserver(list=>{for(const raw of list.getEntries()){
