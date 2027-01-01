@@ -152,6 +152,8 @@ describe("FIN-01D capability-aware Finance workspace navigation", () => {
     expect(overviewPage).toContain("<FinanceBudgetPage inline");
     const budgetRoute = readFinancePage("app/(admin)/(finance-budget)/dashboard/finance/budget/page.tsx");
     expect(budgetRoute).toContain("loadFinanceBudgetPageNode({searchParams:props.searchParams, SceWorkspaceChrome, FinanceWorkspaceTabs})");
+    expect(budgetRoute).toContain("renderInitialRoute(view, deadline");
+    expect(budgetRoute).toContain("SCE_DASHBOARD_SEGMENT_LOADING_MODULE");
     const budgetPage = readFinancePage("app/(admin)/dashboard/finance/budget/WorkspaceView.tsx");
     expect(budgetPage).not.toContain("FinanceCapabilityNav");
     expect(budgetPage).not.toContain("!workspace.setupConfigured");
