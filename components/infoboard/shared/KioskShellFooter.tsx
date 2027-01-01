@@ -182,7 +182,7 @@ export function KioskShellFooter({
         }}
       >
           <NextImage unoptimized width={1499} height={284}
-            src="/images/branding/sportclubevo_logo_alt.png"
+            src={shellTheme === "light" ? "/images/branding/sportclubevo_logo.png" : "/images/branding/sportclubevo_logo_alt.png"}
             alt="SportClubEvo"
             style={{
               display: "block",

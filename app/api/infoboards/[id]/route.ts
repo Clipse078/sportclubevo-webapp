@@ -12,6 +12,7 @@
  * Slug is immutable — updates to name do not affect the kiosk URL.
  */
 
+import {saveLayout} from "@/lib/infoboard/shared-layout";
 import { NextRequest, NextResponse } from "next/server";
 import { requireApiAnyPermission } from "@/lib/permissions/require-api-any-permission";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
@@ -354,6 +355,16 @@ export async function PATCH(
       { error: "Ankündigungstext ist erforderlich wenn die Leiste aktiviert ist." },
       { status: 422 },
     );
+  }
+
+  if(typeof body.syncLayout==="boolean"){
+    const theme=input.displayTheme;
+    if(typeof input.screen1StudioJson!=="string" || (theme!=="LIGHT" && theme!=="DARK") || typeof body.wasShared!=="boolean"){
+      return NextResponse.json({error:"Ungültige Gestaltung."},{status:422});
+    }
+    const ok=await saveLayout(tenantId,id,body.syncLayout,body.wasShared,input.screen1StudioJson,theme,input.headerShowWeather);
+    if(!ok)return NextResponse.json({error:"Anzeigen wurden geändert. Bitte neu laden."},{status:409});
+    return NextResponse.json({ok:true});
   }
 
   const updated = await updateInfoboard(id, tenantId, input);

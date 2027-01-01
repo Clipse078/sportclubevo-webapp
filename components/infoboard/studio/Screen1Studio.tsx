@@ -1,4 +1,5 @@
 "use client";
+import {SwitchToggle} from "@/components/ui/SwitchToggle";
 import {DisplayStudio,type ClubBrand} from "./DisplayStudio";
 
 import { useCallback, useMemo, useState } from "react";
@@ -85,6 +86,10 @@ function cardShowsLogo(card: Screen1StudioCardRef): boolean {
 }
 
 type Screen1StudioProps = {
+  mapMode?:boolean;
+  sync?:boolean;
+  wasShared?:boolean;
+  onSync?:(enabled:boolean)=>void;
   brand?:ClubBrand;
   light?:boolean;
   boardId: string;
@@ -97,7 +102,7 @@ type Screen1StudioProps = {
 };
 
 export function Screen1Studio({
-  brand,light,
+  brand,light,mapMode,sync,wasShared,onSync,
   boardId,
   initialStudio,
   pages,
@@ -107,6 +112,7 @@ export function Screen1Studio({
   onStudioChange,
 }: Screen1StudioProps) {
   const studio = initialStudio;
+  const [cardsOpen,setCardsOpen]=useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<Screen1StudioConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -189,7 +195,9 @@ export function Screen1Studio({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          screen1StudioJson: serializeScreen1StudioConfig(studio),
+          ...(sync===undefined?{}:{syncLayout:sync,wasShared,displayTheme:light?'LIGHT':'DARK'}),
+          screen1StudioJson: serializeScreen1StudioConfig({cardOverrides:studio.cardOverrides,design:studio.design}),
+          ...(studio.showWeather===undefined?{}:{headerShowWeather:studio.showWeather}),
         }),
       });
       if (!response.ok) {
@@ -207,20 +215,20 @@ export function Screen1Studio({
 
   return (
     <aside
-      className="flex h-full min-h-[320px] flex-col rounded-xl border border-[var(--border)] bg-[var(--surface)]"
+      className="flex min-h-[320px] flex-col rounded-xl border border-[var(--border)] bg-[var(--surface)]"
       data-testid="screen1-studio"
     >
       <div className="border-b border-[var(--border)] px-4 py-3">
-        <h2 className="text-sm font-semibold text-[var(--foreground)]">
-          Tagesplan bearbeiten
-        </h2>
-        <p className="mt-0.5 text-xs text-[var(--muted)]">
-          Kartensteuerung und Seitenzusammensetzung
-        </p>
+        <div className="flex gap-1" role="group" aria-label={mapMode?"Anlageplan bearbeiten":"Tagesplan bearbeiten"}>
+          {(mapMode?["Gestaltung"]:["Gestaltung","Karten & Seiten"]).map((title,i)=><button key={title} type="button"
+            aria-pressed={cardsOpen===(i===1)} onClick={()=>setCardsOpen(i===1)}
+            className="flex-1 rounded-lg px-1 py-2 text-sm font-semibold aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white">{title}</button>)}
+        </div>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3">
-        <DisplayStudio brand={brand} value={studio.design} light={!!light} onChange={design=>onStudioChange({...studio,design})}/>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
+        <div hidden={cardsOpen}><DisplayStudio brand={brand} value={studio.design} light={!!light} onChange={design=>onStudioChange({...studio,design})}/></div>
+        <div hidden={!cardsOpen} className="space-y-4">
         {pages.length === 0 ? (
           <p className="text-sm text-[var(--muted)]">Keine aktiven Karten.</p>
         ) : (
@@ -354,9 +362,18 @@ export function Screen1Studio({
             </div>
           </section>
         )}
+        </div>
       </div>
 
       <div className="border-t border-[var(--border)] px-4 py-3">
+        <div className="mb-2">
+          {onSync && <div className="mb-2">
+            <SwitchToggle id="studio-sync" label="Gleiches Design für alle Anzeigen" checked={!!sync} disabled={saving} onChange={v=>{setSaved(null);onSync(v)}}/>
+            {(sync||wasShared) && <p className="mt-1 text-xs">{sync?"Beim Speichern übernehmen alle Anzeigen Design, Farben und Modus. Inhalte und Wetter bleiben individuell.":"Beim Speichern werden die individuellen Designs wiederhergestellt."}</p>}
+          </div>}
+          <SwitchToggle id="studio-header-weather" label="Wetter anzeigen" checked={studio.showWeather===true}
+            disabled={saving} onChange={showWeather=>onStudioChange({...studio,showWeather})}/>
+        </div>
         {error != null && (
           <p className="mb-2 text-xs text-red-600" role="alert">
             {error}
@@ -369,7 +386,7 @@ export function Screen1Studio({
           className="w-full rounded-lg bg-[var(--sce-primary)] px-3 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
           data-testid="studio-save"
         >
-          {saving ? "Speichern…" : saved === studio ? "Gespeichert" : "Tagesplan speichern"}
+          {saving ? "Speichern…" : saved === studio ? "Gespeichert" : sync?"Alle Designs speichern":mapMode?"Anlageplan speichern":"Tagesplan speichern"}
         </button>
       </div>
     </aside>
