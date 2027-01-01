@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { ExampleFacility } from "@/components/infoboard/preview/ExampleFacility";
 import { ExampleSchedule } from "@/components/infoboard/preview/ExampleSchedule";
 import { notFound } from "next/navigation";
 import {
@@ -95,7 +94,6 @@ export default async function InfoboardPreviewFramePage({
   if (data.renderer === "anlageplan") {
     return (
       <PreviewFrameAnlageplan
-        emptyPreview={!data.payload.backgroundUrl && data.payload.anlageplanConfig.elements.length===0 ? <ExampleFacility/> : undefined}
         studio={data.studio} displayTheme={parseInfoboardPreviewDisplayTheme(first(params.theme2),data.displayTheme??data.payload.screen2.theme)}
         payload={data.payload}
         weather={data.weather}
