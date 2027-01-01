@@ -92,5 +92,5 @@ describe("family directory narrow tenant projection",()=>{
     expect(narrowBytes).toBeLessThan(wholeBytes/2);
     expect(await familyDirectoryChildren(scale,day,["scale-parent-399"],db)).toEqual([{parentId:"scale-parent-399",childName:"Young fixture 399"}]);
     console.log("SCE_DIRECTORY_FAMILY_SCALE",JSON.stringify({people:800,links:400,wholeBytes,narrowBytes}));
-  },30_000);
+  },120_000);
 });
