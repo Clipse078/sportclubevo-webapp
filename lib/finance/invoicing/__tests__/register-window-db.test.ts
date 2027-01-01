@@ -266,7 +266,7 @@ describe("bounded tenant finance register",()=>{
       await boundedRead();
     }
     baseline.ms.length=baseline.bytes.length=bounded.ms.length=bounded.bytes.length=0;
-    for(let i=0;i<10;i++){
+    for(let i=0;i<20;i++){
       for(const read of i%2?[boundedRead,baselineRead]:[baselineRead,boundedRead])await read();
     }
     expect(bounded.bytes.every((bytes,i)=>bytes<baseline.bytes[i]/10)).toBe(true);
@@ -274,7 +274,7 @@ describe("bounded tenant finance register",()=>{
       const sorted=[...metrics.ms].sort((a,b)=>a-b);
       console.log("SCE_REGISTER_SCALE",JSON.stringify({database:realPostgres?"postgresql-16-loopback":"pglite-network-free",mode,accounts:300,documents:900,samples:sorted.length,
         ...(mode==="bounded"?{rawCallsPerRead:1}:{}),
-        serializedBytes:metrics.bytes[0],p50:sorted[4],p75:sorted[7],p95:sorted[9],worst:sorted[9]}));
+        serializedBytes:metrics.bytes[0],p50:sorted[9],p75:sorted[14],p95:sorted[18],worst:sorted[19]}));
     }
     if(realPostgres){
       // Explain only after all paired samples. Retain the same ten observations,
@@ -290,7 +290,7 @@ describe("bounded tenant finance register",()=>{
         node:node["Node Type"],join:node["Join Type"],estimatedRows:node["Plan Rows"],ms:node["Actual Total Time"],rows:node["Actual Rows"],loops:node["Actual Loops"],
       },...(node.Plans??[]).flatMap(flatten)];
       console.log("SCE_REGISTER_QUERY_PLAN",JSON.stringify({planningMs:plan["Planning Time"],executionMs:plan["Execution Time"],nodes:flatten(plan.Plan)}));
-      const p75=(values:number[])=>[...values].sort((a,b)=>a-b)[7];
+      const p75=(values:number[])=>[...values].sort((a,b)=>a-b)[14];
       expect(p75(bounded.ms),"Exact local PostgreSQL paired p75 must not regress by more than 10%").toBeLessThanOrEqual(p75(baseline.ms)*1.1);
     }
     const first=await registerPage(db,account,all);
