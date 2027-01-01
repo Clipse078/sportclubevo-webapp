@@ -3049,7 +3049,7 @@
       "targetApproval": "Michael approved v2 design targets 2026-12-29",
       "implementationStatus": "STAGE_EVALUATION_DEPLOYED_PARTIAL_ADAPTIVE_NAVIGATION; FOLLOW_UP_DRAFT_PR_1237",
       "implementationVerification": "CONCURRENT_STAGE_ALIAS_READY_FINAL_ACCEPTANCE_HOLD",
-      "verificationRemaining": "Exact candidate 9ecb12c1: build, typecheck, native-client and seven applicable safeguards passed; Chromium discovered all 11 suites, 13 cases passed and CR084 failed at line 93 (tablet focus restoration). A local isolated Chromium reproduction confirms that CSS hiding the focused phone control resets activeElement to BODY before the media-query event. Candidate corrects that fallback without stealing visible header focus. New exact-head Chromium, authenticated role journeys, accessibility, performance and 9.5 acceptance remain HOLD. Exact 49dcb822 CI run 52633634495 subsequently passed all 14 actual Chromium cases across 11 suites including focus fix, 181 targeted regression cases, 85 material and 74 workspace cases, all without skips. Build/typecheck/native-client and seven applicable safeguards passed. No signed-in or 9.5 acceptance. Exact predecessor 968ca0e0 CI 52691233548: 705 selected cases passed (14 actual Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team, 88 finance), zero skipped in these seven groups, all three compile jobs and seven applicable safety workflows green. Two separate branch-specific workflows skipped. Signed-in acceptance remains HOLD.\n31 Dec 00:59 CET: isolated candidate PR #1237 on adc2bd1a, local 30/31 pass; one pre-existing old club-development link expectation mismatch retained in exact CI; 5 earlier auth cases blocked by missing local Prisma. Scoped lint/mobile impact/whitespace pass. Full lint/build/typecheck, actual Chromium, synthetic signed-in admin/restricted reader, visual/real-user/accessibility/performance and independent 9.5 gates pending.\n31 Dec 01:15 CET: Integrated build/typecheck and actual authenticated browser passed. Unique layout selector corrected; full lint remained mandatory (247 errors, 893 warnings). Focused 36/37; existing workspace L2 order expected six entries but actual two; retain regression until product/navigation contract resolved. No independent visual/performance 9.5.\n31 Dec 01:30 CET: current /vereinsleitung/club-entwicklung page deliberately redirects legacy ansicht/bereiche/initiativeId query to unified strategy/goal tree; the retained six-link L2 test conflicts with current routing. Do not ship dead links or weaken tests; reconcile product contract and functional authorized views.\n31 Dec 23:19 CET: Observed concurrent #1268 deployment READY on stable isolated STAGE alias at exact merge 1b0b6861f510b443960143e87bacd00d8021202b, deployment dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa. Both health and diagnostic 200, ACCEPTANCE identity PASS, fingerprint f2b339b5eb5271d1; actual prior exact finance candidate 7/8 applicable CI success (build/typecheck, strict lint, signed-in material/custody/stock-first and candidate lab), baseline cancelled by merge and comparison skipped. Candidate 390 uncached repeat funding LCP/useful p75 1292/1287.66ms, material 912/999.54ms; funding 1s gate HOLD. No new waiver authorized in this goal; final independent 9.5 and hosted signed-in acceptance unverified.\nFull navigation successor #1237 95f4ae58 exact signed-in functional and native member-work green, 12/13 applicable CI; paired mobile uncached repeat 1312/1320ms (320/390), hard 1s gate HOLD. Consolidated successor 9f4f44c963cdf7085d2f30a6c1039e965b750f84 on exact current STAGE, integrated CI 53047727247; no independent 9.5 claim.",
+      "verificationRemaining": "Exact candidate 9ecb12c1: build, typecheck, native-client and seven applicable safeguards passed; Chromium discovered all 11 suites, 13 cases passed and CR084 failed at line 93 (tablet focus restoration). A local isolated Chromium reproduction confirms that CSS hiding the focused phone control resets activeElement to BODY before the media-query event. Candidate corrects that fallback without stealing visible header focus. New exact-head Chromium, authenticated role journeys, accessibility, performance and 9.5 acceptance remain HOLD. Exact 49dcb822 CI run 52633634495 subsequently passed all 14 actual Chromium cases across 11 suites including focus fix, 181 targeted regression cases, 85 material and 74 workspace cases, all without skips. Build/typecheck/native-client and seven applicable safeguards passed. No signed-in or 9.5 acceptance. Exact predecessor 968ca0e0 CI 52691233548: 705 selected cases passed (14 actual Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team, 88 finance), zero skipped in these seven groups, all three compile jobs and seven applicable safety workflows green. Two separate branch-specific workflows skipped. Signed-in acceptance remains HOLD.\n31 Dec 00:59 CET: isolated candidate PR #1237 on adc2bd1a, local 30/31 pass; one pre-existing old club-development link expectation mismatch retained in exact CI; 5 earlier auth cases blocked by missing local Prisma. Scoped lint/mobile impact/whitespace pass. Full lint/build/typecheck, actual Chromium, synthetic signed-in admin/restricted reader, visual/real-user/accessibility/performance and independent 9.5 gates pending.\n31 Dec 01:15 CET: Integrated build/typecheck and actual authenticated browser passed. Unique layout selector corrected; full lint remained mandatory (247 errors, 893 warnings). Focused 36/37; existing workspace L2 order expected six entries but actual two; retain regression until product/navigation contract resolved. No independent visual/performance 9.5.\n31 Dec 01:30 CET: current /vereinsleitung/club-entwicklung page deliberately redirects legacy ansicht/bereiche/initiativeId query to unified strategy/goal tree; the retained six-link L2 test conflicts with current routing. Do not ship dead links or weaken tests; reconcile product contract and functional authorized views.\n31 Dec 23:19 CET: Observed concurrent #1268 deployment READY on stable isolated STAGE alias at exact merge 1b0b6861f510b443960143e87bacd00d8021202b, deployment dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa. Both health and diagnostic 200, ACCEPTANCE identity PASS, fingerprint f2b339b5eb5271d1; actual prior exact finance candidate 7/8 applicable CI success (build/typecheck, strict lint, signed-in material/custody/stock-first and candidate lab), baseline cancelled by merge and comparison skipped. Candidate 390 uncached repeat funding LCP/useful p75 1292/1287.66ms, material 912/999.54ms; funding 1s gate HOLD. No new waiver authorized in this goal; final independent 9.5 and hosted signed-in acceptance unverified.\nFull navigation successor #1237 95f4ae58 exact signed-in functional and native member-work green, 12/13 applicable CI; paired mobile uncached repeat 1312/1320ms (320/390), hard 1s gate HOLD. Consolidated successor 9f4f44c963cdf7085d2f30a6c1039e965b750f84 on exact current STAGE, integrated CI 53047727247; no independent 9.5 claim.\n01:00 CET: concurrent #1274 exact tree matches QA head and live STAGE c1407254, deployment READY and health/diag 200 identity PASS; actual inline/dock/resize/mobile fixture green. Final performance, hosted signed-in, native/device and independent 9.5 acceptance HOLD.",
       "verificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md",
       "candidate": {
         "pr": 1237,
@@ -3064,6 +3064,36 @@
         "probeAt": "2026-12-31T22:19:18.161Z",
         "acceptance": "HOLD",
         "note": "Partial adaptive navigation evaluation; full enhanced successor remains draft."
+      },
+      "concurrentEvaluation1274": {
+        "pr": 1274,
+        "head": "84f5ae895eb19484ef34bdf33675dc7015ce31e9",
+        "merge": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "tree": "76e95ea62c1eb0b3d455142ad760816aa047f5aa",
+        "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+        "source": "External concurrent release not requested or performed by this run",
+        "status": "STAGE_EVALUATION_LIVE_EXACT_TREE_MATCH_FINAL_HOLD",
+        "scope": [
+          "CR084",
+          "CR083"
+        ],
+        "qaRun": 53054371154,
+        "integratedApplicable": 4,
+        "artifact": 18367595645,
+        "actualScreenshotReview": "Desktop inline search and right-docked/resizable sidebar, 390 mobile overview, task count clarity reviewed; real signed-in synthetic fixture, no hosted access.",
+        "timing": {
+          "firstInlineTeamsIncludingTypingMs": 62.233925,
+          "mobile390MoreMs": 40.52713399999993,
+          "mobile390TasksUsefulMs": 830.053973
+        },
+        "hosted": {
+          "sha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+          "status": 200,
+          "identity": "PASS",
+          "db": "f2b339b5eb5271d1",
+          "time": "2027-01-01T00:00:54.324Z"
+        },
+        "finalAcceptance": "UNVERIFIED; no matched comparative hard budget, no independent 9.5, no real device acceptance."
       }
     }
   ],
@@ -3225,12 +3255,12 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2026-12-31T23:46:05.702Z",
-      "verifiedStage": "1b0b6861f510b443960143e87bacd00d8021202b",
+      "asOf": "2027-01-01T00:02:12.073Z",
+      "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
       "originalNotYetStageEvaluation": 0,
-      "additionalCR084": "Concurrent partial CR084 evaluation deployed and health/identity verified, exact #1268 merge. Final independent 9.5 and full enhanced native/retained drawer successor HOLD.",
+      "additionalCR084": "Concurrent partial CR084 evaluation via #1268 and now #1274 live, exact healthy STAGE; final independent 9.5, matched performance and full native/retained drawer successor HOLD.",
       "candidates": [
         {
           "crs": [
@@ -3367,17 +3397,17 @@
       "notes": "64/82 original CRs deployed for evaluation after concurrent #1250; 18 original plus CR084 not deployed. Historical independently runtime-verified count unchanged. No new final acceptance, waiver, PROD change or paid service. Local executor again 409 offline; continued independent actual code, prepared next exact successors only. First-six draft existing CI 52959524219 ongoing with membership functional green and performance HOLD; next candidate unpublished until evidence reviewed.\n13:45 CET: latest STAGE remains 5a4e3fb1 from #1250; no new deployments this interval. Executor recheck remains offline. A coherent procurement-only candidate ran exact CI; known UI and permission review defects repaired and shared lint recovery source scope being reconciled. No new evaluation exception.\n14:31 CET checkpoint: #1240 exact 4995f54 applicable CI green; 66/82 evaluation deployed remains; independent acceptance HOLD, no release.\n14:39 CET: #1252 concurrent CR001/052 evaluation exact STAGE 9667f946, 68/82 original deployed, 14 original + CR084 not deployed. PROD verified unchanged at 37713ee. #1240 candidate previously exact CI green, now 24 incoming paths incl 11 overlaps must reconcile before republishing. New actual signed-in financial QA and matched lab authored; not yet published or executed.\n14:45 CET: #1240 draft reconciled/published at 89a313126256c980167f8cbfbf4a21b776cf4d39 directly on latest STAGE 9667f946069b9399777b5b32fa290eb687b687eb (215 paths, zero behind). New source/test and comparative QA gates must pass exact CI. 68/82 deployed evaluation (14 original + CR084 remain); no change to PROD, no final acceptance claim.\n14:49 CET: #1240 exact successor CI 52975566834 running; 167/167 custody + 49 route regressions already green. CR062 next successor d6b092a62b550037e2d1549d80388d244a3abab5 prepared, not published or tested; nearest release stays first.\n14:55 CET: #1253 concurrently delivered CR062 evaluation to STAGE ab220220fdd97c2969f60260d0347e198afd8e64; alias verified READY/health/ACCEPTANCE identity, PROD unchanged. 69/82 original deployed evaluation, 13 original plus CR084 not deployed. Existing #1240 exact build/typecheck/funding/custody/kits and ancillary green; signed-in extended job still running. New concurrent CR062 takes precedence over unpublished local duplicate; reconcile three overlaps, do not duplicate feature.\n21:45 CET: exact STAGE health/diag 200, deployment READY, identity PASS, DB fingerprint unchanged. 82/82 original evaluation scopes, 40 historical independent runtime verifications, CR084 outstanding. Latest exact current branch and compare evidence in checkpoint; no final acceptance.\n22:00 CET: exact STAGE READY and both health endpoints 200, ACCEPTANCE identity PASS, fingerprint unchanged. New CR084 repeat task improvement but warm feedback and paired auth hold; new finance redirect fix CI, immutable reconciled CSS fallback. No new delivery or acceptance.\n22:15 CET: exact STAGE 41b49d9d READY, health and diagnostic 200, ACCEPTANCE identity PASS and unchanged isolated fingerprint; PROD 37713ee unchanged. 82/82 original evaluation scopes, 40 historical independently runtime verified; CR084 not deployed; no new release or final claim. #1237 10/13 applicable CI green, 3 actual authenticated jobs running; #1268 7/8 green, stock-first and exact candidate signed-in finance lab passed execution, paired baseline/strict comparison pending. Exact overlapping tree reconciliation and local document search diagnostics recorded.\n22:30 CET: same exact STAGE 41b49d9d READY, health/diag both 200, isolated ACCEPTANCE identity PASS fingerprint f2b339b5eb5271d1. PROD 37713ee unchanged. No new delivery since #1272, 82/82 original evaluation scopes, 40 historical independently runtime verified, CR084 undeployed; no final acceptance. Both prior paired labs completed and failed hard budgets; published exact reconciled successors on existing PRs only, no new paid runner/service/waiver. #1268 9f092d18 run 53040897225; #1237 eccb9349 run 53041236338. Evidence below.\n23:15 CET: externally merged #1268 at 1b0b6861 (exact finance tree), new deployment BUILDING, stable alias still prior 41b49d9d READY/health+diag 200/ACCEPTANCE PASS. PROD unchanged. No new runtime-delivered CR confirmed. #1237 completed 12/13, hard mobile LCP 1.312/1.320s; actual nav and native auth fixture passed. #1268 seven applicable success, comparative baseline cancelled after external merge. Combined exact tree validated 76 tests, local lint and route tests; full TSC unverified due memory. Re-anchor on new Git STAGE before publishing further candidates; no waiver or PROD change.\n23:19 CET: exact concurrent #1268 stable STAGE READY and both health endpoints HTTP 200, ACCEPTANCE identity PASS, unchanged isolated database fingerprint. 82 original evaluation scopes plus partial CR084 evaluation available, 40 historical independently runtime-verified originals; final acceptance not established. 23:22 CET: #1237 exact integrated successor 9f4f44c963cdf7085d2f30a6c1039e965b750f84 published on existing draft based on current STAGE; existing 17 applicable CI jobs running. No new evaluation exception or PROD change.",
       "currentGitStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "currentStageAlias": {
-        "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
+        "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
         "state": "READY",
-        "sha": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "sha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "alias": "stage.sportclubevo.com",
-        "signedInHosted": "UNVERIFIED",
+        "signedInHosted": "UNVERIFIED; browser connection failed and executor offline",
         "health": 200,
-        "diag": "200 exact new STAGE ACCEPTANCE identity PASS",
+        "diag": "200 exact STAGE ACCEPTANCE identity PASS",
         "identity": "PASS",
         "dbFingerprint": "f2b339b5eb5271d1",
-        "probeAt": "2026-12-31T22:19:18.161Z",
-        "verifiedAt": "2026-12-31T22:19:18.161Z",
+        "probeAt": "2027-01-01T00:00:54.324Z",
+        "verifiedAt": "2027-01-01T00:00:54.324Z",
         "diagnostic": 200,
         "databaseFingerprint": "f2b339b5eb5271d1"
       },
@@ -5278,8 +5308,8 @@
         "note": "Old #1213 source mostly already in STAGE, never merge stale branch. Prepared team-cockpit embedded active team/season-focused planning with existing global private draft, scoped clear/review/publish preserving unrelated proposals, separately scoped staff summary and existing authority, rollover NativeSwitch conversion, focused regressions and existing signed-in desktop/mobile suite including unrelated draft preservation and staff no-change assertions. Exact workflow selectors prepared to reuse registered existing jobs; source not published pending nearest release reconciliation. No acceptance or run claim."
       },
       "scopeReconciliation": {
-        "asOf": "2026-12-31T18:21:23.640Z",
-        "method": "82 distinct original CR scopes in exact READY STAGE ancestry through #1265; evaluation only, not final independent acceptance.; #1266 exact ancestry is additional CR048 scope, no increase to distinct count.; #1267 adds CR080 requirement-notification access scope without increasing distinct count.",
+        "asOf": "2027-01-01T00:02:12.073Z",
+        "method": "82 distinct original CR scopes in exact READY STAGE ancestry through #1265; evaluation only, not final independent acceptance.; #1266 exact ancestry is additional CR048 scope, no increase to distinct count.; #1267 adds CR080 requirement-notification access scope without increasing distinct count.; exact #1268 and #1274 are later related scope releases; 82 original distinct evaluation scopes remain, no final acceptance increase.",
         "previousCheckpointCount": 81,
         "distinctMergedScopeCount": 82,
         "originalUnreleasedScopeIds": [],
@@ -5767,6 +5797,10 @@
             {
               "pr": 1217,
               "merge": "03454477ad6519dbc9c6da7c50485374b97cdaf0"
+            },
+            {
+              "pr": 1274,
+              "merge": "c140725459612bbdd4cbcaa4ceb89953327d6d25"
             }
           ],
           "CR065": [
@@ -5807,24 +5841,40 @@
             {
               "pr": 1261,
               "merge": "255bac0d979ef08a9e33b289d43018023ba7158d"
+            },
+            {
+              "pr": 1268,
+              "merge": "1b0b6861f510b443960143e87bacd00d8021202b"
             }
           ],
           "CR059": [
             {
               "pr": 1262,
               "merge": "b96623d628f36aa642768470d43d7ac73dadc789"
+            },
+            {
+              "pr": 1268,
+              "merge": "1b0b6861f510b443960143e87bacd00d8021202b"
             }
           ],
           "CR058": [
             {
               "pr": 1264,
               "merge": "097cd8de90583f71dc67bec2b141b561385a7091"
+            },
+            {
+              "pr": 1268,
+              "merge": "1b0b6861f510b443960143e87bacd00d8021202b"
             }
           ],
           "CR066": [
             {
               "pr": 1265,
               "merge": "eaadcc619c076ff688f3636b290c6ace9b4216c9"
+            },
+            {
+              "pr": 1268,
+              "merge": "1b0b6861f510b443960143e87bacd00d8021202b"
             }
           ]
         },
@@ -5862,23 +5912,25 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2026-12-31T23:46:05.702Z",
-        "localTime": "2027-01-01T00:45:00+01:00",
+        "asOf": "2027-01-01T00:02:12.073Z",
+        "localTime": "2027-01-01T01:00:00+01:00",
         "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
-        "hostedStageSha": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
-        "prodExternalChange": "External #1207 observed at 23:45, unchanged since; this run no PROD/FCA writes.",
-        "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
-        "healthAt": "2026-12-31T23:45:30.427Z",
+        "prodExternalChange": "External #1207 observed at 23:45 CET; unchanged since; no PROD/FCA writes by this run.",
+        "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+        "healthAt": "2027-01-01T00:00:54.324Z",
+        "health": 200,
         "diag": 200,
         "identity": "PASS",
-        "newStageDeliveries": 0,
+        "newStageDeliveries": 1,
+        "deliveryAttribution": "External #1274 only, no own merge",
         "deployedOriginalStageEvaluation": 82,
         "verifiedOriginalStageEvaluation": 40,
         "originalNotYetDeployed": 0,
-        "additionalCR084": "Partial STAGE evaluation; final HOLD; concurrent #1274 Git merge not yet live.",
+        "additionalCR084": "Partial STAGE evaluation; #1274 inline search/sidebar enhancements live; final HOLD.",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "Exact run 53054257280 completed 15/17 green, 2 performance comparison failures; six governance workflows green. Navigation mobile repeat LCP 1224→1220ms (390), 1220→1208ms (320), both >1000ms; finance funding 1268→1272ms LCP, useful 1293.79→1323.40ms; material useful 1019.55→1015.24ms. No mandatory waivers. Local repairs validated 6 mount +19 money cases, scoped lint/types/mobile; next exact merge must reconcile newly observed concurrent STAGE #1274. Live prior exact health/diag evidence remains 200 PASS, isolated DB fingerprint unchanged. No new deployment by this run."
+        "work": "Candidate 7eadc4dc exact reconciled against c1407254, published 28 content-addressed blobs and verified identical tree, 61 local mounted/source cases across seven suites plus 6 mounted and 19 formatter cases; exact CI 13/17 green, 3 failed, 1 active, all six governance green. Knowledge focus race reproduced, fixed locally 10/10; actual contrast browser serialization failure fixed locally with same hard criteria. Finance adjacent desktop search locator mismatch identified; paired finance not reached. Actual new nav sheet opened, failure screenshot and Escape propagation source issue observed; precise log awaits job completion. Executor offline, no sheet command executed, remote work continues. #1274 exact tree match and READY healthy alias, checks green and actual fixture screenshots reviewed. No newly accepted CR or PROD/FCA writes."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -8782,6 +8834,343 @@
           "Exact #1237 two performance comparisons failed; no release authorization.",
           "External #1274 STAGE git ref ahead of live alias; reconcile candidate, confirm exact deployment before reporting new delivery.",
           "Hosted signed-in QA and independent final 9.5/10 not established."
+        ]
+      },
+      "previousFifteenMinuteCheckpoint0100": {
+        "asOf": "2026-12-31T23:46:05.702Z",
+        "localTime": "2027-01-01T00:45:00+01:00",
+        "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "hostedStageSha": "1b0b6861f510b443960143e87bacd00d8021202b",
+        "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+        "prodExternalChange": "External #1207 observed at 23:45, unchanged since; this run no PROD/FCA writes.",
+        "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
+        "healthAt": "2026-12-31T23:45:30.427Z",
+        "diag": 200,
+        "identity": "PASS",
+        "newStageDeliveries": 0,
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial STAGE evaluation; final HOLD; concurrent #1274 Git merge not yet live.",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "Exact run 53054257280 completed 15/17 green, 2 performance comparison failures; six governance workflows green. Navigation mobile repeat LCP 1224→1220ms (390), 1220→1208ms (320), both >1000ms; finance funding 1268→1272ms LCP, useful 1293.79→1323.40ms; material useful 1019.55→1015.24ms. No mandatory waivers. Local repairs validated 6 mount +19 money cases, scoped lint/types/mobile; next exact merge must reconcile newly observed concurrent STAGE #1274. Live prior exact health/diag evidence remains 200 PASS, isolated DB fingerprint unchanged. No new deployment by this run."
+      },
+      "concurrentCR0841274": {
+        "pr": 1274,
+        "head": "84f5ae895eb19484ef34bdf33675dc7015ce31e9",
+        "merge": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "tree": "76e95ea62c1eb0b3d455142ad760816aa047f5aa",
+        "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+        "source": "External concurrent release not requested or performed by this run",
+        "status": "STAGE_EVALUATION_LIVE_EXACT_TREE_MATCH_FINAL_HOLD",
+        "scope": [
+          "CR084",
+          "CR083"
+        ],
+        "qaRun": 53054371154,
+        "integratedApplicable": 4,
+        "artifact": 18367595645,
+        "actualScreenshotReview": "Desktop inline search and right-docked/resizable sidebar, 390 mobile overview, task count clarity reviewed; real signed-in synthetic fixture, no hosted access.",
+        "timing": {
+          "firstInlineTeamsIncludingTypingMs": 62.233925,
+          "mobile390MoreMs": 40.52713399999993,
+          "mobile390TasksUsefulMs": 830.053973
+        },
+        "hosted": {
+          "sha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+          "status": 200,
+          "identity": "PASS",
+          "db": "f2b339b5eb5271d1",
+          "time": "2027-01-01T00:00:54.324Z"
+        },
+        "finalAcceptance": "UNVERIFIED; no matched comparative hard budget, no independent 9.5, no real device acceptance."
+      },
+      "reconciliation0100": {
+        "candidate": {
+          "sha": "7eadc4dc602816c7352498819c358001be55c3e9",
+          "tree": "90a73dfdd0bb5482f7663a4da066e4230a93bee4",
+          "parents": [
+            "cc494967ea7e3ce17f4e9f51351f9e02a7b14e2f",
+            "c140725459612bbdd4cbcaa4ceb89953327d6d25"
+          ],
+          "update": {
+            "success": true
+          },
+          "pr": 1237,
+          "exactRun": 53057973036,
+          "counts": {
+            "green": 13,
+            "failed": 3,
+            "active": 1,
+            "applicable": 17
+          },
+          "jobs": [
+            {
+              "id": 164295730194,
+              "name": "teams-productivity",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164295730373,
+              "name": "integrated (typecheck)",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164295730439,
+              "name": "knowledge-discovery-authenticated",
+              "status": "failure",
+              "step": null
+            },
+            {
+              "id": 164295730456,
+              "name": "integrated (build)",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164295730508,
+              "name": "material-kits-authenticated",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164295730570,
+              "name": "teams-productivity-authenticated",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164295730588,
+              "name": "material-custody",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164295730601,
+              "name": "knowledge-discovery",
+              "status": "failure",
+              "step": null
+            },
+            {
+              "id": 164295730605,
+              "name": "material-custody-authenticated",
+              "status": "failure",
+              "step": null
+            },
+            {
+              "id": 164295730692,
+              "name": "team-registration-authenticated",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164295730789,
+              "name": "team-registration-focused",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164295730827,
+              "name": "receipt-bill-authenticated",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164295730836,
+              "name": "teams-seasons-authenticated",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164295730873,
+              "name": "teams-seasons-focused",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164295730908,
+              "name": "adaptive-navigation-authenticated",
+              "status": "in_progress",
+              "step": "Exact candidate signed-in comparative navigation lab"
+            },
+            {
+              "id": 164295731049,
+              "name": "adaptive-navigation-focused",
+              "status": "success",
+              "step": null
+            },
+            {
+              "id": 164295731931,
+              "name": "season-funding-procurement-focused",
+              "status": "success",
+              "step": null
+            }
+          ],
+          "governance": [
+            {
+              "id": 53057973069,
+              "name": "SCE performance safeguards",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "id": 53057973058,
+              "name": "SCE route lifecycle governance",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "id": 53057973035,
+              "name": "SCE database migration safety",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "id": 53057973075,
+              "name": "SCE STAGE lint ratchet",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "id": 53057973085,
+              "name": "Clubcorner import verification",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "id": 53057973054,
+              "name": "SCE Design System governance",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        "externalStage": {
+          "pr": 1274,
+          "head": "84f5ae895eb19484ef34bdf33675dc7015ce31e9",
+          "merge": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+          "tree": "76e95ea62c1eb0b3d455142ad760816aa047f5aa",
+          "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+          "source": "External concurrent release not requested or performed by this run",
+          "status": "STAGE_EVALUATION_LIVE_EXACT_TREE_MATCH_FINAL_HOLD",
+          "scope": [
+            "CR084",
+            "CR083"
+          ],
+          "qaRun": 53054371154,
+          "integratedApplicable": 4,
+          "artifact": 18367595645,
+          "actualScreenshotReview": "Desktop inline search and right-docked/resizable sidebar, 390 mobile overview, task count clarity reviewed; real signed-in synthetic fixture, no hosted access.",
+          "timing": {
+            "firstInlineTeamsIncludingTypingMs": 62.233925,
+            "mobile390MoreMs": 40.52713399999993,
+            "mobile390TasksUsefulMs": 830.053973
+          },
+          "hosted": {
+            "sha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+            "status": 200,
+            "identity": "PASS",
+            "db": "f2b339b5eb5271d1",
+            "time": "2027-01-01T00:00:54.324Z"
+          },
+          "finalAcceptance": "UNVERIFIED; no matched comparative hard budget, no independent 9.5, no real device acceptance."
+        },
+        "localFollowUp": {
+          "status": "LOCAL VERIFIED five-file preference patch; executor disconnected before sheet patch command started; exact remote source available, no ref moved",
+          "knowledge": {
+            "focusedJob": 164295730601,
+            "passed": 154,
+            "failed": 1,
+            "rootCause": "Deferred initial popup focus can steal keyboard focus; identical failure reproduced 1/8 local attempts. Source now focuses synchronously once and retains manager dismissal/anchor return; 10/10 repeated mounted test, scoped lint/typecheck and mobile review pass.",
+            "browserJob": 164295730439,
+            "browserFailure": "TSX __name helper absent from Chromium at nested luminance callback; collect actual foreground/background and height in browser and compute same validated WCAG ratio runner-side; 4.5 and 44px unchanged. Source token contrast 5.14:1 is not actual browser proof."
+          },
+          "finance": {
+            "job": 164295730605,
+            "failure": "Adjacent global-search-authenticated.ts:68 expects a button at desktop; external #1274 uses inline combobox. Stock-first/shortage and other evidence produced, exact paired finance lab not reached; adapt actual inline/mobile paths without reducing ACL or action assertions."
+          },
+          "nav": {
+            "job": 164295730908,
+            "status": "comparative lab still running; failure screenshot of mobile quick-access sheet open after exact functional substep; precise failure log pending completion",
+            "sourceFinding": "Sheet stops panel Escape propagation before global bubble keydown listener; mounted test fired document event, not focused heading. Proposed source fix handle focused Escape in Sheet and strengthen mounted test; executor disconnected before command could start."
+          }
+        },
+        "artifactEvidence": {
+          "current": [
+            {
+              "id": 18369085304,
+              "name": "procurement-tracking-regression",
+              "size": 885729
+            },
+            {
+              "id": 18368806107,
+              "name": "signed-in-material-kits",
+              "size": 392372
+            },
+            {
+              "id": 18368725762,
+              "name": "signed-in-knowledge-discovery",
+              "size": 141221
+            },
+            {
+              "id": 18368721126,
+              "name": "signed-in-team-registration",
+              "size": 1276872
+            },
+            {
+              "id": 18368561395,
+              "name": "procurement-supplier-regression",
+              "size": 244147
+            },
+            {
+              "id": 18368552453,
+              "name": "signed-in-adaptive-navigation",
+              "size": 2137852
+            },
+            {
+              "id": 18368476578,
+              "name": "signed-in-material-custody",
+              "size": 3801032
+            },
+            {
+              "id": 18368093823,
+              "name": "procurement-order-rule-regression",
+              "size": 358033
+            },
+            {
+              "id": 18368032988,
+              "name": "signed-in-teams-seasons",
+              "size": 2666989
+            },
+            {
+              "id": 18367893188,
+              "name": "procurement-trainer-cart-regression",
+              "size": 164881
+            },
+            {
+              "id": 18367819424,
+              "name": "teams-productivity-fixtures",
+              "size": 324851
+            },
+            {
+              "id": 18367544161,
+              "name": "procurement-stock-first-and-reviewed-shortages",
+              "size": 917137
+            },
+            {
+              "id": 18367099512,
+              "name": "signed-in-teams-productivity",
+              "size": 416675
+            }
+          ],
+          "teamRegistration": "Actual 390/1440 registration review screenshots show toggle-only publication and explicit review; full-page screenshots include fixed sticky navigation at scroll position, not a viewport obstruction conclusion."
+        },
+        "releaseHold": [
+          "Current exact candidate 3 jobs failed, one comparative still active; no merge.",
+          "Hosted browser transport failure and executor offline; local edits not published; continue remote independent work.",
+          "Independent 9.5 and real-device/hosted signed-in final acceptance unverified."
         ]
       }
     }
