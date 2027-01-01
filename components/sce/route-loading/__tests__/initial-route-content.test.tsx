@@ -2,14 +2,18 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { renderInitialRoute } from "../InitialRouteContent";
-import { SCE_INITIAL_RENDER_BUDGET_MS, resolveBeforeInitialRenderDeadline } from "@/lib/sce/initial-render-budget";
+import { SCE_INITIAL_RENDER_BUDGET_MS, resolveBeforeInitialRenderDeadline, startInitialRender } from "@/lib/sce/initial-render-budget";
 
 const fallback=<p role="status" aria-busy="true">Modul wird geladen</p>;
 afterEach(()=>vi.useRealTimers());
 
 it("renders real content without an unnecessary automatic fallback",async()=>{
   vi.useFakeTimers({toFake:["setTimeout","clearTimeout","performance"]});
-  const rendered=await renderInitialRoute(Promise.resolve(<p>Authorized workspace</p>),performance.now()+SCE_INITIAL_RENDER_BUDGET_MS,fallback);
+  const started=performance.now();
+  const load=vi.fn(async (deadline:number)=>{expect(deadline).toBe(started+SCE_INITIAL_RENDER_BUDGET_MS);return <p>Authorized workspace</p>;});
+  const {view,deadline}=startInitialRender(load);
+  expect(load).toHaveBeenCalledOnce();
+  const rendered=await renderInitialRoute(view,deadline,fallback);
   const html=renderToStaticMarkup(rendered);
   expect(html).toContain("Authorized workspace");
   expect(html).not.toContain("Modul wird geladen");
