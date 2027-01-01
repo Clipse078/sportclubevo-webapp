@@ -2840,3 +2840,13 @@
 .root[data-theme] .eventList .trainingMatrixRow + .trainingMatrixRow {
   box-shadow: inset 0 1px var(--schedule-divider);
 }
+
+/* Match labels only. Keep room and pitch assignments neutral. */
+.root[data-theme] .eventList .venueSemanticLabel[data-semantic-label="MATCH"] {
+  color: #80e5ae;
+  background: transparent;
+  border-color: transparent;
+}
+.root[data-theme="light"] .eventList .venueSemanticLabel[data-semantic-label="MATCH"] {
+  color: #09683e;
+}
