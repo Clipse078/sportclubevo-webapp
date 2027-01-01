@@ -1,3 +1,11 @@
+// The production build isolates one substantial guaranteed nonmatching run.
+// Additional hover-only links still block on narrow hybrid/mouse viewports.
+export const ROOT_STYLE_BUILD_OPTIONS = Object.freeze({
+  minimumConditionalBytes: 4000,
+  criticalTargetBytes: 22000,
+  maximumConditionalLinks: 1,
+});
+
 // Keep original stylesheet order and only defer links whose nested media is
 // guaranteed not to apply to a narrower viewport.
 export function isolatedMedia(node) {
