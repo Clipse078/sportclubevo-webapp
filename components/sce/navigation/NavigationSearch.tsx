@@ -1,7 +1,7 @@
 "use client";
 
-import { type RefObject, type KeyboardEvent as ReactKey, useImperativeHandle, lazy, Suspense, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal, flushSync } from "react-dom";
+import { type RefObject, type KeyboardEvent as ReactKey, useImperativeHandle, lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowUpRight, Search, X } from "lucide-react";
 import { isRecordResult, recordIntent, RECORD_LABELS, type RecordResult } from "@/lib/sce/global-search/records";
 import { CopperGlyph } from "@/components/design-system/icons/CopperGlyph";
@@ -30,14 +30,7 @@ export type NavigationSearchProps = {
   };
 };
 
-// The native dialog stays in the tenant-themed shell rather than the sticky
-// header subtree. Platform/standalone navigation retains its inline fallback.
-const subscribePortal = () => () => {};
-const serverPortal = () => null;
-const clientPortal = () => document.querySelector<HTMLElement>("[data-sce-adaptive-club]");
-
 export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, beforeOpen, underlayOpen, permissionKeys = [], initialOpen=false, inline }: NavigationSearchProps) {
-  const portalTarget = useSyncExternalStore(subscribePortal, clientPortal, serverPortal);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const modalInput = useRef<HTMLInputElement>(null);
@@ -88,7 +81,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
       modal.showModal();
       input.current?.focus({preventScroll:true});
     }
-  },[initialOpen,input,portalTarget]);
+  },[initialOpen,input]);
 
   useEffect(() => {
     if (inline) return;
@@ -204,12 +197,18 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
         </div>
   </>;
   if (inline) return <div className="sce-header-results">{panel}</div>;
-  const modal = <dialog ref={dialog} aria-label="Verein durchsuchen"
-      onCancel={event => {
-        event.preventDefault();
-        event.currentTarget.close();
+  return <>
+    <button type="button" ref={trigger} aria-label="Verein durchsuchen" aria-haspopup="dialog"
+      aria-keyshortcuts="Control+k Meta+k" className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-2 min-[1840px]:h-10 min-[1840px]:w-64 min-[1840px]:justify-start min-[1840px]:rounded-xl min-[1840px]:border min-[1840px]:border-[var(--border)] min-[1840px]:px-3"
+      onClick={() => {
+        const dismiss=typeof underlayOpen==="function"?underlayOpen():underlayOpen!==false;
+        if(dismiss)flushSync(()=>beforeOpen());
         if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true});
-      }}
+        resetSearch();
+        dialog.current?.showModal();
+        if(input.current!==document.activeElement)input.current?.focus({preventScroll:true});
+      }}><Search size={19} aria-hidden /><span className="hidden flex-1 truncate text-left text-sm min-[1840px]:block">Verein durchsuchen …</span><kbd className="hidden text-xs min-[1840px]:block">Ctrl K</kbd></button>
+    <dialog ref={dialog} aria-label="Verein durchsuchen"
       onClose={() => { if (dialog.current?.open) return; resetSearch(); if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true}); }}
       onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
       className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] [contain:strict] max-sm:block max-sm:[&:not([open])]:invisible max-sm:[&:not([open])]:pointer-events-none sm:[contain:none] sm:shadow-xl sm:backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">
@@ -228,18 +227,6 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
         </div>
         {panel}
       </div>
-    </dialog>;
-  return <>
-    <button type="button" ref={trigger} aria-label="Verein durchsuchen" aria-haspopup="dialog"
-      aria-keyshortcuts="Control+k Meta+k" className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full text-[var(--text-2)] hover:bg-[var(--surface-2)] focus-visible:outline-2 min-[1840px]:h-10 min-[1840px]:w-64 min-[1840px]:justify-start min-[1840px]:rounded-xl min-[1840px]:border min-[1840px]:border-[var(--border)] min-[1840px]:px-3"
-      onClick={() => {
-        const dismiss=typeof underlayOpen==="function"?underlayOpen():underlayOpen!==false;
-        if(dismiss)flushSync(()=>beforeOpen());
-        if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true});
-        resetSearch();
-        dialog.current?.showModal();
-        if(input.current!==document.activeElement)input.current?.focus({preventScroll:true});
-      }}><Search size={19} aria-hidden /><span className="hidden flex-1 truncate text-left text-sm min-[1840px]:block">Verein durchsuchen …</span><kbd className="hidden text-xs min-[1840px]:block">Ctrl K</kbd></button>
-    {portalTarget ? createPortal(modal, portalTarget) : modal}
+    </dialog>
   </>;
 }

@@ -265,7 +265,6 @@ async function main(){
         await searchTrigger.click();
         await searchInput.waitFor();
         assert(await searchDialog.evaluate(el=>el.matches(":modal")&&getComputedStyle(el).visibility==="visible"));
-        assert(await searchDialog.evaluate(el=>el.parentElement?.hasAttribute("data-sce-adaptive-club")),"Native search stays in the tenant-themed shell outside sticky header");
         await drawer.waitFor({state:"detached"});
         const cachedDrawer=page.locator(".sce-adaptive-mobile-more");
         assert.equal(await cachedDrawer.count(),1);

@@ -27,7 +27,7 @@ import {
   type ClubDashboardSectionsBaseProps,
 } from "./ClubDashboardSectionContext";
 
-export default async function ClubDashboardQuickAccessSectionAsync(
+export async function loadClubDashboardQuickAccessSectionAsyncNode(
   props: ClubDashboardSectionsBaseProps,
 ) {
   const locale = props.fmtCfg.locale ?? "de-CH";
@@ -153,4 +153,8 @@ async function loadDashboardCreateMenu(props: ClubDashboardSectionsBaseProps) {
   }
 
   return dashboardCreateMenu;
+}
+
+export default async function ClubDashboardQuickAccessSectionAsync(props: ClubDashboardSectionsBaseProps) {
+  return loadClubDashboardQuickAccessSectionAsyncNode(props);
 }
