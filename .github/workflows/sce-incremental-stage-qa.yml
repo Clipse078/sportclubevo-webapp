@@ -3271,6 +3271,12 @@ jobs:
         run: npm run lint -- --max-warnings=0
       - name: Root stylesheet partition invariants
         run: node --test scripts/root-style-partition.test.mjs
+      - name: Live workspace role alternative query invariants
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/workspace-access-query.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/permissions/__tests__/vereinsleitung-workspace-access.test.ts
+          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==8 || r.numTotalTests!==8 || !r.success)process.exit(1)' "$output"
       - name: Exact route projection, auth gate and actual Chromium viewport test
         # Run the independent suite even when repository lint fails; failed lint still blocks this job.
         if: ${{ !cancelled() }}
@@ -3345,6 +3351,10 @@ jobs:
           export NEXTAUTH_SECRET="$AUTH_SECRET" APP_BASE_URL=http://127.0.0.1:3000
           export SCE_CLUBCORNER_LIVE_ENABLED=false SCE_CONSENT_LIVE_ENABLED=false SCE_CONSENT_LIVE_DELIVERY_ENABLED=false SCE_CONSENT_INVITATION_SEND_ENABLED=false SCE_CONSENT_REMINDER_SEND_ENABLED=false
           npm run ds2-07g:provision-verification-db
+          # Actual migrated PostgreSQL parity: canonical materialized admin, VL,
+          # revoked/scoped/foreign access and private-row authorization.
+          TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-vl-access.json lib/permissions/__tests__/strategic-api-live-rights.integration.test.ts
+          node -e 'const r=require("/tmp/sce-vl-access.json"); if(r.numPassedTests!==7 || r.numTotalTests!==7 || !r.success)process.exit(1)'
           # Cover the two database-only cases omitted in the isolated browser job.
           TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-r44.json lib/design-system/__tests__/sce-design-system-10-r4-4-anforderungen-runtime-load.test.ts
           node -e 'const r=require("/tmp/sce-r44.json"); if(r.numPassedTests<6 || r.numPassedTests!==r.numTotalTests || !r.success)process.exit(1)'
