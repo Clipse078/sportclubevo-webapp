@@ -21,6 +21,7 @@ vi.mock("@/lib/security/platform-superadmin", () => ({
   PLATFORM_SUPERADMIN_ROLE_KEY: "super_admin",
 }));
 
+import { readFreshRecordSources } from "@/lib/permissions/services/effective-permission-resolver";
 import { hasVereinsleitungAssignment, userHasVereinsleitungWorkspaceAccess, userHasVereinsleitungNavigationAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
 
 describe("userHasVereinsleitungWorkspaceAccess (SCE-CD-01R2)", () => {
@@ -155,6 +156,31 @@ describe("userHasVereinsleitungWorkspaceAccess (SCE-CD-01R2)", () => {
     mocks.userRoleFindMany.mockResolvedValue([{ tenantId: "tenant-2", role: { key: "board", canAccessVereinsleitung: true } }]);
     await expect(userHasVereinsleitungNavigationAccess("foreign-board", "tenant-1")).resolves.toBe(false);
     expect(mocks.userRoleFindFirst).not.toHaveBeenCalled();
+  });
+
+  it("keeps the navigation flag out of fresh transaction permission snapshots", async () => {
+    mocks.userRoleFindMany.mockImplementation(async (query) => {
+      // Match a minimal permission fixture which deliberately has no shell
+      // flag column. A transaction should not request navigation metadata.
+      expect(query.select.role.select).not.toHaveProperty("canAccessVereinsleitung");
+      return [{ userId: "finance", tenantId: "tenant-1", role: {
+        key: "finance", isSystem: false,
+        rolePermissions: [{ permission: { key: "sponsoring.view", scope: "TENANT" } }],
+      } }];
+    });
+    const override = vi.fn().mockResolvedValue([{ userId: "finance", effect: "DENY",
+      permission: { key: "sponsoring.view", scope: "TENANT", grantableByAdmin: true } }]);
+    const db = { tenantMembership: { findFirst: mocks.tenantMembershipFindFirst },
+      userRole: { findMany: mocks.userRoleFindMany }, userPermissionOverride: { findMany: override } }
+      as unknown as Parameters<typeof readFreshRecordSources>[0];
+    const result = await readFreshRecordSources(db, { userId: "finance", tenantId: "tenant-1", tenantKey: "fc-demo" });
+    expect(result?.inherited.has("sponsoring.view")).toBe(true);
+    expect(result?.denied.has("sponsoring.view")).toBe(true);
+    expect(result?.tenant).not.toContain("sponsoring.view");
+    expect(result?.legacyDomainAdmin).toBe(false);
+    expect(override).toHaveBeenCalledOnce();
+    // The next isolated shell test should still receive the normal stub.
+    mocks.userRoleFindMany.mockResolvedValue([]);
   });
 
   it("uses the exact same unscoped live VL predicate in a transaction",async()=>{

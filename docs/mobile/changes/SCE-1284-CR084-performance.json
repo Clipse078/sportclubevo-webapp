@@ -5,7 +5,7 @@
   ],
   "impact": "web-only",
   "compatibility": "unchanged",
-  "reason": "CR084 bounded initial workspace reveal and reuse of exact request-local role rows for shell navigation. OA09/OA11 predecessor database and authenticated QA passed; no change to native routes or shared data contracts.",
+  "reason": "CR084 bounded reveal and request-local shell role projection; keep the navigation flag out of batch and fresh finance authority reads. No native route or shared data contract change.",
   "access": "Active role and membership filters remain identical; navigation only projects unscoped active exact-tenant rows. Canonical route/API and mutation checks stay unchanged and dashboard reads wait for actor authorization.",
-  "verification": "Exact ff801d2 mobile LCP failed; successor needs 23 role, 32 dashboard and 119 navigation focused checks, full build, authenticated paired performance, isolated role and directory/finance parity, visual and native actual-device acceptance. No release or final score."
+  "verification": "Exact d0b4e09 integrated build/typecheck and focused navigation passed, sponsor QR governance failed on expanded projection. Successor requires unchanged sponsor disposable DB test, 24 role, 32 dashboard and 119 navigation focused checks, exact authenticated paired and directory/finance QA, visual and native actual-device acceptance. No final score."
 }

@@ -393,7 +393,12 @@ async function resolveCombinedPlatformAndTenantRoleKeys(
   return mapRoleRows(rows, tenantId);
 }
 
-function roleRows(prisma: Pick<PrismaClient, "userRole">, userId: string | { in: string[] }, tenantId: string) {
+function roleRows(
+  prisma: Pick<PrismaClient, "userRole">,
+  userId: string | { in: string[] },
+  tenantId: string,
+  includeNavigationFlag = false,
+) {
   return prisma.userRole.findMany({
     where: {
       userId,
@@ -430,7 +435,9 @@ function roleRows(prisma: Pick<PrismaClient, "userRole">, userId: string | { in:
         select: {
           key: true,
           isSystem: true,
-          canAccessVereinsleitung: true,
+          // Only the request-local shell needs this flag. Transaction and
+          // batch authority must retain their existing minimal projection.
+          ...(includeNavigationFlag ? { canAccessVereinsleitung: true as const } : {}),
           rolePermissions: {
             select: {
               permission: {
@@ -451,7 +458,7 @@ function roleRows(prisma: Pick<PrismaClient, "userRole">, userId: string | { in:
 // board navigation and effective keys need the same platform role identity.
 // API/transaction callers continue to take their uncached authority snapshots.
 const roleRowsForRender = cache(async (db: PrismaClient, userId: string, tenantId: string) =>
-  await roleRows(db, userId, tenantId));
+  await roleRows(db, userId, tenantId, true));
 
 export async function hasRenderPlatformSuperAdminRole(db: PrismaClient, userId: string, tenantId: string): Promise<boolean> {
   if (!userId || !tenantId) return false;

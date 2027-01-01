@@ -155,6 +155,22 @@ export async function selectStructuredDirectoryPage(
       FROM scoped_members m JOIN page_rows b ON b.id=m."personId"
       LEFT JOIN "MembershipCategory" c ON c.id=m."categoryId" AND c."tenantId"=${tenantId} AND c."legacyType"=m."membershipType"
     ),
+    -- Aggregate bounded relations once, rather than re-scanning the page
+    -- relation CTEs for each person and each assignment source.
+    page_membership_groups AS (
+      SELECT "personId",jsonb_agg(detail ORDER BY id) AS memberships
+      FROM page_membership_details GROUP BY "personId"
+    ),
+    page_assignment_groups AS (
+      SELECT "personId",
+        jsonb_agg(jsonb_build_object('id',id,'functionKey',"functionKey",'status','ACTIVE','orgUnit',unit,'team',team,'season',season) ORDER BY id)
+          FILTER (WHERE source='assignment') AS assignments,
+        jsonb_agg(jsonb_build_object('id',id,'teamSeason',jsonb_build_object('team',team,'season',season)) ORDER BY id)
+          FILTER (WHERE source='squad') AS squad,
+        jsonb_agg(jsonb_build_object('id',id,'role',staff_role,'teamSeason',jsonb_build_object('team',team,'season',season)) ORDER BY id)
+          FILTER (WHERE source='staff') AS staff
+      FROM page_assignment_details GROUP BY "personId"
+    ),
     page_details AS (
       SELECT b.id,b."lastName",b."firstName",jsonb_build_object(
         'id',p.id,'firstName',p."firstName",'lastName',p."lastName",'displayName',p."displayName",
@@ -163,16 +179,16 @@ export async function selectStructuredDirectoryPage(
         'email',${includeContact?Prisma.sql`p.email`:Prisma.sql`NULL::text`},'imageUrl',p."imageUrl",
         'userId',CASE WHEN p."userId" IS NULL THEN NULL ELSE 'linked' END,
         'footballJson',jsonb_build_object('externalTeams',p."footballJson"->'externalTeams'),
-        'personMemberships',coalesce((SELECT jsonb_agg(m.detail ORDER BY m.id) FROM page_membership_details m WHERE m."personId"=p.id),'[]'::jsonb),
-        'trainerTeamMembers',CASE WHEN EXISTS (SELECT 1 FROM current_trainers tr WHERE tr."personId"=p.id) THEN jsonb_build_array(jsonb_build_object('id','current')) ELSE '[]'::jsonb END,
-        'personAssignments',coalesce((SELECT jsonb_agg(jsonb_build_object('id',a.id,'functionKey',a."functionKey",'status','ACTIVE','orgUnit',a.unit,'team',a.team,'season',a.season) ORDER BY a.id)
-          FROM page_assignment_details a WHERE a."personId"=p.id AND a.source='assignment'),'[]'::jsonb),
-        'playerSquadMembers',coalesce((SELECT jsonb_agg(jsonb_build_object('id',a.id,'teamSeason',jsonb_build_object('team',a.team,'season',a.season)) ORDER BY a.id)
-          FROM page_assignment_details a WHERE a."personId"=p.id AND a.source='squad'),'[]'::jsonb),
-        'staffAssignments',coalesce((SELECT jsonb_agg(jsonb_build_object('id',a.id,'role',a.staff_role,'teamSeason',jsonb_build_object('team',a.team,'season',a.season)) ORDER BY a.id)
-          FROM page_assignment_details a WHERE a."personId"=p.id AND a.source='staff'),'[]'::jsonb)
+        'personMemberships',coalesce(m.memberships,'[]'::jsonb),
+        'trainerTeamMembers',CASE WHEN tr."personId" IS NOT NULL THEN jsonb_build_array(jsonb_build_object('id','current')) ELSE '[]'::jsonb END,
+        'personAssignments',coalesce(a.assignments,'[]'::jsonb),
+        'playerSquadMembers',coalesce(a.squad,'[]'::jsonb),
+        'staffAssignments',coalesce(a.staff,'[]'::jsonb)
       ) AS detail
       FROM page_rows b JOIN "Person" p ON p.id=b.id AND p."tenantId"=${tenantId}
+      LEFT JOIN page_membership_groups m ON m."personId"=p.id
+      LEFT JOIN page_assignment_groups a ON a."personId"=p.id
+      LEFT JOIN current_trainers tr ON tr."personId"=p.id
     )
     SELECT counts.*,bounds.*,
       ARRAY(SELECT id FROM page_rows ORDER BY "lastName","firstName",id) AS ids,

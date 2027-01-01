@@ -163,6 +163,10 @@ describe("structured directory DB page and canonical parity",()=>{
     expect(bound.text).not.toContain('"GuardianRelationship"');
     expect(bound.text).not.toContain("p.email");
     expect(bound.text).toContain("page_details AS");
+    expect(bound.text).toContain("page_assignment_groups AS");
+    expect(bound.text).toContain("page_membership_groups AS");
+    expect(bound.text).not.toContain("FROM page_assignment_details a WHERE a.");
+    expect(bound.text).not.toContain("FROM page_membership_details m WHERE m.");
     raw.mockResolvedValueOnce([{ids:["missing"],details:[],family:[],page:0,pages:1,total:1,allCount:1,statusCount:1,assignedCount:0}]);
     await expect(selectStructuredDirectoryPage(db,tenant,day,false,empty)).rejects.toThrow("Invalid directory window");
   });
@@ -198,6 +202,24 @@ describe("structured directory DB page and canonical parity",()=>{
     }
     const p=(v:number[],q:number)=>[...v].sort((x,y)=>x-y)[Math.ceil(v.length*q)-1];
     console.log("SCE_DIRECTORY_STRUCTURED_SCALE",JSON.stringify({engine:realPostgres?"postgresql":"pglite",people:850,pairs:b.length,baselineBytes:baseline.bytes,boundedBytes,baselineP75:p(b,.75),candidateP75:p(c,.75),candidateP95:p(c,.95)}));
-    if(realPostgres){expect(p(c,.75)).toBeLessThan(p(b,.75));expect(p(c,.95)).toBeLessThan(300);}
+    if(realPostgres){
+      // Capture the actual bound statement without a second code path. The
+      // diagnostic is OUTSIDE the alternating timed sample and never changes
+      // the pass/fail thresholds or includes member/contact values in logs.
+      const captured=vi.fn().mockResolvedValue([selection]);
+      await selectStructuredDirectoryPage({$queryRaw:captured} as unknown as Parameters<typeof selectStructuredDirectoryPage>[0],tenant,day,true,filter);
+      const sql=captured.mock.calls[0][0] as Prisma.Sql;
+      const explain=await db.$queryRaw<{ "QUERY PLAN": unknown }[]>(Prisma.sql`EXPLAIN (ANALYZE, FORMAT JSON) ${sql}`);
+      const record=(explain[0]?.["QUERY PLAN"] as { "Planning Time"?:number; "Execution Time"?:number; Plan?:Record<string,unknown> }[]|undefined)?.[0];
+      const nodes:{node:unknown;rows:unknown;loops:unknown;ms:unknown}[]=[];
+      function visit(plan:Record<string,unknown>|undefined){
+        if(!plan)return;
+        nodes.push({node:plan["Node Type"],rows:plan["Actual Rows"],loops:plan["Actual Loops"],ms:plan["Actual Total Time"]});
+        for(const child of (plan.Plans as Record<string,unknown>[]|undefined)??[])visit(child);
+      }
+      visit(record?.Plan);
+      console.log("SCE_DIRECTORY_STRUCTURED_QUERY_PLAN",JSON.stringify({planningMs:record?.["Planning Time"],executionMs:record?.["Execution Time"],nodes}));
+      expect(p(c,.75)).toBeLessThan(p(b,.75));expect(p(c,.95)).toBeLessThan(300);
+    }
   },120_000);
 });
