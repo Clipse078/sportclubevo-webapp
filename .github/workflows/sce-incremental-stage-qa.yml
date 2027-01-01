@@ -912,7 +912,7 @@ jobs:
   knowledge-discovery:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-knowledge-discovery-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-links-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-move-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231'))
+      (github.event.pull_request.head.ref == 'codex/stage-release-knowledge-discovery-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-links-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-move-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -920,6 +920,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -929,6 +930,16 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - run: bash scripts/stage/feature-build-ci.sh install
       - run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Strict exact scope lint
+        if: (github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-move-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$BASE_SHA" HEAD
+          mapfile -d '' files < <(git diff --name-only --diff-filter=ACM -z "$BASE_SHA" HEAD -- '*.ts' '*.tsx' '*.mjs')
+          test "${#files[@]}" -gt 0
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/eslint --max-warnings 0 -- "${files[@]}"
       - name: Actual Chromium and scoped document discovery
         run: |
           set -euo pipefail
@@ -944,6 +955,7 @@ jobs:
             components/admin/workspace/__tests__/WorkspaceSearchPanel.test.tsx \
             lib/workspace/__tests__/workspace-batch-move.test.ts \
             lib/workspace/__tests__/document-move-source-guard.test.ts \
+            lib/workspace/__tests__/prepare-folder-documents.test.ts \
             lib/workspace/access/__tests__/move-containment.test.ts \
             lib/workspace/access/__tests__/w01-sentinel.test.ts \
             lib/workspace/access/__tests__/w02-r1-sentinel.test.ts \
@@ -957,13 +969,13 @@ jobs:
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==16||cases.length<155||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==17||cases.length<163||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Knowledge discovery: "+cases.length+" passed, no skips, actual Chromium included.");
           JS
   knowledge-discovery-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.head.ref == 'codex/stage-release-knowledge-discovery-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-links-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-move-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231'))
+      (github.event.pull_request.head.ref == 'codex/stage-release-knowledge-discovery-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-five-crs-20261230' || github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-links-20261231' || (github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-move-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -1010,7 +1022,7 @@ jobs:
           npm run ds2-07g:seed-verification-fixtures
           node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-auth-server.log 2>&1 &
           server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then break; fi
             kill -0 "$server" || exit 1
@@ -1024,6 +1036,128 @@ jobs:
         with:
           name: signed-in-knowledge-discovery
           path: .tmp/knowledge-discovery-auth/*.png
+          if-no-files-found: warn
+      - name: Exact candidate paired workspace lab
+        id: workspace-paired-candidate
+        if: ${{ success() && (github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-move-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231') }}
+        env:
+          SCE_WORKSPACE_LAB_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$SCE_WORKSPACE_LAB_SHA"
+          mkdir -p /tmp/sce-workspace-paired
+          cp scripts/stage/workspace-paired-lab.ts /tmp/sce-workspace-paired/lab.ts
+          cp scripts/stage/compare-workspace-lab.mjs /tmp/sce-workspace-paired/compare.mjs
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_WORKSPACE_LAB_MODE=candidate SCE_WORKSPACE_LAB_SHA="$SCE_WORKSPACE_LAB_SHA" bash -euo pipefail <<'SH'
+          export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
+          export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
+          export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION
+          export SCE_OPERATION_AUTHORIZATION=sce-ds2-07g-verification:local
+          export SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD="$(openssl rand -hex 24)"
+          export AUTH_SECRET="$(openssl rand -hex 32)" NEXTAUTH_URL=http://127.0.0.1:3000 AUTH_TRUST_HOST=true
+          export NEXTAUTH_SECRET="$AUTH_SECRET" APP_BASE_URL=http://127.0.0.1:3000
+          export SCE_CLUBCORNER_LIVE_ENABLED=false SCE_CONSENT_LIVE_ENABLED=false SCE_CONSENT_LIVE_DELIVERY_ENABLED=false SCE_CONSENT_INVITATION_SEND_ENABLED=false SCE_CONSENT_REMINDER_SEND_ENABLED=false
+          # Reset only the disposable CI loopback database, with the same explicit guard as finance QA.
+          node_modules/.bin/tsx -e '
+          import {Pool} from "pg";
+          import {assertSafeVerificationDatabase,assertVerificationMutationAuthorized} from "./lib/test/safe-verification-database";
+          async function main(){
+            if(process.env.CI!=="true"||process.env.APP_ENV!=="local")throw Error("CI only");
+            assertVerificationMutationAuthorized();
+            const verified=assertSafeVerificationDatabase();
+            const u=new URL(verified);
+            if(u.hostname!=="127.0.0.1"||u.port!=="5432"||u.pathname!=="/sce_ds2_07g_verification"||process.env.DATABASE_URL!==verified||process.env.DIRECT_URL!==verified)throw Error("Disposable local database only");
+            u.pathname="/postgres";
+            const pool=new Pool({connectionString:u.toString()});
+            try{await pool.query("DROP DATABASE IF EXISTS sce_ds2_07g_verification WITH (FORCE)");}finally{await pool.end();}
+          }
+          main().catch(e=>{console.error(e);process.exitCode=1;});'
+          npm run ds2-07g:provision-verification-db
+          npm run ds2-07g:seed-verification-fixtures
+          node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-workspace-paired-candidate.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then break; fi
+            kill -0 "$server" || exit 1
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
+          node_modules/.bin/tsx scripts/stage/workspace-paired-lab.ts || { tail -80 /tmp/sce-workspace-paired-candidate.log; exit 1; }
+          cp .tmp/workspace-paired/lab.json /tmp/sce-workspace-paired/candidate.json
+          SH
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && (github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-move-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231') }}
+        with:
+          name: signed-in-workspace-paired-candidate
+          path: /tmp/sce-workspace-paired/candidate.json
+          if-no-files-found: warn
+      - uses: actions/checkout@v4
+        id: workspace-baseline-checkout
+        if: ${{ !cancelled() && steps.workspace-paired-candidate.outcome == 'success' }}
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Exact base same isolated fixture and workspace lab
+        id: workspace-paired-baseline
+        if: ${{ !cancelled() && steps.workspace-baseline-checkout.outcome == 'success' }}
+        env:
+          SCE_WORKSPACE_LAB_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$SCE_WORKSPACE_LAB_SHA"
+          bash scripts/stage/feature-build-ci.sh install
+          bash scripts/stage/feature-build-ci.sh build
+          cp /tmp/sce-workspace-paired/lab.ts scripts/stage/workspace-paired-lab.ts
+          env -i PATH="$PATH" HOME="$HOME" CI=true APP_ENV=local NEXT_TELEMETRY_DISABLED=1 SCE_WORKSPACE_LAB_MODE=baseline SCE_WORKSPACE_LAB_SHA="$SCE_WORKSPACE_LAB_SHA" bash -euo pipefail <<'SH'
+          export DATABASE_URL_VERIFICATION='postgresql://fca:fca_dev@127.0.0.1:5432/sce_ds2_07g_verification'
+          export DATABASE_URL="$DATABASE_URL_VERIFICATION" DIRECT_URL="$DATABASE_URL_VERIFICATION"
+          export SCE_DS2_07G_VERIFICATION_CONFIRM=SCE_DS2_07G_ISOLATED_VERIFICATION_MUTATION
+          export SCE_OPERATION_AUTHORIZATION=sce-ds2-07g-verification:local
+          export SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD="$(openssl rand -hex 24)"
+          export AUTH_SECRET="$(openssl rand -hex 32)" NEXTAUTH_URL=http://127.0.0.1:3000 AUTH_TRUST_HOST=true
+          export NEXTAUTH_SECRET="$AUTH_SECRET" APP_BASE_URL=http://127.0.0.1:3000
+          export SCE_CLUBCORNER_LIVE_ENABLED=false SCE_CONSENT_LIVE_ENABLED=false SCE_CONSENT_LIVE_DELIVERY_ENABLED=false SCE_CONSENT_INVITATION_SEND_ENABLED=false SCE_CONSENT_REMINDER_SEND_ENABLED=false
+          # Reset only the disposable CI loopback database, with the same explicit guard as finance QA.
+          node_modules/.bin/tsx -e '
+          import {Pool} from "pg";
+          import {assertSafeVerificationDatabase,assertVerificationMutationAuthorized} from "./lib/test/safe-verification-database";
+          async function main(){
+            if(process.env.CI!=="true"||process.env.APP_ENV!=="local")throw Error("CI only");
+            assertVerificationMutationAuthorized();
+            const verified=assertSafeVerificationDatabase();
+            const u=new URL(verified);
+            if(u.hostname!=="127.0.0.1"||u.port!=="5432"||u.pathname!=="/sce_ds2_07g_verification"||process.env.DATABASE_URL!==verified||process.env.DIRECT_URL!==verified)throw Error("Disposable local database only");
+            u.pathname="/postgres";
+            const pool=new Pool({connectionString:u.toString()});
+            try{await pool.query("DROP DATABASE IF EXISTS sce_ds2_07g_verification WITH (FORCE)");}finally{await pool.end();}
+          }
+          main().catch(e=>{console.error(e);process.exitCode=1;});'
+          npm run ds2-07g:provision-verification-db
+          npm run ds2-07g:seed-verification-fixtures
+          node_modules/.bin/next start --hostname 127.0.0.1 --port 3000 > /tmp/sce-workspace-paired-baseline.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null; then break; fi
+            kill -0 "$server" || exit 1
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3000/api/auth/csrf >/dev/null
+          node_modules/.bin/tsx scripts/stage/workspace-paired-lab.ts || { tail -80 /tmp/sce-workspace-paired-baseline.log; exit 1; }
+          cp .tmp/workspace-paired/lab.json /tmp/sce-workspace-paired/baseline.json
+          SH
+      - name: Compare exact workspace lab budgets and paired signals
+        if: ${{ !cancelled() && steps.workspace-paired-baseline.outcome == 'success' }}
+        env:
+          SCE_WORKSPACE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SCE_WORKSPACE_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node /tmp/sce-workspace-paired/compare.mjs /tmp/sce-workspace-paired/baseline.json /tmp/sce-workspace-paired/candidate.json "$SCE_WORKSPACE_BASE_SHA" "$SCE_WORKSPACE_CANDIDATE_SHA" /tmp/sce-workspace-paired/comparison.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && (github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-move-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231') }}
+        with:
+          name: signed-in-workspace-paired-baseline-and-comparison
+          path: |
+            /tmp/sce-workspace-paired/baseline.json
+            /tmp/sce-workspace-paired/comparison.json
           if-no-files-found: warn
 
   knowledge-workspace-focused:

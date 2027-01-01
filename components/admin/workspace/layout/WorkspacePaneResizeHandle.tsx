@@ -9,6 +9,7 @@ type WorkspacePaneResizeHandleProps = {
   onResizeEnd?: () => void;
   /** When true, dragging right increases the pane on the left side of the handle. */
   invertDelta?: boolean;
+  visibleFrom?: "lg" | "xl";
 };
 
 export function WorkspacePaneResizeHandle({
@@ -16,6 +17,7 @@ export function WorkspacePaneResizeHandle({
   onResizeDelta,
   onResizeEnd,
   invertDelta = false,
+  visibleFrom = "xl",
 }: WorkspacePaneResizeHandleProps) {
   const t = useTranslations("Workspace.layout");
   const draggingRef = useRef(false);
@@ -72,7 +74,7 @@ export function WorkspacePaneResizeHandle({
       tabIndex={0}
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
-      className="group relative z-10 hidden w-2 shrink-0 cursor-col-resize touch-none xl:block"
+      className={`group relative z-10 hidden w-2 shrink-0 cursor-col-resize touch-none ${visibleFrom === "lg" ? "lg:block" : "xl:block"}`}
       data-testid="workspace-pane-resize-handle"
     >
       <span

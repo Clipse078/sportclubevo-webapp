@@ -10,7 +10,7 @@ vi.mock("@/lib/workspace/audit/workspace-audit-write",()=>({writeWorkspaceGovern
 import { moveWorkspaceDocument } from "@/lib/workspace/document-move-service";
 
 const document={id:"doc",tenantId:"tenant",folderId:"source",name:"test",status:WorkspaceDocumentStatus.ACTIVE,archivedAt:null,trashedAt:null};
-const actorFor=(folderId:string|null)=>({graph:{documents:new Map([["doc",{folderId}]])}} as unknown as WorkspaceActorContext);
+const actorFor=(folderId:string|null, tenantId="tenant", userId="editor")=>({identity:{tenantId,userId},graph:{tenantId,documents:new Map([["doc",{folderId}]])}} as unknown as WorkspaceActorContext);
 const input={tenantId:"tenant",actorUserId:"editor",actor:actorFor("source"),documentId:"doc",newFolderId:"target",expectedSourceFolderId:"source"};
 
 describe("workspace document move stale source and audit guard",()=>{
@@ -38,6 +38,30 @@ describe("workspace document move stale source and audit guard",()=>{
   it("rejects an authorization graph that no longer matches the requested source",async()=>{
     await expect(moveWorkspaceDocument({...input,actor:actorFor("other")})).rejects.toMatchObject({code:"SOURCE_FOLDER_CHANGED"});
     expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+  it("rejects a stale authorization source even when a legacy client omits the source precondition",async()=>{
+    await expect(moveWorkspaceDocument({...input,actor:actorFor("old"),expectedSourceFolderId:undefined})).rejects.toMatchObject({code:"SOURCE_FOLDER_CHANGED"});
+    expect(mocks.authorize).not.toHaveBeenCalled();
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+  });
+  it("rejects foreign tenant or mismatched effective audit actor before resource lookup",async()=>{
+    const mismatches=[
+      actorFor("source","other-tenant"),
+      {...input.actor,graph:{...input.actor.graph,tenantId:"other-tenant"}},
+      actorFor("source","tenant","other-user"),
+    ];
+    for(const actor of mismatches)
+      await expect(moveWorkspaceDocument({...input,actor})).rejects.toMatchObject({code:"TENANT_FORBIDDEN"});
+    expect(mocks.findUnique).not.toHaveBeenCalled();
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+  });
+  it("fails closed before metadata lookup when the actor graph lacks the document",async()=>{
+    const actor={...input.actor,graph:{...input.actor.graph,documents:new Map()}};
+    await expect(moveWorkspaceDocument({...input,actor})).rejects.toMatchObject({code:"DOCUMENT_NOT_FOUND"});
+    expect(mocks.findUnique).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
   });
   it("rejects a concurrent change at the write predicate without recording success",async()=>{
     mocks.updateMany.mockResolvedValue({count:0});

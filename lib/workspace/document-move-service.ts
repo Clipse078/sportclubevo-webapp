@@ -58,6 +58,21 @@ export async function moveWorkspaceDocument(input: {
     );
   }
 
+  // Defense in depth: the API actor, graph and audit actor must describe the
+  // same effective tenant/user even for existing single-file clients.
+  if (input.actor.identity.tenantId !== tenantId ||
+      input.actor.graph.tenantId !== tenantId ||
+      input.actor.identity.userId !== actorUserId) {
+    throw new WorkspaceDocumentMoveServiceError(
+      "TENANT_FORBIDDEN",
+      "Der Mandanten- oder Benutzerkontext ist ungültig.",
+    );
+  }
+  const graphDocument = input.actor.graph.documents.get(documentId);
+  if (!graphDocument) {
+    throw new WorkspaceDocumentMoveServiceError("DOCUMENT_NOT_FOUND", "Dokument nicht gefunden.");
+  }
+
   const existing = await prisma.workspaceDocument.findUnique({
     where: { id: documentId },
     select: {
@@ -92,9 +107,12 @@ export async function moveWorkspaceDocument(input: {
     );
   }
 
-  if (input.expectedSourceFolderId !== undefined &&
-      (existing.folderId !== input.expectedSourceFolderId ||
-       input.actor.graph.documents.get(documentId)?.folderId !== input.expectedSourceFolderId)) {
+  // The move evaluator must compare the actual source envelope, regardless
+  // of whether the client supplied the optional source precondition. Never
+  // authorize against a graph captured before a concurrent folder change.
+  if (graphDocument.folderId !== existing.folderId ||
+      (input.expectedSourceFolderId !== undefined &&
+       existing.folderId !== input.expectedSourceFolderId)) {
     throw new WorkspaceDocumentMoveServiceError(
       "SOURCE_FOLDER_CHANGED",
       "Das Dokument wurde zwischenzeitlich verschoben. Bitte aktualisieren.",

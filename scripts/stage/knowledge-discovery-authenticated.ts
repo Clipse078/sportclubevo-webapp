@@ -30,6 +30,12 @@ async function login(page:Page,id:string){
   assert.equal((await session.json())?.user?.email,account(id));
 }
 
+// Only synthetic, isolated fixture pixels; no credentials, live club data or links.
+async function recordVisual(page:Page,label:string){
+  const data=(await page.screenshot({type:"jpeg",quality:72})).toString("base64");
+  const chunks=data.match(/.{1,6000}/g)??[];
+  for(const [i,chunk] of chunks.entries())console.log("SCE_WORKSPACE_VISUAL "+label+" "+(i+1)+"/"+chunks.length+" "+chunk);
+}
 async function verifyBatchMove(browser:Browser, deniedPage:Page) {
   const editor="knowledge-fixture-editor";
   const editorRole=await db.role.create({data:{key:"knowledge-fixture-editor-role",name:"Synthetic knowledge editor",scope:"TENANT",tenantId}});
@@ -67,9 +73,13 @@ async function verifyBatchMove(browser:Browser, deniedPage:Page) {
     const bulk=page.getByTestId("workspace-bulk-selection");
     await bulk.getByRole("button",{name:"Alle sichtbaren auswählen",exact:true}).click();
     await bulk.getByText(count+" Dateien ausgewählt",{exact:true}).waitFor();
+    const openStarted=performance.now();
     await bulk.getByRole("button",{name:"Dateien verschieben",exact:true}).click();
     const dialog=page.getByRole("dialog",{name:count+" Dateien verschieben",exact:true});
     await dialog.waitFor();
+    const openMs=performance.now()-openStarted;
+    assert(openMs<=1000,"Batch dialog acknowledgment exceeded 1s");
+    console.log("Batch dialog acknowledgment ms: "+Math.round(openMs));
     return dialog;
   };
   for(const [width,source,ids] of [[1440,source1,["knowledge-move-a","knowledge-move-b"]],[390,source2,["knowledge-move-c","knowledge-move-d"]]] as const){
@@ -100,6 +110,7 @@ async function verifyBatchMove(browser:Browser, deniedPage:Page) {
     for(const id of ids)assert.equal(await getFolder(id),source);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Batch move overflow "+width);
     await page.screenshot({path:".tmp/knowledge-discovery-auth/move-confirm-"+width+".png",fullPage:true});
+      await recordVisual(page,"move-confirm-"+width);
     await dialog.getByRole("button",{name:"Verschieben bestätigen",exact:true}).click();
     await dialog.getByText("2 von 2 Dateien verschoben.",{exact:true}).waitFor();
     for(const id of ids)assert.equal(await getFolder(id),target);
@@ -193,6 +204,21 @@ async function main(){
     const files=page.getByRole("searchbox",{name:"Dateien in diesem Ordner suchen",exact:true});
     const folders=page.getByRole("searchbox",{name:"Ordner suchen",exact:true});
     await files.waitFor();await folders.waitFor();
+    // Grid geometry is responsive even before matchMedia hydration; no
+    // viewport-specific inline grid templates or hidden gutter on tablet.
+    for(const width of [1440,1024,390,320]){
+      await page.setViewportSize({width,height:900});
+      const grid=page.getByTestId("workspace-three-pane-layout");
+      const geometry=await grid.evaluate(el=>({
+        inline:(el as HTMLElement).style.gridTemplateColumns,
+        columns:getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length,
+        fit:document.documentElement.scrollWidth<=innerWidth+1,
+      }));
+      assert.equal(geometry.inline,"",JSON.stringify({width,geometry}));
+      assert.equal(geometry.columns,width>=1024?3:1,JSON.stringify({width,geometry}));
+      assert(geometry.fit,JSON.stringify({width,geometry}));
+    }
+    await page.setViewportSize({width:1440,height:900});
     await folders.fill("ubersicht");
     await page.getByRole("link",{name:"Übersicht Archiv"}).waitFor();
     await folders.fill("");
@@ -204,6 +230,7 @@ async function main(){
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Horizontal overflow at "+width);
       await page.evaluate(()=>window.scrollTo(0,0));
       await page.screenshot({path:".tmp/knowledge-discovery-auth/files-"+width+".png",fullPage:true});
+      await recordVisual(page,"files-"+width);
     }
     // View preferences use switches in a non-modal dialog, not checkboxes in a menu.
     for(const width of [1440,390]){
@@ -254,6 +281,7 @@ async function main(){
       await uploader.click();
       assert.equal(await uploader.getAttribute("aria-checked"),"true");
       await page.screenshot({path:".tmp/knowledge-discovery-auth/view-options-"+width+".png"});
+      await recordVisual(page,"view-options-"+width);
       await page.keyboard.press("Escape");
       await preferences.waitFor({state:"hidden"});
       assert(await optionsTrigger.evaluate(el=>el===document.activeElement));
@@ -290,10 +318,22 @@ async function main(){
       const bulk=page.getByTestId("workspace-bulk-selection");
       await bulk.getByRole("button",{name:"Alle sichtbaren auswählen",exact:true}).click();
       await bulk.getByText("2 Dateien ausgewählt",{exact:true}).waitFor();
-      const rowToggle=page.getByRole("button",{name:"Datei auswählen: Protokoll 10",exact:true});
-      assert.equal(await rowToggle.getAttribute("aria-pressed"),"true");
-      assert((await rowToggle.boundingBox())!.height>=44);
-      assert.equal(await page.getByRole("button",{name:/Synthetic Hidden File/}).count(),0);
+      const rowToggle=page.getByRole("switch",{name:"Datei auswählen: Protokoll 10",exact:true});
+      assert.equal(await rowToggle.getAttribute("aria-checked"),"true");
+      const toggleBox=await rowToggle.boundingBox();
+      assert(toggleBox&&toggleBox.height>=44&&toggleBox.width>=44);
+      const row=page.getByRole("row").filter({has:rowToggle});
+      const selectedBefore=await row.getAttribute("aria-selected");
+      await rowToggle.focus();
+      await page.keyboard.press("Space");
+      assert.equal(await rowToggle.getAttribute("aria-checked"),"false");
+      assert.equal(await row.getAttribute("aria-selected"),selectedBefore);
+      assert(await rowToggle.evaluate(el=>el===document.activeElement));
+      await page.keyboard.press("Enter");
+      assert.equal(await rowToggle.getAttribute("aria-checked"),"true");
+      assert.equal(await row.getAttribute("aria-selected"),selectedBefore);
+      assert.equal(await page.getByRole("checkbox").count(),0);
+      assert.equal(await page.getByRole("switch",{name:/Synthetic Hidden File/}).count(),0);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Bulk selection overflow "+width);
       const copyStarted=performance.now();
       await bulk.getByRole("button",{name:"Links kopieren",exact:true}).click();
@@ -306,6 +346,7 @@ async function main(){
       const ids=copiedLinks.map(link=>{const url=new URL(link);assert.equal(url.origin,base);assert.equal(url.pathname,path);assert.deepEqual([...url.searchParams.keys()],["document"]);return url.searchParams.get("document")}).sort();
       assert.deepEqual(ids,["knowledge-fixture-image","knowledge-fixture-pdf"]);
       await page.screenshot({path:".tmp/knowledge-discovery-auth/bulk-"+width+".png",fullPage:true});
+      await recordVisual(page,"bulk-"+width);
       await files.fill("ubersicht");
       await bulk.getByText("0 Dateien ausgewählt",{exact:true}).waitFor();
       assert(await bulk.getByRole("button",{name:"Links kopieren",exact:true}).isDisabled());
