@@ -1,5 +1,12 @@
 {
-  "lifecycle": [],
+  "lifecycle": [
+    {
+      "sourceFile": "app/(admin)/dashboard/workspace/page.tsx",
+      "change": "MOVED",
+      "destinationSource": "app/(admin)/(workspace-index)/dashboard/workspace/page.tsx",
+      "rationale": "Preserve the authenticated workspace URL, permissions and inspector routes; move only the index outside the redundant ancestor loading boundary so fast data can render immediately."
+    }
+  ],
   "recordOverrides": {
     "app/(admin)/dashboard/dokumentation/p/[pageId]/v/[versionId]/page.tsx": {
       "architecture": "NOT_APPLICABLE",
