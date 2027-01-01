@@ -3255,7 +3255,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2027-01-01T00:02:12.073Z",
+      "asOf": "2027-01-01T00:17:47.978Z",
       "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -5912,25 +5912,25 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2027-01-01T00:02:12.073Z",
-        "localTime": "2027-01-01T01:00:00+01:00",
+        "asOf": "2027-01-01T00:17:47.978Z",
+        "localTime": "2027-01-01T01:15:00+01:00",
         "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
         "prodExternalChange": "External #1207 observed at 23:45 CET; unchanged since; no PROD/FCA writes by this run.",
         "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
-        "healthAt": "2027-01-01T00:00:54.324Z",
+        "healthAt": "2027-01-01T00:17:07.818Z",
         "health": 200,
         "diag": 200,
         "identity": "PASS",
-        "newStageDeliveries": 1,
-        "deliveryAttribution": "External #1274 only, no own merge",
+        "newStageDeliveries": 0,
+        "deliveryAttribution": "No new merge/deployment since previous checkpoint. External #1274 remains exact healthy evaluation.",
         "deployedOriginalStageEvaluation": 82,
         "verifiedOriginalStageEvaluation": 40,
         "originalNotYetDeployed": 0,
         "additionalCR084": "Partial STAGE evaluation; #1274 inline search/sidebar enhancements live; final HOLD.",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "Candidate 7eadc4dc exact reconciled against c1407254, published 28 content-addressed blobs and verified identical tree, 61 local mounted/source cases across seven suites plus 6 mounted and 19 formatter cases; exact CI 13/17 green, 3 failed, 1 active, all six governance green. Knowledge focus race reproduced, fixed locally 10/10; actual contrast browser serialization failure fixed locally with same hard criteria. Finance adjacent desktop search locator mismatch identified; paired finance not reached. Actual new nav sheet opened, failure screenshot and Escape propagation source issue observed; precise log awaits job completion. Executor offline, no sheet command executed, remote work continues. #1274 exact tree match and READY healthy alias, checks green and actual fixture screenshots reviewed. No newly accepted CR or PROD/FCA writes."
+        "work": "Exact 7eadc4dc602816c7352498819c358001be55c3e9 run 53057973036 completed 13/17 green, 4 failed, all six governance passed. Navigation hard mobile repeat LCP 1244ms/1256ms against 1000ms; 17 relative signals and 3 lab gaps; both live baseline and candidate fail absolute mobile budget. Navigation functional quick access sheet Escape and adjacent meeting-search stale desktop button confirmed. One coherent successor 938874f5798a019a1c2dc05eb894101f96132b35 published through nonforced CAS: focused Sheet Escape and mounted checks, toggle focus/contrast, both desktop-inline/mobile search scripts, mobile close remove forced layout of hidden dialog, compact existing trace in CI logs. Executor still 502; exact remote candidate new gates pending, no claims of local test for remote-only edits. No new deployment or acceptance."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -9172,6 +9172,177 @@
           "Hosted browser transport failure and executor offline; local edits not published; continue remote independent work.",
           "Independent 9.5 and real-device/hosted signed-in final acceptance unverified."
         ]
+      },
+      "previousFifteenMinuteCheckpoint0115": {
+        "asOf": "2027-01-01T00:02:12.073Z",
+        "localTime": "2027-01-01T01:00:00+01:00",
+        "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+        "prodExternalChange": "External #1207 observed at 23:45 CET; unchanged since; no PROD/FCA writes by this run.",
+        "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+        "healthAt": "2027-01-01T00:00:54.324Z",
+        "health": 200,
+        "diag": 200,
+        "identity": "PASS",
+        "newStageDeliveries": 1,
+        "deliveryAttribution": "External #1274 only, no own merge",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial STAGE evaluation; #1274 inline search/sidebar enhancements live; final HOLD.",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "Candidate 7eadc4dc exact reconciled against c1407254, published 28 content-addressed blobs and verified identical tree, 61 local mounted/source cases across seven suites plus 6 mounted and 19 formatter cases; exact CI 13/17 green, 3 failed, 1 active, all six governance green. Knowledge focus race reproduced, fixed locally 10/10; actual contrast browser serialization failure fixed locally with same hard criteria. Finance adjacent desktop search locator mismatch identified; paired finance not reached. Actual new nav sheet opened, failure screenshot and Escape propagation source issue observed; precise log awaits job completion. Executor offline, no sheet command executed, remote work continues. #1274 exact tree match and READY healthy alias, checks green and actual fixture screenshots reviewed. No newly accepted CR or PROD/FCA writes."
+      },
+      "reconciliation0115": {
+        "priorExact": {
+          "sha": "7eadc4dc602816c7352498819c358001be55c3e9",
+          "run": 53057973036,
+          "counts": {
+            "green": 13,
+            "failed": 4,
+            "active": 0,
+            "applicable": 17
+          },
+          "governanceGreen": 6,
+          "failedJobs": [
+            164295730439,
+            164295730601,
+            164295730605,
+            164295730908
+          ]
+        },
+        "navigationComparison": {
+          "job": 164295730908,
+          "artifact": 18369230201,
+          "baselineSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+          "candidateSha": "7eadc4dc602816c7352498819c358001be55c3e9",
+          "hardFailures": [
+            "390 uncached 1-5 LCP",
+            "320 uncached 1-5 LCP"
+          ],
+          "relativeSignals": [
+            "1440 fresh-browser 0-4 LCP",
+            "1440 fresh-browser 0-4 TTFB",
+            "1440 uncached 0-0 TTFB",
+            "1440 uncached 0-0 useful content",
+            "1440 uncached 1-5 TTFB",
+            "1440 warm-cache 0-0 TTFB",
+            "1440 warm-cache 1-5 TTFB",
+            "3440 fresh-browser 0-4 TTFB",
+            "3440 uncached 0-0 TTFB",
+            "3440 uncached 1-5 LCP",
+            "3440 uncached 1-5 TTFB",
+            "3440 uncached 1-5 useful content",
+            "3440 warm-cache 0-0 TTFB",
+            "3440 warm-cache 0-0 useful content",
+            "3440 warm-cache 1-5 TTFB",
+            "390 search close",
+            "320 search close"
+          ],
+          "lab95Gaps": [
+            "390 uncached 1-5 LCP",
+            "320 uncached 1-5 LCP",
+            "320 search open"
+          ],
+          "selectedRows": [
+            {
+              "name": "1440 search close",
+              "baselineP75": 7.2176089999993565,
+              "candidateP75": 7.204366000001755,
+              "baselineN": 30,
+              "candidateN": 30,
+              "budget": 100,
+              "relativePct": -0.18348181506648983
+            },
+            {
+              "name": "3440 search close",
+              "baselineP75": 7.789804000000004,
+              "candidateP75": 7.434007000003476,
+              "baselineN": 30,
+              "candidateN": 30,
+              "budget": 100,
+              "relativePct": -4.567470503706227
+            },
+            {
+              "name": "390 uncached 1-5 LCP",
+              "baselineP75": 1248,
+              "candidateP75": 1244,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 1000,
+              "relativePct": -0.32051282051282054
+            },
+            {
+              "name": "390 search close",
+              "baselineP75": 49.55535300000338,
+              "candidateP75": 64.91642999999749,
+              "baselineN": 30,
+              "candidateN": 30,
+              "budget": 100,
+              "relativePct": 30.99781571527311
+            },
+            {
+              "name": "320 uncached 1-5 LCP",
+              "baselineP75": 1236,
+              "candidateP75": 1256,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 1000,
+              "relativePct": 1.6181229773462784
+            },
+            {
+              "name": "320 search close",
+              "baselineP75": 52.4998220000125,
+              "candidateP75": 65.02794599998742,
+              "baselineN": 30,
+              "candidateN": 30,
+              "budget": 100,
+              "relativePct": 23.86317424080398
+            }
+          ],
+          "functionalFailures": [
+            "Schnellzugriff anpassen modal did not close on focused Escape",
+            "meeting-search-authenticated.ts:71 desktop button no longer exists; real inline combobox"
+          ]
+        },
+        "successor": {
+          "sha": "938874f5798a019a1c2dc05eb894101f96132b35",
+          "tree": "6fdec30a4649d7fa6002ba36b5b474b0037b7c5a",
+          "parents": [
+            "8f8284ae00eceb335978693dba4f1bfe4186bf46",
+            "7eadc4dc602816c7352498819c358001be55c3e9 (ancestor)"
+          ],
+          "pr": 1237,
+          "status": "Published nonforced compare-and-swap; exact remote blobs verified, new CI pending",
+          "repaired": [
+            "Preference switch focus and browser contrast harness",
+            "Global and meeting search browser tests use actual inline desktop and modal mobile",
+            "Sheet handles focused Escape and nested controls with mounted regressions",
+            "Native modal no forced hidden display; no redundant focus call",
+            "Existing exact LCP/css waterfall printed in compact runner log for diagnosis"
+          ],
+          "localValidation": "Known preference fixes locally tested before disconnect; remaining remote authorship untested locally, same mandatory pipeline required."
+        },
+        "releaseHold": [
+          "Absolute repeat mobile LCP remains above budget on exact prior head; relative and independent 9.5 not resolved",
+          "Fresh exact candidate CI pending",
+          "Hosted authenticated browser and executor unavailable; no final acceptance claims"
+        ],
+        "stage": {
+          "sha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+          "deploy": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+          "health": 200,
+          "diag": 200,
+          "identity": "PASS",
+          "db": "f2b339b5eb5271d1",
+          "at": "2027-01-01T00:17:07.818Z"
+        },
+        "prod": {
+          "sha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+          "externalEarlierPromotion": true,
+          "noWritesByThisRun": true
+        }
       }
     }
   }
