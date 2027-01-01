@@ -38,8 +38,8 @@ export default async function TrainerStaffPage({searchParams}: {searchParams: Pr
       select: { id:true, firstName:true,lastName:true,isTrainer:true,
         personAssignments:{ where:ctx.assignments, select:{ functionKey:true } },
         staffAvailability:{ where:{ tenantId, day }, select:{state:true,updatedAt:true} },
-        trainerTeamMembers:ctx.teams && { where:ctx.trainers, select:{ teamSeason,roleLabel:true } },
-        staffAssignments:ctx.teams && { where:{ teamSeason:ctx.season }, select:{ teamSeason, role:true } },
+        trainerTeamMembers:{ where:ctx.teams ? ctx.trainers : { OR: [] }, select:{ teamSeason,roleLabel:true } },
+        staffAssignments:{ where:ctx.teams ? { teamSeason:ctx.season } : { OR: [] }, select:{ teamSeason, role:true } },
         personDocuments:docs && { where:filter, select:{ title:true,expiryDate:true,issueDate:true,category:true }, orderBy:{expiryDate:"asc"} },
       },
     }),
@@ -65,7 +65,7 @@ export default async function TrainerStaffPage({searchParams}: {searchParams: Pr
       const availability = person.staffAvailability[0];
       const action = save.bind(null,tenantId,person.id,day);
       const roles = [...new Set([...(person.isTrainer?["Trainer"]:[]),...person.personAssignments.map(a=>getPersonFunctionLabel(a.functionKey))])];
-      const teams = [...(person.staffAssignments??[]).map(a=>({ ...a.teamSeason, label:staffRoles[a.role] })),
+      const teams = !ctx.teams ? [] : [...(person.staffAssignments??[]).map(a=>({ ...a.teamSeason, label:staffRoles[a.role] })),
         ...(person.trainerTeamMembers??[]).map(a=>({ ...a.teamSeason,label:a.roleLabel||"Trainer" }))];
       return <SectionCard key={person.id} title={person.firstName+" "+person.lastName}>
         <div className="grid gap-4 md:grid-cols-2 text-sm [overflow-wrap:anywhere]">
