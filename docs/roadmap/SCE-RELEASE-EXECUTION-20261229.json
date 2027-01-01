@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-01T11:45:24.350Z",
+  "asOf": "2027-01-01T12:00:03.617Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -4598,7 +4598,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2027-01-01T11:45:24.350Z",
+    "asOf": "2027-01-01T12:00:03.617Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -4755,7 +4755,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2027-01-01T11:45:24.350Z",
+      "asOf": "2027-01-01T12:00:03.617Z",
       "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -7414,13 +7414,13 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2027-01-01T11:45:24.350Z",
-        "localTime": "2027-01-01T12:45:00+01:00",
+        "asOf": "2027-01-01T12:00:03.617Z",
+        "localTime": "2027-01-01T13:00:00+01:00",
         "stageSha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
         "hostedStageSha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
         "prodSha": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
         "deployment": "dpl_Cvncqge1Exj4SjnxMHp3DT1a41y7",
-        "health": "Exact Vercel READY metadata at 12:44:54 CET; hosted HTTP/diagnostic/signed-in and independent 9.5/10 unverified. Local executor remains unavailable.",
+        "health": "Exact Vercel READY at 12:59:19 CET, same expected STAGE SHA. Hosted HTTP/diagnostic/signed-in and independent 9.5/10 remain unverified.",
         "newStageDeliveries": 0,
         "deliveryAttribution": "No new STAGE deliveries since external #1279 at 06:30 CET",
         "deployedOriginalStageEvaluation": 82,
@@ -7428,7 +7428,7 @@
         "originalNotYetDeployed": 0,
         "additionalCR084": "Partial evaluation; independent final acceptance unverified",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "HOLD — 41264c2a exact authorization correction reduces repeated initial operator/tenant database read without caching or weakening live authority. Actual PG16 migrated fixture 10/10 and focused authority 7/7, 230 material + 34 shared, 9 stylesheet tests, zero-warning lint, build/typecheck, custody and kit signed-in green. Final receipt/bill authenticated paired job in progress. Previous ec5eaec8 attempt2 had 0 hard but 3 reproduced desktop relative regressions; not waived. HOLD — e7434d5f exact 3/4, 212 focused/26 suites +34 shared no skips, signed-in single actual folder tree drawer/resize 320/390/1440 and move/discovery pass. Paired 4hard/5relative/4lab95: repeat LCP1124/1096ms, useful1197/1202 at390/320; local transition82.84/80.80 passes, remaining desktop TTFB relative. HOLD — 63963096 exact 5/6, registration authenticated and focused/atomic/cross-tenant pass; paired 24hard/28relative/27lab95. Initial registration improvements did not satisfy full useful/hydrated readiness. No relaxation. HOLD — 420ecdb8 exact new commit: removes separate lazy funding rule fetch, defers data until explicit intent, avoids premature incomplete-draft calculations, narrows plan select, preserves fresh validation; carries proven procurement relational authority correction and PG tests. Exact run53133551825 queued/active. Predecessor8c52f286 failed paired 3hard/11relative; finance390 LCP1056/useful1126.64, preview278.83→388.85ms. No waiver. HOLD — a7a7130c exact 12/17 green incl build/typecheck, material, registration, permission tests and focused navigation/workspace/finance; five authenticated paired jobs active. Corrected obsolete material test expectations, one-tree drawer, hidden closed mobile search optimizations. Changed TSX audit no direct user-facing checkbox except native implementation role=switch and negative test. Predecessor five paired failures; no acceptance. HOLD — 288fd78f exact new register correction groups scoped documents once by key/currency, preserves number-order search semantics, aggregates page row balances once, adds paid-only and mixed search parity; actual PG plans after unchanged ten paired runs. Run53133446820 active. Predecessor bb413923 PG 7/8 (p75 12.952→15.210ms failed 10% budget), bytes379520→6547, nav2hard/21relative/2lab95. Design System green. No waiver."
+        "work": "HOLD — baddcbf9 successor published after 41264c2a exact 5/6 failure. Previous physical PG16 authority 10/10 and focused7/7, material230/shared34, signed-in custody/kit/receipt and build/typecheck/lint green. Pair 2hard/2relative: repeat LCP924/944 and useful1004.44/1044.06 at320/390; 1440 cold LCP404→656 and warm-cache-session cold212→464. Repeated 17.8KB title font requested at637→667/452→462ms after useful render. New route-local actual Barlow 800 italic face preload only, not all display fonts; same brand title/fallback, actual Chromium computed font/weight/style/load assertion. Exact run53135198540 active. HOLD — e7434d5f exact3/4, 212 focused +34 shared, actual signed-in single tree drawer/resize/move/discovery passed. Pair4hard/5rel/4lab95. Integrated a7a7130c workspace pair2hard/5rel/6lab95: mobile LCP980/952 (390/320) absolute green, useful1099.82/1073.68ms still above1000; local page change91.46/99.57ms passes100. No acceptance. HOLD — 63963096 exact5/6 green including registration focused, signed-in responsive, atomic rollback and cross-tenant. Paired24hard/28relative/27lab95. Registration390/320 repeat LCP2956→1264/2960→1236; fully useful hydrated form3285.43→2787.18/3262.31→2785.60ms remains over. Controls remain disabled until actual hydration. HOLD — 420ecdb8 exact5/6 green (build/typecheck, funding/procurement focused, stock & kits); final signed-in finance pair active. New single deferred editor graph and precondition/memoization/narrow select plus exact procurement authority correction. Integrated predecessor finance pair2hard/16relative: funding390 repeat LCP988, useful1072.59, preview284.63→407.83ms, material390 useful1031.63. No acceptance. HOLD — a7a7130c exact12/17 green, four paired failures and team pair active. Navigation 0hard/14relative/0lab95; repeat desktop TTFB20–32→40–65ms, search/More close still relative. Workspace2hard/5rel/6lab95; receipt2hard/1rel; finance2hard/16rel. Signed-in functional, actual Chromium, live tenant/permission and build/lint gates green. A shared exact role-row reduction was published to overlap after verified identical five predecessor blobs; integrated successor waits final exact run, then consolidate verified procurement, finance and shared fixes. No acceptance. HOLD — 6fca9609 successor published after 288fd78f exact4/6 failure. Physical PG16 7/8, p75 former12.8498→17.2212ms (gate14.1347), 379520→6547bytes (-98.3%); measured EXPLAIN 22.06ms with two CTE nested loops consuming10.41+8.77ms. New ordinary stats JSONB keyed index and active-account multiplicities avoid cardinality-driven repeated scans, search ordering preserved, same exact fixture/ten-pair/10% gate. Nav predecessor2hard/21relative/2lab95; new shared request-local exact platform role read and unchanged membership assignment checks, real PG parity strengthened across live/revoked/scoped/foreign/disabled cases. Current run53135261182 queued."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -15239,13 +15239,13 @@
         "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
         "tree": "8684c9720423cd8237f225821a5b2ae2cc6fea1f",
         "run": 53130403407,
-        "state": "HOLD — e7434d5f exact 3/4, 212 focused/26 suites +34 shared no skips, signed-in single actual folder tree drawer/resize 320/390/1440 and move/discovery pass. Paired 4hard/5relative/4lab95: repeat LCP1124/1096ms, useful1197/1202 at390/320; local transition82.84/80.80 passes, remaining desktop TTFB relative.",
+        "state": "HOLD — e7434d5f exact3/4, 212 focused +34 shared, actual signed-in single tree drawer/resize/move/discovery passed. Pair4hard/5rel/4lab95. Integrated a7a7130c workspace pair2hard/5rel/6lab95: mobile LCP980/952 (390/320) absolute green, useful1099.82/1073.68ms still above1000; local page change91.46/99.57ms passes100. No acceptance.",
         "scope": [
           "CR068",
           "CR069",
           "CR073"
         ],
-        "reconciliation": "reconciliation1245",
+        "reconciliation": "reconciliation1300",
         "heldIntegratedPR": 1237
       },
       "previousFifteenMinuteCheckpoint0515": {
@@ -16252,8 +16252,8 @@
           "CR028"
         ],
         "run": 53129865572,
-        "state": "HOLD — 63963096 exact 5/6, registration authenticated and focused/atomic/cross-tenant pass; paired 24hard/28relative/27lab95. Initial registration improvements did not satisfy full useful/hydrated readiness. No relaxation.",
-        "reconciliation": "reconciliation1245"
+        "state": "HOLD — 63963096 exact5/6 green including registration focused, signed-in responsive, atomic rollback and cross-tenant. Paired24hard/28relative/27lab95. Registration390/320 repeat LCP2956→1264/2960→1236; fully useful hydrated form3285.43→2787.18/3262.31→2785.60ms remains over. Controls remain disabled until actual hydration.",
+        "reconciliation": "reconciliation1300"
       },
       "previousFifteenMinuteCheckpoint0715": {
         "asOf": "2027-01-01T05:59:56.127Z",
@@ -17751,11 +17751,11 @@
       },
       "parallelReleaseCandidateMaterial": {
         "pr": 1263,
-        "head": "41264c2a7dcedd76bdabb482a408a894aa29499d",
-        "tree": "487849d6f67df7c4fe52d5fc90fdc799ee6446db",
+        "head": "baddcbf900732b265e976b90caceaf174a164642",
+        "tree": "ae0f937380e1b8aad60081c6aa961103d7a410b3",
         "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
-        "run": 53132712263,
-        "state": "HOLD — 41264c2a exact authorization correction reduces repeated initial operator/tenant database read without caching or weakening live authority. Actual PG16 migrated fixture 10/10 and focused authority 7/7, 230 material + 34 shared, 9 stylesheet tests, zero-warning lint, build/typecheck, custody and kit signed-in green. Final receipt/bill authenticated paired job in progress. Previous ec5eaec8 attempt2 had 0 hard but 3 reproduced desktop relative regressions; not waived.",
+        "run": 53135198540,
+        "state": "HOLD — baddcbf9 successor published after 41264c2a exact 5/6 failure. Previous physical PG16 authority 10/10 and focused7/7, material230/shared34, signed-in custody/kit/receipt and build/typecheck/lint green. Pair 2hard/2relative: repeat LCP924/944 and useful1004.44/1044.06 at320/390; 1440 cold LCP404→656 and warm-cache-session cold212→464. Repeated 17.8KB title font requested at637→667/452→462ms after useful render. New route-local actual Barlow 800 italic face preload only, not all display fonts; same brand title/fallback, actual Chromium computed font/weight/style/load assertion. Exact run53135198540 active.",
         "scope": [
           "CR048",
           "CR060",
@@ -17764,7 +17764,7 @@
           "CR065",
           "CR066"
         ],
-        "reconciliation": "reconciliation1245"
+        "reconciliation": "reconciliation1300"
       },
       "parallelIntegratedCandidate": {
         "pr": 1237,
@@ -17772,8 +17772,8 @@
         "tree": "e0269b9f6f678870a967ceda345505c13b2897f3",
         "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
         "run": 53131884031,
-        "state": "HOLD — a7a7130c exact 12/17 green incl build/typecheck, material, registration, permission tests and focused navigation/workspace/finance; five authenticated paired jobs active. Corrected obsolete material test expectations, one-tree drawer, hidden closed mobile search optimizations. Changed TSX audit no direct user-facing checkbox except native implementation role=switch and negative test. Predecessor five paired failures; no acceptance.",
-        "reconciliation": "reconciliation1245"
+        "state": "HOLD — a7a7130c exact12/17 green, four paired failures and team pair active. Navigation 0hard/14relative/0lab95; repeat desktop TTFB20–32→40–65ms, search/More close still relative. Workspace2hard/5rel/6lab95; receipt2hard/1rel; finance2hard/16rel. Signed-in functional, actual Chromium, live tenant/permission and build/lint gates green. A shared exact role-row reduction was published to overlap after verified identical five predecessor blobs; integrated successor waits final exact run, then consolidate verified procurement, finance and shared fixes. No acceptance.",
+        "reconciliation": "reconciliation1300"
       },
       "previousFifteenMinuteCheckpoint0745": {
         "asOf": "2027-01-01T06:29:48.341Z",
@@ -18213,8 +18213,8 @@
           "CR061",
           "CR064"
         ],
-        "state": "HOLD — 420ecdb8 exact new commit: removes separate lazy funding rule fetch, defers data until explicit intent, avoids premature incomplete-draft calculations, narrows plan select, preserves fresh validation; carries proven procurement relational authority correction and PG tests. Exact run53133551825 queued/active. Predecessor8c52f286 failed paired 3hard/11relative; finance390 LCP1056/useful1126.64, preview278.83→388.85ms. No waiver.",
-        "reconciliation": "reconciliation1245"
+        "state": "HOLD — 420ecdb8 exact5/6 green (build/typecheck, funding/procurement focused, stock & kits); final signed-in finance pair active. New single deferred editor graph and precondition/memoization/narrow select plus exact procurement authority correction. Integrated predecessor finance pair2hard/16relative: funding390 repeat LCP988, useful1072.59, preview284.63→407.83ms, material390 useful1031.63. No acceptance.",
+        "reconciliation": "reconciliation1300"
       },
       "previousFifteenMinuteCheckpoint0800": {
         "asOf": "2027-01-01T06:44:46.177Z",
@@ -36506,12 +36506,12 @@
           "CR084",
           "calendar overlap"
         ],
-        "head": "288fd78f34d5605f2284e543a71aefa0f1a06f25",
+        "head": "6fca960930bed26fac88cbb948c5dd449756d3c8",
         "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
-        "tree": "385eece06a503b9d37d2ff866f78e9cea9400deb",
-        "run": 53133446820,
-        "state": "HOLD — 288fd78f exact new register correction groups scoped documents once by key/currency, preserves number-order search semantics, aggregates page row balances once, adds paid-only and mixed search parity; actual PG plans after unchanged ten paired runs. Run53133446820 active. Predecessor bb413923 PG 7/8 (p75 12.952→15.210ms failed 10% budget), bytes379520→6547, nav2hard/21relative/2lab95. Design System green. No waiver.",
-        "reconciliation": "reconciliation1245"
+        "tree": "95cc595e6d312429cd800e31c2bce403a5db609d",
+        "run": 53135261182,
+        "state": "HOLD — 6fca9609 successor published after 288fd78f exact4/6 failure. Physical PG16 7/8, p75 former12.8498→17.2212ms (gate14.1347), 379520→6547bytes (-98.3%); measured EXPLAIN 22.06ms with two CTE nested loops consuming10.41+8.77ms. New ordinary stats JSONB keyed index and active-account multiplicities avoid cardinality-driven repeated scans, search ordering preserved, same exact fixture/ten-pair/10% gate. Nav predecessor2hard/21relative/2lab95; new shared request-local exact platform role read and unchanged membership assignment checks, real PG parity strengthened across live/revoked/scoped/foreign/disabled cases. Current run53135261182 queued.",
+        "reconciliation": "reconciliation1300"
       },
       "previousFifteenMinuteCheckpoint1130": {
         "asOf": "2027-01-01T10:16:04.583Z",
@@ -42140,6 +42140,411 @@
           "finance": "HOLD — 420ecdb8 exact new commit: removes separate lazy funding rule fetch, defers data until explicit intent, avoids premature incomplete-draft calculations, narrows plan select, preserves fresh validation; carries proven procurement relational authority correction and PG tests. Exact run53133551825 queued/active. Predecessor8c52f286 failed paired 3hard/11relative; finance390 LCP1056/useful1126.64, preview278.83→388.85ms. No waiver.",
           "integrated": "HOLD — a7a7130c exact 12/17 green incl build/typecheck, material, registration, permission tests and focused navigation/workspace/finance; five authenticated paired jobs active. Corrected obsolete material test expectations, one-tree drawer, hidden closed mobile search optimizations. Changed TSX audit no direct user-facing checkbox except native implementation role=switch and negative test. Predecessor five paired failures; no acceptance.",
           "overlap": "HOLD — 288fd78f exact new register correction groups scoped documents once by key/currency, preserves number-order search semantics, aggregates page row balances once, adds paid-only and mixed search parity; actual PG plans after unchanged ten paired runs. Run53133446820 active. Predecessor bb413923 PG 7/8 (p75 12.952→15.210ms failed 10% budget), bytes379520→6547, nav2hard/21relative/2lab95. Design System green. No waiver."
+        }
+      },
+      "previousFifteenMinuteCheckpoint1300": {
+        "asOf": "2027-01-01T11:45:24.350Z",
+        "localTime": "2027-01-01T12:45:00+01:00",
+        "stageSha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+        "hostedStageSha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+        "prodSha": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
+        "deployment": "dpl_Cvncqge1Exj4SjnxMHp3DT1a41y7",
+        "health": "Exact Vercel READY metadata at 12:44:54 CET; hosted HTTP/diagnostic/signed-in and independent 9.5/10 unverified. Local executor remains unavailable.",
+        "newStageDeliveries": 0,
+        "deliveryAttribution": "No new STAGE deliveries since external #1279 at 06:30 CET",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial evaluation; independent final acceptance unverified",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "HOLD — 41264c2a exact authorization correction reduces repeated initial operator/tenant database read without caching or weakening live authority. Actual PG16 migrated fixture 10/10 and focused authority 7/7, 230 material + 34 shared, 9 stylesheet tests, zero-warning lint, build/typecheck, custody and kit signed-in green. Final receipt/bill authenticated paired job in progress. Previous ec5eaec8 attempt2 had 0 hard but 3 reproduced desktop relative regressions; not waived. HOLD — e7434d5f exact 3/4, 212 focused/26 suites +34 shared no skips, signed-in single actual folder tree drawer/resize 320/390/1440 and move/discovery pass. Paired 4hard/5relative/4lab95: repeat LCP1124/1096ms, useful1197/1202 at390/320; local transition82.84/80.80 passes, remaining desktop TTFB relative. HOLD — 63963096 exact 5/6, registration authenticated and focused/atomic/cross-tenant pass; paired 24hard/28relative/27lab95. Initial registration improvements did not satisfy full useful/hydrated readiness. No relaxation. HOLD — 420ecdb8 exact new commit: removes separate lazy funding rule fetch, defers data until explicit intent, avoids premature incomplete-draft calculations, narrows plan select, preserves fresh validation; carries proven procurement relational authority correction and PG tests. Exact run53133551825 queued/active. Predecessor8c52f286 failed paired 3hard/11relative; finance390 LCP1056/useful1126.64, preview278.83→388.85ms. No waiver. HOLD — a7a7130c exact 12/17 green incl build/typecheck, material, registration, permission tests and focused navigation/workspace/finance; five authenticated paired jobs active. Corrected obsolete material test expectations, one-tree drawer, hidden closed mobile search optimizations. Changed TSX audit no direct user-facing checkbox except native implementation role=switch and negative test. Predecessor five paired failures; no acceptance. HOLD — 288fd78f exact new register correction groups scoped documents once by key/currency, preserves number-order search semantics, aggregates page row balances once, adds paid-only and mixed search parity; actual PG plans after unchanged ten paired runs. Run53133446820 active. Predecessor bb413923 PG 7/8 (p75 12.952→15.210ms failed 10% budget), bytes379520→6547, nav2hard/21relative/2lab95. Design System green. No waiver."
+      },
+      "reconciliation1300": {
+        "at": "2027-01-01T12:00:03.617Z",
+        "refs": {
+          "ledger": {
+            "sha": "52fc0de9f4be394ba017fcb94181c45af00119f2",
+            "tree": "f87324ac3aa0de4e34858b625a195a9cc7c64a55"
+          },
+          "stage": {
+            "sha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+            "tree": "f196e39ce7296f306208e12bb16f7fced2cd58fd"
+          },
+          "prod": {
+            "sha": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
+            "tree": "dc010211a377ae38712b7980ff630ad74301d092"
+          },
+          "procurement": {
+            "sha": "baddcbf900732b265e976b90caceaf174a164642",
+            "tree": "ae0f937380e1b8aad60081c6aa961103d7a410b3"
+          },
+          "workspace": {
+            "sha": "e7434d5f13969ab11b0fec5ec20a3a4b2cc52263",
+            "tree": "8684c9720423cd8237f225821a5b2ae2cc6fea1f"
+          },
+          "teams": {
+            "sha": "639630963add0d29aef0cf211404bff6106196b2",
+            "tree": "9eb877492deb110670226ce1b585fb1c17ab785a"
+          },
+          "finance": {
+            "sha": "420ecdb80fa60534a4359c2f8e768c05a0cca918",
+            "tree": "ab3b7254d5821ac6cc5c9f6038d78fda1d51f057"
+          },
+          "integrated": {
+            "sha": "a7a7130c7cb3c5191bc15f20cf56e7003b673bf1",
+            "tree": "e0269b9f6f678870a967ceda345505c13b2897f3"
+          },
+          "overlap": {
+            "sha": "6fca960930bed26fac88cbb948c5dd449756d3c8",
+            "tree": "95cc595e6d312429cd800e31c2bce403a5db609d"
+          }
+        },
+        "exactCandidateEvidence": [
+          {
+            "k": "procurement",
+            "sha": "baddcbf900732b265e976b90caceaf174a164642",
+            "tree": "ae0f937380e1b8aad60081c6aa961103d7a410b3",
+            "run": 53135198540,
+            "status": "in_progress",
+            "conclusion": null,
+            "jobs": [
+              [
+                "integrated (typecheck)",
+                "in_progress",
+                null,
+                164540396337
+              ],
+              [
+                "integrated (build)",
+                "in_progress",
+                null,
+                164540396578
+              ],
+              [
+                "material-custody-authenticated",
+                "in_progress",
+                null,
+                164540396631
+              ],
+              [
+                "material-kits-authenticated",
+                "in_progress",
+                null,
+                164540396715
+              ],
+              [
+                "material-custody",
+                "in_progress",
+                null,
+                164540396845
+              ],
+              [
+                "receipt-bill-authenticated",
+                "in_progress",
+                null,
+                164540399005
+              ]
+            ]
+          },
+          {
+            "k": "workspace",
+            "sha": "e7434d5f13969ab11b0fec5ec20a3a4b2cc52263",
+            "tree": "8684c9720423cd8237f225821a5b2ae2cc6fea1f",
+            "run": 53130403407,
+            "status": "completed",
+            "conclusion": "failure",
+            "jobs": [
+              [
+                "integrated (build)",
+                "completed",
+                "success",
+                164525382394
+              ],
+              [
+                "integrated (typecheck)",
+                "completed",
+                "success",
+                164525382655
+              ],
+              [
+                "knowledge-discovery",
+                "completed",
+                "success",
+                164525382828
+              ],
+              [
+                "knowledge-discovery-authenticated",
+                "completed",
+                "failure",
+                164525382923
+              ]
+            ]
+          },
+          {
+            "k": "teams",
+            "sha": "639630963add0d29aef0cf211404bff6106196b2",
+            "tree": "9eb877492deb110670226ce1b585fb1c17ab785a",
+            "run": 53129865572,
+            "status": "completed",
+            "conclusion": "failure",
+            "jobs": [
+              [
+                "integrated (build)",
+                "completed",
+                "success",
+                164523701991
+              ],
+              [
+                "integrated (typecheck)",
+                "completed",
+                "success",
+                164523702290
+              ],
+              [
+                "team-registration-authenticated",
+                "completed",
+                "success",
+                164523702392
+              ],
+              [
+                "teams-seasons-focused",
+                "completed",
+                "success",
+                164523702438
+              ],
+              [
+                "team-registration-focused",
+                "completed",
+                "success",
+                164523702535
+              ],
+              [
+                "teams-seasons-authenticated",
+                "completed",
+                "failure",
+                164523702866
+              ]
+            ]
+          },
+          {
+            "k": "finance",
+            "sha": "420ecdb80fa60534a4359c2f8e768c05a0cca918",
+            "tree": "ab3b7254d5821ac6cc5c9f6038d78fda1d51f057",
+            "run": 53133551825,
+            "status": "in_progress",
+            "conclusion": null,
+            "jobs": [
+              [
+                "material-custody",
+                "completed",
+                "success",
+                164535228354
+              ],
+              [
+                "material-custody-authenticated",
+                "in_progress",
+                null,
+                164535228520
+              ],
+              [
+                "integrated (build)",
+                "completed",
+                "success",
+                164535228556
+              ],
+              [
+                "material-kits-authenticated",
+                "completed",
+                "success",
+                164535228578
+              ],
+              [
+                "integrated (typecheck)",
+                "completed",
+                "success",
+                164535228643
+              ],
+              [
+                "season-funding-procurement-focused",
+                "completed",
+                "success",
+                164535229153
+              ]
+            ]
+          },
+          {
+            "k": "integrated",
+            "sha": "a7a7130c7cb3c5191bc15f20cf56e7003b673bf1",
+            "tree": "e0269b9f6f678870a967ceda345505c13b2897f3",
+            "run": 53131884031,
+            "status": "in_progress",
+            "conclusion": null,
+            "jobs": [
+              [
+                "integrated (build)",
+                "completed",
+                "success",
+                164530054505
+              ],
+              [
+                "material-kits-authenticated",
+                "completed",
+                "success",
+                164530054711
+              ],
+              [
+                "integrated (typecheck)",
+                "completed",
+                "success",
+                164530054760
+              ],
+              [
+                "teams-productivity-authenticated",
+                "completed",
+                "success",
+                164530054806
+              ],
+              [
+                "teams-productivity",
+                "completed",
+                "success",
+                164530054825
+              ],
+              [
+                "material-custody",
+                "completed",
+                "success",
+                164530054882
+              ],
+              [
+                "material-custody-authenticated",
+                "completed",
+                "failure",
+                164530055288
+              ],
+              [
+                "knowledge-discovery-authenticated",
+                "completed",
+                "failure",
+                164530055314
+              ],
+              [
+                "knowledge-discovery",
+                "completed",
+                "success",
+                164530055333
+              ],
+              [
+                "teams-seasons-authenticated",
+                "in_progress",
+                null,
+                164530055386
+              ],
+              [
+                "teams-seasons-focused",
+                "completed",
+                "success",
+                164530055393
+              ],
+              [
+                "team-registration-focused",
+                "completed",
+                "success",
+                164530055412
+              ],
+              [
+                "team-registration-authenticated",
+                "completed",
+                "success",
+                164530055462
+              ],
+              [
+                "receipt-bill-authenticated",
+                "completed",
+                "failure",
+                164530055553
+              ],
+              [
+                "adaptive-navigation-focused",
+                "completed",
+                "success",
+                164530055635
+              ],
+              [
+                "adaptive-navigation-authenticated",
+                "completed",
+                "failure",
+                164530055755
+              ],
+              [
+                "season-funding-procurement-focused",
+                "completed",
+                "success",
+                164530056705
+              ]
+            ]
+          },
+          {
+            "k": "overlap",
+            "sha": "6fca960930bed26fac88cbb948c5dd449756d3c8",
+            "tree": "95cc595e6d312429cd800e31c2bce403a5db609d",
+            "run": 53135261182,
+            "status": "queued",
+            "conclusion": null,
+            "jobs": [
+              [
+                "teams-productivity",
+                "queued",
+                null,
+                164540594044
+              ],
+              [
+                "integrated (typecheck)",
+                "queued",
+                null,
+                164540594238
+              ],
+              [
+                "teams-productivity-authenticated",
+                "queued",
+                null,
+                164540594295
+              ],
+              [
+                "integrated (build)",
+                "queued",
+                null,
+                164540594457
+              ],
+              [
+                "adaptive-navigation-focused",
+                "queued",
+                null,
+                164540594824
+              ],
+              [
+                "adaptive-navigation-authenticated",
+                "queued",
+                null,
+                164540595081
+              ]
+            ]
+          }
+        ],
+        "vercel": {
+          "id": "dpl_Cvncqge1Exj4SjnxMHp3DT1a41y7",
+          "readyState": "READY",
+          "sha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+          "observedAt": "2027-01-01T11:59:19.953Z"
+        },
+        "localExecutor": "12:44 unified exec helper failed; hosted browser helper rechecked 12:50 failed no such file; no hosted HTTP, independent signed-in/9.5 evidence.",
+        "priorExactComparisons": {
+          "procurement": "HOLD — baddcbf9 successor published after 41264c2a exact 5/6 failure. Previous physical PG16 authority 10/10 and focused7/7, material230/shared34, signed-in custody/kit/receipt and build/typecheck/lint green. Pair 2hard/2relative: repeat LCP924/944 and useful1004.44/1044.06 at320/390; 1440 cold LCP404→656 and warm-cache-session cold212→464. Repeated 17.8KB title font requested at637→667/452→462ms after useful render. New route-local actual Barlow 800 italic face preload only, not all display fonts; same brand title/fallback, actual Chromium computed font/weight/style/load assertion. Exact run53135198540 active.",
+          "workspace": "HOLD — e7434d5f exact3/4, 212 focused +34 shared, actual signed-in single tree drawer/resize/move/discovery passed. Pair4hard/5rel/4lab95. Integrated a7a7130c workspace pair2hard/5rel/6lab95: mobile LCP980/952 (390/320) absolute green, useful1099.82/1073.68ms still above1000; local page change91.46/99.57ms passes100. No acceptance.",
+          "teams": "HOLD — 63963096 exact5/6 green including registration focused, signed-in responsive, atomic rollback and cross-tenant. Paired24hard/28relative/27lab95. Registration390/320 repeat LCP2956→1264/2960→1236; fully useful hydrated form3285.43→2787.18/3262.31→2785.60ms remains over. Controls remain disabled until actual hydration.",
+          "finance": "HOLD — 420ecdb8 exact5/6 green (build/typecheck, funding/procurement focused, stock & kits); final signed-in finance pair active. New single deferred editor graph and precondition/memoization/narrow select plus exact procurement authority correction. Integrated predecessor finance pair2hard/16relative: funding390 repeat LCP988, useful1072.59, preview284.63→407.83ms, material390 useful1031.63. No acceptance.",
+          "integrated": "HOLD — a7a7130c exact12/17 green, four paired failures and team pair active. Navigation 0hard/14relative/0lab95; repeat desktop TTFB20–32→40–65ms, search/More close still relative. Workspace2hard/5rel/6lab95; receipt2hard/1rel; finance2hard/16rel. Signed-in functional, actual Chromium, live tenant/permission and build/lint gates green. A shared exact role-row reduction was published to overlap after verified identical five predecessor blobs; integrated successor waits final exact run, then consolidate verified procurement, finance and shared fixes. No acceptance.",
+          "overlap": "HOLD — 6fca9609 successor published after 288fd78f exact4/6 failure. Physical PG16 7/8, p75 former12.8498→17.2212ms (gate14.1347), 379520→6547bytes (-98.3%); measured EXPLAIN 22.06ms with two CTE nested loops consuming10.41+8.77ms. New ordinary stats JSONB keyed index and active-account multiplicities avoid cardinality-driven repeated scans, search ordering preserved, same exact fixture/ten-pair/10% gate. Nav predecessor2hard/21relative/2lab95; new shared request-local exact platform role read and unchanged membership assignment checks, real PG parity strengthened across live/revoked/scoped/foreign/disabled cases. Current run53135261182 queued."
         }
       }
     }
