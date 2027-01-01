@@ -115,6 +115,43 @@ describe("bounded tenant finance register",()=>{
     const legacy=await registerPage(db,actor,{...all,search:"Stored legacy"});
     expect(legacy.rows).toEqual([expect.objectContaining({key:"single:legacy-bill",singleNumber:"legacy-2",documents:2,balances:[{currency:"CHF",amountMinor:200}]})]);
   });
+  it("reuses complete per-account currency balances without changing overdue, archive or filtered totals",async()=>{
+    const db=fixture.db;
+    const tenantId="window-balanced-currencies";
+    const current={...actor,tenantId};
+    await db.tenant.create({data:{id:tenantId,key:tenantId,name:"Synthetic currency club"}});
+    await db.clubFinanceParty.createMany({data:[
+      {tenantId,id:"mixed",name:"Mixed supplier",email:"",address:{},identity:"mixed",customer:false,supplier:true,updatedBy:"fixture"},
+      {tenantId,id:"archived",name:"Archived supplier",email:"",address:{},identity:"archived",customer:false,supplier:true,archived:true,updatedBy:"fixture"},
+    ]});
+    await db.clubSupplierBill.createMany({data:[
+      {id:"late-chf",partyId:"mixed",currency:"CHF",amountMinor:100,dueOn:"2020-01-01"},
+      {id:"future-chf",partyId:"mixed",currency:"CHF",amountMinor:200,dueOn:"2099-01-01"},
+      {id:"late-eur",partyId:"mixed",currency:"EUR",amountMinor:300,dueOn:"2020-02-01"},
+      {id:"archived-chf",partyId:"archived",currency:"CHF",amountMinor:1000,dueOn:"2020-03-01"},
+    ].map(row=>({...row,tenantId,number:row.id,normalized:row.id,supplierName:"Synthetic supplier",
+      title:"Mixed currencies",issuedOn:"2019-12-01",evidence:"private",createdBy:"fixture",status:"PENDING" as const}))});
+    await db.clubSupplierBill.create({data:{
+      tenantId,id:"paid-chf",partyId:"mixed",number:"paid-chf",normalized:"paid-chf",supplierName:"Synthetic supplier",
+      title:"Paid balance excluded",issuedOn:"2019-12-01",dueOn:"2020-01-01",currency:"CHF",amountMinor:800,
+      evidence:"private",createdBy:"fixture",status:"PAID",approvedBy:"reviewer",approvedAt:new Date("2019-12-02T12:00:00Z"),
+      closedBy:"bookkeeper",closedAt:new Date("2019-12-03T12:00:00Z"),paidOn:"2019-12-03",note:"Synthetic payment",
+    }});
+    const open=[{currency:"CHF",amountMinor:300},{currency:"EUR",amountMinor:300}];
+    const late=[{currency:"CHF",amountMinor:100},{currency:"EUR",amountMinor:300}];
+    const result=await registerPage(db,current,all);
+    expect(result.rows).toEqual([expect.objectContaining({key:"party:mixed",documents:4,deadline:"2020-01-01",allLate:false,balances:open})]);
+    expect(result.open).toEqual(open);
+    expect(result.late).toEqual(late);
+    expect(result.approvals).toBe(3);
+    const archived=await registerPage(db,current,{...all,filter:"archive"});
+    expect(archived.rows).toEqual([expect.objectContaining({key:"party:archived",documents:1,allLate:true,balances:[{currency:"CHF",amountMinor:1000}]})]);
+    expect(archived.open).toEqual(open); expect(archived.late).toEqual(late);
+    const absent=await registerPage(db,current,{...all,filter:"late",search:"no-such-account"});
+    expect(absent.rows).toEqual([]);expect(absent.open).toEqual(open);expect(absent.late).toEqual(late);
+    const outside=await registerPage(db,current,{...all,period:{start:"2020-01",end:"2020-01",cutoff:null}});
+    expect(outside.rows).toEqual([]);expect(outside.open).toEqual([]);expect(outside.late).toEqual([]);expect(outside.outside).toBe(true);
+  });
   it("measures bounded register reads against the former whole-register projection at 900-document scale", async()=>{
     const db=fixture.db;
     const tenantId="window-scale";

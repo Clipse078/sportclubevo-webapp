@@ -69,12 +69,12 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
   const inPeriod = period ? Prisma.sql`issued >= ${period.start + "-01"}
     AND issued <= ${period.cutoff ?? period.end + "-31"}` : Prisma.sql`true`;
   const source = suppliers ? Prisma.sql`
-    SELECT p.key, b.number, b.title, b."issuedOn" issued, b."dueOn" due, b.status,
+    SELECT p.key, b.number, ${search ? Prisma.sql`b.title` : Prisma.sql`NULL::text`} title, b."issuedOn" issued, b."dueOn" due, b.status,
       b.currency, b."amountMinor" amount
     FROM "ClubSupplierBill" b JOIN parties p ON p.id=b."partyId" WHERE b."tenantId"=${tenant}
   ` : Prisma.sql`
     SELECT CASE WHEN target LIKE 'manual:%' THEN 'single:' || id ELSE target END key,
-      number, snapshot->'terms'->>'title' title, "issuedOn" issued, "dueOn" due, status,
+      number, ${search ? Prisma.sql`snapshot->'terms'->>'title'` : Prisma.sql`NULL::text`} title, "issuedOn" issued, "dueOn" due, status,
       'CHF'::text currency, "amountMinor" amount, snapshot->'debtor'->>'name' name,
       snapshot->'debtor'->>'email' email FROM "ClubInvoice" WHERE "tenantId"=${tenant}
   `;
@@ -105,7 +105,8 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
       SELECT coalesce(source,'party:'||id) key,id,name,email,archived,customer,supplier
       FROM "ClubFinanceParty" WHERE "tenantId"=${tenant}
     ), docs AS (${source}), accounts AS (${accounts}), scoped AS (
-      SELECT *, status NOT IN ('PAID','VOID') unpaid FROM docs WHERE ${inPeriod}
+      SELECT key,due,status,currency,amount ${search ? Prisma.sql`,number,title` : Prisma.empty},
+        status NOT IN ('PAID','VOID') unpaid FROM docs WHERE ${inPeriod}
     ), stats AS (
       SELECT key,count(*) n,min(due) FILTER (WHERE unpaid) deadline,
         max(due) FILTER (WHERE unpaid) last_due, count(*) FILTER (WHERE status='PENDING') approvals,
@@ -124,12 +125,17 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
     ), window_rows AS (
       SELECT * FROM matches ORDER BY deadline NULLS LAST,lower(name),key
       LIMIT 30 OFFSET (SELECT (current_page-1)*30 FROM bounds)
+    ), account_balances AS (
+      -- Reuse one per-account/currency aggregation for the visible page and
+      -- whole-register metrics, instead of scanning/ joining each document twice.
+      SELECT key,currency,sum(amount) amount,sum(amount) FILTER (WHERE due<${day}) overdue
+      FROM scoped WHERE unpaid GROUP BY key,currency
     ), sums AS (
-      SELECT s.key,s.currency,sum(s.amount) amount FROM scoped s JOIN window_rows w USING(key)
-      WHERE s.unpaid GROUP BY s.key,s.currency
+      SELECT s.key,s.currency,sum(s.amount) amount FROM account_balances s JOIN window_rows w USING(key)
+      GROUP BY s.key,s.currency
     ), totals AS (
-      SELECT currency,sum(amount) amount,sum(amount) FILTER (WHERE due<${day}) overdue
-      FROM scoped JOIN accounts USING(key) WHERE unpaid AND NOT archived GROUP BY currency
+      SELECT currency,sum(amount) amount,sum(overdue) overdue
+      FROM account_balances JOIN accounts USING(key) WHERE NOT archived GROUP BY currency
     )
     SELECT jsonb_build_object(
       'total',total,'page',current_page,'size',${size}::int,
