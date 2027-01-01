@@ -81,8 +81,8 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
           min(due) FILTER (WHERE status NOT IN ('PAID','VOID')) deadline,
           max(due) FILTER (WHERE status NOT IN ('PAID','VOID')) last_due,
           count(*) FILTER (WHERE status='PENDING') approvals,
-          sum(amount) FILTER (WHERE status NOT IN ('PAID','VOID')) amount,
-          sum(amount) FILTER (WHERE status NOT IN ('PAID','VOID') AND due<${day}) overdue,
+          (sum(amount) FILTER (WHERE status NOT IN ('PAID','VOID')))::int amount,
+          (sum(amount) FILTER (WHERE status NOT IN ('PAID','VOID') AND due<${day}))::int overdue,
           max(number) FILTER (WHERE key LIKE 'single:%') single_number
         FROM docs GROUP BY key,currency
       ), stats AS (
