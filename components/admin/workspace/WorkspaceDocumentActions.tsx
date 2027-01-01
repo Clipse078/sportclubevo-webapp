@@ -123,8 +123,10 @@ export function WorkspaceDocumentActions({
   const favoritesContext = useOptionalWorkspaceFavoritesContext();
 
   const hasDownload = Boolean(workspaceDocument.currentVersion);
-  const isFavorited = favoritesContext?.isFavorite("DOCUMENT", workspaceDocument.id) ?? false;
-  const favoritePending = favoritesContext?.isPending("DOCUMENT", workspaceDocument.id) ?? true;
+  // The visible row star already computes its own current state. Do not
+  // duplicate those lookups until the separate action menu is actually open.
+  const isFavorited = menuOpen && (favoritesContext?.isFavorite("DOCUMENT", workspaceDocument.id) ?? false);
+  const favoritePending = !menuOpen || (favoritesContext?.isPending("DOCUMENT", workspaceDocument.id) ?? true);
 
   function downloadDocument() {
     if (!hasDownload) return;
