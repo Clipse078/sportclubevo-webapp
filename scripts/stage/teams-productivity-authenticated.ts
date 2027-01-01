@@ -245,12 +245,38 @@ async function main(){
       await searchBox.fill("register-check-");
       await page.getByText("1–30 von 36 · Fälligkeit zuerst",{exact:true}).waitFor();
       const pager=page.getByRole("navigation",{name:"Registerseiten"});
-      await pager.getByRole("button",{name:"Weiter"}).click();
-      await page.getByText("31–36 von 36 · Fälligkeit zuerst",{exact:true}).waitFor();
+      const forward=pager.getByRole("button",{name:"Weiter"});
+      if(width===1440){
+        await forward.focus();
+        await page.keyboard.press("Enter");
+      }else await forward.click();
+      const pageTwo=page.getByText("31–36 von 36 · Fälligkeit zuerst",{exact:true});
+      await pageTwo.waitFor();
+      await pageTwo.evaluate(el=>new Promise<void>((resolve,reject)=>{
+        let frames=0;
+        function check(){
+          const rect=el.getBoundingClientRect();
+          const hit=document.elementFromPoint(rect.left+8,rect.top+rect.height/2);
+          if(document.activeElement===el&&hit===el)return resolve();
+          if(++frames>100)return reject(new Error("Register range obscured or unfocused"));
+          requestAnimationFrame(check);
+        }
+        check();
+      }));
+      const brand=page.getByTestId("finance-workspace-tabs").getByRole("link",{name:/SportClubEvo/});
+      assert(await brand.evaluate(el=>{
+        const node=Array.from(el.childNodes).find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent?.includes("SportClubEvo"));
+        if(!node)return false;
+        const range=document.createRange();
+        const start=node.textContent!.indexOf("SportClubEvo");
+        range.setStart(node,start);range.setEnd(node,start+"SportClubEvo".length);
+        return range.getClientRects().length===1;
+      }),"Finance wordmark wraps within a word");
       await fit(page,width);
       await page.screenshot({path:".tmp/teams-productivity-auth/register-"+width+".png"});
       await searchBox.fill("register-check-35");
       await page.getByText("1–1 von 1 · Fälligkeit zuerst",{exact:true}).waitFor();
+      assert(await searchBox.evaluate(el=>document.activeElement===el),"Search lost focus as results arrived");
       await page.getByRole("button",{name:/Isolated supplier register-check-35/}).click();
       await page.getByRole("button",{name:"Bearbeiten",exact:true}).click();
       const customer=page.getByRole("switch",{name:"Debitor",exact:true});

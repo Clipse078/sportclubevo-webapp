@@ -4,7 +4,7 @@ import { useFinanceRange } from "@/components/admin/finance/useFinanceRange";
 import { NativeSwitch } from "@/components/ui/SwitchToggle";
 import type { RegisterRequest, RegisterPage } from "@/lib/finance/invoicing/register-page";
 import { readRegisterAccount, readRegisterPage, readRegisterSources } from "./register-read";
-import {useEffect,useMemo,useReducer,useState} from "react";
+import {useEffect,useMemo,useReducer,useRef,useState} from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, ChevronRight, FileText, Plus, Search, Users, Building2, Clock3, Pencil, Archive } from "lucide-react";
 import type {RegisterData} from "@/lib/finance/invoicing/register";
@@ -69,6 +69,12 @@ export function PartyRegister({tenantId,role,dates,day,configured}:Props){
  const [error,fail]=useState("");
  const [message,tell]=useState("");
  const [page,move]=useState(1);
+ const rangeRef=useRef<HTMLElement>(null);
+ const requestedPage=useRef<number|null>(null);
+ function changePage(next:number){
+   requestedPage.current=next;
+   move(next);
+ }
  const [generation,reload]=useReducer((n:number)=>n+1,0);
  const [billId,selectBill]=useState("");
  const supplier=role==="suppliers";
@@ -97,6 +103,18 @@ export function PartyRegister({tenantId,role,dates,day,configured}:Props){
    return ()=>{cancelled=true;clearTimeout(timer)};
  },[listing,request,token,response?.token,tenantId]);
  const result=response?.token===token?response.data:undefined;
+ // Pager buttons unmount during loading. Restore focus to the new range,
+ // never steal focus from a search field or from another control.
+ useEffect(()=>{
+   if(requestedPage.current===null)return;
+   if(requestedPage.current!==page||!listing||result===null){requestedPage.current=null;return}
+   if(!result)return;
+   requestedPage.current=null;
+   const range=rangeRef.current;
+   if(!range||document.activeElement!==document.body)return;
+   range.focus({preventScroll:true});
+   range.scrollIntoView({block:"center",behavior:"instant"});
+ },[listing,page,result]);
  const metrics:[RegisterRequest["filter"],string,string][]=result?[
    ["all",supplier?"Lieferanten":"Debitoren",String(result.active)],
    ["open","Offen",totals(result.open)],
@@ -189,7 +207,7 @@ export function PartyRegister({tenantId,role,dates,day,configured}:Props){
      {(filter!=="all"||search)&&<button type="button" className={s.reset} onClick={()=>{query("");setFilter("all");move(1)}}>Filter zurücksetzen</button>}
      {result===undefined?<p role="status">Register wird geladen …</p>:result===null?
        <p role="alert">Register nicht verfügbar. <button type="button" onClick={reload}>Erneut laden</button></p>:<>
-     <small role="status">{result.total?(result.page-1)*result.size+1:0}–{Math.min(result.total,result.page*result.size)} von {result.total} · Fälligkeit zuerst</small>
+     <small tabIndex={-1} ref={rangeRef} role="status">{result.total?(result.page-1)*result.size+1:0}–{Math.min(result.total,result.page*result.size)} von {result.total} · Fälligkeit zuerst</small>
      {result.rows.map(p=><button type="button" disabled={busy} className={s.row} key={p.key} onClick={()=>void inspect(p.key)}>
        <span className={s.avatar}>{p.name.slice(0,1).toUpperCase()}</span>
        <span><b>{p.name}</b><small>{p.singleNumber?"Einmalrechnung · "+p.singleNumber:p.email||"Keine E-Mail"}</small></span>
@@ -197,9 +215,9 @@ export function PartyRegister({tenantId,role,dates,day,configured}:Props){
        <ChevronRight size={16}/></button>)}
      {!result.total&&<p>{filter==="archive"&&!search&&!limited?"Das Archiv ist leer.":limited?"Keine Treffer im gewählten Zeitraum. Zeitraum oder Filter ändern.":"Keine Treffer. Suche oder Filter zurücksetzen."}</p>}
      {result.total>result.size&&<nav aria-label="Registerseiten" className={s.tools}>
-       <button type="button" disabled={result.page===1||busy} onClick={()=>move(result.page-1)}>Zurück</button>
+       <button type="button" disabled={result.page===1||busy} onClick={()=>changePage(result.page-1)}>Zurück</button>
        <span>Seite {result.page} von {Math.ceil(result.total/result.size)}</span>
-       <button type="button" disabled={result.page*result.size>=result.total||busy} onClick={()=>move(result.page+1)}>Weiter</button>
+       <button type="button" disabled={result.page*result.size>=result.total||busy} onClick={()=>changePage(result.page+1)}>Weiter</button>
      </nav>}
      </>}
     </div>
