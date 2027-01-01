@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-01T03:15:12.675Z",
+  "asOf": "2027-01-01T03:30:25.961Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -4598,7 +4598,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2027-01-01T03:15:12.675Z",
+    "asOf": "2027-01-01T03:30:25.961Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -4755,7 +4755,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2027-01-01T03:15:12.675Z",
+      "asOf": "2027-01-01T03:30:25.961Z",
       "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -7412,25 +7412,25 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2027-01-01T03:15:12.675Z",
-        "localTime": "2027-01-01T04:15:00+01:00",
+        "asOf": "2027-01-01T03:30:25.961Z",
+        "localTime": "2027-01-01T04:30:00+01:00",
         "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
-        "prodExternalChange": "Earlier external #1207, no writes by this run.",
+        "prodExternalChange": "Earlier external #1207, unchanged; no writes by this run.",
         "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
-        "healthAt": "2027-01-01T03:14:27.860Z",
+        "healthAt": "2027-01-01T03:29:32.705Z",
         "health": 200,
         "diag": 200,
         "identity": "PASS",
         "newStageDeliveries": 0,
-        "deliveryAttribution": "No new deployment since 04:00; #1274 external evaluation remains READY, healthy ACCEPTANCE.",
+        "deliveryAttribution": "No new STAGE deployment since 04:15; #1274 evaluation remains READY, healthy ACCEPTANCE.",
         "deployedOriginalStageEvaluation": 82,
         "verifiedOriginalStageEvaluation": 40,
         "originalNotYetDeployed": 0,
-        "additionalCR084": "Partial evaluation, successor #1237 exact hold.",
+        "additionalCR084": "Partial evaluation; successor HOLD.",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "Predecessor 14/16 green, finance/navigation failed. Successor e918493a 9/16 green, 1 failed, 6 pending; 6/6 governance green. Explicit cancel regression repair prepared; paired measurements still running. No new STAGE acceptance or PROD/FCA change."
+        "work": "Exact e918493 13/16 green, 2 red, 1 pending; 6/6 governance green. Navigation matched hard LCP/open timing red, 28 relative signals; finance baseline pending. Prepared exact successor objects 3ca0c2d5 and 046c5815 not yet pushed. No release, no final score."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -14502,6 +14502,132 @@
           "comment": 8271791873
         },
         "additionalEvidence": "Exact STAGE AGENTS.md 5fef4b82ee4bf5988d6342daaa04a61f8774d651 explicitly documents no user-facing checkboxes, use toggles; executor recheck 502 04:09; hosted signed-in independent acceptance unavailable. Supplemental budget regression suite prepared for next exact run. No additional runner/service/PROD/FCA write."
+      },
+      "previousFifteenMinuteCheckpoint0430": {
+        "asOf": "2027-01-01T03:15:12.675Z",
+        "localTime": "2027-01-01T04:15:00+01:00",
+        "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+        "prodExternalChange": "Earlier external #1207, no writes by this run.",
+        "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+        "healthAt": "2027-01-01T03:14:27.860Z",
+        "health": 200,
+        "diag": 200,
+        "identity": "PASS",
+        "newStageDeliveries": 0,
+        "deliveryAttribution": "No new deployment since 04:00; #1274 external evaluation remains READY, healthy ACCEPTANCE.",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial evaluation, successor #1237 exact hold.",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "Predecessor 14/16 green, finance/navigation failed. Successor e918493a 9/16 green, 1 failed, 6 pending; 6/6 governance green. Explicit cancel regression repair prepared; paired measurements still running. No new STAGE acceptance or PROD/FCA change."
+      },
+      "reconciliation0430": {
+        "asOf": "2027-01-01T03:30:25.961Z",
+        "currentCandidate": {
+          "pr": 1237,
+          "head": "e918493a1d28c2066542747792f9173608687635",
+          "run": 53080216213,
+          "applicable": 16,
+          "green": 13,
+          "failed": 2,
+          "pending": 1,
+          "governanceGreen": 6,
+          "build": 164367941780,
+          "typecheck": 164367942011,
+          "navFocused": 164367942249,
+          "navAuthenticated": 164367942372,
+          "financePending": 164367942334,
+          "exactNavArtifact": 18377932216,
+          "exactNavBaselineComparisonArtifact": 18378087198,
+          "receiptBillArtifact": 18378496053,
+          "teamRegistrationArtifact": 18378535917,
+          "teamsSeasonsArtifact": 18378106043,
+          "stockFirstReviewedShortagesArtifact": 18378061475
+        },
+        "navigation": {
+          "hardFailures": [
+            "390 uncached 1-5 LCP",
+            "390 search open",
+            "320 uncached 1-5 LCP",
+            "320 search open"
+          ],
+          "relativeCount": 28,
+          "lab95Gaps": [
+            "390 uncached 1-5 LCP",
+            "390 search open",
+            "320 uncached 1-5 LCP",
+            "320 search open"
+          ],
+          "repeatMobileLcp": [
+            1280,
+            1272
+          ],
+          "baselineRepeatMobileLcp": [
+            1264,
+            1248
+          ],
+          "pairedSearchOpen": [
+            102.743,
+            106.146
+          ],
+          "pairedSearchClose": [
+            72.63,
+            72.677
+          ],
+          "baselineSearchClose": [
+            56.409,
+            54.265
+          ],
+          "pairedMoreOpen": [
+            83.961,
+            85.629
+          ],
+          "taskUsefulP75": [
+            407.352,
+            848.503
+          ],
+          "stagedDiagnostic": [
+            {
+              "mode": "candidate",
+              "hiddenSegments": 3,
+              "pending": 3,
+              "reveals": 3,
+              "firstWorkspace": 959,
+              "firstUnhidden": 1233,
+              "firstFcp": 1340
+            },
+            {
+              "mode": "baseline",
+              "hiddenSegments": 10,
+              "pending": 5,
+              "reveals": 5,
+              "firstWorkspace": 935,
+              "firstUnhidden": 1229,
+              "firstFcp": 1312
+            }
+          ],
+          "conclusion": "Four-section server flatten reduced hidden fragments from eight to three vs prior candidate; matched baseline ten. Reveal delay persists ~274ms candidate, ~294ms baseline. Functional navigation timing gate failed; native role check executed; no final acceptance."
+        },
+        "preparedUnpublished": {
+          "knownFix": {
+            "sha": "3ca0c2d55a01a9b9c53a7c448dce282823161df8",
+            "tree": "4bf58b4b8c9c0ada84c62b95f18f30356247b059",
+            "parent": "e918493a1d28c2066542747792f9173608687635",
+            "paths": 5,
+            "scope": "Restore explicit native cancel without changing assertion; overlap strictly authorised stock/active-season read and preserve both fresh guards; deterministic denial/concurrency test, expand existing performance regression suite, non-scoring fixed landmark CLS geometry."
+          },
+          "routeViewFlatten": {
+            "sha": "046c581590153b03859b8b6bc865f84b08b20101",
+            "tree": "f270063e57e3e90cfc03eb4138ca00c3827826d4",
+            "parent": "3ca0c2d55a01a9b9c53a7c448dce282823161df8",
+            "paths": 7,
+            "scope": "Optional named dashboard and finance server node loaders remove additional nested async view segments, existing routes/permission gates and loading UX preserved, strengthened route delegation tests. Not published pending finance matched result."
+          }
+        },
+        "notes": "No new STAGE deployment; exact live health and ACCEPTANCE identity pass. Executor rechecked HTTP502, hosted signed-in acceptance still unavailable; no PROD/FCA writes or new paid services. Existing runner baselines retained rather than cancelled. Comment 8272019484."
       }
     }
   }
