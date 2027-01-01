@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-01T01:45:03.866Z",
+  "asOf": "2027-01-01T03:15:12.675Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -4598,7 +4598,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2026-12-31T22:59:25.870Z",
+    "asOf": "2027-01-01T03:15:12.675Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -4755,7 +4755,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2027-01-01T03:00:31.296Z",
+      "asOf": "2027-01-01T03:15:12.675Z",
       "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -7412,25 +7412,25 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2027-01-01T03:00:31.296Z",
-        "localTime": "2027-01-01T04:00:00+01:00",
+        "asOf": "2027-01-01T03:15:12.675Z",
+        "localTime": "2027-01-01T04:15:00+01:00",
         "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
-        "prodExternalChange": "Earlier external #1207 observed 23:45 CET; unchanged since; no PROD/FCA writes by this run.",
+        "prodExternalChange": "Earlier external #1207, no writes by this run.",
         "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
-        "healthAt": "2027-01-01T02:59:56.192Z",
+        "healthAt": "2027-01-01T03:14:27.860Z",
         "health": 200,
         "diag": 200,
         "identity": "PASS",
         "newStageDeliveries": 0,
-        "deliveryAttribution": "No new STAGE deployment since 03:45. Exact #1274 external release remains READY, healthy ACCEPTANCE.",
+        "deliveryAttribution": "No new deployment since 04:00; #1274 external evaluation remains READY, healthy ACCEPTANCE.",
         "deployedOriginalStageEvaluation": 82,
         "verifiedOriginalStageEvaluation": 40,
         "originalNotYetDeployed": 0,
-        "additionalCR084": "Partial STAGE evaluation; #1274 inline search/sidebar enhancements live, successor #1237 in CI; final HOLD.",
+        "additionalCR084": "Partial evaluation, successor #1237 exact hold.",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "14/16 applicable jobs green, six governance green; finance comparison failed (funding hard 2; relative 13), mobile material now passes both absolute budgets; navigation baseline still running after signed-in step failure, log not yet available. Independent anonymous Stage permissions: task and notification GET 401, session no user. Existing team source exact equality and strengthened browser coverage reconciled; no stale merge, no PROD/FCA writes, no final acceptance."
+        "work": "Predecessor 14/16 green, finance/navigation failed. Successor e918493a 9/16 green, 1 failed, 6 pending; 6/6 governance green. Explicit cancel regression repair prepared; paired measurements still running. No new STAGE acceptance or PROD/FCA change."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -14422,6 +14422,86 @@
         },
         "executor": "HTTP 502 at 03:52; no browser tool available; hosted signed-in and independent final quality not verifiable",
         "nextDraft": "Prepare optional finance activity read parallel to authorised annual workspace and render synchronously using exact resolved year; existing activity permission checks and existing routes preserved. Draft query-overlap regression, not published/tested. Await navigation exact log and combine coherent correction."
+      },
+      "previousFifteenMinuteCheckpoint0415": {
+        "asOf": "2027-01-01T03:00:31.296Z",
+        "localTime": "2027-01-01T04:00:00+01:00",
+        "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+        "prodExternalChange": "Earlier external #1207 observed 23:45 CET; unchanged since; no PROD/FCA writes by this run.",
+        "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+        "healthAt": "2027-01-01T02:59:56.192Z",
+        "health": 200,
+        "diag": 200,
+        "identity": "PASS",
+        "newStageDeliveries": 0,
+        "deliveryAttribution": "No new STAGE deployment since 03:45. Exact #1274 external release remains READY, healthy ACCEPTANCE.",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial STAGE evaluation; #1274 inline search/sidebar enhancements live, successor #1237 in CI; final HOLD.",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "14/16 applicable jobs green, six governance green; finance comparison failed (funding hard 2; relative 13), mobile material now passes both absolute budgets; navigation baseline still running after signed-in step failure, log not yet available. Independent anonymous Stage permissions: task and notification GET 401, session no user. Existing team source exact equality and strengthened browser coverage reconciled; no stale merge, no PROD/FCA writes, no final acceptance."
+      },
+      "reconciliation0415": {
+        "asOf": "2027-01-01T03:15:12.675Z",
+        "priorCandidate": {
+          "head": "bdf6cf87e7386bcb50f7a65df522062c273e9a12",
+          "run": 53076949543,
+          "applicable": 16,
+          "green": 14,
+          "failed": [
+            {
+              "job": 164357448222,
+              "gate": "finance",
+              "fundingMobileRepeatLcpUsefulMs": [
+                1224,
+                1240.865
+              ],
+              "materialMobileRepeatLcpUsefulMs": [
+                916,
+                970.919
+              ],
+              "relativeSignals": 13
+            },
+            {
+              "job": 164357448276,
+              "gate": "navigation",
+              "mobileRepeatLcpMs": [
+                1280,
+                1276
+              ],
+              "pairSearchOpenMs": [
+                107.57,
+                104.139
+              ],
+              "relativeSignals": 32,
+              "diagnostic": "Workspace/greeting hidden after DOM arrival ~290ms on candidate/baseline; actual native functions and layout assertions passed; portal slower."
+            }
+          ]
+        },
+        "candidate": {
+          "pr": 1237,
+          "head": "e918493a1d28c2066542747792f9173608687635",
+          "tree": "7ae687437f9140fe0f95fb3eafbfe3db21101fd0",
+          "parent": "bdf6cf87e7386bcb50f7a65df522062c273e9a12",
+          "base": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+          "run": 53080216213,
+          "exactBlobs": 11,
+          "green": 9,
+          "failed": 1,
+          "applicable": 16,
+          "governanceGreen": 6,
+          "failedFocused": {
+            "job": 164367942249,
+            "tests": "110/111, explicit synthetic cancel event requires manual close; unchanged assertion.",
+            "repair": "Known-green explicit native cancel handler prepared, not published until current paired measurements complete."
+          },
+          "work": "Concurrent pure loaders in stable personal dashboard boundary; restored native dialog placement; parallel authorised FinanceActivity and budget snapshot; regression tests; no thresholds changed. Existing build/typecheck/lint pass steps; finance/navigation comparisons pending.",
+          "comment": 8271791873
+        },
+        "additionalEvidence": "Exact STAGE AGENTS.md 5fef4b82ee4bf5988d6342daaa04a61f8774d651 explicitly documents no user-facing checkboxes, use toggles; executor recheck 502 04:09; hosted signed-in independent acceptance unavailable. Supplemental budget regression suite prepared for next exact run. No additional runner/service/PROD/FCA write."
       }
     }
   }
