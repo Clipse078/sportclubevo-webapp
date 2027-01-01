@@ -2,6 +2,7 @@
 
 import { lazy, Suspense, useState } from "react";
 import { useDeferredDisclosure } from "./useDeferredDisclosure";
+import { TeamVisibilityToggleRows } from "./TeamVisibilityToggleRows";
 import { allowRoutePrefetch } from "@/lib/nav/route-prefetch-policy";
 
 const loadVisibility = () => import("./TeamVisibilityControls");
@@ -53,7 +54,7 @@ function ScopedVisibility({
       className="min-w-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] open:shadow-sm"
       data-testid="team-cockpit-header-bar"
     >
-      <summary onPointerEnter={warmVisibility} onFocus={warmVisibility} className="min-h-11 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] px-4 py-3 text-sm font-semibold marker:text-[var(--sce-primary)]">Sichtbarkeit
+      <summary onPointerEnter={canManage ? warmVisibility : undefined} onFocus={canManage ? warmVisibility : undefined} className="min-h-11 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] px-4 py-3 text-sm font-semibold marker:text-[var(--sce-primary)]">Sichtbarkeit
         <span className="ml-2 inline-flex flex-wrap gap-1 align-middle text-xs font-normal" data-testid="team-cockpit-channel-state">
           {seasonActive ? <>
             <span className="rounded-md bg-[var(--surface-2)] px-1.5 py-0.5">Intern</span>
@@ -67,7 +68,7 @@ function ScopedVisibility({
           {seasonName ?? "Keine aktuelle Team-Saison"}
           {canManage && seasonActive ? " · Änderungen werden sofort gespeichert." : ""}
         </p>
-        {requested ? <Suspense fallback={loadingVisibility}><TeamVisibilityControls
+        {!canManage ? <div data-testid="team-visibility-controls" className="space-y-2"><TeamVisibilityToggleRows website={visible.websiteVisible} infoboard={visible.infoboardVisible} websiteDisabled infoboardDisabled /></div> : requested ? <Suspense fallback={loadingVisibility}><TeamVisibilityControls
           key={JSON.stringify([teamSeasonId, websiteVisible, infoboardVisible, websiteEnabledForTeam, infoboardEnabledForTeam])}
           teamId={teamId}
           teamSeasonId={teamSeasonId ?? undefined}

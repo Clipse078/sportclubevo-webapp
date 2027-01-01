@@ -32,3 +32,17 @@ it("reconciles the channel display on a different team season, preserving disabl
   expect((await screen.findByRole("switch",{name:"Website"}) as HTMLButtonElement).disabled).toBe(true);
   expect((screen.getByRole("switch",{name:"Infoboard"}) as HTMLButtonElement).disabled).toBe(true);
 });
+
+it("renders the same canonical, disabled publication state for read-only users without loading a write surface",async()=>{
+  const fetcher=vi.fn();vi.stubGlobal("fetch",fetcher);
+  render(<TeamCockpitVisibilityBar {...props} canManage={false}/>);
+  fireEvent.click(screen.getByText("Sichtbarkeit"));
+  const website=await screen.findByRole("switch",{name:"Website"});
+  const infoboard=screen.getByRole("switch",{name:"Infoboard"});
+  expect((website as HTMLButtonElement).disabled).toBe(true);
+  expect((infoboard as HTMLButtonElement).disabled).toBe(true);
+  expect(website.getAttribute("aria-checked")).toBe("false");
+  expect(infoboard.getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(website);
+  expect(fetcher).not.toHaveBeenCalled();
+});

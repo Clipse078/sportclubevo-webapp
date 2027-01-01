@@ -1,8 +1,6 @@
 "use client";
-import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
-
-import { useId, useRef, useState } from "react";
-import { SwitchThumb } from "@/components/ui/SwitchToggle";
+import { useRef, useState } from "react";
+import { TeamVisibilityToggleRows } from "./TeamVisibilityToggleRows";
 import { useRouter } from "next/navigation";
 
 type Props = {
@@ -18,29 +16,6 @@ type Props = {
     infoboardVisible: boolean;
   }) => void;
 };
-
-function VisibilityToggle({
-  label,
-  icon,
-  value,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  value: boolean;
-  disabled: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  const id = useId();
-  return (
-    <label htmlFor={id} className="flex min-w-0 cursor-pointer items-center min-h-11 gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 py-1 sm:px-3">
-      <span className="hidden text-[var(--muted)] sm:inline">{icon}</span>
-      <span className="mr-auto text-sm font-medium text-[var(--foreground)]">{label}</span>
-      <SwitchThumb id={id} touchTarget="comfortable" aria-label={label} checked={value} disabled={disabled} onChange={onChange} />
-    </label>
-  );
-}
 
 /**
  * TEAM-COCKPIT-01D: immediate-save visibility controls for the Team header.
@@ -118,22 +93,11 @@ export default function TeamVisibilityControls({
 
   return (
     <div className="space-y-2" data-testid="team-visibility-controls">
-      <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
-        <VisibilityToggle
-          label="Website"
-          icon={<ProductDomainSceIcon name="website" size={16} />}
-          value={website}
-          disabled={!canManage || websiteBlocked || busyField !== null}
-          onChange={(value) => persistVisibility("websiteVisible", value)}
-        />
-        <VisibilityToggle
-          label="Infoboard"
-          icon={<ProductDomainSceIcon name="infoboard" size={16} />}
-          value={infoboard}
-          disabled={!canManage || infoboardBlocked || busyField !== null}
-          onChange={(value) => persistVisibility("infoboardVisible", value)}
-        />
-      </div>
+      <TeamVisibilityToggleRows website={website} infoboard={infoboard}
+        websiteDisabled={!canManage || websiteBlocked || busyField !== null}
+        infoboardDisabled={!canManage || infoboardBlocked || busyField !== null}
+        onWebsiteChange={(value) => persistVisibility("websiteVisible", value)}
+        onInfoboardChange={(value) => persistVisibility("infoboardVisible", value)} />
       {error ? <p role="alert" className="text-sm [overflow-wrap:anywhere] font-medium text-[var(--sce-danger)]">{error}</p> : null}
     </div>
   );

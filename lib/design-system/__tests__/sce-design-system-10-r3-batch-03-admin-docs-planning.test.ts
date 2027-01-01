@@ -28,8 +28,8 @@ describe("SCE-DESIGN-SYSTEM-10-R3 Batch 03 — Admin, Documents & Planning Admin
   });
 
   it("adopts SceWorkspaceChrome on Documents hub and governance sub-workspaces", () => {
-    expect(readSrc("app/(admin)/dashboard/workspace/page.tsx")).toContain("SceWorkspaceChrome");
-    expect(readSrc("app/(admin)/dashboard/workspace/page.tsx")).not.toContain("PageBreadcrumbs");
+    expect(readSrc("app/(admin)/(workspace-index)/dashboard/workspace/page.tsx")).toContain("SceWorkspaceChrome");
+    expect(readSrc("app/(admin)/(workspace-index)/dashboard/workspace/page.tsx")).not.toContain("PageBreadcrumbs");
     expect(readSrc("app/(admin)/dashboard/workspace/audit/page.tsx")).toContain("SceWorkspaceChrome");
     expect(readSrc("app/(admin)/dashboard/workspace/governance/break-glass/page.tsx")).toContain(
       "SceWorkspaceChrome",
