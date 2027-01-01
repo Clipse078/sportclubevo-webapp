@@ -28,6 +28,7 @@ type WorkspaceDocumentRowProps = {
   document: WorkspaceDocumentListItemDto;
   isSelected?: boolean;
   rowIndex?: number;
+  phone?: boolean;
   /** Separate explicit multi-selection toggle; never changes inspector selection. */
   bulkSelected?: boolean;
   bulkDisabled?: boolean;
@@ -58,6 +59,7 @@ export const WorkspaceDocumentRow = memo(function WorkspaceDocumentRow({
   document,
   isSelected = false,
   rowIndex,
+  phone = false,
   bulkSelected,
   bulkDisabled = false,
   onToggleBulk,
@@ -176,7 +178,7 @@ export const WorkspaceDocumentRow = memo(function WorkspaceDocumentRow({
               </p>
               <p className="mt-0.5 text-xs text-[var(--muted)]">{getCategoryLabel()}</p>
             </div>
-            {document.canEditDocument ? (
+            {!phone && document.canEditDocument ? (
               <button
                 type="button"
                 aria-label={tActions("rename")}

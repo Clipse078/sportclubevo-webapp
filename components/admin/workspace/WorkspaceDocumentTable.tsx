@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, lazy, useCallback, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { WorkspaceDialogLoading } from "./WorkspaceDialogLoading";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, FolderInput, Layers, Link2, Search } from "lucide-react";
@@ -27,6 +27,18 @@ const WorkspaceBatchMoveDialog = lazy(() => import("./WorkspaceBatchMoveDialog")
 
 const BULK_LINK_LIMIT = 50;
 const DOCUMENT_PAGE_SIZE = 10;
+
+// The table hides metadata under sm. Avoid constructing ten invisible scan badges,
+// file sizes and dates on every phone page change. One subscription per table.
+const PHONE = "(width < 40rem)";
+const phoneColumns: WorkspaceListColumnPrefs = { modified: false, size: false, version: false, uploadedBy: false };
+function subscribeToWidth(notify: () => void) {
+  const media = window.matchMedia?.(PHONE);
+  media?.addEventListener?.("change", notify);
+  return () => media?.removeEventListener?.("change", notify);
+}
+const phoneWidth = () => window.matchMedia?.(PHONE)?.matches ?? false;
+const serverWidth = () => false;
 
 type BulkSelection = { scope: string; active: boolean; ids: string[]; status: "idle" | "pending" | "copied" | "failed" };
 
@@ -127,6 +139,9 @@ export function WorkspaceDocumentTable({
   const [columns, setColumns] = useState<WorkspaceListColumnPrefs>(() =>
     readStoredWorkspaceListColumns(),
   );
+
+  const phone = useSyncExternalStore(subscribeToWidth, phoneWidth, serverWidth);
+  const renderedColumns = phone ? phoneColumns : columns;
 
   if (documents.length === 0) {
     return null;
@@ -230,16 +245,16 @@ export function WorkspaceDocumentTable({
               <span className="sr-only">{t(bulk.active ? "bulkSelection" : "fileTypeLabel")}</span>
             </th>
             <th className={`px-2 ${headerPy}`}>{t("nameHeader")}</th>
-            {columns.modified ? (
+            {renderedColumns.modified ? (
               <th className={`hidden px-4 sm:table-cell ${headerPy}`}>{t("modifiedHeader")}</th>
             ) : null}
-            {columns.size ? (
+            {renderedColumns.size ? (
               <th className={`hidden px-4 md:table-cell ${headerPy}`}>{t("sizeHeader")}</th>
             ) : null}
-            {columns.version ? (
+            {renderedColumns.version ? (
               <th className={`hidden px-4 lg:table-cell ${headerPy}`}>{t("versionHeader")}</th>
             ) : null}
-            {columns.uploadedBy ? (
+            {renderedColumns.uploadedBy ? (
               <th className={`hidden px-4 xl:table-cell ${headerPy}`}>{t("uploadedByHeader")}</th>
             ) : null}
             <th className={`py-2 pl-2 pr-4 text-right ${headerPy}`}>
@@ -262,7 +277,8 @@ export function WorkspaceDocumentTable({
               folders={folders}
               currentFolderLabel={currentFolderLabel}
               density={density}
-              columns={columns}
+              columns={renderedColumns}
+              phone={phone}
               workflowCapabilities={workflowCapabilities}
               taskCreateDialogProps={taskCreateDialogProps}
               onCreateRequirement={onCreateRequirement}

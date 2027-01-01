@@ -233,6 +233,26 @@ describe("SCE search dialog", () => {
     expect(screen.queryByText("Synthetic goal")).toBeNull();
     expect(screen.getByRole("option",{name:/Aufgaben/})).toBeTruthy();
   });
+  it.each(["success", "failure"])("keeps Enter on the chosen local destination after %s", async outcome => {
+    const reply = deferred();
+    fetcher.mockReturnValueOnce(reply.promise);
+    const input = setup();
+    fireEvent.change(input, { target: { value: "Aufg" } });
+    await waitFor(() => expect(fetcher).toHaveBeenCalledOnce());
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    const activeId = input.getAttribute("aria-activedescendant");
+    await act(async () => {
+      reply.resolve(outcome === "failure" ? { ok: false } as Response : response(
+        Array.from({ length: 8 }, (_, i) => ({ ...row, href: row.href + i, title: "Result " + i })),
+      ));
+    });
+    if (outcome === "success") expect(await screen.findByText("Result 0")).toBeTruthy();
+    else expect(screen.getByRole("status").textContent).toContain("vorübergehend");
+    expect(input.getAttribute("aria-activedescendant")).toBe(activeId);
+    expect(screen.getByRole("option", { selected: true }).textContent).toContain("Aufgaben");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(navigate).toHaveBeenCalledWith("/dashboard/aufgaben?season=fixture");
+  });
   it("shows an explicit fetch failure and clears results on close", async () => {
     fetcher.mockRejectedValueOnce(new Error("network"));
     const input = setup();

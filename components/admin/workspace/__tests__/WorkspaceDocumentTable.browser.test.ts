@@ -75,6 +75,11 @@ it.skipIf(!existsSync(executablePath))("CR069 Chromium: current-folder search, f
     await page.getByText("2 Dateien ausgewählt",{exact:true}).waitFor();
     for(const width of [320,390,768,1440]){
       await page.setViewportSize({width,height:800});
+      await page.waitForFunction(isPhone => {
+        const cells = document.querySelectorAll("tbody tr:first-child td").length;
+        return isPhone ? cells === 3 : cells > 3;
+      }, width < 640);
+      expect(await page.getByRole("switch",{name:"Datei auswählen: Protokoll 10",exact:true}).getAttribute("aria-checked")).toBe("true");
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
       expect((await page.getByRole("button",{name:"Links kopieren",exact:true}).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }

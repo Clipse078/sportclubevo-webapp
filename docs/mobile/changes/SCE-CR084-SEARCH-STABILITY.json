@@ -1,0 +1,10 @@
+{
+  "areas": [
+    "module-review"
+  ],
+  "impact": "web-only",
+  "compatibility": "unchanged",
+  "reason": "CR081 search in the CR084 shell. Maintain keyboard position when results arrive. Skip constructing CSS-hidden metadata and the desktop rename affordance below the small breakpoint. Keep the same page size, file menu, filter, typed search and selection. No native endpoints or controls change.",
+  "access": "Only resolve a selection from currently permitted local pages and authorised remote results. Preserve route resolution and season context. No new routes or permissions.",
+  "verification": "Run delayed success and failed-response Enter tests, keyboard and mobile navigation, workspace column removal and restoration while bulk selection stays active. Independent native platform and deployment acceptance remain open."
+}
