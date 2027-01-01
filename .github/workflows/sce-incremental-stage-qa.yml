@@ -3230,12 +3230,13 @@ jobs:
             app/api/sce/search/__tests__/records.integration.test.ts \
             components/__tests__/release-accessible-interaction.test.tsx \
             components/ui/dashboard/__tests__/PersonalQuickAccess.test.tsx \
-            components/ui/dashboard/__tests__/PersonalQuickAccess.sce-icons-02.test.tsx
+            components/ui/dashboard/__tests__/PersonalQuickAccess.sce-icons-02.test.tsx \
+            lib/sce/activity-create/__tests__/composer-facility-read.test.ts
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==12||cases.length!==106||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==13||cases.length!==111||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Adaptive navigation: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
           JS
       - name: Personal task inbox and deferred composer regression

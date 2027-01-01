@@ -69,6 +69,9 @@
 
 /* ── Loop keyframes (active segment + short rest beat) ───────────────────── */
 
+/* The compact adaptive navigation uses static glyphs, rather than the
+ * desktop pointer-hover loop. Preserve keyboard focus and active colour above. */
+@media (min-width: 40rem) and (any-hover: hover) and (prefers-reduced-motion: no-preference) {
 @keyframes sce-nav-loop-settle-y {
   0% { transform: translateY(-2px); opacity: 0.55; }
   10% { transform: translateY(0); opacity: 1; }
@@ -538,6 +541,8 @@
 /* Child icons — quieter loop cadence */
 .sce-nav-child:hover .sce-animated-nav-icon--child [class*="ani-"] {
   animation-duration: var(--sce-nav-loop-duration-child);
+}
+
 }
 
 /* ── Reduced motion ─────────────────────────────────────────────────────── */
