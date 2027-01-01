@@ -198,7 +198,7 @@ async function main(){
               const box=await control.boundingBox();
               assert(box&&box.width>=44&&box.height>=44,"Pagination touch target");
             }
-            for(const [first,last] of [["Workspace needle","Workspace sample 19"],["Workspace sample 20","Workspace sample 39"],["Workspace sample 40","Workspace sample 49"]] as const){
+            for(const [first,last] of [["Workspace needle","Workspace sample 09"],["Workspace sample 10","Workspace sample 19"],["Workspace sample 20","Workspace sample 29"],["Workspace sample 30","Workspace sample 39"],["Workspace sample 40","Workspace sample 49"]] as const){
               await table.getByText(first,{exact:true}).waitFor();
               await table.getByText(last,{exact:true}).waitFor();
               const current=await visibleNames();
@@ -206,15 +206,15 @@ async function main(){
               if(last!=="Workspace sample 49")await next.click();
             }
             assert(await next.isDisabled());
-            await previous.click();await table.getByText("Workspace sample 20",{exact:true}).waitFor();
-            await previous.click();await table.getByText(sampleName,{exact:true}).waitFor();
+            for (let i = 0; i < 4; i++) await previous.click();
+            await table.getByText(sampleName,{exact:true}).waitFor();
             for(let sample=0;sample<15;sample++){
-              let start=performance.now();await next.click();await table.getByText("Workspace sample 20",{exact:true}).waitFor();
+              let start=performance.now();await next.click();await table.getByText("Workspace sample 10",{exact:true}).waitFor();
               transitions.push(performance.now()-start);
               start=performance.now();await previous.click();await table.getByText(sampleName,{exact:true}).waitFor();
               transitions.push(performance.now()-start);
             }
-            assert.deepEqual(pageSizes,[20,20,10]);
+            assert.deepEqual(pageSizes,[10,10,10,10,10]);
           }else{
             const current=await visibleNames();names.push(...current);pageSizes.push(current.length);
           }

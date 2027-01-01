@@ -71,7 +71,7 @@ async function verifyBatchMove(browser:Browser, deniedPage:Page) {
     await page.getByRole("combobox",{name:"Dateien sortieren"}).selectOption("name");
     await page.getByRole("button",{name:"Mehrfachauswahl",exact:true}).click();
     const bulk=page.getByTestId("workspace-bulk-selection");
-    await bulk.getByRole("button",{name:"Alle sichtbaren auswählen",exact:true}).click();
+    await bulk.getByRole("button",{name:"Alle Treffer auswählen",exact:true}).click();
     await bulk.getByText(count+" Dateien ausgewählt",{exact:true}).waitFor();
     const openStarted=performance.now();
     await bulk.getByRole("button",{name:"Dateien verschieben",exact:true}).click();
@@ -352,7 +352,7 @@ async function main(){
       await page.setViewportSize({width,height:900});
       await page.getByRole("button",{name:"Mehrfachauswahl",exact:true}).click();
       const bulk=page.getByTestId("workspace-bulk-selection");
-      await bulk.getByRole("button",{name:"Alle sichtbaren auswählen",exact:true}).click();
+      await bulk.getByRole("button",{name:"Alle Treffer auswählen",exact:true}).click();
       await bulk.getByText("2 Dateien ausgewählt",{exact:true}).waitFor();
       const rowToggle=page.getByRole("switch",{name:"Datei auswählen: Protokoll 10",exact:true});
       assert.equal(await rowToggle.getAttribute("aria-checked"),"true");

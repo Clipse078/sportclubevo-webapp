@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useMemo, useState } from "react";
+import { WorkspaceDialogLoading } from "./WorkspaceDialogLoading";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, FolderInput, Layers, Link2, Search } from "lucide-react";
 import { buildWorkspaceInternalLink } from "@/lib/workspace/internal-links";
@@ -19,11 +20,13 @@ import {
 
 import { WorkspaceDocumentRow } from "./WorkspaceDocumentRow";
 import { WorkspaceListViewOptions } from "./WorkspaceListViewOptions";
-import { WorkspaceBatchMoveDialog } from "./WorkspaceBatchMoveDialog";
+
 import { WORKSPACE_BATCH_MOVE_LIMIT } from "@/lib/workspace/ui/workspace-batch-move";
 
+const WorkspaceBatchMoveDialog = lazy(() => import("./WorkspaceBatchMoveDialog").then(module => ({ default: module.WorkspaceBatchMoveDialog })));
+
 const BULK_LINK_LIMIT = 50;
-const DOCUMENT_PAGE_SIZE = 20;
+const DOCUMENT_PAGE_SIZE = 10;
 
 type BulkSelection = { scope: string; active: boolean; ids: string[]; status: "idle" | "pending" | "copied" | "failed" };
 
@@ -96,7 +99,7 @@ export function WorkspaceDocumentTable({
   const busy = bulk.scope === scope && bulk.status === "pending";
   const actionClass = "inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-lg border border-[var(--border)] px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-[var(--sce-primary)] disabled:opacity-50";
 
-  function toggleBulkDocument(id: string) {
+  const toggleBulkDocument = useCallback((id: string) => {
     if (busy || !eligible.some(document => document.id === id)) return;
     setBulk(current => {
       if (current.scope !== scope || !current.active || current.status === "pending") return current;
@@ -104,7 +107,7 @@ export function WorkspaceDocumentTable({
         current.ids.length < BULK_LINK_LIMIT ? [...current.ids, id] : current.ids;
       return { ...current, ids, status: "idle" };
     });
-  }
+  }, [busy, eligible, scope]);
 
   async function copySelectedLinks() {
     if (!bulk.active || busy || bulk.scope !== scope || selectedDocuments.length === 0) return;
@@ -267,11 +270,11 @@ export function WorkspaceDocumentTable({
           ))}
         </tbody>
       </table>}
-      {bulkMove ? <WorkspaceBatchMoveDialog documents={bulkMove.documents} folders={folders}
+      {bulkMove ? <Suspense fallback={<WorkspaceDialogLoading />}><WorkspaceBatchMoveDialog documents={bulkMove.documents} folders={folders}
         scopeValid={bulkMove.scope === scope && bulkMove.documents.every(document => eligible.some(current =>
           current.id === document.id && current.folderId === document.folderId && current.canEditDocument === true))}
         onClose={attempted => { setBulkMove(null); if (attempted) setBulk({ scope, active: true, ids: [], status: "idle" }); }}
-      /> : null}
+      /></Suspense> : null}
     </div>
   );
 }
