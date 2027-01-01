@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-01T10:16:04.583Z",
+  "asOf": "2027-01-01T10:30:30.153Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -4598,7 +4598,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2027-01-01T10:16:04.583Z",
+    "asOf": "2027-01-01T10:30:30.153Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -4755,7 +4755,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2027-01-01T10:16:04.583Z",
+      "asOf": "2027-01-01T10:30:30.153Z",
       "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -4901,7 +4901,7 @@
         "deployment": "dpl_Cvncqge1Exj4SjnxMHp3DT1a41y7",
         "state": "READY",
         "alias": "stage.sportclubevo.com",
-        "metadataCheckedAt": "2027-01-01T10:14:18.217Z",
+        "metadataCheckedAt": "2027-01-01T10:29:26.530Z",
         "health": "UNVERIFIED for exact SHA",
         "diagnostic": "UNVERIFIED for exact SHA",
         "signedInHosted": "UNVERIFIED; executor/browser 11:14 unavailable",
@@ -7414,21 +7414,21 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2027-01-01T10:16:04.583Z",
-        "localTime": "2027-01-01T11:15:00+01:00",
+        "asOf": "2027-01-01T10:30:30.153Z",
+        "localTime": "2027-01-01T11:30:00+01:00",
         "stageSha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
         "hostedStageSha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
         "prodSha": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
         "deployment": "dpl_Cvncqge1Exj4SjnxMHp3DT1a41y7",
-        "health": "Exact Vercel READY; actual HTTP/diagnostics/hosted sign-in unverified; executor/browser 11:14 failed to start",
+        "health": "Exact Vercel READY; HTTP/diagnostic/hosted signed-in unverified",
         "newStageDeliveries": 0,
         "deliveryAttribution": "No new STAGE deliveries since external #1279 at 06:30",
         "deployedOriginalStageEvaluation": 82,
         "verifiedOriginalStageEvaluation": 40,
         "originalNotYetDeployed": 0,
-        "additionalCR084": "Partial evaluation; final independent acceptance unverified",
+        "additionalCR084": "Partial evaluation; independent final acceptance unverified",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "HOLD — exact 22982bd8 attempt 2 completed 5/6 plus five governance green, signed-in custody/kit/receipt/order passed. Pair cleared all relative signals, but two hard 1000 ms useful-route failures: uncached 320 1072.98→1050.85 ms, 390 1048.38→1037.39 ms; repeat LCP952→948/948→936. Attempt 1 zero hard/two relative; neither passed. Focus on durable shared paint/hydration improvements, never waive. HOLD — exact def66fd5 completed 3/4 plus five governance; 209/209 focused and signed-in discovery/move passed. Exact pair 6 hard / 9 relative / 6 lab95, narrow LCP390 1492→1164 ms, 320 1512→1124, useful 1561.39→1308.55/1581.20→1275.12, local transitions 110.59/110.75 vs 100 ms. Integrated prior more effective on useful content; preserve exact candidate and compare active integrated run before duplicating fixes. HOLD — published exact 49572b7d after 11:00: 4/6 + five governance green; actual 1440/390 registration and publication-review visual evidence, new 320 publication action hit-test FAILED; paired roster lab active. Prepared durable successor 95a64eba (4 files; not published) with canonical nav safe-area scroll margin, native nearest scroll, real hit and full-button geometry vs fixed nav and 320 capture; one CTA, no skipped or reduced checks. Wait exact ongoing pair before supersession. HOLD — published e899a7fd after 11:00, new authoritative read-only snapshot total/amount and sparse draft corrections + three-link root partition and two added focused cases. Existing run 53123040367 active; prior b13e5415 pair 2 hard/15 relative; funding narrow LCP1252→1032 & useful1261→1088, material useful984→973. No stage deployment or acceptance. HOLD — published exact a61e9148 (20 files) after 11:00, 10/17 green plus six governance, one failure (registration 320 hit, reproduced exact 164502385234), six jobs active, including signed-in adaptive, finance/receipt, team and workspace pairs. Preserves stable keyboard selection and nonremount search, phone menu, actual workspace row fixes, CR023 target, finance authoritative snapshot/sparse, 3-root. Prior nav zero hard/31 relative/2 lab95; workspace 3 hard/8 relative, finance 2 hard/13 relative, teams 27 hard/36 relative/31 lab95. Combined live role existence query with 8 units + 7 actual PostgreSQL tests prepared but not published; verify exact semantic parity and fresh results first. HOLD — b890be97 completed 5/6 plus six governance, actual calendar busy-day, CR083, register focus and keyboard functional pass. Pair improved from 5 to 2 hard, 9 relative, two lab95: narrow LCP390/320 1308/1288 vs1236/1232 baseline, hard interaction budgets clear. Published reconciled 24-file 3c821aed 11:12, run 53123936899 active; four governance green; combines bounded 300-account/900-document finance fixture, no-remount stable keyboard choice, adaptive shell memo/retained inert drawer, lazy platform/notification, joined permissions, three universal root styles. Exact 100 task/finance and 118 nav/notification cases expected, no skips; no stale overwrite, no waiver."
+        "work": "HOLD — published bdad409c (13 files) at 11:19 after exact attempt 2 two hard useful-route misses. Three root links and separate platform shell/deferred notification panel retain prior streaming/auth, transaction and permission boundaries. New exact 5/6 + five governance; 230 material-focused and 34 new shared-shell regressions no skips; actual signed-in custody/utility, tracking, kit/role gates passed. Last receipt/bill signed-in and exact pair job 164507630853 active. Prior 22982bd8 attempt2 zero relative, useful 1050.85/1037.39 vs1000; no waiver. HOLD — published 1d502930 (5 files) at 11:22, viewport tier after hydration removes already-hidden metadata/action cells, preserves CSS first paint, preferences, desktop restoration, authorized local 10-page semantics and toggles. Exact build/typecheck 2/4, four governance so far; focused and signed-in pair active. Prior def66fd5 6 hard/9 relative, actual 209 cases and batch move pass. Latest integrated local transition hard budgets clear, narrow paint/useful 4 hard (390 LCP1296/useful1124.03,320 LCP1020/useful1111.34); no stale merge. HOLD — exact 49572b7d 4/6 + five governance; signed-in 320 publication submit obstruction, prior 1440/390 capture and review pass; paired team baseline still active. Durable 95a64eba (4 files) corrects native scroll clearance and actual complete CTA hit vs nav after resize; exact 320 screenshot and all original checks required. Not yet published while current candidate evidence finishes. HOLD — exact e899a7fd 5/6 + five governance; 136+142 no-skip focused including migrated Chromium, custody/kit/sign-in stock-first checked, paired baseline job164502398826 active. Prior b13e5415 pair 2 hard/15 relative. No stage change. HOLD — a61e9148 11/17 plus six governance. Exact CR084 pair 2 hard (390/320 LCP1244/1232→1008/1008), 27 relative, 2 lab95; final blocking CSS28,144 bytes→~950ms and font swap at~2.4s. Workspace 4 hard/7 relative, local transitions clear; material 4 hard/12 relative, useful 1041.79→1219.83 and 1045.78→1212.18, LCP940→1108/1104. Actual registration 320 hit failure reproducible. Finance and team pairs active. Durable successor 956e568f (15 files, not published) combines exact responsive workspace+registration patches, previous measured 22k four-root grouping, Inter optional on slow first paint with same bundled font and fallback (Barlow unchanged, verify target visually), canonical combined live-role lookup + 8 focused and 7 real DB tests; no threshold, role scope, or mutation changes. Wait exact result before publication. HOLD — exact 3c821aed 5/6 + six governance. 100 task/finance cases, 118 navigation cases no skips; actual calendar/register productivity passed, exact nav pair still active. 300 accounts/900 documents, 10 warmed alternating reads, 379520→6547 serialized bytes (98.3% less), p75 26.74→54.55ms (latency regression; not acceptance). Durable de86b169 (4 files, not published) removes unnecessary supplier latest sort/empty directory full join, verifies stored linked supplier identity and legacy single key, 101 expected; hold until current comparison finishes."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -15235,17 +15235,17 @@
       },
       "activeReleaseCandidate": {
         "pr": 1273,
-        "head": "def66fd57dfa33415268fcccb50bfadafe2b682d",
+        "head": "1d502930259f5f0ed2f0272c4fb90b9000a8f89b",
         "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
-        "tree": "30829e6467659bd0f443176bb6c493cd8c089dd5",
-        "run": 53121221979,
-        "state": "HOLD — exact def66fd5 completed 3/4 plus five governance; 209/209 focused and signed-in discovery/move passed. Exact pair 6 hard / 9 relative / 6 lab95, narrow LCP390 1492→1164 ms, 320 1512→1124, useful 1561.39→1308.55/1581.20→1275.12, local transitions 110.59/110.75 vs 100 ms. Integrated prior more effective on useful content; preserve exact candidate and compare active integrated run before duplicating fixes.",
+        "tree": "da15fec72c00dc42bbbefaedbcfa7cc040e125e5",
+        "run": 53125050660,
+        "state": "HOLD — published 1d502930 (5 files) at 11:22, viewport tier after hydration removes already-hidden metadata/action cells, preserves CSS first paint, preferences, desktop restoration, authorized local 10-page semantics and toggles. Exact build/typecheck 2/4, four governance so far; focused and signed-in pair active. Prior def66fd5 6 hard/9 relative, actual 209 cases and batch move pass. Latest integrated local transition hard budgets clear, narrow paint/useful 4 hard (390 LCP1296/useful1124.03,320 LCP1020/useful1111.34); no stale merge.",
         "scope": [
           "CR068",
           "CR069",
           "CR073"
         ],
-        "reconciliation": "reconciliation1115",
+        "reconciliation": "reconciliation1130",
         "heldIntegratedPR": 1237
       },
       "previousFifteenMinuteCheckpoint0515": {
@@ -16252,8 +16252,8 @@
           "CR028"
         ],
         "run": 53122822822,
-        "state": "HOLD — published exact 49572b7d after 11:00: 4/6 + five governance green; actual 1440/390 registration and publication-review visual evidence, new 320 publication action hit-test FAILED; paired roster lab active. Prepared durable successor 95a64eba (4 files; not published) with canonical nav safe-area scroll margin, native nearest scroll, real hit and full-button geometry vs fixed nav and 320 capture; one CTA, no skipped or reduced checks. Wait exact ongoing pair before supersession.",
-        "reconciliation": "reconciliation1115"
+        "state": "HOLD — exact 49572b7d 4/6 + five governance; signed-in 320 publication submit obstruction, prior 1440/390 capture and review pass; paired team baseline still active. Durable 95a64eba (4 files) corrects native scroll clearance and actual complete CTA hit vs nav after resize; exact 320 screenshot and all original checks required. Not yet published while current candidate evidence finishes.",
+        "reconciliation": "reconciliation1130"
       },
       "previousFifteenMinuteCheckpoint0715": {
         "asOf": "2027-01-01T05:59:56.127Z",
@@ -17751,11 +17751,11 @@
       },
       "parallelReleaseCandidateMaterial": {
         "pr": 1263,
-        "head": "22982bd8a7e7037531f783c98a150eab30e4ef8f",
-        "tree": "be10b29ddcd59aa3d23b6d799aa62ba55127ada8",
+        "head": "bdad409c9460ce5f3547915107820acd99a3495b",
+        "tree": "705c3d758f975d5f08f6f21da9b3002e28b7ee54",
         "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
-        "run": 53119364167,
-        "state": "HOLD — exact 22982bd8 attempt 2 completed 5/6 plus five governance green, signed-in custody/kit/receipt/order passed. Pair cleared all relative signals, but two hard 1000 ms useful-route failures: uncached 320 1072.98→1050.85 ms, 390 1048.38→1037.39 ms; repeat LCP952→948/948→936. Attempt 1 zero hard/two relative; neither passed. Focus on durable shared paint/hydration improvements, never waive.",
+        "run": 53124701201,
+        "state": "HOLD — published bdad409c (13 files) at 11:19 after exact attempt 2 two hard useful-route misses. Three root links and separate platform shell/deferred notification panel retain prior streaming/auth, transaction and permission boundaries. New exact 5/6 + five governance; 230 material-focused and 34 new shared-shell regressions no skips; actual signed-in custody/utility, tracking, kit/role gates passed. Last receipt/bill signed-in and exact pair job 164507630853 active. Prior 22982bd8 attempt2 zero relative, useful 1050.85/1037.39 vs1000; no waiver.",
         "scope": [
           "CR048",
           "CR060",
@@ -17764,7 +17764,7 @@
           "CR065",
           "CR066"
         ],
-        "reconciliation": "reconciliation1115"
+        "reconciliation": "reconciliation1130"
       },
       "parallelIntegratedCandidate": {
         "pr": 1237,
@@ -17772,8 +17772,8 @@
         "tree": "7d371bade974b7714ff99b0e6fece9e0f4c602dd",
         "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
         "run": 53123036048,
-        "state": "HOLD — published exact a61e9148 (20 files) after 11:00, 10/17 green plus six governance, one failure (registration 320 hit, reproduced exact 164502385234), six jobs active, including signed-in adaptive, finance/receipt, team and workspace pairs. Preserves stable keyboard selection and nonremount search, phone menu, actual workspace row fixes, CR023 target, finance authoritative snapshot/sparse, 3-root. Prior nav zero hard/31 relative/2 lab95; workspace 3 hard/8 relative, finance 2 hard/13 relative, teams 27 hard/36 relative/31 lab95. Combined live role existence query with 8 units + 7 actual PostgreSQL tests prepared but not published; verify exact semantic parity and fresh results first.",
-        "reconciliation": "reconciliation1115"
+        "state": "HOLD — a61e9148 11/17 plus six governance. Exact CR084 pair 2 hard (390/320 LCP1244/1232→1008/1008), 27 relative, 2 lab95; final blocking CSS28,144 bytes→~950ms and font swap at~2.4s. Workspace 4 hard/7 relative, local transitions clear; material 4 hard/12 relative, useful 1041.79→1219.83 and 1045.78→1212.18, LCP940→1108/1104. Actual registration 320 hit failure reproducible. Finance and team pairs active. Durable successor 956e568f (15 files, not published) combines exact responsive workspace+registration patches, previous measured 22k four-root grouping, Inter optional on slow first paint with same bundled font and fallback (Barlow unchanged, verify target visually), canonical combined live-role lookup + 8 focused and 7 real DB tests; no threshold, role scope, or mutation changes. Wait exact result before publication.",
+        "reconciliation": "reconciliation1130"
       },
       "previousFifteenMinuteCheckpoint0745": {
         "asOf": "2027-01-01T06:29:48.341Z",
@@ -18213,8 +18213,8 @@
           "CR061",
           "CR064"
         ],
-        "state": "HOLD — published e899a7fd after 11:00, new authoritative read-only snapshot total/amount and sparse draft corrections + three-link root partition and two added focused cases. Existing run 53123040367 active; prior b13e5415 pair 2 hard/15 relative; funding narrow LCP1252→1032 & useful1261→1088, material useful984→973. No stage deployment or acceptance.",
-        "reconciliation": "reconciliation1115"
+        "state": "HOLD — exact e899a7fd 5/6 + five governance; 136+142 no-skip focused including migrated Chromium, custody/kit/sign-in stock-first checked, paired baseline job164502398826 active. Prior b13e5415 pair 2 hard/15 relative. No stage change.",
+        "reconciliation": "reconciliation1130"
       },
       "previousFifteenMinuteCheckpoint0800": {
         "asOf": "2027-01-01T06:44:46.177Z",
@@ -36504,14 +36504,1933 @@
           "SCE-1284",
           "CR083",
           "CR084",
-          "CR080"
+          "calendar overlap"
         ],
         "head": "3c821aed23a295b4b3c57ba43e9d6a06544df853",
         "base": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
         "tree": "cda026ac8757372c69fa2baee42dcc73fe61006d",
         "run": 53123936899,
-        "state": "HOLD — b890be97 completed 5/6 plus six governance, actual calendar busy-day, CR083, register focus and keyboard functional pass. Pair improved from 5 to 2 hard, 9 relative, two lab95: narrow LCP390/320 1308/1288 vs1236/1232 baseline, hard interaction budgets clear. Published reconciled 24-file 3c821aed 11:12, run 53123936899 active; four governance green; combines bounded 300-account/900-document finance fixture, no-remount stable keyboard choice, adaptive shell memo/retained inert drawer, lazy platform/notification, joined permissions, three universal root styles. Exact 100 task/finance and 118 nav/notification cases expected, no skips; no stale overwrite, no waiver.",
-        "reconciliation": "reconciliation1115"
+        "state": "HOLD — exact 3c821aed 5/6 + six governance. 100 task/finance cases, 118 navigation cases no skips; actual calendar/register productivity passed, exact nav pair still active. 300 accounts/900 documents, 10 warmed alternating reads, 379520→6547 serialized bytes (98.3% less), p75 26.74→54.55ms (latency regression; not acceptance). Durable de86b169 (4 files, not published) removes unnecessary supplier latest sort/empty directory full join, verifies stored linked supplier identity and legacy single key, 101 expected; hold until current comparison finishes.",
+        "reconciliation": "reconciliation1130"
+      },
+      "previousFifteenMinuteCheckpoint1130": {
+        "asOf": "2027-01-01T10:16:04.583Z",
+        "localTime": "2027-01-01T11:15:00+01:00",
+        "stageSha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+        "hostedStageSha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+        "prodSha": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
+        "deployment": "dpl_Cvncqge1Exj4SjnxMHp3DT1a41y7",
+        "health": "Exact Vercel READY; actual HTTP/diagnostics/hosted sign-in unverified; executor/browser 11:14 failed to start",
+        "newStageDeliveries": 0,
+        "deliveryAttribution": "No new STAGE deliveries since external #1279 at 06:30",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial evaluation; final independent acceptance unverified",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "HOLD — exact 22982bd8 attempt 2 completed 5/6 plus five governance green, signed-in custody/kit/receipt/order passed. Pair cleared all relative signals, but two hard 1000 ms useful-route failures: uncached 320 1072.98→1050.85 ms, 390 1048.38→1037.39 ms; repeat LCP952→948/948→936. Attempt 1 zero hard/two relative; neither passed. Focus on durable shared paint/hydration improvements, never waive. HOLD — exact def66fd5 completed 3/4 plus five governance; 209/209 focused and signed-in discovery/move passed. Exact pair 6 hard / 9 relative / 6 lab95, narrow LCP390 1492→1164 ms, 320 1512→1124, useful 1561.39→1308.55/1581.20→1275.12, local transitions 110.59/110.75 vs 100 ms. Integrated prior more effective on useful content; preserve exact candidate and compare active integrated run before duplicating fixes. HOLD — published exact 49572b7d after 11:00: 4/6 + five governance green; actual 1440/390 registration and publication-review visual evidence, new 320 publication action hit-test FAILED; paired roster lab active. Prepared durable successor 95a64eba (4 files; not published) with canonical nav safe-area scroll margin, native nearest scroll, real hit and full-button geometry vs fixed nav and 320 capture; one CTA, no skipped or reduced checks. Wait exact ongoing pair before supersession. HOLD — published e899a7fd after 11:00, new authoritative read-only snapshot total/amount and sparse draft corrections + three-link root partition and two added focused cases. Existing run 53123040367 active; prior b13e5415 pair 2 hard/15 relative; funding narrow LCP1252→1032 & useful1261→1088, material useful984→973. No stage deployment or acceptance. HOLD — published exact a61e9148 (20 files) after 11:00, 10/17 green plus six governance, one failure (registration 320 hit, reproduced exact 164502385234), six jobs active, including signed-in adaptive, finance/receipt, team and workspace pairs. Preserves stable keyboard selection and nonremount search, phone menu, actual workspace row fixes, CR023 target, finance authoritative snapshot/sparse, 3-root. Prior nav zero hard/31 relative/2 lab95; workspace 3 hard/8 relative, finance 2 hard/13 relative, teams 27 hard/36 relative/31 lab95. Combined live role existence query with 8 units + 7 actual PostgreSQL tests prepared but not published; verify exact semantic parity and fresh results first. HOLD — b890be97 completed 5/6 plus six governance, actual calendar busy-day, CR083, register focus and keyboard functional pass. Pair improved from 5 to 2 hard, 9 relative, two lab95: narrow LCP390/320 1308/1288 vs1236/1232 baseline, hard interaction budgets clear. Published reconciled 24-file 3c821aed 11:12, run 53123936899 active; four governance green; combines bounded 300-account/900-document finance fixture, no-remount stable keyboard choice, adaptive shell memo/retained inert drawer, lazy platform/notification, joined permissions, three universal root styles. Exact 100 task/finance and 118 nav/notification cases expected, no skips; no stale overwrite, no waiver."
+      },
+      "reconciliation1130": {
+        "at": "2027-01-01T10:30:30.153Z",
+        "refs": {
+          "ledger": "f9f546064135fa6ee7470fd812fe990c9f026cc8",
+          "stage": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+          "prod": "56ff5ebc018328aaedd5661861fb9b81b66b3885",
+          "procurement": "bdad409c9460ce5f3547915107820acd99a3495b",
+          "workspace": "1d502930259f5f0ed2f0272c4fb90b9000a8f89b",
+          "teams": "49572b7d8be42c48ccb4a8a63755c8c65fbab00b",
+          "finance": "e899a7fd9623e223917d06a81f88902298c0bccc",
+          "integrated": "a61e914875444fb41b96ecaa941c2160d8ce242b",
+          "overlap": "3c821aed23a295b4b3c57ba43e9d6a06544df853"
+        },
+        "exactCandidateEvidence": {
+          "procurement": {
+            "sha": "bdad409c9460ce5f3547915107820acd99a3495b",
+            "tree": "705c3d758f975d5f08f6f21da9b3002e28b7ee54",
+            "runs": [
+              {
+                "id": 53124701164,
+                "name": "SCE integration candidate",
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "id": 53124701171,
+                "name": "SCE route lifecycle governance",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53124701201,
+                "name": "SCE incremental STAGE QA",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "id": 53124701190,
+                "name": "SCE database migration safety",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53124701285,
+                "name": "SCE feature full build",
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "id": 53124701166,
+                "name": "SCE performance safeguards",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53124701209,
+                "name": "SCE Design System governance",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53124701228,
+                "name": "SCE STAGE lint ratchet",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ],
+            "jobs": [
+              {
+                "id": 164507628293,
+                "name": "integrated (build)",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164507628614,
+                "name": "material-custody-authenticated",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164507628687,
+                "name": "integrated (typecheck)",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164507628942,
+                "name": "material-kits-authenticated",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164507628968,
+                "name": "material-custody",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164507630853,
+                "name": "receipt-bill-authenticated",
+                "status": "in_progress",
+                "conclusion": null,
+                "steps": [
+                  "Disposable signed-in immutable receipt bill reference and finance isolation"
+                ]
+              }
+            ]
+          },
+          "workspace": {
+            "sha": "1d502930259f5f0ed2f0272c4fb90b9000a8f89b",
+            "tree": "da15fec72c00dc42bbbefaedbcfa7cc040e125e5",
+            "runs": [
+              {
+                "id": 53125050621,
+                "name": "SCE integration candidate",
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "id": 53125050690,
+                "name": "SCE feature full build",
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "id": 53125050615,
+                "name": "SCE performance safeguards",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53125050660,
+                "name": "SCE incremental STAGE QA",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "id": 53125050642,
+                "name": "SCE Design System governance",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "id": 53125050671,
+                "name": "SCE database migration safety",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53125050618,
+                "name": "SCE route lifecycle governance",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53125050694,
+                "name": "SCE STAGE lint ratchet",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ],
+            "jobs": [
+              {
+                "id": 164508701150,
+                "name": "integrated (build)",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164508701475,
+                "name": "integrated (typecheck)",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164508701499,
+                "name": "knowledge-discovery-authenticated",
+                "status": "in_progress",
+                "conclusion": null,
+                "steps": [
+                  "Build exact workspace candidate"
+                ]
+              },
+              {
+                "id": 164508701534,
+                "name": "knowledge-discovery",
+                "status": "in_progress",
+                "conclusion": null,
+                "steps": [
+                  "Mandatory exact repository lint without warnings"
+                ]
+              }
+            ]
+          },
+          "teams": {
+            "sha": "49572b7d8be42c48ccb4a8a63755c8c65fbab00b",
+            "tree": "c918ec519abfb19c3d974a1431537b4b2fa37455",
+            "runs": [
+              {
+                "id": 53122822586,
+                "name": "SCE feature full build",
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "id": 53122822822,
+                "name": "SCE incremental STAGE QA",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "id": 53122822559,
+                "name": "SCE performance safeguards",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53122822620,
+                "name": "SCE database migration safety",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53122822553,
+                "name": "SCE integration candidate",
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "id": 53122822572,
+                "name": "SCE route lifecycle governance",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53122822671,
+                "name": "SCE STAGE lint ratchet",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53122822537,
+                "name": "SCE Design System governance",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ],
+            "jobs": [
+              {
+                "id": 164501717222,
+                "name": "integrated (build)",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164501717699,
+                "name": "integrated (typecheck)",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164501718103,
+                "name": "teams-seasons-authenticated",
+                "status": "in_progress",
+                "conclusion": null,
+                "steps": [
+                  "Exact base same isolated fixture and team release lab"
+                ]
+              },
+              {
+                "id": 164501718179,
+                "name": "teams-seasons-focused",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164501718180,
+                "name": "team-registration-authenticated",
+                "status": "completed",
+                "conclusion": "failure",
+                "steps": [
+                  "Disposable PostgreSQL authenticated team registration"
+                ]
+              },
+              {
+                "id": 164501718213,
+                "name": "team-registration-focused",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              }
+            ]
+          },
+          "finance": {
+            "sha": "e899a7fd9623e223917d06a81f88902298c0bccc",
+            "tree": "6e585ddb50edf5f66577527c5e578a24da7a3e7a",
+            "runs": [
+              {
+                "id": 53123040394,
+                "name": "SCE database migration safety",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53123040445,
+                "name": "SCE Design System governance",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53123040478,
+                "name": "SCE STAGE lint ratchet",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53123040367,
+                "name": "SCE incremental STAGE QA",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "id": 53123040560,
+                "name": "SCE integration candidate",
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "id": 53123040339,
+                "name": "SCE feature full build",
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "id": 53123040412,
+                "name": "SCE route lifecycle governance",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53123040343,
+                "name": "SCE performance safeguards",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ],
+            "jobs": [
+              {
+                "id": 164502398446,
+                "name": "integrated (build)",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164502398654,
+                "name": "integrated (typecheck)",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164502398716,
+                "name": "material-kits-authenticated",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164502398796,
+                "name": "material-custody",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164502398805,
+                "name": "season-funding-procurement-focused",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164502398826,
+                "name": "material-custody-authenticated",
+                "status": "in_progress",
+                "conclusion": null,
+                "steps": [
+                  "Exact baseline same fixture and lab"
+                ]
+              }
+            ]
+          },
+          "integrated": {
+            "sha": "a61e914875444fb41b96ecaa941c2160d8ce242b",
+            "tree": "7d371bade974b7714ff99b0e6fece9e0f4c602dd",
+            "runs": [
+              {
+                "id": 53123036104,
+                "name": "SCE performance safeguards",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53123036048,
+                "name": "SCE incremental STAGE QA",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "id": 53123036075,
+                "name": "SCE Design System governance",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53123036072,
+                "name": "SCE integration candidate",
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "id": 53123036058,
+                "name": "SCE feature full build",
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "id": 53123036078,
+                "name": "SCE route lifecycle governance",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53123036089,
+                "name": "SCE database migration safety",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53123036091,
+                "name": "Clubcorner import verification",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53123036093,
+                "name": "SCE STAGE lint ratchet",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ],
+            "jobs": [
+              {
+                "id": 164502384317,
+                "name": "integrated (typecheck)",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164502384499,
+                "name": "material-custody",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164502384560,
+                "name": "integrated (build)",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164502384567,
+                "name": "teams-productivity",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164502384568,
+                "name": "teams-productivity-authenticated",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164502384637,
+                "name": "knowledge-discovery",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164502384663,
+                "name": "knowledge-discovery-authenticated",
+                "status": "completed",
+                "conclusion": "failure",
+                "steps": [
+                  "Compare exact workspace lab budgets and paired signals"
+                ]
+              },
+              {
+                "id": 164502384676,
+                "name": "material-custody-authenticated",
+                "status": "in_progress",
+                "conclusion": null,
+                "steps": [
+                  "Exact baseline same fixture and lab"
+                ]
+              },
+              {
+                "id": 164502384768,
+                "name": "material-kits-authenticated",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164502384792,
+                "name": "receipt-bill-authenticated",
+                "status": "completed",
+                "conclusion": "failure",
+                "steps": [
+                  "Compare exact material candidate and baseline without waivers"
+                ]
+              },
+              {
+                "id": 164502384838,
+                "name": "teams-seasons-focused",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164502384876,
+                "name": "adaptive-navigation-authenticated",
+                "status": "completed",
+                "conclusion": "failure",
+                "steps": [
+                  "Compare exact CR084 lab budgets and paired signals"
+                ]
+              },
+              {
+                "id": 164502384906,
+                "name": "team-registration-focused",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164502384916,
+                "name": "teams-seasons-authenticated",
+                "status": "in_progress",
+                "conclusion": null,
+                "steps": [
+                  "Exact base same isolated fixture and team release lab"
+                ]
+              },
+              {
+                "id": 164502385113,
+                "name": "adaptive-navigation-focused",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164502385234,
+                "name": "team-registration-authenticated",
+                "status": "completed",
+                "conclusion": "failure",
+                "steps": [
+                  "Disposable PostgreSQL authenticated team registration"
+                ]
+              },
+              {
+                "id": 164502386185,
+                "name": "season-funding-procurement-focused",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              }
+            ]
+          },
+          "overlap": {
+            "sha": "3c821aed23a295b4b3c57ba43e9d6a06544df853",
+            "tree": "cda026ac8757372c69fa2baee42dcc73fe61006d",
+            "runs": [
+              {
+                "id": 53123936906,
+                "name": "SCE integration candidate",
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "id": 53123936916,
+                "name": "SCE feature full build",
+                "status": "completed",
+                "conclusion": "skipped"
+              },
+              {
+                "id": 53123936853,
+                "name": "SCE Design System governance",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53123936958,
+                "name": "SCE STAGE lint ratchet",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53123936863,
+                "name": "SCE database migration safety",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53123936881,
+                "name": "SCE performance safeguards",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53123936899,
+                "name": "SCE incremental STAGE QA",
+                "status": "in_progress",
+                "conclusion": null
+              },
+              {
+                "id": 53123936878,
+                "name": "SCE route lifecycle governance",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 53123936871,
+                "name": "Clubcorner import verification",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ],
+            "jobs": [
+              {
+                "id": 164505247333,
+                "name": "teams-productivity",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164505247539,
+                "name": "integrated (typecheck)",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164505247622,
+                "name": "integrated (build)",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164505248066,
+                "name": "teams-productivity-authenticated",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              },
+              {
+                "id": 164505248117,
+                "name": "adaptive-navigation-authenticated",
+                "status": "in_progress",
+                "conclusion": null,
+                "steps": [
+                  "Exact base same isolated fixture and navigation lab"
+                ]
+              },
+              {
+                "id": 164505248515,
+                "name": "adaptive-navigation-focused",
+                "status": "completed",
+                "conclusion": "success",
+                "steps": []
+              }
+            ]
+          }
+        },
+        "stagePushRuns": [
+          {
+            "id": 53093969548,
+            "name": "SCE performance safeguards",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 53093969551,
+            "name": "SCE route lifecycle governance",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 53093969546,
+            "name": "SCE database migration safety",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 53093969547,
+            "name": "SCE Design System governance",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "vercel": {
+          "at": "2027-01-01T10:29:26.530Z",
+          "id": "dpl_Cvncqge1Exj4SjnxMHp3DT1a41y7",
+          "sha": "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+          "state": "READY",
+          "alias": [
+            "stage.sportclubevo.com",
+            "sportclubevo-webapp-stage-env-acceptance-mds-projects-462da62c.vercel.app"
+          ]
+        },
+        "health": "Exact hosted Vercel READY; HTTP/diagnostic/live signed-in unverified. Last executor/browser retest 11:14 failed to start; independent GitHub work active.",
+        "newStageDeliveries": 0,
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "states": {
+          "procurement": "HOLD — published bdad409c (13 files) at 11:19 after exact attempt 2 two hard useful-route misses. Three root links and separate platform shell/deferred notification panel retain prior streaming/auth, transaction and permission boundaries. New exact 5/6 + five governance; 230 material-focused and 34 new shared-shell regressions no skips; actual signed-in custody/utility, tracking, kit/role gates passed. Last receipt/bill signed-in and exact pair job 164507630853 active. Prior 22982bd8 attempt2 zero relative, useful 1050.85/1037.39 vs1000; no waiver.",
+          "workspace": "HOLD — published 1d502930 (5 files) at 11:22, viewport tier after hydration removes already-hidden metadata/action cells, preserves CSS first paint, preferences, desktop restoration, authorized local 10-page semantics and toggles. Exact build/typecheck 2/4, four governance so far; focused and signed-in pair active. Prior def66fd5 6 hard/9 relative, actual 209 cases and batch move pass. Latest integrated local transition hard budgets clear, narrow paint/useful 4 hard (390 LCP1296/useful1124.03,320 LCP1020/useful1111.34); no stale merge.",
+          "teams": "HOLD — exact 49572b7d 4/6 + five governance; signed-in 320 publication submit obstruction, prior 1440/390 capture and review pass; paired team baseline still active. Durable 95a64eba (4 files) corrects native scroll clearance and actual complete CTA hit vs nav after resize; exact 320 screenshot and all original checks required. Not yet published while current candidate evidence finishes.",
+          "finance": "HOLD — exact e899a7fd 5/6 + five governance; 136+142 no-skip focused including migrated Chromium, custody/kit/sign-in stock-first checked, paired baseline job164502398826 active. Prior b13e5415 pair 2 hard/15 relative. No stage change.",
+          "integrated": "HOLD — a61e9148 11/17 plus six governance. Exact CR084 pair 2 hard (390/320 LCP1244/1232→1008/1008), 27 relative, 2 lab95; final blocking CSS28,144 bytes→~950ms and font swap at~2.4s. Workspace 4 hard/7 relative, local transitions clear; material 4 hard/12 relative, useful 1041.79→1219.83 and 1045.78→1212.18, LCP940→1108/1104. Actual registration 320 hit failure reproducible. Finance and team pairs active. Durable successor 956e568f (15 files, not published) combines exact responsive workspace+registration patches, previous measured 22k four-root grouping, Inter optional on slow first paint with same bundled font and fallback (Barlow unchanged, verify target visually), canonical combined live-role lookup + 8 focused and 7 real DB tests; no threshold, role scope, or mutation changes. Wait exact result before publication.",
+          "overlap": "HOLD — exact 3c821aed 5/6 + six governance. 100 task/finance cases, 118 navigation cases no skips; actual calendar/register productivity passed, exact nav pair still active. 300 accounts/900 documents, 10 warmed alternating reads, 379520→6547 serialized bytes (98.3% less), p75 26.74→54.55ms (latency regression; not acceptance). Durable de86b169 (4 files, not published) removes unnecessary supplier latest sort/empty directory full join, verifies stored linked supplier identity and legacy single key, 101 expected; hold until current comparison finishes."
+        },
+        "integratedNavPair": {
+          "hard": [
+            "390 uncached 1-5 LCP",
+            "320 uncached 1-5 LCP"
+          ],
+          "relative": [
+            "1440 fresh-browser 0-4 TTFB",
+            "1440 uncached 0-0 TTFB",
+            "1440 uncached 1-5 CLS",
+            "1440 uncached 1-5 TTFB",
+            "1440 warm-cache 0-0 CLS",
+            "1440 warm-cache 0-0 TTFB",
+            "1440 warm-cache 1-5 LCP",
+            "1440 warm-cache 1-5 TTFB",
+            "3440 fresh-browser 0-4 CLS",
+            "3440 fresh-browser 0-4 TTFB",
+            "3440 uncached 0-0 CLS",
+            "3440 uncached 0-0 TTFB",
+            "3440 uncached 1-5 CLS",
+            "3440 uncached 1-5 TTFB",
+            "3440 warm-cache 0-0 CLS",
+            "3440 warm-cache 0-0 TTFB",
+            "3440 warm-cache 1-5 TTFB",
+            "390 fresh-browser 0-4 CLS",
+            "390 uncached 0-0 CLS",
+            "390 uncached 1-5 CLS",
+            "390 warm-cache 0-0 CLS",
+            "390 search close",
+            "320 fresh-browser 0-4 CLS",
+            "320 uncached 0-0 CLS",
+            "320 uncached 1-5 CLS",
+            "320 warm-cache 0-0 CLS",
+            "320 search close"
+          ],
+          "lab95": [
+            "390 uncached 1-5 LCP",
+            "320 uncached 1-5 LCP"
+          ],
+          "hardRows": [
+            {
+              "name": "390 uncached 1-5 LCP",
+              "baselineP75": 1244,
+              "candidateP75": 1008,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 1000,
+              "relativePct": -18.971061093247588
+            },
+            {
+              "name": "320 uncached 1-5 LCP",
+              "baselineP75": 1232,
+              "candidateP75": 1008,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 1000,
+              "relativePct": -18.181818181818183
+            }
+          ],
+          "relativeRows": [
+            {
+              "name": "1440 fresh-browser 0-4 TTFB",
+              "baselineP75": 37.10000000009313,
+              "candidateP75": 81.79999999998836,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 800,
+              "relativePct": 120.48517520157147
+            },
+            {
+              "name": "1440 uncached 0-0 TTFB",
+              "baselineP75": 26.099999999976717,
+              "candidateP75": 66.5,
+              "baselineN": 1,
+              "candidateN": 1,
+              "budget": 800,
+              "relativePct": 154.78927203087864
+            },
+            {
+              "name": "1440 uncached 1-5 CLS",
+              "baselineP75": 0.006240070752221044,
+              "candidateP75": 0.0072831545480484825,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 0.05,
+              "relativePct": 16.715896938446917
+            },
+            {
+              "name": "1440 uncached 1-5 TTFB",
+              "baselineP75": 30.899999999906868,
+              "candidateP75": 57.5,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 300,
+              "relativePct": 86.08414239538286
+            },
+            {
+              "name": "1440 warm-cache 0-0 CLS",
+              "baselineP75": 0.006240070752221044,
+              "candidateP75": 0.0072831545480484825,
+              "baselineN": 1,
+              "candidateN": 1,
+              "budget": 0.05,
+              "relativePct": 16.715896938446917
+            },
+            {
+              "name": "1440 warm-cache 0-0 TTFB",
+              "baselineP75": 24.199999999953434,
+              "candidateP75": 53.600000000034925,
+              "baselineN": 1,
+              "candidateN": 1,
+              "budget": 800,
+              "relativePct": 121.48760330635564
+            },
+            {
+              "name": "1440 warm-cache 1-5 LCP",
+              "baselineP75": 92,
+              "candidateP75": 108,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 1000,
+              "relativePct": 17.391304347826086
+            },
+            {
+              "name": "1440 warm-cache 1-5 TTFB",
+              "baselineP75": 21.29999999993015,
+              "candidateP75": 54.20000000001164,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 300,
+              "relativePct": 154.46009389760272
+            },
+            {
+              "name": "3440 fresh-browser 0-4 CLS",
+              "baselineP75": 0.00021176974063495283,
+              "candidateP75": 0.00041967062772763807,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 0.05,
+              "relativePct": 98.17308481812957
+            },
+            {
+              "name": "3440 fresh-browser 0-4 TTFB",
+              "baselineP75": 29.800000000046566,
+              "candidateP75": 53.79999999998836,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 800,
+              "relativePct": 80.53691275135668
+            },
+            {
+              "name": "3440 uncached 0-0 CLS",
+              "baselineP75": 0.00010430255268895349,
+              "candidateP75": 0.00041967062772763807,
+              "baselineN": 1,
+              "candidateN": 1,
+              "budget": 0.05,
+              "relativePct": 302.3589230640994
+            },
+            {
+              "name": "3440 uncached 0-0 TTFB",
+              "baselineP75": 26.79999999993015,
+              "candidateP75": 52.40000000002328,
+              "baselineN": 1,
+              "candidateN": 1,
+              "budget": 800,
+              "relativePct": 95.52238806029796
+            },
+            {
+              "name": "3440 uncached 1-5 CLS",
+              "baselineP75": 0.00021176974063495283,
+              "candidateP75": 0.00041967062772763807,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 0.05,
+              "relativePct": 98.17308481812957
+            },
+            {
+              "name": "3440 uncached 1-5 TTFB",
+              "baselineP75": 21.79999999993015,
+              "candidateP75": 60.79999999998836,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 300,
+              "relativePct": 178.89908256964756
+            },
+            {
+              "name": "3440 warm-cache 0-0 CLS",
+              "baselineP75": 0.00021176974063495283,
+              "candidateP75": 0.00041967062772763807,
+              "baselineN": 1,
+              "candidateN": 1,
+              "budget": 0.05,
+              "relativePct": 98.17308481812957
+            },
+            {
+              "name": "3440 warm-cache 0-0 TTFB",
+              "baselineP75": 22.5,
+              "candidateP75": 49.100000000034925,
+              "baselineN": 1,
+              "candidateN": 1,
+              "budget": 800,
+              "relativePct": 118.22222222237744
+            },
+            {
+              "name": "3440 warm-cache 1-5 TTFB",
+              "baselineP75": 20.5,
+              "candidateP75": 50.399999999965075,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 300,
+              "relativePct": 145.853658536415
+            },
+            {
+              "name": "390 fresh-browser 0-4 CLS",
+              "baselineP75": 0.0003768582818930041,
+              "candidateP75": 0.001527962962962963,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 0.05,
+              "relativePct": 305.4476274974833
+            },
+            {
+              "name": "390 uncached 0-0 CLS",
+              "baselineP75": 0.0003768582818930041,
+              "candidateP75": 0.001527962962962963,
+              "baselineN": 1,
+              "candidateN": 1,
+              "budget": 0.05,
+              "relativePct": 305.4476274974833
+            },
+            {
+              "name": "390 uncached 1-5 CLS",
+              "baselineP75": 0.0003768582818930041,
+              "candidateP75": 0.001527962962962963,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 0.05,
+              "relativePct": 305.4476274974833
+            },
+            {
+              "name": "390 warm-cache 0-0 CLS",
+              "baselineP75": 0.0003768582818930041,
+              "candidateP75": 0.001527962962962963,
+              "baselineN": 1,
+              "candidateN": 1,
+              "budget": 0.05,
+              "relativePct": 305.4476274974833
+            },
+            {
+              "name": "390 search close",
+              "baselineP75": 41.351324999995995,
+              "candidateP75": 53.57264199999918,
+              "baselineN": 30,
+              "candidateN": 30,
+              "budget": 100,
+              "relativePct": 29.55483772286466
+            },
+            {
+              "name": "320 fresh-browser 0-4 CLS",
+              "baselineP75": 0.001160063175154321,
+              "candidateP75": 0.0019068778935185185,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 0.05,
+              "relativePct": 64.37707310766504
+            },
+            {
+              "name": "320 uncached 0-0 CLS",
+              "baselineP75": 0.001160063175154321,
+              "candidateP75": 0.0019068778935185185,
+              "baselineN": 1,
+              "candidateN": 1,
+              "budget": 0.05,
+              "relativePct": 64.37707310766504
+            },
+            {
+              "name": "320 uncached 1-5 CLS",
+              "baselineP75": 0.001160063175154321,
+              "candidateP75": 0.0019068778935185185,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 0.05,
+              "relativePct": 64.37707310766504
+            },
+            {
+              "name": "320 warm-cache 0-0 CLS",
+              "baselineP75": 0.001160063175154321,
+              "candidateP75": 0.0019068778935185185,
+              "baselineN": 1,
+              "candidateN": 1,
+              "budget": 0.05,
+              "relativePct": 64.37707310766504
+            },
+            {
+              "name": "320 search close",
+              "baselineP75": 41.229993000015384,
+              "candidateP75": 53.70991299999878,
+              "baselineN": 30,
+              "candidateN": 30,
+              "budget": 100,
+              "relativePct": 30.26903254623094
+            }
+          ]
+        },
+        "integratedWorkspacePair": {
+          "hard": [
+            "390 uncached 1-5 LCP",
+            "390 uncached 1-5 useful content",
+            "320 uncached 1-5 LCP",
+            "320 uncached 1-5 useful content"
+          ],
+          "relative": [
+            "1440 fresh-browser 0-4 CLS",
+            "1440 fresh-browser 0-4 TTFB",
+            "1440 uncached 0-0 TTFB",
+            "1440 uncached 1-5 TTFB",
+            "1440 warm-cache 0-0 CLS",
+            "1440 warm-cache 0-0 TTFB",
+            "1440 warm-cache 1-5 TTFB"
+          ],
+          "lab95": [
+            "390 uncached 1-5 LCP",
+            "390 uncached 1-5 useful content",
+            "320 uncached 1-5 LCP",
+            "320 uncached 1-5 useful content"
+          ],
+          "hardRows": [
+            {
+              "name": "390 uncached 1-5 LCP",
+              "baselineP75": 1384,
+              "candidateP75": 1296,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 1000,
+              "relativePct": -6.358381502890174
+            },
+            {
+              "name": "390 uncached 1-5 useful content",
+              "baselineP75": 1436.073709999997,
+              "candidateP75": 1124.0256329999975,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 1000,
+              "relativePct": -21.729252114781776
+            },
+            {
+              "name": "320 uncached 1-5 LCP",
+              "baselineP75": 1384,
+              "candidateP75": 1020,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 1000,
+              "relativePct": -26.30057803468208
+            },
+            {
+              "name": "320 uncached 1-5 useful content",
+              "baselineP75": 1437.2799250000098,
+              "candidateP75": 1111.3394530000078,
+              "baselineN": 5,
+              "candidateN": 5,
+              "budget": 1000,
+              "relativePct": -22.677591631984967
+            }
+          ],
+          "pageRows": [
+            {
+              "name": "1440 local page transition",
+              "baselineP75": null,
+              "candidateP75": 33.767949999997654,
+              "candidateN": 30,
+              "budget": 100,
+              "relativePct": null
+            },
+            {
+              "name": "390 local page transition",
+              "baselineP75": null,
+              "candidateP75": 71.15739100000064,
+              "candidateN": 30,
+              "budget": 100,
+              "relativePct": null
+            },
+            {
+              "name": "320 local page transition",
+              "baselineP75": null,
+              "candidateP75": 71.51833700000134,
+              "candidateN": 30,
+              "budget": 100,
+              "relativePct": null
+            }
+          ]
+        },
+        "integratedMaterialPair": {
+          "issues": [
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 320,
+              "metric": "cold LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 1004,
+              "after": 1156
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 320,
+              "metric": "repeat LCP",
+              "reason": "budget",
+              "after": 1108,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 320,
+              "metric": "repeat LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 940,
+              "after": 1108
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 320,
+              "metric": "repeat useful route",
+              "reason": "budget",
+              "after": 1219.8340749999988,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 320,
+              "metric": "repeat useful route",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 1041.7932680000013,
+              "after": 1219.8340749999988
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "cold LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 996,
+              "after": 1160
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat LCP",
+              "reason": "budget",
+              "after": 1104,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 940,
+              "after": 1104
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat useful route",
+              "reason": "budget",
+              "after": 1212.1810699999987,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat useful route",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 1045.7761030000001,
+              "after": 1212.1810699999987
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "cold LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 432,
+              "after": 696
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "repeat LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 204,
+              "after": 264
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "repeat useful route",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 239.59755700000096,
+              "after": 317.2876239999896
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 320,
+              "metric": "cold LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 980,
+              "after": 1140
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 320,
+              "metric": "open preview",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 348.8321680000081,
+              "after": 390.3903719999944
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "cold LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 964,
+              "after": 1136
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "cold LCP",
+              "reason": "potential >10% regression; repeat before acceptance",
+              "before": 316,
+              "after": 516
+            }
+          ],
+          "report": [
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 320,
+              "metric": "cold LCP",
+              "before": 1004,
+              "after": 1156,
+              "target": 2500
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 320,
+              "metric": "repeat LCP",
+              "before": 940,
+              "after": 1108,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 320,
+              "metric": "repeat TTFB",
+              "before": 153.5,
+              "after": 153.69999999995343,
+              "target": 300
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 320,
+              "metric": "repeat useful route",
+              "before": 1041.7932680000013,
+              "after": 1219.8340749999988,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 320,
+              "metric": "open preview",
+              "before": 367.86539900000207,
+              "after": 365.4778029999943,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 320,
+              "metric": "CLS",
+              "before": 0.013340671296296297,
+              "after": 0.0004367901234567901,
+              "target": 0.05
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 320,
+              "metric": "repeat transfer bytes",
+              "before": 441794,
+              "after": 432715,
+              "target": null
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "cold LCP",
+              "before": 996,
+              "after": 1160,
+              "target": 2500
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat LCP",
+              "before": 940,
+              "after": 1104,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat TTFB",
+              "before": 153.30000000004657,
+              "after": 153.29999999993015,
+              "target": 300
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat useful route",
+              "before": 1045.7761030000001,
+              "after": 1212.1810699999987,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "open preview",
+              "before": 358.9963429999989,
+              "after": 373.2019709999986,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "CLS",
+              "before": 0.000550400542101931,
+              "after": 0.00010194390036403926,
+              "target": 0.05
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat transfer bytes",
+              "before": 441793,
+              "after": 432715,
+              "target": null
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "cold LCP",
+              "before": 432,
+              "after": 696,
+              "target": 2500
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "repeat LCP",
+              "before": 484,
+              "after": 236,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "repeat TTFB",
+              "before": 100.29999999981374,
+              "after": 101.90000000002328,
+              "target": 300
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "repeat useful route",
+              "before": 254.46754499999952,
+              "after": 269.5195390000008,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "open preview",
+              "before": 221.09516099999928,
+              "after": 224.4136070000004,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "CLS",
+              "before": 0.00048178568605859913,
+              "after": 0.00048178568605859913,
+              "target": 0.05
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "repeat transfer bytes",
+              "before": 448967,
+              "after": 439889,
+              "target": null
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "cold LCP",
+              "before": 252,
+              "after": 228,
+              "target": 2500
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "repeat LCP",
+              "before": 204,
+              "after": 264,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "repeat TTFB",
+              "before": 89.60000000009313,
+              "after": 95.40000000002328,
+              "target": 300
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "repeat useful route",
+              "before": 239.59755700000096,
+              "after": 317.2876239999896,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "open preview",
+              "before": 221.17605800001184,
+              "after": 216.7375880000036,
+              "target": 1000
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "CLS",
+              "before": 0.00010179236717904948,
+              "after": 0.00010179236717904948,
+              "target": 0.05
+            },
+            {
+              "cacheMode": "uncached",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "repeat transfer bytes",
+              "before": 448968,
+              "after": 439889,
+              "target": null
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 320,
+              "metric": "cold LCP",
+              "before": 980,
+              "after": 1140,
+              "target": 2500
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 320,
+              "metric": "repeat LCP",
+              "before": 280,
+              "after": 296,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 320,
+              "metric": "repeat TTFB",
+              "before": 151.19999999995343,
+              "after": 151.10000000009313,
+              "target": 300
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 320,
+              "metric": "repeat useful route",
+              "before": 438.69183599999815,
+              "after": 462.1742479999957,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 320,
+              "metric": "open preview",
+              "before": 348.8321680000081,
+              "after": 390.3903719999944,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 320,
+              "metric": "CLS",
+              "before": 0.013340671296296297,
+              "after": 0.0004367901234567901,
+              "target": 0.05
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 320,
+              "metric": "repeat transfer bytes",
+              "before": 14379,
+              "after": 14272,
+              "target": null
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "cold LCP",
+              "before": 964,
+              "after": 1136,
+              "target": 2500
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat LCP",
+              "before": 300,
+              "after": 280,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat TTFB",
+              "before": 151.29999999981374,
+              "after": 151.10000000009313,
+              "target": 300
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat useful route",
+              "before": 463.79305100000056,
+              "after": 421.1238469999953,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "open preview",
+              "before": 357.5086469999951,
+              "after": 366.07429499999853,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "CLS",
+              "before": 0.000550400542101931,
+              "after": 0.00010194390036403926,
+              "target": 0.05
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 390,
+              "metric": "repeat transfer bytes",
+              "before": 14380,
+              "after": 14272,
+              "target": null
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "cold LCP",
+              "before": 316,
+              "after": 516,
+              "target": 2500
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "repeat LCP",
+              "before": 160,
+              "after": 132,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "repeat TTFB",
+              "before": 94.19999999995343,
+              "after": 85.30000000004657,
+              "target": 300
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "repeat useful route",
+              "before": 202.35343299999658,
+              "after": 180.28801899999962,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "open preview",
+              "before": 223.17362500001036,
+              "after": 224.17038000001048,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "CLS",
+              "before": 0.00048178568605859913,
+              "after": 0.00048178568605859913,
+              "target": 0.05
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 1440,
+              "metric": "repeat transfer bytes",
+              "before": 14379,
+              "after": 14272,
+              "target": null
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "cold LCP",
+              "before": 216,
+              "after": 232,
+              "target": 2500
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "repeat LCP",
+              "before": 148,
+              "after": 144,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "repeat TTFB",
+              "before": 88.69999999995343,
+              "after": 85.70000000006985,
+              "target": 300
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "repeat useful route",
+              "before": 187.58964500000002,
+              "after": 188.5273359999992,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "open preview",
+              "before": 224.06884499998705,
+              "after": 222.71418700000504,
+              "target": 1000
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "CLS",
+              "before": 0.00010179236717904948,
+              "after": 0.00010179236717904948,
+              "target": 0.05
+            },
+            {
+              "cacheMode": "warm-cache",
+              "scenario": "material",
+              "width": 3440,
+              "metric": "repeat transfer bytes",
+              "before": 14380,
+              "after": 14272,
+              "target": null
+            }
+          ]
+        },
+        "registerScale": {
+          "accounts": 300,
+          "documents": 900,
+          "samples": 10,
+          "wholeRegisterBytes": 379520,
+          "boundedBytes": 6547,
+          "wholeP75": 26.739732000000004,
+          "boundedP75": 54.546401999999944,
+          "rawCallsPerBoundedRead": 1,
+          "conclusion": "payload lower; p75 higher, not acceptance"
+        },
+        "preparedCommitObjects": {
+          "teamScroll": {
+            "sha": "95a64ebaf350810847c646ae4d0c49894a061432",
+            "tree": "125185e44b59f2652428eee5b2e3e6a9b2633fad",
+            "paths": [
+              "components/admin/teams/registration/TeamRegistrationWorkspace.tsx",
+              "scripts/stage/team-registration-authenticated.ts",
+              "components/admin/teams/registration/__tests__/RegistrationStepSwitches.test.tsx",
+              "docs/roadmap/SCE-CR023-024-028-TEAM-REGISTRATION-20261231.md"
+            ],
+            "published": false
+          },
+          "registerOptimization": {
+            "sha": "de86b169b009ef423e853606fc125bbad4c7ecab",
+            "tree": "55700f3c58fae215131a00d0c1029c178e50ba7e",
+            "paths": [
+              "lib/finance/invoicing/register-page.ts",
+              "lib/finance/invoicing/__tests__/register-window-db.test.ts",
+              ".github/workflows/sce-incremental-stage-qa.yml",
+              "docs/roadmap/SCE-1284-REGISTER.md"
+            ],
+            "published": false
+          },
+          "integrated": {
+            "sha": "956e568f4a1e9f2fc819ca7ea07d2f9650c7636c",
+            "tree": "fe26af2df3ac8c397d8dad2387633ccd3e58f4e4",
+            "paths": [
+              "components/admin/workspace/WorkspaceDocumentTable.tsx",
+              "components/admin/workspace/WorkspaceDocumentRow.tsx",
+              "scripts/stage/knowledge-discovery-authenticated.ts",
+              "components/admin/workspace/__tests__/WorkspaceDocumentTable.browser.test.ts",
+              "components/admin/teams/registration/TeamRegistrationWorkspace.tsx",
+              "scripts/stage/team-registration-authenticated.ts",
+              "components/admin/teams/registration/__tests__/RegistrationStepSwitches.test.tsx",
+              "docs/roadmap/SCE-CR084-ADAPTIVE-NAVIGATION.md",
+              "lib/permissions/vereinsleitung-workspace-access.ts",
+              "lib/permissions/__tests__/vereinsleitung-workspace-access.test.ts",
+              "lib/permissions/__tests__/strategic-api-live-rights.integration.test.ts",
+              ".github/workflows/sce-incremental-stage-qa.yml",
+              "scripts/root-style-partition.mjs",
+              "scripts/root-style-partition.test.mjs",
+              "app/layout.tsx"
+            ],
+            "published": false
+          }
+        },
+        "published": {
+          "procurement": {
+            "before": [
+              "22982bd8a7e7037531f783c98a150eab30e4ef8f",
+              "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+              "56ff5ebc018328aaedd5661861fb9b81b66b3885"
+            ],
+            "after": [
+              "bdad409c9460ce5f3547915107820acd99a3495b",
+              "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+              "56ff5ebc018328aaedd5661861fb9b81b66b3885"
+            ],
+            "c": "bdad409c9460ce5f3547915107820acd99a3495b",
+            "tree": "705c3d758f975d5f08f6f21da9b3002e28b7ee54",
+            "r": {
+              "success": true
+            }
+          },
+          "workspace": {
+            "before": [
+              "def66fd57dfa33415268fcccb50bfadafe2b682d",
+              "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+              "56ff5ebc018328aaedd5661861fb9b81b66b3885"
+            ],
+            "after": [
+              "1d502930259f5f0ed2f0272c4fb90b9000a8f89b",
+              "0c43f5a73b16ed4373040982f33907bdf0606dd1",
+              "56ff5ebc018328aaedd5661861fb9b81b66b3885"
+            ],
+            "c": "1d502930259f5f0ed2f0272c4fb90b9000a8f89b",
+            "tree": "da15fec72c00dc42bbbefaedbcfa7cc040e125e5",
+            "r": {
+              "success": true
+            }
+          }
+        },
+        "policy": "STAGE only, no extra paid services/runners, no PROD, FCA alias or live external change, toggles only, no gate waiver."
       }
     }
   }
