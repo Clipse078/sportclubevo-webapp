@@ -185,7 +185,12 @@ async function main(){
     // Keep the exact p75 mobile critical path accessible in CI logs as well as the ZIP.
     // This does not change the measurements, samples or comparison thresholds.
     for(const width of [390,320]){
-      const samples=entries.filter(entry=>entry.width===width&&entry.cache==="uncached"&&entry.visit>0).sort((a,b)=>a.lcp-b.lcp);
+      const samples=entries.filter(entry=>entry.width===width&&entry.cache==="uncached"&&entry.visit>0);
+      assert.equal(samples.length,5,"Expected five mobile uncached repeat samples");
+      samples.sort((a,b)=>{
+        assert(a.lcp!==null&&b.lcp!==null,"Every repeat must have a valid LCP");
+        return a.lcp-b.lcp;
+      });
       const sample=samples[Math.ceil(samples.length*.75)-1];
       if(sample)console.log("SCE_NAV_MOBILE_PAINT_TRACE",JSON.stringify({sha:expectedSha,mode,width,visit:sample.visit,lcp:sample.lcp,lcpAttribution:sample.lcpAttribution,paintTrace:sample.paintTrace,staticWaterfall:sample.staticWaterfall}));
     }

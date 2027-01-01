@@ -215,7 +215,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
       }}
       onClose={() => { if (dialog.current?.open) return; resetSearch(); if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true}); }}
       onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
-      className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] [contain:strict] sm:[contain:none] sm:shadow-xl sm:backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">
+      className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] [contain:strict] max-sm:[&:not([open])]:block max-sm:[&:not([open])]:invisible max-sm:[&:not([open])]:pointer-events-none sm:[contain:none] sm:shadow-xl sm:backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">
       <div className="flex h-full max-h-dvh flex-col pt-[env(safe-area-inset-top)] sm:max-h-[80dvh]">
         <div className="flex shrink-0 items-center gap-3 border-b border-[var(--border)] px-4 py-2">
           <Search size={20} aria-hidden />
