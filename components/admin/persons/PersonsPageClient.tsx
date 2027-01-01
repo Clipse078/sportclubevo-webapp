@@ -4,7 +4,7 @@ import { useState } from "react";
 import { UserPlus } from "lucide-react";
 import PersonDirectory from "./PersonDirectory";
 import PersonCreateSheet from "./PersonCreateSheet";
-import type { PersonDirectoryRow } from "@/lib/people/queries";
+import type { PersonDirectoryRow,DirectoryWindow,DirectoryReadAction } from "@/lib/people/directory-window";
 
 type OrgUnitOption = { id: string; name: string };
 type TeamOption = {
@@ -18,6 +18,8 @@ type SeasonOption = { id: string; name: string };
 type PersonsPageClientProps = {
   initialRole?:"alle"|"spieler"|"trainer_staff";
   persons: PersonDirectoryRow[];
+  initialWindow?:DirectoryWindow;
+  readWindowAction?:DirectoryReadAction;
   orgUnits: OrgUnitOption[];
   teams: TeamOption[];
   activeSeason: SeasonOption | null;
@@ -32,6 +34,8 @@ type PersonsPageClientProps = {
 export default function PersonsPageClient({
   initialRole,
   persons,
+  initialWindow,
+  readWindowAction,
   orgUnits,
   teams,
   activeSeason,
@@ -71,6 +75,8 @@ export default function PersonsPageClient({
     <>
       <PersonDirectory initialRole={initialRole}
         persons={persons}
+        initialWindow={initialWindow}
+        readWindowAction={readWindowAction}
         orgUnits={orgUnits}
         teams={teams}
         clubName={clubName}

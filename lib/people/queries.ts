@@ -49,7 +49,7 @@ const directoryStaffKeys = {
 
 /** The directory only needs display and filter fields. Keep the full API contract separate. */
 import { clubLabelSelect, mapClubLabels } from "./directory-labels";
-export async function getPersonDirectoryRows(tenantId: string, day?:string, includeContact = false) {
+export async function getPersonDirectoryRows(tenantId: string, day?:string, includeContact = false, includeImages = true) {
   const currentTeamSeason = {
     team: { tenantId, isActive: true },
     ...currentTeamSeasonWhere(),
@@ -65,7 +65,7 @@ export async function getPersonDirectoryRows(tenantId: string, day?:string, incl
       trainerTeamMembers:{where:{teamSeason:currentTeamSeason,status:"ACTIVE"},select:{id:true},take:1},
       displayName: true, firstName: true, lastName: true,
       // Contact search and display are a separate, explicit tenant-wide grant.
-      email: includeContact, imageUrl: true, isActive: true,
+      email: includeContact, imageUrl: includeImages, isActive: true,
       playerSquadMembers: {
         where: { teamSeason: currentTeamSeason, status: { in: ["ACTIVE", "INJURED", "ABSENT"] } },
         select: { id: true, teamSeason },
@@ -110,7 +110,7 @@ export async function getPersonDirectoryRows(tenantId: string, day?:string, incl
       trainerProfile:person.isTrainer||person.trainerTeamMembers.length>0,
       name: person.displayName || person.firstName + " " + person.lastName,
       email: includeContact ? person.email ?? null : null,
-      imageUrl: person.imageUrl,
+      imageUrl: includeImages ? person.imageUrl ?? null : null,
       isActive: person.isActive,
       assignments,
     };

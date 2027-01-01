@@ -5,7 +5,7 @@
   ],
   "impact": "web-only",
   "compatibility": "unchanged",
-  "reason": "OA11 web people-directory field minimization and shared read-only family navigation query. Existing consent and native participant contracts are unchanged; imported relationships remain navigation-only. No new UI layout or authoritative guardian or payer rights.",
+  "reason": "OA11 web people-directory field minimization and shared read-only family navigation query. Existing consent and native participant contracts are unchanged; imported relationships remain navigation-only. No new UI layout or authoritative guardian or payer rights. Main directory sends a bounded 40-person server window and hydrates only page images; canonical filtering remains on the server. No native contract change.",
   "access": "Reuse fresh tenant-scoped PEOPLE_VIEW and separate PEOPLE_CONTACT_VIEW on the web page; no new grants, no shared cache. Filter parent window only after resolving global ambiguity; no contact/photo fields in the directory family projection.",
-  "verification": "Run existing and new exact disposable migrated fixture tests for authorized contact, ambiguity, inactive/foreign, bounded empty/invalid input and 800 synthetic people. Authenticated 1440/390/320 privacy and search checks and separate native role and release evidence still HOLD."
+  "verification": "Run existing and new exact disposable migrated fixture tests for authorized contact, ambiguity, inactive/foreign, bounded empty/invalid input and 800 synthetic people. Authenticated 1440/390/320 privacy and search checks and separate native role and release evidence still HOLD. Existing productivity candidate passed authenticated contact and consent paging; new candidate requires 33 exact directory cases and browser 40/15 page/filter/reset evidence. Full database filtering and scale remain pending."
 }

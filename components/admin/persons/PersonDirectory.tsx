@@ -13,9 +13,8 @@ import { PersonPreview } from "@/components/shared/PersonPreview";
 import AdminStatusPill from "@/components/admin/shared/AdminStatusPill";
 import { EmptyState } from "@/components/ui/page";
 import { PersonRolePills } from "./PersonRolePills";
-import { PERSON_FUNCTION_GROUPS, getPersonFunctionLabel } from "@/lib/people/functions";
-import type { PersonDirectoryRow as DirectoryEntry } from "@/lib/people/queries";
-type PersonDirectoryRow = DirectoryEntry & { linkedChildren?: string[]; club?: import("@/lib/people/directory-labels").ClubLabels };
+import { getPersonFunctionLabel } from "@/lib/people/functions";
+import { badges,classified,matchesDirectoryFilter,DIRECTORY_PAGE_SIZE as BATCH_SIZE,type DirectoryWindow,type DirectoryFilter,type DirectoryReadAction,type PersonDirectoryRow,type QuickFilter } from "@/lib/people/directory-window";
 import PersonDeleteButton from "./PersonDeleteButton";
 
 type OrgUnitOption = { id: string; name: string };
@@ -24,22 +23,14 @@ type TeamOption = { id: string; name: string; shortName?: string | null };
 type PersonDirectoryProps = {
   initialRole?:QuickFilter;
   persons: PersonDirectoryRow[];
+  initialWindow?:DirectoryWindow;
+  readWindowAction?:DirectoryReadAction;
   orgUnits: OrgUnitOption[];
   teams: TeamOption[];
   clubName?: string;
   canDelete?: boolean;
   onAddPerson?: () => void;
 };
-
-const BATCH_SIZE = 40;
-
-type QuickFilter =
-  | "alle"
-  | "spieler"
-  | "trainer_staff"
-  | "vereinsleitung"
-  | "freiwillige"
-  | "funktionen" | "mitglieder" | "ohne_zuordnung";
 
 const QUICK_FILTERS: { key: QuickFilter; label: string }[] = [
   { key: "alle", label: "Alle" },
@@ -51,45 +42,6 @@ const QUICK_FILTERS: { key: QuickFilter; label: string }[] = [
   { key: "funktionen", label: "Weitere Funktionen" },
   { key: "ohne_zuordnung", label: "Zuordnung prüfen" },
 ];
-
-const FUNCTION_GROUPS: Record<string, string[]> = {
-  spieler: ["SPIELER"],
-  trainer_staff: [...PERSON_FUNCTION_GROUPS.TRAINER_STAFF, "CARE", "EQUIPMENT"],
-  vereinsleitung: ["VEREINSFUNKTIONAER", "VORSTANDSMITGLIED", "PRAESIDENT", "VIZEPRAESIDENT", "KOORDINATOR"],
-  freiwillige: ["FREIWILLIGER"],
-};
-
-function classified(p: PersonDirectoryRow) {
-  return !!(p.assignments.length || p.linkedChildren?.length || p.club?.player ||
-    p.club?.functions.length || p.club?.external.length || p.club?.memberships.length);
-}
-
-function badges(p: PersonDirectoryRow) {
-  const c = p.club;
-  if (!p.isActive && !classified(p)) return p.club?.account ? ["Benutzerkonto"] : [];
-  if (!classified(p)) return c?.account ? ["Benutzerkonto", "Zuordnung prüfen"] : ["Zuordnung prüfen"];
-  if (!c) return [];
-  return [...new Set([
-    ...(c.player && !p.assignments.some(a=>a.functionKey==="SPIELER") ? ["Spieler/in"] : []),
-    ...(c.player && !p.assignments.some(a=>a.team) && !c.external.length ? ["Ohne Team"] : []),
-    ...c.external.map(name=>name+" · Extern"), ...c.functions, ...c.memberships,
-  ])];
-}
-
-function matchesQuickFilter(person: PersonDirectoryRow, filter: QuickFilter): boolean {
-  if (filter === "alle") return true;
-  if (filter === "ohne_zuordnung") {
-    return person.isActive && !classified(person);
-  }
-  if (filter === "trainer_staff" && person.trainerProfile) return true;
-  if (filter === "spieler" && person.club?.player) return true;
-  if (filter === "mitglieder") return !!person.club?.memberships.length;
-  if (filter === "funktionen") return !!person.club?.functions.length;
-  const keys = FUNCTION_GROUPS[filter] ?? [];
-  return person.assignments.some(
-    (a) => a.status === "ACTIVE" && a.functionKey && keys.includes(a.functionKey),
-  );
-}
 
 function AssignmentTag({
   assignment,
@@ -108,6 +60,8 @@ function AssignmentTag({
 export default function PersonDirectory({
   initialRole="alle",
   persons,
+  initialWindow,
+  readWindowAction,
   orgUnits,
   teams,
   clubName,
@@ -133,71 +87,69 @@ export default function PersonDirectory({
     !deletedIds.has(p.id) && p.isActive === (filterStatus === "active")
   ), [persons, filterStatus, deletedIds]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-
-    return visiblePersons.filter((p) => {
-      // Text search
-      if (q) {
-        const fullName = p.name.toLowerCase();
-        const email = (p.email ?? "").toLowerCase();
-        if (!badges(p).some(b=>b.toLowerCase().includes(q)) && !fullName.includes(q) && !email.includes(q) && !p.linkedChildren?.some(name=>name.toLowerCase().includes(q))) return false;
-      }
-
-      // Quick filter
-      if (!matchesQuickFilter(p, quickFilter)) return false;
-
-      // OrgUnit filter
-      if (filterOrgUnitId) {
-        const hasOrgUnit = p.assignments.some(
-          (a) => a.orgUnit?.id === filterOrgUnitId,
-        );
-        if (!hasOrgUnit) return false;
-      }
-
-      // Team filter
-      if (filterTeamId) {
-        const hasTeam = p.assignments.some((a) => a.team?.id === filterTeamId);
-        if (!hasTeam) return false;
-      }
-
-
-      return true;
-    });
-  }, [visiblePersons, query, quickFilter, filterOrgUnitId, filterTeamId]);
-
-  // Keep filters global, but mount only the requested rows and their avatars.
   const [limit, setLimit] = useState(BATCH_SIZE);
-  const visible = filtered.slice(0, limit);
+  const [page,setPage]=useState(0);
+  const [remoteChanged,setRemoteChanged]=useState(false);
+  const [requestEpoch,setRequestEpoch]=useState(0);
+  const filter=useMemo<DirectoryFilter>(()=>({query,role:quickFilter,orgUnitId:filterOrgUnitId,teamId:filterTeamId,status:filterStatus,page}),
+    [query,quickFilter,filterOrgUnitId,filterTeamId,filterStatus,page]);
+  const requestKey=JSON.stringify(filter)+":"+requestEpoch;
+  const [snapshot,setSnapshot]=useState<{source:DirectoryWindow;key:string;window:DirectoryWindow|null}|null>(null);
+  const remote=initialWindow!==undefined;
+  const currentWindow=remote ? !remoteChanged ? initialWindow
+    : snapshot && snapshot.source===initialWindow && snapshot.key===requestKey ? snapshot.window : undefined : undefined;
+  const loading=remote&&currentWindow===undefined;
+  const failed=remote&&currentWindow===null;
+  useEffect(()=>{
+    if(!initialWindow||!readWindowAction||!remoteChanged)return;
+    let active=true;
+    // Search, page and filter updates share a single latest-result identity.
+    // No stale rows survive a changed query or denied response.
+    const timer=setTimeout(()=>{
+      void readWindowAction(filter).then(result=>{
+        if(active)setSnapshot({source:initialWindow,key:requestKey,window:result.ok?result.page:null});
+      }).catch(()=>{if(active)setSnapshot({source:initialWindow,key:requestKey,window:null});});
+    },180);
+    return ()=>{active=false;clearTimeout(timer);};
+  },[initialWindow,readWindowAction,remoteChanged,filter,requestKey]);
+  const resetWindow=useCallback(()=>{
+    setLimit(BATCH_SIZE);setPage(0);setRemoteChanged(true);setRequestEpoch(n=>n+1);
+  },[]);
+  const filtered=useMemo(()=>visiblePersons.filter(p=>matchesDirectoryFilter(p,filter)),[visiblePersons,filter]);
+  const visible=remote ? (currentWindow?.rows??[]).filter(p=>!deletedIds.has(p.id)) : filtered.slice(0,limit);
+  const total=remote ? currentWindow?.total??0 : filtered.length;
+  const statusCount=remote ? currentWindow?.statusCount??0 : visiblePersons.length;
+  const allCount=remote ? currentWindow?.allCount??0 : persons.length;
+  const assignedCount=remote ? currentWindow?.assignedCount??0 : visiblePersons.filter(classified).length;
   const list = useRef<HTMLDivElement>(null);
+  const searchInput=useRef<HTMLInputElement>(null);
   const focusIndex = useRef<number | null>(null);
   useEffect(() => {
-    if (focusIndex.current === null) return;
-    list.current?.children[focusIndex.current]?.querySelector("a")?.focus({ preventScroll: true });
+    if (focusIndex.current === null || loading) return;
+    const target=list.current?.children[focusIndex.current]?.querySelector("a");
+    if(target)target.focus();else searchInput.current?.focus();
     focusIndex.current = null;
-  }, [limit]);
+  }, [limit,currentWindow,loading]);
 
   const clearFilters = useCallback(() => {
-    setLimit(BATCH_SIZE);
+    resetWindow();
     setFilterOrgUnitId("");
     setFilterTeamId("");
     setFilterStatus("active");
-  }, []);
-
-  const assignedCount = visiblePersons.filter(classified).length;
+  }, [resetWindow]);
 
   return (
     <div className="space-y-5">
       {/* KPI row */}
       <dl aria-label="Personenübersicht" className="grid gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:grid-cols-3 sm:gap-4 sm:p-5">
         {[
-          [filterStatus === "inactive" ? "Inaktive Personen" : "Aktive Personen", visiblePersons.length],
+          [filterStatus === "inactive" ? "Inaktive Personen" : "Aktive Personen", statusCount],
           ["Mit Zuordnung", assignedCount],
-          [filterStatus === "inactive" ? "Ohne Zuordnung" : "Zuordnung prüfen", visiblePersons.length - assignedCount],
+          [filterStatus === "inactive" ? "Ohne Zuordnung" : "Zuordnung prüfen", statusCount - assignedCount],
         ].map(([label, count]) => (
           <div key={label} className="flex min-w-0 items-center justify-between gap-2 sm:flex-col sm:items-start sm:justify-start sm:border-l sm:border-[var(--border)] sm:pl-5 sm:first:border-0 sm:first:pl-0">
             <dt className="text-sm font-medium text-[var(--text-2)]">{label}</dt>
-            <dd className="text-base font-bold tabular-nums text-[var(--foreground)] sm:text-2xl">{count}</dd>
+            <dd className="text-base font-bold tabular-nums text-[var(--foreground)] sm:text-2xl">{loading||failed ? "–" : count}</dd>
           </div>
         ))}
       </dl>
@@ -208,17 +160,19 @@ export default function PersonDirectory({
           <Search className="h-4 w-4 flex-shrink-0 text-[var(--muted)]" />
           <input
             type="text"
+            ref={searchInput}
             aria-label="Personen suchen"
             className="h-full min-w-0"
             placeholder="Personen suchen…"
             value={query}
-            onChange={(e) => { setLimit(BATCH_SIZE); setQuery(e.target.value); }}
+            onChange={(e) => { resetWindow(); setQuery(e.target.value); }}
             autoComplete="off"
+            maxLength={180}
           />
           {query ? (
             <button
               type="button"
-              onClick={() => { setLimit(BATCH_SIZE); setQuery(""); }}
+              onClick={() => { resetWindow(); setQuery(""); }}
               className="min-h-11 flex-shrink-0 text-sm font-medium text-[var(--muted)] hover:text-[var(--foreground)]"
             >
               Suche leeren
@@ -254,7 +208,7 @@ export default function PersonDirectory({
               <select
                 id={filterId + "-Organisationseinheit"}
                 value={filterOrgUnitId}
-                onChange={(e) => { setLimit(BATCH_SIZE); setFilterOrgUnitId(e.target.value); }}
+                onChange={(e) => { resetWindow(); setFilterOrgUnitId(e.target.value); }}
                 className="fca-input min-h-11 min-w-0 max-w-full"
               >
                 <option value="">Alle</option>
@@ -270,7 +224,7 @@ export default function PersonDirectory({
               <select
                 id={filterId + "-Team"}
                 value={filterTeamId}
-                onChange={(e) => { setLimit(BATCH_SIZE); setFilterTeamId(e.target.value); }}
+                onChange={(e) => { resetWindow(); setFilterTeamId(e.target.value); }}
                 className="fca-input min-h-11 min-w-0 max-w-full"
               >
                 <option value="">Alle</option>
@@ -287,7 +241,7 @@ export default function PersonDirectory({
                 id={filterId + "-Status"}
                 value={filterStatus}
                 onChange={(e) => {
-                  setLimit(BATCH_SIZE);
+                  resetWindow();
                   setFilterStatus(e.target.value === "inactive" ? "inactive" : "active");
                 }}
                 className="fca-input min-h-11 min-w-0 max-w-full"
@@ -319,7 +273,7 @@ export default function PersonDirectory({
             key={f.key}
             aria-pressed={quickFilter === f.key}
             type="button"
-            onClick={() => { setLimit(BATCH_SIZE); setQuickFilter(f.key); }}
+            onClick={() => { resetWindow(); setQuickFilter(f.key); }}
             className={`min-h-11 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
               quickFilter === f.key
                 ? "bg-[var(--sce-primary)] text-white shadow-sm"
@@ -332,15 +286,21 @@ export default function PersonDirectory({
       </div>
 
       {/* Result count */}
-      {(query.trim() || quickFilter !== "alle" || hasActiveFilters) ? (
+      {!loading && !failed && (query.trim() || quickFilter !== "alle" || hasActiveFilters) ? (
         <p className="text-sm text-[var(--muted)]">
-          {filtered.length} von {visiblePersons.length}{" "}
-          {visiblePersons.length === 1 ? "Person" : "Personen"}
+          {total} von {statusCount}{" "}
+          {statusCount === 1 ? "Person" : "Personen"}
         </p>
       ) : null}
 
       {/* List */}
-      {persons.length === 0 ? (
+      {loading ? (
+        <p role="status" className="py-6 text-sm text-[var(--muted)]">Personen werden geladen…</p>
+      ) : failed ? (
+        <div role="alert" className="rounded-xl border border-[var(--border)] p-4 text-sm">
+          Personen konnten nicht geladen werden. <button type="button" className="fca-button-secondary min-h-11" onClick={()=>setRequestEpoch(n=>n+1)}>Erneut versuchen</button>
+        </div>
+      ) : allCount === 0 ? (
         <EmptyState
           icon={<ProductDomainSceIcon name="people" size={48} />}
           heading="Noch keine Personen erfasst"
@@ -361,7 +321,7 @@ export default function PersonDirectory({
             )
           }
         />
-      ) : filtered.length === 0 ? (
+      ) : total === 0 ? (
         <EmptyState
           icon={<UserX className="h-10 w-10" />}
           heading="Keine Treffer"
@@ -503,21 +463,31 @@ export default function PersonDirectory({
         </div>
       )}
 
-      {filtered.length > 0 && (
+      {!loading && !failed && total > 0 && (
         <div className="flex flex-col items-center gap-2">
           <p role="status" className="text-center text-xs text-[var(--muted)]">
-            {visible.length < filtered.length ? visible.length + " von " : ""}{filtered.length}{" "}
-            {filtered.length === 1 ? "Person" : "Personen"} angezeigt
+            {remote && currentWindow && total>BATCH_SIZE
+              ? `${currentWindow.page*BATCH_SIZE+1}–${currentWindow.page*BATCH_SIZE+visible.length} von ${total}`
+              : visible.length < total ? visible.length + " von " + total : total}{" "}
+            {total === 1 ? "Person" : "Personen"} angezeigt
           </p>
-          {visible.length < filtered.length && (
+          {remote && currentWindow && currentWindow.pages>1 ? (
+            <nav aria-label="Personenseiten" className="flex flex-wrap items-center justify-center gap-2">
+              <button type="button" className="fca-button-secondary min-h-11" disabled={currentWindow.page===0}
+                onClick={()=>{focusIndex.current=0;setRemoteChanged(true);setRequestEpoch(n=>n+1);setPage(currentWindow.page-1);}}>Zurück</button>
+              <span className="text-xs tabular-nums text-[var(--muted)]">Seite {currentWindow.page+1} von {currentWindow.pages}</span>
+              <button type="button" className="fca-button-secondary min-h-11" disabled={currentWindow.page+1>=currentWindow.pages}
+                onClick={()=>{focusIndex.current=0;setRemoteChanged(true);setRequestEpoch(n=>n+1);setPage(currentWindow.page+1);}}>Weiter</button>
+            </nav>
+          ) : !remote && visible.length < total ? (
             <button type="button" className="fca-button-secondary min-h-11"
               onClick={() => {
                 focusIndex.current = visible.length;
                 setLimit(current => current + BATCH_SIZE);
               }}>
-              Weitere {Math.min(BATCH_SIZE, filtered.length - visible.length)} anzeigen
+              Weitere {Math.min(BATCH_SIZE,total-visible.length)} anzeigen
             </button>
-          )}
+          ) : null}
         </div>
       )}
 
@@ -533,6 +503,7 @@ export default function PersonDirectory({
           onSuccess={() => {
             setDeletedIds((prev) => new Set([...prev, personToDelete.id]));
             setPersonToDelete(null);
+            if(remote){setRemoteChanged(true);setRequestEpoch(n=>n+1);}
             router.refresh();
           }}
         />

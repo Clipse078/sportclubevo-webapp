@@ -1,5 +1,7 @@
 import { membershipDayForTenant } from "@/lib/people/membership-validation";
-import { familyDirectoryChildren } from "@/lib/people/family-edges";
+import { initialDirectoryFilter, buildDirectoryWindow } from "@/lib/people/directory-window";
+import { readPersonDirectoryWindow } from "@/lib/people/directory-window-reader";
+import { readPeopleDirectoryPage } from "./directory-actions";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { resolveRequestAnyPermission } from "@/lib/permissions/resolve-request-any-permission";
 import {ConsentCampaignPanel} from "@/components/consent/ConsentCampaignPanel";
@@ -11,7 +13,6 @@ import { PERMISSIONS } from "@/lib/permissions/permissions";
 import { PERSON_CREATE_PERMISSIONS } from "@/lib/people/person-create-authorization";
 import { getActiveTenantId } from "@/lib/tenants/active-tenant";
 import {
-  getPersonDirectoryRows,
   getOrgUnitsForTenant,
   getTeamsForTenant,
   getActiveSeasonForTenant,
@@ -35,21 +36,14 @@ export default async function PersonsPage({searchParams}:{searchParams:Promise<{
   const contactAccess = tenantId && tenant?.id===tenantId
     ? resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenantId).then(result => result.kind==="granted")
     : Promise.resolve(false);
-  const [persons,orgUnits,teams,activeSeason,edges,create,assign] = await Promise.all([
-    tenantId ? contactAccess.then(allowed => getPersonDirectoryRows(tenantId,membershipDay,allowed)) : [],
+  const [directory,orgUnits,teams,activeSeason,create,assign] = await Promise.all([
+    tenantId && tenant?.id===tenantId ? contactAccess.then(allowed => readPersonDirectoryWindow(tenantId,membershipDay,allowed,initialDirectoryFilter(initialRole))) : buildDirectoryWindow([],initialDirectoryFilter(initialRole)),
     tenantId ? getOrgUnitsForTenant(tenantId) : [],
     tenantId ? getTeamsForTenant(tenantId) : [],
     tenantId ? getActiveSeasonForTenant(tenantId) : null,
-    tenantId ? contactAccess.then(allowed => allowed ? familyDirectoryChildren(tenantId,membershipDay) : []) : [],
     tenantId ? resolveRequestAnyPermission(PERSON_CREATE_PERMISSIONS,tenantId) : null,
     tenantId ? resolveRequestAnyPermission([PERMISSIONS.PEOPLE_MANAGE],tenantId) : null,
   ]);
-  const childNames = new Map<string,string[]>();
-  for (const edge of edges) {
-    const names=childNames.get(edge.parentId) ?? [];
-    names.push(edge.childName);
-    childNames.set(edge.parentId,names);
-  }
   const orgUnitOptions = orgUnits.map((ou) => ({ id: ou.id, name: ou.name }));
   const teamOptions = teams.map((t) => ({
     id: t.id,
@@ -99,7 +93,9 @@ export default async function PersonsPage({searchParams}:{searchParams:Promise<{
         <PersonsPageClient
           clubName={tenant?.id===tenantId?tenant?.name:undefined}
           key={initialRole} initialRole={initialRole}
-          persons={persons.map(p=>({...p,linkedChildren:childNames.get(p.id)}))}
+          persons={[]}
+          initialWindow={directory}
+          readWindowAction={readPeopleDirectoryPage}
           orgUnits={orgUnitOptions}
           teams={teamOptions}
           activeSeason={activeSeason}
