@@ -1044,7 +1044,7 @@ button {
 /* SCE-DS2-03 — sporting display roles on Barlow Condensed + Inter body */
 .sce-type-page-title {
   color: var(--sce-color-text-primary);
-  font-family: var(--font-workspace-page-title, var(--font-display)), "Barlow Condensed", Arial, sans-serif;
+  font-family: var(--font-display), "Barlow Condensed", Arial, sans-serif;
   font-size: var(--sce-fs-page-title);
   font-weight: var(--sce-fw-page-title);
   font-style: italic;

@@ -6,7 +6,6 @@ import { OperationForm } from "@/lib/club-operations/OperationForm";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { SceWorkspaceChrome } from "@/components/sce/workspace/SceWorkspaceChrome";
-import { materialTitleFont } from "./title-font";
 import { prisma } from "@/lib/db/prisma";
 import { type inventoryContext,operationTime } from "@/lib/club-operations/access";
 import {currentOperationAuthority} from "@/lib/club-operations/mutation-authority";
@@ -74,11 +73,11 @@ export async function renderMaterialManagement(ctx:Awaited<ReturnType<typeof inv
       if(pick("vergleich")==="1"){
         if(!selected||!await canReviewReceiptBillVariance(t,user))notFound();
         const href=path+"?"+new URLSearchParams({sicht:"teambedarf",belege:"1",belegCart:cartId,belegArtikel:articleId,belegZugang:revision});
-        return <SceWorkspaceChrome className={`sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0 ${materialTitleFont.variable}`} density="dense" header={{title:"Rechnung und Finanzverpflichtung vergleichen",primaryAction:<a className={button} href={href}>Zum Rechnungsbeleg</a>}}>
+        return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Rechnung und Finanzverpflichtung vergleichen",primaryAction:<a className={button} href={href}>Zum Rechnungsbeleg</a>}}>
           <ReceiptBillVariance tenant={t} user={user} receipt={selected} search={pick("vergleichSuche").trim()} commitmentId={pick("verpflichtung")||null}/>
         </SceWorkspaceChrome>;
       }
-      return <SceWorkspaceChrome className={`sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0 ${materialTitleFont.variable}`} density="dense" header={{title:"Wareneingang und Rechnungsbelege",primaryAction:<a className={button} href={path+"?sicht=teambedarf"}>Zum Teambedarf</a>}}>
+      return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Wareneingang und Rechnungsbelege",primaryAction:<a className={button} href={path+"?sicht=teambedarf"}>Zum Teambedarf</a>}}>
         <ReceiptBillRegister tenant={t} user={user} selected={selected} search={pick("belegSuche").trim()} notice={pick("belegNotice")} queueFilter={pick("belegSchritt")} queueSearch={pick("belegListeSuche")} queuePage={pick("belegSeite")}/>
       </SceWorkspaceChrome>;
     }
@@ -86,7 +85,7 @@ export async function renderMaterialManagement(ctx:Awaited<ReturnType<typeof inv
     if(receiptCart){
       const evidence=await loadCartReceiptEvidence(ctx.t,ctx.user,receiptCart,receiptArticle);
       const notice=pick("receiptNotice");
-      return <SceWorkspaceChrome className={`sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0 ${materialTitleFont.variable}`} density="dense" header={{title:"Wareneingang zuordnen",primaryAction:<a className={button} href={path+"?sicht=teambedarf"}>Zum Teambedarf</a>}}><div className="space-y-4">
+      return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Wareneingang zuordnen",primaryAction:<a className={button} href={path+"?sicht=teambedarf"}>Zum Teambedarf</a>}}><div className="space-y-4">
         <p className="text-sm">Bereits gebuchte physische Zugänge einem geprüften Teambedarf zuordnen. Keine neue Bestandsbuchung, Reservierung oder Finanzfreigabe.</p>
         {notice==="linked"?<p role="status">Wareneingang zugeordnet.</p>:["stale","invalid"].includes(notice)?<p role="alert">Zuordnung nicht gespeichert. Bitte neu laden.</p>:null}
         {evidence?<section className={panel}><h2 className="font-semibold">{evidence.title}</h2><p>{evidence.planned} geprüfter Bedarf · {evidence.linked} Wareneingang zugeordnet · {Math.max(0,(evidence.planned??0)-evidence.linked)} ohne Zuordnung</p>
@@ -106,7 +105,7 @@ export async function renderMaterialManagement(ctx:Awaited<ReturnType<typeof inv
     const canSupplier=await canPreviewSupplierDraft(t,user);
     const canBills=await canMatchReceiptBill(t,user);
     const notice=pick("cartNotice");
-    return <SceWorkspaceChrome className={`sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0 ${materialTitleFont.variable}`} density="dense" header={{title:"Team-Materialbedarf",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}><div className="space-y-4">
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Team-Materialbedarf",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}><div className="space-y-4">
       <InventoryViewNav teams={false} showTeams={ctx.teams} showTeamDemand teamDemand showOrders={ctx.teams&&ctx.people} showSupplierDraft={canSupplier}/>
       <div className="flex flex-wrap gap-2">
         {canSupplier&&<a className={button} href={path+"?sicht=lieferanten&quelle=geprueft"}>Geprüfte Team-Fehlmengen planen</a>}
@@ -153,7 +152,7 @@ export async function renderMaterialManagement(ctx:Awaited<ReturnType<typeof inv
     const {mayManageOrders,orderRegister}=orderScope;
     const registerHref=(n:number)=>path+"?sicht=lieferanten&quelle=geprueft&bestellseite="+n+"#bestellregister";
     if(!await canPreviewSupplierDraft(t,user))notFound();
-    return <SceWorkspaceChrome className={`sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0 ${materialTitleFont.variable}`} density="dense" header={{title:"Lieferantenentwürfe",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}>
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense" header={{title:"Lieferantenentwürfe",primaryAction:<a className={button} href={path}>Zum Bestand</a>}}>
       <div className="space-y-4"><InventoryViewNav teams={false} showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people} supplierDraft showSupplierDraft showTeamDemand={ctx.teams}/>
         <nav aria-label="Bedarfsquelle" className="flex flex-wrap gap-2"><a className={reviewed?button:primary} aria-current={!reviewed?"page":undefined} href={path+"?sicht=lieferanten"}>Kit-Planung</a><a className={reviewed?primary:button} aria-current={reviewed?"page":undefined} href={path+"?sicht=lieferanten&quelle=geprueft"}>Geprüfte Team-Fehlmengen</a></nav>
         {source?<SupplierDraftWorkspace key={reviewed?"reviewed":"kit"} reviewed={reviewed} lines={source.lines} suppliers={source.suppliers} preview={(reviewed?previewReviewedSupplierDraft:previewSupplierDraft).bind(null,t,user)} quotePreview={previewSupplierQuotePolicy.bind(null,t,user,reviewed)} orderRegister={orderRegister} loadCommitments={mayManageOrders?loadOrderCommitments.bind(null,t,user):undefined} captureOrder={mayManageOrders?captureExternalSupplierOrder.bind(null,t,user):undefined}/>:<p role="alert">Bedarf nicht verfügbar. Es werden keine unvollständigen Zahlen angezeigt.</p>}
@@ -171,7 +170,7 @@ export async function renderMaterialManagement(ctx:Awaited<ReturnType<typeof inv
   if(pick("sicht")==="bestellungen"&&!id&&!creating){
     if(!ctx.teams||!ctx.people)notFound();
     const result=await readMaterialQueue(ctx);
-    return <SceWorkspaceChrome className={`sce-premium-workspace mx-auto w-full max-w-[1440px] min-w-0 ${materialTitleFont.variable}`} density="dense"
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1440px] min-w-0" density="dense"
       header={{title:"Bestellungen",description:"Team-Anfragen, Lagerverfügbarkeit und Beschaffungsprüfung"}}>
       <div className="min-w-0 space-y-4 text-sm" id="inventory">
         <InventoryViewNav teams={false} orders showOrders showTeams showTeamDemand showSupplierDraft={await canPreviewSupplierDraft(t,user)}/>
@@ -183,7 +182,7 @@ export async function renderMaterialManagement(ctx:Awaited<ReturnType<typeof inv
     const filter=parseCatalogFilter(params);
     const view=await readStockCatalog(ctx,filter);
     const photoViews=view.ok?await readArticlePhotoViews(ctx,view.items.map(i=>i.id)):{photos:{}};
-    return <SceWorkspaceChrome className={`sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0 ${materialTitleFont.variable}`} density="dense"
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-3 text-sm">
         <InventoryViewNav teams={false} catalog showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams}/>
@@ -197,7 +196,7 @@ export async function renderMaterialManagement(ctx:Awaited<ReturnType<typeof inv
     const filter=parseReportFilter(params.status,params.q);
     const report=await readInventoryReport(ctx,filter);
     const page=pick("seite");
-    return <SceWorkspaceChrome className={`sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0 ${materialTitleFont.variable}`} density="dense"
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-4 text-sm">
         <InventoryViewNav teams={false} report showTeams={ctx.teams} showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams}/>
@@ -216,7 +215,7 @@ export async function renderMaterialManagement(ctx:Awaited<ReturnType<typeof inv
     const activeSeason=eligible.some(s=>s.id===season);
     const kits=activeSeason?await readTeamKit(t,user,team,season):null;
     if(team&&!await currentOperationAuthority(prisma,t,user,{material:true,teams:true,people:ctx.people}))notFound();
-    return <SceWorkspaceChrome className={`sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0 ${materialTitleFont.variable}`} density="dense"
+    return <SceWorkspaceChrome className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0" density="dense"
       header={{title:"Material & Inventar",primaryAction:<a className={primary} href={path+"?new=1"}>+ Artikel erfassen</a>}}>
       <div id="inventory" className="min-w-0 space-y-4 text-sm">
         <InventoryViewNav teams showOrders={ctx.teams&&ctx.people} showTeamDemand={ctx.teams}/>{Object.hasOwn(notices,notice)&&<p role={notice==="batch"||notice==="kitSaved"?"status":"alert"} className="rounded-xl p-3" data-sce-status-tone={notice==="batch"||notice==="kitSaved"?"success":"waiting"}>{notices[notice as keyof typeof notices]}</p>}<TeamInventoryOverview result={result} selected={team} query={query} status={pick("status")} canHandover={ctx.people}
@@ -294,7 +293,7 @@ export async function renderMaterialManagement(ctx:Awaited<ReturnType<typeof inv
   </OperationForm>;
   if(!await currentOperationAuthority(prisma,t,user,{material:true,people:ctx.people,teams:ctx.teams}))notFound();
   return <SceWorkspaceChrome
-    className={`sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0 ${materialTitleFont.variable}`}
+    className="sce-premium-workspace mx-auto w-full max-w-[1200px] min-w-0"
     density="dense"
     header={{
       title: "Material & Inventar",

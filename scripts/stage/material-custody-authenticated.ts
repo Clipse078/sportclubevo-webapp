@@ -82,19 +82,6 @@ async function main(){
     // Same URL and command precedence after splitting the unrelated client graphs.
     await page.goto(base+path+"?batch=1&item=custody-fixture-ball");
     await page.getByRole("heading",{name:"Synthetic Ball",exact:true}).waitFor();
-    // Assert the actual route-specific 800 italic title font (not a synthetic
-    // readiness marker or an altered performance selector).
-    const titleTypeface=await page.locator("h1.sce-type-page-title").evaluate(async heading=>{
-      const style=getComputedStyle(heading);
-      const family=style.getPropertyValue("--font-workspace-page-title").split(",")[0].trim();
-      const actual=style.fontFamily.split(",")[0].trim().replace(/^["']|["']$/g,"");
-      const expected=family.replace(/^["']|["']$/g,"");
-      const faces=family?await document.fonts.load(`italic 800 32px ${family}`):[];
-      return {same:Boolean(expected)&&actual===expected,loaded:faces.some(face=>face.status==="loaded"),
-        weight:style.fontWeight,style:style.fontStyle};
-    });
-    assert.deepEqual(titleTypeface,{same:true,loaded:true,weight:"800",style:"italic"},
-      "Material title retains the actual brand face with the route-local font preload");
     assert.equal(await page.getByRole("heading",{name:"Sammelbuchung",exact:true}).count(),0);
     await page.goto(base+path+"?batch=1&new=1");
     await page.getByRole("heading",{name:"Artikel erfassen",exact:true}).waitFor();
