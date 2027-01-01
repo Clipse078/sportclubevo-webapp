@@ -1581,14 +1581,14 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
   {
     "route": "/dashboard/players",
     "source": "app/(admin)/dashboard/players/page.tsx",
-    "pageArchitecture": "canonical",
-    "headerFinanceAligned": true,
+    "pageArchitecture": "legacy",
+    "headerFinanceAligned": false,
     "tabsFinanceAligned": false,
-    "typographyConsistent": true,
-    "colorsContrastRisk": false,
+    "typographyConsistent": false,
+    "colorsContrastRisk": true,
     "interactionsLegacy": false,
     "priority": "Low",
-    "action": "DS2-07: align header/tabs tokens"
+    "action": "redirect alias → /dashboard/persons?role=spieler (not a visual surface)"
   },
   {
     "route": "/dashboard/programm",
@@ -2061,14 +2061,14 @@ export const SCE_DS2_06_ROUTE_INVENTORY: SceDs206RouteInventoryEntry[] = [
   {
     "route": "/dashboard/trainers",
     "source": "app/(admin)/dashboard/trainers/page.tsx",
-    "pageArchitecture": "canonical",
-    "headerFinanceAligned": true,
+    "pageArchitecture": "legacy",
+    "headerFinanceAligned": false,
     "tabsFinanceAligned": false,
-    "typographyConsistent": true,
-    "colorsContrastRisk": false,
+    "typographyConsistent": false,
+    "colorsContrastRisk": true,
     "interactionsLegacy": false,
     "priority": "Low",
-    "action": "DS2-07: align header/tabs tokens"
+    "action": "redirect alias → /dashboard/persons?role=trainer_staff (not a visual surface)"
   },
   {
     "route": "/dashboard/training/new",

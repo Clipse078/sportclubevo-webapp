@@ -137,7 +137,8 @@ async function main(){
           kind:"teams",title:"Delayed team "+i,href:"/dashboard/teams/synthetic-"+i,reference:null,status:null,
         }))}});
       });
-      await field.fill("Team");
+      // A standalone "Team" is a scope token and has no query text for remote search.
+      await field.fill("Tea");
       const options=page.getByRole("listbox",{name:"Suchergebnisse"});
       await options.getByRole("option").first().waitFor();
       await field.press("ArrowDown");

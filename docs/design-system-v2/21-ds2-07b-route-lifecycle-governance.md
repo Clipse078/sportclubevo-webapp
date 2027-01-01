@@ -16,9 +16,9 @@ Authenticated browser coverage for this package: **none**.
 | Classification | Count |
 | --- | ---: |
 | Page entries | 309 |
-| Authenticated renderable pages | 241 |
-| Authenticated visual pages (completion denominator) | 234 |
-| Authenticated redirect aliases | 25 |
+| Authenticated renderable pages | 239 |
+| Authenticated visual pages (completion denominator) | 232 |
+| Authenticated redirect aliases | 27 |
 | Public renderable pages | 42 |
 | Public redirect aliases | 1 |
 | Route handlers | 746 |
@@ -32,12 +32,12 @@ Counts below are authenticated renderable pages excluding approved exceptions. T
 
 | Architecture | Count |
 | --- | ---: |
-| CANONICAL | 234 |
+| CANONICAL | 232 |
 | PARTIAL | 0 |
 | LEGACY | 0 |
 | NOT_APPLICABLE | 0 |
 
-Architectural canonical adoption: **234 / 234 (100%)**.
+Architectural canonical adoption: **232 / 232 (100%)**.
 
 ## Verification
 
@@ -45,11 +45,11 @@ Architectural canonical adoption: **234 / 234 (100%)**.
 | --- | ---: |
 | NOT_STARTED | 0 |
 | IN_PROGRESS | 0 |
-| IMPLEMENTED | 226 |
+| IMPLEMENTED | 224 |
 | VERIFIED | 8 |
-| EXCEPTION | 75 |
+| EXCEPTION | 77 |
 
-Verified authenticated visual pages: **8 / 234 (3.4%)**.
+Verified authenticated visual pages: **8 / 232 (3.4%)**.
 
 `IMPLEMENTED` means canonical workspace architecture is present. `VERIFIED` additionally requires recorded visual, accessibility, functional, and responsive evidence.
 
@@ -63,7 +63,7 @@ Unassigned authenticated visual routes: **0**.
 | DS2-07D | 0 | Communication and website CMS |
 | DS2-07E | 0 | Planning, matches, training, tournaments and events |
 | DS2-07F | 0 | Vereinsleitung and remaining workspaces |
-| DS2-07G | 226 | Authenticated visual/accessibility verification and closure |
+| DS2-07G | 224 | Authenticated visual/accessibility verification and closure |
 
 Canonical pages that are not yet visually verified stay on DS2-07G. Legacy and partial pages stay on DS2-07C–F. Existing tracked debt does not fail CI.
 
@@ -74,7 +74,7 @@ Canonical pages that are not yet visually verified stay on DS2-07G. Legacy and p
 | SCE-DS2-07B-EX-PREVIEW | 19 |
 | SCE-DS2-07B-EX-PRINT | 3 |
 | SCE-DS2-07B-EX-PUBLIC | 26 |
-| SCE-DS2-07B-EX-REDIRECT | 27 |
+| SCE-DS2-07B-EX-REDIRECT | 29 |
 
 ## Redirect aliases
 
@@ -88,6 +88,7 @@ Canonical pages that are not yet visually verified stay on DS2-07G. Legacy and p
 | `/dashboard/anliegen-meldungen` | `dynamic` | `app/(admin)/dashboard/anliegen-meldungen/page.tsx` |
 | `/dashboard/finance/income_statement` | `/dashboard/finance/reports` | `app/(admin)/dashboard/finance/income_statement/page.tsx` |
 | `/dashboard/planner` | `/dashboard/planner/week` | `app/(admin)/dashboard/planner/page.tsx` |
+| `/dashboard/players` | `/dashboard/persons?role=spieler` | `app/(admin)/dashboard/players/page.tsx` |
 | `/dashboard/registrations` | `/tenant/:param/cockpit/registrations` | `app/(admin)/dashboard/registrations/page.tsx` |
 | `/dashboard/registrations/archiv` | `/tenant/:param/cockpit/registrations/archiv` | `app/(admin)/dashboard/registrations/archiv/page.tsx` |
 | `/dashboard/registrations/warteliste` | `/tenant/:param/cockpit/registrations/warteliste` | `app/(admin)/dashboard/registrations/warteliste/page.tsx` |
@@ -95,6 +96,7 @@ Canonical pages that are not yet visually verified stay on DS2-07G. Legacy and p
 | `/dashboard/target-groups/[id]` | `/dashboard/communication/zielgruppen/:param` | `app/(admin)/dashboard/target-groups/[id]/page.tsx` |
 | `/dashboard/target-groups/new` | `/dashboard/communication/zielgruppen/new` | `app/(admin)/dashboard/target-groups/new/page.tsx` |
 | `/dashboard/teams/new` | `/dashboard/teams/register` | `app/(admin)/dashboard/teams/new/page.tsx` |
+| `/dashboard/trainers` | `/dashboard/persons?role=trainer_staff` | `app/(admin)/dashboard/trainers/page.tsx` |
 | `/dashboard/veranstaltungen/[eventId]` | `dynamic` | `app/(admin)/dashboard/veranstaltungen/[eventId]/page.tsx` |
 | `/dashboard/website/news/[id]` | `/dashboard/website/news/:param/edit` | `app/(admin)/dashboard/website/news/[id]/page.tsx` |
 | `/vereinsleitung/finanzen` | `dynamic` | `app/(admin)/vereinsleitung/finanzen/page.tsx` |
@@ -244,7 +246,6 @@ None.
 | `/dashboard/planner/new` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/planner/new/page.tsx` |
 | `/dashboard/planner/week` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/planner/week/page.tsx` |
 | `/dashboard/platform` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/platform/page.tsx` |
-| `/dashboard/players` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/players/page.tsx` |
 | `/dashboard/programm` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/programm/page.tsx` |
 | `/dashboard/roles` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/roles/page.tsx` |
 | `/dashboard/roles/[id]` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/roles/[id]/page.tsx` |
@@ -273,7 +274,6 @@ None.
 | `/dashboard/tournamentcenter/[tournamentId]/edit` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/tournamentcenter/[tournamentId]/edit/page.tsx` |
 | `/dashboard/tournamentcenter/new` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/tournamentcenter/new/page.tsx` |
 | `/dashboard/trainer-staff` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/trainer-staff/page.tsx` |
-| `/dashboard/trainers` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/trainers/page.tsx` |
 | `/dashboard/training` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/training/page.tsx` |
 | `/dashboard/training/new` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/training/new/page.tsx` |
 | `/dashboard/training/series/[seriesId]/allocations` | CANONICAL | IMPLEMENTED | Low | `app/(admin)/dashboard/training/series/[seriesId]/allocations/page.tsx` |

@@ -129,9 +129,14 @@ describe("personal-dashboard section outcomes", () => {
       tasks: { authorized: true, preview: [] },
     });
 
+    loadTasks.mockResolvedValueOnce({ authorized: true, count: 2, urgency: { overdueCount: 2 } });
     const attention = await loadPersonalDashboardAttentionSectionOutcome(ctx);
     expect(attention.kind).toBe("success");
     if (attention.kind === "success") {
+      expect(attention.data.attention.items).toEqual([
+        expect.objectContaining({ id: "live-overdue-tasks", title: "2 überfällige Aufgaben" }),
+      ]);
+      expect(attention.data.attention.totalCount).toBe(1);
       expect(attention.degraded).toBe(true);
       expect(attention.isEmpty).toBe(false);
     }
