@@ -2050,6 +2050,7 @@ jobs:
           node_modules/.bin/eslint --max-warnings=0 \
             components/admin/teams/TeamCockpitVisibilityBar.tsx \
             components/admin/teams/TeamVisibilityControls.tsx \
+            components/admin/teams/TeamVisibilityToggleRows.tsx \
             components/admin/teams/TeamRosterSeasonSection.tsx \
             components/admin/teams/TeamHistoricalSeasonRosters.tsx \
             components/admin/teams/TeamRosterOverviewCard.tsx \

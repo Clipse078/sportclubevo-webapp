@@ -107,7 +107,7 @@ function fixture() {
         items={[{requirement, creatorLabel:null, aggregate:null, isOverdue:true}]}
         totalCount={26} page={1} pageCount={2} canCreate={false}
       />
-      <TeamCockpitVisibilityBar teamId="sample" websiteVisible infoboardVisible={false} canManage={false} />
+      <TeamCockpitVisibilityBar teamId="sample" teamSeasonId="sample-season" seasonName="2026/27" seasonActive websiteEnabledForTeam infoboardEnabledForTeam websiteVisible infoboardVisible={false} canManage={false} />
       <AufgabenManagementPagination {...pages} />
       <TrainingManagementPagination {...pages} />
       <SceDensePagination page={1} pageCount={3} pageSize={25} totalItems={75} onPageChange={vi.fn()} />
@@ -318,6 +318,8 @@ it.skipIf(!executablePath)("keeps deadlines, week navigation, team disclosures a
       await controls.nth(1).waitFor({ state: "visible" });
       expect(await controls.count()).toBe(2);
       for (const control of await controls.all()) expect(await control.isDisabled()).toBe(true);
+      expect(await controls.nth(0).getAttribute("aria-checked")).toBe("true");
+      expect(await controls.nth(1).getAttribute("aria-checked")).toBe("false");
       await summary.press("Space");
       await controls.first().waitFor({ state: "hidden" });
       expect(await controls.count()).toBe(0);
