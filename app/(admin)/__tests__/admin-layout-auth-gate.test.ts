@@ -121,4 +121,33 @@ describe("admin layout auth gate", () => {
     expect(await keyFor("u-1","club-a","m-4")).not.toBe(first);
   });
 
+  it("projects the separate platform-only client boundary without changing club navigation", async () => {
+    const { default: AdminLayout } = await import("../layout");
+    function findNavigation(node: ReactNode): React.ReactElement | null {
+      if (Array.isArray(node)) {
+        for (const child of node) {
+          const match = findNavigation(child);
+          if (match) return match;
+        }
+      }
+      if (isValidElement<{children?:ReactNode}>(node)) {
+        if (typeof node.type === "function" && node.type.name === "ResolvedNavigation") return node;
+        return findNavigation(node.props.children);
+      }
+      return null;
+    }
+    for(const [activeTenantId,roleKeys,expected] of [
+      [null,["super_admin"],"PlatformAppShellNavigation"],
+      ["club-a",["super_admin"],"AdaptiveClubNavigation"],
+      ["club-a",[],"AdaptiveClubNavigation"],
+    ] as const){
+      mockAuth.mockResolvedValue({user:{id:"synthetic-user",activeTenantId,roleKeys,email:"synthetic@example.invalid"}});
+      const navigation=findNavigation(await AdminLayout({children:null}));
+      expect(navigation).not.toBeNull();
+      const resolve=navigation!.type as (props:unknown)=>Promise<React.ReactElement>;
+      const rendered=await resolve(navigation!.props);
+      expect((rendered.type as {name?:string}).name).toBe(expected);
+    }
+  });
+
 });

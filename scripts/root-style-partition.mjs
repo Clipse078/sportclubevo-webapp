@@ -2,7 +2,7 @@
 // Additional hover-only links still block on narrow hybrid/mouse viewports.
 export const ROOT_STYLE_BUILD_OPTIONS = Object.freeze({
   minimumConditionalBytes: 4000,
-  criticalTargetBytes: 22000,
+  criticalTargetBytes: 30000,
   maximumConditionalLinks: 1,
 });
 
