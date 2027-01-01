@@ -6,7 +6,7 @@ import type { TeamChatMessageDto } from "@/lib/communication/team/team-chat-serv
 import { formatRequestSlotTime } from "@/lib/communication/team/team-request-presentation";
 
 type Props = {
-  message: TeamChatMessageDto;
+  message: Pick<TeamChatMessageDto, "id" | "subject" | "bodyText" | "unreadForViewer" | "request">;
   pending: boolean;
   onClaim: (communicationId: string, slotId: string) => Promise<void>;
   onUnclaim: (communicationId: string, slotId: string) => Promise<void>;
