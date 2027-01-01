@@ -59,8 +59,11 @@ beforeAll(async()=>{
     ...(i>=20&&i<=23?{dateOfBirth:junior,displayName:"Young fixture "+i}:{}),
   }));
   await db.person.createMany({data:[...personData,{id:"dir-sql-foreign",tenantId:foreign,firstName:"Foreign",lastName:"0000",email:"import@test.invalid",isPlayer:true}]});
+  const category=await db.membershipCategory.create({data:{tenantId:tenant,name:"Élite fixture",normalizedName:"élite fixture",colorHex:"#123456",legacyType:"PASSIVE_MEMBER"}});
   await db.personMembership.createMany({data:[
     {tenantId:tenant,personId:id(7),startsAt:new Date(day),endsAt:new Date(day)},
+    {id:"csv-membership-dir-sql",tenantId:tenant,personId:id(7),startsAt:new Date(day),notes:"CSV-Kategorie: Legacy fixture"},
+    {tenantId:tenant,personId:id(7),startsAt:new Date(day),categoryId:category.id,membershipType:"PASSIVE_MEMBER"},
     {tenantId:tenant,personId:id(8),startsAt:new Date("2025-01-01"),endsAt:new Date("2026-12-31")},
     {tenantId:tenant,personId:id(18),startsAt:new Date("2027-01-02")},
     {tenantId:tenant,personId:id(19),startsAt:new Date("2025-01-01"),status:"ENDED"},
@@ -93,7 +96,7 @@ async function canonical(contact:boolean) {
   return people.map(p=>({...p,linkedChildren:family.filter(f=>f.parentId===p.id).map(f=>f.childName).length?family.filter(f=>f.parentId===p.id).map(f=>f.childName):undefined}));
 }
 async function actual(contact:boolean,filter:DirectoryFilter) {
-  return fixture.db.$transaction((db:Prisma.TransactionClient)=>readStructuredDirectoryWindow(db,tenant,day,contact,filter),{isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead});
+  return readStructuredDirectoryWindow(fixture.db,tenant,day,contact,filter);
 }
 
 describe("structured directory DB page and canonical parity",()=>{
@@ -120,7 +123,10 @@ describe("structured directory DB page and canonical parity",()=>{
       {...empty,teamId:team+"-foreign"},
       {...empty,orgUnitId:unit+"-foreign"},
     ])expect(await actual(false,f)).toEqual(buildDirectoryWindow(all,f));
-    expect((await actual(false,{...empty,role:"mitglieder"})).rows.map(r=>r.id)).toEqual([id(7)]);
+    const members=await actual(false,{...empty,role:"mitglieder"});
+    expect(members.rows.map(r=>r.id)).toEqual([id(7)]);
+    expect(members.rows[0].club?.memberships).toEqual(expect.arrayContaining(["Aktivmitglied","Legacy fixture","Élite fixture"]));
+    expect(members.rows[0].club?.membershipColors?.["Élite fixture"]).toBe("#123456");
     expect((await actual(false,{...empty,teamId:team})).rows.map(r=>r.id)).toEqual([id(10),id(12),id(13)]);
   });
   it("resolves explicit and unique imported families globally before paging; denied readers do not classify or see them",async()=>{
@@ -137,10 +143,13 @@ describe("structured directory DB page and canonical parity",()=>{
     expect(b.rows.find(r=>r.id===id(790))?.linkedChildren).toBeUndefined();
     expect(b.rows.every(r=>r.email===null)).toBe(true);
     expect(a.assignedCount).toBe(b.assignedCount+2);
+    const deniedSelection=await selectStructuredDirectoryPage(fixture.db,tenant,day,false,{...empty,page:19});
+    expect(deniedSelection.details.every(p=>p.email===null)).toBe(true);
+    expect(JSON.stringify(deniedSelection)).not.toContain("@test.invalid");
     expect(JSON.stringify(a)).not.toContain("dir-sql-foreign");
   });
   it("does not read for malformed text/tenant and binds all parameters, never returning global contact fields",async()=>{
-    const raw=vi.fn().mockResolvedValue([{ids:[],family:[{parentId:"rogue",childName:"private"}],page:0,pages:1,total:0,allCount:0,statusCount:0,assignedCount:0}]);
+    const raw=vi.fn().mockResolvedValue([{ids:[],family:[{parentId:"rogue",childName:"private"}],details:[],page:0,pages:1,total:0,allCount:0,statusCount:0,assignedCount:0}]);
     const db={$queryRaw:raw} as unknown as Parameters<typeof selectStructuredDirectoryPage>[0];
     await expect(selectStructuredDirectoryPage(db,"",day,false,empty)).rejects.toThrow();
     await expect(selectStructuredDirectoryPage(db,tenant,day,false,{...empty,query:"literal"})).rejects.toThrow();
@@ -152,6 +161,10 @@ describe("structured directory DB page and canonical parity",()=>{
     expect(bound.text).not.toContain(injected);
     expect(bound.values).toContain(injected);
     expect(bound.text).not.toContain('"GuardianRelationship"');
+    expect(bound.text).not.toContain("p.email");
+    expect(bound.text).toContain("page_details AS");
+    raw.mockResolvedValueOnce([{ids:["missing"],details:[],family:[],page:0,pages:1,total:1,allCount:1,statusCount:1,assignedCount:0}]);
+    await expect(selectStructuredDirectoryPage(db,tenant,day,false,empty)).rejects.toThrow("Invalid directory window");
   });
   it("bounds detailed DB results to 40 and records paired query and payload measurements",async()=>{
     const db=fixture.db;
@@ -172,7 +185,10 @@ describe("structured directory DB page and canonical parity",()=>{
     const bounded=await actual(true,filter);
     expect(selection.ids).toEqual(baseline.result.rows.map(r=>r.id));
     expect(bounded.rows).toHaveLength(40);
-    const boundedBytes=Buffer.byteLength(JSON.stringify([selection,bounded.rows]));
+    // The new exact path performs one raw statement; record its complete returned projection.
+    const boundedBytes=Buffer.byteLength(JSON.stringify(selection));
+    expect(selection.details.map(row=>row.id)).toEqual(selection.ids);
+    expect(selection.details).toHaveLength(40);
     expect(boundedBytes).toBeLessThan(baseline.bytes/5);
     const b:number[]=[],c:number[]=[];
     for(let i=0;i<(realPostgres?20:5);i++){

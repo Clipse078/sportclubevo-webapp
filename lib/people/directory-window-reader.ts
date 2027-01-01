@@ -1,18 +1,22 @@
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { getPersonDirectoryRows } from "./queries";
+import { getPersonDirectoryRows, mapDirectoryRows } from "./queries";
 import { familyDirectoryChildren } from "./family-edges";
 import { buildDirectoryWindow, parseDirectoryFilter, type DirectoryFilter, type DirectoryWindow } from "./directory-window";
 import { selectStructuredDirectoryPage } from "./directory-window-sql";
 
-type StructuredReadDb = Pick<Prisma.TransactionClient,"person"|"$queryRaw">;
+type StructuredReadDb = Pick<Prisma.TransactionClient,"$queryRaw">;
 
-/** Page IDs, counts, family links and detailed rows must share one snapshot.
- * Only these exact IDs receive the full existing label/assignment projection. */
+/** One SQL statement selects counts, family labels and details under the same
+ * PostgreSQL snapshot. Apply the canonical display mapper only to that page. */
 export async function readStructuredDirectoryWindow(db:StructuredReadDb,tenantId:string,day:string,includeContact:boolean,filter:DirectoryFilter):Promise<DirectoryWindow> {
-  const {ids,family,...counts}=await selectStructuredDirectoryPage(db,tenantId,day,includeContact,filter);
+  const {ids,family,details,...counts}=await selectStructuredDirectoryPage(db,tenantId,day,includeContact,filter);
   if (!ids.length) return {...counts,rows:[]};
-  const people=await getPersonDirectoryRows(tenantId,day,includeContact,true,{ids,db});
+  const people=mapDirectoryRows(tenantId,details.map(person=>({
+    ...person,personMemberships:person.personMemberships.map(m=>({
+      ...m,startsAt:new Date(m.startsAt+"T00:00:00.000Z"),endsAt:m.endsAt?new Date(m.endsAt+"T00:00:00.000Z"):null,
+    })),
+  })),includeContact,true);
   const names=new Map<string,string[]>();
   for(const {parentId,childName} of family){
     const children=names.get(parentId)??[];
@@ -36,9 +40,7 @@ export async function readPersonDirectoryWindow(tenantId:string,day:string,inclu
   if(!tenantId)throw Error("Tenant required");
   const filter=parseDirectoryFilter(input);
   if(!filter.query){
-    return prisma.$transaction(db=>readStructuredDirectoryWindow(db,tenantId,day,includeContact,filter),{
-      isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead,
-    });
+    return readStructuredDirectoryWindow(prisma,tenantId,day,includeContact,filter);
   }
   const [people,edges]=await Promise.all([
     getPersonDirectoryRows(tenantId,day,includeContact,false),

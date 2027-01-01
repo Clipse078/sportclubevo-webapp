@@ -19,7 +19,7 @@ import {
   TARGET_L1_SCE_ICONS,
 } from "@/lib/nav/nav-ia-v2/target-ia-matrix";
 import { NAV_IA_V2_DEPTH_CONTRACT } from "@/lib/nav/nav-ia-v2/contracts";
-import { isExcludedAuthenticatedRoute } from "@/lib/nav/nav-ia-v2/scan-authenticated-routes";
+import { isExcludedAuthenticatedRoute, scanAuthenticatedStaticRoutes } from "@/lib/nav/nav-ia-v2/scan-authenticated-routes";
 
 const CLUB_ADMIN_KEYS = Object.values(PERMISSIONS) as PermissionKey[];
 
@@ -94,6 +94,10 @@ describe("SCE-NAV-IA-V2-01 foundation", () => {
   });
 
   it("has no unexpected unregistered authenticated static routes after exclusions", () => {
+    // The dashboard moved under an App Router group; its URL must remain unchanged.
+    const routes = scanAuthenticatedStaticRoutes();
+    expect(routes).toContain("/dashboard");
+    expect(routes.some(route => route.includes("/(personal-dashboard)"))).toBe(false);
     const baseline = computeCompletenessBaseline(CLUB_ADMIN_KEYS, "club");
     expect(baseline.unregisteredAuthenticatedRoutes).toEqual([]);
   });

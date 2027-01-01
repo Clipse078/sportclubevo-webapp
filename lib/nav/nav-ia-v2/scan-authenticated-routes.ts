@@ -12,7 +12,8 @@ function isDynamicSegment(segment: string): boolean {
 }
 
 function segmentToRoutePart(segment: string): string | null {
-  if (isDynamicSegment(segment)) {
+  // App Router route-group folders are organizational only, never URL segments.
+  if (isDynamicSegment(segment) || /^\([^()]+\)$/.test(segment)) {
     return null;
   }
   return segment;

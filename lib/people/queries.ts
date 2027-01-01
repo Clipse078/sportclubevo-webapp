@@ -52,40 +52,54 @@ export async function getPersonDirectoryRows(tenantId: string, day?:string, incl
   if (options.ids !== undefined && (options.ids.length > DIRECTORY_PAGE_SIZE || options.ids.some(id => typeof id !== "string" || !id))) throw Error("Invalid directory page IDs");
   if (options.ids?.length === 0) return [];
   const db = options.db ?? prisma;
+  const rows = await db.person.findMany({
+    where: { tenantId, ...(options.ids ? { id: { in: [...new Set(options.ids)] } } : {}) },
+    orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
+    select: directoryRowSelect(tenantId,day ?? new Date().toISOString().slice(0,10),includeContact,includeImages),
+  });
+  return mapDirectoryRows(tenantId,rows,includeContact,includeImages);
+}
+
+function directoryRowSelect(tenantId:string,day:string,includeContact:boolean,includeImages:boolean) {
   const currentTeamSeason = {
     team: { tenantId, isActive: true },
     ...currentTeamSeasonWhere(),
     status: "ACTIVE",
   } as const;
   const teamSeason = { select: { team: PERSON_ASSIGNMENT_SELECT.team, season:{select:{name:true}} } } as const;
-  const rows = await db.person.findMany({
-    where: { tenantId, ...(options.ids ? { id: { in: [...new Set(options.ids)] } } : {}) },
-    orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
-    select: {
-      ...clubLabelSelect(tenantId,day ?? new Date().toISOString().slice(0,10)),
+  const labels = clubLabelSelect(tenantId,day);
+  return {
+      ...labels,
+      personMemberships: {...labels.personMemberships,orderBy:{id:"asc"}},
       isTrainer:true,
-      trainerTeamMembers:{where:{teamSeason:currentTeamSeason,status:"ACTIVE"},select:{id:true},take:1},
+      trainerTeamMembers:{where:{teamSeason:currentTeamSeason,status:"ACTIVE"},select:{id:true},orderBy:{id:"asc"},take:1},
       displayName: true, firstName: true, lastName: true,
       // Contact search and display are a separate, explicit tenant-wide grant.
       email: includeContact, imageUrl: includeImages, isActive: true,
       playerSquadMembers: {
         where: { teamSeason: currentTeamSeason, status: { in: ["ACTIVE", "INJURED", "ABSENT"] } },
-        select: { id: true, teamSeason },
+        orderBy: { id: "asc" }, select: { id: true, teamSeason },
       },
       staffAssignments: {
         where: { teamSeason: currentTeamSeason },
-        select: { id: true, role: true, teamSeason },
+        orderBy: { id: "asc" }, select: { id: true, role: true, teamSeason },
       },
       personAssignments: {
         where: { ...personAssignmentTenantWhere(tenantId), status: PersonAssignmentStatus.ACTIVE, AND:[{OR:[{seasonId:null},{season:{isActive:true}}]}] },
+        orderBy: { id: "asc" },
         select: {
           id: true, functionKey: true, status: true, season:{select:{name:true}},
           orgUnit: { select: { id: true, name: true } },
           team: { select: { id: true, name: true, shortName: true } },
         },
       },
-    },
-  });
+    } as const;
+}
+
+export type DirectoryRowSource = Prisma.PersonGetPayload<{select:ReturnType<typeof directoryRowSelect>}>;
+
+/** Both the Prisma search and the bounded SQL page use the same label and assignment mapper. */
+export function mapDirectoryRows(tenantId:string,rows:DirectoryRowSource[],includeContact:boolean,includeImages:boolean) {
   const labels=mapClubLabels(tenantId,rows);
   return rows.map(person => {
     // Team-only rows have no organisational unit. Keep these projections out of write APIs.
