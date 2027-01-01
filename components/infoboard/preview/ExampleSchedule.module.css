@@ -147,3 +147,11 @@
 .live .meta { font-size: min(1.3cqw,10cqh); }
 .live .crest img { width: min(2.6cqw,16cqh); height: min(2.6cqw,16cqh); }
 .live .club b { overflow-wrap: anywhere; }
+
+.live .groups .club { font-size: min(1.85cqw,13cqh); }
+.live .groups .club b { font-size: min(1.8cqw,12cqh); }
+.live .groups[data-columns="3"] .club { font-size: min(1.38cqw,12cqh); }
+.live .groups[data-columns="3"] .meta,
+.live .groups[data-columns="3"] .meta b { font-size: min(1cqw,10cqh); }
+.live .groups .crest img { width: min(2.6cqw,16cqh); height: min(2.6cqw,16cqh); }
+.live .clock i { margin-right: .5cqw; white-space: normal; overflow-wrap: anywhere; max-height: 29cqh; }
