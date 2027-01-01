@@ -104,7 +104,7 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
     WITH parties AS (
       SELECT coalesce(source,'party:'||id) key,id,name,email,archived,customer,supplier
       FROM "ClubFinanceParty" WHERE "tenantId"=${tenant}
-    ), docs AS MATERIALIZED (${source}), accounts AS (${accounts}), scoped AS (
+    ), docs AS MATERIALIZED (${source}), accounts AS (${accounts}), scoped AS MATERIALIZED (
       SELECT key,due,status,currency,amount ${search ? Prisma.sql`,number,title` : Prisma.empty},
         status NOT IN ('PAID','VOID') unpaid FROM docs WHERE ${inPeriod}
     ), stats AS (
@@ -126,16 +126,21 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
       SELECT * FROM matches ORDER BY deadline NULLS LAST,lower(name),key
       LIMIT 30 OFFSET (SELECT (current_page-1)*30 FROM bounds)
     ), account_balances AS MATERIALIZED (
-      -- Reuse one per-account/currency aggregation for the visible page and
-      -- whole-register metrics, instead of scanning/ joining each document twice.
-      SELECT key,currency,sum(amount) amount,sum(amount) FILTER (WHERE due<${day}) overdue
-      FROM scoped WHERE unpaid GROUP BY key,currency
+      -- Row balances only need the visible page; tenant totals are computed
+      -- directly from the scoped snapshot below to avoid a second full rollup.
+      SELECT s.key,s.currency,sum(s.amount) amount,
+        sum(s.amount) FILTER (WHERE s.due<${day}) overdue
+      FROM scoped s JOIN window_rows w USING(key)
+      WHERE s.unpaid GROUP BY s.key,s.currency
     ), sums AS (
       SELECT s.key,s.currency,sum(s.amount) amount FROM account_balances s JOIN window_rows w USING(key)
       GROUP BY s.key,s.currency
     ), totals AS (
-      SELECT currency,sum(amount) amount,sum(overdue) overdue
-      FROM account_balances JOIN accounts USING(key) WHERE NOT archived GROUP BY currency
+      SELECT s.currency,sum(s.amount) amount,
+        sum(s.amount) FILTER (WHERE s.due<${day}) overdue
+      FROM scoped s JOIN accounts a USING(key)
+      WHERE s.unpaid AND NOT a.archived
+      GROUP BY s.currency
     )
     SELECT jsonb_build_object(
       'total',total,'page',current_page,'size',${size}::int,
