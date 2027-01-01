@@ -65,8 +65,8 @@ export default async function TrainerStaffPage({searchParams}: {searchParams: Pr
       const availability = person.staffAvailability[0];
       const action = save.bind(null,tenantId,person.id,day);
       const roles = [...new Set([...(person.isTrainer?["Trainer"]:[]),...person.personAssignments.map(a=>getPersonFunctionLabel(a.functionKey))])];
-      const teams = !ctx.teams ? [] : [...(person.staffAssignments??[]).map(a=>({ ...a.teamSeason, label:staffRoles[a.role] })),
-        ...(person.trainerTeamMembers??[]).map(a=>({ ...a.teamSeason,label:a.roleLabel||"Trainer" }))];
+      const teams = !ctx.teams ? [] : [...(person.staffAssignments??[]).map(a=>({ ...a.teamSeason, label:"Staff · "+staffRoles[a.role] })),
+        ...(person.trainerTeamMembers??[]).map(a=>({ ...a.teamSeason,label:"Trainerzugang · "+(a.roleLabel||"Trainer") }))];
       return <SectionCard key={person.id} title={person.firstName+" "+person.lastName}>
         <div className="grid gap-4 md:grid-cols-2 text-sm [overflow-wrap:anywhere]">
           <div className="grid content-start gap-2">
@@ -76,6 +76,7 @@ export default async function TrainerStaffPage({searchParams}: {searchParams: Pr
             {ctx.allocate && seasons.length>0 && <details><summary className="cursor-pointer py-3">Team zuordnen</summary>
               <form action={action} className="grid gap-2">
                 <input type="hidden" name="q" value={q}/>
+                <p>Die Staff-Funktion erteilt keinen Trainerzugang und keine zusätzlichen Rechte.</p>
                 <select name="season" className={field} required aria-label="Team" defaultValue=""><option value="" disabled>Team wählen</option>
                   {seasons.map(s=><option key={s.id} value={s.id}>{s.displayName}</option>)}</select>
                 <select name="role" aria-label="Funktion" className={field}>{Object.entries(staffRoles).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select>

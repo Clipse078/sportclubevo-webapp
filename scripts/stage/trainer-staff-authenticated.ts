@@ -96,6 +96,14 @@ async function main(){
       await page.getByText("Gespeichert.",{exact:true}).first().waitFor();
       await page.reload();
       assert.equal(await field.inputValue(),state);
+      if(width===1440){
+        await page.getByText("Team zuordnen",{exact:true}).first().click();
+        await page.locator("select[name=season]").first().selectOption(alpha+"-s");
+        await page.getByRole("button",{name:"Zuordnen",exact:true}).first().click();
+        await page.getByText("Synthetic Alpha · Staff · Trainer",{exact:true}).first().waitFor();
+        const assigned=await db.teamStaffAssignment.findFirstOrThrow({where:{teamSeasonId:alpha+"-s",personId:ids.personId}});
+        assert(!assigned.readDocuments && !assigned.recordAttendance);
+      }
       await fit(page,width);
       console.log("Verified signed-in trainer-staff",width);
     }

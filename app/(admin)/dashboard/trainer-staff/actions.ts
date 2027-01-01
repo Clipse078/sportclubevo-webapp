@@ -23,7 +23,17 @@ export async function save(tenant: string, personId: string, day: string, form: 
       if (!command.success) return false;
       const row = await tx.teamSeason.findFirst({ where: { ...ctx.season, id: season }, select: { teamId: true } });
       if (!row) return false;
-      return await changeStaff({ tenantId, membershipId, teamId: row.teamId, teamSeasonId: season }, userId, command.data, tx) === 200;
+      const status = await changeStaff({ tenantId, membershipId, teamId: row.teamId, teamSeasonId: season }, userId, command.data, tx);
+      if (status !== 200) return false;
+      // The shared service delegates auditing to its caller inside a transaction.
+      const created = await tx.teamStaffAssignment.findFirstOrThrow({
+        where: { teamSeasonId: season, personId, role: command.data.role },
+        select: { id: true, role: true, readDocuments: true, recordAttendance: true, revision: true },
+      });
+      await writeAuditRecord(tx, { tenantId, actorUserId: userId, moduleKey: "teams",
+        entityType: "TeamStaffAssignment", entityId: created.id, action: "CREATE", afterJson: created,
+        metadataJson: { personId, teamSeasonId: season, teamId: row.teamId, source: "trainer-staff" } });
+      return true;
     }
     if (!ctx.edit || day < ctx.today || !(state === "clear" || Object.hasOwn(states, state))) return false;
     const key = { tenantId, personId, day };
