@@ -10,10 +10,10 @@
 .clock small{font:500 1.12cqw Arial,sans-serif;color:var(--ib-text-muted)}
 .clock i{font-size:1.75cqw;margin-top:.32cqw}
 .eight .clock b,.meta b{color:#ffc471}
-.match b{color:#c6cbff}
+.match b{color:#80e5ae}
 .training b,.room,.club b{color:#85bbff}
 :global([data-theme="light"]) .eight .clock b,:global([data-theme="light"]) .meta b{color:#905300}
-:global([data-theme="light"]) .match b{color:#41458b}
+:global([data-theme="light"]) .match b{color:#09683e}
 :global([data-theme="light"]) .training b,:global([data-theme="light"]) .room,:global([data-theme="light"]) .club b{color:#104f99}
 .labels{display:grid;gap:0;color:var(--ib-text-muted)}
 .labels>:nth-child(3),.room{text-align:center}
