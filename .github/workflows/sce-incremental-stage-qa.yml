@@ -577,7 +577,7 @@ jobs:
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const suites=data.testResults??[];
           const cases=suites.flatMap(suite=>suite.assertionResults??[]);
-          if(suites.length!==4||cases.length!==34||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(suite=>suite.status!=="passed"))process.exit(1);
+          if(suites.length!==4||cases.length!==35||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(suite=>suite.status!=="passed"))process.exit(1);
           console.log("Shared shell: "+cases.length+" passed, no skipped cases.");
           JS
       - name: Exact live operator predicate and independent material gates
