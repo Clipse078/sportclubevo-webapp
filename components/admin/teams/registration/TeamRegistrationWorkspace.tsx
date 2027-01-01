@@ -232,7 +232,7 @@ export default function TeamRegistrationWorkspace({ initialData, initialError = 
       </aside>
     </div>
     {/* One real submit action: desktop target header, after review on touch. */}
-    <button type="submit" className={primary + " w-full xl:col-start-2 xl:row-start-1 xl:w-auto xl:self-start"} disabled={!ready || busy || !hydrated}>{busy ? "Wird gespeichert…" : mode === "DRAFT" ? "Entwurf speichern" : "Team registrieren"}</button>
+    <button type="submit" className={primary + " w-full scroll-mt-20 max-md:scroll-mb-[calc(var(--sce-mobile-bottom-nav-height,3.75rem)+env(safe-area-inset-bottom,0px)+1rem)] xl:col-start-2 xl:row-start-1 xl:w-auto xl:self-start"} disabled={!ready || busy || !hydrated}>{busy ? "Wird gespeichert…" : mode === "DRAFT" ? "Entwurf speichern" : "Team registrieren"}</button>
     </div>
     </fieldset>
   </form>;

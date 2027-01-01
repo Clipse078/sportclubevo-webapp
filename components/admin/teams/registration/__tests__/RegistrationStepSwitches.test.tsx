@@ -54,6 +54,7 @@ it("uses authorised initial choices immediately, with active season and no hydra
     await userEvent.setup().selectOptions(screen.getByRole("combobox",{name:"Organisationseinheit hinzufügen"}),"a");
     expect(screen.getAllByRole("button",{name:"Entwurf speichern"})).toHaveLength(1);
     expect(screen.getByRole("button",{name:"Entwurf speichern"})).toBeEnabled();
+    expect(screen.getByRole("button",{name:"Entwurf speichern"}).className).toContain("max-md:scroll-mb-[calc(var(--sce-mobile-bottom-nav-height,3.75rem)+env(safe-area-inset-bottom,0px)+1rem)]");
     expect(screen.getByText("Primärorganisation",{exact:true}).parentElement).toHaveTextContent("Junioren");
     expect(fetchMock).not.toHaveBeenCalled();
   }finally{cleanup();vi.unstubAllGlobals();}

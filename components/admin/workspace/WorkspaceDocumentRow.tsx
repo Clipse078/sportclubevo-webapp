@@ -38,6 +38,7 @@ type WorkspaceDocumentRowProps = {
   currentFolderLabel?: string;
   density?: WorkspaceListDensity;
   columns?: WorkspaceListColumnPrefs;
+  showInlineRename?: boolean;
   workflowCapabilities?: DocumentInspectorWorkflowCapabilitiesDto;
   taskCreateDialogProps?: Omit<
     ContextualTaskCreateDialogProps,
@@ -77,6 +78,7 @@ export const WorkspaceDocumentRow = memo(function WorkspaceDocumentRow({
   currentFolderLabel = "",
   density = "comfortable",
   columns,
+  showInlineRename = true,
   workflowCapabilities = { canCreateTask: false, canCreateRequirement: false },
   taskCreateDialogProps = null,
   onCreateRequirement,
@@ -177,7 +179,7 @@ export const WorkspaceDocumentRow = memo(function WorkspaceDocumentRow({
               </p>
               <p className="mt-0.5 text-xs text-[var(--muted)]">{getCategoryLabel()}</p>
             </div>
-            {document.canEditDocument ? (
+            {document.canEditDocument && showInlineRename ? (
               <button
                 type="button"
                 aria-label={t("actions.rename")}
@@ -211,7 +213,7 @@ export const WorkspaceDocumentRow = memo(function WorkspaceDocumentRow({
           <td className={`hidden whitespace-nowrap px-4 text-xs tabular-nums text-[var(--muted)] lg:table-cell ${cellPy}`}>
             <div className="flex flex-col items-start gap-1">
               <span>{currentVersion ? `v${currentVersion.versionNumber}` : "—"}</span>
-              <WorkspaceVersionScanBadge scan={currentVersion?.scan} compact />
+              {currentVersion?.scan && currentVersion.scan.contentAvailabilityReason !== "AVAILABLE" ? <WorkspaceVersionScanBadge scan={currentVersion.scan} compact /> : null}
             </div>
           </td>
         ) : null}

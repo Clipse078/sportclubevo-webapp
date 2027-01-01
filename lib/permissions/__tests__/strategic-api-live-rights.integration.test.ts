@@ -20,6 +20,7 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 
 import { PERMISSIONS } from "@/lib/permissions/permissions";
+import { getTenantClubAdminRoleKey } from "@/lib/roles/tenant-role-keys";
 import { requireStrategicApiContext, resolveLiveTenantActor } from "@/lib/permissions/require-strategic-api-context";
 import { userHasVereinsleitungWorkspaceAccess } from "@/lib/permissions/vereinsleitung-workspace-access";
 import { requireTargetAccess } from "@/lib/visibility/visibility-guards";
@@ -164,5 +165,36 @@ run("strategic access across real synthetic tenant memberships", () => {
     await db.user.update({ where: { id: platform }, data: { isActive: false } });
     expect(await userHasVereinsleitungWorkspaceAccess(platform, tenantA)).toBe(false);
     expect((await read()).ok).toBe(false);
+  });
+  it("keeps the combined workspace read identical for live canonical club admin and VL grants", async () => {
+    expect(await userHasVereinsleitungWorkspaceAccess(stranger, tenantA)).toBe(false);
+    expect(await userHasVereinsleitungWorkspaceAccess(reader, tenantA)).toBe(true);
+    expect(await userHasVereinsleitungWorkspaceAccess(reader, tenantB)).toBe(false);
+    const role = await db.role.create({data:{
+      key:getTenantClubAdminRoleKey(tenantA),name:"Synthetic materialized club admin",scope:"TENANT",
+      tenantId:tenantA,isSystem:true,isTemplate:false,isArchived:false,canAccessVereinsleitung:false,
+    }});
+    const grant=await db.userRole.create({data:{userId:stranger,tenantId:tenantA,roleId:role.id}});
+    const unit=await db.orgUnit.findFirstOrThrow({where:{tenantId:tenantA,key:prefix+"-unit"},select:{id:true}});
+    try {
+      expect(await userHasVereinsleitungWorkspaceAccess(stranger,tenantA)).toBe(true);
+      expect(await userHasVereinsleitungWorkspaceAccess(stranger,tenantB)).toBe(false);
+      await db.role.update({where:{id:role.id},data:{isArchived:true}});
+      expect(await userHasVereinsleitungWorkspaceAccess(stranger,tenantA)).toBe(false);
+      await db.role.update({where:{id:role.id},data:{isArchived:false,isSystem:false}});
+      expect(await userHasVereinsleitungWorkspaceAccess(stranger,tenantA)).toBe(false);
+      await db.role.update({where:{id:role.id},data:{isSystem:true}});
+      await db.userRole.update({where:{id:grant.id},data:{orgUnitId:unit.id,scopeMode:"THIS_ORG_UNIT"}});
+      expect(await userHasVereinsleitungWorkspaceAccess(stranger,tenantA)).toBe(false);
+      await db.userRole.update({where:{id:grant.id},data:{orgUnitId:null,scopeMode:null}});
+      await db.tenantMembership.update({where:{tenantId_userId:{tenantId:tenantA,userId:stranger}},data:{isActive:false}});
+      expect(await userHasVereinsleitungWorkspaceAccess(stranger,tenantA)).toBe(false);
+      await db.tenantMembership.update({where:{tenantId_userId:{tenantId:tenantA,userId:stranger}},data:{isActive:true}});
+      expect(await userHasVereinsleitungWorkspaceAccess(stranger,tenantA)).toBe(true);
+    } finally {
+      await db.tenantMembership.update({where:{tenantId_userId:{tenantId:tenantA,userId:stranger}},data:{isActive:true}});
+      await db.userRole.delete({where:{id:grant.id}});
+      await db.role.delete({where:{id:role.id}});
+    }
   });
 });
