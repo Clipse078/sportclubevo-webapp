@@ -135,7 +135,7 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
     return {total:totalCount,page:currentPage,size,available,active:totalCount,approvals:totalApprovals,outside:false,
       open:[...totals.keys()].sort().map(currency=>({currency,amountMinor:totals.get(currency)!.amount})),
       late:[...totals.keys()].sort().flatMap(currency=>totals.get(currency)!.overdue===null?[]:[{currency,amountMinor:totals.get(currency)!.overdue!}]),
-      rows:[...rowsByKey.values()].map(({approvals,...row})=>row)};
+      rows:[...rowsByKey.values()].map(({approvals,...row})=>({...row,balances:[...row.balances].sort((a,b)=>a.currency.localeCompare(b.currency))}))};
   }
   const inPeriod = period ? Prisma.sql`issued >= ${period.start + "-01"}
     AND issued <= ${period.cutoff ?? period.end + "-31"}` : Prisma.sql`true`;
