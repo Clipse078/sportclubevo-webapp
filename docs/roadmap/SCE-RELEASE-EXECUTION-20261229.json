@@ -5,7 +5,8 @@
   "policy": {
     "stage": "HOLD: complete integrated green gates and actual per-CR QA before deployment",
     "prod": "DO NOT TOUCH",
-    "cost": "No new service, paid runner, external provisioning or extra deployment; use existing local resources."
+    "cost": "No new service, paid runner, external provisioning or extra deployment; use existing local resources.",
+    "deploymentStatusInterpretation": "stageEvaluation is the authoritative per-CR deployed-evaluation field. Historical implementationVerification/registerStatus describe the evidence at that recorded time, not current hosting. Evaluation never implies acceptance; final acceptance remains HOLD unless separate independent 9.5 evidence satisfies all required gates."
   },
   "packages": [
     {
@@ -90,7 +91,20 @@
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "Semantic Copper Glyph search results and icon adoption regression corrected; remaining cross-area sport variants and visual adoption unverified.\nConcurrent #1252 exact 9667f946069b9399777b5b32fa290eb687b687eb READY: 78 scoped tests and real signed-in Chromium pass; full product-wide/adoption scope, serial multi-unit and independent 9.5 remain HOLD.",
-      "latestVerificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md"
+      "latestVerificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1252,
+            "merge": "9667f946069b9399777b5b32fa290eb687b687eb"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR002",
@@ -123,7 +137,20 @@
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965",
         "liveSmoke": "30 Dec 2026 16:03 CET: Vercel READY; stable stage.sportclubevo.com resolves to exact merge 3b8fa816b251ce5a90f1c7017151c5b1ee7594bd, /api/health HTTP 200 ok, /api/health/diag HTTP 200 exact STAGE ref, identity PASS and expected isolated database fingerprint, invitation DRY_RUN; anonymous assignment endpoint HTTP 401. Exact isolated signed-in QA passed; live signed-in smoke unavailable without app session. PROD branch and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
       },
-      "trialImplementation": "Hierarchy scope-safe loads, canonical row identities, backlog state remount and late-write protection."
+      "trialImplementation": "Hierarchy scope-safe loads, canonical row identities, backlog state remount and late-write protection.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1222,
+            "merge": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR003",
@@ -147,6 +174,19 @@
         "deploymentDashboard": "https://vercel.com/mds-projects-462da62c/sportclubevo-webapp-stage/tnkCSYwjs5wVZTDMfK1sifYFyF2X",
         "deploymentId": "dpl_tnkCSYwjs5wVZTDMfK1sifYFyF2X",
         "deploymentCompletedAt": "2026-12-31T00:00:30Z"
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1236,
+            "merge": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -155,7 +195,12 @@
       "registerStatus": "Live",
       "package": "LIVE",
       "target": "Already verified live; no new target needed",
-      "acceptance": "VERIFIED_LIVE"
+      "acceptance": "VERIFIED_LIVE",
+      "stageEvaluation": {
+        "status": "LEGACY_VERIFIED_LIVE",
+        "finalAcceptance": "VERIFIED_LIVE",
+        "note": "Previously verified CR004 is separate from the 82 remaining original CRs."
+      }
     },
     {
       "id": "CR005",
@@ -191,6 +236,19 @@
           "condition": "Autonomous STAGE-only delivery after exact functional/security gates; record residual quality gaps.",
           "open": "Independent 9.5/10, full manual screenshot comparison, color contrast across all themes, and broader tablet/native acceptance remain open. Inline routine edits use existing detail description/key-field editors; scope guard covers hierarchy interactions and browser unload, not every external SPA navigation. STAGE evaluation only; no PROD change or new permissions."
         }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1229,
+            "merge": "0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -227,6 +285,19 @@
           "condition": "Autonomous STAGE-only delivery after exact functional/security gates; record residual quality gaps.",
           "open": "Independent 9.5/10, full manual screenshot comparison, color contrast across all themes, and broader tablet/native acceptance remain open. Inline routine edits use existing detail description/key-field editors; scope guard covers hierarchy interactions and browser unload, not every external SPA navigation. STAGE evaluation only; no PROD change or new permissions."
         }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1229,
+            "merge": "0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -260,7 +331,20 @@
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965",
         "liveSmoke": "30 Dec 2026 16:03 CET: Vercel READY; stable stage.sportclubevo.com resolves to exact merge 3b8fa816b251ce5a90f1c7017151c5b1ee7594bd, /api/health HTTP 200 ok, /api/health/diag HTTP 200 exact STAGE ref, identity PASS and expected isolated database fingerprint, invitation DRY_RUN; anonymous assignment endpoint HTTP 401. Exact isolated signed-in QA passed; live signed-in smoke unavailable without app session. PROD branch and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
       },
-      "trialImplementation": "Exact task links, permission-aware task loading and stale response suppression."
+      "trialImplementation": "Exact task links, permission-aware task loading and stale response suppression.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1222,
+            "merge": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR008",
@@ -293,7 +377,20 @@
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965",
         "liveSmoke": "30 Dec 2026 16:03 CET: Vercel READY; stable stage.sportclubevo.com resolves to exact merge 3b8fa816b251ce5a90f1c7017151c5b1ee7594bd, /api/health HTTP 200 ok, /api/health/diag HTTP 200 exact STAGE ref, identity PASS and expected isolated database fingerprint, invitation DRY_RUN; anonymous assignment endpoint HTTP 401. Exact isolated signed-in QA passed; live signed-in smoke unavailable without app session. PROD branch and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
       },
-      "trialImplementation": "Server-backed progress counts, archive-aware completed task controls and audited reopen route."
+      "trialImplementation": "Server-backed progress counts, archive-aware completed task controls and audited reopen route.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1222,
+            "merge": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR009",
@@ -329,6 +426,19 @@
           "condition": "Autonomous STAGE-only delivery after exact functional/security gates; record residual quality gaps.",
           "open": "Independent 9.5/10, full manual screenshot comparison, color contrast across all themes, and broader tablet/native acceptance remain open. Inline routine edits use existing detail description/key-field editors; scope guard covers hierarchy interactions and browser unload, not every external SPA navigation. STAGE evaluation only; no PROD change or new permissions."
         }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1229,
+            "merge": "0a74dcfaeb66b7a91f5e2ea87ae8f4a053d64885"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -362,7 +472,20 @@
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965",
         "liveSmoke": "30 Dec 2026 16:03 CET: Vercel READY; stable stage.sportclubevo.com resolves to exact merge 3b8fa816b251ce5a90f1c7017151c5b1ee7594bd, /api/health HTTP 200 ok, /api/health/diag HTTP 200 exact STAGE ref, identity PASS and expected isolated database fingerprint, invitation DRY_RUN; anonymous assignment endpoint HTTP 401. Exact isolated signed-in QA passed; live signed-in smoke unavailable without app session. PROD branch and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
       },
-      "trialImplementation": "Canonical status acknowledgements, active/parked task status controls, existing semantic priority vectors; real priority flow pending."
+      "trialImplementation": "Canonical status acknowledgements, active/parked task status controls, existing semantic priority vectors; real priority flow pending.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1222,
+            "merge": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR011",
@@ -395,7 +518,20 @@
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965",
         "liveSmoke": "30 Dec 2026 16:03 CET: Vercel READY; stable stage.sportclubevo.com resolves to exact merge 3b8fa816b251ce5a90f1c7017151c5b1ee7594bd, /api/health HTTP 200 ok, /api/health/diag HTTP 200 exact STAGE ref, identity PASS and expected isolated database fingerprint, invitation DRY_RUN; anonymous assignment endpoint HTTP 401. Exact isolated signed-in QA passed; live signed-in smoke unavailable without app session. PROD branch and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
       },
-      "trialImplementation": "Copper Flow carry-forward UI, scoped reads/writes, duplicate suppression and canonical outcome counts."
+      "trialImplementation": "Copper Flow carry-forward UI, scoped reads/writes, duplicate suppression and canonical outcome counts.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1222,
+            "merge": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR012",
@@ -428,7 +564,20 @@
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965",
         "liveSmoke": "30 Dec 2026 16:03 CET: Vercel READY; stable stage.sportclubevo.com resolves to exact merge 3b8fa816b251ce5a90f1c7017151c5b1ee7594bd, /api/health HTTP 200 ok, /api/health/diag HTTP 200 exact STAGE ref, identity PASS and expected isolated database fingerprint, invitation DRY_RUN; anonymous assignment endpoint HTTP 401. Exact isolated signed-in QA passed; live signed-in smoke unavailable without app session. PROD branch and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
       },
-      "trialImplementation": "Attendance compare-and-set and participant acknowledgement, role preserved."
+      "trialImplementation": "Attendance compare-and-set and participant acknowledgement, role preserved.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1222,
+            "merge": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR013",
@@ -461,7 +610,20 @@
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965",
         "liveSmoke": "30 Dec 2026 16:03 CET: Vercel READY; stable stage.sportclubevo.com resolves to exact merge 3b8fa816b251ce5a90f1c7017151c5b1ee7594bd, /api/health HTTP 200 ok, /api/health/diag HTTP 200 exact STAGE ref, identity PASS and expected isolated database fingerprint, invitation DRY_RUN; anonymous assignment endpoint HTTP 401. Exact isolated signed-in QA passed; live signed-in smoke unavailable without app session. PROD branch and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
       },
-      "trialImplementation": "Scoped meeting timer/focus state, explicit-topic focus navigation."
+      "trialImplementation": "Scoped meeting timer/focus state, explicit-topic focus navigation.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1222,
+            "merge": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR014",
@@ -493,7 +655,31 @@
         },
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52786990612/artifacts/18256266827",
         "liveSmoke": "30 Dec 2026 17:45 CET: Vercel READY and stage.sportclubevo.com independently resolved to exact merge 1dbafc6005b57e6172a2839373f4848373d006e6; /api/health 200 OK; /api/health/diag 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser /dashboard/teams correctly redirected to sign-in; live authenticated smoke unavailable without app session; exact isolated signed-in desktop/mobile QA passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
-      }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1223,
+            "merge": "1dbafc6005b57e6172a2839373f4848373d006e6"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262530,
+          "artifact": 18372170636,
+          "scope": "Signed-in Teams/cockpit, reviewed rollover, roster publish and isolation passed; not all target interactions or hosted acceptance.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR015",
@@ -525,7 +711,31 @@
         },
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52786990612/artifacts/18256266827",
         "liveSmoke": "30 Dec 2026 17:45 CET: Vercel READY and stage.sportclubevo.com independently resolved to exact merge 1dbafc6005b57e6172a2839373f4848373d006e6; /api/health 200 OK; /api/health/diag 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser /dashboard/teams correctly redirected to sign-in; live authenticated smoke unavailable without app session; exact isolated signed-in desktop/mobile QA passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
-      }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1223,
+            "merge": "1dbafc6005b57e6172a2839373f4848373d006e6"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262530,
+          "artifact": 18372170636,
+          "scope": "Signed-in Teams/cockpit, reviewed rollover, roster publish and isolation passed; not all target interactions or hosted acceptance.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR016",
@@ -537,7 +747,20 @@
       "implementationVerification": "STAGE_READY_EVALUATION_ONLY_RUNTIME_PENDING",
       "verificationRemaining": "Selected programme, matches, results, standings and data provider regressions pass; actual combined tournament/competition programme, provider availability and responsive workflow remain. Planning cards now expose independent keyboard-operable detail/edit sibling controls; 34 focused tests passed. Full programme workflows remain.\n31 Dec 09:38 CET independent concurrent release #1244, exact merge 91e5e92e8c8e8daeb394c17ab0525df37a0d0acd stable Vercel alias READY, 196+11 focused and 7 migrated DB tests; actual signed-in programme/cockpit/month/calendar/role and tenant isolation passed. Full lint, protected hosted health, target comparison and independent 9.5 acceptance remain HOLD.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
-      "latestVerificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md"
+      "latestVerificationBatch": "SCE-VERIFY-NAVIGATION-BATCH-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1244,
+            "merge": "91e5e92e8c8e8daeb394c17ab0525df37a0d0acd"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR017",
@@ -557,7 +780,31 @@
         "evidence": "All applicable exact-head integrated, focused actual Chromium, disposable DB, design system, performance and route governance checks passed. No PROD promotion. Owner approved necessary STAGE build charges on 30 Dec 2026.",
         "liveUrl": "https://stage.sportclubevo.com",
         "readyAt": "2026-12-30T08:43:10.263Z"
-      }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1216,
+            "merge": "65d987c59506a1e16f6f69b462bb94072acef313"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262530,
+          "artifact": 18372170636,
+          "scope": "Signed-in Teams/cockpit, reviewed rollover, roster publish and isolation passed; not all target interactions or hosted acceptance.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR018",
@@ -568,7 +815,20 @@
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "Exact #1245 draft-only limited evaluation, stable alias ready on a7b68d7. Full target and provider delivery parity as applicable, hosted role/tenant runtime and independent measured 9.5 acceptance remain unverified.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1245,
+            "merge": "a7b68d76b34fc6e2fef1418fec3f87f2c46b192d"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR019",
@@ -579,7 +839,20 @@
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "Exact season programme/standings controls and sport profile route tested; full sport/season override, actual device and rollover fixture still open. Exact 71771241 CI 52651620847: 540 selected passed (14 Chromium, 181 navigation, 85 material, 74 workspace, 186 team), zero skips in these groups; build/typecheck/native and seven applicable safeguards green. New candidate moves competition and organisation reassignment into the same live authority and serializable audit transaction, rejects omitted/malformed assignments, and adds focused no-skip CI coverage. New head verification and signed-in acceptance remain HOLD; deliberate explicit null/empty clear compatibility retained pending full primary-placement lifecycle acceptance.\n31 Dec 12:00 CET: Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1248,
+            "merge": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR020",
@@ -590,7 +863,20 @@
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "Mounted effective publication settings and team season service pass; complete central settings with inherited profile options, permissions and authenticated viewport remains. Exact 71771241 CI 52651620847: 540 selected passed (14 Chromium, 181 navigation, 85 material, 74 workspace, 186 team), zero skips in these groups; build/typecheck/native and seven applicable safeguards green. New candidate moves competition and organisation reassignment into the same live authority and serializable audit transaction, rejects omitted/malformed assignments, and adds focused no-skip CI coverage. New head verification and signed-in acceptance remain HOLD; deliberate explicit null/empty clear compatibility retained pending full primary-placement lifecycle acceptance.\n31 Dec 12:00 CET: Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1248,
+            "merge": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR021",
@@ -622,6 +908,19 @@
         },
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52786990612/artifacts/18256266827",
         "liveSmoke": "30 Dec 2026 17:45 CET: Vercel READY and stage.sportclubevo.com independently resolved to exact merge 1dbafc6005b57e6172a2839373f4848373d006e6; /api/health 200 OK; /api/health/diag 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser /dashboard/teams correctly redirected to sign-in; live authenticated smoke unavailable without app session; exact isolated signed-in desktop/mobile QA passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1223,
+            "merge": "1dbafc6005b57e6172a2839373f4848373d006e6"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -632,7 +931,20 @@
       "target": "[Verein konfigurieren – Sport profiles and defaults](CR032/sport-tenant-setup-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
-      "verificationRemaining": "undefined\n31 Dec 12:00 CET: Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal."
+      "verificationRemaining": "undefined\n31 Dec 12:00 CET: Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1248,
+            "merge": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR023",
@@ -644,7 +956,31 @@
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "Registration route, season rule and service regressions passed; target one-page full wizard and default/role/device parity remain. 30 Dec candidate: explicit selected primary from wizard/API and canonical write guard, strict private defaults in canonical and legacy season creation. Six focused suites added to mandatory candidate CI; no local repository checkout and no exact new-head result yet. Actual authenticated workflows and quality acceptance HOLD. Exact 59305123 CI 52642641315: 173 team registration/placement/publication tests, 14 Chromium, 181 navigation, 85 material, 74 workspace, 0 skips in those groups; build/typecheck/native and seven safeguards green. New draft legacy season route uses live membership and fresh authority, active tenant placement validation, shared canonical write and transactional audit; new cases pending exact-head CI. Exact 71771241 CI 52651620847: 540 selected passed (14 Chromium, 181 navigation, 85 material, 74 workspace, 186 team), zero skips in these groups; build/typecheck/native and seven applicable safeguards green. New candidate moves competition and organisation reassignment into the same live authority and serializable audit transaction, rejects omitted/malformed assignments, and adds focused no-skip CI coverage. New head verification and signed-in acceptance remain HOLD; deliberate explicit null/empty clear compatibility retained pending full primary-placement lifecycle acceptance.\n31 Dec 01:30 CET: isolated draft PR #1238 ed70b9fa against adc2bd1a, CI 52870870709; one-page actual team creation/private draft/explicit primary, inherited membership preview, sport/federation and publication review, fresh own-membership permission and atomic audit. Exact local verification unavailable; required CI and signed-in desktop/mobile, full lint, independent design/performance 9.5 remain HOLD; not counted as released or accepted.\n31 Dec 01:45 CET: Original ed70b9fa CI 52870870709 integrated build/typecheck green, 245/245 focused in 14 suites +11/11 offline roster, 7/7 disposable PostgreSQL rollover. Authenticated creation reached form but organisation checkbox timed out; screenshots artifact 18290923115. Corrected nested label structure, stable accessible name and added exact tenant/no-store eligibility API checks. Retry 712552ff integrated typecheck pass, focus/actual browser pending at checkpoint. Design governance still fails raw release-confirmation checkbox; canonical SceCheckbox patch prepared, not yet pushed to avoid canceling current auth job. Full lint 247 errors/893 warnings.\n31 Dec 01:55 CET exact earlier retry 712552ff: build/typecheck, all 263 selected (245/11/7 physical disposable PostgreSQL) and tenant-scoped eligible-data API passed; actual browser checkbox failed, screenshots 18291903120. New exact ded12e88 CI 52874672686 in progress. Uses canonical SceCheckbox confirmation, actual accessible native selection and mandatory diagnostics, no forced interaction. Design governance still failed; inspect exact output and fix the remaining raw checkbox. No weakened tests.\n31 Dec 02:10 CET: ded12e88 exact run 52874672686 build/typecheck, 245 focused+11 offline+7 physical PostgreSQL tests all passed; actual signed-in DOM showed correct visible, enabled current organisation name Synthetic Changed Unit, whereas test expected pre-rollover Synthetic Sporting Unit. Corrected the exact fixture expectation without relaxing assertions; governance false positive from a raw-selector diagnostic removed. 02:20 CET: PO mandates toggles only, never checkboxes. New exact e5896baa branch uses canonical SwitchThumb/SwitchToggle for organisation choice, rollover selection, publication and explicit release confirmation; signed-in QA requires accessible role/name, actual keyboard/click state, initially off review and reset. Root AGENTS, SCE style guide and manifest updated; direct SceCheckbox deprecated for new UI, legacy debt tracked. Exact CI 52877406967 and design 52877406985 active; route, migration and performance safeguards green. Full lint and independent 9.5 pending.\n31 Dec 10:58 CET: Observed independent concurrent merge 09:46:31Z, exact Vercel STAGE alias READY, +3 originals for evaluation; 41/41 focused with two suites and no skip, authenticated ordered primary/secondary, inactive private draft, explicit private activation, reviewed public publication, stale/cross-tenant rejection and six viewports on exact prior PR head, build/typecheck and applicable governance + lint ratchet green. Whole-repo normal lint on exact merge, hosted signed-in runtime, full target/performance and independent measured 9.5 final acceptance unverified. No new waiver authorized by this goal.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
-      "latestVerificationBatch": "SCE-VERIFY-TEAM-CREATION-20261230.md"
+      "latestVerificationBatch": "SCE-VERIFY-TEAM-CREATION-20261230.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1246,
+            "merge": "75a1c37eeffb3357be72d877960b25332204fdf4"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262582,
+          "artifact": 18371304282,
+          "scope": "Exact disposable signed-in registration, team creation, canonical org links and publication policy workflow passed; scope evidence only, full per-CR acceptance still HOLD.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR024",
@@ -656,7 +992,31 @@
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "Team-season scoped org tests and audience route pass; explicit primary placement, historical missing-placement rollover and actual organisation/season acceptance remain. 30 Dec candidate: explicit selected primary from wizard/API and canonical write guard, strict private defaults in canonical and legacy season creation. Six focused suites added to mandatory candidate CI; no local repository checkout and no exact new-head result yet. Actual authenticated workflows and quality acceptance HOLD. Exact 59305123 CI 52642641315: 173 team registration/placement/publication tests, 14 Chromium, 181 navigation, 85 material, 74 workspace, 0 skips in those groups; build/typecheck/native and seven safeguards green. New draft legacy season route uses live membership and fresh authority, active tenant placement validation, shared canonical write and transactional audit; new cases pending exact-head CI. Exact 71771241 CI 52651620847: 540 selected passed (14 Chromium, 181 navigation, 85 material, 74 workspace, 186 team), zero skips in these groups; build/typecheck/native and seven applicable safeguards green. New candidate moves competition and organisation reassignment into the same live authority and serializable audit transaction, rejects omitted/malformed assignments, and adds focused no-skip CI coverage. New head verification and signed-in acceptance remain HOLD; deliberate explicit null/empty clear compatibility retained pending full primary-placement lifecycle acceptance.\n31 Dec 01:30 CET: isolated draft PR #1238 ed70b9fa against adc2bd1a, CI 52870870709; one-page actual team creation/private draft/explicit primary, inherited membership preview, sport/federation and publication review, fresh own-membership permission and atomic audit. Exact local verification unavailable; required CI and signed-in desktop/mobile, full lint, independent design/performance 9.5 remain HOLD; not counted as released or accepted.\n31 Dec 01:45 CET: Original ed70b9fa CI 52870870709 integrated build/typecheck green, 245/245 focused in 14 suites +11/11 offline roster, 7/7 disposable PostgreSQL rollover. Authenticated creation reached form but organisation checkbox timed out; screenshots artifact 18290923115. Corrected nested label structure, stable accessible name and added exact tenant/no-store eligibility API checks. Retry 712552ff integrated typecheck pass, focus/actual browser pending at checkpoint. Design governance still fails raw release-confirmation checkbox; canonical SceCheckbox patch prepared, not yet pushed to avoid canceling current auth job. Full lint 247 errors/893 warnings.\n31 Dec 01:55 CET exact earlier retry 712552ff: build/typecheck, all 263 selected (245/11/7 physical disposable PostgreSQL) and tenant-scoped eligible-data API passed; actual browser checkbox failed, screenshots 18291903120. New exact ded12e88 CI 52874672686 in progress. Uses canonical SceCheckbox confirmation, actual accessible native selection and mandatory diagnostics, no forced interaction. Design governance still failed; inspect exact output and fix the remaining raw checkbox. No weakened tests.\n31 Dec 02:10 CET: ded12e88 exact run 52874672686 build/typecheck, 245 focused+11 offline+7 physical PostgreSQL tests all passed; actual signed-in DOM showed correct visible, enabled current organisation name Synthetic Changed Unit, whereas test expected pre-rollover Synthetic Sporting Unit. Corrected the exact fixture expectation without relaxing assertions; governance false positive from a raw-selector diagnostic removed. 02:20 CET: PO mandates toggles only, never checkboxes. New exact e5896baa branch uses canonical SwitchThumb/SwitchToggle for organisation choice, rollover selection, publication and explicit release confirmation; signed-in QA requires accessible role/name, actual keyboard/click state, initially off review and reset. Root AGENTS, SCE style guide and manifest updated; direct SceCheckbox deprecated for new UI, legacy debt tracked. Exact CI 52877406967 and design 52877406985 active; route, migration and performance safeguards green. Full lint and independent 9.5 pending.\n31 Dec 10:58 CET: Observed independent concurrent merge 09:46:31Z, exact Vercel STAGE alias READY, +3 originals for evaluation; 41/41 focused with two suites and no skip, authenticated ordered primary/secondary, inactive private draft, explicit private activation, reviewed public publication, stale/cross-tenant rejection and six viewports on exact prior PR head, build/typecheck and applicable governance + lint ratchet green. Whole-repo normal lint on exact merge, hosted signed-in runtime, full target/performance and independent measured 9.5 final acceptance unverified. No new waiver authorized by this goal.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
-      "latestVerificationBatch": "SCE-VERIFY-TEAM-CREATION-20261230.md"
+      "latestVerificationBatch": "SCE-VERIFY-TEAM-CREATION-20261230.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1246,
+            "merge": "75a1c37eeffb3357be72d877960b25332204fdf4"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262582,
+          "artifact": 18371304282,
+          "scope": "Exact disposable signed-in registration, team creation, canonical org links and publication policy workflow passed; scope evidence only, full per-CR acceptance still HOLD.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR025",
@@ -667,7 +1027,20 @@
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "Exact #1245 draft-only limited evaluation, stable alias ready on a7b68d7. Full target and provider delivery parity as applicable, hosted role/tenant runtime and independent measured 9.5 acceptance remain unverified.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1245,
+            "merge": "a7b68d76b34fc6e2fef1418fec3f87f2c46b192d"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR026",
@@ -678,7 +1051,20 @@
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "Migrated roster/person context and self-service scope tests; verified guardian authority and full person/staff/player assignment paths, independent role and device checks remain. Both public directory/roster privacy cases passed using isolated migration replay.\n31 Dec 11:15 CET: Observed independent concurrent #1247 merge and exact stable STAGE alias READY. 26 focused tests, 0 skip; integrated build/typecheck and authenticated exact private admission, rejected stale/invalid/foreign/unauthorised requests, no guardian/role/membership grant, non-player admission and six responsive screenshots (artifact 18321757050) on exact PR head. Full target, whole repo exact lint, protected hosted runtime, independent measured 9.5 and provider/handoff parity still unverified. No new waiver by this goal.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1247,
+            "merge": "cc54681d5a21d572ea3263fda4ac0a55fad3779a"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR027",
@@ -688,7 +1074,20 @@
       "target": "[Team erstellen – Season, organisation and publication defaults](CR023/team-settings-creation-v1.webp); [Verein konfigurieren – Sport profiles and defaults](CR032/sport-tenant-setup-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
-      "verificationRemaining": "undefined\n31 Dec 12:00 CET: Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal."
+      "verificationRemaining": "undefined\n31 Dec 12:00 CET: Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1248,
+            "merge": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR028",
@@ -700,7 +1099,31 @@
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "Publication settings, initial privacy defaults and scoped registration tests pass; actual public preview, channel policy and signed-in role/viewport remain. 30 Dec candidate: explicit selected primary from wizard/API and canonical write guard, strict private defaults in canonical and legacy season creation. Six focused suites added to mandatory candidate CI; no local repository checkout and no exact new-head result yet. Actual authenticated workflows and quality acceptance HOLD. Exact 59305123 CI 52642641315: 173 team registration/placement/publication tests, 14 Chromium, 181 navigation, 85 material, 74 workspace, 0 skips in those groups; build/typecheck/native and seven safeguards green. New draft legacy season route uses live membership and fresh authority, active tenant placement validation, shared canonical write and transactional audit; new cases pending exact-head CI. Exact 71771241 CI 52651620847: 540 selected passed (14 Chromium, 181 navigation, 85 material, 74 workspace, 186 team), zero skips in these groups; build/typecheck/native and seven applicable safeguards green. New candidate moves competition and organisation reassignment into the same live authority and serializable audit transaction, rejects omitted/malformed assignments, and adds focused no-skip CI coverage. New head verification and signed-in acceptance remain HOLD; deliberate explicit null/empty clear compatibility retained pending full primary-placement lifecycle acceptance.\n31 Dec 01:30 CET: isolated draft PR #1238 ed70b9fa against adc2bd1a, CI 52870870709; one-page actual team creation/private draft/explicit primary, inherited membership preview, sport/federation and publication review, fresh own-membership permission and atomic audit. Exact local verification unavailable; required CI and signed-in desktop/mobile, full lint, independent design/performance 9.5 remain HOLD; not counted as released or accepted.\n31 Dec 01:45 CET: Original ed70b9fa CI 52870870709 integrated build/typecheck green, 245/245 focused in 14 suites +11/11 offline roster, 7/7 disposable PostgreSQL rollover. Authenticated creation reached form but organisation checkbox timed out; screenshots artifact 18290923115. Corrected nested label structure, stable accessible name and added exact tenant/no-store eligibility API checks. Retry 712552ff integrated typecheck pass, focus/actual browser pending at checkpoint. Design governance still fails raw release-confirmation checkbox; canonical SceCheckbox patch prepared, not yet pushed to avoid canceling current auth job. Full lint 247 errors/893 warnings.\n31 Dec 01:55 CET exact earlier retry 712552ff: build/typecheck, all 263 selected (245/11/7 physical disposable PostgreSQL) and tenant-scoped eligible-data API passed; actual browser checkbox failed, screenshots 18291903120. New exact ded12e88 CI 52874672686 in progress. Uses canonical SceCheckbox confirmation, actual accessible native selection and mandatory diagnostics, no forced interaction. Design governance still failed; inspect exact output and fix the remaining raw checkbox. No weakened tests.\n31 Dec 02:10 CET: ded12e88 exact run 52874672686 build/typecheck, 245 focused+11 offline+7 physical PostgreSQL tests all passed; actual signed-in DOM showed correct visible, enabled current organisation name Synthetic Changed Unit, whereas test expected pre-rollover Synthetic Sporting Unit. Corrected the exact fixture expectation without relaxing assertions; governance false positive from a raw-selector diagnostic removed. 02:20 CET: PO mandates toggles only, never checkboxes. New exact e5896baa branch uses canonical SwitchThumb/SwitchToggle for organisation choice, rollover selection, publication and explicit release confirmation; signed-in QA requires accessible role/name, actual keyboard/click state, initially off review and reset. Root AGENTS, SCE style guide and manifest updated; direct SceCheckbox deprecated for new UI, legacy debt tracked. Exact CI 52877406967 and design 52877406985 active; route, migration and performance safeguards green. Full lint and independent 9.5 pending.\n31 Dec 10:58 CET: Observed independent concurrent merge 09:46:31Z, exact Vercel STAGE alias READY, +3 originals for evaluation; 41/41 focused with two suites and no skip, authenticated ordered primary/secondary, inactive private draft, explicit private activation, reviewed public publication, stale/cross-tenant rejection and six viewports on exact prior PR head, build/typecheck and applicable governance + lint ratchet green. Whole-repo normal lint on exact merge, hosted signed-in runtime, full target/performance and independent measured 9.5 final acceptance unverified. No new waiver authorized by this goal.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
-      "latestVerificationBatch": "SCE-VERIFY-TEAM-CREATION-20261230.md"
+      "latestVerificationBatch": "SCE-VERIFY-TEAM-CREATION-20261230.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1246,
+            "merge": "75a1c37eeffb3357be72d877960b25332204fdf4"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262582,
+          "artifact": 18371304282,
+          "scope": "Exact disposable signed-in registration, team creation, canonical org links and publication policy workflow passed; scope evidence only, full per-CR acceptance still HOLD.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR029",
@@ -711,7 +1134,40 @@
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "Registration, waiting-list and person-match services pass; unified end-to-end acceptance and roster, capacity, comms and exact mobile target remain.\n31 Dec 11:15 CET: Observed independent concurrent #1247 merge and exact stable STAGE alias READY. 26 focused tests, 0 skip; integrated build/typecheck and authenticated exact private admission, rejected stale/invalid/foreign/unauthorised requests, no guardian/role/membership grant, non-player admission and six responsive screenshots (artifact 18321757050) on exact PR head. Full target, whole repo exact lint, protected hosted runtime, independent measured 9.5 and provider/handoff parity still unverified. No new waiver by this goal.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1247,
+            "merge": "cc54681d5a21d572ea3263fda4ac0a55fad3779a"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262582,
+          "artifact": 18371304282,
+          "scope": "Exact disposable signed-in registration, team creation, canonical org links and publication policy workflow passed; scope evidence only, full per-CR acceptance still HOLD.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        },
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262530,
+          "artifact": 18372170636,
+          "scope": "Signed-in Teams/cockpit, reviewed rollover, roster publish and isolation passed; not all target interactions or hosted acceptance.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR030",
@@ -743,7 +1199,31 @@
         },
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52786990612/artifacts/18256266827",
         "liveSmoke": "30 Dec 2026 17:45 CET: Vercel READY and stage.sportclubevo.com independently resolved to exact merge 1dbafc6005b57e6172a2839373f4848373d006e6; /api/health 200 OK; /api/health/diag 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser /dashboard/teams correctly redirected to sign-in; live authenticated smoke unavailable without app session; exact isolated signed-in desktop/mobile QA passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
-      }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1223,
+            "merge": "1dbafc6005b57e6172a2839373f4848373d006e6"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262530,
+          "artifact": 18372170636,
+          "scope": "Signed-in Teams/cockpit, reviewed rollover, roster publish and isolation passed; not all target interactions or hosted acceptance.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR031",
@@ -753,7 +1233,20 @@
       "target": "[Team erstellen – Season, organisation and publication defaults](CR023/team-settings-creation-v1.webp); [Person profile – Effective memberships, roles and tariff preview](CR038/person-membership-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
-      "verificationRemaining": "\n31 Dec 11:15 CET: Observed independent concurrent #1247 merge and exact stable STAGE alias READY. 26 focused tests, 0 skip; integrated build/typecheck and authenticated exact private admission, rejected stale/invalid/foreign/unauthorised requests, no guardian/role/membership grant, non-player admission and six responsive screenshots (artifact 18321757050) on exact PR head. Full target, whole repo exact lint, protected hosted runtime, independent measured 9.5 and provider/handoff parity still unverified. No new waiver by this goal."
+      "verificationRemaining": "\n31 Dec 11:15 CET: Observed independent concurrent #1247 merge and exact stable STAGE alias READY. 26 focused tests, 0 skip; integrated build/typecheck and authenticated exact private admission, rejected stale/invalid/foreign/unauthorised requests, no guardian/role/membership grant, non-player admission and six responsive screenshots (artifact 18321757050) on exact PR head. Full target, whole repo exact lint, protected hosted runtime, independent measured 9.5 and provider/handoff parity still unverified. No new waiver by this goal.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1247,
+            "merge": "cc54681d5a21d572ea3263fda4ac0a55fad3779a"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR032",
@@ -764,7 +1257,20 @@
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "Sport-profile route tests pass; full multisport per-team/tenant configuration, neutral defaults, provisioning and visual acceptance remain.\n31 Dec 12:00 CET: Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1248,
+            "merge": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR033",
@@ -774,7 +1280,20 @@
       "target": "[Verein konfigurieren – Sport profiles and defaults](CR032/sport-tenant-setup-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
-      "verificationRemaining": "undefined\n31 Dec 12:00 CET: Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal."
+      "verificationRemaining": "undefined\n31 Dec 12:00 CET: Observed independent concurrent #1248 merge and exact stable alias READY at this checkpoint. 174 focused tests in 8 suites passed, no skips; signed-in sport/profile/team settings, private sport registration, explicit standings override and reviewed seasonal concurrency across six widths on exact PR head, integrated build/typecheck and applicable governance + inherited lint ratchet passed. Whole repo exact normal lint, protected hosted signed-in runtime, actual target comparison, measured performance and independent 9.5 remain unverified. No new waiver by this goal.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1248,
+            "merge": "44fa496d2d0a2f8dddf010ffd6e7469c9c585f20"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR034",
@@ -814,7 +1333,24 @@
         },
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52732069197/artifacts/18233382108"
       },
-      "verificationRemaining": "\nPrior b0e67bde exact signed-in integrated CI green; art 18232866188. New exact ee9bfc19a05e959a3a90b2082ce8706c97b1fcd7: owner-approved 4s foreground-only change check, scoped hashed authorized snapshot, one in flight, hidden/offline stop, error delay, unchanged no refresh. Real distinct browser context <=5s test authored. Compact mobile analytics, default collapsed and duplicate season tile removed; 30 paired timezone/day helper samples p50 2.481→0.272ms, p95 8.610→0.767ms (CPU helper only, not hosted). Actions 52732069197 pending. Full quality/hosted performance HOLD.\n30 Dec: prior exact integrated 611e37ff all applicable workflows green including authenticated material, teams and knowledge. Follow-up ada60f16 adds CR049 approval-path exact custody and expanded browser/approval suite; final exact CI 52736863842 pending. No deployment; visual and independent performance acceptance HOLD.\nOwner explicitly approved STAGE-only evaluation after exact functional/security checks; visual and performance gaps remain open, not waived for PROD.\nExact test-only follow-up 28241553: reviewer selector correction; required functional/security CI pending 52738393301. STAGE not deployed.\nMerged PR #1220 to STAGE 7a80c3dced2c2305df4cb23db5886fd5e249c20e; automatic Vercel deployment building. No live acceptance claim until alias/runtime verification.\n30 Dec 12:29 CET: exact deployment READY, stable STAGE alias and live health/identity confirm merge. Logged-out browser guard confirmed; authenticated live smoke pending session. Independent performance/visual gap and formal acceptance remain open. PROD unchanged."
+      "verificationRemaining": "\nPrior b0e67bde exact signed-in integrated CI green; art 18232866188. New exact ee9bfc19a05e959a3a90b2082ce8706c97b1fcd7: owner-approved 4s foreground-only change check, scoped hashed authorized snapshot, one in flight, hidden/offline stop, error delay, unchanged no refresh. Real distinct browser context <=5s test authored. Compact mobile analytics, default collapsed and duplicate season tile removed; 30 paired timezone/day helper samples p50 2.481→0.272ms, p95 8.610→0.767ms (CPU helper only, not hosted). Actions 52732069197 pending. Full quality/hosted performance HOLD.\n30 Dec: prior exact integrated 611e37ff all applicable workflows green including authenticated material, teams and knowledge. Follow-up ada60f16 adds CR049 approval-path exact custody and expanded browser/approval suite; final exact CI 52736863842 pending. No deployment; visual and independent performance acceptance HOLD.\nOwner explicitly approved STAGE-only evaluation after exact functional/security checks; visual and performance gaps remain open, not waived for PROD.\nExact test-only follow-up 28241553: reviewer selector correction; required functional/security CI pending 52738393301. STAGE not deployed.\nMerged PR #1220 to STAGE 7a80c3dced2c2305df4cb23db5886fd5e249c20e; automatic Vercel deployment building. No live acceptance claim until alias/runtime verification.\n30 Dec 12:29 CET: exact deployment READY, stable STAGE alias and live health/identity confirm merge. Logged-out browser guard confirmed; authenticated live smoke pending session. Independent performance/visual gap and formal acceptance remain open. PROD unchanged.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1220,
+            "merge": "7a80c3dced2c2305df4cb23db5886fd5e249c20e"
+          },
+          {
+            "pr": 1217,
+            "merge": "03454477ad6519dbc9c6da7c50485374b97cdaf0"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR035",
@@ -846,6 +1382,19 @@
         },
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52786990612/artifacts/18256266827",
         "liveSmoke": "30 Dec 2026 17:45 CET: Vercel READY and stage.sportclubevo.com independently resolved to exact merge 1dbafc6005b57e6172a2839373f4848373d006e6; /api/health 200 OK; /api/health/diag 200 exact STAGE commit, identity PASS, expected isolated DB fingerprint f2b339b5eb5271d1, invitation DRY_RUN. Browser /dashboard/teams correctly redirected to sign-in; live authenticated smoke unavailable without app session; exact isolated signed-in desktop/mobile QA passed. FC Allschwil PROD alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1223,
+            "merge": "1dbafc6005b57e6172a2839373f4848373d006e6"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -881,6 +1430,19 @@
           "condition": "Exact functional/security gates passed; STAGE only, ‘Proceed’ and documented evaluation limitations",
           "open": "Full target catalogue visual differences including tariff context; independent 9.5/10 and alternate-theme quality not independently verified."
         }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1224,
+            "merge": "04ce1400670b29662ec01f5e874a6e9dcb780e7e"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -916,6 +1478,19 @@
           "condition": "Exact functional/security gates passed; STAGE only, ‘Proceed’ and documented evaluation limitations",
           "open": "Effective date organisation and exact team default suggestion, override and explicit acceptance passed; full target creation-settings/IA and independently assessed 9.5/10 remain open."
         }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1224,
+            "merge": "04ce1400670b29662ec01f5e874a6e9dcb780e7e"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -952,6 +1527,19 @@
           "condition": "Autonomous STAGE-only evaluation after exact functional/security checks; record open quality and scope.",
           "open": "STAGE evaluation, not full acceptance: CR082 further placements in calendar, communication, documents, sponsors, notifications and global search remain open; permitted message-composer action, full print/theme/ultrawide and independent visual/9.5 acceptance remain. Roster profile action deliberately limited to existing person-manage capability (authorized link remains as before); no new personal data fetch or grants. CR038 role season context is canonical, no invented effective dates for seasonless roles; full target design, independent 9.5 and wider device/accessibility review remain open. No PROD or new service."
         }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1230,
+            "merge": "7362343c433a51a4f33ccd0f05219c7554060e3c"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -963,7 +1551,20 @@
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_READY_EVALUATION_ONLY_RUNTIME_PENDING",
       "verificationRemaining": "Real local tariff-link migration and settings, saved effective tariff and aggregate preview tests pass; tenant-scoped preview and duplicate-request protection added. Actual amount/contribution detail and target workflow, authenticated performance remain. 31 Dec 00:48 CET: candidate #1235 002018fb93deb978be17f1243ef316c53d4d80b0 reconciled with exact STAGE 2d61d65; preceding signed-in QA failed missing Stichtag after native disclosure toggle. New pre-hydration regression reproduces predecessor failure; recovery and five mounted preview cases, changed-file zero-warning ESLint and mobile impact pass. Exact hosted CI 52864936854 in progress; actual browser and independent 9.5 remain HOLD.\n31 Dec 00:59 CET: old 002018fb exact build/typecheck/focused passed, signed-in native disclosure failed before date input. Candidate now 78179d26 against adc2bd1a, CI 52866419321; retains recovery and exact focus/keyboard/open test with diagnostic screenshot. No weakening or release.\n31 Dec 01:15 CET: exact 78179d2618258824d6920706ad6498aed9e46dfe CI 52866419321. All four applicable jobs passed: integrated build/typecheck, 33/33 focused in five suites, actual signed-in conflict filtering, native keyboard disclosure/return, dedup/contact restrictions; six-width screenshots artifact 18289547311. No hosted 9.5 acceptance; repository full lint unresolved.\n31 Dec 09:15 CET independent concurrent STAGE release observation: #1235 merge 76dc9a7be9038812aa563d939831500150426889 exact integrated QA and inherited lint ratchet pass, deployment dpl_CfB2PjsCU364M2ZY4Sj5WYVadFug BUILDING, alias not yet advanced. Full family workflow and independent acceptance remain in #1242.\n09:15:05 CET: stable STAGE alias independently READY at exact 76dc9a7be9038812aa563d939831500150426889 dpl dpl_CfB2PjsCU364M2ZY4Sj5WYVadFug. No protected runtime or independent 9.5/10 final acceptance.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1235,
+            "merge": "76dc9a7be9038812aa563d939831500150426889"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR040",
@@ -998,6 +1599,19 @@
           "condition": "Exact functional/security gates passed; STAGE only, ‘Proceed’ and documented evaluation limitations",
           "open": "Actual UI editing, renewal, independent categories and concurrent overlap denial (201/409) passed; full cross-module financial/tariff integration and independent quality rating remain open."
         }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1224,
+            "merge": "04ce1400670b29662ec01f5e874a6e9dcb780e7e"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -1009,7 +1623,20 @@
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_READY_EVALUATION_ONLY_RUNTIME_PENDING",
       "verificationRemaining": "Local family relation count, duplicate links, scope, contact revocation and mounted explicit family intent pass; true payer choice, fee/discount/amount preview, duplicate obligations and target visual remain. No actual invoices. 31 Dec 00:48 CET: candidate #1235 002018fb93deb978be17f1243ef316c53d4d80b0 reconciled with exact STAGE 2d61d65; preceding signed-in QA failed missing Stichtag after native disclosure toggle. New pre-hydration regression reproduces predecessor failure; recovery and five mounted preview cases, changed-file zero-warning ESLint and mobile impact pass. Exact hosted CI 52864936854 in progress; actual browser and independent 9.5 remain HOLD.\n31 Dec 00:59 CET: old 002018fb exact build/typecheck/focused passed, signed-in native disclosure failed before date input. Candidate now 78179d26 against adc2bd1a, CI 52866419321; retains recovery and exact focus/keyboard/open test with diagnostic screenshot. No weakening or release.\n31 Dec 01:15 CET: exact 78179d2618258824d6920706ad6498aed9e46dfe CI 52866419321. All four applicable jobs passed: integrated build/typecheck, 33/33 focused in five suites, actual signed-in conflict filtering, native keyboard disclosure/return, dedup/contact restrictions; six-width screenshots artifact 18289547311. No hosted 9.5 acceptance; repository full lint unresolved.\n31 Dec 09:15 CET independent concurrent STAGE release observation: #1235 merge 76dc9a7be9038812aa563d939831500150426889 exact integrated QA and inherited lint ratchet pass, deployment dpl_CfB2PjsCU364M2ZY4Sj5WYVadFug BUILDING, alias not yet advanced. Full family workflow and independent acceptance remain in #1242.\n09:15:05 CET: stable STAGE alias independently READY at exact 76dc9a7be9038812aa563d939831500150426889 dpl dpl_CfB2PjsCU364M2ZY4Sj5WYVadFug. No protected runtime or independent 9.5/10 final acceptance.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1235,
+            "merge": "76dc9a7be9038812aa563d939831500150426889"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR042",
@@ -1044,6 +1671,19 @@
           "condition": "Exact functional/security gates passed; STAGE only, ‘Proceed’ and documented evaluation limitations",
           "open": "Actual tenant self-service setup, repeat rejection, catalogue lifecycle and role/tenant denial passed; initial setup two-request concurrency separately evidenced by scoped service tests, not explicitly raced in signed-in workflow. Full target design and independent quality remain open."
         }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1224,
+            "merge": "04ce1400670b29662ec01f5e874a6e9dcb780e7e"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -1055,7 +1695,20 @@
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_READY_EVALUATION_ONLY_RUNTIME_PENDING",
       "verificationRemaining": "Legacy aggregate review, category policy/assignment and mounted review tests pass; per-person explicit reconciliation, conflict resolution and audit-safe import/fees, target QA remain. 31 Dec 00:49 CET: #1234 949f0b5350912172a89538d7fafa6fa002b92e75 reconciled with exact STAGE 2d61d65. Predecessor 32e0fc68 passed 145 focused tests and signed-in six widths; four mounted review tests and scoped zero-warning lint/mobile impact passed against reconciled source. New exact CI 52865148331 queued; visual, hosted signed-in and independent 9.5 HOLD.\n31 Dec 00:59 CET: exact 949f0b53 CI 52865148331 all four applicable jobs passed; after CR003 merged, candidate reconciled to adc2bd1a at e1fdd3e7, CI 52866460526 queued; local four mounted tests passed. Independent visual/quality and actual deployment remain HOLD.\n31 Dec 01:15 CET: exact e1fdd3e7bc68bf88133d12d02e091b7729347282 CI 52866460526. All four applicable jobs passed: integrated build/typecheck, 145/145 focused in 15 suites, signed-in catalogue, setup, dated defaults, independent periods, renewal, tenant isolation; screenshots artifact 18289386296. No hosted 9.5 acceptance; repository full lint unresolved.\n31 Dec 09:15 CET independent concurrent STAGE release observation: #1234 merge 0f66629546259b6bafb9297ee17322eeae74a8b6 exact stable alias READY, no protected auth health/9.5 verified; named per-record completion remains in #1242.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-C-D-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1234,
+            "merge": "0f66629546259b6bafb9297ee17322eeae74a8b6"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR044",
@@ -1090,6 +1743,19 @@
           "condition": "Exact functional/security gates passed; STAGE only, ‘Proceed’ and documented evaluation limitations",
           "open": "Actual custom hex palette with computed profile color and both responsive widths passed; exhaustive directory/theme contrast behavior and independent 9.5/10 remain open."
         }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1224,
+            "merge": "04ce1400670b29662ec01f5e874a6e9dcb780e7e"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -1098,7 +1764,20 @@
       "registerStatus": "P2 · Queued",
       "package": "F",
       "target": "[Material – Image-led catalogue and article details](CR047/material-catalog-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1258,
+            "merge": "c06a0a0ac5181931cb5549e51147fe9f2f50b69e"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR046",
@@ -1134,7 +1813,24 @@
           "open": "Independent 9.5/10 and actual full visual parity/manual screenshot review remain open; current outstanding stock by verified season, not historical stock snapshots. CR048 dedicated team cockpit and independent trainer/device acceptance remain separate. STAGE evaluation only, no final quality/PROD acceptance."
         }
       },
-      "latestVerificationBatch": "SCE-MATERIAL-SEASON-REPORT-STAGE-20261230.md"
+      "latestVerificationBatch": "SCE-MATERIAL-SEASON-REPORT-STAGE-20261230.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1232,
+            "merge": "8f285c5eb3a9c8aebeac757ca23bee63c8ca6162"
+          },
+          {
+            "pr": 1227,
+            "merge": "abffff42b1aedd4f1feb1cd77b59da00f79ec2bf"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR047",
@@ -1156,6 +1852,19 @@
         "evidence": "All applicable exact-head integrated, focused actual Chromium, disposable DB, design system, performance and route governance checks passed. No PROD promotion. Owner approved necessary STAGE build charges on 30 Dec 2026.",
         "liveUrl": "https://stage.sportclubevo.com",
         "readyAt": "2026-12-30T08:43:10.263Z"
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1216,
+            "merge": "65d987c59506a1e16f6f69b462bb94072acef313"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -1191,7 +1900,35 @@
           "condition": "Autonomous STAGE-only delivery after exact functional/security gates; record residual quality gaps.",
           "open": "Independent 9.5/10, full visual target parity/manual screenshot review, broader native/trainer device acceptance remain open. No new trainer permissions granted; Material only available to own-account users with existing active Material and tenant-wide teams rights. Current outstanding stock only, no historical stock snapshots. STAGE evaluation only, PROD untouched."
         }
-      }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1228,
+            "merge": "bdd6bdf4706ba6e4f84e902f940f5143e93ebecd"
+          },
+          {
+            "pr": 1266,
+            "merge": "99d300a620fac1e94319b7b7632050dae6d912c1"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262220,
+          "artifact": 18370818559,
+          "scope": "Confirmed custody, stock-first and reviewed shortage workflows pass exact current substeps; finance comparison still active, not full job or scope acceptance.",
+          "applicableJobStatus": "FUNCTIONAL_SUBSTEPS_PASS_COMPARISON_PENDING",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR049",
@@ -1242,7 +1979,31 @@
         },
         "artifact": 18315068800,
         "disposition": "Concurrent independent CR049 follow-up; already counted under existing STAGE evaluation; +0 unique original CRs. Verified exact Vercel deployment READY. Required full normal lint, protected hosted runtime and independent 9.5 final acceptance not established; no new waiver authorized in this goal."
-      }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1243,
+            "merge": "d53c43cb529ee6c10426ac5ce58eef8dd46eafce"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262220,
+          "artifact": 18370818559,
+          "scope": "Confirmed custody, stock-first and reviewed shortage workflows pass exact current substeps; finance comparison still active, not full job or scope acceptance.",
+          "applicableJobStatus": "FUNCTIONAL_SUBSTEPS_PASS_COMPARISON_PENDING",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR050",
@@ -1283,7 +2044,35 @@
           "stageUrl": "https://stage.sportclubevo.com"
         }
       },
-      "trialImplementation": "Atomic multi-item issue and mixed intact, damaged or missing partial returns on current STAGE Material, one revision per article and shared batch ID. Catalogue and current team inventory deep links, direct return mode and condition/quantity summary; no migrations, new grant, role or season inference. Inline selected-team inventory booking; locked context; Swiss date input and updated inventory return. Compact booking UI and focus-managed article selection."
+      "trialImplementation": "Atomic multi-item issue and mixed intact, damaged or missing partial returns on current STAGE Material, one revision per article and shared batch ID. Catalogue and current team inventory deep links, direct return mode and condition/quantity summary; no migrations, new grant, role or season inference. Inline selected-team inventory booking; locked context; Swiss date input and updated inventory return. Compact booking UI and focus-managed article selection.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1220,
+            "merge": "7a80c3dced2c2305df4cb23db5886fd5e249c20e"
+          },
+          {
+            "pr": 1218,
+            "merge": "03454477ad6519dbc9c6da7c50485374b97cdaf0"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262220,
+          "artifact": 18370818559,
+          "scope": "Confirmed custody, stock-first and reviewed shortage workflows pass exact current substeps; finance comparison still active, not full job or scope acceptance.",
+          "applicableJobStatus": "FUNCTIONAL_SUBSTEPS_PASS_COMPARISON_PENDING",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR051",
@@ -1324,7 +2113,35 @@
           "stageUrl": "https://stage.sportclubevo.com"
         }
       },
-      "trialImplementation": "Atomic multi-item issue and mixed intact, damaged or missing partial returns on current STAGE Material, one revision per article and shared batch ID. Catalogue and current team inventory deep links, direct return mode and condition/quantity summary; no migrations, new grant, role or season inference. Inline selected-team inventory booking; locked context; Swiss date input and updated inventory return. Compact booking UI and focus-managed article selection."
+      "trialImplementation": "Atomic multi-item issue and mixed intact, damaged or missing partial returns on current STAGE Material, one revision per article and shared batch ID. Catalogue and current team inventory deep links, direct return mode and condition/quantity summary; no migrations, new grant, role or season inference. Inline selected-team inventory booking; locked context; Swiss date input and updated inventory return. Compact booking UI and focus-managed article selection.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1220,
+            "merge": "7a80c3dced2c2305df4cb23db5886fd5e249c20e"
+          },
+          {
+            "pr": 1218,
+            "merge": "03454477ad6519dbc9c6da7c50485374b97cdaf0"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262220,
+          "artifact": 18370818559,
+          "scope": "Confirmed custody, stock-first and reviewed shortage workflows pass exact current substeps; finance comparison still active, not full job or scope acceptance.",
+          "applicableJobStatus": "FUNCTIONAL_SUBSTEPS_PASS_COMPARISON_PENDING",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR052",
@@ -1334,7 +2151,31 @@
       "target": "[Material – Image-led catalogue and article details](CR047/material-catalog-v1.webp); [Optional mobile inventory – QR scan and stock count](CR054/inventory-mobile-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
-      "verificationRemaining": "\nConcurrent #1252 exact 9667f946069b9399777b5b32fa290eb687b687eb READY: 78 scoped tests and real signed-in Chromium pass; full product-wide/adoption scope, serial multi-unit and independent 9.5 remain HOLD."
+      "verificationRemaining": "\nConcurrent #1252 exact 9667f946069b9399777b5b32fa290eb687b687eb READY: 78 scoped tests and real signed-in Chromium pass; full product-wide/adoption scope, serial multi-unit and independent 9.5 remain HOLD.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1252,
+            "merge": "9667f946069b9399777b5b32fa290eb687b687eb"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262524,
+          "artifact": 18370794106,
+          "scope": "Actual signed-in desktop/mobile kit targets, exact active season, no stock mutation, QR/barcode, synthetic video QR decode and stopped camera, PNG label, confirmed count, stale edit, duplicate and restricted access.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR053",
@@ -1344,7 +2185,31 @@
       "target": "[Material – Image-led catalogue and article details](CR047/material-catalog-v1.webp); [Material – Team inventory, issue, return and reconciliation](CR048/team-inventory-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
-      "verificationRemaining": "\nIndependent #1251 evaluation exact ad41bf969ed5580734813bc9f38b98df580b3cfb stable alias READY; 50 focused cases and signed-in isolated Chromium green. Physical hardware/device, complete target and independent 9.5 final acceptance HOLD."
+      "verificationRemaining": "\nIndependent #1251 evaluation exact ad41bf969ed5580734813bc9f38b98df580b3cfb stable alias READY; 50 focused cases and signed-in isolated Chromium green. Physical hardware/device, complete target and independent 9.5 final acceptance HOLD.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1251,
+            "merge": "ad41bf969ed5580734813bc9f38b98df580b3cfb"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262524,
+          "artifact": 18370794106,
+          "scope": "Actual signed-in desktop/mobile kit targets, exact active season, no stock mutation, QR/barcode, synthetic video QR decode and stopped camera, PNG label, confirmed count, stale edit, duplicate and restricted access.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR054",
@@ -1355,7 +2220,31 @@
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "Existing physical count, free-stock-only adjustments and required reasons pass. QR/barcode and native/device acceptance remain.\nIndependent #1251 evaluation exact ad41bf969ed5580734813bc9f38b98df580b3cfb stable alias READY; 50 focused cases and signed-in isolated Chromium green. Physical hardware/device, complete target and independent 9.5 final acceptance HOLD.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1251,
+            "merge": "ad41bf969ed5580734813bc9f38b98df580b3cfb"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262524,
+          "artifact": 18370794106,
+          "scope": "Actual signed-in desktop/mobile kit targets, exact active season, no stock mutation, QR/barcode, synthetic video QR decode and stopped camera, PNG label, confirmed count, stale edit, duplicate and restricted access.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR055",
@@ -1403,7 +2292,35 @@
           "open": "Independent 9.5/10 and actual full visual parity/manual screenshot review remain open; current outstanding stock by verified season, not historical stock snapshots. CR048 dedicated team cockpit and independent trainer/device acceptance remain separate. STAGE evaluation only, no final quality/PROD acceptance."
         }
       },
-      "latestVerificationBatch": "SCE-MATERIAL-SEASON-REPORT-STAGE-20261230.md"
+      "latestVerificationBatch": "SCE-MATERIAL-SEASON-REPORT-STAGE-20261230.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1227,
+            "merge": "abffff42b1aedd4f1feb1cd77b59da00f79ec2bf"
+          },
+          {
+            "pr": 1216,
+            "merge": "65d987c59506a1e16f6f69b462bb94072acef313"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262220,
+          "artifact": 18370818559,
+          "scope": "Confirmed custody, stock-first and reviewed shortage workflows pass exact current substeps; finance comparison still active, not full job or scope acceptance.",
+          "applicableJobStatus": "FUNCTIONAL_SUBSTEPS_PASS_COMPARISON_PENDING",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR056",
@@ -1414,7 +2331,20 @@
       "acceptance": "HOLD",
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
       "verificationRemaining": "Material layout and operation access regressions and mounted CSV interaction checks pass. Real browser/device, role matrix, accessible keyboard/touch, performance and field acceptance remain. 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1232,
+            "merge": "8f285c5eb3a9c8aebeac757ca23bee63c8ca6162"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR057",
@@ -1435,7 +2365,31 @@
         "evidence": "42/42 focused, exact integrated and signed-in disposable Chromium desktop/mobile; 200 health/diag exact acceptance identity; no PROD change",
         "liveUrl": "https://stage.sportclubevo.com",
         "readyAt": "2026-12-31T14:30:45.278Z"
-      }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1254,
+            "merge": "8491c71b1e54ca961761aa96e724799af194f015"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262220,
+          "artifact": 18370818559,
+          "scope": "Confirmed custody, stock-first and reviewed shortage workflows pass exact current substeps; finance comparison still active, not full job or scope acceptance.",
+          "applicableJobStatus": "FUNCTIONAL_SUBSTEPS_PASS_COMPARISON_PENDING",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR058",
@@ -1454,6 +2408,23 @@
         "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
         "probeAt": "2026-12-31T22:19:18.161Z",
         "acceptance": "HOLD"
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1264,
+            "merge": "097cd8de90583f71dc67bec2b141b561385a7091"
+          },
+          {
+            "pr": 1268,
+            "merge": "1b0b6861f510b443960143e87bacd00d8021202b"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -1474,7 +2445,35 @@
         "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
         "probeAt": "2026-12-31T22:19:18.161Z",
         "acceptance": "HOLD"
-      }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1262,
+            "merge": "b96623d628f36aa642768470d43d7ac73dadc789"
+          },
+          {
+            "pr": 1268,
+            "merge": "1b0b6861f510b443960143e87bacd00d8021202b"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262698,
+          "artifact": 18371862400,
+          "scope": "Exact signed-in external order, canonical approved commitment and documentary bill, partial backorder, stale/void/pending denial, concurrent duplicate, role/tenant denial and unchanged finance/stock/cart. Actual 1440/390 cropped order/backorder images reviewed against CR066/064 targets: amount CHF108, net/tax, review toggle and quantity 4/1/3 present; narrow select truncates label but amount explicit. Not independent 9.5.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR060",
@@ -1484,7 +2483,35 @@
       "target": "[Material – Stock-first fulfilment and supplier order queue](CR060/material-order-queue-v1.webp)",
       "acceptance": "HOLD",
       "verificationRemaining": " 30 Dec 05:04 CET: exact 00d981a4 CI run 52668675632 passed 601 selected cases (14 Chromium, 184 navigation, 16 migrated global search, 85 material, 74 workspace, 228 team), zero skips in these groups; integrated compile and seven safeguards passed. New material request candidate excludes sample stock from selection and approval/submission, rechecks submission stock revision transactionally, rejects unauthorized responsible edits and bounds stock revision reads/writes, adds pre-read live permission checks and mandatory approval suite. Exact new-head CI pending; no authenticated acceptance or reservation claim. Exact 5897083c CI 52684222901 material and authority group 101/101 passed; partial sample-stock exclusion evidence only. Stock-first shortage routing remains HOLD.\n31 Dec 12:15 CET: unpublished exact 5fa410cd25dbd0a269dccc9dc870be93f774e9cb stock-first explicit review for exact visible shortage, partial or zero hold, serializable stock revision and independent review, complete issue only when enough physical stock, own-hold cleanup. No supplier order/spend. 43/43 local workflow/reservation/action cases passed; strict touched lint and diff green. Physical concurrent migrated DB, signed-in browser, target supplier queue and independent 9.5 acceptance HOLD.",
-      "implementationVerification": "LOCAL_FUNCTIONAL_INCREMENT_GREEN_NOT_DEPLOYED"
+      "implementationVerification": "LOCAL_FUNCTIONAL_INCREMENT_GREEN_NOT_DEPLOYED",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1256,
+            "merge": "5d0fad7624570789a620b3ce8d17cbd296d016c1"
+          },
+          {
+            "pr": 1257,
+            "merge": "c01e9b5beb5e5106674b70c22ed9724e8d5ca45b"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262220,
+          "artifact": 18370818559,
+          "scope": "Confirmed custody, stock-first and reviewed shortage workflows pass exact current substeps; finance comparison still active, not full job or scope acceptance.",
+          "applicableJobStatus": "FUNCTIONAL_SUBSTEPS_PASS_COMPARISON_PENDING",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR061",
@@ -1496,7 +2523,31 @@
       "implementationVerification": "LOCAL_PARTIAL_EVIDENCE",
       "verificationRemaining": "Existing generic commitment approval rule/presentation checks pass. Material-specific tenant thresholds, eligible reviewer and exceptions integration remain. 30 Dec 06:03 CET: exact 42e6797c CI 52676716797 passed 617 selected regressions (14 Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team), zero skips in these groups, all three compile jobs and seven applicable safety workflows green; two branch-specific workflows skipped. New candidate requires commitment view on supplier bill evidence reads/writes, moves link and policy changes plus strict audit into serializable transactions, rejects malformed policy input and maps conflict errors. Six new focused regression cases authored; four finance suites added to mandatory draft QA. New-head CI and authenticated acceptance pending; material-specific thresholds and actual receipt reconciliation remain HOLD. Exact 5897083c CI 52684222901: 665 selected passes (14 Chromium, 184 navigation, 16 migrated global search, 101 material, 74 workspace, 228 team, 48 finance), zero skips in these groups; all three compile jobs and seven applicable safeguards passed. Two branch-specific workflows skipped. New candidate makes commitment creation, editing, submission, approval, activation, cancellation and draft deletion serializable; rejects duplicate submission and view-only activation, validates calendar dates and maps serialization conflicts to reload. Five regression cases authored; six mandatory finance suites. Exact new-head verification pending. Not a stock reservation, supplier receipt, physical PostgreSQL concurrency or authenticated acceptance claim.\n31 Dec 02:20 CET: New isolated actual functionality draft #1240 f2a30938, 19 files, 869 additions/144 deletions. Additive reviewed season funding plan/slices tied to approved annual baseline, valid period/annual team and account limits, exact context and revision, stable slice IDs, explicit canonical review toggle + separate save, current own membership/manage+approve/denial authority and atomic audit. Selected consolidated commitment/policy/evidence serializable changes verified against exact STAGE predecessors. Existing CR058 target verified. No hosted migration, reservation, booked actual, supplier receipt matching, trainer usable total or payment. CI 52877742376 queued; actual migrated fixture and Chromium tests authored, physical concurrency and signed-in acceptance still HOLD.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-F-G-20261229.md",
-      "latestVerificationBatch": "SCE-VERIFY-COMMITMENT-LIFECYCLE-20261230.md"
+      "latestVerificationBatch": "SCE-VERIFY-COMMITMENT-LIFECYCLE-20261230.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1260,
+            "merge": "bc982045f8deb3769dfb2012bc25457c21f6e2b6"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262220,
+          "artifact": 18370818559,
+          "scope": "Confirmed custody, stock-first and reviewed shortage workflows pass exact current substeps; finance comparison still active, not full job or scope acceptance.",
+          "applicableJobStatus": "FUNCTIONAL_SUBSTEPS_PASS_COMPARISON_PENDING",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR062",
@@ -1506,7 +2557,35 @@
       "target": "[Material – Stock-first fulfilment and supplier order queue](CR060/material-order-queue-v1.webp); [Finance – Supplier invoice and receipt matching](CR064/supplier-invoice-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
-      "verificationRemaining": "Concurrent #1253 exact ab220220fdd97c2969f60260d0347e198afd8e64 alias READY, 35 scoped tests and signed-in Chromium pass. Durable approved shortage, price/tax, supplier lifecycle/receipt, independent 9.5 HOLD."
+      "verificationRemaining": "Concurrent #1253 exact ab220220fdd97c2969f60260d0347e198afd8e64 alias READY, 35 scoped tests and signed-in Chromium pass. Durable approved shortage, price/tax, supplier lifecycle/receipt, independent 9.5 HOLD.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1253,
+            "merge": "ab220220fdd97c2969f60260d0347e198afd8e64"
+          },
+          {
+            "pr": 1257,
+            "merge": "c01e9b5beb5e5106674b70c22ed9724e8d5ca45b"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262220,
+          "artifact": 18370818559,
+          "scope": "Confirmed custody, stock-first and reviewed shortage workflows pass exact current substeps; finance comparison still active, not full job or scope acceptance.",
+          "applicableJobStatus": "FUNCTIONAL_SUBSTEPS_PASS_COMPARISON_PENDING",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR063",
@@ -1514,7 +2593,31 @@
       "registerStatus": "P2 · Queued",
       "package": "G",
       "target": "[Material – Stock-first fulfilment and supplier order queue](CR060/material-order-queue-v1.webp); [Finance – Supplier invoice and receipt matching](CR064/supplier-invoice-v1.webp)",
-      "acceptance": "HOLD"
+      "acceptance": "HOLD",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1259,
+            "merge": "ab55f59cb69f746bdd77e505bb11dacd953ec3e2"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262698,
+          "artifact": 18371862400,
+          "scope": "Exact signed-in external order, canonical approved commitment and documentary bill, partial backorder, stale/void/pending denial, concurrent duplicate, role/tenant denial and unchanged finance/stock/cart. Actual 1440/390 cropped order/backorder images reviewed against CR066/064 targets: amount CHF108, net/tax, review toggle and quantity 4/1/3 present; narrow select truncates label but amount explicit. Not independent 9.5.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR064",
@@ -1534,7 +2637,35 @@
         "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
         "probeAt": "2026-12-31T22:19:18.161Z",
         "acceptance": "HOLD"
-      }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1261,
+            "merge": "255bac0d979ef08a9e33b289d43018023ba7158d"
+          },
+          {
+            "pr": 1268,
+            "merge": "1b0b6861f510b443960143e87bacd00d8021202b"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262698,
+          "artifact": 18371862400,
+          "scope": "Exact signed-in external order, canonical approved commitment and documentary bill, partial backorder, stale/void/pending denial, concurrent duplicate, role/tenant denial and unchanged finance/stock/cart. Actual 1440/390 cropped order/backorder images reviewed against CR066/064 targets: amount CHF108, net/tax, review toggle and quantity 4/1/3 present; narrow select truncates label but amount explicit. Not independent 9.5.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR065",
@@ -1544,7 +2675,20 @@
       "target": "[Verein konfigurieren – Sport profiles and defaults](CR032/sport-tenant-setup-v1.webp); [Finance – Seasonal team budgets and economic commitments](CR058/finance-budget-v1.webp); [Finance – Supplier invoice and receipt matching](CR064/supplier-invoice-v1.webp)",
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYMENT_SCOPE_VERIFIED",
-      "verificationRemaining": "16:01 CET: observed concurrent PR #1255, exact 1b3e08fc CI 52984907081 43/43 five suites and actual signed-in desktop/mobile publication/cap/stale/withdrawal/stock isolation PASS. Git STAGE a18eb226; deployment BUILDING, no final acceptance. Full procurement policy onboarding remains.\n16:04 CET: READY alias exact a18eb226, dpl_4L8cGPdqbjTijTQWwzk6KAss8h8Q, HTTP 200 and ACCEPTANCE identity PASS. Not independent hosted signed-in or full policy onboarding/9.5 final acceptance."
+      "verificationRemaining": "16:01 CET: observed concurrent PR #1255, exact 1b3e08fc CI 52984907081 43/43 five suites and actual signed-in desktop/mobile publication/cap/stale/withdrawal/stock isolation PASS. Git STAGE a18eb226; deployment BUILDING, no final acceptance. Full procurement policy onboarding remains.\n16:04 CET: READY alias exact a18eb226, dpl_4L8cGPdqbjTijTQWwzk6KAss8h8Q, HTTP 200 and ACCEPTANCE identity PASS. Not independent hosted signed-in or full policy onboarding/9.5 final acceptance.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1255,
+            "merge": "a18eb226172b09885f0d0fced2a9108990fda7c7"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR066",
@@ -1562,7 +2706,35 @@
         "deployment": "dpl_E6LZnnwVt4HZa7HPVvFamn6tjRxa",
         "probeAt": "2026-12-31T22:19:18.161Z",
         "acceptance": "HOLD"
-      }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1265,
+            "merge": "eaadcc619c076ff688f3636b290c6ace9b4216c9"
+          },
+          {
+            "pr": 1268,
+            "merge": "1b0b6861f510b443960143e87bacd00d8021202b"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262698,
+          "artifact": 18371862400,
+          "scope": "Exact signed-in external order, canonical approved commitment and documentary bill, partial backorder, stale/void/pending denial, concurrent duplicate, role/tenant denial and unchanged finance/stock/cart. Actual 1440/390 cropped order/backorder images reviewed against CR066/064 targets: amount CHF108, net/tax, review toggle and quantity 4/1/3 present; narrow select truncates label but amount explicit. Not independent 9.5.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR067",
@@ -1600,7 +2772,20 @@
         }
       },
       "latestVerificationBatch": "SCE-KNOWLEDGE-WORKSPACE-STAGE-20261230.md",
-      "trialImplementation": "Fresh effective module permissions for shared Knowledge tab/action visibility; canonical file/document ACLs preserved; restricted document parent/space metadata suppressed in current and historical published views."
+      "trialImplementation": "Fresh effective module permissions for shared Knowledge tab/action visibility; canonical file/document ACLs preserved; restricted document parent/space metadata suppressed in current and historical published views.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1225,
+            "merge": "38c672f8e0f260a169dc1f921565cf6193c7af98"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR068",
@@ -1638,7 +2823,20 @@
         }
       },
       "latestVerificationBatch": "SCE-KNOWLEDGE-WORKSPACE-STAGE-20261230.md",
-      "trialImplementation": "Compact root directory lists only readable active root files and accessible folder rows, supports search, file type/size/date and direct links, preserves create/empty state and scanner-protected upload policy."
+      "trialImplementation": "Compact root directory lists only readable active root files and accessible folder rows, supports search, file type/size/date and direct links, preserves create/empty state and scanner-protected upload policy.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1225,
+            "merge": "38c672f8e0f260a169dc1f921565cf6193c7af98"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR069",
@@ -1680,7 +2878,24 @@
           "stageUrl": "https://stage.sportclubevo.com"
         }
       },
-      "trialImplementation": "Current-folder document search/type/sort, new authorized folder-tree search preserving visible ancestors and natural sibling sorting, bounded favorite/recent displays before limits, actor/tenant scope alignment. Cross-folder file search completeness remains open. Signed-in accessibility locator and actual mobile drawer QA corrected. Unified cross-folder search and read-only direct root document view, canonical ACL maintained."
+      "trialImplementation": "Current-folder document search/type/sort, new authorized folder-tree search preserving visible ancestors and natural sibling sorting, bounded favorite/recent displays before limits, actor/tenant scope alignment. Cross-folder file search completeness remains open. Signed-in accessibility locator and actual mobile drawer QA corrected. Unified cross-folder search and read-only direct root document view, canonical ACL maintained.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1220,
+            "merge": "7a80c3dced2c2305df4cb23db5886fd5e249c20e"
+          },
+          {
+            "pr": 1219,
+            "merge": "c931e2c41b49773fced0fc59dd6e7f223d3edb1c"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR070",
@@ -1718,7 +2933,20 @@
         }
       },
       "latestVerificationBatch": "SCE-KNOWLEDGE-WORKSPACE-STAGE-20261230.md",
-      "trialImplementation": "Read-only searchable page listing across bounded accessible spaces, no auto-redirect or implicit initialization, explicit own-account manager setup, directly accessible child promoted without disclosing restricted parent ID/title."
+      "trialImplementation": "Read-only searchable page listing across bounded accessible spaces, no auto-redirect or implicit initialization, explicit own-account manager setup, directly accessible child promoted without disclosing restricted parent ID/title.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1225,
+            "merge": "38c672f8e0f260a169dc1f921565cf6193c7af98"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR071",
@@ -1755,7 +2983,20 @@
           "open": "Independent 9.5/10 assessment, full visual target parity, and independent manual review of desktop/mobile screenshot artifact remain open; STAGE-only evaluation, not PROD acceptance."
         }
       },
-      "latestVerificationBatch": "SCE-DOCUMENTATION-AUTHORING-STAGE-20261230.md"
+      "latestVerificationBatch": "SCE-DOCUMENTATION-AUTHORING-STAGE-20261230.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1226,
+            "merge": "00cdb739a0e45c504295111fee6d64f451f96ea9"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR072",
@@ -1792,7 +3033,20 @@
           "open": "Independent 9.5/10 assessment, full visual target parity, and independent manual review of desktop/mobile screenshot artifact remain open; STAGE-only evaluation, not PROD acceptance."
         }
       },
-      "latestVerificationBatch": "SCE-DOCUMENTATION-AUTHORING-STAGE-20261230.md"
+      "latestVerificationBatch": "SCE-DOCUMENTATION-AUTHORING-STAGE-20261230.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1226,
+            "merge": "00cdb739a0e45c504295111fee6d64f451f96ea9"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR073",
@@ -1803,7 +3057,31 @@
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "Existing command eligibility, empty state, mocked folder upload/drag-drop, version history and exact-version guard test refreshed; direct upload remains disabled. Actual scanner/authorized clean preview, batch move/share and signed-in role/visual/device acceptance remain.; independent #1250 incremental pinned preview/private delivery exact 5a4e3fb18a910436703aa7919567cbb8962be8c0 stable alias verified. 88 focused tests, exact integrated build/typecheck and authenticated isolated job passed; real hosted storage/scanner/device/visual full lifecycle and 9.5 remain HOLD.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1250,
+            "merge": "5a4e3fb18a910436703aa7919567cbb8962be8c0"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262492,
+          "artifact": 18371942832,
+          "scope": "Actual signed-in batch move 1440/390 explicit preview and confirmation, no widening, denial, stale and partial conflict, audit/DB state; private favorites and multi-link copy without grant, denial after revocation. Hosted scanner, full upload/preview and final quality still HOLD.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR074",
@@ -1814,7 +3092,31 @@
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "Workspace discovery scope before row limits, parent independently readable and bounded enrichment; 4 real migrated discovery cases. Documentation root/child scoped transactional creation and metadata privacy; 23 selected schema-only DB/tree/mounted cases. Previous exact-head scanner and migration workflows green; actual role/scan/operational/migration parity, performance/9.5 and full signed-in browser acceptance remain.; independent #1250 incremental pinned preview/private delivery exact 5a4e3fb18a910436703aa7919567cbb8962be8c0 stable alias verified. 88 focused tests, exact integrated build/typecheck and authenticated isolated job passed; real hosted storage/scanner/device/visual full lifecycle and 9.5 remain HOLD.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1250,
+            "merge": "5a4e3fb18a910436703aa7919567cbb8962be8c0"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262492,
+          "artifact": 18371942832,
+          "scope": "Actual signed-in batch move 1440/390 explicit preview and confirmation, no widening, denial, stale and partial conflict, audit/DB state; private favorites and multi-link copy without grant, denial after revocation. Hosted scanner, full upload/preview and final quality still HOLD.",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR075",
@@ -1827,7 +3129,31 @@
       "implementationProgress": "Native club/work read, confirmed own-player RSVP and confirmed individually assigned context-free task completion; all three switches default off; remaining commands, verified guardian, and device gates HOLD.",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "Native work and self-service scope migrated regression passed. General verified guardian authority, full trainer and parent team-season role matrix, supported native commands, device, full cross-channel role/roster revocation and release evidence remain. Both public directory/roster privacy cases passed using isolated migration replay. Exact 71771241 CI 52651620847: 540 selected passed (14 Chromium, 181 navigation, 85 material, 74 workspace, 186 team), zero skips in these groups; build/typecheck/native and seven applicable safeguards green. New candidate moves competition and organisation reassignment into the same live authority and serializable audit transaction, rejects omitted/malformed assignments, and adds focused no-skip CI coverage. New head verification and signed-in acceptance remain HOLD; deliberate explicit null/empty clear compatibility retained pending full primary-placement lifecycle acceptance. Exact predecessor 968ca0e0 CI 52691233548: 705 selected cases passed (14 actual Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team, 88 finance), zero skipped in these seven groups, all three compile jobs and seven applicable safety workflows green. Two separate branch-specific workflows skipped. New candidate rechecks final native task read permission and rooted org scope, with three authored race tests plus mandatory exact-head native route and shared migrated dashboard suites. CI pending; no signed-in/device or performance acceptance.; concurrent #1249 read-only increment observed on exact STAGE 7b1acf07d5eaeb0b849d8463e9463573f429f96b; 181 focused checks, integrated build/typecheck and authenticated job green; protected hosted signed-in, physical native devices, full functionality, performance, independent 9.5 and policy approval remain HOLD.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1249,
+            "merge": "7b1acf07d5eaeb0b849d8463e9463573f429f96b"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262630,
+          "artifact": 18371528563,
+          "scope": "Full disposable authenticated persistent navigation workflows passed (including hard interaction budgets, native modal/drawer focus, roles and platform), actual native read-only Auth.js tenant scope passed. Paired lab baseline still active, field/hosted final acceptance HOLD.",
+          "applicableJobStatus": "FUNCTIONAL_PASS_PAIRED_PERFORMANCE_FAILED",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR076",
@@ -1838,7 +3164,20 @@
       "acceptance": "HOLD",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
       "verificationRemaining": "49 selected native privacy DB cases and six tenant-role tests passed; earlier native client evidence retained. Actual legally approved club policy, deployment fingerprint/feature-switch approval, pre-login and signed-in native device QA, performance and build remain.; concurrent #1249 read-only increment observed on exact STAGE 7b1acf07d5eaeb0b849d8463e9463573f429f96b; 181 focused checks, integrated build/typecheck and authenticated job green; protected hosted signed-in, physical native devices, full functionality, performance, independent 9.5 and policy approval remain HOLD.",
-      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md"
+      "verificationBatch": "SCE-VERIFY-PACKAGE-A-B-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1249,
+            "merge": "7b1acf07d5eaeb0b849d8463e9463573f429f96b"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR077",
@@ -1851,7 +3190,20 @@
       "implementationProgress": "Native club/work read, confirmed own-player RSVP and confirmed individually assigned context-free task completion; all three switches default off; remaining commands, verified guardian, and device gates HOLD.",
       "verificationRemaining": "Exact predecessor 968ca0e0 CI 52691233548: 705 selected cases passed (14 actual Chromium, 184 navigation, 16 migrated search, 101 material, 74 workspace, 228 team, 88 finance), zero skipped in these seven groups, all three compile jobs and seven applicable safety workflows green. Two separate branch-specific workflows skipped. New candidate rechecks final native task read permission and rooted org scope, with three authored race tests plus mandatory exact-head native route and shared migrated dashboard suites. CI pending; no signed-in/device or performance acceptance.; concurrent #1249 read-only increment observed on exact STAGE 7b1acf07d5eaeb0b849d8463e9463573f429f96b; 181 focused checks, integrated build/typecheck and authenticated job green; protected hosted signed-in, physical native devices, full functionality, performance, independent 9.5 and policy approval remain HOLD.",
       "implementationVerification": "STAGE_EVALUATION_DEPLOYED_EXACT_ALIAS_READY",
-      "verificationBatch": "SCE-CR075-NATIVE-WORK-READ-20261229.md"
+      "verificationBatch": "SCE-CR075-NATIVE-WORK-READ-20261229.md",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1249,
+            "merge": "7b1acf07d5eaeb0b849d8463e9463573f429f96b"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR078",
@@ -1884,7 +3236,20 @@
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965",
         "liveSmoke": "30 Dec 2026 16:03 CET: Vercel READY; stable stage.sportclubevo.com resolves to exact merge 3b8fa816b251ce5a90f1c7017151c5b1ee7594bd, /api/health HTTP 200 ok, /api/health/diag HTTP 200 exact STAGE ref, identity PASS and expected isolated database fingerprint, invitation DRY_RUN; anonymous assignment endpoint HTTP 401. Exact isolated signed-in QA passed; live signed-in smoke unavailable without app session. PROD branch and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
       },
-      "trialImplementation": "Narrow versioned strategy owner contract, active private full-name search, existing tenant/role filters, goal/task dialog verification pending."
+      "trialImplementation": "Narrow versioned strategy owner contract, active private full-name search, existing tenant/role filters, goal/task dialog verification pending.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1222,
+            "merge": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR079",
@@ -1917,7 +3282,20 @@
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52772858134/artifacts/18249664965",
         "liveSmoke": "30 Dec 2026 16:03 CET: Vercel READY; stable stage.sportclubevo.com resolves to exact merge 3b8fa816b251ce5a90f1c7017151c5b1ee7594bd, /api/health HTTP 200 ok, /api/health/diag HTTP 200 exact STAGE ref, identity PASS and expected isolated database fingerprint, invitation DRY_RUN; anonymous assignment endpoint HTTP 401. Exact isolated signed-in QA passed; live signed-in smoke unavailable without app session. PROD branch and FCA operational alias unchanged at 37713ee237691d704203c840f2fc1fa5850a32bf."
       },
-      "trialImplementation": "Existing rich description editor on current STAGE; exact fixture for persisted checked checklist and desktop/mobile parity pending."
+      "trialImplementation": "Existing rich description editor on current STAGE; exact fixture for persisted checked checklist and desktop/mobile parity pending.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1222,
+            "merge": "3b8fa816b251ce5a90f1c7017151c5b1ee7594bd"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      }
     },
     {
       "id": "CR080",
@@ -1949,6 +3327,23 @@
         "stageUrl": "https://stage.sportclubevo.com",
         "followupPreparedCommit": "d26a6a140b67c047d1cd5a7f01320fe2218e42d0",
         "liveSmoke": "Vercel READY; stable stage.sportclubevo.com alias, /api/health HTTP 200 ok, /api/health/diag exact merge 295faa927c93cf62e6fd34af11fb91c1bcdb3461 ref STAGE, identity PASS; separate expected database host, invitation DRY_RUN, /api/notifications/summary?view=badge HTTP 401 unauthenticated; dashboard/notifications login guard. Actual authenticated live smoke unavailable without signed-in session; exact isolated signed-in QA passed. PROD branch and operational FCA alias remain on 37713ee237691d704203c840f2fc1fa5850a32bf."
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1221,
+            "merge": "295faa927c93cf62e6fd34af11fb91c1bcdb3461"
+          },
+          {
+            "pr": 1267,
+            "merge": "aee47617dae0b244369361ba369acf55f4451027"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -1962,7 +3357,31 @@
       "verificationRemaining": "Selected permission-aware search query and navigation green; new current-folder file search filters existing ACL-filtered DTOs without network requests. Actual unified results/actions, role/device and live revocation, complete search UX and performance remain. Explicit permission-gated task creation command, semantic search icons, permitted shortcuts and migrated search authority covered; all other providers/actions, hosted performance, real signed-in journeys remain. Candidate adds explicit cross-folder Ordner name discovery with existing canonical ACL, active ancestor lifecycle and bounded results, minimal deep links; new migrated DB and parser regression authored, CI and signed-in acceptance pending.\n31 Dec 2026 00:04 CET: PR #1233 exact candidate c9a16eb835583c9e2cb012cc877c6bff2d56a9e8 on STAGE base 8f285c5eb3a9c8aebeac757ca23bee63c8ca6162; actual scoped document/folder graph hydration in a single parameterized recursive PostgreSQL query, canonical ACL before rank/limit, live actor and current CLEAN version, explicit org-unit search, semantic icons and permitted task-form command. Exact integrated candidate QA 52858476496 running, including migrated permission/revocation tests, 1000-document baseline/optimized comparison and signed-in PostgreSQL/Chromium 1440/390 plus 1000-document warm p95 limit. NOT merged/deployed, no performance exception granted. PROD untouched.\n31 Dec 2026 00:14 CET: exact c9a16eb8 candidate passed integrated build/typecheck, 53/53 focused, all four governance safeguards; 19→8 Prisma operations, local 57-row p95 15.3ms, 1000-row p95 200.3ms (baseline 72.6ms; local candidate slower at broad corpus but below budget). Signed-in job failed on expected visible document; fixture had an explicit ORGANISATION child under PERSON-restricted parent. Canonical ACL correctly rejects this broadening. Fixed explicit PERSON child and retained invalid broadening as negative test, plus isolated tenant session assertion, in exact head 17c8c36269bd5fd034ffa7d245c6b238917c9c05, workflow 52860064891 running. No weakening of ACL or test acceptance. STAGE remains pending.\n31 Dec 2026 00:22 CET: exact 17c8c36269bd5fd034ffa7d245c6b238917c9c05 workflow 52860064891 SUCCESS; all 53 focused, integrated build/typecheck, migration, route, design and performance safeguards green. Signed-in isolated PostgreSQL/Chromium 1440/390 returned only valid readable documents, rejected hidden/pending/broadening, resolved exact document/folder links, confirmed revocation and no horizontal overflow. 1,000 documents (100 allowed/900 hidden), 20 warm measurements each: desktop p50 49.4/p95 53.5/max 55.1ms; mobile p50 48.1/p95 50.9/max 55.3ms. 4 screenshot artifact 18286561150. In-memory p95 333.4ms vs baseline 112.7ms (19→8 operations); warm ceiling met, real PostgreSQL route comfortably below 300ms. Hosted authenticated latency independent of this isolated test remains unverified. PR #1233 merged STAGE 2d61d65db37ba263f303ddefb27e89dca74106ac, deployment dpl_AqEwrfSgcJzguUMtkP75gVD9aWkr BUILDING as of 00:27 CET. Do not count live before READY, stable alias and runtime diagnostics. PROD untouched.\n31 Dec 2026 00:29 CET: Vercel READY dpl_AqEwrfSgcJzguUMtkP75gVD9aWkr; independent stable alias stage.sportclubevo.com resolves to exact deployment and /api/health and /api/health/diag HTTP 200, runtime commit 2d61d65db37ba263f303ddefb27e89dca74106ac ref STAGE, identity PASS, isolated fingerprint f2b339b5eb5271d1, invitation DRY_RUN. FCA alias unchanged dpl_GzN91VcCt4JfRaoKHPQbJFzZY6of; GitHub PROD unchanged 37713ee237691d704203c840f2fc1fa5850a32bf. No hosted signed-in session used. STAGE evaluation only: broad unscoped document/folder discovery and other providers (calendar, sponsorship, finance), additional quick actions, independent 9.5 score, hosted performance and full target visual parity remain open. Canonical explicit scope, clean versions and read-only metadata are intentional. Independent full acceptance not claimed.",
       "verificationBatch": "SCE-VERIFY-PACKAGE-E-20261229.md",
       "latestVerificationBatch": "SCE-VERIFY-FOLDER-SEARCH-20261230.md",
-      "manualReleaseDisposition": "Excluded from batch #1217: representative scoped source tail latency above 300/400 ms budgets; do not promote until optimized and verified."
+      "manualReleaseDisposition": "Excluded from batch #1217: representative scoped source tail latency above 300/400 ms budgets; do not promote until optimized and verified.",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1233,
+            "merge": "2d61d65db37ba263f303ddefb27e89dca74106ac"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262630,
+          "artifact": 18371528563,
+          "scope": "Full disposable authenticated persistent navigation workflows passed (including hard interaction budgets, native modal/drawer focus, roles and platform), actual native read-only Auth.js tenant scope passed. Paired lab baseline still active, field/hosted final acceptance HOLD.",
+          "applicableJobStatus": "FUNCTIONAL_PASS_PAIRED_PERFORMANCE_FAILED",
+          "candidateOnly": true
+        }
+      ]
     },
     {
       "id": "CR082",
@@ -1998,6 +3417,23 @@
           "condition": "Autonomous STAGE-only evaluation after exact functional/security checks; record open quality and scope.",
           "open": "STAGE evaluation, not full acceptance: CR082 further placements in calendar, communication, documents, sponsors, notifications and global search remain open; permitted message-composer action, full print/theme/ultrawide and independent visual/9.5 acceptance remain. Roster profile action deliberately limited to existing person-manage capability (authorized link remains as before); no new personal data fetch or grants. CR038 role season context is canonical, no invented effective dates for seasonless roles; full target design, independent 9.5 and wider device/accessibility review remain open. No PROD or new service."
         }
+      },
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1231,
+            "merge": "34638bd6c0ef7c3d5a5313a18acdb4605aec016b"
+          },
+          {
+            "pr": 1230,
+            "merge": "7362343c433a51a4f33ccd0f05219c7554060e3c"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
       }
     },
     {
@@ -2041,7 +3477,48 @@
         },
         "artifact": "https://github.com/Clipse078/sportclubevo-webapp/actions/runs/52732069197/artifacts/18233382108"
       },
-      "trialImplementation": " Mobile season analytics compact and collapsible, cross-device task revision check (owner approved)."
+      "trialImplementation": " Mobile season analytics compact and collapsible, cross-device task revision check (owner approved).",
+      "stageEvaluation": {
+        "status": "DEPLOYED_FOR_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1220,
+            "merge": "7a80c3dced2c2305df4cb23db5886fd5e249c20e"
+          },
+          {
+            "pr": 1217,
+            "merge": "03454477ad6519dbc9c6da7c50485374b97cdaf0"
+          },
+          {
+            "pr": 1274,
+            "merge": "c140725459612bbdd4cbcaa4ceb89953327d6d25"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD",
+        "qualityNote": "This deployment status supersedes historical local-only/deployment-pending wording; it does not replace per-CR evidence or establish final acceptance."
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321261850,
+          "artifact": 18372086097,
+          "scope": "Teams productivity and personal task refresh exact job green; exact authenticated navigation functional workflow also green (job 164321262630).",
+          "applicableJobStatus": "SUCCESS",
+          "candidateOnly": true
+        },
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262630,
+          "artifact": 18371528563,
+          "scope": "Full disposable authenticated persistent navigation workflows passed (including hard interaction budgets, native modal/drawer focus, roles and platform), actual native read-only Auth.js tenant scope passed. Paired lab baseline still active, field/hosted final acceptance HOLD.",
+          "applicableJobStatus": "FUNCTIONAL_PASS_PAIRED_PERFORMANCE_FAILED",
+          "candidateOnly": true
+        }
+      ]
     }
   ],
   "drafts": [
@@ -3094,7 +4571,30 @@
           "time": "2027-01-01T00:00:54.324Z"
         },
         "finalAcceptance": "UNVERIFIED; no matched comparative hard budget, no independent 9.5, no real device acceptance."
-      }
+      },
+      "stageEvaluation": {
+        "status": "PARTIAL_STAGE_EVALUATION",
+        "scopeMerges": [
+          {
+            "pr": 1274,
+            "merge": "c140725459612bbdd4cbcaa4ceb89953327d6d25"
+          }
+        ],
+        "verifiedLiveAncestryHead": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "verifiedHostAt": "2027-01-01T01:13:57.007Z",
+        "finalAcceptance": "HOLD"
+      },
+      "latestIntegratedCandidateEvidence": [
+        {
+          "head": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "run": 53065754543,
+          "job": 164321262630,
+          "artifact": 18371528563,
+          "scope": "Full disposable authenticated persistent navigation workflows passed (including hard interaction budgets, native modal/drawer focus, roles and platform), actual native read-only Auth.js tenant scope passed. Paired lab baseline still active, field/hosted final acceptance HOLD.",
+          "applicableJobStatus": "FUNCTIONAL_PASS_PAIRED_PERFORMANCE_FAILED",
+          "candidateOnly": true
+        }
+      ]
     }
   ],
   "acceleratedStageQueue": {
@@ -3255,7 +4755,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2027-01-01T01:00:30.658Z",
+      "asOf": "2027-01-01T01:16:51.314Z",
       "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -5912,25 +7412,25 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2027-01-01T01:00:30.658Z",
-        "localTime": "2027-01-01T02:00:00+01:00",
+        "asOf": "2027-01-01T01:16:51.314Z",
+        "localTime": "2027-01-01T02:15:00+01:00",
         "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
         "prodExternalChange": "Earlier external #1207 observed 23:45 CET; unchanged since; no PROD/FCA writes by this run.",
         "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
-        "healthAt": "2027-01-01T00:59:27.220Z",
+        "healthAt": "2027-01-01T01:13:57.007Z",
         "health": 200,
         "diag": 200,
         "identity": "PASS",
         "newStageDeliveries": 0,
-        "deliveryAttribution": "No new merge/deployment since 01:45; external #1274 remains exact healthy evaluation.",
+        "deliveryAttribution": "No new merge/deployment since 02:00; external #1274 remains exact healthy evaluation.",
         "deployedOriginalStageEvaluation": 82,
         "verifiedOriginalStageEvaluation": 40,
         "originalNotYetDeployed": 0,
         "additionalCR084": "Partial STAGE evaluation; #1274 inline search/sidebar enhancements live; final HOLD.",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "Previous exact 882706f5: 15/17 integration green, 6 governance green; navigation and finance authenticated functionality passed, paired repeat mobile LCP 1284/1304 and 1240ms, search 118/116ms, funding useful route 1254ms hard failures. New 975c8e15 successor published 14 verified files with shared CSS nonmatching-link isolation, desktop hover loops, stable mobile dialog geometry, per-bundle facility read deduplication, eight tests. CI 53065754543 queued; no threshold changes. Local executor remains offline. No new deployment or final acceptance."
+        "work": "Exact 975c8e15: 15/17 integration green, 1 failed, 1 active and six governance green. Full authenticated navigation, all hard action budgets, native role scope passed; paired search improved to 66/82ms (100ms gate), remaining hard mobile LCP 1236/1248ms. Full build/typecheck/lint, 111 focused exact tests, 3+28 performance safeguards, signed-in team/material/knowledge/receipt QA green. Current finance stock/shortage passes, matched lab pending. Actual screenshots checked; per-CR deployment/evidence reconciliation (82 HOLD plus separate legacy CR004). Four toggle doc fixes drafted, not yet published. No new STAGE delivery or final acceptance."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -10305,6 +11805,429 @@
           "Prior exact hard navigation and funding mobile performance failures; relative regressions and lab95 gaps.",
           "New exact candidate pending all mandatory tests, no gate weakening or waiver.",
           "Executor connection 502 again at 01:47 CET; hosted signed-in and independent measured 9.5 unavailable."
+        ],
+        "prod": {
+          "sha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+          "noWritesByThisRun": true,
+          "earlierExternalPromotion": true
+        }
+      },
+      "previousFifteenMinuteCheckpoint0215": {
+        "asOf": "2027-01-01T01:00:30.658Z",
+        "localTime": "2027-01-01T02:00:00+01:00",
+        "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+        "prodExternalChange": "Earlier external #1207 observed 23:45 CET; unchanged since; no PROD/FCA writes by this run.",
+        "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+        "healthAt": "2027-01-01T00:59:27.220Z",
+        "health": 200,
+        "diag": 200,
+        "identity": "PASS",
+        "newStageDeliveries": 0,
+        "deliveryAttribution": "No new merge/deployment since 01:45; external #1274 remains exact healthy evaluation.",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial STAGE evaluation; #1274 inline search/sidebar enhancements live; final HOLD.",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "Previous exact 882706f5: 15/17 integration green, 6 governance green; navigation and finance authenticated functionality passed, paired repeat mobile LCP 1284/1304 and 1240ms, search 118/116ms, funding useful route 1254ms hard failures. New 975c8e15 successor published 14 verified files with shared CSS nonmatching-link isolation, desktop hover loops, stable mobile dialog geometry, per-bundle facility read deduplication, eight tests. CI 53065754543 queued; no threshold changes. Local executor remains offline. No new deployment or final acceptance."
+      },
+      "reconciliation0215": {
+        "candidate": {
+          "sha": "975c8e1520fabab906f990f25e0378e1c2bdfbab",
+          "tree": "343c2c08d8b7ec542bc669be3e416634a146259d",
+          "run": 53065754543,
+          "counts": {
+            "green": 15,
+            "failed": 1,
+            "active": 1,
+            "applicable": 17
+          },
+          "jobs": [
+            {
+              "id": 164321312283,
+              "name": "Vercel Preview Comments",
+              "status": "success"
+            },
+            {
+              "id": 164321264144,
+              "name": "season-funding-procurement-focused",
+              "status": "success"
+            },
+            {
+              "id": 164321262698,
+              "name": "receipt-bill-authenticated",
+              "status": "success"
+            },
+            {
+              "id": 164321262630,
+              "name": "adaptive-navigation-authenticated",
+              "status": "failure"
+            },
+            {
+              "id": 164321262602,
+              "name": "adaptive-navigation-focused",
+              "status": "success"
+            },
+            {
+              "id": 164321262588,
+              "name": "team-registration-focused",
+              "status": "success"
+            },
+            {
+              "id": 164321262584,
+              "name": "teams-seasons-focused",
+              "status": "success"
+            },
+            {
+              "id": 164321262582,
+              "name": "team-registration-authenticated",
+              "status": "success"
+            },
+            {
+              "id": 164321262530,
+              "name": "teams-seasons-authenticated",
+              "status": "success"
+            },
+            {
+              "id": 164321262524,
+              "name": "material-kits-authenticated",
+              "status": "success"
+            },
+            {
+              "id": 164321262515,
+              "name": "material-custody",
+              "status": "success"
+            },
+            {
+              "id": 164321262492,
+              "name": "knowledge-discovery-authenticated",
+              "status": "success"
+            },
+            {
+              "id": 164321262454,
+              "name": "knowledge-discovery",
+              "status": "success"
+            },
+            {
+              "id": 164321262237,
+              "name": "integrated (typecheck)",
+              "status": "success"
+            },
+            {
+              "id": 164321262220,
+              "name": "material-custody-authenticated",
+              "status": "in_progress"
+            },
+            {
+              "id": 164321262210,
+              "name": "integrated (build)",
+              "status": "success"
+            },
+            {
+              "id": 164321262178,
+              "name": "teams-productivity",
+              "status": "success"
+            },
+            {
+              "id": 164321261850,
+              "name": "teams-productivity-authenticated",
+              "status": "success"
+            },
+            {
+              "id": 164321261440,
+              "name": "route-lifecycle-governance",
+              "status": "success"
+            },
+            {
+              "id": 164321261016,
+              "name": "lint-no-new-errors",
+              "status": "success"
+            },
+            {
+              "id": 164321260712,
+              "name": "design-system-governance",
+              "status": "success"
+            },
+            {
+              "id": 164321260620,
+              "name": "schema-migration-authorization",
+              "status": "success"
+            },
+            {
+              "id": 164321260613,
+              "name": "import-foundation",
+              "status": "success"
+            },
+            {
+              "id": 164321260255,
+              "name": "performance",
+              "status": "success"
+            }
+          ],
+          "governance": "6/6 green, design system scan 7333 files, 12 rules; no new toggle/checkbox violation",
+          "focused": "111/111 (13/13 suites; facility coalescing 5/5), additional composer 14/14, 50/50, 49/49; performance safeguard 3/3 partition + 28/28 existing",
+          "build": "Exact full build + typecheck + lint pass. Blocking root CSS gzip 69,953→68,080 bytes, additional conditional hover loop 2452 bytes; preserved cascade serialization.",
+          "navigation": {
+            "job": 164321262630,
+            "artifact": 18371528563,
+            "functional": "PASS all 16 repeat sets in budget, native Auth.js scope, Quick Access and search/More focus. Task repeat p75 850.73/858.20ms <=1000.",
+            "pairedHard": [
+              "390 uncached 1-5 LCP",
+              "320 uncached 1-5 LCP"
+            ],
+            "pairedRelative": [
+              "1440 fresh-browser 0-4 TTFB",
+              "1440 uncached 0-0 TTFB",
+              "1440 uncached 1-5 CLS",
+              "1440 uncached 1-5 TTFB",
+              "1440 warm-cache 0-0 TTFB",
+              "1440 warm-cache 1-5 TTFB",
+              "3440 fresh-browser 0-4 TTFB",
+              "3440 uncached 0-0 TTFB",
+              "3440 uncached 1-5 TTFB",
+              "3440 warm-cache 0-0 TTFB",
+              "3440 warm-cache 1-5 LCP",
+              "3440 warm-cache 1-5 TTFB",
+              "320 More open"
+            ],
+            "paired95Gaps": [
+              "390 uncached 1-5 LCP",
+              "320 uncached 1-5 LCP"
+            ],
+            "rows": [
+              {
+                "name": "390 uncached 1-5 LCP",
+                "baselineP75": 1248,
+                "candidateP75": 1236,
+                "baselineN": 5,
+                "candidateN": 5,
+                "budget": 1000,
+                "relativePct": -0.9615384615384616
+              },
+              {
+                "name": "390 search open",
+                "baselineP75": 101.08454500000516,
+                "candidateP75": 66.0497580000083,
+                "baselineN": 30,
+                "candidateN": 30,
+                "budget": 100,
+                "relativePct": -34.658895679844115
+              },
+              {
+                "name": "390 search close",
+                "baselineP75": 49.9568719999952,
+                "candidateP75": 49.85388199999579,
+                "baselineN": 30,
+                "candidateN": 30,
+                "budget": 100,
+                "relativePct": -0.20615782349106745
+              },
+              {
+                "name": "390 More open",
+                "baselineP75": 86.53139599999122,
+                "candidateP75": 71.89326500000607,
+                "baselineN": 30,
+                "candidateN": 30,
+                "budget": 100,
+                "relativePct": -16.91655477277477
+              },
+              {
+                "name": "390 More close",
+                "baselineP75": 47.20507500000531,
+                "candidateP75": 36.536261000001105,
+                "baselineN": 30,
+                "candidateN": 30,
+                "budget": 100,
+                "relativePct": -22.600989406336087
+              },
+              {
+                "name": "320 uncached 1-5 LCP",
+                "baselineP75": 1244,
+                "candidateP75": 1248,
+                "baselineN": 5,
+                "candidateN": 5,
+                "budget": 1000,
+                "relativePct": 0.3215434083601286
+              },
+              {
+                "name": "320 search open",
+                "baselineP75": 80.09617199999047,
+                "candidateP75": 81.7168820000079,
+                "baselineN": 30,
+                "candidateN": 30,
+                "budget": 100,
+                "relativePct": 2.023455003589457
+              },
+              {
+                "name": "320 search close",
+                "baselineP75": 46.735229999991134,
+                "candidateP75": 50.530154000007315,
+                "baselineN": 30,
+                "candidateN": 30,
+                "budget": 100,
+                "relativePct": 8.12004990671256
+              },
+              {
+                "name": "320 More open",
+                "baselineP75": 63.2897740000044,
+                "candidateP75": 71.92712199999369,
+                "baselineN": 30,
+                "candidateN": 30,
+                "budget": 100,
+                "relativePct": 13.647304223252066
+              },
+              {
+                "name": "320 More close",
+                "baselineP75": 44.34968499999377,
+                "candidateP75": 36.733878999977605,
+                "baselineN": 30,
+                "candidateN": 30,
+                "budget": 100,
+                "relativePct": -17.17217608201103
+              }
+            ],
+            "trace": "Candidate response end 279/272ms, FCP=LCP 1236/1248, last blocking root CSS 812ms, last route CSS 864ms, DCL 912/918. Baseline 1248/1244 LCP. Search style recalc 20–28ms, 8 recalcs; previous 30–46ms. Paired search 66/82ms now passes both 100ms hard and 90ms lab95; no threshold changes.",
+            "visual": "Exact 975c log screenshot slices mobile dashboard, More, personal tasks, desktop right rail and inline search reviewed. Correct compact layout, count label 0, mobile tabs and domain drawer, dock/resize and search overlay; header club name truncated by intended narrow width. No independent full 9.5."
+          },
+          "finance": {
+            "job": 164321262220,
+            "artifact": 18370818559,
+            "confirmedCustody": "PASS",
+            "stockFirstReviewedShortage": "PASS",
+            "status": "Candidate finance lab active, baseline and paired comparison pending"
+          },
+          "receiptBill": {
+            "job": 164321262698,
+            "artifact": 18371862400,
+            "status": "PASS exact authenticated external order, approved commitment and documentary bill/partial backorder with deny/revocation/concurrency and immutable ledgers. Reviewed exact actual order/backorder 1440/390 against repo SVG target labels; amount CHF108, net/tax, explicit toggle, order quantities 4/1/3 and separate LS-APPROVED/BILL-APPROVED visible; selected label truncation at 390 but summary full amount; no full independent quality rating."
+          },
+          "knowledge": {
+            "job": 164321262492,
+            "artifact": 18371942832,
+            "status": "PASS batch move and private link, actual responsive, no widening, stale/conflict/denied and exact audit; upload/scanner final still HOLD"
+          },
+          "perCRGroups": [
+            {
+              "ids": [
+                "CR023",
+                "CR024",
+                "CR028",
+                "CR029"
+              ],
+              "job": 164321262582,
+              "artifact": 18371304282,
+              "scope": "Exact disposable signed-in registration, team creation, canonical org links and publication policy workflow passed; scope evidence only, full per-CR acceptance still HOLD."
+            },
+            {
+              "ids": [
+                "CR014",
+                "CR015",
+                "CR017",
+                "CR029",
+                "CR030"
+              ],
+              "job": 164321262530,
+              "artifact": 18372170636,
+              "scope": "Signed-in Teams/cockpit, reviewed rollover, roster publish and isolation passed; not all target interactions or hosted acceptance."
+            },
+            {
+              "ids": [
+                "CR083"
+              ],
+              "job": 164321261850,
+              "artifact": 18372086097,
+              "scope": "Teams productivity and personal task refresh exact job green; exact authenticated navigation functional workflow also green (job 164321262630)."
+            },
+            {
+              "ids": [
+                "CR052",
+                "CR053",
+                "CR054"
+              ],
+              "job": 164321262524,
+              "artifact": 18370794106,
+              "scope": "Actual signed-in desktop/mobile kit targets, exact active season, no stock mutation, QR/barcode, synthetic video QR decode and stopped camera, PNG label, confirmed count, stale edit, duplicate and restricted access."
+            },
+            {
+              "ids": [
+                "CR073",
+                "CR074"
+              ],
+              "job": 164321262492,
+              "artifact": 18371942832,
+              "scope": "Actual signed-in batch move 1440/390 explicit preview and confirmation, no widening, denial, stale and partial conflict, audit/DB state; private favorites and multi-link copy without grant, denial after revocation. Hosted scanner, full upload/preview and final quality still HOLD."
+            },
+            {
+              "ids": [
+                "CR059",
+                "CR063",
+                "CR064",
+                "CR066"
+              ],
+              "job": 164321262698,
+              "artifact": 18371862400,
+              "scope": "Exact signed-in external order, canonical approved commitment and documentary bill, partial backorder, stale/void/pending denial, concurrent duplicate, role/tenant denial and unchanged finance/stock/cart. Actual 1440/390 cropped order/backorder images reviewed against CR066/064 targets: amount CHF108, net/tax, review toggle and quantity 4/1/3 present; narrow select truncates label but amount explicit. Not independent 9.5."
+            },
+            {
+              "ids": [
+                "CR048",
+                "CR049",
+                "CR050",
+                "CR051",
+                "CR055",
+                "CR060",
+                "CR061",
+                "CR062",
+                "CR057"
+              ],
+              "job": 164321262220,
+              "artifact": 18370818559,
+              "scope": "Confirmed custody, stock-first and reviewed shortage workflows pass exact current substeps; finance comparison still active, not full job or scope acceptance."
+            },
+            {
+              "ids": [
+                "CR075",
+                "CR081",
+                "CR083",
+                "CR084"
+              ],
+              "job": 164321262630,
+              "artifact": 18371528563,
+              "scope": "Full disposable authenticated persistent navigation workflows passed (including hard interaction budgets, native modal/drawer focus, roles and platform), actual native read-only Auth.js tenant scope passed. Paired lab baseline still active, field/hosted final acceptance HOLD."
+            }
+          ]
+        },
+        "scopeLedger": {
+          "corrected": "Per-request stageEvaluation now attached to 82 distinct remaining originals with exact merge scope and verified live ancestry. Four stale local-only/missing deployment fields (CR017, CR045, CR060, CR063) explicitly superseded by current deployed-evaluation field. Preserve historical verification and HOLD. CR004 already verified live is outside the 82 denominator; all 82 remaining originals retain HOLD, 40 historically independently runtime-verified; CR084 partial evaluation HOLD.",
+          "extra": "Candidate-specific functional evidence attached to matching CRs as candidate-only, not stage final."
+        },
+        "toggleDocReconciliation": {
+          "status": "Prepared only, not yet published to candidate to avoid cancelling active finance comparison",
+          "paths": [
+            "docs/design/SCE-DESIGN-SYSTEM.md",
+            "docs/design/SCE-DESIGN-SYSTEM-01-PRIMITIVE-REGISTRY.md",
+            "docs/design/SCE-DESIGN-SYSTEM-05-FORM-CONTROL-INVENTORY.md",
+            "docs/roadmap/SCE-DESIGN-SYSTEM-05.md"
+          ],
+          "reason": "Found two contradictory old rows in master design-system docs (selection and checklist), plus legacy primitive registry and DS05 historical inventory/roadmap. Correct canonical rows and label historical exceptions superseded. AGENTS and current webapp guide already explicit toggle-only; exact governance green."
+        },
+        "stage": {
+          "sha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+          "deploy": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+          "ready": "READY",
+          "health": 200,
+          "diag": 200,
+          "identity": "PASS",
+          "environment": "ACCEPTANCE",
+          "db": "f2b339b5eb5271d1",
+          "at": "2027-01-01T01:13:57.007Z"
+        },
+        "releaseHold": [
+          "Hard 390/320 mobile repeat LCP 1236/1248ms >1000ms despite all interaction budgets green. 13 comparative relative signals and 2 lab95 gaps.",
+          "Exact finance matched comparison pending; no new gate waiver.",
+          "Executor 502 rechecked 02:11 CET; hosted signed-in and independent measured final 9.5 unavailable."
         ],
         "prod": {
           "sha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
