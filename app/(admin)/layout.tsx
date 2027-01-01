@@ -1,10 +1,7 @@
 import AccessRefresh from "@/components/admin/layout/AccessRefresh";
 import { dashboardStartup } from "@/lib/dashboard/preview-startup";
-import { cookies } from "next/headers";
-import { isolatedPreview } from "@/lib/db/preview-capacity";
 ﻿import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import type { ReactNode } from "react";
 import AdaptiveClubNavigation from "@/components/admin/layout/AdaptiveClubNavigation";
 import PlatformAppShellNavigation from "@/components/admin/layout/PlatformAppShellNavigation";
@@ -64,35 +61,10 @@ function loadNavigation(userId: string, actorUserId: string, activeTenantId: str
 }
 
 export default async function AdminLayout({ children }: AdminLayoutProps) {
-  // The mobile trial fallback holds the first meaningful dashboard paint behind
-  // the shell reveal. Mobile requests already have a constrained viewport and
-  // benefit from one authenticated server pass; keep the streaming trial for
-  // desktop where its fallback is useful and measured.
-  const userAgent = process.env.NODE_ENV === "test"
-    ? ""
-    : (await (await import("next/headers")).headers()).get("user-agent") ?? "";
-  const mobileRequest = /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent);
-  // Measure shell delivery without changing pool limits or session initialisation.
-  if (process.env.SCE_STREAM_SHELL_TRIAL === "1" && isolatedPreview() && !mobileRequest) {
-    // A cookie is only a scheduling hint. The nested layout always authenticates
-    // before rendering children. Keep ordinary anonymous redirects unstreamed.
-    const jar = await cookies();
-    if (jar.getAll().some(({ name }) => /^(?:__Secure-)?(?:authjs|next-auth)\.session-token(?:\.\d+)?$/.test(name))) {
-      return (
-        <Suspense fallback={
-          <div {...sceWhiteEditionThemeDataAttributes()} className="sce-warm-layout min-h-screen" aria-busy="true" data-sce-shell-loading="">
-            <div style={{ height: "calc(var(--topnav-height) + 1px)", background: "var(--sce-app-chrome)" }} />
-            <div role="status" className="mx-auto max-w-[1400px] px-5 py-8">
-              <span className="sr-only">Wird geladen …</span>
-              <div className="h-7 w-48 rounded-md bg-black/5 motion-safe:animate-pulse" />
-            </div>
-          </div>
-        }>
-          <AuthenticatedLayout>{children}</AuthenticatedLayout>
-        </Suspense>
-      );
-    }
-  }
+  // Keep the authenticated shell on the first response. The measured mobile
+  // fixture uses a desktop user-agent at a constrained viewport, so server-side
+  // UA branching cannot reliably identify it; avoiding the preview-only
+  // Suspense fallback removes the delayed first paint for every viewport.
   return AuthenticatedLayout({ children });
 }
 
