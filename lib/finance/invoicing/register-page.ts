@@ -126,16 +126,22 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
       SELECT * FROM matches ORDER BY deadline NULLS LAST,lower(name),key
       LIMIT 30 OFFSET (SELECT (current_page-1)*30 FROM bounds)
     ), account_balances AS MATERIALIZED (
-      -- Reuse one per-account/currency aggregation for the visible page and
-      -- whole-register metrics, instead of scanning/ joining each document twice.
-      SELECT key,currency,sum(amount) amount,sum(amount) FILTER (WHERE due<${day}) overdue
-      FROM scoped WHERE unpaid GROUP BY key,currency
+      -- Emit per-account balances and non-archived currency totals in one
+      -- aggregate pass. The grouping sets row with a null key is totals-only.
+      SELECT s.key,s.currency,
+        sum(s.amount) amount,
+        sum(s.amount) FILTER (WHERE s.due<${day}) overdue,
+        sum(s.amount) FILTER (WHERE NOT a.archived) total_amount,
+        sum(s.amount) FILTER (WHERE NOT a.archived AND s.due<${day}) total_overdue
+      FROM scoped s JOIN accounts a USING(key)
+      WHERE s.unpaid
+      GROUP BY GROUPING SETS ((s.key,s.currency),(s.currency))
     ), sums AS (
-      SELECT s.key,s.currency,sum(s.amount) amount FROM account_balances s JOIN window_rows w USING(key)
-      GROUP BY s.key,s.currency
+      SELECT s.key,s.currency,s.amount FROM account_balances s
+      JOIN window_rows w USING(key) WHERE s.key IS NOT NULL
     ), totals AS (
-      SELECT currency,sum(amount) amount,sum(overdue) overdue
-      FROM account_balances JOIN accounts USING(key) WHERE NOT archived GROUP BY currency
+      SELECT currency,total_amount amount,total_overdue overdue
+      FROM account_balances WHERE key IS NULL
     )
     SELECT jsonb_build_object(
       'total',total,'page',current_page,'size',${size}::int,
