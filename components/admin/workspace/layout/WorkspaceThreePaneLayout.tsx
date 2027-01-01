@@ -42,14 +42,23 @@ export function WorkspaceThreePaneLayout({
     readStoredWorkspaceInspectorWidth(),
   );
   const [navDrawerOpen, setNavDrawerOpen] = useState(false);
+  const [isLg, setIsLg] = useState(true);
   const [isXl, setIsXl] = useState(true);
 
   useEffect(() => {
+    const lgQuery = window.matchMedia("(min-width: 1024px)");
     const xlQuery = window.matchMedia("(min-width: 1280px)");
-    const sync = () => setIsXl(xlQuery.matches);
+    const sync = () => {
+      setIsLg(lgQuery.matches);
+      setIsXl(xlQuery.matches);
+      // An abandoned phone drawer must not reopen after a desktop resize.
+      if (lgQuery.matches) setNavDrawerOpen(false);
+    };
     sync();
+    lgQuery.addEventListener("change", sync);
     xlQuery.addEventListener("change", sync);
     return () => {
+      lgQuery.removeEventListener("change", sync);
       xlQuery.removeEventListener("change", sync);
     };
   }, []);
@@ -126,7 +135,9 @@ export function WorkspaceThreePaneLayout({
         <aside
           className="hidden min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] lg:flex"
         >
-          {nav}
+          {/* The server snapshot retains desktop geometry. After hydration the
+              hidden rail must not mount a second folder tree beside its drawer. */}
+          {isLg ? nav : null}
         </aside>
 
         <WorkspacePaneResizeHandle
@@ -190,9 +201,11 @@ export function WorkspaceThreePaneLayout({
         </Sheet>
       ) : null}
 
-      <Sheet open={navDrawerOpen} onClose={() => setNavDrawerOpen(false)} title={navDrawerTitle}>
-        <div className="-mx-6 -my-5">{nav}</div>
-      </Sheet>
+      {!isLg && navDrawerOpen ? (
+        <Sheet open={true} onClose={() => setNavDrawerOpen(false)} title={navDrawerTitle}>
+          <div className="-mx-6 -my-5">{nav}</div>
+        </Sheet>
+      ) : null}
     </div>
   );
 }

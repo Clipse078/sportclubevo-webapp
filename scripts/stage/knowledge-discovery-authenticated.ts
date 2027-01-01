@@ -385,10 +385,32 @@ async function main(){
       await preferences.waitFor({state:"hidden"});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     }
-    // Test the actual mobile folder drawer as a separate interaction, not merely a resize.
+    // One live folder tree: closed mobile navigation must not hydrate a hidden
+    // duplicate. Opening, closing and crossing the desktop breakpoint preserve
+    // the existing authorized drawer and never resurrect an abandoned drawer.
+    const allFolderSearch=page.locator('input[type="search"][aria-label="Ordner suchen"]');
+    await allFolderSearch.waitFor({state:"detached"});
+    for(const width of [320,390]){
+      await page.setViewportSize({width,height:900});
+      await page.getByRole("button",{name:"Ordnernavigation öffnen",exact:true}).click();
+      const narrowDrawer=page.getByRole("dialog",{name:"Ordner",exact:true});
+      await narrowDrawer.waitFor();
+      assert.equal(await allFolderSearch.count(),1,"Only the active narrow folder tree is mounted");
+      await narrowDrawer.getByRole("button",{name:"Schließen",exact:true}).click();
+      await allFolderSearch.waitFor({state:"detached"});
+    }
+    await page.getByRole("button",{name:"Ordnernavigation öffnen",exact:true}).click();
+    await page.getByRole("dialog",{name:"Ordner",exact:true}).waitFor();
+    await page.setViewportSize({width:1440,height:900});
+    await page.getByRole("dialog",{name:"Ordner",exact:true}).waitFor({state:"detached"});
+    await allFolderSearch.waitFor();
+    assert.equal(await allFolderSearch.count(),1,"Only the desktop folder tree is mounted");
+    await page.setViewportSize({width:390,height:900});
+    await allFolderSearch.waitFor({state:"detached"});
     await page.getByRole("button",{name:"Ordnernavigation öffnen",exact:true}).click();
     const drawer=page.getByRole("dialog",{name:"Ordner",exact:true});
     await drawer.waitFor();
+    assert.equal(await allFolderSearch.count(),1);
     await drawer.getByRole("searchbox",{name:"Ordner suchen",exact:true}).fill("ubersicht");
     await drawer.getByRole("link",{name:"Übersicht Archiv",exact:true}).waitFor();
     assert.equal(await drawer.getByText("Synthetic Hidden Folder",{exact:true}).count(),0);
