@@ -239,6 +239,39 @@ async function main(){
       assert.equal(await page.getByTestId("personal-calendar-source-warning").count(),0);
       await fit(page,width);
       await grid.screenshot({path:".tmp/teams-productivity-auth/calendar-"+width+".png"});
+      // The full-page element image may contain fixed chrome at the captured
+      // scroll offset. Independently verify the real viewport and the 56-row day.
+      if(width===1440){
+        const overflow=grid.getByTestId("programme-calendar-overflow-2020-01-01");
+        await overflow.focus();
+        await page.keyboard.press("Enter");
+        const agenda=page.locator("dialog[open]");
+        await agenda.waitFor({state:"visible"});
+        assert.equal(await agenda.getByText(/^Overlap sample [0-9]+$/).count(),56);
+        await agenda.getByText("Overlap sample 55",{exact:true}).scrollIntoViewIfNeeded();
+        await page.screenshot({path:".tmp/teams-productivity-auth/calendar-agenda-"+width+".png"});
+        await page.keyboard.press("Escape");
+        await agenda.waitFor({state:"hidden"});
+      }else{
+        const agenda=grid.getByTestId("personal-kalender-mobile-day-agenda");
+        await agenda.waitFor();
+        assert.equal(await agenda.locator("li").count(),56);
+        const last=agenda.getByRole("link").last();
+        await last.evaluate(el=>{
+          (el as HTMLElement).focus({preventScroll:true});
+          el.scrollIntoView({block:"center",inline:"nearest"});
+        });
+        await last.evaluate(async el=>{
+          for(let frame=0;frame<=100;frame++){
+            const rect=el.getBoundingClientRect();
+            const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+            if(document.activeElement===el&&hit&&el.contains(hit))return;
+            if(frame<100)await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+          }
+          throw new Error("Last mobile calendar entry obscured or unfocused");
+        });
+        await page.screenshot({path:".tmp/teams-productivity-auth/calendar-agenda-"+width+".png"});
+      }
       console.log("SCE_CALENDAR_SMOKE",JSON.stringify({width,initialMs,filterMs}));
       await page.goto(registerUrl);
       const searchBox=page.getByRole("searchbox",{name:"Kontakte und Rechnungen suchen"});

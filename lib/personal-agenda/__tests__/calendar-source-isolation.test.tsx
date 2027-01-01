@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
 import PersonalKalenderWorkspace from "@/components/admin/kalender/PersonalKalenderWorkspace";
 import { loadPersonalCalendarMonthBundle as load } from "../load-personal-calendar-month-bundle";
+import { deferCalendarDayRows } from "../defer-calendar-day-rows";
 
 const source = vi.hoisted(() => ({ programme:vi.fn(), tasks:vi.fn(), permissions:vi.fn() }));
 vi.mock("../load-personal-programme", () => ({loadPersonalProgramme:source.programme}));
@@ -95,4 +96,23 @@ describe("Calendar source isolation", () => {
     await expect(load({...args,quelle:"termine"})).rejects.toBe(signal);
     expect(source.tasks).toHaveBeenCalledTimes(1);
   });
+});
+
+// The desktop month renders only three rows before the explicit day agenda.
+it("defers hidden calendar entry formatting while retaining every agenda row and identity", () => {
+  const items = Array.from({ length: 56 }, (_, index) => ({ id: "task:" + index }));
+  const visible = items.slice(0, 3).map(item => ({ id: item.id, scope: "current" }));
+  const build = vi.fn((item: { id: string }) => ({ id: item.id, scope: "current" }));
+  const rows = deferCalendarDayRows(items, visible, build);
+  expect(rows).toHaveLength(56);
+  expect(rows.slice(0, 3).map(row => row.entry)).toEqual(visible);
+  expect(rows.some(row => row.item.id === "task:55")).toBe(true);
+  expect(build).not.toHaveBeenCalled();
+  expect(rows.map(row => row.entry.id)).toEqual(items.map(item => item.id));
+  expect(build).toHaveBeenCalledTimes(53);
+  expect(rows.map(row => row.entry.id)).toEqual(items.map(item => item.id));
+  expect(build).toHaveBeenCalledTimes(53);
+  const next = deferCalendarDayRows(items, [], item => ({ id: item.id, scope: "next" }));
+  expect(next[55]?.entry.scope).toBe("next");
+  expect(rows[55]?.entry.scope).toBe("current");
 });

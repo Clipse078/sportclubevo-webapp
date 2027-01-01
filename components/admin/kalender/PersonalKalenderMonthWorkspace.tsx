@@ -14,6 +14,7 @@ import { matchDayKeyInTimezone } from "@/lib/matchcenter/management-view";
 import { formatMonthLabel, parseMonthParam } from "@/lib/matchcenter/month-range";
 import { parseMonthParamToGridDate } from "@/lib/calendar/month-grid";
 import { sortNormalizedCalendarItems } from "@/lib/personal-agenda/calendar-item-sort";
+import { deferCalendarDayRows } from "@/lib/personal-agenda/defer-calendar-day-rows";
 import { resolvePersonalCalendarSelectedDayKey } from "@/lib/personal-agenda/resolve-personal-calendar-selected-day-key";
 import type { ClubIdentity } from "@/lib/sporting-activity-design/club-identity";
 import type { NormalizedCalendarItem } from "@/lib/personal-agenda/normalized-calendar-item-types";
@@ -193,11 +194,9 @@ export default function PersonalKalenderMonthWorkspace({
             tenant={tenantClub}
             limit={layoutMode === "tablet-grid" ? 2 : 3}
             onSelect={handleSelectDay}
-            rows={sorted.map((item, index) => ({
-              item,
-              entry: dayPresentation.entries[index] ??
-                buildPersonalCalendarMicroEntry(item, fmtCfg, timeLabelById, { tenantDisplayNames }),
-            }))}
+            rows={deferCalendarDayRows(sorted, dayPresentation.entries, (item) =>
+              buildPersonalCalendarMicroEntry(item, fmtCfg, timeLabelById, { tenantDisplayNames }),
+            )}
           />
         ),
         sceCalendarOverflow:
