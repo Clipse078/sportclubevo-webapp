@@ -63,3 +63,18 @@
   .edit .caption button {min-height:36px;padding:4px 8px}
   .inspector aside {height:clamp(380px,52dvh,590px)}
 }
+
+@container (min-width:920px) and (max-width:1160px) {
+  .moment > span {display:none}
+  .moment label {max-width:132px}
+  .moment [aria-label="Schnelle Zeitanpassung"] {gap:4px}
+  .moment [aria-label="Schnelle Zeitanpassung"] button {padding-inline:7px;font-size:.75rem}
+  .moment > button {max-width:136px;padding:4px 8px;line-height:1.2}
+}
+@container (max-width:520px){
+  .edit .caption span {font-size:.75rem}
+  .edit .caption button {font-size:.75rem}
+  .moment [aria-label="Schnelle Zeitanpassung"] {display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+  .moment [aria-label="Schnelle Zeitanpassung"] button {padding-inline:3px}
+  .moment > span {display:none}
+}

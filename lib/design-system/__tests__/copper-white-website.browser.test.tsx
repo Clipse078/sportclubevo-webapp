@@ -376,6 +376,10 @@ it.skipIf(!executablePath)("samples a local crest and fits Display Studio at pho
       expect(stripe[i].footer).not.toBe(wave[i].footer);
       expect(stripe[i].card).toBe(wave[i].card);
     }
+    await demo.getByRole("button",{name:"Touchline",exact:true}).click();
+    const photo=await surfaceState();
+    expect(photo[0].header).toContain("studio/0.jpg");
+    expect(photo[1].footer).toContain("studio/0.jpg");
     await demo.getByText("Farben",{exact:true}).click();
     await demo.getByText("Aus Vereinslogo").click({timeout:5000});
     await demo.getByText(/Vorschlag aus dem Logo/).waitFor({timeout:5000});

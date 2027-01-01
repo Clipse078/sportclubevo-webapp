@@ -295,7 +295,7 @@ export function PreviewStudio({
         </div>
       </div>
       {managing ? management : <>
-      <div className={styles.moment}>
+      <div className={styles.moment} title={timeZone}>
         <button type="button" aria-pressed={live} onClick={() => live ? setLive(false) : resetToNow()}>
           {live ? "Jetzt · Zeit anhalten" : "Simulation · Zurück zu jetzt"}
         </button>
