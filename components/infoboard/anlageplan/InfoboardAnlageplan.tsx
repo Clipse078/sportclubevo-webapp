@@ -70,6 +70,7 @@ export type InfoboardAnlageplanShellConfig = {
 };
 
 export type InfoboardAnlageplanProps = {
+  emptyPreview?:ReactElement;
   studio?:Screen1StudioConfig|null;
   displayTheme?:"DARK"|"LIGHT";
   payload: AnlageplanLivePayload;
@@ -100,7 +101,7 @@ export function InfoboardAnlageplan({
   richEventCards = false,
   branding,
   shellConfig,
-  liveClock = true,studio,displayTheme,
+  liveClock = true,emptyPreview,studio,displayTheme,
   tenantKey = null,
   transport = null,
 }: InfoboardAnlageplanProps): ReactElement {
@@ -148,7 +149,8 @@ export function InfoboardAnlageplan({
   const pitchMap = new Map(visiblePitches.map((p) => [p.code, p]));
   const transportConfig = tenantKey ? resolveTenantTransportConfig(tenantKey) : null;
 
-  const anlageplanCenter = (
+  const sample = !liveClock && !backgroundUrl && !anlageplanConfig.elements.length ? emptyPreview : undefined;
+  const anlageplanCenter = sample ?? (
     <div data-testid="anlageplan-slide" className={styles.anlageplanSlide}>
       <div className={styles.mapRow}>
         <div
@@ -201,7 +203,7 @@ export function InfoboardAnlageplan({
       <div data-testid="anlageplan-main-region" className={styles.mainRegion}>
         <Screen2BodyShell
           center={
-            transportConfig && tenantKey ? (
+            !sample && transportConfig && tenantKey ? (
               <Screen2CenterStack
                 tenantKey={tenantKey}
                 timezone={tz}
