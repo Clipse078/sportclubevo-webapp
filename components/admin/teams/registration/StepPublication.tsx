@@ -117,7 +117,7 @@ function ToggleRow({
 
       {/* Toggle */}
       <div className="mt-0.5 shrink-0">
-        <SwitchThumb id={id} checked={checked} onChange={onChange} aria-label={label} aria-describedby={id + "-description"} />
+        <SwitchThumb touchTarget="comfortable" id={id} checked={checked} onChange={onChange} aria-label={label} aria-describedby={id + "-description"} />
       </div>
     </label>
   );

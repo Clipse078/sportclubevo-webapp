@@ -120,9 +120,11 @@ async function main() {
     await page.getByRole("switch",{name:"Infoboard freigeben"}).click();
     assert(await submit.isDisabled());assert.equal(await review.getAttribute("aria-checked"),"false");
     await review.focus();await page.keyboard.press("Space");assert(await submit.isEnabled());
-    for(const width of [390,1440]){
+    for(const width of [390,320,1440]){
       await page.setViewportSize({width,height:900});
       await review.scrollIntoViewIfNeeded();
+      const switchBox=await review.boundingBox();
+      assert(switchBox&&switchBox.width>=44&&switchBox.height>=44,JSON.stringify({scope:"publication review",width,switchBox}));
       assert(await review.isVisible());
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       assert.equal(await page.getByTestId("team-registration-workspace").getByRole("checkbox").count(),0);

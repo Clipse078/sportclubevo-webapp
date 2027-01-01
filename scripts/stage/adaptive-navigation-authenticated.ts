@@ -344,6 +344,23 @@ async function main(){
           }
           await mobileCdp.send("Performance.disable");
         }
+        // Separate reduced-height check models the virtual-keyboard viewport:
+        // one scroll owner, no horizontal clipping, and a stable input while
+        // navigating initially overflowing shortcuts/results.
+        await page.setViewportSize({width,height:340});
+        await searchTrigger.click();await searchInput.waitFor();
+        const scrollBody=searchDialog.getByTestId("navigation-search-scroll");
+        const firstField=await searchInput.boundingBox();assert(firstField);
+        assert(await scrollBody.evaluate(el=>el.scrollHeight>el.clientHeight&&el.scrollWidth<=el.clientWidth+1),"Phone search body must scroll vertically without horizontal clipping");
+        await scrollBody.evaluate(el=>el.scrollTop=el.scrollHeight);
+        const scrolledField=await searchInput.boundingBox();assert(scrolledField&&Math.abs(scrolledField.y-firstField.y)<1,"Search input must stay visible when the body scrolls");
+        await searchInput.fill("Teams");
+        assert(await scrollBody.evaluate(el=>el.scrollTop<1),"New query resets the phone scroll owner");
+        await searchInput.press("ArrowDown");
+        assert(await searchInput.evaluate(el=>!!el.getAttribute("aria-activedescendant")&&document.activeElement===el),"Keyboard selection stays in the fixed search field");
+        await page.keyboard.press("Escape");await searchDialog.waitFor({state:"hidden"});
+        assert(await searchTrigger.evaluate(el=>document.activeElement===el));
+        await page.setViewportSize({width,height:900});
         const personal=mobile.getByRole("link",{name:"Aufgaben",exact:true});
         const personalStarted=performance.now();
         await personal.click();await page.waitForURL(u=>u.pathname==="/dashboard/aufgaben"&&u.searchParams.get("bereich")==="meine");

@@ -34,6 +34,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const modalInput = useRef<HTMLInputElement>(null);
+  const modalBody = useRef<HTMLDivElement>(null);
   const input = inline?.input ?? modalInput;
   const modalId = useId();
   const id = inline?.id ?? modalId;
@@ -69,6 +70,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     setIndex(0);
     // Keep the authorised list mounted between keystrokes, but reset its scroll and selection immediately.
     document.getElementById(id)?.scrollTo?.(0, 0);
+    if (!inline) modalBody.current?.scrollTo?.(0, 0);
   }
 
   useEffect(()=>{
@@ -171,7 +173,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
             remoteCurrent?.failed ? "Eintragssuche vorübergehend nicht verfügbar." :
             !results.length ? "Keine passenden Ergebnisse in den verfügbaren Bereichen" : query.trim() ? "Suchergebnisse" : "Schnellzugriff"}
         </p>
-        <ul id={id} role="listbox" aria-label="Suchergebnisse" className="min-h-14 flex-1 overflow-y-auto overscroll-contain p-2 sm:flex-auto">
+        <ul id={id} role="listbox" aria-label="Suchergebnisse" className={isInline ? "min-h-14 flex-1 overflow-y-auto overscroll-contain p-2 sm:flex-auto" : "min-h-14 flex-none p-2 sm:flex-auto sm:overflow-y-auto sm:overscroll-contain"}>
           {results.map((row, i) => <li role="option" aria-selected={i === selected} key={(row.record?"record:":"nav:")+row.href} id={id + i}
             className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-1.5 hover:bg-[var(--surface-2)] aria-selected:bg-[var(--sce-color-surface-selected)]"
             onClick={() => choose(row)}>
@@ -220,7 +222,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
       onClose={() => { if (dialog.current?.open) return; resetSearch(); if(trigger.current!==document.activeElement)trigger.current?.focus({preventScroll:true}); }}
       onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
       className="fixed inset-0 m-auto h-dvh max-h-dvh w-full max-w-none bg-[var(--surface)] p-0 text-[var(--foreground)] [contain:strict] max-sm:block max-sm:[&:not([open])]:invisible max-sm:[&:not([open])]:pointer-events-none sm:[contain:none] sm:shadow-xl sm:backdrop:bg-slate-950/35 sm:mt-[10dvh] sm:h-auto sm:max-h-[80dvh] sm:max-w-[min(45rem,94vw)] sm:rounded-2xl">
-      <div className="flex h-full max-h-dvh flex-col overflow-y-auto pt-[env(safe-area-inset-top)] sm:max-h-[80dvh]">
+      <div className="flex h-full max-h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)] sm:max-h-[80dvh] sm:overflow-y-auto">
         <div className="flex shrink-0 items-center gap-3 border-b border-[var(--border)] px-4 py-2">
           <Search size={20} aria-hidden />
           <input ref={input} type="text" role="combobox" aria-label="Verein durchsuchen" autoComplete="off"
@@ -233,7 +235,8 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
           <button type="button" className="grid size-11 place-items-center rounded-full" aria-label="Suche schliessen"
             onClick={() => dialog.current?.close()}><X aria-hidden size={19} /></button>
         </div>
-        {panel}
+        {/* One phone scroll owner keeps the search field stable when results or the keyboard change. */}
+        <div ref={modalBody} data-testid="navigation-search-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain sm:contents">{panel}</div>
       </div>
     </dialog>
   </>;

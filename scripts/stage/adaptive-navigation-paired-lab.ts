@@ -84,22 +84,22 @@ async function main(){
       const page:Page=await ctx.newPage();page.setDefaultTimeout(30000);
       const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));
       if(cache==="uncached")await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
-      await page.addInitScript(()=>{
-        const w=window as Window&{qaLcp?:number;qaLcpAttribution?:LcpAttribution;qaCls?:number;qaShifts?:ShiftTrace[]};
+      await page.addInitScript({content: String.raw`(() => {
+        const w=window;
         w.qaLcp=0;w.qaCls=0;w.qaShifts=[];
         new PerformanceObserver(list=>{
-          const last=list.getEntries().at(-1) as LargestContentfulPaint|undefined;
+          const last=list.getEntries().at(-1);
           if(!last)return;
           w.qaLcp=last.startTime;
           const el=last.element;
           w.qaLcpAttribution={tag:el?.tagName??null,size:last.size,renderTime:last.renderTime,loadTime:last.loadTime,inMain:!!el?.closest("main"),inHeader:!!el?.closest("header")};
         }).observe({type:"largest-contentful-paint",buffered:true});
         new PerformanceObserver(list=>{for(const raw of list.getEntries()){
-          const e=raw as PerformanceEntry&{hadRecentInput?:boolean;value?:number;sources?:{node?:Node|null;previousRect:DOMRectReadOnly;currentRect:DOMRectReadOnly}[]};
+          const e=raw;
           if(e.hadRecentInput)continue;
           w.qaCls=(w.qaCls??0)+(e.value??0);
           if((w.qaShifts?.length??0)<12){
-            const rect=(r:DOMRectReadOnly)=>({x:Math.round(r.x),y:Math.round(r.y),width:Math.round(r.width),height:Math.round(r.height)});
+            const rect=(r)=>({x:Math.round(r.x),y:Math.round(r.y),width:Math.round(r.width),height:Math.round(r.height)});
             w.qaShifts?.push({at:Math.round(e.startTime),value:e.value??0,sources:(e.sources??[]).slice(0,5).map(source=>{
               const el=source.node instanceof Element?source.node:source.node?.parentElement;
               const region=el?.closest("[data-testid='personal-dashboard-workspace']")?"workspace":el?.closest("[data-testid='personal-dashboard-command-center-loading']")?"workspace-loading":el?.closest("[data-testid='personal-dashboard-greeting-loading']")?"greeting-loading":el?.closest("header")?"header":el?.closest("main")?"main":"shell";
@@ -107,7 +107,7 @@ async function main(){
             })});
           }
         }}).observe({type:"layout-shift",buffered:true});
-      });
+      })();`});
       try{
         if(width<768){
           const cdp=await ctx.newCDPSession(page);

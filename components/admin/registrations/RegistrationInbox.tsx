@@ -577,7 +577,7 @@ export default function RegistrationInbox({
               <div className="space-y-1.5">
                 {(Object.keys(secondaryFilterLabels) as ToggleFilterKey[]).map((key) => (
                   <label key={key} htmlFor={filterId + "-" + key} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 hover:bg-[var(--surface-2)]">
-                    <SwitchThumb id={filterId + "-" + key} checked={toggleFilters.has(key)} onChange={() => toggleFilter(key)} aria-label={secondaryFilterLabels[key]} />
+                    <SwitchThumb touchTarget="comfortable" id={filterId + "-" + key} checked={toggleFilters.has(key)} onChange={() => toggleFilter(key)} aria-label={secondaryFilterLabels[key]} />
                     <span className="text-xs text-[var(--foreground)]">{secondaryFilterLabels[key]}</span>
                   </label>
                 ))}

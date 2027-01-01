@@ -32,6 +32,8 @@ it("only submits changes to scoped staff rights after explicit Save",async()=>{
   const documents=screen.getByRole("switch",{name:"Teamdokumente lesen"});
   const attendance=screen.getByRole("switch",{name:"Anwesenheit erfassen"});
   expect(checked(documents)).toBe("false");expect(checked(attendance)).toBe("true");
+  expect(documents.getAttribute("data-sce-switch-target")).toBe("comfortable");
+  expect(attendance.getAttribute("data-sce-switch-target")).toBe("comfortable");
   expect(screen.queryByRole("checkbox")).toBeNull();
   fireEvent.click(documents);fireEvent.click(attendance);
   expect(checked(documents)).toBe("true");expect(checked(attendance)).toBe("false");
@@ -63,6 +65,7 @@ it("does not share an existing note until explicitly toggled and saved",async()=
   render(<SquadEditor {...rosterProps}/>);
   const share=screen.getByRole("switch",{name:shareName});
   expect(checked(share)).toBe("false");expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(share.getAttribute("data-sce-switch-target")).toBe("comfortable");
   fireEvent.click(share);expect(checked(share)).toBe("true");expect(fetcher).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button",{name:"Speichern"}));
   await waitFor(()=>expect(fetcher).toHaveBeenCalledTimes(1));

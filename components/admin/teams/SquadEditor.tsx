@@ -137,7 +137,7 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
             </div>
             {!!(editing ? note : transferNote).trim() && (
               <label htmlFor={controlId + "-share"} className="mt-2 flex min-h-11 cursor-pointer items-center gap-3">
-                <SwitchThumb id={controlId + "-share"} checked={editing ? shareNote : shareTransfer} disabled={busy} aria-label="Im Spielaufgebot für Teamverwaltung und Trainer dieses Teams anzeigen" onChange={checked => {
+                <SwitchThumb touchTarget="comfortable" id={controlId + "-share"} checked={editing ? shareNote : shareTransfer} disabled={busy} aria-label="Im Spielaufgebot für Teamverwaltung und Trainer dieses Teams anzeigen" onChange={checked => {
                   if (editing) setShareNote(checked);
                   else { setShareTransfer(checked); setConfirmed(false); }
                 }} />
@@ -147,7 +147,7 @@ export default function SquadEditor({ member, name, season, url, targets, onClos
           </div>
         )}
         {!editing && target && <label htmlFor={controlId + "-confirm"} className="flex min-h-11 cursor-pointer items-center gap-3 [overflow-wrap:anywhere]">
-          <SwitchThumb id={controlId + "-confirm"} checked={confirmed} disabled={busy} aria-label={actions[action] + " bestätigen · " + target.label} onChange={setConfirmed} />
+          <SwitchThumb touchTarget="comfortable" id={controlId + "-confirm"} checked={confirmed} disabled={busy} aria-label={actions[action] + " bestätigen · " + target.label} onChange={setConfirmed} />
           <span className="min-w-0">{actions[action]} bestätigen · {target.label}</span>
         </label>}
         {error && <p role="alert" className="text-[var(--sce-danger)]">{error}</p>}

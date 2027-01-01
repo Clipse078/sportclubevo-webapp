@@ -183,19 +183,19 @@ export default function TeamRegistrationWorkspace() {
           </div>
           <Field label="Teilnahmetyp"><select aria-label="Teilnahmetyp" className={control} value={form.participationType} onChange={e => { setForm(p => ({ ...p, participationType: e.target.value as WizardFormData["participationType"], competitionId: null, tournamentOnly: false, standingsEnabled: recommendedStandings(sport, e.target.value, false) })); setReviewed(null); }}>{PARTICIPATION_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}</select></Field>
           {form.participationType === "COMPETITION" && <>
-            <SwitchToggle id="registration-tournament" label="Nur Turniere" checked={form.tournamentOnly} onChange={value => { setForm(p => ({ ...p, tournamentOnly: value, competitionId: null, standingsEnabled: recommendedStandings(sport, p.participationType, value) })); setReviewed(null); }} />
+            <SwitchToggle touchTarget="comfortable" id="registration-tournament" label="Nur Turniere" checked={form.tournamentOnly} onChange={value => { setForm(p => ({ ...p, tournamentOnly: value, competitionId: null, standingsEnabled: recommendedStandings(sport, p.participationType, value) })); setReviewed(null); }} />
             <Field label="Wettkampf"><select aria-label="Wettkampf" className={control} value={form.competitionId ?? ""} required={!form.tournamentOnly && data.eligibleCompetitions.length > 0} onChange={e => update("competitionId", e.target.value || null)}><option value="">Nicht zugeordnet</option>{choices.map(c => <option key={c.id} value={c.id}>{c.officialName}</option>)}</select></Field>
           </>}
-          <SwitchToggle id="registration-standings" label="Ranglisten erlauben" checked={form.standingsEnabled && !form.tournamentOnly} disabled={form.tournamentOnly} onChange={v => update("standingsEnabled", v)} />
+          <SwitchToggle touchTarget="comfortable" id="registration-standings" label="Ranglisten erlauben" checked={form.standingsEnabled && !form.tournamentOnly} disabled={form.tournamentOnly} onChange={v => update("standingsEnabled", v)} />
           <p className="text-xs text-[var(--muted)]">Sportprofil-Vorschlag: {suggestedStandings ? "Ein" : "Aus"} · {form.standingsEnabled === suggestedStandings ? "Übernommen" : "Individuelle Einstellung"}. Eine gültige Liga-Datenquelle bleibt erforderlich.</p>
           <Field label="Verbandsteam (optional)"><select aria-label="Verbandsteam (optional)" className={control} value={federationId} onChange={e => { setFederationId(e.target.value); setReviewed(null); }}><option value="">Keine Zuordnung</option>{data.unmappedFederationTeams.filter(m => m.providerIsActive).map(m => <option key={m.id} value={m.id}>{m.providerTeamName || m.externalTeamId} · {m.provider}</option>)}</select></Field>
         </Panel>
       </div>
       <aside className="min-w-0 space-y-4">
         <Panel title="Status und Veröffentlichung">
-          <SwitchToggle id="registration-active" label="Team-Saison aktivieren" description="Aus: Entwurf (inaktiv), nur intern." checked={mode === "ACTIVE"} onChange={value => { setMode(value ? "ACTIVE" : "DRAFT"); setReviewed(null); if (!value) setForm(p => ({ ...p, websiteVisible: false, infoboardVisible: false })); }} />
-          <SwitchToggle id="registration-website" label="Website sichtbar" checked={form.websiteVisible} disabled={mode === "DRAFT"} onChange={v => update("websiteVisible", v)} />
-          <SwitchToggle id="registration-infoboard" label="Infoboard freigeben" checked={form.infoboardVisible} disabled={mode === "DRAFT"} onChange={v => update("infoboardVisible", v)} />
+          <SwitchToggle touchTarget="comfortable" id="registration-active" label="Team-Saison aktivieren" description="Aus: Entwurf (inaktiv), nur intern." checked={mode === "ACTIVE"} onChange={value => { setMode(value ? "ACTIVE" : "DRAFT"); setReviewed(null); if (!value) setForm(p => ({ ...p, websiteVisible: false, infoboardVisible: false })); }} />
+          <SwitchToggle touchTarget="comfortable" id="registration-website" label="Website sichtbar" checked={form.websiteVisible} disabled={mode === "DRAFT"} onChange={v => update("websiteVisible", v)} />
+          <SwitchToggle touchTarget="comfortable" id="registration-infoboard" label="Infoboard freigeben" checked={form.infoboardVisible} disabled={mode === "DRAFT"} onChange={v => update("infoboardVisible", v)} />
           <p className="text-xs text-[var(--muted)]">Kader, Trainerteam und Trainingsdaten bleiben standardmässig privat.</p>
         </Panel>
         <Panel title="Vorschau">
@@ -209,7 +209,7 @@ export default function TeamRegistrationWorkspace() {
               {reused && (form.websiteVisible && !reused.websiteVisible || form.infoboardVisible && !reused.infoboardVisible) && <div><dt className="text-[var(--muted)]">Bestehende Identität</dt><dd>Übergeordnete Sichtbarkeit blockiert mindestens einen Kanal.</dd></div>}
             </dl>
           </div>
-          {publicReviewRequired && <SwitchToggle id="registration-publication-review" label="Vorschau bestätigt" description="Ich habe die Zielkanäle geprüft. Änderungen erfordern eine erneute Bestätigung." checked={reviewComplete} disabled={!season || busy} onChange={checked => setReviewed(checked ? review : null)} />}
+          {publicReviewRequired && <SwitchToggle touchTarget="comfortable" id="registration-publication-review" label="Vorschau bestätigt" description="Ich habe die Zielkanäle geprüft. Änderungen erfordern eine erneute Bestätigung." checked={reviewComplete} disabled={!season || busy} onChange={checked => setReviewed(checked ? review : null)} />}
           {error && <p role="alert" className="rounded-lg border border-red-500 p-3 text-sm">{error}</p>}
           <button type="submit" className={primary + " w-full"} disabled={!ready || busy}>{busy ? "Wird gespeichert…" : mode === "DRAFT" ? "Entwurf speichern" : "Team registrieren"}</button>
           {!ready && <p className="text-xs text-[var(--muted)]">Pflichtfelder, Organisation und gegebenenfalls Vorschau vervollständigen.</p>}

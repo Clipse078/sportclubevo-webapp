@@ -71,6 +71,7 @@ The product owner requires **toggles, never checkboxes** across SportClubEvo, in
 
 - Use clear on/off or selected/unselected labels; preserve independent and bulk selection, clear/reset, keyboard, focus, disabled and required behaviour. No selection based on visual colour alone.
 - For consequential actions (publication, consent, review, finance), default confirmation off, disclose the effect and require a separate explicit commit action. Changing reviewed inputs invalidates confirmation.
+- The canonical minimum is measured on the actual control (44×44 CSS px); use `touchTarget="comfortable"` on dense staff, roster, registration and rollover controls for a 48×48 hit area while retaining the switch's painted track and thumb. Verify the actual bounding box and horizontal fit at 320, 390 and desktop widths, not just a CSS class.
 - Check desktop, phone, touch and keyboard, native form submission/validation if applicable, accessible names and switch state, focus, long labels and tenant themes. Report actual workflow evidence. Do not weaken tests, grant permissions, auto-confirm or mutate stored values during migration.
 - The current governance permits only the private native input implementation used by NativeSwitch; historical DS package snapshots are migration history, not exemptions. The rule in AGENTS.md and the canonical SCE-DESIGN-SYSTEM.md is authoritative.
 
