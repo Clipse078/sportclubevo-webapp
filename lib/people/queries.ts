@@ -48,7 +48,8 @@ const directoryStaffKeys = {
 } as const;
 
 /** The directory only needs display and filter fields. Keep the full API contract separate. */
-export async function getPersonDirectoryRows(tenantId: string) {
+import { clubLabelSelect, mapClubLabels } from "./directory-labels";
+export async function getPersonDirectoryRows(tenantId: string, day?:string) {
   const currentTeamSeason = {
     team: { tenantId, isActive: true },
     ...currentTeamSeasonWhere(),
@@ -59,7 +60,10 @@ export async function getPersonDirectoryRows(tenantId: string) {
     where: { tenantId },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     select: {
-      id: true, displayName: true, firstName: true, lastName: true,
+      ...clubLabelSelect(tenantId,day ?? new Date().toISOString().slice(0,10)),
+      isTrainer:true,
+      trainerTeamMembers:{where:{teamSeason:currentTeamSeason,status:"ACTIVE"},select:{id:true},take:1},
+      displayName: true, firstName: true, lastName: true,
       email: true, imageUrl: true, isActive: true,
       playerSquadMembers: {
         where: { teamSeason: currentTeamSeason, status: { in: ["ACTIVE", "INJURED", "ABSENT"] } },
@@ -79,6 +83,7 @@ export async function getPersonDirectoryRows(tenantId: string) {
       },
     },
   });
+  const labels=mapClubLabels(tenantId,rows);
   return rows.map(person => {
     // Team-only rows have no organisational unit. Keep these projections out of write APIs.
     type Assignment = (typeof person.personAssignments)[number];
@@ -100,6 +105,8 @@ export async function getPersonDirectoryRows(tenantId: string) {
     }
     return {
       id: person.id,
+      club:labels.get(person.id),
+      trainerProfile:person.isTrainer||person.trainerTeamMembers.length>0,
       name: person.displayName || person.firstName + " " + person.lastName,
       email: person.email,
       imageUrl: person.imageUrl,
@@ -109,7 +116,8 @@ export async function getPersonDirectoryRows(tenantId: string) {
   });
 }
 
-export type PersonDirectoryRow = Awaited<ReturnType<typeof getPersonDirectoryRows>>[number];
+type DirectoryResult = Awaited<ReturnType<typeof getPersonDirectoryRows>>[number];
+export type PersonDirectoryRow = Omit<DirectoryResult,"club"|"trainerProfile"> & Partial<Pick<DirectoryResult,"club"|"trainerProfile">>;
 
 export async function getPersonsForDirectory(tenantId: string, filter: PersonListFilter = {}) {
   const { query, orgUnitId, teamId, functionKey, status, quickFilter } = filter;

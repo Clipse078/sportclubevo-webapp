@@ -6,7 +6,9 @@ import {useMemo,useState} from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, ChevronRight, FileText, Plus, Search, Users, Building2, Clock3, Pencil, Archive } from "lucide-react";
 import type {RegisterData} from "@/lib/finance/invoicing/register";
-import {type Contact,type Row,dateLabel,rappen} from "@/lib/finance/invoicing/model";
+import {registerHistory} from "./history";
+import type {RegisterInvoice as Row} from "@/lib/finance/invoicing/service";
+import {type Contact,dateLabel,rappen} from "@/lib/finance/invoicing/model";
 import {saveRegister} from "./register-actions";
 import s from "./register.module.css";
 
@@ -202,7 +204,7 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
             <button onClick={()=>navigate(selected,"void",r.id)}>Stornieren</button>
           </div>}
         </>:<>
-          <details><summary>Verlauf</summary>{r.events.map((e,i)=><p key={i}>{dayLabel(e.date)} · {e.kind} · {e.detail}</p>)}</details>
+          <InvoiceHistory key={r.id} tenantId={tenantId} id={r.id}/>
           <Link href={base+"/"+r.id} target="_blank">Rechnung öffnen ↗</Link>
         </>}
        </div>)}
@@ -249,4 +251,21 @@ export function PartyRegister({tenantId,role,initial,people,rows,day,configured}
    <button type="button" onClick={()=>navigate(selected)}>Abbrechen</button></div>
   </fieldset></form>}
  </section>
+}
+
+function InvoiceHistory({tenantId,id}:{tenantId:string;id:string}){
+  const [events,setEvents]=useState<Awaited<ReturnType<typeof registerHistory>>>();
+  const [busy,setBusy]=useState(false);
+  async function load(){
+    if(busy||events)return;
+    setBusy(true);
+    try{setEvents(await registerHistory(tenantId,id));}catch{setEvents(null);}finally{setBusy(false);}
+  }
+  return <details onToggle={event=>{if(event.currentTarget.open)void load();}}>
+    <summary>Verlauf</summary>
+    {busy ? <p role="status">Wird geladen …</p> : events===null ?
+      <button type="button" onClick={load}>Verlauf erneut laden</button> :
+      events?.length===0 ? <p>Keine Einträge.</p> :
+      events?.map((e,i)=><p key={i}>{dayLabel(e.date)} · {e.kind} · {e.detail}</p>)}
+  </details>;
 }

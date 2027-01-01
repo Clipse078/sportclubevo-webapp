@@ -51,7 +51,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
     (await resolveRequestAnyPermission([PERMISSIONS.PEOPLE_CONTACT_VIEW],tenant.id)).kind==="granted");
   if(params.datenschutz==="1"){
     if(!consentAccess) notFound();
-    if(params.eltern==="1")return <GuardianReview tenantId={tenant.id} editTemplate={Boolean(access)}/>;
+    if(params.eltern==="1")return <GuardianReview tenant={tenant} tenantId={tenant.id} editTemplate={Boolean(access)}/>;
     const now=new Date();
     const accessMs=performance.now()-started;
     const [profiles,auditPermission,mediaPermission,templateVisible]=await Promise.all([
@@ -70,7 +70,7 @@ export default async function MitgliederPage({searchParams}: {searchParams: Prom
     ]);
     const profilesMs=performance.now()-started-accessMs;
     const persons=profiles.map(p=>({id:p.id,name:p.displayName?.trim()||[p.firstName,p.lastName].join(" "),imageUrl:p.imageUrl}));
-    const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Zurich"}).format(now);
+    const today=new Intl.DateTimeFormat("sv-SE",{timeZone:tenant.timezone||"Europe/Zurich"}).format(now);
     const threshold=String(Number(today.slice(0,4))-18)+today.slice(4);
     const audit=auditPermission?.kind==="granted";
     const media=mediaPermission?.kind==="granted";
@@ -159,7 +159,7 @@ function TemplateLink(){
  return <Link prefetch={false} className="inline-flex rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-semibold" href="/dashboard/mitglieder?datenschutz=vorlage">E-Mail &amp; Erklärung · Vorschau und Bearbeitung</Link>;
 }
 
-async function GuardianReview({tenantId,editTemplate}:{tenantId:string;editTemplate:boolean}){
+async function GuardianReview({tenant,tenantId,editTemplate}:{tenant:{timezone?:string|null};tenantId:string;editTemplate:boolean}){
  const [profiles,sources]=await prisma.$transaction([
   prisma.person.findMany({where:{tenantId},orderBy:[{lastName:"asc"},{firstName:"asc"}],select:{
    id:true,isActive:true,email:true,firstName:true,lastName:true,displayName:true,dateOfBirth:true,
@@ -168,7 +168,7 @@ async function GuardianReview({tenantId,editTemplate}:{tenantId:string;editTempl
   }}),
   prisma.personImportContactSnapshot.findMany({where:{tenantId},select:{personId:true,fingerprint:true,contactJson:true,source:true,externalPersonId:true}})
  ],{isolationLevel:"RepeatableRead"});
- const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Zurich"}).format(new Date());
+ const today=new Intl.DateTimeFormat("sv-SE",{timeZone:tenant.timezone||"Europe/Zurich"}).format(new Date());
  const threshold=String(Number(today.slice(0,4))-18)+today.slice(4);
  const children=new Map<string,Set<string>>();
  for(const p of profiles){

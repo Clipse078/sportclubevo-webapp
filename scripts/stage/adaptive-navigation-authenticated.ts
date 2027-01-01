@@ -129,6 +129,24 @@ async function main(){
       assert(!await searchDialog.isVisible());
       await page.keyboard.press("Escape");
       assert(await field.evaluate(el=>el===document.activeElement));
+      let release!:()=>void;
+      const delayed=new Promise<void>(done=>{release=done;});
+      await page.route("**/api/sce/search",async route=>{
+        await delayed;
+        await route.fulfill({json:{results:Array.from({length:8},(_,i)=>({
+          kind:"teams",title:"Delayed team "+i,href:"/dashboard/teams/synthetic-"+i,reference:null,status:null,
+        }))}});
+      });
+      await field.fill("Team");
+      const options=page.getByRole("listbox",{name:"Suchergebnisse"});
+      await options.getByRole("option").first().waitFor();
+      await field.press("ArrowDown");
+      const choice=await options.locator('[aria-selected="true"]').innerText();
+      release();
+      await options.getByText("Delayed team 0",{exact:true}).waitFor();
+      assert.equal(await options.locator('[aria-selected="true"]').innerText(),choice);
+      await field.press("Escape");
+      await page.unroute("**/api/sce/search");
       await field.blur();await page.keyboard.press("Control+k");
       await page.waitForFunction(()=>document.activeElement?.getAttribute("role")==="combobox");
       const shortcuts=page.getByRole("group",{name:"Häufige Suchanfragen"});

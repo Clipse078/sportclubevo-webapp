@@ -38,7 +38,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
   const [modalQuery, setQuery] = useState("");
   const query = inline?.query ?? modalQuery;
   const [open, setOpen] = useState(initialOpen || Boolean(inline));
-  const [index, setIndex] = useState(0);
+  const [choice, setChoice] = useState<{ query:string; href:string; record:boolean } | null>(null);
   const [remote, setRemote] = useState<{ query: string; rows: RecordResult[]; failed: boolean } | null>(null);
   const intent = recordIntent(query);
   const eligible = open && intent.eligible;
@@ -52,17 +52,21 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     ...(domains.some(domain=>domain.destinations.some(item=>item.key==="club-entwicklung"))?[{label:"Meine Ziele",icon:Target},{label:"Meine Strategien",icon:Compass}]:[]),
     ...(actions.length?[{label:"> Aufgabe erstellen",icon:Plus}]:[]),
   ];
-  const results = [
-    ...(remoteCurrent?.rows ?? []).map(row => ({ ...row, path: RECORD_LABELS[row.kind], record: true as const })),
-    ...nav.map(row => ({ ...row, record: false as const })),
-  ].slice(0, query.trim() ? 8 : 5);
-  const selected = index < results.length ? index : 0;
+  const records = (remoteCurrent?.rows ?? []).map(row => ({ ...row, path: RECORD_LABELS[row.kind], record: true as const }));
+  const pages = nav.map(row => ({ ...row, record: false as const }));
+  const exact = pages.find(row => row.title.trim().toLocaleLowerCase() === query.trim().toLocaleLowerCase());
+  const entries = exact ? [exact,...records,...pages.filter(row=>row!==exact)] : [...records,...pages];
+  const results = entries.slice(0, query.trim() ? 8 : 5);
+  const pinned = choice?.query === query
+    ? entries.find(row => row.href === choice.href && row.record === choice.record) : undefined;
+  if (pinned && !results.includes(pinned)) results[results.length - 1] = pinned;
+  const selected = pinned ? results.indexOf(pinned) : 0;
   const active = results[selected];
   function changeQuery(value: string) {
     if (inline) inline.change(value);
     else setQuery(value);
     setRemote(null);
-    setIndex(0);
+    setChoice(null);
     dialog.current?.querySelector("ul")?.scrollTo?.(0, 0);
   }
 
@@ -108,7 +112,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
         if (!Array.isArray(payload.results)) throw new Error("search");
         if (current) {
           setRemote({ query, rows: payload.results.filter(isRecordResult).slice(0, 8), failed: false });
-          setIndex(0);
+          // Preserve deliberate keyboard selection when records replace local suggestions.
         }
       } catch {
         if (current && !controller.signal.aborted) setRemote({ query, rows: [], failed: true });
@@ -129,12 +133,16 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const next = (selected + (e.key === "ArrowUp" ? -1 : 1) + results.length) % results.length;
-      setIndex(next);
+      setChoice({query, href:results[next].href, record:results[next].record});
       document.getElementById(id + next)?.scrollIntoView?.({ block: "nearest" });
     }
   }
   useImperativeHandle(inline?.keys ?? null, () => handleKey);
   const field = inline?.input;
+  const hasSelection = !!pinned;
+  useEffect(() => {
+    if (hasSelection) document.getElementById(id + selected)?.scrollIntoView?.({block:"nearest"});
+  }, [id, selected, hasSelection]);
   const activeId = results.length ? id + selected : undefined;
   useEffect(() => {
     const el = field?.current;
@@ -195,7 +203,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
       onClick={() => {
         flushSync(() => beforeOpen());
         trigger.current?.focus({preventScroll:true});
-        setIndex(0);
+        setChoice(null);
         setRemote(null);
         setQuery("");
         setOpen(true);

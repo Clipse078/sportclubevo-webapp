@@ -49,7 +49,7 @@ async function fit(page:Page,width:number){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Horizontal overflow at "+width);
 }
 async function main(){
-  const permissions=[...workflowRolePrerequisites.rosterRead.keys,PERMISSIONS.TASKS_VIEW];
+  const permissions=[...workflowRolePrerequisites.rosterRead.keys,PERMISSIONS.PEOPLE_VIEW,PERMISSIONS.TASKS_VIEW];
   for(const key of permissions){
     const p=await db.permission.findUniqueOrThrow({where:{key}});
     await db.rolePermission.createMany({data:[{roleId:ids.clubAdminRoleId,permissionId:p.id}],skipDuplicates:true});
@@ -183,6 +183,26 @@ async function main(){
     assert.match(await remoteTasks.innerText(),new RegExp("\\b"+(baselineCount+3)+" offen\\b"));
     await remoteTasks.screenshot({path:".tmp/teams-productivity-auth/tasks-cross-device-390.png"});
     await remoteContext.close();
+    const bulk=Array.from({length:56},(_,i)=>({id:"overlap-"+i,tenantId,title:"Overlap sample "+i,dueAt:new Date("2020-01-01")}));
+    await db.task.createMany({data:bulk});
+    await db.taskAssignee.createMany({data:bulk.map(t=>({tenantId,userId,taskId:t.id}))});
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:900});
+      await page.goto(base+"/dashboard/aufgaben?bereich=meine&filter=tasks");
+      const inbox=page.getByTestId("personal-actions-inbox");
+      await inbox.getByText("Overlap sample 0",{exact:true}).first().waitFor();
+      const first=await inbox.locator("li").allTextContents();
+      await inbox.getByRole("link",{name:/Weiter/}).last().click();
+      await inbox.getByText("Synthetic assigned task 1",{exact:true}).first().waitFor();
+      const second=await inbox.locator("li").allTextContents();
+      const labels=[...first,...second].flatMap(t=>t.match(/Overlap sample [0-9]+/g)??[]);
+      assert.equal(new Set(labels).size,56);
+      assert.equal(labels.length,56);
+      await fit(page,width);
+      await page.goto(base+"/dashboard/trainers");
+      await page.waitForURL(url=>url.pathname==="/dashboard/persons" && url.searchParams.get("role")==="trainer_staff");
+      console.log("Overlap verified",width);
+    }
     console.log("Signed-in real application: current and historical season analytics, publication and org drilldown, restricted team-only role, synthetic 1-to-3 task assignments with same-browser invalidation; desktop/mobile evidence. Foreground remote-device revision check tested; no push mechanism or real assignment form asserted.");
   }finally{await browser.close();}
 }

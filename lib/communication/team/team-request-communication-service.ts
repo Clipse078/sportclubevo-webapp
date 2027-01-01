@@ -782,21 +782,45 @@ export async function loadRequestTimelineBatch(input: {
   viewerUserId: string;
   viewerCanSend: boolean;
 }): Promise<Map<string, TeamRequestTimelineDto>> {
-  const requestItems = input.items.filter((i) => i.kind === "REQUEST");
+  const ids = input.items.filter(item=>item.kind==="REQUEST").map(item=>item.communicationId);
   const map = new Map<string, TeamRequestTimelineDto>();
-  await Promise.all(
-    requestItems.map(async (item) => {
-      const dto = await buildRequestTimelineDto({
-        tenantId: input.tenantId,
-        teamId: input.teamId,
-        communicationId: item.communicationId,
-        kind: item.kind,
-        viewerUserId: input.viewerUserId,
-        viewerCanSend: input.viewerCanSend,
-      });
-      if (dto) map.set(item.communicationId, dto);
+  if (!ids.length) return map;
+  const {tenantId,teamId,viewerUserId,viewerCanSend}=input;
+  const communicationId={in:ids};
+  const [requests,snapshots]=await Promise.all([
+    prisma.platformCommunicationRequest.findMany({
+      where:{tenantId,communicationId,communication:{tenantId,kind:"REQUEST",status:"PUBLISHED",conversation:{tenantId,teamId}}},
+      include:{slots:{where:{tenantId},orderBy:{sortOrder:"asc"}}},
     }),
-  );
+    prisma.platformCommunicationRecipientSnapshot.findMany({
+      where:{tenantId,communicationId,deliveryUserId:viewerUserId},select:{id:true,communicationId:true},
+    }),
+  ]);
+  const slotId={in:requests.flatMap(r=>r.slots.map(s=>s.id))};
+  const [counts,claims]=await Promise.all([
+    prisma.platformCommunicationRequestClaim.groupBy({by:["slotId"],where:{tenantId,slotId},_count:{_all:true}}),
+    snapshots.length ? prisma.platformCommunicationRequestClaim.findMany({
+      where:{tenantId,slotId,recipientSnapshotId:{in:snapshots.map(s=>s.id)}},
+      select:{slotId:true,recipientSnapshotId:true},
+    }) : [],
+  ]);
+  const countBySlot=new Map(counts.map(c=>[c.slotId,c._count._all]));
+  const recipient=new Map(snapshots.map(s=>[s.id,s.communicationId]));
+  const eligible=new Set(recipient.values());
+  const mine=new Map(claims.map(c=>[c.slotId,recipient.get(c.recipientSnapshotId)]));
+  const now=new Date();
+  for(const request of requests){
+    const own=new Set(request.slots.filter(s=>mine.get(s.id)===request.communicationId).map(s=>s.id));
+    const slots=request.slots.map(s=>computeSlotCapacity(s,countBySlot.get(s.id)??0,own));
+    const isOpen=requestIsEffectivelyOpen({...request,now});
+    map.set(request.communicationId,{
+      requestId:request.id,kind:"REQUEST",lifecycle:request.lifecycle,
+      deadlineAt:request.deadlineAt?.toISOString()??null,closedAt:request.closedAt?.toISOString()??null,
+      eventId:request.eventId,isExpired:request.lifecycle==="OPEN"&&!isOpen,isOpen,
+      canClaim:isOpen&&eligible.has(request.communicationId),canManage:viewerCanSend,
+      canViewClaimantDetail:viewerCanSend,slots,aggregate:computeAggregate(slots),viewerClaimedSlotIds:[...own],
+    });
+  }
   return map;
 }
 

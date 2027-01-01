@@ -302,6 +302,20 @@ export async function contacts(
     })),
   ];
 }
+export type RegisterInvoice = Pick<Row,"id"|"number"|"name"|"email"|"target"|"title"|"status"|"amountMinor"|"issuedOn"|"dueOn">;
+
+// Range totals and full-text matching use the complete compact index.
+// No snapshot address, payment instructions or event payload crosses this boundary.
+export async function registerInvoices(db: PrismaClient, ctx: FinanceAuthContext) {
+  authorize(ctx);
+  return db.$queryRaw<RegisterInvoice[]>`
+    SELECT id, number, target, status, "amountMinor", "issuedOn", "dueOn",
+      COALESCE(snapshot->'debtor'->>'name','') AS name,
+      COALESCE(snapshot->'debtor'->>'email','') AS email,
+      COALESCE(snapshot->'terms'->>'title','') AS title
+    FROM "ClubInvoice" WHERE "tenantId"=${ctx.tenantId} ORDER BY number DESC`;
+}
+
 export async function ledger(
   db: PrismaClient,
   ctx: FinanceAuthContext,

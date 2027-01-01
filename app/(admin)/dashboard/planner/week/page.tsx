@@ -1,9 +1,9 @@
 ﻿import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireAnyPermission } from "@/lib/permissions/require-any-permission";
 import { getRequestEffectivePermissions } from "@/lib/permissions/request-effective-permissions";
 import { PERMISSIONS } from "@/lib/permissions/permissions";
-import { PLANNING_ALLOCATIONS_VIEW_PERMISSIONS } from "@/lib/permissions/planning-allocation-permissions";
+import { PLANNING_ALLOCATIONS_VIEW_PERMISSIONS, PLANNING_ALLOCATIONS_MANAGE_PERMISSIONS } from "@/lib/permissions/planning-allocation-permissions";
 import { getActiveTenant } from "@/lib/tenants/active-tenant";
 import { resolveTrainingWeekWindow, TRAINING_DEFAULT_TIMEZONE } from "@/lib/training/date-range";
 import {
@@ -142,14 +142,29 @@ export default async function PlannerWeekPageRoute({
     if (wochenplanMatch) {
       viewedWochenplanPlanId = wochenplanMatch.id;
       if (!wochenplanMatch.isDefault) {
-        const { materializeLinkedWeekplannerPlan } = await import("@/lib/wochenplan/plan-materialization");
-        const materialized = await materializeLinkedWeekplannerPlan(
-          tenantContext.id,
-          weekWindow.param,
-          wochenplanMatch.id,
-          { createdByUserId: session.user?.id ?? null },
-        );
-        materializedWeekplannerPlan = materialized.weekplannerPlan;
+        const linked = weekplannerPlans.find(plan=>plan.wochenplanPlanId===wochenplanMatch.id);
+        if (!linked) {
+          const tenantId=tenantContext.id, planId=wochenplanMatch.id, week=weekWindow.param;
+          async function startWeek() {
+            "use server";
+            const current=await requireAnyPermission([...PLANNING_ALLOCATIONS_MANAGE_PERMISSIONS]);
+            const club=await getActiveTenant();
+            const actor=current.user?.effectiveUserId ?? current.user?.id;
+            if (!actor || club?.id!==tenantId || current.user.activeTenantId!==tenantId || actor!==userId) notFound();
+            const rights=await getRequestEffectivePermissions(actor,tenantId);
+            if (!PLANNING_ALLOCATIONS_MANAGE_PERMISSIONS.some(key=>rights.tenant.includes(key)||rights.platform.includes(key))) notFound();
+            const {materializeLinkedWeekplannerPlan}=await import("@/lib/wochenplan/plan-materialization");
+            await materializeLinkedWeekplannerPlan(tenantId,week,planId,{createdByUserId:actor,syncDisplayName:false});
+            redirect("/dashboard/planner/week?"+new URLSearchParams({week,plan:planId}));
+          }
+          return <section className="mx-auto grid max-w-xl gap-4 rounded-xl border p-5">
+            <h1 className="text-xl font-semibold">{wochenplanMatch.name} · {rangeLabel}</h1>
+            <p>Für diese Woche ist noch keine Variante angelegt.</p>
+            {canManagePlans && <form action={startWeek}><button className="fca-button-primary">Wochenvariante anlegen</button></form>}
+            <a className="sce-link-primary" href={"/dashboard/planner/week?week="+encodeURIComponent(week)}>Zum Standardplan</a>
+          </section>;
+        }
+        materializedWeekplannerPlan = {...linked,name:wochenplanMatch.name};
       }
     } else {
       const legacyPlan = weekplannerPlans.find((plan) => plan.id === requestedPlanId) ?? null;

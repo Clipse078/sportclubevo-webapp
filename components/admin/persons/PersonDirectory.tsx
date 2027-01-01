@@ -22,6 +22,7 @@ type OrgUnitOption = { id: string; name: string };
 type TeamOption = { id: string; name: string; shortName?: string | null };
 
 type PersonDirectoryProps = {
+  initialRole?:QuickFilter;
   persons: PersonDirectoryRow[];
   orgUnits: OrgUnitOption[];
   teams: TeamOption[];
@@ -80,6 +81,7 @@ function matchesQuickFilter(person: PersonDirectoryRow, filter: QuickFilter): bo
   if (filter === "ohne_zuordnung") {
     return person.isActive && !classified(person);
   }
+  if (filter === "trainer_staff" && person.trainerProfile) return true;
   if (filter === "spieler" && person.club?.player) return true;
   if (filter === "mitglieder") return !!person.club?.memberships.length;
   if (filter === "funktionen") return !!person.club?.functions.length;
@@ -104,6 +106,7 @@ function AssignmentTag({
 }
 
 export default function PersonDirectory({
+  initialRole="alle",
   persons,
   orgUnits,
   teams,
@@ -114,7 +117,7 @@ export default function PersonDirectory({
   const router = useRouter();
   const filterId = useId();
   const [query, setQuery] = useState("");
-  const [quickFilter, setQuickFilter] = useState<QuickFilter>("alle");
+  const [quickFilter, setQuickFilter] = useState<QuickFilter>(initialRole);
   const [filterOrgUnitId, setFilterOrgUnitId] = useState<string>("");
   const [filterTeamId, setFilterTeamId] = useState<string>("");
   const [filterStatus, setFilterStatus] = useState<"active" | "inactive">("active");

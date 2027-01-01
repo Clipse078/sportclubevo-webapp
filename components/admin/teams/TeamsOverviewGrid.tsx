@@ -473,6 +473,9 @@ export default function TeamsOverviewGrid({
                         >
                           {displayName}
                         </SceTeamName>
+                        {selectedIsHistorical && <span className="text-xs font-medium text-[var(--text-2)]">
+                          Aktuelle Saison öffnen · {seasons.find(s=>s.isActive)?.name ?? "Team-Cockpit"} →
+                        </span>}
                         {compactName && compactName.length > 5 && compactName !== displayName ? (
                           <span
                             className="max-w-[8rem] truncate rounded-md border border-[var(--border)] bg-[var(--surface-2)]/80 px-1.5 py-0.5 text-[0.6875rem] font-medium text-[var(--text-2)]"

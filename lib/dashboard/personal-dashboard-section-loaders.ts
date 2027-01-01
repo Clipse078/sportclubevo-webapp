@@ -160,13 +160,13 @@ const loadPersonalDashboardWorkSectionCached = cache(
   },
 );
 
-export async function loadPersonalDashboardTasksSection(ctx: PersonalDashboardSectionContext) {
+export const loadPersonalDashboardTasksSection = cache(async (ctx: PersonalDashboardSectionContext) => {
   return loadLivePersonalTaskSnapshot({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
     fmtCfg: ctx.fmtCfg,
   });
-}
+});
 
 export async function loadPersonalDashboardWorkSection(ctx: PersonalDashboardSectionContext) {
   return loadPersonalDashboardWorkSectionCached(ctx);

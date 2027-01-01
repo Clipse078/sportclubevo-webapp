@@ -99,8 +99,8 @@ export async function loadPersonalCalendarMonthBundle(
 
   const tasksViewAuthorized = permissionKeys.includes(PERMISSIONS.TASKS_VIEW);
 
-  const programmeLoaded: LoadPersonalProgrammeResult = includeProgramme
-    ? await loadPersonalProgramme({
+  const programmePromise: Promise<LoadPersonalProgrammeResult> = includeProgramme
+    ? loadPersonalProgramme({
         tenantId: args.tenantId,
         userId: args.userId,
         timeZone: args.timeZone,
@@ -109,17 +109,17 @@ export async function loadPersonalCalendarMonthBundle(
         to: gridRange.rangeEnd,
         permissionKeys,
       })
-    : {
+    : Promise.resolve({
         items: [],
         supported: false,
         teamIds: [],
         hasLinkedPerson: false,
         range: { rangeStart: gridRange.rangeStart, rangeEnd: gridRange.rangeEnd },
-      };
+      });
 
-  const rawTaskItems =
+  const taskPromise =
     includeTasks && args.userId
-      ? await loadTaskDeadlineProjections({
+      ? loadTaskDeadlineProjections({
           tenantId: args.tenantId,
           userId: args.userId,
           rangeStart: gridRange.rangeStart,
@@ -128,6 +128,7 @@ export async function loadPersonalCalendarMonthBundle(
         })
       : [];
 
+  const [programmeLoaded,rawTaskItems] = await Promise.all([programmePromise,taskPromise]);
   const normalized = sortNormalizedCalendarItems([
     ...programmeLoaded.items.map(normalizePersonalProgrammeItem),
     ...rawTaskItems.map(normalizePersonalTaskCalendarItem),

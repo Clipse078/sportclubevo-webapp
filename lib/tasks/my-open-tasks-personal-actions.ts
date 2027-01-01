@@ -213,6 +213,7 @@ export async function loadMyOpenTaskSnapshot(
   ctx: TaskServiceContext,
   limit: number,
   deadlineWindow: Pick<LiveTaskDeadlineWindow, "todayStart" | "tomorrowStart">,
+  inboxOffset?: number,
 ): Promise<{ count: number; overdueCount: number; dueTodayCount: number; assignedTodayCount: number; tasks: (PersonalTaskDto & { assignedAt: string })[] }> {
   const where = myOpenAssigneeTaskWhere(ctx);
   const { todayStart, tomorrowStart } = deadlineWindow;
@@ -238,7 +239,8 @@ export async function loadMyOpenTaskSnapshot(
       CASE WHEN t."dueAt" < ${tomorrowStart} THEN t."dueAt" END ASC NULLS LAST,
       CASE WHEN a."assignedAt" >= ${todayStart} AND a."assignedAt" < ${tomorrowStart} THEN a."assignedAt" END DESC NULLS LAST,
       t."dueAt" ASC NULLS LAST, a."assignedAt" DESC, t."id" ASC
-    LIMIT ${Math.min(DASHBOARD_OPEN_TASK_CANDIDATE_CAP, Math.max(1, limit))}
+    LIMIT ${inboxOffset === undefined ? Math.min(DASHBOARD_OPEN_TASK_CANDIDATE_CAP, Math.max(1, limit)) : Math.max(1,limit)}
+    OFFSET ${inboxOffset ?? 0}
   `;
   const {count, overdueCount, dueTodayCount, assignedTodayCount} = rows[0] ?? {count:0, overdueCount:0, dueTodayCount:0, assignedTodayCount:0};
 

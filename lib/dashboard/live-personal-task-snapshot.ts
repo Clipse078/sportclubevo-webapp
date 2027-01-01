@@ -1,4 +1,5 @@
 /** CR083 — authoritative task-only dashboard read, independent of stale projections. */
+import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestAuthSession } from "@/lib/auth/get-request-auth-session";
 import { ownAccountMembershipScope, isOwnAccountMembershipActive } from "@/lib/auth/active-tenant-membership";
@@ -16,17 +17,19 @@ import { DASHBOARD_PERSONAL_TASK_PREVIEW_LIMIT } from "./personal-attention/cons
 
 /** Kept separate from stored legacy dashboard projections. Null is not a zero count. */
 export type LiveDashboardPersonalTaskSnapshot = DashboardPersonalTasksSnapshot & {
+  revision?: string;
   urgency: { overdueCount: number; dueTodayCount: number; assignedTodayCount?: number } | null;
 };
 
-export async function loadLivePersonalTaskSnapshot(input: {
+type SnapshotInput = {
   tenantId: string;
   userId: string;
   fmtCfg: TenantFormatConfig;
   now?: Date;
-}): Promise<LiveDashboardPersonalTaskSnapshot> {
+};
+async function facts(input:SnapshotInput) {
   const { tenantId, userId } = input;
-  const unavailable = { authorized: false, count: null, preview: [], urgency: null };
+  const unavailable = null;
   // Do not infer task access from the broader participation inbox capability,
   // an actor's cached projection or another account's permission keys.
   const session = await getRequestAuthSession();
@@ -47,7 +50,23 @@ export async function loadLivePersonalTaskSnapshot(input: {
   );
   if (!(await isOwnAccountMembershipActive(prisma, scope))) return unavailable;
 
+  const revision = createHash("sha256").update(JSON.stringify([
+    locale,timeZone,deadlineWindow.todayStart,count,overdueCount,dueTodayCount,assignedTodayCount,
+    tasks.map(t=>[t.id,t.title,t.status,t.priority,t.dueAt,t.assignedAt,t.parentTask?.title]),
+  ])).digest("hex");
+  return {revision,count,overdueCount,dueTodayCount,assignedTodayCount,tasks,deadlineWindow,locale,timeZone};
+}
+
+export async function liveTaskRevision(input:SnapshotInput) {
+  return (await facts(input))?.revision ?? null;
+}
+
+export async function loadLivePersonalTaskSnapshot(input:SnapshotInput):Promise<LiveDashboardPersonalTaskSnapshot> {
+  const current=await facts(input);
+  if (!current) return { authorized:false, count:null, preview:[], urgency:null };
+  const {revision,count,overdueCount,dueTodayCount,assignedTodayCount,tasks,deadlineWindow,locale,timeZone}=current;
   return {
+    revision,
     authorized: true,
     count,
     urgency: { overdueCount, dueTodayCount, assignedTodayCount },

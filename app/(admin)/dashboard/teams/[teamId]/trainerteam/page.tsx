@@ -36,6 +36,7 @@ export default async function TeamTrainerteamPage({ params }: Props) {
   return (
     <div className="grid min-w-0 gap-4">
       {nav}
+      <p className="text-sm text-[var(--text-2)]">Eine Staff-Funktion beschreibt die Aufgabe im Team. Trainerzugänge werden separat verwaltet und bleiben beim Entfernen einer Funktion bestehen.</p>
       <TeamStaffPanel teamId={teamId} seasonId={season.id} season={season.season.name} teamName={team.name}
         rows={canManage ? rows : rows.map(row => ({ ...row, readDocuments: false, recordAttendance: false }))}
         canManage={canManage} />

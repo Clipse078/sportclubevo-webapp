@@ -11,7 +11,7 @@ import { PageShell } from "@/components/ui/page";
 import { prisma } from "@/lib/db/prisma";
 import { canReviewSponsorInvoiceHandoff } from "@/lib/finance/invoicing/sponsor-handoff-access";
 import { invoiceContext } from "@/lib/finance/invoicing/access";
-import { contacts, ledger } from "@/lib/finance/invoicing/service";
+import { contacts, ledger, registerInvoices } from "@/lib/finance/invoicing/service";
 import { storedIssuerSchema, today } from "@/lib/finance/invoicing/model";
 import { InvoiceWorkspace } from "./InvoiceWorkspace";
 import { MembershipTariffPreview } from "./MembershipTariffPreview";
@@ -30,8 +30,8 @@ export async function ClubInvoicesPage({inline=false, header, memberSeason, SceW
     const [profile, people, rows, initial] = await Promise.all([
       prisma.clubInvoiceProfile.findUnique({ where: { tenantId: ctx.tenantId }, select: {tenantId: true} }),
       contacts(prisma, ctx),
-      ledger(prisma, ctx),
-      registerData(prisma, ctx),
+      mode==="customers" ? registerInvoices(prisma,ctx) : [],
+      registerData(prisma, ctx, mode==="suppliers"),
     ]);
     const registerContent = <PartyRegister key={ctx.tenantId+mode} initial={initial} role={mode}
       tenantId={ctx.tenantId} day={today()} rows={rows} people={people} configured={!!profile} />;

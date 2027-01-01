@@ -15,7 +15,7 @@ function toTaskContext(ctx: PersonalActionSourceContext): TaskServiceContext {
   };
 }
 
-function mapTaskToPersonalAction(task: Awaited<ReturnType<typeof listMyTasks>>[number]): PersonalAction {
+export function mapTaskToPersonalAction(task: Awaited<ReturnType<typeof listMyTasks>>[number]): PersonalAction {
   return {
     id: buildTaskPersonalActionId(task.id),
     sourceType: "TASK",

@@ -16,6 +16,7 @@ type TeamOption = {
 type SeasonOption = { id: string; name: string };
 
 type PersonsPageClientProps = {
+  initialRole?:"alle"|"spieler"|"trainer_staff";
   persons: PersonDirectoryRow[];
   orgUnits: OrgUnitOption[];
   teams: TeamOption[];
@@ -29,6 +30,7 @@ type PersonsPageClientProps = {
 };
 
 export default function PersonsPageClient({
+  initialRole,
   persons,
   orgUnits,
   teams,
@@ -67,7 +69,7 @@ export default function PersonsPageClient({
 
   return (
     <>
-      <PersonDirectory
+      <PersonDirectory initialRole={initialRole}
         persons={persons}
         orgUnits={orgUnits}
         teams={teams}

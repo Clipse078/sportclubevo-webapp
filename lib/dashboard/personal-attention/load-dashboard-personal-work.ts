@@ -186,7 +186,8 @@ export async function loadDashboardPersonalWork(args: {
     dedupePersonalAttentionItemsById([...personalAttentionItems, ...operationalAttentionItems]),
   );
 
-  const attentionItems = combinedAttention.slice(0, DASHBOARD_PERSONAL_ATTENTION_DISPLAY_LIMIT);
+  const nonTaskAttention = combinedAttention.filter(row=>row.sourceType!=="TASK");
+  const attentionItems = nonTaskAttention.slice(0, DASHBOARD_PERSONAL_ATTENTION_DISPLAY_LIMIT);
 
   const attentionTaskIds = collectAttentionTaskIds(
     selectPersonalAttentionCandidates(aggregated, now),
@@ -210,7 +211,7 @@ export async function loadDashboardPersonalWork(args: {
     attention: {
       authorized: true,
       items: attentionItems,
-      totalCount: combinedAttention.length,
+      totalCount: nonTaskAttention.length,
       viewAllHref,
       operationalSourcesDegraded: operational.failedSourceKeys.length > 0,
     },
