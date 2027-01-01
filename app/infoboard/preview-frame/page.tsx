@@ -74,7 +74,7 @@ export default async function InfoboardPreviewFramePage({
     );
     return (
       <PreviewFrameScreen1
-        emptyPreview={first(params.example)==="1" && payload.feed.isEmpty ? <ExampleSchedule /> : undefined}
+        emptyPreview={first(params.example)==="1" && payload.feed.isEmpty ? <ExampleSchedule teams={first(params.teams) === "4" ? 4 : 8} /> : undefined}
         feed={payload.feed}
         branding={payload.branding}
         currentTimeIso={payload.currentTimeIso}
