@@ -94,6 +94,20 @@ async function main(){
       if(width<768)assert(booking.y<overview.y&&load.y+load.height<=900,"Primary booking must be reachable before the mobile custody overview");
       else assert(booking.x>overview.x,"Desktop keeps overview left and booking right");
     }
+    // The booking shell must still load the deferred real account utility on explicit intent.
+    for(const width of [390,1440]){
+      await fit(page,width);
+      const bell=page.getByRole("button",{name:/^Benachrichtigungen/});
+      await bell.waitFor();
+      assert.equal(await bell.getAttribute("aria-expanded"),"false");
+      await bell.click();
+      await page.getByRole("heading",{name:"Benachrichtigungen",exact:true}).waitFor();
+      assert.equal(await bell.getAttribute("aria-expanded"),"true");
+      assert(await page.getByRole("link",{name:"Alle Benachrichtigungen"}).isVisible());
+      await bell.press("Escape");
+      await page.getByRole("heading",{name:"Benachrichtigungen",exact:true}).waitFor({state:"hidden"});
+      assert.equal(await bell.getAttribute("aria-expanded"),"false");
+    }
     await fit(page,1440);
     assert.equal(await page.getByRole("button",{name:"Ausgabe bestätigen"}).count(),0);
     await page.getByRole("button",{name:"Verfügbaren Bestand laden"}).click();
