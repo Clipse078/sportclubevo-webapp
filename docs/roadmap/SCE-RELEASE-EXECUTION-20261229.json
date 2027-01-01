@@ -1,5 +1,5 @@
 {
-  "asOf": "2027-01-01T03:30:25.961Z",
+  "asOf": "2027-01-01T03:45:32.830Z",
   "stageBase": "909eadbe0028c045d3abf51404c3564bd411ec28",
   "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
   "policy": {
@@ -4598,7 +4598,7 @@
     }
   ],
   "acceleratedStageQueue": {
-    "asOf": "2027-01-01T03:30:25.961Z",
+    "asOf": "2027-01-01T03:45:32.830Z",
     "scope": "After CR080 is live, consolidate 26 locally tested original CRs into coherent release batches, reusing evidence and requiring exact functional/security integration and authenticated acceptance. Do not interpret local tests as deployed or relax native/upload security.",
     "batches": [
       {
@@ -4755,7 +4755,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2027-01-01T03:30:25.961Z",
+      "asOf": "2027-01-01T03:45:32.830Z",
       "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -7412,25 +7412,24 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2027-01-01T03:30:25.961Z",
-        "localTime": "2027-01-01T04:30:00+01:00",
+        "asOf": "2027-01-01T03:45:32.830Z",
+        "localTime": "2027-01-01T04:45:00+01:00",
         "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
-        "prodExternalChange": "Earlier external #1207, unchanged; no writes by this run.",
         "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
         "healthAt": "2027-01-01T03:29:32.705Z",
-        "health": 200,
-        "diag": 200,
-        "identity": "PASS",
+        "health": "Last observed 200; fresh probe not authorized",
+        "diag": "Last observed 200",
+        "identity": "Last observed PASS; current metadata READY",
         "newStageDeliveries": 0,
-        "deliveryAttribution": "No new STAGE deployment since 04:15; #1274 evaluation remains READY, healthy ACCEPTANCE.",
+        "deliveryAttribution": "No new STAGE deployment. #1274 remains exact evaluation deployment.",
         "deployedOriginalStageEvaluation": 82,
         "verifiedOriginalStageEvaluation": 40,
         "originalNotYetDeployed": 0,
         "additionalCR084": "Partial evaluation; successor HOLD.",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "Exact e918493 13/16 green, 2 red, 1 pending; 6/6 governance green. Navigation matched hard LCP/open timing red, 28 relative signals; finance baseline pending. Prepared exact successor objects 3ca0c2d5 and 046c5815 not yet pushed. No release, no final score."
+        "work": "0814953 15/17 passing, 2 paired labs pending; 6/6 governance passing. Exact signed-in persistent navigation and all current focused suite jobs green; local route isolation fallback prepared and checked, unpublished. No release or score inferred."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -14628,6 +14627,246 @@
           }
         },
         "notes": "No new STAGE deployment; exact live health and ACCEPTANCE identity pass. Executor rechecked HTTP502, hosted signed-in acceptance still unavailable; no PROD/FCA writes or new paid services. Existing runner baselines retained rather than cancelled. Comment 8272019484."
+      },
+      "previousFifteenMinuteCheckpoint0445": {
+        "asOf": "2027-01-01T03:30:25.961Z",
+        "localTime": "2027-01-01T04:30:00+01:00",
+        "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+        "prodExternalChange": "Earlier external #1207, unchanged; no writes by this run.",
+        "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+        "healthAt": "2027-01-01T03:29:32.705Z",
+        "health": 200,
+        "diag": 200,
+        "identity": "PASS",
+        "newStageDeliveries": 0,
+        "deliveryAttribution": "No new STAGE deployment since 04:15; #1274 evaluation remains READY, healthy ACCEPTANCE.",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial evaluation; successor HOLD.",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "Exact e918493 13/16 green, 2 red, 1 pending; 6/6 governance green. Navigation matched hard LCP/open timing red, 28 relative signals; finance baseline pending. Prepared exact successor objects 3ca0c2d5 and 046c5815 not yet pushed. No release, no final score."
+      },
+      "reconciliation0445": {
+        "asOf": "2027-01-01T03:45:32.830Z",
+        "stage": {
+          "sha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+          "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+          "alias": "stage.sportclubevo.com",
+          "state": "READY",
+          "latestHealthyObservation": "2027-01-01T03:29:32.705Z",
+          "freshProbe": "HOLD: protected endpoint returned Vercel authentication; connector denied temporary-link access expansion; no workaround. Browser reached application login without a signed-in session."
+        },
+        "prod": "0fb0ca123ada4dab7c3c89af0e156c8942586594 unchanged",
+        "predecessor": {
+          "sha": "e918493a1d28c2066542747792f9173608687635",
+          "run": 53080216213,
+          "passed": 13,
+          "failed": 3,
+          "finance": "matched mobile funding LCP 1264ms, useful 1281.416ms; material useful 1015.041ms, 12 relative signals; HOLD"
+        },
+        "current": {
+          "pr": 1237,
+          "sha": "0814953e0009f1d3a9c2e2bf2066afd804d78b7c",
+          "tree": "a50d51165b3b9de1fb47a98e55676a03ac351ae9",
+          "run": 53082671919,
+          "passed": 15,
+          "pending": 2,
+          "failed": 0,
+          "jobs": [
+            {
+              "id": 164375835664,
+              "name": "integrated (build)",
+              "result": "success"
+            },
+            {
+              "id": 164375836079,
+              "name": "integrated (typecheck)",
+              "result": "success"
+            },
+            {
+              "id": 164375836105,
+              "name": "material-custody-authenticated",
+              "result": "in_progress"
+            },
+            {
+              "id": 164375836197,
+              "name": "team-registration-authenticated",
+              "result": "success"
+            },
+            {
+              "id": 164375836284,
+              "name": "teams-seasons-authenticated",
+              "result": "success"
+            },
+            {
+              "id": 164375836304,
+              "name": "knowledge-discovery-authenticated",
+              "result": "success"
+            },
+            {
+              "id": 164375836378,
+              "name": "teams-productivity",
+              "result": "success"
+            },
+            {
+              "id": 164375836390,
+              "name": "receipt-bill-authenticated",
+              "result": "success"
+            },
+            {
+              "id": 164375836391,
+              "name": "material-custody",
+              "result": "success"
+            },
+            {
+              "id": 164375836435,
+              "name": "teams-productivity-authenticated",
+              "result": "success"
+            },
+            {
+              "id": 164375836560,
+              "name": "team-registration-focused",
+              "result": "success"
+            },
+            {
+              "id": 164375836577,
+              "name": "adaptive-navigation-authenticated",
+              "result": "in_progress"
+            },
+            {
+              "id": 164375836585,
+              "name": "teams-seasons-focused",
+              "result": "success"
+            },
+            {
+              "id": 164375836595,
+              "name": "adaptive-navigation-focused",
+              "result": "success"
+            },
+            {
+              "id": 164375836608,
+              "name": "knowledge-discovery",
+              "result": "success"
+            },
+            {
+              "id": 164375836983,
+              "name": "material-kits-authenticated",
+              "result": "success"
+            },
+            {
+              "id": 164375838426,
+              "name": "season-funding-procurement-focused",
+              "result": "success"
+            }
+          ],
+          "governance": [
+            {
+              "id": 53082672113,
+              "name": "Clubcorner import verification",
+              "result": "success"
+            },
+            {
+              "id": 53082671955,
+              "name": "SCE performance safeguards",
+              "result": "success"
+            },
+            {
+              "id": 53082671906,
+              "name": "SCE database migration safety",
+              "result": "success"
+            },
+            {
+              "id": 53082671907,
+              "name": "SCE route lifecycle governance",
+              "result": "success"
+            },
+            {
+              "id": 53082671888,
+              "name": "SCE Design System governance",
+              "result": "success"
+            },
+            {
+              "id": 53082671895,
+              "name": "SCE STAGE lint ratchet",
+              "result": "success"
+            }
+          ],
+          "artifactIds": [
+            {
+              "id": 18379551609,
+              "name": "signed-in-navigation-paired-candidate"
+            },
+            {
+              "id": 18379471076,
+              "name": "signed-in-material-custody"
+            },
+            {
+              "id": 18379431243,
+              "name": "procurement-supplier-regression"
+            },
+            {
+              "id": 18379380954,
+              "name": "signed-in-material-kits"
+            },
+            {
+              "id": 18379366836,
+              "name": "signed-in-adaptive-navigation"
+            },
+            {
+              "id": 18379335932,
+              "name": "procurement-tracking-regression"
+            },
+            {
+              "id": 18379330885,
+              "name": "procurement-trainer-cart-regression"
+            },
+            {
+              "id": 18379250476,
+              "name": "teams-productivity-fixtures"
+            },
+            {
+              "id": 18379210760,
+              "name": "signed-in-teams-productivity"
+            },
+            {
+              "id": 18379072270,
+              "name": "signed-in-team-registration"
+            },
+            {
+              "id": 18378423726,
+              "name": "procurement-order-rule-regression"
+            },
+            {
+              "id": 18378263822,
+              "name": "signed-in-teams-seasons"
+            },
+            {
+              "id": 18378149618,
+              "name": "procurement-stock-first-and-reviewed-shortages"
+            },
+            {
+              "id": 18378149457,
+              "name": "signed-in-receipt-bill"
+            },
+            {
+              "id": 18377884058,
+              "name": "signed-in-knowledge-discovery"
+            }
+          ],
+          "notes": "Exact signed-in persistent navigation passed; focused navigation, receipt bill, all applicable team/registration/knowledge/productivity/custody/funding focused and integrated build/typecheck/lint passed. Navigation candidate lab completed, base comparative lab pending; finance candidate lab pending. No merge while either result unverified."
+        },
+        "localFallback": {
+          "sha": "921f4e65ed0b2dd92aa7e3c469886d0e808b69bf",
+          "tree": "4b714d0af5b1dba69aaf82adfa7993be3cc7bd4d",
+          "parent": "0814953e0009f1d3a9c2e2bf2066afd804d78b7c",
+          "state": "LOCAL ONLY, no ref update",
+          "purpose": "Isolate personal /dashboard index from redundant ancestor loading boundary, same URL and authenticated root, explicit committed-import page refresh; canonical lifecycle/documentation/evidence regen, no permission or visual design change.",
+          "checks": "Next typegen, lifecycle governance 309 pages/234 visual, 54/55 route/design/dashboard tests plus 5/5 Clubcorner, scoped zero-warning lint, mobile impact PASS. One contrast-browser test blocked by missing local Chromium and denied download; not waived. Historical evidence retained; new source PENDING. Wait for parent paired results before publishing."
+        },
+        "executor": "Recovered exact checkout and matching dependency versions/integrities, local branch isolated; no cost or production changes."
       }
     }
   }
