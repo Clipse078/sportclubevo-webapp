@@ -1,9 +1,10 @@
-// The production build isolates one substantial guaranteed nonmatching run.
+// The production build isolates up to two desktop runs when narrow blocking costs fall.
 // Additional hover-only links still block on narrow hybrid/mouse viewports.
 export const ROOT_STYLE_BUILD_OPTIONS = Object.freeze({
   minimumConditionalBytes: 4000,
   criticalTargetBytes: 22000,
   maximumConditionalLinks: 1,
+  desktopSplitMinimum: 2000,
 });
 
 // Keep original stylesheet order and only defer links whose nested media is
@@ -78,7 +79,7 @@ function balancedSplit(units, count, measure, criticalTargetBytes) {
  * intervening blocking ranges to reduce connection contention and redundant
  * gzip dictionaries. The larger range may split when it exceeds 18k gzip.
  * Both matching and nonmatching viewports retain every rule in source order. */
-export function partitionRootStyles(units, measure, { minimumConditionalBytes = 1400, criticalTargetBytes = 18000, maximumConditionalLinks = 2 } = {}) {
+export function partitionRootStyles(units, measure, { minimumConditionalBytes = 1400, criticalTargetBytes = 18000, maximumConditionalLinks = 2, desktopSplitMinimum } = {}) {
   const runs = [];
   for (let start = 0; start < units.length;) {
     const media = units[start].media;
@@ -109,6 +110,29 @@ export function partitionRootStyles(units, measure, { minimumConditionalBytes = 
   appendCritical(start, units.length);
   if (parts.map(part=>part.css).join("") !== units.map(unit=>unit.css).join("")) {
     throw new Error("Root stylesheet order changed");
+  }
+  // A second desktop-only run is useful only if both adjacent ranges still
+  // fit into the original narrow connection slots. Compare real gzip sizes
+  // including the extra dictionary, never assume byte counts are additive.
+  if (desktopSplitMinimum && selected.length === 1) {
+    const extra = runs.filter(run => run !== selected[0] &&
+      run.media.startsWith("(min-width:") && run.bytes >= desktopSplitMinimum)
+      .sort((a,b) => b.bytes - a.bytes)[0];
+    if (extra) {
+      const candidate = partitionRootStyles(units, measure, {
+        minimumConditionalBytes: desktopSplitMinimum,
+        maximumConditionalLinks: 2, criticalTargetBytes,
+      });
+      const blocking = list => list.filter(part => !part.media);
+      const sizes = list => blocking(list).map(part => measure(part.css));
+      const before = sizes(parts);
+      const after = sizes(candidate);
+      const total = values => values.reduce((sum, bytes) => sum + bytes, 0);
+      if (candidate.some(part => part.media === extra.media && part.css === extra.css) &&
+          candidate.some(part => part.media === selected[0].media && part.css === selected[0].css) &&
+          after.length <= before.length && Math.max(0,...after) <= Math.max(0,...before) &&
+          total(after) + 1024 <= total(before)) return candidate;
+    }
   }
   return parts;
 }

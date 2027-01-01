@@ -52,10 +52,10 @@ for (const name of ["globals", "warm-layout", "status-colors"]) {
   ordered.push(...units);
 }
 
-// Same cascade in every viewport. Keep the largest substantial width run
+// Same cascade in every viewport. Keep qualifying width runs
 // nonblocking on narrow viewports; coalesce hover-only rules with surrounding
 // universal CSS because a narrow mouse/hybrid browser can still match them.
-// Match the proven STAGE blocking-link count and let route CSS share priority.
+// Bound the narrow blocking-link count and let route CSS share priority.
 const parts = partitionRootStyles(ordered, measure, ROOT_STYLE_BUILD_OPTIONS);
 
 await mkdir("public/sce-styles", { recursive: true });

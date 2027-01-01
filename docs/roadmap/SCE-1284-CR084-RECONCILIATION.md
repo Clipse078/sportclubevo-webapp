@@ -95,3 +95,9 @@ Local successor rehearsal: Node 24 TypeScript parser and JavaScript syntax check
 - STAGE 29645831 and #1279 remain ancestors; branch remains draft, separate from held release trains. No STAGE/PROD, deployment, manual rerun, additional capacity, message or transfer authorized by this result. Exact successor green CI and integrated human web/native acceptance remain required.
 
 - Before the draft fast-forward, independent STAGE advanced to `b408e16c203c4b098e988d83d7a5384e874516d1` (#1303, Board 1 activity icons). Its five exact changed/added preview and Screen 1 blob modes/SHAs are disjoint from the engineering batch. Reconcile them as a second-parent integration on the detached successor; do not touch STAGE or trigger its checks again. Exact integrated QA follows the one checked draft fast-forward.
+
+### 2 January 2027 · Narrow first paint on 3aca0dc
+
+[Paired Chromium QA](https://github.com/Clipse078/sportclubevo-webapp/actions/runs/53215311922/job/164793273867) against b408e16c had zero absolute failures but 18 comparative signals and two lab margin misses. Repeat uncached p75 LCP was 916/920 ms at 390/320. At 390 the sampled last blocking root CSS finished at 851 ms before first paint at 916 ms.
+
+Build-only change. Consider one further desktop media run when it saves at least 1024 compressed blocking bytes without increasing narrow blocking link count or maximum size. Preserve source order and original media conditions. Check actual emitted links, desktop and hybrid loading and signed-in results on successor. Ten local partition cases passed. No changes to role, tenant, native, data or API scope. No threshold changes. TTFB, interactions and integrated 9.5 acceptance remain open. Hold release.

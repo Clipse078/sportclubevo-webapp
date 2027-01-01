@@ -138,3 +138,21 @@ test("a single oversized indivisible group remains exact without straddling smal
   assert.equal(parts.map(part=>part.css).join(""),units.map(unit=>unit.css).join(""));
   assert.deepEqual(parts.filter(part=>part.css.length>22000).map(part=>part.css),[units[1].css]);
 });
+
+test("production defers a second desktop run only within the narrow blocking budget", () => {
+  const desktop = "(min-width:40rem)";
+  const motion = desktop + " and (any-hover:hover) and (prefers-reduced-motion:no-preference)";
+  const units = [
+    {css:"a".repeat(21000)}, {css:"b".repeat(21000)},
+    {css:"d".repeat(7877),media:desktop}, {css:"e".repeat(6300)},
+    {css:"f".repeat(2452),media:motion}, {css:"g".repeat(9500)}, {css:"i".repeat(9000)}
+  ];
+  const split = input => partitionRootStyles(input, css=>css.length, ROOT_STYLE_BUILD_OPTIONS);
+  const parts = split(units);
+  assert.deepEqual(parts.filter(p=>p.media).map(p=>p.media),[desktop,motion]);
+  assert.equal(parts.filter(p=>!p.media).length,4);
+  assert.equal(parts.map(p=>p.css).join(""),units.map(u=>u.css).join(""));
+  // With a smaller tail this would add a blocking request on phones.
+  const short = split(units.slice(0,-1));
+  assert.deepEqual(short.filter(p=>p.media).map(p=>p.media),[desktop]);
+});
