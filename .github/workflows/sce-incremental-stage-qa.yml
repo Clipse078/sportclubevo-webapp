@@ -3567,8 +3567,8 @@ jobs:
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/workspace-access-query.json"
-          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/permissions/__tests__/vereinsleitung-workspace-access.test.ts
-          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==8 || r.numTotalTests!==8 || !r.success)process.exit(1)' "$output"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/permissions/__tests__/vereinsleitung-workspace-access.test.ts components/admin/vereinsleitung/__tests__/MaterialInventory.access.test.ts
+          node -e 'const r=require(process.argv[1]); if(r.numPassedTests!==19 || r.numTotalTests!==19 || !r.success)process.exit(1)' "$output"
       - name: Exact route projection, auth gate and actual Chromium viewport test
         # Run the independent suite even when repository lint fails; failed lint still blocks this job.
         if: ${{ !cancelled() }}
