@@ -75,7 +75,7 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
         SELECT p.key,b.number,b."dueOn" due,b.status,b.currency,b."amountMinor" amount
         FROM "ClubSupplierBill" b JOIN parties p ON p.id=b."partyId"
         WHERE b."tenantId"=${tenant}
-      ), grouped AS (
+      ), grouped AS MATERIALIZED (
         SELECT key,currency,
           count(*) documents,
           min(due) FILTER (WHERE status NOT IN ('PAID','VOID')) deadline,
