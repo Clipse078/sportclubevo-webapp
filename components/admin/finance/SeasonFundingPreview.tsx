@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { CalendarRange } from "lucide-react";
+import { useFundingEditorProximity } from "./useFundingEditorProximity";
 import type { SeasonFundingPlanningContext, SaveSeasonFundingInput } from "@/lib/finance/budget/season-funding-preview";
 import type { SeasonFundingAttributionProps } from "./SeasonFundingAttribution";
 import s from "./budgetReview.module.css";
@@ -10,6 +11,7 @@ export type FundingRules = typeof import("@/lib/finance/budget/season-funding-pr
 type FundingFields = typeof import("./SeasonFundingFields")["SeasonFundingFields"];
 const loadFields = () => import("./SeasonFundingFields");
 const loadRules = () => import("@/lib/finance/budget/season-funding-preview");
+export function warmSeasonFundingEditor(){void Promise.all([loadFields(),loadRules()]).catch(()=>{});}
 
 export type SeasonFundingPreviewProps = {
   yearId: string;
@@ -29,6 +31,8 @@ const unavailable = {
 
 export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist, attribution }: SeasonFundingPreviewProps) {
   const heading = useId();
+  const section=useRef<HTMLElement>(null);
+  useFundingEditorProximity(section,Boolean(baselineId),warmSeasonFundingEditor);
   const [data, setData] = useState<SeasonFundingPlanningContext>();
   const [rules, setRules] = useState<FundingRules>();
   const [Fields, setFields] = useState<FundingFields>();
@@ -40,7 +44,7 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist
   function warmEditor() {
     // On actual pointer/keyboard intent, preload code only. Context still
     // requires an explicit click and the original fresh server authority.
-    if (baselineId) void Promise.all([loadFields(), loadRules()]).catch(() => {});
+    if (baselineId) warmSeasonFundingEditor();
   }
   async function refresh() {
     if (pending.current || !baselineId || dirty) return;
@@ -56,7 +60,7 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist
     finally { pending.current = false; setBusy(false); }
   }
   return (
-    <section id="finance-season-funding" tabIndex={-1} aria-labelledby={heading} className={`${s.plan} ${s.seasonFunding} scroll-mt-28`}>
+    <section id="finance-season-funding" tabIndex={-1} ref={section} aria-labelledby={heading} className={`${s.plan} ${s.seasonFunding} scroll-mt-28`}>
       <div className={s.teamReviewHeader}>
         <h2 id={heading}><CalendarRange size={19} aria-hidden /> Saisonbudgets planen</h2>
         {baselineId && <button type="button" disabled={busy || dirty} onFocus={warmEditor} onPointerEnter={warmEditor} onClick={() => void refresh()}>{busy ? "Lädt…" : data ? "Neu laden" : "Vorschau öffnen"}</button>}

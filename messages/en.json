@@ -1332,7 +1332,7 @@
       "historicalApprovedBadge": "Previous baseline",
       "workingRevisionHint": "Changes below apply to the working revision only. Reporting and variance use the approved baseline until a future re-baseline.",
       "revisionStartTitle": "Continue planning after approval",
-      "revisionStartBody": "The approved baseline stays locked for reporting. Start a working revision to explore updated plans without changing the governance baseline.",
+      "revisionStartBody": "The approved baseline stays locked for reporting. Use a working revision to update plans without changing the baseline.",
       "revisionStartAction": "Start working revision",
       "versionHistoryTitle": "Version history",
       "versionHistoryEntry": "Version {number}",

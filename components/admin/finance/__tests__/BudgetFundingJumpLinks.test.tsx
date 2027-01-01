@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import { BudgetFundingJumpLinks } from "../BudgetFundingJumpLinks";
 import { readFileSync } from "node:fs";
 afterEach(cleanup);
@@ -25,4 +25,14 @@ it.each(["de","en","fr","it"])("provides the localized link labels in %s",(local
     expect(typeof budget[key]).toBe("string");
     expect(budget[key].length).toBeGreaterThan(5);
   }
+});
+
+it("warms only the explicitly intended editor without changing its native fragment",()=>{
+  const season=vi.fn(),cross=vi.fn();
+  render(<BudgetFundingJumpLinks label="Budget navigation" seasonLabel="Season funding" crossYearLabel="Cross-year funding" onSeasonIntent={season} onCrossYearIntent={cross}/>);
+  expect(season).not.toHaveBeenCalled();expect(cross).not.toHaveBeenCalled();
+  const first=screen.getByRole("link",{name:"Season funding"}),second=screen.getByRole("link",{name:"Cross-year funding"});
+  fireEvent.focus(first);expect(season).toHaveBeenCalledTimes(1);expect(cross).not.toHaveBeenCalled();
+  fireEvent.pointerEnter(second);expect(cross).toHaveBeenCalledTimes(1);
+  expect(first).toHaveAttribute("href","#finance-season-funding");expect(second).toHaveAttribute("href","#finance-cross-year-funding");
 });

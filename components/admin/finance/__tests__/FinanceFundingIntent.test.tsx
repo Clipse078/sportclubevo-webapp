@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { SeasonFundingPreview } from "../SeasonFundingPreview";
+import { useFundingEditorProximity } from "../useFundingEditorProximity";
 import { CrossYearSeasonFundingPreview, type YearOptions } from "../CrossYearSeasonFundingPreview";
 import { previewCrossYearSeasonFunding, type CrossYearFundingContext, type CrossYearFundingSelection, type CrossYearFundingDraft, type CrossYearFundingLoad } from "@/lib/finance/budget/cross-year-season-funding-preview";
 
@@ -72,4 +73,26 @@ it("does not initialize closed forms, warms code without data on keyboard and po
   expect(screen.queryByLabelText("Gemeinsame Team-Saison")).toBeNull();
   expect(screen.queryByText(/Geprüfte unverbindliche Planungssumme/)).toBeNull();
   expect(screen.getByRole("button",{name:"Finanzjahre laden"})).toBe(cross);
+});
+
+it("warms code only after document load and approach; disables and cleans up the observer",()=>{
+  const original=Object.getOwnPropertyDescriptor(document,"readyState");
+  const warm=vi.fn(),observe=vi.fn(),disconnect=vi.fn();
+  let notify:IntersectionObserverCallback|undefined;
+  const target=document.createElement("section");
+  const section={current:target};
+  class Observer {constructor(cb:IntersectionObserverCallback){notify=cb;}observe=observe;disconnect=disconnect;}
+  vi.stubGlobal("IntersectionObserver",Observer);
+  Object.defineProperty(document,"readyState",{configurable:true,value:"loading"});
+  try{
+    const hook=renderHook(({enabled}:{enabled:boolean})=>useFundingEditorProximity(section,enabled,warm),{initialProps:{enabled:false}});
+    expect(observe).not.toHaveBeenCalled();
+    hook.rerender({enabled:true});expect(observe).not.toHaveBeenCalled();expect(warm).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event("load"));expect(observe).toHaveBeenCalledWith(target);
+    const observer={} as IntersectionObserver;
+    notify?.([{isIntersecting:false} as IntersectionObserverEntry],observer);expect(warm).not.toHaveBeenCalled();
+    notify?.([{isIntersecting:true} as IntersectionObserverEntry],observer);expect(warm).toHaveBeenCalledTimes(1);expect(disconnect).toHaveBeenCalled();
+    notify?.([{isIntersecting:true} as IntersectionObserverEntry],observer);expect(warm).toHaveBeenCalledTimes(1);
+    hook.unmount();expect(disconnect).toHaveBeenCalledTimes(2);
+  }finally{if(original)Object.defineProperty(document,"readyState",original);else Reflect.deleteProperty(document,"readyState");vi.unstubAllGlobals();}
 });

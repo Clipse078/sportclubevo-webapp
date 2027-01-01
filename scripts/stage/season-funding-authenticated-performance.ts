@@ -270,6 +270,7 @@ async function main(){
           await page.waitForFunction(hash=>location.hash==="#"+hash,id);
           const target=page.locator("#"+id);
           await target.waitFor();
+          assert.equal(await target.getByRole("combobox").count(),0,"Fragment and proximity may warm code but must not open/load the planner");
           await page.waitForFunction(hash=>{
             const el=document.getElementById(hash);
             if(!el||document.activeElement!==el)return false;
