@@ -64,7 +64,7 @@ function ActionButton({
       role="menuitem"
       disabled={disabled}
       onClick={onClick}
-      className={`flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors sm:min-h-9 sm:pointer-coarse:min-h-11 hover:bg-[var(--surface-2)] disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors sm:min-h-9 sm:pointer-coarse:min-h-11 hover:bg-[var(--surface-2)] disabled:cursor-not-allowed disabled:text-[var(--muted)] ${
         destructive
           ? "text-[var(--sce-danger)] hover:text-[var(--sce-danger)]"
           : "text-[var(--text-2)] hover:text-[var(--foreground)]"
@@ -122,6 +122,7 @@ export function WorkspaceDocumentActions({
 
   const hasDownload = Boolean(workspaceDocument.currentVersion);
   const isFavorited = favoritesContext?.isFavorite("DOCUMENT", workspaceDocument.id) ?? false;
+  const favoritePending = favoritesContext?.isPending("DOCUMENT", workspaceDocument.id) ?? true;
 
   function downloadDocument() {
     if (!hasDownload) return;
@@ -202,6 +203,7 @@ export function WorkspaceDocumentActions({
         <ActionButton
           icon={<Star className={`h-4 w-4 ${isFavorited ? "fill-amber-500 text-amber-500" : ""}`} />}
           label={isFavorited ? t("removeFavorite") : t("addFavorite")}
+          disabled={favoritePending}
           onClick={() => {
             setMenuOpen(false);
             void favoritesContext.toggleFavorite("DOCUMENT", workspaceDocument.id);

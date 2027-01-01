@@ -231,18 +231,24 @@ async function main(){
         assert(box&&box.width>=44&&box.height>=44,"Mobile row action target at "+width);
         const visual=await control.evaluate(el=>{
           let opacity=1;
-          for(let node:Element|null=el;node;node=node.parentElement)opacity*=Number(getComputedStyle(node).opacity);
-          return {opacity,width:innerWidth,controlClass:el.className,parentClass:el.parentElement?.className};
+          const dimmed:{tag:string;opacity:number;classes:string}[]=[];
+          for(let node:Element|null=el;node;node=node.parentElement){const value=Number(getComputedStyle(node).opacity);opacity*=value;if(value<.95)dimmed.push({tag:node.tagName,opacity:value,classes:String(node.className)});}
+          return {opacity,width:innerWidth,disabled:(el as HTMLButtonElement).disabled,dimmed,controlClass:el.className,parentClass:el.parentElement?.className};
         });
         assert(visual.opacity>=.95,JSON.stringify({action:"mobile row control must remain visible",...visual}));
       }
+      // Wait for the actual authorised favorite read, not just related DOM visibility.
+      await row.locator('[data-testid="workspace-favorite-toggle"]:enabled[aria-pressed="true"]').waitFor();
       assert.equal(await row.getByRole("button",{name:"Herunterladen",exact:true}).count(),0);
       const selectedBefore=await row.getAttribute("aria-selected");
       await menuButton.click();
       const menu=page.getByRole("menu",{name:"Aktionen für Protokoll 10",exact:true});
       await menu.waitFor();
       assert(await menu.getByRole("menuitem",{name:"Herunterladen",exact:true}).isEnabled());
-      assert(await menu.getByRole("menuitem",{name:/Zu Favoriten|Aus Favoriten entfernen/}).isVisible());
+      const menuFavorite=menu.getByRole("menuitem",{name:/Zu Favoriten|Aus Favoriten entfernen/});
+      assert(await menuFavorite.isVisible());
+      if(!(await menuFavorite.isEnabled()))await menu.locator('[role="menuitem"]:enabled').filter({hasText:/Zu Favoriten|Aus Favoriten entfernen/}).waitFor();
+      assert(await menuFavorite.isEnabled(),"The menu favorite shares the direct control readiness guard");
       assert.equal(await row.getAttribute("aria-selected"),selectedBefore);
       await page.keyboard.press("Escape");
       await menu.waitFor({state:"hidden"});
