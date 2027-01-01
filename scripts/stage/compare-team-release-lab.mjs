@@ -52,7 +52,7 @@ for(const scenario of scenarios)for(const width of widths){
       assert(b.every(e=>e.cachedStatic>0)&&c.every(e=>e.cachedStatic>0),"Genuine repeat browser cache evidence required");
     }
   }
-  const action="toggle review";
+  const action=scenario==="registration"?"confirm review":"toggle review";
   const get=result=>result.actions.filter(e=>e.scenario===scenario&&e.width===width&&e.action===action).sort((a,b)=>a.sample-b.sample);
   const b=get(baseline),c=get(candidate);
   assert.deepEqual(b.map(e=>e.sample),Array.from({length:30},(_,i)=>i));assert.deepEqual(c.map(e=>e.sample),b.map(e=>e.sample));
@@ -60,8 +60,18 @@ for(const scenario of scenarios)for(const width of widths){
 }
 assert.equal(baseline.entries.length,255);assert.equal(candidate.entries.length,255);
 assert.equal(baseline.actions.length,450);assert.equal(candidate.actions.length,450);
-const result={baselineSha,candidateSha,conditions:baseline.conditions,rows,hardFailures,relativeSignals,lab95Gaps,note:"9.5 lab margin is reported independently, not a final score. Relative signals require reviewed comparable repeats; no release with unresolved critical regression."};
+const reviewReversalRows=[];
+assert.equal(baseline.reviewReversals.length,0);assert.equal(candidate.reviewReversals.length,90);
+for(const width of widths){
+  const samples=candidate.reviewReversals.filter(e=>e.scenario==="registration"&&e.width===width&&e.action==="revoke review").sort((a,b)=>a.sample-b.sample);
+  assert.deepEqual(samples.map(e=>e.sample),Array.from({length:30},(_,i)=>i));
+  const name="registration "+width+" revoke review",candidateStats=stats(samples.map(e=>e.elapsedMs));
+  reviewReversalRows.push({name,candidate:candidateStats,budget:100});
+  if(candidateStats.p75>100)hardFailures.push(name);
+  if(candidateStats.p75>90)lab95Gaps.push(name);
+}
+const result={baselineSha,candidateSha,conditions:baseline.conditions,rows,reviewReversalRows,hardFailures,relativeSignals,lab95Gaps,note:"9.5 lab margin is reported independently, not a final score. Relative signals require reviewed comparable repeats; no release with unresolved critical regression."};
 writeFileSync(outputPath,JSON.stringify(result,null,2)+"\n");
-console.log("SCE_TEAMS_PAIRED_COMPARISON",JSON.stringify({baselineSha,candidateSha,hardFailures,relativeSignals,lab95Gaps,rows:rows.map(r=>({name:r.name,baselineP75:r.baseline.p75,candidateP75:r.candidate.p75,baselineN:r.baseline.n,candidateN:r.candidate.n,budget:r.budget,relativePct:r.relativePct}))}));
+console.log("SCE_TEAMS_PAIRED_COMPARISON",JSON.stringify({baselineSha,candidateSha,hardFailures,relativeSignals,lab95Gaps,reviewReversalRows:reviewReversalRows.map(r=>({name:r.name,candidateP75:r.candidate.p75,candidateN:r.candidate.n,budget:r.budget})),rows:rows.map(r=>({name:r.name,baselineP75:r.baseline.p75,candidateP75:r.candidate.p75,baselineN:r.baseline.n,candidateN:r.candidate.n,budget:r.budget,relativePct:r.relativePct}))}));
 assert.deepEqual(hardFailures,[],"Hard team release budgets failed");
 assert.deepEqual(relativeSignals,[],"Unresolved >10% comparative signals");
