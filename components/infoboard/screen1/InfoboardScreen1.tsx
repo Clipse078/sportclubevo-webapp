@@ -1521,7 +1521,6 @@ function TrainingGroupCard({
             venuePresentationDensity,
           ),
           [TRAINING_ROW_COUNT_VAR]: items.length,
-          ...(design ? {"--board-base":design.base,"--board-accent":design.accent,"--board-art":artwork(design,theme==="LIGHT")} : {}),
           "--ib-training-logo-size": canonicalCrestClamp,
           [TRAINING_IDENTITY_CREST_SIZE_VAR]: canonicalCrestClamp,
           "--ib-training-club-font-size": scaleVenuePresentationClamp(
@@ -2284,6 +2283,7 @@ export function InfoboardScreen1({
       data-theme={themeAttr}
       style={
         {
+          ...(design ? {"--board-base":design.base,"--board-accent":design.accent,"--board-art":artwork(design,theme==="LIGHT")} : {}),
           "--ib-training-logo-size":
             TRAINING_LOGO_SIZE_CSS[presentation.trainingLogoSize],
           "--ib-match-logo-size": MATCH_LOGO_SIZE_CSS[presentation.matchLogoSize],
