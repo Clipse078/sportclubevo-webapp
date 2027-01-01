@@ -59,10 +59,39 @@ for(const width of widths){
     compare(width+" "+action,b.map(e=>e.elapsedMs),c.map(e=>e.elapsedMs),action==="global search result"?1000:100);
   }
 }
+// The original sample counts and budgets above are unchanged. A paginated
+// revision must keep all 50 authorized fixture files accessible and meet a
+// separate real page-transition budget (with a comparison when both page).
+const pageRows=[];
+assert.equal(baseline.pageAudits.length,3);assert.equal(candidate.pageAudits.length,3);
+for(const width of widths){
+  const b=baseline.pageAudits.find(a=>a.width===width);
+  const c=candidate.pageAudits.find(a=>a.width===width);
+  assert(b&&c);
+  for(const audit of [b,c]){
+    assert.equal(audit.authorizedCount,50);
+    assert.equal(audit.pageSizes.reduce((sum,n)=>sum+n,0),50);
+    if(audit.mode==="paged"){
+      assert.deepEqual(audit.pageSizes,[20,20,10]);
+      assert.equal(audit.transitions.length,30);
+    }else{
+      assert.equal(audit.mode,"single");assert.deepEqual(audit.pageSizes,[50]);assert.equal(audit.transitions.length,0);
+    }
+  }
+  assert.equal(c.mode,"paged");
+  const cs=stats(c.transitions);
+  const bs=b.mode==="paged"?stats(b.transitions):null;
+  const name=width+" local page transition";
+  const relativePct=bs&&bs.p75>0?100*(cs.p75-bs.p75)/bs.p75:null;
+  pageRows.push({name,baseline:bs,candidate:cs,budget:100,relativePct});
+  if(cs.p75>100)hardFailures.push(name);
+  if(cs.p75>90)lab95Gaps.push(name);
+  if(relativePct!==null&&relativePct>10)relativeSignals.push(name);
+}
 assert.equal(baseline.entries.length,51);assert.equal(candidate.entries.length,51);
 assert.equal(baseline.actions.length,195);assert.equal(candidate.actions.length,195);
-const result={baselineSha,candidateSha,conditions:baseline.conditions,rows,hardFailures,relativeSignals,lab95Gaps,note:"9.5 lab margin is reported independently, not a final score. Relative signals require reviewed comparable repeats; no release with unresolved critical regression."};
+const result={baselineSha,candidateSha,conditions:baseline.conditions,rows,pageRows,hardFailures,relativeSignals,lab95Gaps,note:"9.5 lab margin is reported independently, not a final score. Relative signals require reviewed comparable repeats; no release with unresolved critical regression."};
 writeFileSync(outputPath,JSON.stringify(result,null,2)+"\n");
-console.log("SCE_WORKSPACE_PAIRED_COMPARISON",JSON.stringify({baselineSha,candidateSha,hardFailures,relativeSignals,lab95Gaps,rows:rows.map(r=>({name:r.name,baselineP75:r.baseline.p75,candidateP75:r.candidate.p75,baselineN:r.baseline.n,candidateN:r.candidate.n,budget:r.budget,relativePct:r.relativePct}))}));
+console.log("SCE_WORKSPACE_PAIRED_COMPARISON",JSON.stringify({baselineSha,candidateSha,hardFailures,relativeSignals,lab95Gaps,pageRows:pageRows.map(r=>({name:r.name,baselineP75:r.baseline?.p75??null,candidateP75:r.candidate.p75,candidateN:r.candidate.n,budget:r.budget,relativePct:r.relativePct})),rows:rows.map(r=>({name:r.name,baselineP75:r.baseline.p75,candidateP75:r.candidate.p75,baselineN:r.baseline.n,candidateN:r.candidate.n,budget:r.budget,relativePct:r.relativePct}))}));
 assert.deepEqual(hardFailures,[],"Hard workspace budgets failed");
 assert.deepEqual(relativeSignals,[],"Unresolved >10% comparative signals");
