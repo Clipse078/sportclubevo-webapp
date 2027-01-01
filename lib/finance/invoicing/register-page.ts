@@ -104,7 +104,7 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
     WITH parties AS (
       SELECT coalesce(source,'party:'||id) key,id,name,email,archived,customer,supplier
       FROM "ClubFinanceParty" WHERE "tenantId"=${tenant}
-    ), docs AS (${source}), accounts AS (${accounts}), scoped AS (
+    ), docs AS (${source}), accounts AS MATERIALIZED (${accounts}), scoped AS (
       SELECT key,due,status,currency,amount ${search ? Prisma.sql`,number,title` : Prisma.empty},
         status NOT IN ('PAID','VOID') unpaid FROM docs WHERE ${inPeriod}
     ), stats AS (
