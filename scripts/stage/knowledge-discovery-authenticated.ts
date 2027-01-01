@@ -204,6 +204,21 @@ async function main(){
     const files=page.getByRole("searchbox",{name:"Dateien in diesem Ordner suchen",exact:true});
     const folders=page.getByRole("searchbox",{name:"Ordner suchen",exact:true});
     await files.waitFor();await folders.waitFor();
+    // Grid geometry is responsive even before matchMedia hydration; no
+    // viewport-specific inline grid templates or hidden gutter on tablet.
+    for(const width of [1440,1024,390,320]){
+      await page.setViewportSize({width,height:900});
+      const grid=page.getByTestId("workspace-three-pane-layout");
+      const geometry=await grid.evaluate(el=>({
+        inline:(el as HTMLElement).style.gridTemplateColumns,
+        columns:getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length,
+        fit:document.documentElement.scrollWidth<=innerWidth+1,
+      }));
+      assert.equal(geometry.inline,"",JSON.stringify({width,geometry}));
+      assert.equal(geometry.columns,width>=1024?3:1,JSON.stringify({width,geometry}));
+      assert(geometry.fit,JSON.stringify({width,geometry}));
+    }
+    await page.setViewportSize({width:1440,height:900});
     await folders.fill("ubersicht");
     await page.getByRole("link",{name:"Übersicht Archiv"}).waitFor();
     await folders.fill("");

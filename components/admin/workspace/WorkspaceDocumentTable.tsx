@@ -63,7 +63,7 @@ export function WorkspaceDocumentTable({
   const scope = useMemo(() => JSON.stringify([query, filter, eligible.map(document => document.id).sort()]), [query, filter, eligible]);
   const [bulk, setBulk] = useState<BulkSelection>({ scope, active: false, ids: [], status: "idle" });
   // Scope changes (filter, refreshed ACL/list) invalidate the whole selection before rendering.
-  if (bulk.scope !== scope) setBulk({ scope, active: bulk.active, ids: [], status: "idle" });
+  if (bulk.active && bulk.scope !== scope) setBulk({ scope, active: true, ids: [], status: "idle" });
   const selectedIds = bulk.scope === scope ? bulk.ids : [];
   const selectedDocuments = eligible.filter(document => selectedIds.includes(document.id));
   const [bulkMove, setBulkMove] = useState<{ scope: string; documents: WorkspaceDocumentListItemDto[] } | null>(null);

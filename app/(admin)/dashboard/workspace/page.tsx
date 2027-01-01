@@ -42,6 +42,7 @@ import {
 } from "@/lib/workspace/queries";
 import { listWorkspaceDocuments } from "@/lib/workspace/document-service";
 import { enrichWorkspaceDocumentListWithCurrentVersionScan } from "@/lib/workspace/enrich-workspace-document-list-scan";
+import { prepareWorkspaceFolderDocuments } from "@/lib/workspace/prepare-folder-documents";
 import { enrichWorkspaceDocumentListWithAvailableActions } from "@/lib/workspace/command/enrich-document-list-available-actions";
 import { TaskContextType } from "@prisma/client";
 import { getTaskServiceContext } from "@/lib/tasks/server-context";
@@ -77,11 +78,12 @@ function formatDate(value: string): string {
 export default async function WorkspacePage({
   searchParams,
 }: WorkspacePageProps) {
-  const t = await getTranslations("Workspace");
-
-  const session = await requireAnyPermission([
-    PERMISSIONS.WORKSPACE_VIEW,
-    PERMISSIONS.WORKSPACE_MANAGE,
+  const [t, session] = await Promise.all([
+    getTranslations("Workspace"),
+    requireAnyPermission([
+      PERMISSIONS.WORKSPACE_VIEW,
+      PERMISSIONS.WORKSPACE_MANAGE,
+    ]),
   ]);
 
   const tenantId = session.user?.activeTenantId;
@@ -112,11 +114,10 @@ export default async function WorkspacePage({
   const canManage = permissionKeys.includes(PERMISSIONS.WORKSPACE_MANAGE);
   const canDelete = permissionKeys.includes(PERMISSIONS.WORKSPACE_DELETE);
   if (!canManage && !permissionKeys.includes(PERMISSIONS.WORKSPACE_VIEW)) notFound();
-  const workspaceActor = await resolveWorkspaceActor({
-    tenantId,
-    userId,
-    permissionKeys,
-  });
+  const [workspaceActor, contextTabs] = await Promise.all([
+    resolveWorkspaceActor({ tenantId, userId, permissionKeys }),
+    KnowledgeWorkspaceNav({ active: "files", permissionKeys }),
+  ]);
   const readWhere = await buildWorkspaceReadWhere(workspaceActor);
   const search = parseWorkspaceSearch(params);
   if (search.q && lifecycleView === "active" && hubView === "browse") {
@@ -124,7 +125,7 @@ export default async function WorkspacePage({
     let failed = false;
     try { result = await searchWorkspace(search, tenantId, readWhere); }
     catch { failed = true; }
-    return <PageShell fullWidth><SceWorkspaceChrome breadcrumbs={[{label:"Dashboard",href:"/dashboard"},{label:t("page.title")}]} contextTabs={await KnowledgeWorkspaceNav({active:"files",permissionKeys})} header={{title:t("page.title")}}>
+    return <PageShell fullWidth><SceWorkspaceChrome breadcrumbs={[{label:"Dashboard",href:"/dashboard"},{label:t("page.title")}]} contextTabs={contextTabs} header={{title:t("page.title")}}>
       <WorkspaceSearchPanel input={search} result={result} failed={failed}/>
     </SceWorkspaceChrome></PageShell>;
   }
@@ -160,22 +161,29 @@ export default async function WorkspacePage({
     initialSelectedDocumentId = linkAccess.documentId;
   }
 
-  const [folders, selectedFolder, archivedFolders, archivedDocuments, trashedFolders, trashedDocuments] =
+  // Start the existing selected-folder read immediately; the same verified
+  // result gates its document and scan read. No document query for a denied
+  // folder, and no serial wait for unrelated tree/lifecycle requests.
+  const selectedFolderRead = selectedFolderId && readWhere.folderIds.includes(selectedFolderId)
+    ? directLinkLifecycle && directLinkLifecycle !== "ACTIVE"
+      ? getWorkspaceFolderByIdIncludingLifecycle(tenantId, selectedFolderId, readWhere.folderIds)
+      : getWorkspaceFolderById(tenantId, selectedFolderId, readWhere.folderIds)
+    : Promise.resolve(null);
+  const selectedFolderDocuments = prepareWorkspaceFolderDocuments({
+    folder: selectedFolderRead,
+    tenantId,
+    authorizedDocumentIds: readWhere.documentIds,
+  });
+
+  const [folders, selectedFolder, archivedFolders, archivedDocuments, trashedFolders, trashedDocuments, preparedDocuments] =
     await Promise.all([
       getWorkspaceFolderTree(tenantId, readWhere.folderIds),
-      selectedFolderId
-        ? directLinkLifecycle && directLinkLifecycle !== "ACTIVE"
-          ? getWorkspaceFolderByIdIncludingLifecycle(
-              tenantId,
-              selectedFolderId,
-              readWhere.folderIds,
-            )
-          : getWorkspaceFolderById(tenantId, selectedFolderId, readWhere.folderIds)
-        : Promise.resolve(null),
+      selectedFolderRead,
       lifecycleView !== "trash" ? getArchivedWorkspaceFolders(tenantId, readWhere.folderIds) : [],
       lifecycleView === "archived" ? getArchivedWorkspaceDocuments(tenantId, readWhere.documentIds) : [],
       lifecycleView === "trash" ? getTrashedWorkspaceFolders(tenantId, readWhere.folderIds) : [],
       lifecycleView === "trash" ? getTrashedWorkspaceDocuments(tenantId, readWhere.documentIds) : [],
+      selectedFolderDocuments,
     ]);
 
   if (folderParam && !documentParam && !selectedFolder) notFound();
@@ -186,19 +194,14 @@ export default async function WorkspacePage({
       }))
     : [];
 
-  const documentsRaw = selectedFolder
-    ? await listWorkspaceDocuments({
-        tenantId,
-        folderId: selectedFolder.id,
-        authorizedDocumentIds: readWhere.documentIds,
-      })
-    : initialSelectedDocumentId && directLinkLifecycle === "ACTIVE" && readWhere.documentIds.includes(initialSelectedDocumentId)
-      ? await listWorkspaceDocuments({tenantId,folderId:selectedFolderId,authorizedDocumentIds:[initialSelectedDocumentId]})
-      : [];
-
-  const documentsWithScan = await enrichWorkspaceDocumentListWithCurrentVersionScan(
+  // A direct authorized file may deliberately be visible even when its
+  // parent folder is not. Preserve that existing narrow fallback, including
+  // the same scan DTO attachment, rather than inventing folder access.
+  const documentsWithScan = preparedDocuments ?? await enrichWorkspaceDocumentListWithCurrentVersionScan(
     tenantId,
-    documentsRaw,
+    initialSelectedDocumentId && directLinkLifecycle === "ACTIVE" && readWhere.documentIds.includes(initialSelectedDocumentId)
+      ? await listWorkspaceDocuments({tenantId,folderId:selectedFolderId,authorizedDocumentIds:[initialSelectedDocumentId]})
+      : [],
   );
 
   const documentsWithAcl = documentsWithScan.map((doc) => ({
@@ -309,7 +312,7 @@ export default async function WorkspacePage({
           { label: "Dashboard", href: "/dashboard" },
           { label: t("page.title") },
         ]}
-        contextTabs={await KnowledgeWorkspaceNav({ active: "files", permissionKeys })}
+        contextTabs={contextTabs}
         header={{
           title: t("page.title"),
         }}
