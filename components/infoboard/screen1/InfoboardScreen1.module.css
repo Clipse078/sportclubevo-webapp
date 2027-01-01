@@ -2780,3 +2780,63 @@
   min-height: 0;
   max-height: none;
 }
+
+/* Tagesplan only. Keep layout, density and unassigned warnings intact. */
+.root[data-theme] .eventList {
+  --schedule-accent: #91caff;
+  --schedule-label: #bdd2e9;
+  --schedule-divider: #a9caee26;
+  --schedule-fill: #95c4ff10;
+}
+
+.root[data-theme="light"] .eventList {
+  --schedule-accent: #15497c;
+  --schedule-label: #355575;
+  --schedule-divider: #173b6124;
+  --schedule-fill: #225c9a0a;
+}
+
+.root[data-theme="dark"] .eventList [data-testid="event-row"] {
+  background: linear-gradient(105deg, #162c46, #11243d 55%, #102138) !important;
+  box-shadow: inset 0 0 0 1px var(--schedule-divider) !important;
+}
+
+.root[data-theme] .eventList .statusLabel[data-status] {
+  color: var(--schedule-label) !important;
+  letter-spacing: 0.09em;
+}
+.root[data-theme] .eventList .statusLabel[data-status="current"] {
+  color: var(--schedule-accent) !important;
+}
+
+.root[data-theme] .eventList [data-semantic-label]:is(
+  [data-semantic-label="TRAINING"],
+  [data-semantic-label="PLATZ"],
+  [data-semantic-label="KABINE"]
+) {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--schedule-label) !important;
+  letter-spacing: 0.09em;
+  font-weight: 600;
+}
+
+.root[data-theme] .eventList :is(.trainingGroupRoomValue, .participantRoomValue, .destRoomValue, .trainingGroupPitchValue, .destPitchValue) {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--ib-text) !important;
+  box-shadow: none;
+}
+.root[data-theme] .eventList :is(.trainingGroupRoomValue, .participantRoomValue, .destRoomValue) {
+  color: var(--schedule-accent) !important;
+  background: var(--schedule-fill) !important;
+}
+
+.root[data-theme] .eventList [data-training-identity-primary] {
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: 0.01em;
+}
+.root[data-theme] .eventList .trainingMatrixRow + .trainingMatrixRow {
+  box-shadow: inset 0 1px var(--schedule-divider);
+}
