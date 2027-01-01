@@ -177,7 +177,9 @@ function SidebarSize({sidebarId,right}:{sidebarId:string;right:boolean}) {
 export function AdaptiveNavigationSurface(props:Props){
   const {navigation,active,pathname,search,resolveHref,labels,moreOpen,onMoreChange}=props;
   const wide=useSyncExternalStore(subscribe,wideSnapshot,serverWide);
-  // SSR still renders the complete desktop/tablet rail. The responsive CSS\n  // hides it on phones before hydration; afterwards omit its unused DOM.\n  const railVisible=useSyncExternalStore(subscribeRail,railSnapshot,serverWide);
+  // SSR still renders the complete desktop/tablet rail. The responsive CSS
+  // hides it on phones before hydration; afterwards omit its unused DOM.
+  const railVisible=useSyncExternalStore(subscribeRail,railSnapshot,serverWide);
   const [mode,setMode]=useState<"auto"|"expanded"|"collapsed"|"header-expanded">("auto");
   const routeKey=pathname+"?"+search.toString();
   const [retainedMoreRoute,setRetainedMoreRoute]=useState<string|null>(null);
