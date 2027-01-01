@@ -5,7 +5,7 @@ import { CalendarRange } from "lucide-react";
 import { useFundingEditorProximity } from "./useFundingEditorProximity";
 import type { SeasonFundingPlanningContext, SaveSeasonFundingInput } from "@/lib/finance/budget/season-funding-preview";
 import type { SeasonFundingAttributionProps } from "./SeasonFundingAttribution";
-import s from "./budgetReview.module.css";
+import s from "./budgetPlannerShell.module.css";
 
 export type FundingRules = typeof import("@/lib/finance/budget/season-funding-preview");
 type FundingFields = typeof import("./SeasonFundingFields")["SeasonFundingFields"];
@@ -60,7 +60,7 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist
     finally { pending.current = false; setBusy(false); }
   }
   return (
-    <section id="finance-season-funding" tabIndex={-1} ref={section} aria-labelledby={heading} className={`${s.plan} ${s.seasonFunding} scroll-mt-28`}>
+    <section data-finance-budget-planner data-finance-season-funding id="finance-season-funding" tabIndex={-1} ref={section} aria-labelledby={heading} className={`${s.plan} ${s.seasonFunding} scroll-mt-28`}>
       <div className={s.teamReviewHeader}>
         <h2 id={heading}><CalendarRange size={19} aria-hidden /> Saisonbudgets planen</h2>
         {baselineId && <button type="button" disabled={busy || dirty} onFocus={warmEditor} onPointerEnter={warmEditor} onClick={() => void refresh()}>{busy ? "Lädt…" : data ? "Neu laden" : "Vorschau öffnen"}</button>}

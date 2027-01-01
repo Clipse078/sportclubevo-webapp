@@ -53,7 +53,10 @@ for (const name of ["globals", "warm-layout", "status-colors"]) {
 }
 
 // Same cascade in every viewport; balance critical ranges, isolate only a few substantial conditional runs.
-const parts = partitionRootStyles(ordered, measure);
+// Keep conditional CSS/cascade identical while reducing simultaneous universal
+// requests: the exact 390px trace has six universal root links, last at 885ms
+// versus the exact STAGE four-link path at 860ms.
+const parts = partitionRootStyles(ordered, measure, { criticalTargetBytes: 22000 });
 
 await mkdir("public/sce-styles", { recursive: true });
 await mkdir("generated", { recursive: true });

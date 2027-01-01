@@ -19,7 +19,13 @@ test("outer links are safe supersets of only monotonically narrower queries", ()
   assert.equal(media("(any-hover: hover)"), undefined);
   assert.equal(media("(prefers-reduced-motion: no-preference) and (any-hover: hover) and (width >= 40rem)"),
     "(min-width:40rem) and (any-hover:hover) and (prefers-reduced-motion:no-preference)");
-  assert.equal(media("(min-width: 40rem) and (any-hover: hover)"), undefined);
+  assert.equal(media("(min-width: 40rem) and (any-hover: hover)"), "(min-width:40rem)");
+  assert.equal(media("(orientation: landscape) and (min-width: 768px)"), "(min-width:640px)");
+  assert.equal(media("(min-width: 48rem) and (prefers-reduced-motion: no-preference)"), "(min-width:40rem)");
+  assert.equal(media("(min-width: 48rem) or (hover: hover)"), undefined);
+  assert.equal(media("not (min-width: 48rem) and (hover: hover)"), undefined);
+  assert.equal(media("(min-width: 48rem) and (hover: hover), (orientation: portrait)"), undefined);
+  assert.equal(media("(min-width: 39rem) and (hover: hover)"), undefined);
 });
 
 test("partition keeps every byte and exact cascade order including reopened layers", () => {
@@ -85,4 +91,14 @@ test("default partition prioritizes guaranteed narrow nonmatching links and bala
   assert(parts.filter(part=>!part.media).every(part=>part.css.length<=19000), "No avoidable large blocking range");
   assert.equal(parts.map(part=>part.css).join(""),units.map(unit=>unit.css).join(""));
   assert(parts.some(part=>!part.media&&part.css.includes("h".repeat(2916))));
+});
+
+
+test("connection-constrained 22k target coalesces otherwise competing blocking links", () => {
+  const units=[{css:"a".repeat(11000)},{css:"b".repeat(11000)},{css:"c".repeat(11000)},{css:"d".repeat(11000)},{css:"e".repeat(8000),media:"(min-width:40rem)"},{css:"f".repeat(14000)}];
+  const parts=partitionRootStyles(units,css=>css.length,{criticalTargetBytes:22000});
+  assert.equal(parts.filter(part=>!part.media).length,3);
+  assert.equal(parts.filter(part=>part.media).length,1);
+  assert(parts.filter(part=>!part.media).every(part=>part.css.length<=22000));
+  assert.equal(parts.map(part=>part.css).join(""),units.map(unit=>unit.css).join(""));
 });
