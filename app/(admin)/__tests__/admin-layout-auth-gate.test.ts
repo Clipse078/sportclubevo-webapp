@@ -32,7 +32,7 @@ vi.mock("@/lib/tenants/active-tenant", () => ({
 vi.mock("@/lib/server/request-cache", () => ({ getPersonProfileByUserIdCached: vi.fn().mockResolvedValue(null) }));
 vi.mock("@/lib/nav/resolve-shell-navigation-permission-keys", () => ({ resolveShellNavigationPermissionKeys: vi.fn().mockResolvedValue([]) }));
 vi.mock("@/lib/personal-actions/access", () => ({ resolvePersonalParticipationNavCapability: vi.fn().mockResolvedValue(false) }));
-vi.mock("@/lib/permissions/vereinsleitung-workspace-access", () => ({ userHasVereinsleitungWorkspaceAccess: vi.fn().mockResolvedValue(false) }));
+vi.mock("@/lib/permissions/vereinsleitung-workspace-access", () => ({ userHasVereinsleitungNavigationAccess: vi.fn().mockResolvedValue(false) }));
 vi.mock("@/lib/people/queries", () => ({
   getPersonProfileByUserId: vi.fn().mockResolvedValue(null),
 }));

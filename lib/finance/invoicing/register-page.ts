@@ -125,6 +125,20 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
   ` : Prisma.sql`
     SELECT key,currency,amount,overdue FROM currency_rows WHERE amount IS NOT NULL
   `;
+  // PostgreSQL 16 cannot use column statistics from materialized CTEs. The
+  // measured ordinary-list plan repeatedly scanned the 300-row statistics and
+  // accounts CTEs in nested loops. Build a single keyed JSONB index for ordinary
+  // stats and active-account multiplicities; lookup is independent of the
+  // planner's guessed cardinality. This does not change response pagination.
+  // Searches retain their ordered text aggregation and original statistics join.
+  const statsIndex = search ? Prisma.empty : Prisma.sql`
+    stats_index AS (
+      SELECT coalesce(jsonb_object_agg(key,to_jsonb(s)-'key'),'{}'::jsonb) items FROM stats s
+    ),`;
+  const statsJoin = search ? Prisma.sql`LEFT JOIN stats s USING(key)` : Prisma.sql`
+    CROSS JOIN stats_index i CROSS JOIN LATERAL
+      jsonb_to_record(coalesce(i.items->a.key,'{}'::jsonb))
+      s(n bigint,deadline text,last_due text,approvals bigint,terms text)`;
   // Scope, aggregate and filter before paging. Manual invoices stay distinct. All
   // metrics share the same snapshot, even on a zero-hit search or a shrinking page.
   const [result] = await db.$queryRaw<{ payload: RegisterPage }[]>`
@@ -134,9 +148,9 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
     ), docs AS (${source}), accounts AS (${accounts}), scoped AS (
       SELECT key,due,status,currency,amount ${search ? Prisma.sql`,number,title` : Prisma.empty},
         status NOT IN ('PAID','VOID') unpaid FROM docs WHERE ${inPeriod}
-    ), ${grouped} stats AS (${statistics}), eligible AS (
+    ), ${grouped} stats AS (${statistics}), ${statsIndex} eligible AS (
       SELECT a.*,coalesce(s.n,0) n,deadline,last_due,coalesce(s.approvals,0) approvals,terms
-      FROM accounts a LEFT JOIN stats s USING(key) WHERE ${period !== null ? Prisma.sql`s.n>0` : Prisma.sql`true`}
+      FROM accounts a ${statsJoin} WHERE ${period !== null ? Prisma.sql`s.n>0` : Prisma.sql`true`}
     ), matches AS (
       SELECT * FROM eligible WHERE archived=${filter === "archive"}
         AND ${filter === "open" ? Prisma.sql`deadline IS NOT NULL` : filter === "late" ? Prisma.sql`deadline<${day}`
@@ -155,9 +169,14 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
     ), row_balances AS (
       SELECT key,jsonb_agg(jsonb_build_object('currency',currency,'amountMinor',amount) ORDER BY currency) balances
       FROM sums GROUP BY key
+    ), active_account_index AS (
+      SELECT coalesce(jsonb_object_agg(key,n),'{}'::jsonb) items
+      FROM (SELECT key,count(*) n FROM accounts WHERE NOT archived GROUP BY key) active_keys
     ), totals AS (
-      SELECT currency,sum(amount) amount,sum(overdue) overdue
-      FROM account_balances JOIN accounts USING(key) WHERE NOT archived GROUP BY currency
+      SELECT currency,sum(amount * (i.items->>s.key)::bigint) amount,
+        sum(overdue * (i.items->>s.key)::bigint) overdue
+      FROM account_balances s CROSS JOIN active_account_index i
+      WHERE i.items ? s.key GROUP BY currency
     )
     SELECT jsonb_build_object(
       'total',total,'page',current_page,'size',${size}::int,

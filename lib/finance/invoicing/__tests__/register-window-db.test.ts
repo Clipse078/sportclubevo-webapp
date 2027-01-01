@@ -248,12 +248,12 @@ describe("bounded tenant finance register",()=>{
       // parameters or row content; the plan's operations and durations suffice.
       if(!lastRawArgs||!Array.isArray(lastRawArgs[0]))throw Error("Expected the measured tagged SQL query");
       const query=Prisma.sql(lastRawArgs[0] as unknown as TemplateStringsArray,...lastRawArgs.slice(1));
-      type PlanNode={"Node Type":string;"Actual Total Time"?:number;"Actual Rows"?:number;"Actual Loops"?:number;Plans?:PlanNode[]};
+      type PlanNode={"Node Type":string;"Join Type"?:string;"Plan Rows"?:number;"Actual Total Time"?:number;"Actual Rows"?:number;"Actual Loops"?:number;Plans?:PlanNode[]};
       type PlanSummary={Plan:PlanNode;"Planning Time":number;"Execution Time":number};
       const [explained]=await db.$queryRaw<{"QUERY PLAN":PlanSummary[]}[]>`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${query}`;
       const plan=explained["QUERY PLAN"][0];
       const flatten=(node:PlanNode):object[]=>[{
-        node:node["Node Type"],ms:node["Actual Total Time"],rows:node["Actual Rows"],loops:node["Actual Loops"],
+        node:node["Node Type"],join:node["Join Type"],estimatedRows:node["Plan Rows"],ms:node["Actual Total Time"],rows:node["Actual Rows"],loops:node["Actual Loops"],
       },...(node.Plans??[]).flatMap(flatten)];
       console.log("SCE_REGISTER_QUERY_PLAN",JSON.stringify({planningMs:plan["Planning Time"],executionMs:plan["Execution Time"],nodes:flatten(plan.Plan)}));
       const p75=(values:number[])=>[...values].sort((a,b)=>a-b)[7];
