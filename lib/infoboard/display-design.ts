@@ -341,9 +341,15 @@ export function artwork(design:Design,light:boolean,footer=false){
  const index=i===10?0:i<15?i-10:5+Math.floor((i-30)/3);
  const cut=i<30?0:i%3;
  const y=(positions[i+1]??[[50,50],[49.5,49.5],[52,79],[51,84],[61,58]][index]??[[50,57],[39,66],[60,44]][cut])[footer?1:0];
- const w=footer?[44,35,32][cut]:[37,31,24][cut];
- const x=footer?[39,43,59][cut]:[22,25,27][cut];
- const fade=light?'#ffffff':surface;
- const angle=cut===1?108:90;
- return `linear-gradient(${angle}deg,${fade} ${x}%,${fade}35 ${x+w*.25}%,${fade}48 ${x+w*.74}%,${fade} ${x+w}%),url("/images/infoboard/studio/${index}.jpg") ${100*x/(100-w)}% ${y}% / ${w}% auto no-repeat,${fade}`;
+ // Recreate the reviewed duotone using isolated background layers.
+ // Luminosity over grey removes source hue. Multiply sets the range,
+ // screen adds the navy or pearl black point. Keep text outside the blend.
+ const floor=light?'#a8bbcd':'#05152b';
+ const range=light?'#ffffff':'#3e78b2';
+ const fade=light?'#ffffff':'#05152b';
+ const stops=footer?['df','cc 29%','57 44%','1f 62%','66 77%','df 90%']
+   :['d2','c3 17%','3f 31%','1f 46%','66 57%','d2 66%','e1'];
+ const mask=stops.map(stop=>fade+stop).join(',');
+ const angle=[90,108,76][cut];
+ return `linear-gradient(${angle}deg,${mask}),linear-gradient(${floor},${floor}),linear-gradient(${range},${range}),url("/images/infoboard/studio/${index}.jpg") center ${y}% / cover no-repeat,#808080`;
 }

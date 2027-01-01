@@ -59,3 +59,15 @@
 .active[data-theme] [data-testid="kiosk-shell-header-bar"] {border-bottom-color:var(--board-accent)!important}
 .active[data-theme] [data-testid="empty-state-full"] {background:var(--ib-page-bg)!important}
 .active[data-theme] footer {border-top:1px solid var(--studio-line)}
+
+.active header, .active footer {
+  background-blend-mode: normal, screen, multiply, luminosity, normal;
+}
+
+.active[data-theme="light"] :is([data-testid="weather-zone"], [data-testid="header-date-zone"]) {
+  background: linear-gradient(90deg, transparent, #ffffffa6 12%, #ffffffa6 88%, transparent);
+}
+.active[data-theme="light"] :is([data-testid="weather-zone"], [data-testid="header-date-zone"]) span {
+  color: #102b49 !important;
+  opacity: 1 !important;
+}
