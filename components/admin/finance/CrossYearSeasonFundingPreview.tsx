@@ -12,6 +12,7 @@ export type CrossYearSeasonFundingPreviewProps={locale:string;loadOptions:()=>Pr
 
 type CrossYearFields = typeof import("./CrossYearSeasonFundingFields")["CrossYearSeasonFundingFields"];
 const loadFields = () => import("./CrossYearSeasonFundingFields");
+const loadRules = () => import("@/lib/finance/budget/cross-year-season-funding-preview");
 const button = "fca-button-secondary min-h-11";
 
 export function CrossYearSeasonFundingPreview({locale,loadOptions,loadContexts,evaluate}:CrossYearSeasonFundingPreviewProps){
@@ -21,12 +22,12 @@ export function CrossYearSeasonFundingPreview({locale,loadOptions,loadContexts,e
   const [Fields,setFields]=useState<CrossYearFields>();
   const [busy,setBusy]=useState(false),[error,setError]=useState("");
   const pending=useRef(false);
-  function warmEditor(){void loadFields().catch(()=>{});}
+  function warmEditor(){void Promise.all([loadFields(),loadRules()]).catch(()=>{});}
   async function refresh(){
     if(busy||pending.current)return;
     pending.current=true;setBusy(true);setError("");setOptions(undefined);
     try{
-      const [next,nextRules,module]=await Promise.all([loadOptions(),import("@/lib/finance/budget/cross-year-season-funding-preview"),loadFields()]);
+      const [next,nextRules,module]=await Promise.all([loadOptions(),loadRules(),loadFields()]);
       setRules(nextRules);setFields(()=>module.CrossYearSeasonFundingFields);setOptions(next);
     }catch{setError("Freigegebene Finanzjahre konnten nicht geladen werden.");}
     finally{pending.current=false;setBusy(false);}

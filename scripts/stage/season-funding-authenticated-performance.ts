@@ -14,7 +14,7 @@ import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATIO
 
 // Privacy-safe lab attribution: no text content, URLs, query strings or identifiers.
 // Do not alter sampling, selectors, waits or comparator thresholds.
-type LcpAttribution={tag:string|null;size:number;renderTime:number;loadTime:number;inMain:boolean;inHeader:boolean};
+type LcpAttribution={tag:string|null;size:number;renderTime:number;loadTime:number;inMain:boolean;inHeader:boolean;surface:string|null};
 const base="http://127.0.0.1:3000";
 const mode=process.env.SCE_FUNDING_QA_MODE;
 const password=process.env.SCE_DS2_07G_VERIFICATION_PERSONA_PASSWORD;
@@ -155,7 +155,8 @@ async function main(){
           if(!last)return;
           w.qaLcp=last.startTime;
           const el=last.element;
-          w.qaLcpAttribution={tag:el?.tagName??null,size:last.size,renderTime:last.renderTime,loadTime:last.loadTime,inMain:!!el?.closest("main"),inHeader:!!el?.closest("header")};
+          const surfaces=[["#finance-season-funding","season-funding"],["#finance-cross-year-funding","cross-year-funding"],["[data-finance-surface=context]","budget-context"],["[data-finance-surface=summary]","budget-summary"],["[data-finance-surface=budget-section]","budget-accounts"],["[data-finance-surface=revision-start]","revision-start"],["[data-testid=team-custody-workspace]","team-custody"],["header","header"],["main","main"]];
+          w.qaLcpAttribution={tag:el?.tagName??null,size:last.size,renderTime:last.renderTime,loadTime:last.loadTime,inMain:!!el?.closest("main"),inHeader:!!el?.closest("header"),surface:surfaces.find(([selector])=>el?.closest(selector))?.[1]??null};
         }).observe({type:"largest-contentful-paint",buffered:true});
         new PerformanceObserver(list=>{for(const raw of list.getEntries()){const e=raw as PerformanceEntry&{hadRecentInput?:boolean;value?:number};if(!e.hadRecentInput)w.qaCls=(w.qaCls??0)+(e.value??0);}}).observe({type:"layout-shift",buffered:true});
         if(PerformanceObserver.supportedEntryTypes.includes("event"))new PerformanceObserver(list=>{for(const raw of list.getEntries()){const e=raw as PerformanceEntry&{interactionId?:number};if(e.interactionId)w.qaEvents?.push(e.duration);}}).observe({type:"event",buffered:true,durationThreshold:16} as PerformanceObserverInit);
@@ -281,6 +282,22 @@ async function main(){
       }
       await fit(page,1440);
       await page.goto(base+route);
+      // The initial batch is compact; expand the actual authorised scope,
+      // preserving the complete annual total and every synthetic account.
+      const expenses=page.locator('[data-flow="expense"]');
+      const annualResult=page.locator('[data-budget-summary="result"]');
+      await annualResult.waitFor();
+      const totalBefore=await annualResult.innerText();
+      const rows=expenses.locator("tbody tr");
+      assert.equal(await rows.count(),10);
+      const more=expenses.getByRole("button",{name:/Weitere Konten anzeigen/});
+      while(await more.count()){
+        const before=await rows.count();
+        await more.click();
+        await page.waitForFunction(previous=>document.querySelectorAll('[data-flow="expense"] tbody tr').length>previous,before);
+      }
+      for(let account=0;account<20;account++)assert.equal(await expenses.getByText("Synthetic funding account "+String(account).padStart(2,"0"),{exact:true}).count(),1);
+      assert.equal(await annualResult.innerText(),totalBefore);
       const region=page.getByRole("region",{name:"Saisonbudgets planen"});
       await region.getByRole("button",{name:"Vorschau öffnen"}).click();
       await region.getByRole("combobox",{name:"Saison",exact:true}).selectOption(season);

@@ -9,6 +9,7 @@ import s from "./budgetReview.module.css";
 export type FundingRules = typeof import("@/lib/finance/budget/season-funding-preview");
 type FundingFields = typeof import("./SeasonFundingFields")["SeasonFundingFields"];
 const loadFields = () => import("./SeasonFundingFields");
+const loadRules = () => import("@/lib/finance/budget/season-funding-preview");
 
 export type SeasonFundingPreviewProps = {
   yearId: string;
@@ -39,7 +40,7 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist
   function warmEditor() {
     // On actual pointer/keyboard intent, preload code only. Context still
     // requires an explicit click and the original fresh server authority.
-    if (baselineId) void loadFields().catch(() => {});
+    if (baselineId) void Promise.all([loadFields(), loadRules()]).catch(() => {});
   }
   async function refresh() {
     if (pending.current || !baselineId || dirty) return;
@@ -47,7 +48,7 @@ export function SeasonFundingPreview({ yearId, baselineId, locale, load, persist
     setBusy(true); setError(""); setData(undefined);
     try {
       const [next, nextRules, module] = await Promise.all([
-        load(yearId, baselineId), import("@/lib/finance/budget/season-funding-preview"), loadFields(),
+        load(yearId, baselineId), loadRules(), loadFields(),
       ]);
       setRules(nextRules); setFields(() => module.SeasonFundingFields); setData(next);
       setDirty(false);

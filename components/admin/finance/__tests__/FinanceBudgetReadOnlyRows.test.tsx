@@ -28,8 +28,12 @@ it("renders identical complete read-only currency values without editable contro
   expect(first.textContent).toContain(formatBudgetPlanningMinor(123456,"CHF","de-CH"));
   expect(screen.getByRole("row",{name:/Konto 1 Synthetic group/}).textContent).toContain("—");
   expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.getAllByRole("row")).toHaveLength(11); // header + ten accounts
+  expect(screen.getByRole("status").textContent).toBe("10 / 26");
+  expect(screen.queryByRole("row",{name:/Konto 10 Synthetic group/})).toBeNull();
   expect(screen.queryByRole("row",{name:/Konto 25 Synthetic group/})).toBeNull();
-  fireEvent.click(screen.getByRole("button",{name:"Mehr 1"}));
+  fireEvent.click(screen.getByRole("button",{name:"Mehr 16"}));
+  expect(screen.getAllByRole("row")).toHaveLength(27);
   expect(screen.getByRole("row",{name:/Konto 25 Synthetic group/})).toBeTruthy();
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(edit).not.toHaveBeenCalled();expect(persist).not.toHaveBeenCalled();
@@ -37,4 +41,24 @@ it("renders identical complete read-only currency values without editable contro
   const input=within(screen.getByRole("row",{name:/Konto 1 Synthetic group/})).getByRole("textbox",{name:"Plan Konto 1"});
   fireEvent.focus(input);fireEvent.change(input,{target:{value:"82"}});fireEvent.blur(input);
   expect(edit).toHaveBeenCalledWith("a1",8200);expect(persist).toHaveBeenCalledWith("a1",8200);
+});
+
+
+it("keeps edited rows mounted while expanding multiple complete account batches",()=>{
+  const all=Array.from({length:61},(_,i)=>({...rows[i%rows.length],accountId:"many"+i,accountName:"Konto "+i,lineId:"line"+i}));
+  render(<BudgetSection {...props} rows={all} readOnly={false}/>);
+  expect(screen.getAllByRole("row")).toHaveLength(11);
+  const first=screen.getByRole<HTMLInputElement>("textbox",{name:"Plan Konto 2"});
+  fireEvent.focus(first);fireEvent.change(first,{target:{value:"123"}});
+  fireEvent.click(screen.getByRole("button",{name:"Mehr 25"}));
+  expect(screen.getByRole("textbox",{name:"Plan Konto 2"})).toBe(first);
+  expect(first.value).toBe("123");
+  expect(screen.getAllByRole("row")).toHaveLength(36);
+  expect(screen.getByRole("status").textContent).toBe("35 / 61");
+  fireEvent.click(screen.getByRole("button",{name:"Mehr 25"}));
+  expect(screen.getAllByRole("row")).toHaveLength(61);
+  fireEvent.click(screen.getByRole("button",{name:"Mehr 1"}));
+  expect(screen.getAllByRole("row")).toHaveLength(62);
+  expect(screen.getByRole("textbox",{name:"Plan Konto 60"})).toBeTruthy();
+  expect(screen.getByRole("textbox",{name:"Plan Konto 2"})).toBe(first);
 });
