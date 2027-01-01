@@ -95,7 +95,7 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
         FROM parties p LEFT JOIN stats s USING(key) WHERE p.supplier
       ), bounds AS (
         SELECT count(*)::int total_count,coalesce(sum(approvals),0)::int total_approvals,
-          least(${page}::bigint,greatest(1,(count(*)+29)/30)) current_page,
+          least(${page}::bigint,greatest(1,(count(*)+29)/30))::int current_page,
           EXISTS(SELECT FROM accounts) available
         FROM accounts WHERE NOT archived
       ), window_accounts AS (
@@ -123,10 +123,10 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
         if (row.currency && row.amount !== null) totals.set(row.currency,{amount:row.amount,overdue:row.overdue});
         continue;
       }
-      if (!row.key || !row.name || !row.email) continue;
+      if (!row.key || !row.name) continue;
       let account = rowsByKey.get(row.key);
       if (!account) {
-        account = { key:row.key,name:row.name,email:row.email,singleNumber:row.single_number,documents:row.documents,
+        account = { key:row.key,name:row.name,email:row.email ?? "",singleNumber:row.single_number,documents:row.documents,
           deadline:row.deadline,allLate:Boolean(row.last_due && row.last_due < day),balances:[],approvals:row.approvals };
         rowsByKey.set(row.key,account);
       }
