@@ -66,6 +66,7 @@ function createPreviewDatabase(): Screen2SourceDatabase {
 
 export type Screen1PreviewBuildOptions = {
   /** Preview/UAT override — never written to the board record. */
+  readonly boardSlug?:string;
   readonly displayThemeOverride?: InfoboardDisplayTheme;
 };
 
@@ -75,7 +76,7 @@ export async function buildScreen1PreviewData(
   options?: Screen1PreviewBuildOptions,
 ) {
   const database = createPreviewDatabase();
-  const board = await getInfoboardBySlug("screen-1", tenant.id);
+  const board = await getInfoboardBySlug(options?.boardSlug || "screen-1", tenant.id);
   const baseBoardConfig = board != null ? buildBoardConfig(board) : null;
   const boardConfig =
     options?.displayThemeOverride != null
