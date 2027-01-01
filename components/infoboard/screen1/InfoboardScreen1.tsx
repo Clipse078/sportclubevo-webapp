@@ -1,4 +1,6 @@
 "use client";
+import {artwork,readDesign} from "@/lib/infoboard/display-design";
+import designStyles from "./DisplayDesign.module.css";
 /**
  * components/infoboard/screen1/InfoboardScreen1.tsx
  *
@@ -2055,6 +2057,7 @@ export function InfoboardScreen1({
   const studio = studioProp ?? EMPTY_SCREEN1_STUDIO_CONFIG;
   const { tenant } = feed;
   const timeZone = tenant.timezone;
+  const design=readDesign(studio.design);
   const themeAttr = theme.toLowerCase();
 
   const clockSeed = currentTimeIso ?? feed.generatedAt;
@@ -2275,11 +2278,12 @@ export function InfoboardScreen1({
 
   return (
     <div
-      className={styles.root}
+      className={design ? `${styles.root} ${designStyles.active}` : styles.root}
       data-testid="infoboard-screen1-root"
       data-theme={themeAttr}
       style={
         {
+          ...(design ? {"--board-base":design.base,"--board-accent":design.accent,"--board-art":artwork(design,theme==="LIGHT")} : {}),
           "--ib-training-logo-size":
             TRAINING_LOGO_SIZE_CSS[presentation.trainingLogoSize],
           "--ib-match-logo-size": MATCH_LOGO_SIZE_CSS[presentation.matchLogoSize],

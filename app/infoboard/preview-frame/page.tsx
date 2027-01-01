@@ -69,7 +69,7 @@ export default async function InfoboardPreviewFramePage({
     const { payload, weather, headerConfig } = await buildScreen1PreviewData(
       previewTenant,
       preview.now,
-      previewBuildOptions,
+      first(params.board) ? {...previewBuildOptions,boardSlug:first(params.board)} : previewBuildOptions,
     );
     return (
       <PreviewFrameScreen1

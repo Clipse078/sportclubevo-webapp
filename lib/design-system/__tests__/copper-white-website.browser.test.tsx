@@ -195,6 +195,15 @@ async function designerBundle() {
       load(id) {
         if (id === entry) return `
           import {createRoot} from "react-dom/client";
+          import {useState} from "react";
+          import {DisplayStudio} from "@/components/infoboard/studio/DisplayStudio";
+          function StudioDemo(){
+            const [value,set]=useState();
+            const logoUrl="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#064bb1"/><rect width="20" height="64" fill="#de1122"/></svg>');
+            return <DisplayStudio light={false} brand={{logoUrl}} value={value} onChange={set}/>;
+          }
+          const sample=document.getElementById("studio-demo");
+          if(sample)createRoot(sample).render(<StudioDemo/>);
           import {InboardDesignerClient} from "@/components/infoboard/v2/designer/InboardDesignerClient";
           const root = document.getElementById("display-root");
           createRoot(root).render(<InboardDesignerClient board={${JSON.stringify(BOARD)}}
@@ -323,3 +332,29 @@ it.skipIf(!executablePath)("keeps the standings record, exact points and long na
     await browser.close();
   }
 }, 60000);
+
+it.skipIf(!executablePath)("samples a local crest and fits Display Studio at phone and desktop widths", async()=>{
+  const css=await bundleStyles();
+  const designer=await designerBundle();
+  const browser=await chromium.launch({executablePath});
+  try{
+    const page=await browser.newPage({serviceWorkers:"block"});
+    const url="https://studio.invalid/";
+    await page.route("**/*",route=>route.request().url()===url?
+      route.fulfill({contentType:"text/html",body:'<!doctype html><div hidden id="display-root"></div><div style="max-width:320px" id="studio-demo"></div>'}):route.abort());
+    await page.goto(url);
+    await page.addStyleTag({content:css+designer.css});
+    await page.addScriptTag({content:designer.js});
+    const demo=page.locator("#studio-demo");
+    await demo.getByText("Aus Vereinslogo").click({timeout:5000});
+    await demo.getByText(/Vorschlag aus dem Logo/).waitFor({timeout:5000});
+    expect(await demo.locator('input[type="color"]').first().inputValue()).toBe("#064bb1");
+    await demo.getByText(/Weitere Designs/).click();
+    await demo.getByRole("searchbox").fill("Tennis");
+    expect(await demo.getByRole("button",{name:/Tennis/}).count()).toBe(6);
+    for(const width of [320,390,1440]){
+      await page.setViewportSize({width,height:850});
+      expect(await demo.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+    }
+  }finally{await browser.close();}
+},60000);
