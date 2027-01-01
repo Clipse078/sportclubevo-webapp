@@ -2879,8 +2879,10 @@ jobs:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - run: bash scripts/stage/feature-build-ci.sh install
-      - name: Mandatory repository lint
-        run: npm run lint
+      - name: Root stylesheet cascade and partition regression
+        run: node --test scripts/root-style-partition.test.mjs
+      - name: Mandatory repository lint (no warnings)
+        run: npm run lint -- --max-warnings=0
       - name: Strict exact finance scope lint
         if: github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231'
         env:

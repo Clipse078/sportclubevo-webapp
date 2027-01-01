@@ -4,6 +4,14 @@
 export type InitialRenderResult<T> = {kind: "ready"; value: T} | {kind: "pending"};
 export const SCE_INITIAL_RENDER_BUDGET_MS = 100;
 
+/** Begin the original authorized server read inside one request-local timing
+ * scope. The component receives its pending view and absolute deadline, not
+ * a render-time clock side effect; no read is cancelled or cached. */
+export function startInitialRender<T>(load: (deadline: number) => Promise<T>) {
+  const deadline = performance.now() + SCE_INITIAL_RENDER_BUDGET_MS;
+  return { view: load(deadline), deadline };
+}
+
 export async function resolveBeforeInitialRenderDeadline<T>(
   value: Promise<T>,
   deadline: number,

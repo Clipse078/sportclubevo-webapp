@@ -16,7 +16,7 @@ vi.mock("@/components/sce/workspace/SceWorkspaceChrome", () => ({ SceWorkspaceCh
 vi.mock("@/components/admin/finance/FinanceWorkspaceTabs", () => ({ FinanceWorkspaceTabs: tabs }));
 
 beforeEach(() => vi.resetAllMocks());
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const panel = readFileSync(
@@ -55,9 +55,8 @@ describe("FIN-01D budget editing performance contract", () => {
     expect(route).toContain("const [period, content] = await Promise.all([");
     expect(route).toContain("currentFinanceSeason()");
     expect(route).toContain("<SeasonProvider {...period}>{content}</SeasonProvider>");
-    const loading = readFileSync(join(process.cwd(), "app/(admin)/(finance-budget)/dashboard/finance/budget/loading.tsx"), "utf8");
-    expect(loading).toContain("SCE_DASHBOARD_SEGMENT_LOADING_MODULE");
-    expect(loading).toContain("SceModuleRouteLoading");
+    expect(existsSync(join(process.cwd(), "app/(admin)/(finance-budget)/dashboard/finance/budget/loading.tsx"))).toBe(false);
+    expect(route).toContain("renderInitialRoute(view, deadline, <SceModuleRouteLoading module={SCE_DASHBOARD_SEGMENT_LOADING_MODULE} />)");
     const budgetPage = readFileSync(
       join(process.cwd(), "app/(admin)/dashboard/finance/budget/WorkspaceView.tsx"),
       "utf8",
