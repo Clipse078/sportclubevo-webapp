@@ -954,9 +954,15 @@ jobs:
         run: |
           set -euo pipefail
           git merge-base --is-ancestor "$BASE_SHA" HEAD
-          mapfile -d '' files < <(git diff --name-only --diff-filter=ACM -z "$BASE_SHA" HEAD -- '*.ts' '*.tsx' '*.mjs')
+          mapfile -d '' files < <(git diff --name-only --diff-filter=ACMR -z "$BASE_SHA" HEAD -- '*.ts' '*.tsx' '*.mjs')
           test "${#files[@]}" -gt 0
           env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/eslint --max-warnings 0 -- "${files[@]}"
+      - name: Mandatory exact repository lint without warnings
+        if: (github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-move-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
+        run: npm run lint -- --max-warnings=0
+      - name: Root CSS ordering and exact conditional delivery contract
+        if: (github.event.pull_request.head.ref == 'codex/stage-release-workspace-bulk-move-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231')
+        run: node --test scripts/root-style-partition.test.mjs
       - name: Actual Chromium and scoped document discovery
         run: |
           set -euo pipefail
@@ -986,12 +992,15 @@ jobs:
             components/admin/workspace/__tests__/WorkspaceCollaboration.test.tsx \
             app/api/workspace/favorites/__tests__/collaboration-routes.test.ts \
             lib/workspace/collaboration/__tests__/discovery-db.test.ts \
-            lib/workspace/__tests__/w06-sentinel.test.ts
+            lib/workspace/__tests__/w06-sentinel.test.ts \
+            lib/workspace/__tests__/workspace-index-read-plan.test.ts \
+            lib/shell/__tests__/responsive-layout.test.ts \
+            lib/nav/__tests__/nav-ia-v2-01-foundation.test.ts
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==22||cases.length<184||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==25||cases.length<203||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Knowledge discovery: "+cases.length+" passed, no skips, actual Chromium included.");
           JS
   knowledge-discovery-authenticated:
@@ -2232,8 +2241,17 @@ jobs:
       - run: bash scripts/stage/feature-build-ci.sh install
       - name: Mandatory repository lint and strict touched-team scope
         run: |
-          npm run lint
+          npm run lint -- --max-warnings=0
+          node --test scripts/root-style-partition.test.mjs
           node_modules/.bin/eslint --max-warnings=0 \
+            scripts/stage/emit-synthetic-visual-evidence.ts \
+            scripts/stage/__tests__/emit-synthetic-visual-evidence.test.ts \
+            components/admin/notifications/NotificationBell.tsx \
+            components/admin/notifications/NotificationBellPanel.tsx \
+            components/admin/notifications/__tests__/NotificationReadState.test.tsx \
+            components/admin/notifications/__tests__/notification-refresh.test.ts \
+            components/admin/teams/TeamRosterStaffNav.tsx \
+            components/admin/teams/__tests__/TeamRosterStaffNav.test.tsx \
             components/admin/teams/TeamCockpitVisibilityBar.tsx \
             components/admin/teams/TeamVisibilityControls.tsx \
             components/admin/teams/TeamVisibilityToggleRows.tsx \
@@ -2254,9 +2272,14 @@ jobs:
             components/admin/teams/__tests__/TeamCockpitVisibilityBar.test.tsx \
             components/admin/teams/__tests__/RosterStaffToggleControls.test.tsx \
             components/admin/teams/__tests__/sce-people-team-onboarding-01b-roster-ux.test.tsx \
+            scripts/stage/__tests__/emit-synthetic-visual-evidence.test.ts \
+            components/admin/notifications/__tests__/NotificationReadState.test.tsx \
+            components/admin/notifications/__tests__/NotificationRefresh.test.ts \
+            components/admin/notifications/__tests__/notification-refresh.test.ts \
             lib/teams/__tests__/team-staff.test.ts \
             lib/teams/__tests__/staff-authority-db.test.ts \
             components/admin/teams/__tests__/TeamCockpitNav.test.tsx \
+            components/admin/teams/__tests__/TeamRosterStaffNav.test.tsx \
             components/admin/seasons/__tests__/TeamRolloverPanel.selection.test.tsx \
             lib/teams/__tests__/team-registration-service.test.ts \
             lib/teams/__tests__/team-programme-workspace.test.ts \
@@ -2270,7 +2293,7 @@ jobs:
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const cases=data.testResults.flatMap(result=>result.assertionResults);
-          if(data.testResults.length!==19||cases.length<243||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          if(data.testResults.length!==24||cases.length<268||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
           console.log("Teams/roster: "+cases.length+" passed, no skips.");
           JS
           output="$RUNNER_TEMP/roster-offline.json"
@@ -4582,7 +4605,7 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - run: bash scripts/stage/feature-build-ci.sh install
       - name: Mandatory repository lint
-        run: npm run lint
+        run: npm run lint -- --max-warnings=0
       - name: Strict exact finance scope lint
         if: github.event.pull_request.head.ref == 'codex/stage-release-season-funding-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-adaptive-navigation-20261231' || github.event.pull_request.head.ref == 'codex/stage-release-integrated-20261231'
         env:

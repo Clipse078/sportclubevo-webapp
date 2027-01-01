@@ -55,6 +55,21 @@ async function visualEvidence(page:Page, name:string, detail:Locator){
   for(const [index,chunk] of chunks.entries())console.log("SCE_ORDER_VISUAL "+name+" "+(index+1)+"/"+chunks.length+" "+chunk);
 }
 
+// Viewport evidence for the actual manager queue and reviewed supplier draft target.
+// Only capture the exact synthetic admin, verified disposable tenant and route.
+async function viewportEvidence(page:Page,name:string){
+  const url=new URL(page.url());
+  assert.equal(url.origin,base);assert.equal(url.pathname,path);
+  const session=await page.request.get(base+"/api/auth/session");assert(session.ok());
+  const {user}=await session.json();assert.equal(user?.email,email);assert.equal(user?.activeTenantId,tenantId);
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+  let jpeg=await page.screenshot({type:"jpeg",quality:60,animations:"disabled"});
+  if(jpeg.length>140000)jpeg=await page.screenshot({type:"jpeg",quality:40,animations:"disabled"});
+  assert(jpeg.length<=180000,"Bounded synthetic viewport image");
+  const chunks=jpeg.toString("base64").match(/.{1,12000}/g)??[];
+  for(const [index,chunk] of chunks.entries())console.log("SCE_ORDER_VISUAL "+name+" "+(index+1)+"/"+chunks.length+" "+chunk);
+}
+
 async function main(){
   const trainerId="cart-fixture-trainer",trainerEmail="cart-trainer@example.test";
   await db.role.update({where:{id:ids.clubAdminRoleId},data:{canAccessVereinsleitung:true}});
@@ -122,7 +137,7 @@ async function main(){
     await admin.getByText("Verantwortlich: Synthetic Trainer",{exact:true}).waitFor();
     const ball=admin.getByRole("region",{name:"Synthetic Ball",exact:true});
     await ball.getByText("Lager frei 2 · 2 Bedarf ausser Lager").waitFor();
-    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/manager-"+width+".png",fullPage:true});}
+    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/manager-"+width+".png",fullPage:true});if(width===390||width===1440)await viewportEvidence(admin,"manager-viewport-"+width);}
     const stale=await browser.newPage({viewport:{width:1440,height:900}});
     await stale.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
     await login(stale,email);await stale.goto(base+path+"?sicht=teambedarf");
@@ -184,7 +199,7 @@ async function main(){
     assert(await capture.getByRole("button",{name:"Externe Bestellung zuordnen"}).isDisabled());
     await capture.getByLabel("Synthetic Ball Steuer",{exact:true}).fill("8");
     await capture.getByRole("switch",{name:"Bereits extern ausgelöste Bestellung und Angebot geprüft"}).click();
-    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/order-"+width+".png",fullPage:true});if(width===390||width===1440){assert.equal(await capture.getByRole("checkbox").count(),0);await visualEvidence(admin,"order-"+width,capture);}}
+    for(const width of reviewWidths){await fit(admin,width);await admin.screenshot({path:".tmp/supplier-order-auth/order-"+width+".png",fullPage:true});if(width===390||width===1440){assert.equal(await capture.getByRole("checkbox").count(),0);await visualEvidence(admin,"order-"+width,capture);await viewportEvidence(admin,"supplier-viewport-"+width);}}
     const orderBefore=await db.$queryRaw`SELECT id,revision,body FROM "ClubOperation" WHERE tenant=${tenantId} ORDER BY id,revision`;
     const commitmentBefore=await db.financeCommitment.findUniqueOrThrow({where:{id:"external-cart-commitment"}});
     const managerPerm=await db.permission.findUniqueOrThrow({where:{key:"finance.commitment.manage"}});

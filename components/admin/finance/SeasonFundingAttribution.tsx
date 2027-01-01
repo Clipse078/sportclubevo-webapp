@@ -4,6 +4,7 @@ import { SwitchToggle } from "@/components/ui/SwitchToggle";
 import { formatBudgetPlanningMinor, parseBudgetInputToMinor } from "@/lib/finance/budget/budget-amount-presentation";
 import { exactFundingSplit, summarizeFundingPlan, type FundingAssignmentInput, type FundingBalanceSnapshot } from "@/lib/finance/budget/season-funding-attribution";
 import s from "./budgetReview.module.css";
+import shell from "./budgetPlannerShell.module.css";
 
 type AssignmentResult={ok:true;snapshot:FundingBalanceSnapshot}|{ok:false;error:string};
 export type SeasonFundingAttributionProps={
@@ -57,7 +58,7 @@ export function SeasonFundingAttribution({yearId,baselineId,locale,load,assign,o
     finally{pending.current=false;setBusy(false);}
   }
   return <section aria-labelledby={heading} className={s.fundingReview}>
-    <div className={s.teamReviewHeader}><h3 id={heading}>Verpflichtungen und gebuchte Beträge</h3>
+    <div className={shell.teamReviewHeader}><h3 id={heading}>Verpflichtungen und gebuchte Beträge</h3>
       <button type="button" disabled={busy} onClick={()=>void refresh()}>{busy?"Lädt…":data?"Neu laden":"Abstimmung öffnen"}</button></div>
     {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
     {data?.kind==="unavailable"&&<p role="status">{unavailable[data.reason]}</p>}

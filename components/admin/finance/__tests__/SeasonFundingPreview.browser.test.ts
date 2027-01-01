@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { build } from "esbuild";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
 import { expect, it } from "vitest";
@@ -25,6 +25,20 @@ function fixture(persistence=false) {
       createRoot(document.getElementById("root")).render(<SeasonFundingPreview yearId="year" baselineId="base" locale="de-CH" load={load} persist={${persistence} ? persist : undefined}/>);
     `}});
 }
+it("keeps the initial planner shell independent of editor-only styling",()=>{
+  for(const file of ["DepartmentPlan.tsx","SeasonFundingPreview.tsx","CrossYearSeasonFundingPreview.tsx"]){
+    const source=readFileSync(resolve("components/admin/finance",file),"utf8");
+    expect(source).toContain('from "./budgetPlannerShell.module.css"');
+    expect(source).not.toContain('from "./budgetReview.module.css"');
+    expect(source).toContain("data-finance-budget-planner");
+  }
+  const shell=readFileSync(resolve("components/admin/finance/budgetPlannerShell.module.css"),"utf8");
+  expect(shell).toContain("container-type:inline-size");
+  expect(shell).not.toMatch(/\.fundingFields|\.attributionGrid|\.distribution/);
+  const editor=readFileSync(resolve("components/admin/finance/budgetReview.module.css"),"utf8");
+  expect(editor).toContain(":global([data-finance-budget-planner]) .commit");
+  expect(editor).toContain(":global([data-finance-season-funding]) .commit");
+});
 it("bundles the actual planning preview and responsive CSS without external assets",async()=>{
   const bundle=await fixture();
   expect(bundle.outputFiles.some(file=>file.path.endsWith(".js"))).toBe(true);
@@ -46,6 +60,8 @@ browserTest("supports keyboard and touch-sized, responsive local-only planning a
     const region=page.getByRole("region",{name:"Saisonbudgets planen"});
     const previewTrigger=region.getByRole("button",{name:"Vorschau öffnen"});
     await previewTrigger.waitFor();
+    expect(await region.evaluate(el=>({container:getComputedStyle(el).containerType,border:getComputedStyle(el).borderTopWidth}))).toEqual({container:"inline-size",border:"1px"});
+    expect(await previewTrigger.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     expect(await region.getByRole("combobox").count()).toBe(0);
     const originalTrigger=await previewTrigger.elementHandle();
     await previewTrigger.focus();
@@ -96,6 +112,7 @@ browserTest("requires explicit review, persists a complete set, reloads the curr
     expect(await region.getByText(/Nicht gespeichert, nicht reserviert/).count()).toBe(1);
     const confirm=region.getByRole("switch",{name:"Ich habe die Zuteilungen geprüft"});
     const save=region.getByRole("button",{name:"Zuteilungen speichern"});
+    expect(await save.evaluate(el=>({display:getComputedStyle(el).display,background:getComputedStyle(el).backgroundColor,minHeight:getComputedStyle(el).minHeight}))).toEqual({display:"flex",background:"rgb(163, 80, 26)",minHeight:"44px"});
     expect(await confirm.getAttribute("aria-checked")).toBe("false");
     expect(await save.isDisabled()).toBe(true);
     await confirm.focus(); await page.keyboard.press("Space");

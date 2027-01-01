@@ -272,6 +272,9 @@ async function main(){
           await page.waitForFunction(hash=>location.hash==="#"+hash,id);
           const target=page.locator("#"+id);
           await target.waitFor();
+          const surface=await target.evaluate(el=>({container:getComputedStyle(el).containerType,border:getComputedStyle(el).borderTopWidth}));
+          assert.deepEqual(surface,{container:"inline-size",border:"1px"},"Planner shell must be styled before editor intent");
+          assert.equal(await target.getByRole("combobox").count(),0,"Fragment and proximity may warm code but must not open/load the planner");
           await page.waitForFunction(hash=>{
             const el=document.getElementById(hash);
             if(!el||document.activeElement!==el)return false;
@@ -311,7 +314,14 @@ async function main(){
       const save=region.getByRole("button",{name:"Zuteilungen speichern"});
       assert.equal(await confirm.getAttribute("aria-checked"),"false");
       assert(await save.isDisabled());
-      for(const width of [320,360,390,430,1280,1440,1920,3440]){await fit(page,width);await confirm.scrollIntoViewIfNeeded();await assertSwitchVisual(confirm,false);if(width!==320&&width!==3440)await screenshot(page,"review-"+width);}
+      for(const width of [320,360,390,430,1280,1440,1920,3440]){
+        await fit(page,width);await confirm.scrollIntoViewIfNeeded();await assertSwitchVisual(confirm,false);
+        const button=await save.evaluate(el=>{const style=getComputedStyle(el);return {display:style.display,background:style.backgroundColor,height:el.getBoundingClientRect().height};});
+        assert.equal(button.display,"flex","Lazy planner action layout");
+        assert(!["transparent","rgba(0, 0, 0, 0)"].includes(button.background),"Lazy planner action must retain its semantic fill");
+        assert(button.height>=44,"Lazy planner action must retain touch target");
+        if(width!==320&&width!==3440)await screenshot(page,"review-"+width);
+      }
       assert.equal(await region.getByRole("checkbox").count(),0);
       await confirm.focus();await page.keyboard.press("Space");await assertSwitchVisual(confirm,true);
       await save.click();

@@ -5,7 +5,7 @@ import path from "node:path";
 import { gzipSync } from "node:zlib";
 import tailwind from "@tailwindcss/postcss";
 import postcss from "postcss";
-import { isolatedMedia, partitionRootStyles } from "./root-style-partition.mjs";
+import { isolatedMedia, partitionRootStyles, ROOT_STYLE_BUILD_OPTIONS } from "./root-style-partition.mjs";
 
 const ordered = [];
 const measure = css => gzipSync(css).length;
@@ -52,8 +52,11 @@ for (const name of ["globals", "warm-layout", "status-colors"]) {
   ordered.push(...units);
 }
 
-// Same cascade in every viewport; balance critical ranges, isolate only a few substantial conditional runs.
-const parts = partitionRootStyles(ordered, measure);
+// Same cascade in every viewport. Keep the largest substantial width run
+// nonblocking on narrow viewports; coalesce hover-only rules with surrounding
+// universal CSS because a narrow mouse/hybrid browser can still match them.
+// Match the proven STAGE blocking-link count and let route CSS share priority.
+const parts = partitionRootStyles(ordered, measure, ROOT_STYLE_BUILD_OPTIONS);
 
 await mkdir("public/sce-styles", { recursive: true });
 await mkdir("generated", { recursive: true });

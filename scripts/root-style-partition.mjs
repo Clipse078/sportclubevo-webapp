@@ -1,3 +1,11 @@
+// The production build isolates one substantial guaranteed nonmatching run.
+// Additional hover-only links still block on narrow hybrid/mouse viewports.
+export const ROOT_STYLE_BUILD_OPTIONS = Object.freeze({
+  minimumConditionalBytes: 4000,
+  criticalTargetBytes: 22000,
+  maximumConditionalLinks: 1,
+});
+
 // Keep original stylesheet order and only defer links whose nested media is
 // guaranteed not to apply to a narrower viewport.
 export function isolatedMedia(node) {
@@ -14,6 +22,20 @@ export function isolatedMedia(node) {
     (clauses.includes("(min-width:40rem)") || clauses.includes("(width>=40rem)")) &&
     clauses.includes("(any-hover:hover)") && clauses.includes("(prefers-reduced-motion:no-preference)")) {
     return "(min-width:40rem) and (any-hover:hover) and (prefers-reduced-motion:no-preference)";
+  }
+  // A conjunction containing a guaranteed desktop width is also narrower
+  // than that width. Only accept flat parenthesized atoms joined by AND;
+  // never classify alternatives, negation or nested expressions. The inner
+  // rule and the exact original cascade remain unchanged.
+  const atoms = query.match(/\([^()]+\)/g);
+  if (atoms && atoms.length > 1 && atoms.join("and") === query) {
+    for (const atom of atoms) {
+      if (/^\((?:min-width:|width>=)(?:[4-9]\d|[1-9]\d{2,})rem\)$/.test(atom)) {
+        return "(min-width:40rem)";
+      }
+      const width = /^\((?:min-width:|width>=)(\d+)px\)$/.exec(atom);
+      if (width && Number(width[1]) >= 640) return "(min-width:640px)";
+    }
   }
   // Pointer hover rules cannot influence the initial touch-only paint.
   // Keep the exact feature query (not a width guess) for hybrid devices.

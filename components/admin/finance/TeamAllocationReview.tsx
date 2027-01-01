@@ -5,6 +5,7 @@ import { AlertCircle, CheckCircle2, ChevronDown, RefreshCw } from "lucide-react"
 import { reviewTeamAllocations } from "@/lib/finance/budget/team-allocation-review";
 import type { AllocationState } from "@/lib/finance/budget/allocations";
 import s from "./budgetReview.module.css";
+import shell from "./budgetPlannerShell.module.css";
 
 const PAGE_SIZE = 25;
 type Props = {
@@ -39,7 +40,7 @@ export function TeamAllocationReview({ data, money, dirty, busy, stale, onRefres
 
   return (
     <section aria-labelledby={id} className={s.teamReview}>
-      <div className={s.teamReviewHeader}>
+      <div className={shell.teamReviewHeader}>
         <h3 id={id}>Teamanteile prüfen</h3>
         <button type="button" disabled={dirty || busy} onClick={() => { setPage(0); onRefresh(); }}>
           <RefreshCw size={16} aria-hidden /> Aktualisieren

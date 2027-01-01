@@ -2,7 +2,7 @@
 import { lazy, Suspense, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { AllocationState, Distribution } from "@/lib/finance/budget/allocations";
-import s from "./budgetReview.module.css";
+import s from "./budgetPlannerShell.module.css";
 
 export type DepartmentPlanProps = {
   expenses: number;
@@ -33,7 +33,7 @@ export function DepartmentPlan(props: DepartmentPlanProps) {
   const number = new Intl.NumberFormat(props.locale, props.expenses % 100 ? {
     minimumFractionDigits:2,maximumFractionDigits:2
   } : {maximumFractionDigits:2}).format(props.expenses / 100);
-  return <details className={s.plan} onToggle={e => {
+  return <details data-finance-budget-planner className={s.plan} onToggle={e => {
     setOpened(e.currentTarget.open);
     if(e.currentTarget.open)setRequested(true);
   }}>

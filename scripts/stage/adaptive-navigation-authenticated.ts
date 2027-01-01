@@ -413,9 +413,15 @@ async function main(){
       for(const [width,columns] of [[1024,2],[768,1]] as const){
         await page.setViewportSize({width,height:900});await page.goto(base+"/dashboard");
         await main.getByText("Mein Tag",{exact:true}).first().waitFor();
-        const collapse=side.getByRole("button",{name:"Navigation einklappen",exact:true});
-        if(await collapse.isVisible())await collapse.click();
+        // A fresh tablet navigation starts in auto mode. CSS projects the
+        // compact rail before hydration; its SSR label may briefly be the
+        // desktop Collapse label. Wait for the real hydrated compact state,
+        // not a transient isVisible() result that can disappear before click.
         await geometry(72);
+        const expand=side.getByRole("button",{name:"Navigation ausklappen",exact:true});
+        await expand.waitFor({state:"visible"});
+        assert.equal(await expand.getAttribute("aria-expanded"),"false");
+        assert.equal(await side.getByRole("button",{name:"Navigation einklappen",exact:true}).count(),0);
         await assertDashboardGreeting("tablet");await assertDashboardColumns(columns);
         await viewportEvidence(page,"tablet-dashboard-"+width);
       }

@@ -6,6 +6,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { chromium, type Page } from "playwright";
+import { emitSyntheticVisualEvidence } from "./emit-synthetic-visual-evidence";
 import { hashPassword } from "@/lib/auth/password";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
 import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email,
@@ -37,6 +38,33 @@ async function shot(page:Page,name:string){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Overflow "+name);
   await page.screenshot({path:out+"/"+name+".png",fullPage:true});
 }
+async function verifyMobileRosterNav(page:Page,returnWidth:number){
+  const nav=page.getByRole("navigation",{name:"Kader & Staff",exact:true});
+  await nav.waitFor();
+  for(const width of [320,390,430]){
+    await page.setViewportSize({width,height:900});
+    const geometry=()=>nav.evaluate(el=>{
+      const bounds=el.getBoundingClientRect();
+      const links=[];
+      for(const a of el.querySelectorAll("a")){
+        const b=a.getBoundingClientRect();links.push({x:b.x-bounds.x,y:b.y-bounds.y,w:b.width,h:b.height});
+      }
+      return {height:bounds.height,links,overflow:document.documentElement.scrollWidth>innerWidth+1};
+    });
+    const actual=await geometry();
+    assert(!actual.overflow&&actual.links.length>=2);
+    assert(Math.abs(actual.links[0].y-actual.links[1].y)<=1&&actual.links[0].h>=44&&actual.links[1].h>=44);
+    if(actual.links.length===3)assert(actual.links[2].y>actual.links[0].y&&actual.links[2].h>=44);
+    const original=await nav.evaluate(el=>{const previous=el.style.fontFamily;el.style.fontFamily="Arial, sans-serif";return previous;});
+    try{
+      const fallback=await geometry();
+      assert.equal(fallback.height,actual.height,"Mobile subnavigation cannot change rows when font metrics change");
+      assert.deepEqual(fallback.links,actual.links);
+    }finally{await nav.evaluate((el,value)=>{el.style.fontFamily=value;},original);}
+  }
+  await page.setViewportSize({width:returnWidth,height:900});
+}
+
 async function main(){
   await db.tenant.update({where:{id:tenantId},data:{websiteEnabled:true}});
   await db.tenant.create({data:{id:foreign,key:foreign,name:"Synthetic Foreign Team Club"}});
@@ -170,6 +198,7 @@ async function main(){
       // CR017: switch-only staff rights on the real authenticated route. Draft
       // changes do not affect the database, and only an explicit Save persists.
       await page.goto(base+"/dashboard/teams/"+team+"/trainerteam");
+      await verifyMobileRosterNav(page,width);
       const staffPanel=page.getByRole("region",{name:"Staff-Rollen"});
       await staffPanel.getByRole("button",{name:"Synthetic Staff · Betreuung bearbeiten",exact:true}).click();
       const documents=staffPanel.getByRole("switch",{name:"Teamdokumente lesen",exact:true});
@@ -193,6 +222,7 @@ async function main(){
       assert.equal(await attendance.getAttribute("aria-checked"),String(!savedStaff.recordAttendance));
       assert.equal((await db.teamStaffAssignment.findUniqueOrThrow({where:{id:staffId}})).revision,savedStaff.revision);
       await shot(page,"staff-rights-switches-"+width);
+      await emitSyntheticVisualEvidence(page,"staff-"+width,"/dashboard/teams/"+team+"/trainerteam");
       await staffPanel.getByRole("button",{name:"Speichern",exact:true}).click();
       await staffPanel.getByText("Rolle gespeichert.",{exact:true}).waitFor();
       const savedNext=await db.teamStaffAssignment.findUniqueOrThrow({where:{id:staffId}});
@@ -207,6 +237,7 @@ async function main(){
       // transfer during this unrelated roster-planning fixture.
       const rosterId="team-qa-player-"+width+"-primary";
       await page.goto(base+"/dashboard/teams/"+team+"/kader");
+      await verifyMobileRosterNav(page,width);
       const historySummary=page.getByText(/^Weitere Saisons \(/,{exact:false});
       await historySummary.waitFor({state:"visible"});
       const history=historySummary.locator("xpath=..");
@@ -244,6 +275,7 @@ async function main(){
       }
       await page.setViewportSize({width,height:900});
       await shot(page,"roster-transfer-switches-"+width);
+      await emitSyntheticVisualEvidence(page,"roster-"+width,"/dashboard/teams/"+team+"/kader");
       await rosterSheet.getByRole("button",{name:"Abbrechen",exact:true}).click();
       await rosterSheet.waitFor({state:"hidden"});
       assert.equal((await db.playerSquadMember.findUniqueOrThrow({where:{id:rosterId}})).teamSeasonId,currentTeam);
@@ -266,11 +298,13 @@ async function main(){
         const rolloverList=page.getByRole("list",{name:"Teams für die Übernahme"});
         assert.equal(await rolloverList.getByRole("checkbox").count(),0);
         await shot(page,"rollover-review");
+        await emitSyntheticVisualEvidence(page,"rollover-1440","/dashboard/seasons");
         await page.setViewportSize({width:390,height:900});
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
         await selectedTeam.scrollIntoViewIfNeeded();
         assert(await selectedTeam.isVisible());
         await shot(page,"rollover-review-mobile");
+        await emitSyntheticVisualEvidence(page,"rollover-390","/dashboard/seasons");
         await page.setViewportSize({width:1440,height:900});
         const candidates=await(await page.request.get(rollover)).json();
         const picked=candidates.candidates.find((c:{id:string})=>c.id===secondary);

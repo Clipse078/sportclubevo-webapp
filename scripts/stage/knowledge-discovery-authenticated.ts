@@ -32,7 +32,11 @@ async function login(page:Page,id:string){
 
 // Only synthetic, isolated fixture pixels; no credentials, live club data or links.
 async function recordVisual(page:Page,label:string){
-  const data=(await page.screenshot({type:"jpeg",quality:72})).toString("base64");
+  assert.equal(new URL(page.url()).origin,base);
+  let image=await page.screenshot({type:"jpeg",quality:72});
+  if(image.length>140000)image=await page.screenshot({type:"jpeg",quality:50});
+  assert(image.length<=180000,"Bounded synthetic workspace visual evidence");
+  const data=image.toString("base64");
   const chunks=data.match(/.{1,6000}/g)??[];
   for(const [i,chunk] of chunks.entries())console.log("SCE_WORKSPACE_VISUAL "+label+" "+(i+1)+"/"+chunks.length+" "+chunk);
 }
@@ -109,6 +113,29 @@ async function verifyBatchMove(browser:Browser, deniedPage:Page) {
     await dialog.getByText("Zugriff für 2 Dateien geprüft.",{exact:true}).waitFor();
     for(const id of ids)assert.equal(await getFolder(id),source);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Batch move overflow "+width);
+    // Assert actual painted footer geometry; Playwright auto-scrolling on click
+    // previously obscured a full-height mobile dialog clipped by overlay gutters.
+    const sizes=width===390?[{width:320,height:640},{width:390,height:900},{width:430,height:932}]:[{width,height:900}];
+    for(const size of sizes){
+      await page.setViewportSize(size);
+      await dialog.evaluate(async el=>{
+        await Promise.all((el.parentElement?.getAnimations({subtree:true})??[]).map(animation=>animation.finished.catch(()=>undefined)));
+      });
+      for(const name of ["Abbrechen","Verschieben bestätigen"]){
+        const target=dialog.getByRole("button",{name,exact:true});
+        const geometry=await target.evaluate(el=>{
+          const rect=el.getBoundingClientRect(),panel=el.closest('[role="dialog"]')?.getBoundingClientRect();
+          const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+          return {button: {top:rect.top,bottom:rect.bottom,left:rect.left,right:rect.right,width:rect.width,height:rect.height},
+            panel:panel?{top:panel.top,bottom:panel.bottom,left:panel.left,right:panel.right}:null,
+            viewport:{width:innerWidth,height:innerHeight},hit:hit===el||!!hit&&el.contains(hit)};
+        });
+        assert(geometry.panel&&geometry.panel.top>=-1&&geometry.panel.bottom<=geometry.viewport.height+1&&geometry.panel.left>=-1&&geometry.panel.right<=geometry.viewport.width+1,"Dialog outside content viewport "+JSON.stringify({name,size,geometry}));
+        assert(geometry.button.top>=0&&geometry.button.bottom<=geometry.viewport.height+1&&geometry.button.left>=0&&geometry.button.right<=geometry.viewport.width+1&&geometry.button.height>=(size.width<768?44:36)&&geometry.button.width>=44&&geometry.hit,"Footer action clipped or obscured "+JSON.stringify({name,size,geometry}));
+        console.log("SCE_WORKSPACE_DIALOG_GEOMETRY "+JSON.stringify({name,size,geometry}));
+      }
+    }
+    await page.setViewportSize({width,height:900});
     await page.screenshot({path:".tmp/knowledge-discovery-auth/move-confirm-"+width+".png",fullPage:true});
       await recordVisual(page,"move-confirm-"+width);
     await dialog.getByRole("button",{name:"Verschieben bestätigen",exact:true}).click();
@@ -434,12 +461,21 @@ async function main(){
       await page.setViewportSize({width,height:900});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
       await page.screenshot({path:".tmp/knowledge-discovery-auth/unified-"+width+".png",fullPage:true});
+      await recordVisual(page,"unified-"+width);
     }
     await results.getByRole("link",{name:/Protokoll Archiv/}).click();
     await page.getByText("Übersicht Archiv",{exact:true}).first().waitFor();
     await page.getByRole("button",{name:"Detailbereich öffnen",exact:true}).click();
     await page.getByTestId("workspace-document-inspector").waitFor();
     await page.screenshot({path:".tmp/knowledge-discovery-auth/document-inspector-390.png"});
+    await recordVisual(page,"document-inspector-390");
+    await page.setViewportSize({width:1440,height:900});
+    const desktopInspector=page.getByTestId("workspace-document-inspector").first();
+    if(!(await desktopInspector.isVisible()))await page.getByRole("button",{name:"Detailbereich öffnen",exact:true}).click();
+    await desktopInspector.waitFor({state:"visible"});
+    await page.screenshot({path:".tmp/knowledge-discovery-auth/document-inspector-1440.png"});
+    await recordVisual(page,"document-inspector-1440");
+    await page.setViewportSize({width:390,height:900});
     await page.goto(base+path+"?q=Direct+access");
     await page.getByTestId("workspace-global-results").getByRole("link",{name:/Direct access document/}).click();
     await page.getByTestId("workspace-direct-document").getByText("Direct access document",{exact:true}).waitFor();

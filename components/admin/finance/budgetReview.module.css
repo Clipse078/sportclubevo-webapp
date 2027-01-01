@@ -1,8 +1,8 @@
-.outlook,.plan{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:clamp(16px,2vw,30px);color:var(--foreground);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.outlook{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:clamp(16px,2vw,30px);color:var(--foreground);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .outlook{display:grid;grid-template-columns:1fr 1.3fr auto;align-items:center;gap:clamp(20px,3vw,48px)}
-.outlook h2,.outlook a,.plan summary{display:flex;align-items:center;gap:9px;font-weight:650}
-.outlook h2 svg,.plan summary svg{flex:none;color:var(--sce-primary)}
-.outlook p,.outlook small,.plan p{color:var(--muted);font-size:14px}
+.outlook h2,.outlook a{display:flex;align-items:center;gap:9px;font-weight:650}
+.outlook h2 svg{flex:none;color:var(--sce-primary)}
+.outlook p,.outlook small{color:var(--muted);font-size:14px}
 .outlook p{margin-top:18px}
 .outlook strong{display:block;font-size:clamp(24px,2.2vw,36px);letter-spacing:-.02em}
 .negative{color:#ae3125}.positive{color:#126749}
@@ -12,16 +12,16 @@
 .track span{display:block;height:100%;border-radius:inherit;background:#197a66}
 .outlook dl>div+div{margin-top:18px}
 .outlook dl>div+div span{background:linear-gradient(90deg,#aa4919,#e98e4c)}
-.outlook a,.plan button:not([role="switch"]){min-height:44px;border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;justify-content:center}
+.outlook a{min-height:44px;border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;justify-content:center}
 .outlook a{background:var(--sce-action-fill, #a3501a);color:var(--sce-action-ink, #ffffff)}
 .outlook a:hover{background:var(--sce-action-hover, #813c12)}
 @media(max-width:900px){.outlook{grid-template-columns:1fr 1fr}.outlook a{grid-column:1/-1}}
 @media(max-width:620px){.outlook{grid-template-columns:minmax(0,1fr)}}
-.plan summary{cursor:pointer;min-height:44px;flex-wrap:wrap}
-.plan summary::-webkit-details-marker{display:none}
-.plan summary span{margin-left:auto}
-.plan[open] summary svg{transform:rotate(180deg)}
-.plan p{margin:8px 0 18px}
+
+
+
+
+
 .row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) 90px 44px;align-items:center;gap:8px;margin-bottom:16px}
 .row input,.actions button,.actions label,.actions a{border:1px solid var(--border-strong);background:white;min-height:44px;border-radius:11px;padding:9px 12px;min-width:0}
 .row input:nth-child(2),.row>span{text-align:right}
@@ -32,7 +32,7 @@
 .actions label,.actions a{position:relative;cursor:pointer;color:var(--sce-primary)}
 .actions input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
 .actions label:focus-within{outline:2px solid var(--sce-primary)}
-@media(max-width:620px){.row{grid-template-columns:minmax(0,1fr) 70px 44px}.row input:first-child{grid-column:1/-1}.plan summary span{margin-left:0}.row input{font-size:16px}}
+@media(max-width:620px){.row{grid-template-columns:minmax(0,1fr) 70px 44px}.row input:first-child{grid-column:1/-1}.row input{font-size:16px}}
 
 .next{grid-column:1/-1;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:12px;color:var(--muted);font-size:14px}
 .next span{flex:1 1 320px}
@@ -56,11 +56,11 @@
 .groupFoot button{color:var(--sce-primary);padding:0 6px;gap:4px}
 .saveBar{margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
 .saveBar span{margin-right:auto}
-.plan .commit{background:var(--sce-action-fill, #a3501a);color:var(--sce-action-ink, #ffffff)}
-.plan button:disabled{opacity:.56;cursor:default}
-.plan input[aria-invalid=true]{border-color:#ae3125}
-.plan p[role=alert]{color:#ae3125}
-.plan{container-type:inline-size}
+:global([data-finance-budget-planner]) .commit{background:var(--sce-action-fill, #a3501a);color:var(--sce-action-ink, #ffffff)}
+
+
+
+
 @container(max-width:560px){
 .balance .track{order:3;flex-basis:100%;margin:0}
 .group .row{grid-template-columns:minmax(0,1fr) auto 44px}
@@ -69,7 +69,7 @@
 .group input,.teamLine select{font-size:16px}
 .teamLine{margin-left:0;padding-left:8px;grid-template-columns:minmax(0,1fr) 44px}
 .saveBar .commit{width:100%}
-.plan summary span{margin-left:0}
+
 }
 
 .labels{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-bottom:6px}
@@ -90,9 +90,9 @@
 .key span{font-size:13px;color:var(--muted)}
 .key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:#187665}
 .key span:last-child::before{background:#ca8148}
-.plan .series{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,auto) minmax(0,2fr) 65px;align-items:center;min-height:44px;gap:6px 16px;font-weight:500}
-.plan .series span{margin:0}
-.plan .series span:last-child,.series b{text-align:right}
+:global([data-finance-budget-planner]) .series{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,auto) minmax(0,2fr) 65px;align-items:center;min-height:44px;gap:6px 16px;font-weight:500}
+:global([data-finance-budget-planner]) .series span{margin:0}
+:global([data-finance-budget-planner]) .series span:last-child,.series b{text-align:right}
 .breakdown{border-bottom:1px solid var(--border)}
 .breakdown summary:hover{background:var(--surface-2)}
 .breakdown summary>span:first-child::before{content:"";display:inline-block;width:7px;height:7px;border:solid var(--sce-primary);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 10px 2px 2px}
@@ -103,17 +103,17 @@
 .scale span{background:linear-gradient(95deg,#146657,#289882)}
 @media(prefers-reduced-motion:no-preference){.scale span{transition:width .18s ease-out}}
 @container(max-width:620px){
-.plan .series{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:8px 0}
+:global([data-finance-budget-planner]) .series{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:8px 0}
 .key strong{flex-basis:100%}
-.plan .series b{max-width:35cqw}
+:global([data-finance-budget-planner]) .series b{max-width:35cqw}
 }
 
 .outlook .realized {grid-column:1/-1;font-size:13px;color:var(--muted);font-weight:500;}
 
 .teamReview{border-block:1px solid var(--border);padding:12px 0;margin:18px 0}
-.teamReviewHeader,.teamReviewPager{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.teamReviewHeader h3{font-size:15px;font-weight:650}
-.teamReviewHeader button,.teamReviewToggle{display:inline-flex;align-items:center;gap:7px;color:var(--sce-primary)}
+.teamReviewPager{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+.teamReviewToggle{display:inline-flex;align-items:center;gap:7px;color:var(--sce-primary)}
 .teamReviewCounts{display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap;font-size:14px}
 .teamReviewCounts>span{display:inline-flex;align-items:center;gap:6px}
 .teamReviewDone{color:#126749;flex:none}
@@ -124,17 +124,17 @@
 .teamReviewStatus{color:var(--muted);text-align:right}
 .teamReviewPager{font-size:13px;color:var(--muted)}
 .teamReviewPager button{color:var(--sce-primary)}
-@container(max-width:480px){.teamReviewList li{grid-template-columns:minmax(0,1fr) auto}.teamReviewStatus{grid-column:1/-1;text-align:left}.teamReviewCounts{display:grid;gap:10px}.teamReviewHeader button{padding-inline:0}}
+@container(max-width:480px){.teamReviewList li{grid-template-columns:minmax(0,1fr) auto}.teamReviewStatus{grid-column:1/-1;text-align:left}.teamReviewCounts{display:grid;gap:10px}}
 
-.seasonFunding h2,.seasonFunding .commit{display:flex;align-items:center;gap:8px}
-.seasonFunding h2 svg{color:var(--sce-primary);flex:none}
-.seasonFunding .teamReviewHeader button{padding-inline:0}
+:global([data-finance-season-funding]) .commit{display:flex;align-items:center;gap:8px}
+
+
 .fundingFields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
 .fundingFields label{display:grid;gap:6px;font-size:13px;color:var(--muted);min-width:0}
 .fundingFields select,.fundingFields input{min-width:0;width:100%;min-height:44px;border:1px solid var(--border-strong);border-radius:10px;background:var(--surface-2);color:var(--foreground);padding:9px 12px;font-size:16px}
 .fundingReview{margin-top:12px;border-top:1px solid var(--border)}
 @container(max-width:760px){.fundingFields{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@container(max-width:480px){.fundingFields{grid-template-columns:minmax(0,1fr)}.seasonFunding .commit{width:100%}}
+@container(max-width:480px){.fundingFields{grid-template-columns:minmax(0,1fr)}:global([data-finance-season-funding]) .commit{width:100%}}
 
 .fundingReview{container-type:inline-size;min-width:0;overflow-wrap:anywhere;padding-top:12px}
 .fundingReview button:not([role="switch"]){min-height:44px}

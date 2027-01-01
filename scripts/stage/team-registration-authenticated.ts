@@ -5,6 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { chromium, type Page } from "playwright";
+import { emitSyntheticVisualEvidence } from "./emit-synthetic-visual-evidence";
 import { hashPassword } from "@/lib/auth/password";
 import { assertSafeVerificationDatabase, assertVerificationMutationAuthorized } from "@/lib/test/safe-verification-database";
 import { SCE_DS2_07G_VERIFICATION_TENANT_ID as tenantId, SCE_DS2_07G_VERIFICATION_TENANT_KEY as tenantKey, SCE_DS2_07G_VERIFICATION_PERSONA_EMAIL as email } from "@/lib/design-system/sce-ds2-07g-verification-fixture-constants";
@@ -96,6 +97,17 @@ async function main() {
       await page.setViewportSize({width,height:900});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Overflow "+width);
       await page.screenshot({path:out+"/register-"+width+".png",fullPage:true});
+      if(width===1440||width===390) await emitSyntheticVisualEvidence(page,"registration-"+width,path);
+      // The shell's lazy notification surface still renders the actual accessible
+      // panel on keyboard intent and never obscures the registration route.
+      const bell=page.getByRole("button",{name:/^Benachrichtigungen(?:,|$)/});
+      await bell.focus();await page.keyboard.press("Enter");
+      const notificationRefresh=page.getByRole("switch",{name:/In diesem Tab/});
+      await notificationRefresh.waitFor({state:"visible"});
+      assert.equal(await page.getByRole("link",{name:"Alle Benachrichtigungen",exact:true}).count(),1);
+      await page.keyboard.press("Escape");
+      await notificationRefresh.waitFor({state:"hidden"});
+      assert.equal(await bell.getAttribute("aria-expanded"),"false");
     }
     await page.setViewportSize({width:1440,height:900});
     await page.getByRole("button",{name:"Entwurf speichern"}).click();
