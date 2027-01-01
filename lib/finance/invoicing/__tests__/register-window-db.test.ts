@@ -259,8 +259,12 @@ describe("bounded tenant finance register",()=>{
       expect(result.open).toEqual([{currency:"CHF",amountMinor:45000},{currency:"EUR",amountMinor:45000}]);
       expect(JSON.stringify(result)).not.toMatch(/private|evidence|createdBy|window-a|window-b/);
     };
-    await baselineRead();
-    await boundedRead();
+    // Warm both query shapes repeatedly before the measured alternating samples so
+    // planner and buffer-cache jitter cannot decide a 10% p75 comparison.
+    for(let i=0;i<4;i++){
+      await baselineRead();
+      await boundedRead();
+    }
     baseline.ms.length=baseline.bytes.length=bounded.ms.length=bounded.bytes.length=0;
     for(let i=0;i<10;i++){
       for(const read of i%2?[boundedRead,baselineRead]:[baselineRead,boundedRead])await read();
