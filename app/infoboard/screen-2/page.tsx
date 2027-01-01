@@ -168,6 +168,8 @@ export default async function InfoboardScreen2Page() {
 
     return (
       <InfoboardAnlageplan weather={weather}
+        studio={boardConfig.studio}
+        displayTheme={boardConfig.displayTheme === "LIGHT" || boardConfig.displayTheme === "DARK" ? boardConfig.displayTheme : undefined}
         payload={payload}
         shellConfig={shellConfig}
         tenantKey={tenantRow.key}
