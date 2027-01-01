@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import TeamSquadManagementCard from "@/components/admin/teams/TeamSquadManagementCard";
 import TeamTrainerManagementCard from "@/components/admin/teams/TeamTrainerManagementCard";
 
@@ -67,7 +66,7 @@ export type TeamRosterSeasonEntry = {
   trainerTeamMembers?: TrainerMember[];
 };
 
-type RosterMode = "all" | "squad" | "trainer";
+export type RosterMode = "all" | "squad" | "trainer";
 
 type Props = {
   teamId: string;
@@ -143,57 +142,6 @@ export default function TeamRosterSeasonSection({
   );
 }
 
-type HistoricalSeasonsProps = {
-  teamId: string;
-  teamAgeGroup: string | null;
-  canManage: boolean;
-  canManagePeople?: boolean;
-  seasons: TeamRosterSeasonEntry[];
-  mode?: RosterMode;
-};
-
-export function TeamHistoricalSeasonRosters({
-  teamId,
-  teamAgeGroup,
-  canManage,
-  canManagePeople = false,
-  seasons,
-  mode = "all",
-}: HistoricalSeasonsProps) {
-  const [selected, setSelected] = useState("");
-  const entry = seasons.find((item) => item.id === selected) ?? seasons[0];
-
-  if (!entry) {
-    return null;
-  }
-
-  return (
-    <details className="min-w-0 rounded-2xl border border-[var(--border)] bg-white">
-      <summary className="cursor-pointer px-4 py-4 text-sm font-semibold marker:text-[var(--sce-primary)]">
-        Weitere Saisons ({seasons.length})
-      </summary>
-      <div className="space-y-4 border-t border-[var(--border)] bg-[var(--surface-2)] p-3 sm:p-5">
-        {seasons.length > 1 && (
-          <label className="flex flex-wrap items-center gap-3 text-sm font-medium">
-            Saison auswählen
-            <select className="min-h-11 max-w-full rounded-xl border border-[var(--border-strong)] bg-white px-3 text-base"
-              value={entry.id} onChange={(event) => setSelected(event.target.value)}>
-              {seasons.map((item) => (
-                <option key={item.id} value={item.id}>{item.season.name} · {item.displayName}</option>
-              ))}
-            </select>
-          </label>
-        )}
-        <TeamRosterSeasonSection
-          key={entry.id}
-          teamId={teamId}
-          teamAgeGroup={teamAgeGroup}
-          canManage={canManage}
-          canManagePeople={canManagePeople}
-          entry={entry}
-          mode={mode}
-        />
-      </div>
-    </details>
-  );
-}
+// Compatibility export for existing callers; the historical controller itself
+// has no eager dependency on either roster management surface.
+export { TeamHistoricalSeasonRosters } from "./TeamHistoricalSeasonRosters";

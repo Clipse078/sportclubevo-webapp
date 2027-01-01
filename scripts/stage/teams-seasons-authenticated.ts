@@ -118,8 +118,13 @@ async function main(){
       await header.waitFor();
       const summary=header.locator("summary");
       assert((await summary.textContent())?.includes("Intern"));
+      assert.equal(await header.getByRole("switch",{name:"Website",includeHidden:true}).count(),0,"Closed header does not mount visibility controls");
       await summary.click();
       const website=header.getByRole("switch",{name:"Website"});
+      await website.waitFor({state:"visible"});
+      assert.equal(await website.getAttribute("data-sce-switch-control"),"true");
+      const websiteBox=await website.boundingBox();
+      assert(websiteBox&&websiteBox.width>=44&&websiteBox.height>=44,"Canonical visibility switch touch target");
       const next=await website.getAttribute("aria-checked")!=="true";
       const change=page.waitForResponse(r=>r.url()===publication()&&r.request().method()==="PATCH");
       await website.click();
@@ -202,6 +207,13 @@ async function main(){
       // transfer during this unrelated roster-planning fixture.
       const rosterId="team-qa-player-"+width+"-primary";
       await page.goto(base+"/dashboard/teams/"+team+"/kader");
+      const historySummary=page.getByText(/^Weitere Saisons \(/,{exact:false});
+      await historySummary.waitFor({state:"visible"});
+      const history=historySummary.locator("xpath=..");
+      assert.equal(await history.getByText("Synthetic Future Season",{exact:true}).count(),0,"Closed archive does not mount a roster");
+      await historySummary.click();
+      await history.getByText("Synthetic Future Season",{exact:true}).first().waitFor({state:"visible"});
+      await historySummary.click();
       await page.getByRole("button",{name:"Synthetic Roster"+width+" bearbeiten",exact:true}).click();
       const rosterSheet=page.getByRole("dialog",{name:"Spielerprofil"});
       await rosterSheet.waitFor({state:"visible"});

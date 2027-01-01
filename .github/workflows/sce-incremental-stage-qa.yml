@@ -2044,6 +2044,20 @@ jobs:
         with:
           node-version: '24'
       - run: bash scripts/stage/feature-build-ci.sh install
+      - name: Mandatory repository lint and strict touched-team scope
+        run: |
+          npm run lint
+          node_modules/.bin/eslint --max-warnings=0 \
+            components/admin/teams/TeamCockpitVisibilityBar.tsx \
+            components/admin/teams/TeamVisibilityControls.tsx \
+            components/admin/teams/TeamRosterSeasonSection.tsx \
+            components/admin/teams/TeamHistoricalSeasonRosters.tsx \
+            components/admin/teams/TeamRosterOverviewCard.tsx \
+            components/admin/teams/TeamCurrentSquadWorkspace.tsx \
+            components/admin/teams/TeamCurrentTrainerWorkspace.tsx \
+            components/admin/teams/useDeferredDisclosure.ts \
+            components/admin/teams/__tests__/TeamCockpitVisibilityBar.test.tsx \
+            components/admin/teams/__tests__/sce-people-team-onboarding-01b-roster-ux.test.tsx
       - name: Focused directory, cockpit, publication, rollover and draft QA
         run: |
           set -euo pipefail
@@ -2052,6 +2066,7 @@ jobs:
             components/admin/teams/__tests__/TeamsOverviewGrid.test.tsx \
             components/admin/teams/__tests__/TeamCockpitVisibilityBar.test.tsx \
             components/admin/teams/__tests__/RosterStaffToggleControls.test.tsx \
+            components/admin/teams/__tests__/sce-people-team-onboarding-01b-roster-ux.test.tsx \
             lib/teams/__tests__/team-staff.test.ts \
             lib/teams/__tests__/staff-authority-db.test.ts \
             components/admin/teams/__tests__/TeamCockpitNav.test.tsx \
@@ -2068,7 +2083,7 @@ jobs:
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const cases=data.testResults.flatMap(result=>result.assertionResults);
-          if(data.testResults.length!==18||cases.length<230||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          if(data.testResults.length!==19||cases.length<243||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
           console.log("Teams/roster: "+cases.length+" passed, no skips.");
           JS
           output="$RUNNER_TEMP/roster-offline.json"

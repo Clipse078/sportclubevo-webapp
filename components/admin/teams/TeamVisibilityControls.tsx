@@ -1,7 +1,8 @@
 "use client";
 import { ProductDomainSceIcon } from "@/components/icons/ProductDomainSceIcon";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { SwitchThumb } from "@/components/ui/SwitchToggle";
 import { useRouter } from "next/navigation";
 
 type Props = {
@@ -31,28 +32,13 @@ function VisibilityToggle({
   disabled: boolean;
   onChange: (value: boolean) => void;
 }) {
+  const id = useId();
   return (
-    <div className="flex min-w-0 items-center min-h-11 gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 py-2 sm:px-3">
+    <label htmlFor={id} className="flex min-w-0 cursor-pointer items-center min-h-11 gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 py-1 sm:px-3">
       <span className="hidden text-[var(--muted)] sm:inline">{icon}</span>
-      <span className="text-sm font-medium text-[var(--foreground)]">{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={value}
-        aria-label={label}
-        disabled={disabled}
-        onClick={() => onChange(!value)}
-        className={`relative ml-auto inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full after:absolute after:-inset-y-2.5 after:inset-x-0 motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sce-primary)] disabled:cursor-not-allowed disabled:opacity-50 ${
-          value ? "bg-[var(--sce-success)]" : "bg-[var(--border-strong)]"
-        }`}
-      >
-        <span
-          className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow motion-safe:transition-transform ${
-            value ? "translate-x-[22px]" : "translate-x-[3px]"
-          }`}
-        />
-      </button>
-    </div>
+      <span className="mr-auto text-sm font-medium text-[var(--foreground)]">{label}</span>
+      <SwitchThumb id={id} touchTarget="comfortable" aria-label={label} checked={value} disabled={disabled} onChange={onChange} />
+    </label>
   );
 }
 
