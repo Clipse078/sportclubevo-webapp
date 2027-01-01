@@ -115,14 +115,14 @@ export async function buildScreen1PreviewData(
   };
 }
 
-export async function buildScreen2PreviewData(tenant: PreviewTenant, now: Date) {
+export async function buildScreen2PreviewData(tenant: PreviewTenant, now: Date, slug?:string) {
   const database = createPreviewDatabase();
-  const board = await getInfoboardBySlug("screen-2", tenant.id);
+  const board = await getInfoboardBySlug(slug || "screen-2", tenant.id);
   const screen2Tenant = tenant as Screen2TenantContext;
   const weather = await getCanonicalKioskWeather();
   const transport = await getCanonicalKioskTransport(tenant.key);
 
-  if (board?.status === "ACTIVE" && board.templateType === "ANLAGENUEBERSICHT") {
+  if (board?.templateType === "ANLAGENUEBERSICHT") {
     const payload = await buildAnlageplanLivePayload({
       board,
       tenant: screen2Tenant,
@@ -139,7 +139,7 @@ export async function buildScreen2PreviewData(tenant: PreviewTenant, now: Date) 
       announcement: boardConfig.announcement,
     };
     return {
-      renderer: "anlageplan" as const,
+      renderer: "anlageplan" as const,studio:boardConfig.studio,displayTheme:boardConfig.displayTheme,
       payload,
       weather,
       transport,

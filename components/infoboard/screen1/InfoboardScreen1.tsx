@@ -1,5 +1,5 @@
 "use client";
-import {artwork,readDesign} from "@/lib/infoboard/display-design";
+import {artwork,readDesign,defaultDesign} from "@/lib/infoboard/display-design";
 import designStyles from "./DisplayDesign.module.css";
 /**
  * components/infoboard/screen1/InfoboardScreen1.tsx
@@ -207,6 +207,7 @@ export type InfoboardScreen1Branding = {
 };
 
 export type InfoboardScreen1Props = {
+  emptyPreview?: import("react").ReactNode;
   feed: InfoboardScreen1Feed;
   branding?: InfoboardScreen1Branding;
   /** Tenant-configurable announcement bar. Not persisted. */
@@ -2038,6 +2039,7 @@ function EventCard({
 // ── Root component ────────────────────────────────────────────────────────────
 
 export function InfoboardScreen1({
+  emptyPreview,
   feed,
   branding,
   announcement,
@@ -2057,7 +2059,7 @@ export function InfoboardScreen1({
   const studio = studioProp ?? EMPTY_SCREEN1_STUDIO_CONFIG;
   const { tenant } = feed;
   const timeZone = tenant.timezone;
-  const design=readDesign(studio.design);
+  const design=readDesign(studio.design) ?? defaultDesign;
   const themeAttr = theme.toLowerCase();
 
   const clockSeed = currentTimeIso ?? feed.generatedAt;
@@ -2070,7 +2072,7 @@ export function InfoboardScreen1({
   // Header visibility settings (per-board config or defaults)
   const showTime = headerConfig?.showTime !== false;
   const showDate = headerConfig?.showDate !== false;
-  const showWeather = headerConfig?.showWeather === true;
+  const showWeather = studio.showWeather ?? (headerConfig?.showWeather === true);
   const subtitleEnabled = headerConfig?.subtitleEnabled !== false;
   const subtitleText = headerConfig?.subtitleText?.trim() ?? null;
   const pageHeadingText = headerConfig?.pageHeadingText?.trim() ?? null;
@@ -2278,12 +2280,15 @@ export function InfoboardScreen1({
 
   return (
     <div
-      className={design ? `${styles.root} ${designStyles.active}` : styles.root}
+      className={`${styles.root} ${designStyles.active}`}
       data-testid="infoboard-screen1-root"
       data-theme={themeAttr}
+      data-display-design={design.id}
       style={
         {
-          ...(design ? {"--board-base":design.base,"--board-accent":design.accent,"--board-art":artwork(design,theme==="LIGHT")} : {}),
+          "--board-accent":design.accent,
+          "--board-art":artwork(design,theme==="LIGHT"),
+          "--footer-art":artwork(design,theme==="LIGHT",true),
           "--ib-training-logo-size":
             TRAINING_LOGO_SIZE_CSS[presentation.trainingLogoSize],
           "--ib-match-logo-size": MATCH_LOGO_SIZE_CSS[presentation.matchLogoSize],
@@ -2340,7 +2345,7 @@ export function InfoboardScreen1({
             <span className={styles.boardTitleText}>{pageHeadingText.toUpperCase()}</span>
           </div>
         )}
-        {visibleFeed.isEmpty ? (
+        {visibleFeed.isEmpty && emptyPreview && !liveClock ? emptyPreview : visibleFeed.isEmpty ? (
           <div className={styles.emptyFull} data-testid="empty-state-full">
             <p className={styles.emptyFullMessage}>
               {visibleFeed.emptyStateReason === "DAY_COMPLETED"

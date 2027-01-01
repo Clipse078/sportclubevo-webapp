@@ -157,6 +157,7 @@ export default async function InfoboardSlugPage({ params }: PageProps) {
     return (
       <PhysicalInfoboardViewport>
         <InfoboardAnlageplan
+          studio={boardConfig.studio} displayTheme={boardConfig.displayTheme==="LIGHT"?"LIGHT":boardConfig.displayTheme==="DARK"?"DARK":undefined}
           payload={payload}
           weather={weather}
           shellConfig={shellConfig}

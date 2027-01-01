@@ -1,0 +1,33 @@
+.example {container-type:inline-size; display:flex; flex-direction:column; flex:1; min-height:0; color:var(--ib-text);margin:0 1%;font-weight:700;line-height:1.05}
+.notice {font:600 1.02cqw Arial,sans-serif;letter-spacing:.13cqw;padding:.6cqw 0;color:var(--ib-text-muted);text-align:center}
+.schedule{display:grid;flex:1;min-height:0;grid-template-rows:1.65fr 2cqw 1fr 1fr;gap:.65cqw;padding-bottom:.8cqw}
+.block,.labels{display:grid;align-items:center;padding:0 1.65cqw;grid-template-columns:18% 46% 13% 23%}
+.block{background:var(--ib-card-bg);border-radius:.8cqw;overflow:hidden}
+.eight{grid-template-columns:18% 41% 41%}
+.clock{font-size:3.05cqw;display:flex;flex-direction:column;justify-content:center;gap:.25cqw;background:var(--studio-time);height:100%;margin:0 1.6cqw 0 -1.65cqw;padding-left:1.65cqw;border-right:1px solid var(--studio-line)}
+.clock b,.meta,.labels{font-size:1.28cqw;letter-spacing:.11cqw;display:flex;align-items:center;gap:.5cqw}
+.clock svg{width:1.5cqw;height:1.5cqw}
+.clock small{font:500 1.12cqw Arial,sans-serif;color:var(--ib-text-muted)}
+.clock i{font-size:1.75cqw;margin-top:.32cqw}
+.eight .clock b,.meta b{color:#ffc471}
+.match b{color:#c6cbff}
+.training b,.room,.club b{color:#85bbff}
+:global([data-theme="light"]) .eight .clock b,:global([data-theme="light"]) .meta b{color:#905300}
+:global([data-theme="light"]) .match b{color:#41458b}
+:global([data-theme="light"]) .training b,:global([data-theme="light"]) .room,:global([data-theme="light"]) .club b{color:#104f99}
+.labels{display:grid;gap:0;color:var(--ib-text-muted)}
+.labels>:nth-child(3),.room{text-align:center}
+.labels>:last-child,.pitch{text-align:right}
+.pool,.team,.pitch,.room{display:grid;grid-auto-rows:1fr;height:100%;min-height:0;padding:.4cqw 0}
+.pool{padding-right:1.3cqw}
+.pool+.pool{border-left:1px solid var(--studio-line);padding: .4cqw 0 .4cqw 1.3cqw}
+.meta em,.club b{margin-left:auto;font-style:normal}
+.meta{font-size:1.16cqw;color:var(--ib-text-muted)}
+.club,.block span{display:flex;align-items:center;gap:.7cqw;font-size:1.95cqw}
+.club,.block span+span{border-top:1px solid var(--studio-line)}
+.club{font-size:1.67cqw}
+.block i{text-transform:uppercase;font-weight:800}
+.block img{width:2.2cqw;height:2.2cqw;background:white;padding:.12cqw;border-radius:.32cqw;object-fit:contain}
+.club img{height:1.85cqw;width:1.85cqw}
+.room span{justify-content:center}
+.pitch span{justify-content:flex-end;font-size:1.67cqw}
