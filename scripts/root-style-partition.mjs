@@ -15,6 +15,9 @@ export function isolatedMedia(node) {
     clauses.includes("(any-hover:hover)") && clauses.includes("(prefers-reduced-motion:no-preference)")) {
     return "(min-width:40rem) and (any-hover:hover) and (prefers-reduced-motion:no-preference)";
   }
+  // Pointer hover rules cannot influence the initial touch-only paint.
+  // Keep the exact feature query (not a width guess) for hybrid devices.
+  if (query === "(hover:hover)") return "(hover:hover)";
   if (query === "print") return "print";
   return undefined;
 }

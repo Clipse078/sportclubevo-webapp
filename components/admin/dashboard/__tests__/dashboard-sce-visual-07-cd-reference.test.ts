@@ -21,12 +21,18 @@ describe("SCE-VISUAL-07 — /dashboard ClubDevelopmentOverview reference", () =>
   it("pairs agenda with tasks and priorities with shortcuts", () => {
     const center = read("components/admin/dashboard/ClubDashboardCommandCenter.tsx");
     expect(center).toContain('data-sce-dashboard-layout="personal-day"');
-    expect(center).toMatch(/<ClubDashboardProgrammeSectionAsync[\s\S]*<ClubDashboardTasksSectionAsync/);
-    expect(center).toMatch(/<ClubDashboardAttentionSectionAsync[\s\S]*<ClubDashboardQuickAccessSectionAsync/);
+    // The concurrent loaders now return resolved nodes rather than individual
+    // async JSX components. Verify both the correct pairing and mobile order.
+    expect(center).toMatch(/const \[programme, tasks, attention, quickAccess\] = await Promise\.all\(\[\s*loadClubDashboardProgrammeSectionAsyncNode\(props\),\s*loadClubDashboardTasksSectionAsyncNode\(props\),\s*loadClubDashboardAttentionSectionAsyncNode\(props\),\s*loadClubDashboardQuickAccessSectionAsyncNode\(props\),/);
+    const columns = [...center.matchAll(/<div className="contents [^"]+">\s*<div className="([^"]+)">\s*\{(\w+)\}\s*<\/div>\s*<div className="([^"]+)">\s*\{(\w+)\}\s*<\/div>\s*<\/div>/g)];
+    expect(columns.map(([, firstClass, first, secondClass, second]) => ({ first, second, firstOrder: firstClass.match(/\border-\d\b/)?.[0], secondOrder: secondClass.match(/\border-\d\b/)?.[0] }))).toEqual([
+      { first: "programme", second: "tasks", firstOrder: "order-2", secondOrder: "order-3" },
+      { first: "attention", second: "quickAccess", firstOrder: "order-1", secondOrder: "order-4" },
+    ]);
   });
 
   it("uses dashboard page width on /dashboard", () => {
-    const page = read("app/(admin)/dashboard/(personal-dashboard)/page.tsx");
+    const page = read("app/(admin)/(personal-dashboard)/dashboard/page.tsx");
     const view = read("components/admin/dashboard/ClubDashboardView.tsx");
     expect(page).toContain("<PageShell fullWidth>");
     expect(page).not.toContain('widthMode="dashboard"');

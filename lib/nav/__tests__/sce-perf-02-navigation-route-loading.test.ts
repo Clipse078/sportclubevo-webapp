@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -14,7 +14,7 @@ const dashboardSegmentLoading = readFileSync(
 );
 
 const personalDashboardLoading = readFileSync(
-  join(process.cwd(), "app/(admin)/dashboard/(personal-dashboard)/loading.tsx"),
+  join(process.cwd(), "app/(admin)/(personal-dashboard)/dashboard/loading.tsx"),
   "utf8",
 );
 
@@ -46,6 +46,11 @@ describe("SCE-PERF-02 navigation route loading", () => {
   });
 
   it("keeps dashboard cockpit skeleton only on personal dashboard route group", () => {
+    // The personal index keeps its own loading boundary but no longer inherits
+    // the neutral dashboard subtree boundary. Its authenticated root is unchanged.
+    expect(existsSync(join(process.cwd(), "app/(admin)/(personal-dashboard)/dashboard/page.tsx"))).toBe(true);
+    expect(existsSync(join(process.cwd(), "app/(admin)/dashboard/(personal-dashboard)/page.tsx"))).toBe(false);
+    expect(existsSync(join(process.cwd(), "app/(admin)/layout.tsx"))).toBe(true);
     expect(personalDashboardLoading).toContain('module="dashboard"');
     expect(moduleLoadingComponent).toContain("PersonalDashboardCommandCenterLoadingSurface");
     expect(moduleLoadingComponent).not.toContain("DashboardCockpitGrid");

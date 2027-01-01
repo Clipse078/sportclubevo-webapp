@@ -3239,6 +3239,21 @@ jobs:
           if(results.length!==13||cases.length!==111||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Adaptive navigation: "+cases.length+" passed, no skipped cases, actual Chromium fixture included.");
           JS
+      - name: Preserve exact responsive stylesheet cascade and route loading
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          node --test scripts/root-style-partition.test.mjs
+          output="$RUNNER_TEMP/adaptive-route-loading-results.json"
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=2 --reporter=default --reporter=json --outputFile="$output" \
+            lib/nav/__tests__/sce-perf-02-navigation-route-loading.test.ts \
+            lib/dashboard/__tests__/personal-dashboard-loading.test.ts \
+            components/admin/dashboard/__tests__/dashboard-sce-visual-07-cd-reference.test.ts
+          node - "$output" <<'JS'
+          const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
+          const suites=data.testResults??[],cases=suites.flatMap(s=>s.assertionResults??[]);
+          if(suites.length!==3||cases.length!==15||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||suites.some(s=>s.status!=="passed"))process.exit(1);
+          JS
       - name: Personal task inbox and deferred composer regression
         if: ${{ !cancelled() }}
         run: |
@@ -4237,12 +4252,15 @@ jobs:
             lib/finance/__tests__/finance-04d-05-workspace-ux.test.ts \
             lib/finance/__tests__/finance-05c-management-pnl.test.ts \
             lib/finance/__tests__/finance-policy-settings-route.test.tsx \
-            lib/finance/presentation/__tests__/finance-money-presentation.test.ts
+            lib/finance/presentation/__tests__/finance-money-presentation.test.ts \
+            lib/finance/__tests__/finance-01d-budget-performance.test.ts \
+            lib/finance/__tests__/finance-01d-navigation.test.ts \
+            lib/clubcorner/__tests__/confirmation-action.test.ts
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const results=data.testResults??[];
           const cases=results.flatMap(result=>result.assertionResults??[]);
-          if(results.length!==8||cases.length<79||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
+          if(results.length!==11||cases.length<101||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests||results.some(result=>result.status!=="passed")) process.exit(1);
           console.log("Finance delivery and adjacent regression cases: "+cases.length+" passed, no skipped cases.");
           JS
 

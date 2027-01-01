@@ -15,7 +15,7 @@ vi.mock("@/components/admin/dashboard/ClubDashboardView", () => ({
   loadClubDashboardViewNode: mocks.clubDashboard,
 }));
 
-import DashboardPage from "../(personal-dashboard)/page";
+import DashboardPage from "../../(personal-dashboard)/dashboard/page";
 
 describe("SCE-SUPERADMIN-SHELL-01B — /dashboard routing", () => {
   beforeEach(() => {

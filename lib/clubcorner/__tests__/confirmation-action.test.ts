@@ -1,5 +1,6 @@
 import {beforeEach,afterEach,it,expect,vi} from "vitest";
 import {confirmClubcorner} from "@/app/(admin)/dashboard/mitglieder/import-actions";
+import {revalidatePath} from "next/cache";
 import {memberHeaders,playerHeaders} from "../parse-exports";
 const {access,permission,persist,load}=vi.hoisted(()=>({access:vi.fn(),permission:vi.fn(),persist:vi.fn(),load:vi.fn()}));
 vi.mock("@/lib/people/member-import-service",()=>({importAccess:access,runMemberImport:vi.fn()}));
@@ -34,7 +35,12 @@ it("blocks production or unbound database execution before reading files",async(
 it("uses server actor source namespace and graph on review and confirmation",async()=>{
  const data=form();data.set("graph",JSON.stringify({actorUserId:"forged",clubNumber:"999",entries:[]}));
  const reviewed=await confirmClubcorner("tenant-a",data);expect(reviewed.ok).toBe(true);expect(persist).toHaveBeenLastCalledWith(expect.anything(),{tenantId:"tenant-a",actorUserId:"authenticated-actor",today:"2026-12-14",clubNumber:"3502"},expect.objectContaining({entries:[expect.objectContaining({member:expect.objectContaining({personId:"001"})})]}),"");
+ expect(revalidatePath).not.toHaveBeenCalled();
  const result=await confirmClubcorner("tenant-a",data,digest);expect(result.ok).toBe(true);if(result.ok)expect(result.result.committed).toBe(true);
+ expect(revalidatePath).toHaveBeenCalledTimes(3);
+ expect(revalidatePath).toHaveBeenNthCalledWith(1,"/dashboard","layout");
+ expect(revalidatePath).toHaveBeenNthCalledWith(2,"/dashboard");
+ expect(revalidatePath).toHaveBeenNthCalledWith(3,"/dashboard/finance/budget");
 });
 it("rejects a stale confirmation without a confirmed write",async()=>{
  const result=await confirmClubcorner("tenant-a",form(),"b".repeat(64));expect(result.ok).toBe(false);expect(persist).toHaveBeenCalledTimes(1);expect(persist.mock.calls[0][3]).toBe("");

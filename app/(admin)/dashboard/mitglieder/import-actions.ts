@@ -42,7 +42,12 @@ export async function confirmClubcorner(tenantId:string,data:FormData,confirmati
    persist:(context,graph,digest)=>persistClubcornerMemberGraph(prisma,context,graph,digest),
    recover:(context,fingerprint,digest)=>recoverClubcornerCommittedImport(prisma,context,fingerprint,digest),
   });
-  if(result.committed)revalidatePath("/dashboard","layout");
+  if(result.committed){
+   // Preserve the shared subtree and both relocated page refresh scopes.
+   revalidatePath("/dashboard","layout");
+   revalidatePath("/dashboard");
+   revalidatePath("/dashboard/finance/budget");
+  }
   return {ok:true as const,result};
  }catch(error){return clubcornerActionError(error);}
 }

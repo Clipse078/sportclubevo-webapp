@@ -13,6 +13,10 @@ test("outer links are safe supersets of only monotonically narrower queries", ()
   assert.equal(media("(min-width: 639px)"), undefined);
   assert.equal(media("(prefers-reduced-motion: reduce)"), undefined);
   assert.equal(media("print"), "print");
+  assert.equal(media("(hover: hover)"), "(hover:hover)");
+  assert.equal(media("(hover: none)"), undefined);
+  assert.equal(media("(hover: hover), (pointer: coarse)"), undefined);
+  assert.equal(media("(any-hover: hover)"), undefined);
   assert.equal(media("(prefers-reduced-motion: no-preference) and (any-hover: hover) and (width >= 40rem)"),
     "(min-width:40rem) and (any-hover:hover) and (prefers-reduced-motion:no-preference)");
   assert.equal(media("(min-width: 40rem) and (any-hover: hover)"), undefined);
@@ -47,4 +51,17 @@ test("small or excess conditional runs remain blocking rather than reorder CSS",
   const parts=partitionRootStyles(units, css=>css.length,{minimumConditionalBytes:5,maximumConditionalLinks:2,criticalTargetBytes:12});
   assert.deepEqual(parts.filter(p=>p.media).map(p=>p.media),["(min-width:40rem)","print"]);
   assert.equal(parts.map(p=>p.css).join(""), units.map(u=>u.css).join(""));
+});
+
+test("hover-only rules retain their exact conditional cascade position", () => {
+  const units = [
+    {css:".card{color:red}"},
+    {css:"@layer utilities{@media(hover:hover){.card:hover{color:blue}}}",media:media("(hover: hover)")},
+    {css:".card:focus-visible{color:green}"},
+  ];
+  const parts = partitionRootStyles(units, css=>css.length,{minimumConditionalBytes:1});
+  assert.equal(parts.map(part=>part.css).join(""), units.map(unit=>unit.css).join(""));
+  assert.equal(parts[1].media,"(hover:hover)");
+  assert.equal(parts[0].media,undefined);
+  assert.equal(parts[2].media,undefined);
 });
