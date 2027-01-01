@@ -34,7 +34,7 @@ test("partition keeps every byte and exact cascade order including reopened laye
     {css:"@media(min-width:640px){.base{padding:1rem}}",media:"(min-width:640px)"},
     {css:".base{margin:0}"},
   ];
-  const parts=partitionRootStyles(units, css=>css.length,{minimumConditionalBytes:1,criticalTargetBytes:40});
+  const parts=partitionRootStyles(units, css=>css.length,{minimumConditionalBytes:1,criticalTargetBytes:40,maximumConditionalLinks:3});
   assert.equal(parts.map(p=>p.css).join(""),units.map(u=>u.css).join(""));
   assert.deepEqual(parts.filter(p=>p.media).map(p=>p.media),["(min-width:40rem)","print","(min-width:640px)"]);
   assert.equal(parts[0].media,undefined);
@@ -64,4 +64,24 @@ test("hover-only rules retain their exact conditional cascade position", () => {
   assert.equal(parts[1].media,"(hover:hover)");
   assert.equal(parts[0].media,undefined);
   assert.equal(parts[2].media,undefined);
+});
+
+test("default partition prioritizes guaranteed narrow nonmatching links and coalesces blocking fragments", () => {
+  // Model the observed order/relative compressed sizes, while keeping the
+  // real gzip measurement in the build script and every original CSS rule.
+  const units=[
+    {css:"a".repeat(17439)}, {css:"b".repeat(17405)},
+    {css:"h".repeat(2916),media:"(hover:hover)"}, {css:"c".repeat(5188)},
+    {css:"d".repeat(7876),media:"(min-width:40rem)"},
+    {css:"e".repeat(6337)},
+    {css:"f".repeat(2452),media:"(min-width:40rem) and (any-hover:hover) and (prefers-reduced-motion:no-preference)"},
+    {css:"g".repeat(18934)}
+  ];
+  const parts=partitionRootStyles(units,css=>css.length);
+  assert.deepEqual(parts.filter(part=>part.media).map(part=>part.media),[
+    "(min-width:40rem)","(min-width:40rem) and (any-hover:hover) and (prefers-reduced-motion:no-preference)"
+  ]);
+  assert.equal(parts.filter(part=>!part.media).length,4);
+  assert.equal(parts.map(part=>part.css).join(""),units.map(unit=>unit.css).join(""));
+  assert(parts.some(part=>!part.media&&part.css.includes("h".repeat(2916))));
 });

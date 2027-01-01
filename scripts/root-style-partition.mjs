@@ -43,9 +43,13 @@ function balancedSplit(units, count, measure) {
   return parts;
 }
 
-/** Preserve cascade order. Isolate up to three substantial conditional runs,
- * never individual tiny rules; balance the intervening blocking downloads. */
-export function partitionRootStyles(units, measure, { minimumConditionalBytes = 1400, criticalTargetBytes = 24000, maximumConditionalLinks = 3 } = {}) {
+/** Preserve cascade order. Isolate up to two substantial conditional runs.
+ * Prefer width/print guarantees over a pure hover link: a narrow viewport
+ * can still have a fine pointer (hybrid or resized desktop). Coalesce the
+ * intervening blocking ranges to reduce connection contention and redundant
+ * gzip dictionaries. The larger range may split when it exceeds 42k gzip.
+ * Both matching and nonmatching viewports retain every rule in source order. */
+export function partitionRootStyles(units, measure, { minimumConditionalBytes = 1400, criticalTargetBytes = 42000, maximumConditionalLinks = 2 } = {}) {
   const runs = [];
   for (let start = 0; start < units.length;) {
     const media = units[start].media;
@@ -58,7 +62,7 @@ export function partitionRootStyles(units, measure, { minimumConditionalBytes = 
     start = end;
   }
   const selected = runs.filter(run => run.bytes >= minimumConditionalBytes)
-    .sort((a,b) => b.bytes - a.bytes || a.start - b.start)
+    .sort((a,b) => Number(a.media === "(hover:hover)") - Number(b.media === "(hover:hover)") || b.bytes - a.bytes || a.start - b.start)
     .slice(0, maximumConditionalLinks).sort((a,b) => a.start - b.start);
   const parts = [];
   const appendCritical = (start, end) => {
