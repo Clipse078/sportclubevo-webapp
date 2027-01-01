@@ -107,6 +107,7 @@ export function Screen1Studio({
   onStudioChange,
 }: Screen1StudioProps) {
   const studio = initialStudio;
+  const [cardsOpen,setCardsOpen]=useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<Screen1StudioConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -207,20 +208,20 @@ export function Screen1Studio({
 
   return (
     <aside
-      className="flex h-full min-h-[320px] flex-col rounded-xl border border-[var(--border)] bg-[var(--surface)]"
+      className="flex min-h-[320px] flex-col rounded-xl border border-[var(--border)] bg-[var(--surface)]"
       data-testid="screen1-studio"
     >
       <div className="border-b border-[var(--border)] px-4 py-3">
-        <h2 className="text-sm font-semibold text-[var(--foreground)]">
-          Tagesplan bearbeiten
-        </h2>
-        <p className="mt-0.5 text-xs text-[var(--muted)]">
-          Kartensteuerung und Seitenzusammensetzung
-        </p>
+        <div className="flex gap-1" role="group" aria-label="Tagesplan bearbeiten">
+          {["Gestaltung","Karten & Seiten"].map((title,i)=><button key={title} type="button"
+            aria-pressed={cardsOpen===(i===1)} onClick={()=>setCardsOpen(i===1)}
+            className="flex-1 rounded-lg px-1 py-2 text-sm font-semibold aria-pressed:bg-[var(--sce-primary)] aria-pressed:text-white">{title}</button>)}
+        </div>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3">
-        <DisplayStudio brand={brand} value={studio.design} light={!!light} onChange={design=>onStudioChange({...studio,design})}/>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
+        <div hidden={cardsOpen}><DisplayStudio brand={brand} value={studio.design} light={!!light} onChange={design=>onStudioChange({...studio,design})}/></div>
+        <div hidden={!cardsOpen} className="space-y-4">
         {pages.length === 0 ? (
           <p className="text-sm text-[var(--muted)]">Keine aktiven Karten.</p>
         ) : (
@@ -354,6 +355,7 @@ export function Screen1Studio({
             </div>
           </section>
         )}
+        </div>
       </div>
 
       <div className="border-t border-[var(--border)] px-4 py-3">

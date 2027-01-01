@@ -1,18 +1,56 @@
-.active header, .active footer:not([data-testid="announcement-bar"]) {
-  background: var(--board-art) !important;
+/* Brueel-10: 01 Midnight and 09 Daylight. Keep schedule surfaces
+   independent of decorative team colours and artwork. */
+.active[data-theme] {
+  --ib-page-bg: #081525;
+  --ib-card-bg: #102238;
+  --ib-card-current: #102238;
+  --ib-text: #f5f8ff;
+  --ib-text-muted: #afc0d4;
+  --ib-text-dim: #afc0d4;
+  --studio-line: #ffffff24;
+  --studio-time: transparent;
+  background: var(--ib-page-bg) !important;
 }
-.active header img, .active main img {
+.active[data-theme="light"] {
+  --ib-page-bg: #edf1f5;
+  --ib-card-bg: white;
+  --ib-card-current: white;
+  --ib-text: #0b233f;
+  --ib-text-muted: #4d6279;
+  --ib-text-dim: #4d6279;
+  --studio-line: #153c602d;
+  --studio-time: #e0eaf6;
+}
+.active[data-theme] main { background: var(--ib-page-bg) !important; }
+.active[data-theme] [data-testid="event-row"] {
+  background: var(--ib-card-bg) !important;
+  border: 0 !important;
+  border-radius: .75vw !important;
+  box-shadow: inset 0 0 0 1px var(--studio-line) !important;
+  overflow: hidden;
+}
+.active[data-theme] [data-testid="event-row"] [data-venue-column] {
+  background: transparent !important;
+}
+.active[data-theme] [data-testid="event-row"] [data-venue-column="time"] {
+  background: var(--studio-time) !important;
+}
+.active header { background: var(--board-art) !important; }
+.active footer {
+  background: var(--footer-art) !important;
+  color: var(--ib-text) !important;
+}
+.active [data-venue-ambient-layer],
+.active [data-testid="venue-header-tenant-accent"] { display: none !important; }
+.active header img:not([data-venue-ambient-raster]),
+.active main img[data-testid$="-team-logo"],
+.active main img[data-testid^="tournament-participant-logo-"] {
   object-fit: contain;
   background: white;
-  border-radius: 16%;
+  border-radius: 14%;
   padding: 2px;
   box-sizing: border-box;
 }
 .active[data-theme="dark"] [data-testid="product-branding"] img {
   filter: brightness(0) invert(1);
-}
-
-.active [data-testid="event-row"] {
-  box-shadow: inset 4px 0 var(--board-accent);
-  background-image: linear-gradient(105deg, color-mix(in srgb,var(--board-base) 7%,transparent),transparent 65%);
 }
