@@ -105,8 +105,8 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
       SELECT coalesce(source,'party:'||id) key,id,name,email,archived,customer,supplier
       FROM "ClubFinanceParty" WHERE "tenantId"=${tenant}
     ), docs AS (${source}), accounts AS MATERIALIZED (${accounts}), scoped AS (
-      SELECT key,due,status,currency,amount ${search ? Prisma.sql`,number,title` : Prisma.empty},
-        status NOT IN ('PAID','VOID') unpaid FROM docs WHERE ${inPeriod}
+      SELECT d.key,d.due,d.status,d.currency,d.amount,a.archived,a.key IS NOT NULL account_exists ${search ? Prisma.sql`,d.number,d.title` : Prisma.empty},
+        d.status NOT IN ('PAID','VOID') unpaid FROM docs d LEFT JOIN accounts a USING(key) WHERE ${inPeriod}
     ), stats AS (
       SELECT key,count(*) n,min(due) FILTER (WHERE unpaid) deadline,
         max(due) FILTER (WHERE unpaid) last_due, count(*) FILTER (WHERE status='PENDING') approvals,
@@ -131,10 +131,10 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
       SELECT s.key,s.currency,
         sum(s.amount) amount,
         sum(s.amount) FILTER (WHERE s.due<${day}) overdue,
-        sum(s.amount) FILTER (WHERE NOT a.archived) total_amount,
-        sum(s.amount) FILTER (WHERE NOT a.archived AND s.due<${day}) total_overdue
-      FROM scoped s JOIN accounts a USING(key)
-      WHERE s.unpaid
+        sum(s.amount) FILTER (WHERE NOT coalesce(s.archived,false)) total_amount,
+        sum(s.amount) FILTER (WHERE NOT coalesce(s.archived,false) AND s.due<${day}) total_overdue
+      FROM scoped s
+      WHERE s.unpaid AND s.account_exists
       GROUP BY GROUPING SETS ((s.key,s.currency),(s.currency))
     ), sums AS (
       SELECT s.key,s.currency,s.amount FROM account_balances s
