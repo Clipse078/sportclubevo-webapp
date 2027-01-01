@@ -67,7 +67,7 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
   const day = today();
   const size = 30;
   if (suppliers && !search && filter === "all" && period === null) {
-    type FastSupplierRow = { key:string; name:string; email:string; archived:boolean; documents:number; deadline:string|null; last_due:string|null; approvals:number; single_number:string|null; currency:string|null; amount:number|null; overdue:number|null };
+    type FastSupplierRow = { kind:"account"|"total"; key:string|null; name:string|null; email:string|null; archived:boolean; documents:number; deadline:string|null; last_due:string|null; approvals:number; single_number:string|null; currency:string|null; amount:number|null; overdue:number|null; total_count:number; total_approvals:number; current_page:number; available:boolean };
     const fastRows = await db.$queryRaw<FastSupplierRow[]>`
       WITH parties AS MATERIALIZED (
         SELECT coalesce(source,'party:'||id) key,id,name,email,archived,supplier
@@ -93,41 +93,49 @@ export async function registerPage(db: PrismaClient, ctx: FinanceAuthContext, in
         SELECT p.key,p.name,p.email,p.archived,coalesce(s.documents,0) documents,s.deadline,s.last_due,
           coalesce(s.approvals,0) approvals,s.single_number
         FROM parties p LEFT JOIN stats s USING(key) WHERE p.supplier
+      ), bounds AS (
+        SELECT count(*)::int total_count,coalesce(sum(approvals),0)::int total_approvals,
+          least(${page}::bigint,greatest(1,(count(*)+29)/30)) current_page,
+          EXISTS(SELECT FROM accounts) available
+        FROM accounts WHERE NOT archived
+      ), window_accounts AS (
+        SELECT * FROM accounts WHERE NOT archived
+        ORDER BY deadline NULLS LAST,lower(name),key
+        LIMIT 30 OFFSET (SELECT (current_page-1)*30 FROM bounds)
+      ), totals AS (
+        SELECT currency,sum(amount)::int amount,sum(overdue)::int overdue
+        FROM grouped g JOIN parties p USING(key)
+        WHERE NOT p.archived GROUP BY currency
       )
-      SELECT a.key,a.name,a.email,a.archived,a.documents,a.deadline,a.last_due,a.approvals,a.single_number,
-        g.currency,g.amount,g.overdue
-      FROM accounts a LEFT JOIN grouped g USING(key)
-      ORDER BY a.deadline NULLS LAST,lower(a.name),a.key,g.currency`;
-    const accounts = new Map<string, RegisterLine & { archived:boolean; approvals:number; lastDue:string|null }>();
+      SELECT 'account'::text kind,w.key,w.name,w.email,w.archived,w.documents,w.deadline,w.last_due,w.approvals,w.single_number,
+        g.currency,g.amount,g.overdue,b.total_count,b.total_approvals,b.current_page,b.available
+      FROM window_accounts w CROSS JOIN bounds b LEFT JOIN grouped g USING(key)
+      UNION ALL
+      SELECT 'total'::text kind,NULL,NULL,NULL,false,0,NULL,NULL,0,NULL,t.currency,t.amount,t.overdue,
+        b.total_count,b.total_approvals,b.current_page,b.available
+      FROM totals t CROSS JOIN bounds b`;
+    const rowsByKey = new Map<string, RegisterLine & { approvals:number }>();
     const totals = new Map<string, { amount:number; overdue:number|null }>();
+    let totalCount=0,totalApprovals=0,currentPage=page,available=false;
     for (const row of fastRows) {
-      let account = accounts.get(row.key);
+      totalCount=row.total_count; totalApprovals=row.total_approvals; currentPage=row.current_page; available=row.available;
+      if (row.kind === "total") {
+        if (row.currency && row.amount !== null) totals.set(row.currency,{amount:row.amount,overdue:row.overdue});
+        continue;
+      }
+      if (!row.key || !row.name || !row.email) continue;
+      let account = rowsByKey.get(row.key);
       if (!account) {
         account = { key:row.key,name:row.name,email:row.email,singleNumber:row.single_number,documents:row.documents,
-          deadline:row.deadline,allLate:Boolean(row.last_due && row.last_due < day),balances:[],archived:row.archived,
-          approvals:row.approvals,lastDue:row.last_due };
-        accounts.set(row.key,account);
+          deadline:row.deadline,allLate:Boolean(row.last_due && row.last_due < day),balances:[],approvals:row.approvals };
+        rowsByKey.set(row.key,account);
       }
-      if (row.currency && row.amount !== null) {
-        account.balances.push({currency:row.currency,amountMinor:row.amount});
-        if (!row.archived) {
-          const total=totals.get(row.currency) ?? {amount:0,overdue:null};
-          total.amount += row.amount; if (row.overdue !== null) total.overdue=(total.overdue ?? 0)+row.overdue;
-          totals.set(row.currency,total);
-        }
-      }
+      if (row.currency && row.amount !== null) account.balances.push({currency:row.currency,amountMinor:row.amount});
     }
-    const active=[...accounts.values()].filter(row=>!row.archived);
-    const currentPage=Math.min(page,Math.max(1,Math.ceil(active.length/size)));
-    const rows=active.slice((currentPage-1)*size,currentPage*size).map(row=>({
-      key:row.key,name:row.name,email:row.email,singleNumber:row.singleNumber,documents:row.documents,
-      deadline:row.deadline,allLate:row.allLate,balances:row.balances
-    }));
-    const currencies=[...totals.keys()].sort();
-    return {total:active.length,page:currentPage,size,available:accounts.size>0,active:active.length,
-      approvals:active.reduce((sum,row)=>sum+row.approvals,0),outside:false,
-      open:currencies.map(currency=>({currency,amountMinor:totals.get(currency)!.amount})),
-      late:currencies.flatMap(currency=>totals.get(currency)!.overdue===null?[]:[{currency,amountMinor:totals.get(currency)!.overdue!}]),rows};
+    return {total:totalCount,page:currentPage,size,available,active:totalCount,approvals:totalApprovals,outside:false,
+      open:[...totals.keys()].sort().map(currency=>({currency,amountMinor:totals.get(currency)!.amount})),
+      late:[...totals.keys()].sort().flatMap(currency=>totals.get(currency)!.overdue===null?[]:[{currency,amountMinor:totals.get(currency)!.overdue!}]),
+      rows:[...rowsByKey.values()].map(({approvals,...row})=>row)};
   }
   const inPeriod = period ? Prisma.sql`issued >= ${period.start + "-01"}
     AND issued <= ${period.cutoff ?? period.end + "-31"}` : Prisma.sql`true`;
