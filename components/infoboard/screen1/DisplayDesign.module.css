@@ -59,3 +59,7 @@
 .active[data-theme] [data-testid="kiosk-shell-header-bar"] {border-bottom-color:var(--board-accent)!important}
 .active[data-theme] [data-testid="empty-state-full"] {background:var(--ib-page-bg)!important}
 .active[data-theme] footer {border-top:1px solid var(--studio-line)}
+
+.active header, .active footer {
+  background-blend-mode: normal, screen, multiply, luminosity, normal;
+}

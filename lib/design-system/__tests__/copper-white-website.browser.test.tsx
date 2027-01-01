@@ -356,6 +356,8 @@ it.skipIf(!executablePath)("samples a local crest and fits Display Studio at pho
     const demo=page.locator("#studio-demo");
     await demo.getByText("Brüel Wave",{exact:true}).click({timeout:5000});
     const surfaceState=()=>demo.locator("[data-theme]").evaluateAll(boards=>boards.map(board=>({
+      blend:getComputedStyle(board.querySelector("header")!).backgroundBlendMode,
+      size:getComputedStyle(board.querySelector("header")!).backgroundSize,
       header:getComputedStyle(board.querySelector("header")!).backgroundImage,
       footer:getComputedStyle(board.querySelector("footer")!).backgroundImage,
       layer:getComputedStyle(board.querySelector("[data-venue-ambient-layer]")!).display,
@@ -378,6 +380,8 @@ it.skipIf(!executablePath)("samples a local crest and fits Display Studio at pho
     }
     await demo.getByRole("button",{name:"Touchline",exact:true}).click();
     const photo=await surfaceState();
+    expect(photo[0].blend).toContain("luminosity");
+    expect(photo[1].size).toContain("cover");
     expect(photo[0].header).toContain("studio/0.jpg");
     expect(photo[1].footer).toContain("studio/0.jpg");
     await demo.getByText("Farben",{exact:true}).click();

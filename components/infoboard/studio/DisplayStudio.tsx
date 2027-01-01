@@ -78,12 +78,12 @@ export function DisplayStudio({brand,value=defaultDesign,light,onChange}:{
     <div className="flex items-center justify-between gap-2"><span className="font-semibold">{expanded?"Alle Designs":"Top 12"}</span>
     <button type="button" className={button} aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?"Top 12":"Weitere Designs · 158"}</button></div>
     {expanded&&<input type="search" aria-label="Design suchen" placeholder="Design oder Sportart" value={query} onChange={e=>{setQuery(e.target.value);setLimit(24)}} className="w-full rounded-lg border bg-transparent p-2"/>}
-    <div className="grid grid-cols-2 gap-2 p-1">
-      {ids.slice(0,limit).map(id=><button type="button" key={id} className={button} aria-pressed={id===value.id} onClick={()=>onChange({...value,id})}>
-        <span className="mb-1 block h-10 rounded-md border border-black/10" style={{background:artwork({...value,id},light)}}/>{designs[id]}
+    <div className="grid grid-cols-1 gap-2 p-1">
+      {ids.slice(0,limit).map(id=><button type="button" key={id} className={button+" text-left"} aria-pressed={id===value.id} onClick={()=>onChange({...value,id})}>
+        <span className="mb-1.5 block w-full aspect-[6/1] rounded-md border border-black/10" style={{backgroundBlendMode:"normal, screen, multiply, luminosity, normal",background:artwork({...value,id},light)}}/>{designs[id]}
       </button>)}
       {!ids.length&&"Keine Treffer"}
-      {ids.length>limit&&<button type="button" className={button+" col-span-2"} onClick={()=>setLimit(limit+24)}>Mehr anzeigen · {limit} von {ids.length}</button>}
+      {ids.length>limit&&<button type="button" className={button+" w-full"} onClick={()=>setLimit(limit+24)}>Mehr anzeigen · {limit} von {ids.length}</button>}
     </div>
     </>}
     <button type="button" className={button} onClick={()=>{onChange();setMessage("");setGroup("Standardfarben");}}>Standard wiederherstellen</button>
