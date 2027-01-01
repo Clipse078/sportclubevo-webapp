@@ -31,7 +31,7 @@ export default async function DashboardPage({
 
   return (
     <PageShell fullWidth>
-      <SceWorkspaceChrome breadcrumbs={[{ label: "Dashboard" }]} density="standard">
+      <SceWorkspaceChrome breadcrumbs={[{ label: "Dashboard" }]} breadcrumbsClassName="hidden sm:flex" density="standard">
         <ClubDashboardView
           authenticatedSession={session}
           calendarMonthParam={params.monat ?? null}

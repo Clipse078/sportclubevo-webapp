@@ -30,7 +30,7 @@ async function viewportEvidence(page:Page,name:string){
   await page.screenshot({path:out+"/"+name+".png",fullPage:false});
   // Expose bounded rendered evidence of isolated synthetic fixtures when binary
   // artifact retrieval is unavailable; retain the original lossless PNGs.
-  if(["desktop-right","desktop-search","desktop-expanded-1440","desktop-context","desktop-collapsed-1440","tablet-1024","tablet-768","mobile-390","mobile-more-390","mobile-personal-390","reader-390"].includes(name)){
+  if(["desktop-right","desktop-search","desktop-expanded-1440","desktop-context","desktop-collapsed-1440","tablet-1024","tablet-768","tablet-dashboard-768","mobile-390","mobile-more-390","mobile-personal-390","reader-390"].includes(name)){
     assert.equal(new URL(page.url()).origin,base);
     let jpeg=await page.screenshot({type:"jpeg",quality:50,fullPage:false});
     if(jpeg.length>140000)jpeg=await page.screenshot({type:"jpeg",quality:30,fullPage:false});
@@ -96,7 +96,19 @@ async function main(){
         },inset);
         assert(await side.isVisible());
       }
-      await geometry(252);await viewportEvidence(page,"desktop-expanded");
+      async function assertDashboardGreeting(viewport:"desktop"|"tablet"|"phone"){
+        const greeting=main.getByTestId("personal-dashboard-greeting");
+        await greeting.waitFor();
+        assert(await greeting.getByRole("heading",{level:1}).isVisible());
+        assert(await greeting.getByTestId("personal-dashboard-date").isVisible());
+        assert.equal(await greeting.getByTestId("personal-dashboard-tenant").isVisible(),viewport!=="phone");
+        assert.equal(await greeting.getByTestId("personal-dashboard-intro").isVisible(),viewport==="desktop");
+        assert.equal(await greeting.locator('a[aria-label="Mein Konto"]').isVisible(),viewport==="desktop");
+        assert.equal(await main.locator('nav[aria-label="Brotkrumen"]').isVisible(),viewport!=="phone");
+        assert(await page.getByTestId("sce-global-navigation").getByRole("button",{name:"Konto-Menü",exact:true}).isVisible());
+        assert(await page.getByTestId("sce-tenant-home-link").isVisible());
+      }
+      await geometry(252);await assertDashboardGreeting("desktop");await viewportEvidence(page,"desktop-expanded");
       for(const width of [1280,1920,3440,5120,1440]){
         await page.setViewportSize({width,height:900});
         await geometry(252);await viewportEvidence(page,"desktop-expanded-"+width);
@@ -211,6 +223,7 @@ async function main(){
         await mobile.getByRole("link",{name:"Übersicht"}).click();
         await page.waitForURL(u=>u.pathname==="/dashboard");
         await main.getByText("Mein Tag",{exact:true}).first().waitFor();
+        await assertDashboardGreeting("phone");
         assert.equal(await headerExpand.isVisible(),false);
         await viewportEvidence(page,"mobile-"+width);
         if(width===390){
@@ -345,6 +358,10 @@ async function main(){
         }
       }
       await mobileCdp.detach();
+      // Tablet dashboard visual acceptance is separate from all timed interaction samples.
+      await page.setViewportSize({width:768,height:900});await page.goto(base+"/dashboard");
+      await main.getByText("Mein Tag",{exact:true}).first().waitFor();
+      await assertDashboardGreeting("tablet");await viewportEvidence(page,"tablet-dashboard-768");
       assert.deepEqual(trace.filter(item=>item.event==="pageerror"),[],"Browser exceptions during navigation");
     }catch(error){
       const state=await page.evaluate(()=>{

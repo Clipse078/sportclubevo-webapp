@@ -243,7 +243,8 @@ async function main(){
         }
       });
       const diagnosticResponse=await diagnosticPage.goto(base+"/dashboard",{waitUntil:"domcontentloaded"});
-      assert(diagnosticResponse?.ok()&&new URL(diagnosticPage.url()).pathname==="/dashboard");
+      assert(diagnosticResponse!==null,"Diagnostic document response is required");
+      assert(diagnosticResponse.ok()&&new URL(diagnosticPage.url()).pathname==="/dashboard");
       await diagnosticPage.getByText("Mein Tag",{exact:true}).first().waitFor();
       await diagnosticPage.waitForLoadState("load");
       await diagnosticPage.waitForTimeout(500);

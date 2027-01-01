@@ -8,6 +8,8 @@ export type PersonalDashboardCockpitGreetingProps = {
   greeting: string;
   highlightName?: string;
   contextLine: string;
+  /** Tenant identity is already in the phone's persistent header. */
+  contextSuffix?: string;
   introLine?: string;
   initialBackgroundImageUrl?: string | null;
   initialBackgroundTransform?: import("@/lib/dashboard/dashboard-hero-position").HeroImageTransform;
@@ -23,6 +25,7 @@ export function PersonalDashboardCockpitGreeting({
   greeting,
   highlightName,
   contextLine,
+  contextSuffix,
   introLine,
   className,
 }: PersonalDashboardCockpitGreetingProps) {
@@ -33,18 +36,19 @@ export function PersonalDashboardCockpitGreeting({
     >
       <div className="flex min-w-0 items-center gap-3">
         {account && (
-          <Link href="/dashboard/account" aria-label="Mein Konto" className="shrink-0 rounded-full focus-visible:outline-offset-4">
+          <Link href="/dashboard/account" aria-label="Mein Konto" className="hidden shrink-0 rounded-full focus-visible:outline-offset-4 xl:inline-flex">
             <AccountAvatar {...account} size={48} />
           </Link>
         )}
         <div className="min-w-0 space-y-1">
           <DashboardCompactWelcome greeting={greeting} highlightName={highlightName} className="min-w-0 text-2xl tracking-tight sm:text-3xl" />
           {introLine ? (
-            <p className="text-sm text-[var(--muted)] max-w-3xl">{introLine}</p>
+            <p className="hidden max-w-3xl text-sm text-[var(--muted)] xl:block" data-testid="personal-dashboard-intro">{introLine}</p>
           ) : null}
           {contextLine ? (
             <p className="text-[0.8125rem] font-medium leading-snug text-[var(--text-2)]">
-              {contextLine}
+              <span data-testid="personal-dashboard-date">{contextLine}</span>
+              {contextSuffix ? <span className="hidden sm:inline" data-testid="personal-dashboard-tenant"> · {contextSuffix}</span> : null}
             </p>
           ) : null}
         </div>

@@ -85,7 +85,6 @@ export default async function ClubDashboardView({
   const greeting = getPersonalizedGreeting(firstName);
   const displayName = firstName?.trim() || undefined;
 
-  const contextLine = [todayFormatted, ctx?.name].filter(Boolean).join(" · ");
   const introLine = tWelcome("subtitle");
 
   if (sceHotfixLogin01TraceEnabled()) {
@@ -95,7 +94,7 @@ export default async function ClubDashboardView({
 
   return (
     <div
-      className={`sce-page-shell ${SCE_PAGE_SHELL_WIDTH_CLASS.dashboard} flex w-full min-w-0 flex-col gap-6`}
+      className={`sce-page-shell ${SCE_PAGE_SHELL_WIDTH_CLASS.dashboard} flex w-full min-w-0 flex-col gap-4 sm:gap-6`}
       data-sce-page-shell
       data-sce-page-width="dashboard"
       data-sce-startup={dashboardStartup()}
@@ -108,7 +107,8 @@ export default async function ClubDashboardView({
         } : undefined}
         greeting={greeting}
         highlightName={displayName}
-        contextLine={contextLine}
+        contextLine={todayFormatted}
+        contextSuffix={ctx?.name}
         introLine={introLine}
       />
 
