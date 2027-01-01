@@ -197,10 +197,18 @@ async function designerBundle() {
           import {createRoot} from "react-dom/client";
           import {useState} from "react";
           import {DisplayStudio} from "@/components/infoboard/studio/DisplayStudio";
+          import surface from "@/components/infoboard/screen1/DisplayDesign.module.css";
+          import {artwork,defaultDesign} from "@/lib/infoboard/display-design";
           function StudioDemo(){
             const [value,set]=useState();
             const logoUrl="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#064bb1"/><rect width="20" height="64" fill="#de1122"/></svg>');
-            return <DisplayStudio light={false} brand={{logoUrl}} value={value} onChange={set}/>;
+            return <><DisplayStudio light={false} brand={{logoUrl}} value={value} onChange={set}/>
+              {["dark","light"].map(mode=><div key={mode} className={surface.active} data-theme={mode}
+                style={{"--board-art":artwork(value??defaultDesign,mode==="light"),"--footer-art":artwork(value??defaultDesign,mode==="light",true)}}>
+                <header><div data-venue-ambient-layer="header">old</div>Club</header>
+                <main><div data-testid="event-row">Training</div></main>
+                <footer data-testid="announcement-bar">Message</footer>
+              </div>)}</>;
           }
           const sample=document.getElementById("studio-demo");
           if(sample)createRoot(sample).render(<StudioDemo/>);
@@ -346,9 +354,32 @@ it.skipIf(!executablePath)("samples a local crest and fits Display Studio at pho
     await page.addStyleTag({content:css+designer.css});
     await page.addScriptTag({content:designer.js});
     const demo=page.locator("#studio-demo");
+    await demo.getByText("Brüel Wave",{exact:true}).click({timeout:5000});
+    const surfaceState=()=>demo.locator("[data-theme]").evaluateAll(boards=>boards.map(board=>({
+      header:getComputedStyle(board.querySelector("header")!).backgroundImage,
+      footer:getComputedStyle(board.querySelector("footer")!).backgroundImage,
+      layer:getComputedStyle(board.querySelector("[data-venue-ambient-layer]")!).display,
+      card:getComputedStyle(board.querySelector("[data-testid=event-row]")!).backgroundColor,
+      page:getComputedStyle(board).backgroundColor
+    })));
+    const wave=await surfaceState();
+    expect(wave.map(b=>[b.page,b.card,b.layer])).toEqual([
+      ["rgb(8, 21, 37)","rgb(16, 34, 56)","none"],
+      ["rgb(237, 241, 245)","rgb(255, 255, 255)","none"]
+    ]);
+    await demo.getByRole("button",{name:"Club Stripe"}).click();
+    const stripe=await surfaceState();
+    for(let i=0;i<2;i++){
+      expect(wave[i].header).toContain("image/svg+xml");
+      expect(stripe[i].header).not.toBe(wave[i].header);
+      expect(stripe[i].footer).not.toBe(wave[i].footer);
+      expect(stripe[i].card).toBe(wave[i].card);
+    }
+    await demo.getByText("Farben",{exact:true}).click();
     await demo.getByText("Aus Vereinslogo").click({timeout:5000});
     await demo.getByText(/Vorschlag aus dem Logo/).waitFor({timeout:5000});
     expect(await demo.locator('input[type="color"]').first().inputValue()).toBe("#064bb1");
+    await demo.getByText("Designs",{exact:true}).click();
     await demo.getByText(/Weitere Designs/).click();
     await demo.getByRole("searchbox").fill("Tennis");
     expect(await demo.getByRole("button",{name:/Tennis/}).count()).toBe(6);

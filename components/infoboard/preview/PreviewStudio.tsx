@@ -1,4 +1,5 @@
 "use client";
+import {defaultDesign,designs} from "@/lib/infoboard/display-design";
 
 import { SceClockField } from "@/components/sce/activity-datetime/SceClockField";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -390,6 +391,7 @@ export function PreviewStudio({
               />
               <div className={styles.caption}>
                 <strong>{frame.screen === "1" ? "01 · Tagesplan" : paired ? "02 · Anlageplan" : "02 · Anzeige"}</strong>
+                {showEditor && <span aria-live="polite">{displayTheme==="LIGHT"?"09 Daylight":"01 Midnight"} · {designs[(studio.design??defaultDesign).id]}</span>}
                 {paired && <button type="button" onClick={() => selectScreen(view === "both" ? frame.screen : "both")}>
                   {view === "both" ? "Vergrössern" : "Beide anzeigen"}
                 </button>}

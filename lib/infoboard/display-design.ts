@@ -246,19 +246,28 @@ function sportArt(id:number,color:string){
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path stroke="${color}" opacity=".13" stroke-width="3" fill="none" d="${path}"/></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${id%6<3?27:73}% center / auto ${[92,133,190][id%3]}% no-repeat,`;
 }
-export function artwork({id,base,accent}:Design,light:boolean){
-  const x=20+(id*37)%65, angle=20+id*47%145;
+export function artwork({id,base,accent}:Design,light:boolean,footer=false){
+  const x=24+(id*37)%59, angle=20+id*47%145;
   const ink=light?"#ffffff":"#071222";
   const shade=(c:string,p:number)=>"color-mix(in srgb,"+ink+" "+p+"%,"+c+")";
   const a=shade(accent,light?78:68), b=shade(base,light?88:72);
-  const line=shade(accent,light?66:58);
+  const line=shade(accent,light?63:56);
+  const edge=shade(base,light?80:62);
+  if(id<5){
+    const wave=[footer?"M340 105 C530 -95 610 193 830 -10":"M100 110 Q390 -45 585 75 T1050 15",
+      "M-30 80 Q180 -35 420 62 T1080 20","M0 98 Q500 -70 1000 98",
+      "M0 10 C330 140 540 -75 1000 78","M0 95 C270 85 650 48 1000 75"][id];
+    const paths=[11,6,3,1].map(w=>`<path d="${wave}" stroke-width="${w}" opacity="${w===1 ? .66 : .068}"/>`).join("");
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 100" preserveAspectRatio="none" fill="none" stroke="${accent}">${paths}</svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}") center / 100% 100% no-repeat,linear-gradient(${footer?12:172}deg,${b} 4%,${edge} 55%,${b} 98%)`;
+  }
   const motif=[
-    `radial-gradient(ellipse 65% 160% at ${x}% -65%,transparent 72%,${line} 73%,transparent 74%)`,
-    `radial-gradient(ellipse 25% 145% at ${x}% 0%,${a},transparent)`,
-    `radial-gradient(circle at ${x}% 50%,transparent 34px,${line} 35px,transparent 37px)`,
-    `linear-gradient(${angle}deg,transparent ${x}%,${a} ${x}%,${a} ${x+6}%,transparent ${x+6}%)`,
-    `repeating-radial-gradient(ellipse at ${x}% 180%,transparent 0 20px,${line} 21px,transparent 22px)`,
-    `linear-gradient(0deg,${line} 2px,transparent 2px)`
+    `radial-gradient(ellipse 76% 145% at ${x}% -45%,${b} 54%,${line} 55%,${a} 56%,transparent 70%)`,
+    `radial-gradient(ellipse 38% 140% at ${x}% 0%,${line},transparent 74%)`,
+    `radial-gradient(circle closest-side at ${x}% 50%,transparent 75%,${line} 77% 80%,transparent 82%)`,
+    `linear-gradient(${angle}deg,transparent ${x}%,${line} ${x}%,${edge} ${x+12}%,transparent ${x+6}%)`,
+    `repeating-radial-gradient(ellipse at ${x}% 180%,transparent 0 25px,${line} 26px,transparent 28px)`,
+    `linear-gradient(0deg,${line} 4%,transparent 4%)`
   ][id<30?Math.floor(id/5):id%6];
-  return sportArt(id,light?"#122033":"#ffffff")+motif+`,linear-gradient(${angle}deg,${b},${a} ${x}%,${b})`;
+  return sportArt(id,light?"#122033":"#ffffff")+motif+`,linear-gradient(${angle}deg,${b},${edge} ${x}%,${a})`;
 }

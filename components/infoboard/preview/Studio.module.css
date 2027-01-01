@@ -21,10 +21,19 @@
 .caption { padding:8px 0; font-size:.875rem; }
 .caption button { font-size:.8125rem; }
 .inspector { display:grid; gap:8px; }
-.inspector aside { max-height:70vh; }
+.inspector aside { height:clamp(370px, 64dvh, 690px); overflow:hidden; }
+.inspector > .actions button { flex:1; min-height:36px; padding:6px; }
+.edit .caption { gap:4px; flex-wrap:wrap; }
+.edit .caption span { color:var(--text-2); font-size:.8rem; }
+.edit .single { position:sticky; top:74px; z-index:2; background:var(--surface); border-radius:14px; }
+@container (max-width:919px) {
+  .edit .single { position:static; }
+  .edit .board iframe { max-height:42dvh; }
+  .inspector aside { height:clamp(360px, 55dvh, 560px); }
+}
 @container (min-width: 920px) {
   .pair { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .edit { grid-template-columns:minmax(0,1fr) 310px; }
+  .edit { grid-template-columns:minmax(0,1fr) 334px; }
 }
 @container (max-width: 520px) {
   .tabs { width:100%; }
