@@ -9,3 +9,8 @@ Before release verify two tenants, explicit denial, active membership, source pe
 ## Phone follow-up
 
 The [authenticated register capture on 221dc9c](https://github.com/Clipse078/sportclubevo-webapp/actions/runs/53113292993/job/164471819487) showed the wordmark split and no result rows above the phone navigation after a page transition. The second version keeps the identity and settings on one line and focuses the new result range when the pager disappears. Preserve focus on search during typing. Verify [register target v2](../design/targets/SCE-1284/register-window-v2.svg) with real keyboard and pointer transitions at 1440 and 390 px. Use the actual element under the range to detect obscured results.
+
+
+### 01 January 10:07 CET · exact browser test instrumentation repair (HOLD)
+
+Exact 01fd81e97ebbd4e26ac2dc94b44960def96fb899 / 53116227401 / 164481022019: 5/6 active jobs passed; actual CR083 refresh/priority and first desktop calendar succeeded, then browser register focus geometry test failed before assertion with `ReferenceError: __name is not defined` (tsx emits a named-helper function in Node but Playwright evaluates the callback in Chromium). Keep all focus equality, direct hit-test, bounded 100 animation-frame checks, failure message, wordmark and all actual desktop/mobile assertions; inline the async frame loop without transferring a named helper. No product or permission changes; exact rerun mandatory. Superseded 56b3f334 6/6 green is historical only. No merge, STAGE deployment or independent rating claimed.

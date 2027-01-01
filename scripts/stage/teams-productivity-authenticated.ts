@@ -252,17 +252,17 @@ async function main(){
       }else await forward.click();
       const pageTwo=page.getByText("31–36 von 36 · Fälligkeit zuerst",{exact:true});
       await pageTwo.waitFor();
-      await pageTwo.evaluate(el=>new Promise<void>((resolve,reject)=>{
-        let frames=0;
-        function check(){
+      await pageTwo.evaluate(async el=>{
+        // No nested named helper: tsx preserves names via an outer __name
+        // function which is not available inside Playwright's browser realm.
+        for(let frame=0;frame<=100;frame++){
           const rect=el.getBoundingClientRect();
           const hit=document.elementFromPoint(rect.left+8,rect.top+rect.height/2);
-          if(document.activeElement===el&&hit===el)return resolve();
-          if(++frames>100)return reject(new Error("Register range obscured or unfocused"));
-          requestAnimationFrame(check);
+          if(document.activeElement===el&&hit===el)return;
+          if(frame<100)await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
         }
-        check();
-      }));
+        throw new Error("Register range obscured or unfocused");
+      });
       const brand=page.getByTestId("finance-workspace-tabs").getByRole("link",{name:/SportClubEvo/});
       assert(await brand.evaluate(el=>{
         const node=Array.from(el.childNodes).find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent?.includes("SportClubEvo"));
