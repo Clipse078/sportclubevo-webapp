@@ -3255,7 +3255,7 @@
       "next": "Continue cohesive remaining release batch on verified STAGE base; no PROD."
     },
     "autonomousCheckpoint": {
-      "asOf": "2027-01-01T00:17:47.978Z",
+      "asOf": "2027-01-01T00:30:00.045Z",
       "verifiedStage": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
       "prodBaseline": "37713ee237691d704203c840f2fc1fa5850a32bf",
       "verifiedOriginalStageEvaluation": 40,
@@ -5912,25 +5912,25 @@
         "next": "Avoid duplicate supplier draft/invoice history; reuse canonical CR061/064/059 sources."
       },
       "lastFifteenMinuteCheckpoint": {
-        "asOf": "2027-01-01T00:17:47.978Z",
-        "localTime": "2027-01-01T01:15:00+01:00",
+        "asOf": "2027-01-01T00:30:00.045Z",
+        "localTime": "2027-01-01T01:30:00+01:00",
         "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
         "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
         "prodExternalChange": "External #1207 observed at 23:45 CET; unchanged since; no PROD/FCA writes by this run.",
         "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
-        "healthAt": "2027-01-01T00:17:07.818Z",
+        "healthAt": "2027-01-01T00:29:14.275Z",
         "health": 200,
         "diag": 200,
         "identity": "PASS",
         "newStageDeliveries": 0,
-        "deliveryAttribution": "No new merge/deployment since previous checkpoint. External #1274 remains exact healthy evaluation.",
+        "deliveryAttribution": "No new merge/deployment since 01:15; external #1274 remains exact healthy evaluation.",
         "deployedOriginalStageEvaluation": 82,
         "verifiedOriginalStageEvaluation": 40,
         "originalNotYetDeployed": 0,
         "additionalCR084": "Partial STAGE evaluation; #1274 inline search/sidebar enhancements live; final HOLD.",
         "finalIndependentAcceptance": "UNVERIFIED",
-        "work": "Exact 7eadc4dc602816c7352498819c358001be55c3e9 run 53057973036 completed 13/17 green, 4 failed, all six governance passed. Navigation hard mobile repeat LCP 1244ms/1256ms against 1000ms; 17 relative signals and 3 lab gaps; both live baseline and candidate fail absolute mobile budget. Navigation functional quick access sheet Escape and adjacent meeting-search stale desktop button confirmed. One coherent successor 938874f5798a019a1c2dc05eb894101f96132b35 published through nonforced CAS: focused Sheet Escape and mounted checks, toggle focus/contrast, both desktop-inline/mobile search scripts, mobile close remove forced layout of hidden dialog, compact existing trace in CI logs. Executor still 502; exact remote candidate new gates pending, no claims of local test for remote-only edits. No new deployment or acceptance."
+        "work": "Prior candidate 938874f5 exact run 53060934556: 6/17 integration green, 11 failed, six governance green; knowledge focus 155/155 (16/16 suites) verified. A new trace diagnostic TS18047 blocked all 8 authenticated builds and integrated build/typecheck. Native dialog browser regression was induced by removing closed layout, reverted CSS only, no test change. Website directory browser pagination focus race repaired by useLayoutEffect with newly committed results. Corrective successor 882706f3388428ece2af87ff3eaeeb3158f036de published on PR #1237 against exact current Stage via CAS. Exact initial new CI 53062241984 queued, governance starting. Verified CR073 16/24 existing candidate files exact, all 96 specific translated strings identical; differences are consolidated docs, locale additions, and stronger browser continuation. Team/finance/procurement critical source reconciliation completed. Executor still 502, no local validation of remote edits, independent 9.5 and hard mobile performance hold. No new CR accepted or PROD/FCA writes."
       },
       "concurrentCR060": {
         "pr": 1256,
@@ -9342,6 +9342,398 @@
           "sha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
           "externalEarlierPromotion": true,
           "noWritesByThisRun": true
+        }
+      },
+      "previousFifteenMinuteCheckpoint0130": {
+        "asOf": "2027-01-01T00:17:47.978Z",
+        "localTime": "2027-01-01T01:15:00+01:00",
+        "stageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "hostedStageSha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+        "prodSha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+        "prodExternalChange": "External #1207 observed at 23:45 CET; unchanged since; no PROD/FCA writes by this run.",
+        "deployment": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+        "healthAt": "2027-01-01T00:17:07.818Z",
+        "health": 200,
+        "diag": 200,
+        "identity": "PASS",
+        "newStageDeliveries": 0,
+        "deliveryAttribution": "No new merge/deployment since previous checkpoint. External #1274 remains exact healthy evaluation.",
+        "deployedOriginalStageEvaluation": 82,
+        "verifiedOriginalStageEvaluation": 40,
+        "originalNotYetDeployed": 0,
+        "additionalCR084": "Partial STAGE evaluation; #1274 inline search/sidebar enhancements live; final HOLD.",
+        "finalIndependentAcceptance": "UNVERIFIED",
+        "work": "Exact 7eadc4dc602816c7352498819c358001be55c3e9 run 53057973036 completed 13/17 green, 4 failed, all six governance passed. Navigation hard mobile repeat LCP 1244ms/1256ms against 1000ms; 17 relative signals and 3 lab gaps; both live baseline and candidate fail absolute mobile budget. Navigation functional quick access sheet Escape and adjacent meeting-search stale desktop button confirmed. One coherent successor 938874f5798a019a1c2dc05eb894101f96132b35 published through nonforced CAS: focused Sheet Escape and mounted checks, toggle focus/contrast, both desktop-inline/mobile search scripts, mobile close remove forced layout of hidden dialog, compact existing trace in CI logs. Executor still 502; exact remote candidate new gates pending, no claims of local test for remote-only edits. No new deployment or acceptance."
+      },
+      "reconciliation0130": {
+        "priorExact": {
+          "sha": "938874f5798a019a1c2dc05eb894101f96132b35",
+          "run": 53060934556,
+          "counts": {
+            "green": 6,
+            "failed": 11,
+            "active": 0,
+            "applicable": 17
+          },
+          "governanceGreen": 6,
+          "jobs": [
+            {
+              "id": 164305499002,
+              "name": "integrated (build)",
+              "status": "failure"
+            },
+            {
+              "id": 164305499193,
+              "name": "teams-productivity",
+              "status": "success"
+            },
+            {
+              "id": 164305499230,
+              "name": "material-kits-authenticated",
+              "status": "failure"
+            },
+            {
+              "id": 164305499279,
+              "name": "integrated (typecheck)",
+              "status": "failure"
+            },
+            {
+              "id": 164305499305,
+              "name": "material-custody",
+              "status": "success"
+            },
+            {
+              "id": 164305499444,
+              "name": "adaptive-navigation-authenticated",
+              "status": "failure"
+            },
+            {
+              "id": 164305499451,
+              "name": "teams-productivity-authenticated",
+              "status": "failure"
+            },
+            {
+              "id": 164305499550,
+              "name": "team-registration-focused",
+              "status": "success"
+            },
+            {
+              "id": 164305499554,
+              "name": "teams-seasons-authenticated",
+              "status": "failure"
+            },
+            {
+              "id": 164305499637,
+              "name": "knowledge-discovery",
+              "status": "success"
+            },
+            {
+              "id": 164305499682,
+              "name": "receipt-bill-authenticated",
+              "status": "failure"
+            },
+            {
+              "id": 164305499688,
+              "name": "knowledge-discovery-authenticated",
+              "status": "failure"
+            },
+            {
+              "id": 164305499713,
+              "name": "material-custody-authenticated",
+              "status": "failure"
+            },
+            {
+              "id": 164305499752,
+              "name": "team-registration-authenticated",
+              "status": "failure"
+            },
+            {
+              "id": 164305499781,
+              "name": "adaptive-navigation-focused",
+              "status": "failure"
+            },
+            {
+              "id": 164305499875,
+              "name": "teams-seasons-focused",
+              "status": "success"
+            },
+            {
+              "id": 164305501580,
+              "name": "season-funding-procurement-focused",
+              "status": "success"
+            }
+          ],
+          "knowledgeFocused": {
+            "job": 164305499637,
+            "tests": "155/155",
+            "suites": "16/16",
+            "focusRegression": "PASS"
+          },
+          "failures": {
+            "sharedTypecheck": "TS18047 nullable a.lcp and b.lcp in added trace comparator; nine build-dependent jobs plus integrated typecheck blocked before applicable application QA",
+            "navigationFocused": "105/106, invisible mobile modal geometry regression from CSS removal; revert candidate-only removal, preserve existing test",
+            "directoryBrowser": "website-news-directory.browser.test.ts:175 keyboard focus after pagination status becomes visible; passive effect can occur after commit, use layout effect."
+          }
+        },
+        "successor": {
+          "sha": "882706f3388428ece2af87ff3eaeeb3158f036de",
+          "tree": "37d63454e385c036d0dbe38ba2c1b1dadfd5ae2a",
+          "pr": 1237,
+          "parent": "938874f5798a019a1c2dc05eb894101f96132b35",
+          "status": "Published compare-and-swap; exact remote contents read back; CI queued",
+          "codeChanges": [
+            "Non-null runtime assertion in LCP sort, exact five repeat sample count retained; no metric thresholds changed",
+            "Restore native mobile modal closed geometry from tested earlier candidate, guarded duplicate focus still present",
+            "Website directory focus in layout effect without changing original test"
+          ],
+          "run": 53062241984,
+          "initialRuns": [
+            {
+              "id": 53062241984,
+              "name": "SCE incremental STAGE QA",
+              "status": "queued"
+            },
+            {
+              "id": 53062241924,
+              "name": "SCE route lifecycle governance",
+              "status": "in_progress"
+            },
+            {
+              "id": 53062241985,
+              "name": "SCE integration candidate",
+              "status": "skipped"
+            },
+            {
+              "id": 53062242097,
+              "name": "SCE database migration safety",
+              "status": "in_progress"
+            },
+            {
+              "id": 53062241962,
+              "name": "SCE performance safeguards",
+              "status": "in_progress"
+            },
+            {
+              "id": 53062241995,
+              "name": "Clubcorner import verification",
+              "status": "in_progress"
+            },
+            {
+              "id": 53062242086,
+              "name": "SCE feature full build",
+              "status": "skipped"
+            },
+            {
+              "id": 53062242032,
+              "name": "SCE STAGE lint ratchet",
+              "status": "in_progress"
+            },
+            {
+              "id": 53062241996,
+              "name": "SCE Design System governance",
+              "status": "in_progress"
+            }
+          ]
+        },
+        "reconciliation": {
+          "CR073": {
+            "pr": 1273,
+            "originalChangedFilesChecked": 24,
+            "exactOriginalCandidate": 16,
+            "missing": 0,
+            "nonExactMeaning": "Consolidated docs, merged locale additions, updated authenticated knowledge script",
+            "translatedSpecificStrings": 96
+          },
+          "prioritySourceComparison": [
+            {
+              "n": 1238,
+              "files": [
+                {
+                  "path": "app/api/teams/register/route.ts",
+                  "state": "exact candidate",
+                  "stageHasExact": false
+                },
+                {
+                  "path": "components/admin/seasons/TeamRolloverPanel.tsx",
+                  "state": "exact candidate",
+                  "stageHasExact": false
+                },
+                {
+                  "path": "components/admin/seasons/__tests__/TeamRolloverPanel.selection.test.tsx",
+                  "state": "exact candidate",
+                  "stageHasExact": false
+                },
+                {
+                  "path": "components/admin/teams/registration/TeamRegistrationWorkspace.tsx",
+                  "state": "exact candidate",
+                  "stageHasExact": false
+                },
+                {
+                  "path": "components/ui/SwitchToggle.tsx",
+                  "state": "matches current STAGE",
+                  "stageHasExact": false
+                },
+                {
+                  "path": "lib/teams/team-registration-service.ts",
+                  "state": "exact candidate",
+                  "stageHasExact": false
+                }
+              ]
+            },
+            {
+              "n": 1263,
+              "files": [
+                {
+                  "path": "lib/club-operations/SupplierDraftWorkspace.tsx",
+                  "state": "superseding candidate",
+                  "stageHasExact": false
+                },
+                {
+                  "path": "lib/club-operations/SupplierOrderCapturePanel.tsx",
+                  "state": "exact candidate",
+                  "stageHasExact": true
+                },
+                {
+                  "path": "lib/club-operations/SupplierOrderRegister.tsx",
+                  "state": "exact candidate",
+                  "stageHasExact": true
+                },
+                {
+                  "path": "lib/club-operations/supplier-draft-actions.ts",
+                  "state": "matches current STAGE",
+                  "stageHasExact": false
+                },
+                {
+                  "path": "lib/club-operations/supplier-order-view.ts",
+                  "state": "exact candidate",
+                  "stageHasExact": true
+                },
+                {
+                  "path": "lib/club-operations/supplier-order.test.mts",
+                  "state": "exact candidate",
+                  "stageHasExact": true
+                },
+                {
+                  "path": "lib/club-operations/supplier-order.ts",
+                  "state": "exact candidate",
+                  "stageHasExact": true
+                },
+                {
+                  "path": "prisma/migrations/20261231165000_material_external_supplier_order/migration.sql",
+                  "state": "exact candidate",
+                  "stageHasExact": true
+                },
+                {
+                  "path": "prisma/schema.prisma",
+                  "state": "matches current STAGE",
+                  "stageHasExact": false
+                }
+              ]
+            },
+            {
+              "n": 1240,
+              "files": [
+                {
+                  "path": "app/(admin)/dashboard/finance/budget/actions.ts",
+                  "state": "exact candidate",
+                  "stageHasExact": true
+                },
+                {
+                  "path": "components/admin/finance/CrossYearSeasonFundingPreview.tsx",
+                  "state": "superseding candidate",
+                  "stageHasExact": true
+                },
+                {
+                  "path": "components/admin/finance/FinanceBudgetWorkspacePanel.tsx",
+                  "state": "superseding candidate",
+                  "stageHasExact": true
+                },
+                {
+                  "path": "components/admin/finance/SeasonFundingPreview.tsx",
+                  "state": "superseding candidate",
+                  "stageHasExact": true
+                },
+                {
+                  "path": "components/admin/finance/budgetReview.module.css",
+                  "state": "exact candidate",
+                  "stageHasExact": true
+                }
+              ]
+            }
+          ],
+          "priorityPRStates": [
+            {
+              "n": 1234,
+              "state": "closed",
+              "merged": true,
+              "head": "e2a18cd4bd7d7f3d38b2e0ec02084451f62f72d8",
+              "base": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
+              "merge": "0f66629546259b6bafb9297ee17322eeae74a8b6",
+              "draft": false,
+              "title": "CR043 · Review unclassified and archived memberships against active catalogue types"
+            },
+            {
+              "n": 1235,
+              "state": "closed",
+              "merged": true,
+              "head": "e76ed1fc85322a62e257f15e4e466bb59b93ea28",
+              "base": "0f66629546259b6bafb9297ee17322eeae74a8b6",
+              "merge": "76dc9a7be9038812aa563d939831500150426889",
+              "draft": false,
+              "title": "CR039/041 · Trace contribution preview conflicts back to membership mappings"
+            },
+            {
+              "n": 1239,
+              "state": "open",
+              "merged": false,
+              "head": "059c818f818235b56cfa96c8fbf0208e623d47ac",
+              "base": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
+              "merge": "54fa15884c58f7f9ec739b93b53e57e19234dd8e",
+              "draft": true,
+              "title": "Release quality recovery · conditional hook stability and typed browser fixtures (batch 1)"
+            },
+            {
+              "n": 1241,
+              "state": "open",
+              "merged": false,
+              "head": "238e2dd1c6a1f7832544600279c60a1cfeb0ed88",
+              "base": "adc2bd1a69d8a23dea74f30128b32e6d0430b8ee",
+              "merge": null,
+              "draft": true,
+              "title": "STAGE release train: 10 core CRs, consolidated quality and exact-head verification"
+            },
+            {
+              "n": 1242,
+              "state": "open",
+              "merged": false,
+              "head": "751a79a7967cc0df0079a81f6baa410956f2b68c",
+              "base": "7b1acf07d5eaeb0b849d8463e9463573f429f96b",
+              "merge": "96525f81f6c2abcd5f43f9a25471db10607c17bb",
+              "draft": true,
+              "title": "STAGE first release: six team, membership and tariff CRs with measured candidate QA"
+            }
+          ]
+        },
+        "stage": {
+          "sha": "c140725459612bbdd4cbcaa4ceb89953327d6d25",
+          "deploy": "dpl_CeRz2dWWXqH1ZhmowwVUEisa82c1",
+          "ready": "READY",
+          "health": 200,
+          "diag": 200,
+          "identity": "PASS",
+          "environment": "ACCEPTANCE",
+          "db": "f2b339b5eb5271d1",
+          "at": "2027-01-01T00:29:14.275Z"
+        },
+        "releaseHold": [
+          "Current candidate pending exact build/typecheck/lint/browser and performance; previous exact candidate failed.",
+          "Prior paired mobile LCP 1244/1256 ms >1000; no new measurement from failed build.",
+          "Executor 502 and hosted signed-in browser unavailable, independent measured final 9.5 unresolved."
+        ],
+        "prod": {
+          "sha": "0fb0ca123ada4dab7c3c89af0e156c8942586594",
+          "noWritesByThisRun": true,
+          "earlierExternalPromotion": true
         }
       }
     }
