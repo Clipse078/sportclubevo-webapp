@@ -62,3 +62,15 @@ it("keeps edited rows mounted while expanding multiple complete account batches"
   expect(screen.getByRole("textbox",{name:"Plan Konto 60"})).toBeTruthy();
   expect(screen.getByRole("textbox",{name:"Plan Konto 2"})).toBe(first);
 });
+
+it("uses refreshed authorized read-only values instead of a stale local override",()=>{
+  edit.mockClear();persist.mockClear();
+  const row={...rows[0],lifecycle:"ACTIVE" as const,amountMinor:123456};
+  const {rerender}=render(<BudgetSection {...props} rows={[row]} draftAmounts={{a0:999999}} readOnly/>);
+  expect(screen.getByRole("row",{name:/Konto 0/}).textContent).toContain(formatBudgetPlanningMinor(row.amountMinor,"CHF","de-CH"));
+  expect(screen.getByRole("row",{name:/Konto 0/}).textContent).not.toContain(formatBudgetPlanningMinor(999999,"CHF","de-CH"));
+  rerender(<BudgetSection {...props} rows={[{...row,amountMinor:98765}]} draftAmounts={{a0:999999}} readOnly/>);
+  expect(screen.getByRole("row",{name:/Konto 0/}).textContent).toContain(formatBudgetPlanningMinor(98765,"CHF","de-CH"));
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(edit).not.toHaveBeenCalled();expect(persist).not.toHaveBeenCalled();
+});

@@ -27,6 +27,7 @@ const WorkspaceBatchMoveDialog = lazy(() => import("./WorkspaceBatchMoveDialog")
 
 const BULK_LINK_LIMIT = 50;
 const DOCUMENT_PAGE_SIZE = 10;
+const EMPTY_SELECTED_IDS: string[] = [];
 
 type BulkSelection = { scope: string; active: boolean; ids: string[]; status: "idle" | "pending" | "copied" | "failed" };
 
@@ -90,10 +91,11 @@ export function WorkspaceDocumentTable({
   const [bulk, setBulk] = useState<BulkSelection>({ scope, active: false, ids: [], status: "idle" });
   // Scope changes (filter, refreshed ACL/list) invalidate the whole selection before rendering.
   if (bulk.active && bulk.scope !== scope) setBulk({ scope, active: true, ids: [], status: "idle" });
-  const selectedIds = bulk.scope === scope ? bulk.ids : [];
-  const selectedDocuments = eligible.filter(document => selectedIds.includes(document.id));
+  const selectedIds = bulk.scope === scope ? bulk.ids : EMPTY_SELECTED_IDS;
+  const selectedDocuments = useMemo(() => selectedIds.length === 0 ? [] :
+    eligible.filter(document => selectedIds.includes(document.id)), [eligible, selectedIds]);
   const [bulkMove, setBulkMove] = useState<{ scope: string; documents: WorkspaceDocumentListItemDto[] } | null>(null);
-  const showMove = eligible.some(document => document.canEditDocument === true) && folders.length > 0;
+  const showMove = bulk.active && folders.length > 0 && eligible.some(document => document.canEditDocument === true);
   const canMoveSelection = selectedDocuments.length >= 2 && selectedDocuments.length <= WORKSPACE_BATCH_MOVE_LIMIT &&
     selectedDocuments.every(document => document.canEditDocument === true && document.folderId === selectedDocuments[0]?.folderId);
   const busy = bulk.scope === scope && bulk.status === "pending";

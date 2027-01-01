@@ -1,6 +1,7 @@
 "use client";
 
 import { type RefObject, type KeyboardEvent as ReactKey, useImperativeHandle, lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
+import { visibleSearchResults, type SearchChoice } from "@/lib/sce/global-search/selection";
 import { flushSync } from "react-dom";
 import { ArrowUpRight, Search, X, ClipboardList, Target, Compass, Plus } from "lucide-react";
 import { isRecordResult, recordIntent, RECORD_LABELS, type RecordResult } from "@/lib/sce/global-search/records";
@@ -40,7 +41,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
   const id = inline?.id ?? modalId;
   const [modalQuery, setQuery] = useState("");
   const query = inline?.query ?? modalQuery;
-  const [index, setIndex] = useState(0);
+  const [choice, setChoice] = useState<SearchChoice | null>(null);
   const [remote, setRemote] = useState<{ query: string; rows: RecordResult[]; failed: boolean } | null>(null);
   const intent = recordIntent(query);
   const eligible = intent.eligible;
@@ -57,17 +58,17 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     ...(domains.some(domain=>domain.destinations.some(item=>item.key==="club-entwicklung"))?[{label:"Meine Ziele",icon:Target},{label:"Meine Strategien",icon:Compass}]:[]),
     ...(actions.length?[{label:"> Aufgabe erstellen",icon:Plus}]:[]),
   ],[domains,actions.length]);
-  const results = useMemo(()=>[
-    ...(remoteCurrent?.rows ?? []).map(row => ({ ...row, path: RECORD_LABELS[row.kind], record: true as const })),
-    ...nav.map(row => ({ ...row, record: false as const })),
-  ].slice(0, query.trim() ? 8 : 5),[remoteCurrent,nav,query]);
-  const selected = index < results.length ? index : 0;
+  const { results, selected, hasSelection } = useMemo(() => {
+    const records = (remoteCurrent?.rows ?? []).map(row => ({ ...row, path: RECORD_LABELS[row.kind], record: true as const }));
+    const pages = nav.map(row => ({ ...row, record: false as const }));
+    return visibleSearchResults<(typeof pages)[number] | (typeof records)[number]>(query, pages, records, choice);
+  }, [remoteCurrent, nav, query, choice]);
   const active = results[selected];
   function changeQuery(value: string) {
     if (inline) inline.change(value);
     else setQuery(value);
     setRemote(null);
-    setIndex(0);
+    setChoice(null);
     // Keep the authorised list mounted between keystrokes, but reset its scroll and selection immediately.
     document.getElementById(id)?.scrollTo?.(0, 0);
     if (!inline) modalBody.current?.scrollTo?.(0, 0);
@@ -115,7 +116,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
         if (!Array.isArray(payload.results)) throw new Error("search");
         if (current && (isInline || dialog.current?.open)) {
           setRemote({ query, rows: payload.results.filter(isRecordResult).slice(0, 8), failed: false });
-          setIndex(0);
+          // Keep the user's deliberate choice when delayed records arrive.
         }
       } catch {
         if (current && !controller.signal.aborted && (isInline || dialog.current?.open)) setRemote({ query, rows: [], failed: true });
@@ -125,7 +126,7 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
   }, [eligible, query, isInline]);
 
   function resetSearch() {
-    if(index!==0)setIndex(0);
+    if(choice!==null)setChoice(null);
     if(query!=="")setQuery("");
     if(remote!==null)setRemote(null);
   }
@@ -142,12 +143,15 @@ export function NavigationSearch({ domains, domainLabel, resolveHref, navigate, 
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const next = (selected + (e.key === "ArrowUp" ? -1 : 1) + results.length) % results.length;
-      setIndex(next);
+      setChoice({ query, index: next, href: results[next].href, record: results[next].record });
       document.getElementById(id + next)?.scrollIntoView?.({ block: "nearest" });
     }
   }
   useImperativeHandle(inline?.controller ?? null, () => ({ handleKey, changeQuery }));
   const field = inline?.input;
+  useEffect(() => {
+    if (hasSelection) document.getElementById(id + selected)?.scrollIntoView?.({ block: "nearest" });
+  }, [id, selected, hasSelection]);
   const activeId = results.length ? id + selected : undefined;
   useEffect(() => {
     const el = field?.current;

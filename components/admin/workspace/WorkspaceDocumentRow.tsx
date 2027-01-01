@@ -54,6 +54,16 @@ function renameAffordanceClass(isSelected: boolean): string {
   ].join(" ");
 }
 
+function WorkspaceBulkRowSelection({ name, checked, disabled, onChange }: {
+  name: string; checked: boolean; disabled: boolean; onChange: () => void;
+}) {
+  const t = useTranslations("Workspace.table");
+  const id = useId();
+  return <SwitchThumb id={id} checked={checked} disabled={disabled}
+    aria-label={t("bulkSelectDocument", { name })} onChange={onChange}
+    data-testid="workspace-bulk-document-toggle" />;
+}
+
 export const WorkspaceDocumentRow = memo(function WorkspaceDocumentRow({
   document,
   isSelected = false,
@@ -71,10 +81,7 @@ export const WorkspaceDocumentRow = memo(function WorkspaceDocumentRow({
   taskCreateDialogProps = null,
   onCreateRequirement,
 }: WorkspaceDocumentRowProps) {
-  const ft = useTranslations("Workspace.fileTypes");
-  const tActions = useTranslations("Workspace.actions");
-  const tTable = useTranslations("Workspace.table");
-  const bulkSwitchId = useId();
+  const t = useTranslations("Workspace");
   const [renameOpen, setRenameOpen] = useState(false);
   const currentVersion = document.currentVersion;
   const mimeType = currentVersion?.mimeType ?? "application/octet-stream";
@@ -92,25 +99,25 @@ export const WorkspaceDocumentRow = memo(function WorkspaceDocumentRow({
   function getCategoryLabel(): string {
     switch (fileTypeInfo.category) {
       case "pdf":
-        return ft("pdf");
+        return t("fileTypes.pdf");
       case "word":
-        return ft("word");
+        return t("fileTypes.word");
       case "excel":
-        return ft("excel");
+        return t("fileTypes.excel");
       case "powerpoint":
-        return ft("powerpoint");
+        return t("fileTypes.powerpoint");
       case "image":
-        return ft("image");
+        return t("fileTypes.image");
       case "video":
-        return ft("video");
+        return t("fileTypes.video");
       case "audio":
-        return ft("audio");
+        return t("fileTypes.audio");
       case "archive":
-        return ft("archive");
+        return t("fileTypes.archive");
       case "text":
-        return ft("text");
+        return t("fileTypes.text");
       default:
-        return ft("unknown");
+        return t("fileTypes.unknown");
     }
   }
 
@@ -149,14 +156,8 @@ export const WorkspaceDocumentRow = memo(function WorkspaceDocumentRow({
       >
         <td className={`w-10 pl-4 pr-1 ${cellPy}`}>
           {bulkSelected !== undefined ? (
-            <SwitchThumb
-              id={bulkSwitchId}
-              checked={bulkSelected}
-              disabled={bulkDisabled}
-              aria-label={tTable("bulkSelectDocument", { name: displayName })}
-              onChange={() => onToggleBulk?.(document.id)}
-              data-testid="workspace-bulk-document-toggle"
-            />
+            <WorkspaceBulkRowSelection name={displayName} checked={bulkSelected}
+              disabled={bulkDisabled} onChange={() => onToggleBulk?.(document.id)} />
           ) : <WorkspaceFileIcon category={fileTypeInfo.category} size="md" />}
         </td>
 
@@ -179,8 +180,8 @@ export const WorkspaceDocumentRow = memo(function WorkspaceDocumentRow({
             {document.canEditDocument ? (
               <button
                 type="button"
-                aria-label={tActions("rename")}
-                title={tActions("rename")}
+                aria-label={t("actions.rename")}
+                title={t("actions.rename")}
                 onClick={(event) => {
                   event.stopPropagation();
                   setRenameOpen(true);
