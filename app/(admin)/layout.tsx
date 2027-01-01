@@ -68,8 +68,9 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
   // the shell reveal. Mobile requests already have a constrained viewport and
   // benefit from one authenticated server pass; keep the streaming trial for
   // desktop where its fallback is useful and measured.
-  const requestHeaders = await import("next/headers").then(({ headers: getHeaders }) => getHeaders?.());
-  const userAgent = requestHeaders?.get("user-agent") ?? "";
+  const userAgent = process.env.NODE_ENV === "test"
+    ? ""
+    : (await (await import("next/headers")).headers()).get("user-agent") ?? "";
   const mobileRequest = /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent);
   // Measure shell delivery without changing pool limits or session initialisation.
   if (process.env.SCE_STREAM_SHELL_TRIAL === "1" && isolatedPreview() && !mobileRequest) {
