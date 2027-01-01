@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, lazy, useCallback, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { WorkspaceDialogLoading } from "./WorkspaceDialogLoading";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, FolderInput, Layers, Link2, Search } from "lucide-react";
@@ -28,6 +28,21 @@ const WorkspaceBatchMoveDialog = lazy(() => import("./WorkspaceBatchMoveDialog")
 const BULK_LINK_LIMIT = 50;
 const DOCUMENT_PAGE_SIZE = 10;
 const EMPTY_SELECTED_IDS: string[] = [];
+
+// CSS remains the first-paint authority; after hydration do not mount the
+// metadata/accessory cells that are already hidden at this breakpoint.
+// One listener per table (not per document) and a scalar stable snapshot.
+function subscribeColumnTier(notify: () => void) {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("resize", notify);
+  return () => window.removeEventListener("resize", notify);
+}
+function getColumnTier() {
+  if (typeof window === "undefined") return 4;
+  const width = window.innerWidth;
+  return width >= 1280 ? 4 : width >= 1024 ? 3 : width >= 768 ? 2 : width >= 640 ? 1 : 0;
+}
+const getServerColumnTier = () => 4;
 
 type BulkSelection = { scope: string; active: boolean; ids: string[]; status: "idle" | "pending" | "copied" | "failed" };
 
@@ -129,6 +144,14 @@ export function WorkspaceDocumentTable({
   const [columns, setColumns] = useState<WorkspaceListColumnPrefs>(() =>
     readStoredWorkspaceListColumns(),
   );
+  const columnTier = useSyncExternalStore(subscribeColumnTier, getColumnTier, getServerColumnTier);
+  const visibleColumns = useMemo<WorkspaceListColumnPrefs>(() => ({
+    modified: columns.modified && columnTier >= 1,
+    size: columns.size && columnTier >= 2,
+    version: columns.version && columnTier >= 3,
+    uploadedBy: columns.uploadedBy && columnTier >= 4,
+  }), [columns, columnTier]);
+
 
   if (documents.length === 0) {
     return null;
@@ -225,6 +248,7 @@ export function WorkspaceDocumentTable({
         aria-label={t("tableAriaLabel")}
         aria-rowcount={filtered.length + 1}
         data-density={density}
+        data-workspace-column-tier={columnTier}
       >
         <thead>
           <tr aria-rowindex={1} className="border-b border-[var(--border)] bg-[var(--surface-2)] text-xs font-semibold text-[var(--text-2)]">
@@ -232,16 +256,16 @@ export function WorkspaceDocumentTable({
               <span className="sr-only">{t(bulk.active ? "bulkSelection" : "fileTypeLabel")}</span>
             </th>
             <th className={`px-2 ${headerPy}`}>{t("nameHeader")}</th>
-            {columns.modified ? (
+            {visibleColumns.modified ? (
               <th className={`hidden px-4 sm:table-cell ${headerPy}`}>{t("modifiedHeader")}</th>
             ) : null}
-            {columns.size ? (
+            {visibleColumns.size ? (
               <th className={`hidden px-4 md:table-cell ${headerPy}`}>{t("sizeHeader")}</th>
             ) : null}
-            {columns.version ? (
+            {visibleColumns.version ? (
               <th className={`hidden px-4 lg:table-cell ${headerPy}`}>{t("versionHeader")}</th>
             ) : null}
-            {columns.uploadedBy ? (
+            {visibleColumns.uploadedBy ? (
               <th className={`hidden px-4 xl:table-cell ${headerPy}`}>{t("uploadedByHeader")}</th>
             ) : null}
             <th className={`py-2 pl-2 pr-4 text-right ${headerPy}`}>
@@ -264,7 +288,8 @@ export function WorkspaceDocumentTable({
               folders={folders}
               currentFolderLabel={currentFolderLabel}
               density={density}
-              columns={columns}
+              columns={visibleColumns}
+              showInlineRename={columnTier >= 1}
               workflowCapabilities={workflowCapabilities}
               taskCreateDialogProps={taskCreateDialogProps}
               onCreateRequirement={onCreateRequirement}

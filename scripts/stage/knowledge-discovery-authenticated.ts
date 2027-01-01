@@ -249,6 +249,13 @@ async function main(){
       assert.equal(geometry.inline,"",JSON.stringify({width,geometry}));
       assert.equal(geometry.columns,width>=1024?3:1,JSON.stringify({width,geometry}));
       assert(geometry.fit,JSON.stringify({width,geometry}));
+      const tier=width>=1280?4:width>=1024?3:width>=768?2:width>=640?1:0;
+      const table=page.locator('[role="grid"][data-workspace-column-tier="'+tier+'"]');
+      await table.waitFor();
+      const counts=await table.evaluate(el=>({headers:el.querySelectorAll("thead th").length,rows:Array.from(el.querySelectorAll("tbody tr")).map(row=>row.querySelectorAll("td").length)}));
+      assert(counts.rows.length>0&&counts.rows.every(c=>c===counts.headers),JSON.stringify({width,counts}));
+      if(width<640)assert.equal(counts.headers,3,"Phone mounts only the file, name and action cells");
+      if(width===1440)assert(counts.headers>=6,"Desktop retains its default visible metadata columns");
     }
     // Mobile file actions remain visible, adequately sized and complete even
     // on a narrow browser whose pointer is not reported as coarse.
