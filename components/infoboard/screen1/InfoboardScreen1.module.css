@@ -2894,3 +2894,10 @@
   box-shadow: inset 0 0 0 12vh #ffffff45;
 }
 .root[data-testid="infoboard-screen1-root"][data-theme="light"] { --ib-page-bg: white; }
+
+.eventList .venueSemanticLabel > svg {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-end: .4em;
+  flex-shrink: 0;
+}

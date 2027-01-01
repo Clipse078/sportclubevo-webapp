@@ -1,4 +1,5 @@
 "use client";
+import { ActivityIcon } from "./ActivityIcon";
 import { TournamentGrid, TEAMS_PER_PAGE } from "./TournamentGrid";
 import cup from "../preview/ExampleSchedule.module.css";
 import {artwork,readDesign,defaultDesign} from "@/lib/infoboard/display-design";
@@ -1599,7 +1600,9 @@ function TrainingGroupCard({
               kind="TRAINING"
               legacyEventTypeAttr="TRAINING"
               className={`${styles.eventTypeLabel} ${styles.venueSemanticLabel}`}
-            />
+            >
+              <ActivityIcon kind="TRAINING" />TRAINING
+            </VenueSemanticLabel>
           </div>
           <span {...{ [VENUE_ACTIVITY_COLUMN_ATTR]: VENUE_ACTIVITY_COLUMN_MARKERS.kabine }}>
             <VenueSemanticLabel
@@ -1870,6 +1873,9 @@ function EventCard({
                         legacyEventTypeAttr={event.type}
                         className={`${styles.eventTypeLabel} ${styles.venueSemanticLabel}`}
                       >
+                        {(event.type === "TRAINING" || event.type === "MATCH" || event.type === "TOURNAMENT") && (
+                          <ActivityIcon kind={event.type} />
+                        )}
                         {semanticActivityLabel}
                       </VenueSemanticLabel>
                     );
@@ -2273,7 +2279,7 @@ export function InfoboardScreen1({
                 style={{ flexGrow: demand }}>
                 <div className={cup.block + " " + cup.eight}>
                   <div className={cup.clock}>
-                    <b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v5M7 21h10"/></svg>TURNIER</b>
+                    <b><ActivityIcon kind="TOURNAMENT" />TURNIER</b>
                     {from}
                     {to && to !== from && <small>bis {to}</small>}
                     <i>{event.displayTitle}</i>
