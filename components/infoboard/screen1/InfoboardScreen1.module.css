@@ -2781,72 +2781,116 @@
   max-height: none;
 }
 
-/* Tagesplan only. Keep layout, density and unassigned warnings intact. */
+
+/* Board 1 only. The example and real feed inherit the same palette. */
+.root[data-theme] {
+  --day-ink: #f2f6ff;
+  --day-muted: #c2d2e6;
+  --day-rule: #b6d1f170;
+  --day-tile: linear-gradient(125deg, #122f54, #0b213d);
+  --day-room: #9edaff;
+  --day-training: #83ceff;
+  --day-match: #80e5ae;
+  --day-cup: #ffd164;
+  --studio-time: var(--day-tile);
+}
+.root[data-theme="light"] {
+  --day-ink: #10203e;
+  --day-muted: #384b61;
+  --day-rule: #254d7638;
+  --day-tile: linear-gradient(125deg, #f4f8fb, #e5eff6);
+  --day-room: #24618b;
+  --day-training: #114d89;
+  --day-match: #09683e;
+  --day-cup: #895800;
+  --ib-page-bg: #fff;
+}
 .root[data-theme] .eventList {
-  --schedule-accent: #91caff;
-  --schedule-label: #bdd2e9;
-  --schedule-divider: #a9caee26;
-  --schedule-fill: #95c4ff10;
+  --ib-border: var(--day-rule);
+  --ib-zone-time: 22%;
+  --ib-zone-event: 39%;
+  --ib-zone-room: 13%;
+  --ib-zone-pitch: 26%;
+  color: var(--day-ink);
 }
-
-.root[data-theme="light"] .eventList {
-  --schedule-accent: #15497c;
-  --schedule-label: #355575;
-  --schedule-divider: #173b6124;
-  --schedule-fill: #225c9a0a;
+.root[data-theme] .eventList [data-testid="event-row"] {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
 }
-
-.root[data-theme="dark"] .eventList [data-testid="event-row"] {
-  background: linear-gradient(105deg, #162c46, #11243d 55%, #102138) !important;
-  box-shadow: inset 0 0 0 1px var(--schedule-divider) !important;
+.root[data-theme] .eventList .eventCard + .eventCard {
+  box-shadow: inset 0 1px var(--day-rule) !important;
 }
-
+.root[data-theme] .eventList .eventCard .cardTimeZone {
+  background: var(--day-tile) !important;
+  border: 0;
+  border-radius: 1.15vw;
+  margin-right: .95vw;
+}
+.root[data-theme] .eventList .eventTime {
+  font-family: var(--font-inter, Inter, sans-serif);
+  letter-spacing: -.035em;
+  max-inline-size: 100%;
+  font-size: min(var(--ib-fs-event-time), 5.1vw);
+}
 .root[data-theme] .eventList .statusLabel[data-status] {
-  color: var(--schedule-label) !important;
-  letter-spacing: 0.09em;
+  color: var(--day-muted) !important;
+  letter-spacing: .075em;
 }
 .root[data-theme] .eventList .statusLabel[data-status="current"] {
-  color: var(--schedule-accent) !important;
+  color: var(--day-training) !important;
 }
-
-.root[data-theme] .eventList [data-semantic-label]:is(
-  [data-semantic-label="TRAINING"],
-  [data-semantic-label="PLATZ"],
-  [data-semantic-label="KABINE"]
-) {
+.root[data-theme] .eventList .venueSemanticLabel[data-semantic-label] {
   background: transparent !important;
   border-color: transparent !important;
-  color: var(--schedule-label) !important;
-  letter-spacing: 0.09em;
-  font-weight: 600;
+  color: var(--day-ink);
+  font-weight: 800;
+  letter-spacing: .04em;
 }
-
+.root[data-theme] .eventList .venueSemanticLabel[data-semantic-label="TRAINING"] { color: var(--day-training) !important; }
+.root[data-theme] .eventList .venueSemanticLabel[data-semantic-label="TURNIER"] { color: var(--day-cup) !important; }
+.root[data-theme] .eventList .venueSemanticLabel[data-semantic-label="MATCH"] { color: var(--day-match) !important; }
 .root[data-theme] .eventList :is(.trainingGroupRoomValue, .participantRoomValue, .destRoomValue, .trainingGroupPitchValue, .destPitchValue) {
   background: transparent !important;
   border-color: transparent !important;
-  color: var(--ib-text) !important;
+  color: var(--day-ink) !important;
+  font-variant-numeric: tabular-nums;
   box-shadow: none;
 }
 .root[data-theme] .eventList :is(.trainingGroupRoomValue, .participantRoomValue, .destRoomValue) {
-  color: var(--schedule-accent) !important;
-  background: var(--schedule-fill) !important;
+  color: var(--day-room) !important;
+  padding-inline: 0;
+  min-width: 0;
 }
-
-.root[data-theme] .eventList [data-training-identity-primary] {
-  font-weight: 700;
-  font-style: normal;
-  letter-spacing: 0.01em;
+.root[data-theme] .eventList .venueTeamDisplayName {
+  font-style: italic;
+  font-weight: 750;
+  letter-spacing: 0;
 }
 .root[data-theme] .eventList .trainingMatrixRow + .trainingMatrixRow {
-  box-shadow: inset 0 1px var(--schedule-divider);
+  box-shadow: inset 0 1px var(--day-rule);
+}
+.root[data-theme] .eventList :is(.trainingMatrixCell, .trainingMatrixHeaders > span):nth-child(2) {
+  justify-content: center;
+  padding-inline: .25vw;
+}
+.root[data-theme] .eventList :is(.trainingGroupPitchValue, .destPitchValue) {
+  justify-content: flex-start;
+  text-align: left;
+  padding-inline: 0;
+}
+/* Retain the extra allocation space for grouped rooms and home/away roles. */
+.root[data-theme] .eventList .eventCard:is([data-type="MATCH"], [data-type="TOURNAMENT"], :has([data-dressing-room-count])) {
+  --ib-zone-time: 20%;
+  --ib-zone-event: 39%;
+  --ib-zone-room: 19%;
+  --ib-zone-pitch: 22%;
 }
 
-/* Match labels only. Keep room and pitch assignments neutral. */
-.root[data-theme] .eventList .venueSemanticLabel[data-semantic-label="MATCH"] {
-  color: #80e5ae;
+.root[data-testid="infoboard-screen1-root"][data-theme="light"] :is([data-testid="weather-zone"], [data-testid="header-date-zone"]) {
   background: transparent;
-  border-color: transparent;
 }
-.root[data-theme="light"] .eventList .venueSemanticLabel[data-semantic-label="MATCH"] {
-  color: #09683e;
+.root[data-testid="infoboard-screen1-root"][data-theme="light"] header {
+  box-shadow: inset 0 0 0 12vh #ffffff45;
 }
+.root[data-testid="infoboard-screen1-root"][data-theme="light"] { --ib-page-bg: white; }
