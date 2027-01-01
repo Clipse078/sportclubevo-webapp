@@ -460,11 +460,11 @@ jobs:
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/directory-contact-overlap.json"
-          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/people/__tests__/directory-contact-boundary.test.ts lib/people/__tests__/directory-family-projection.test.ts lib/consent/__tests__/campaign-review-directory.test.ts lib/consent/__tests__/campaign-review-directory-access.test.ts lib/people/__tests__/directory-window.test.ts lib/people/__tests__/directory-window-access.test.ts lib/people/__tests__/directory-window-reader.test.ts components/admin/persons/__tests__/PersonDirectory.remote-window.test.tsx
+          env -i PATH="$PATH" HOME="$HOME" CI=true node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile="$output" lib/people/__tests__/directory-contact-boundary.test.ts lib/people/__tests__/directory-family-projection.test.ts lib/consent/__tests__/campaign-review-directory.test.ts lib/consent/__tests__/campaign-review-directory-access.test.ts lib/people/__tests__/directory-window.test.ts lib/people/__tests__/directory-window-access.test.ts lib/people/__tests__/directory-window-reader.test.ts components/admin/persons/__tests__/PersonDirectory.remote-window.test.tsx lib/people/__tests__/directory-structured-window-db.test.ts
           node - "$output" <<'JS'
           const data=JSON.parse(require("node:fs").readFileSync(process.argv[2],"utf8"));
           const cases=data.testResults.flatMap(result=>result.assertionResults??[]);
-          if(data.testResults.length!==8||cases.length!==33||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
+          if(data.testResults.length!==9||cases.length!==39||cases.some(test=>test.status!=="passed")||data.numPendingTests||data.numTodoTests||data.numFailedTests)process.exit(1);
           console.log("Directory contact, family and consent picker overlap: "+cases.length+" passed, no skips.");
           JS
       - name: Upload synthetic screenshots
@@ -557,6 +557,8 @@ jobs:
             # Reuse this exact already-migrated disposable PostgreSQL service, not a hosted DB.
             TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" SCE_REGISTER_REAL_POSTGRES=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-register-postgres.json lib/finance/invoicing/__tests__/register-window-db.test.ts
             node -e 'const r=require("/tmp/sce-register-postgres.json"); if(r.numPassedTests!==9 || r.numTotalTests!==9 || !r.success)process.exit(1); console.log("Register exact PostgreSQL: 9 passed, none skipped.")'
+            TEST_DATABASE_URL="$DATABASE_URL_VERIFICATION" SCE_DIRECTORY_REAL_POSTGRES=1 node_modules/.bin/vitest run --maxWorkers=1 --reporter=default --reporter=json --outputFile=/tmp/sce-directory-postgres.json lib/people/__tests__/directory-structured-window-db.test.ts
+            node -e 'const r=require("/tmp/sce-directory-postgres.json"); if(r.numPassedTests!==5 || r.numTotalTests!==5 || !r.success)process.exit(1); console.log("Structured directory exact PostgreSQL: 5 passed, none skipped.")'
           fi
           SH
       - uses: actions/upload-artifact@v4

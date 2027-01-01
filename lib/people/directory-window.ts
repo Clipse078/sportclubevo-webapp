@@ -23,7 +23,7 @@ export function parseDirectoryFilter(value:unknown):DirectoryFilter {
   return {query:input.query.trim(),role:input.role!,orgUnitId:input.orgUnitId,teamId:input.teamId,status:input.status,page:input.page};
 }
 
-const FUNCTION_GROUPS: Record<string, string[]> = {
+export const DIRECTORY_ROLE_FUNCTIONS: Record<string, string[]> = {
   spieler: ["SPIELER"],
   trainer_staff: [...PERSON_FUNCTION_GROUPS.TRAINER_STAFF, "CARE", "EQUIPMENT"],
   vereinsleitung: ["VEREINSFUNKTIONAER", "VORSTANDSMITGLIED", "PRAESIDENT", "VIZEPRAESIDENT", "KOORDINATOR"],
@@ -56,7 +56,7 @@ export function matchesQuickFilter(person: PersonDirectoryRow, filter: QuickFilt
   if (filter === "spieler" && person.club?.player) return true;
   if (filter === "mitglieder") return !!person.club?.memberships.length;
   if (filter === "funktionen") return !!person.club?.functions.length;
-  const keys = FUNCTION_GROUPS[filter] ?? [];
+  const keys = DIRECTORY_ROLE_FUNCTIONS[filter] ?? [];
   return person.assignments.some(
     (a) => a.status === "ACTIVE" && a.functionKey && keys.includes(a.functionKey),
   );

@@ -28,6 +28,15 @@ export const PERSON_FUNCTIONS = {
   OTHER: "ANDERE",
 } as const;
 
+/** Team-staff labels are not permission grants. Shared by directory display and filtering. */
+export const DIRECTORY_STAFF_FUNCTION_KEYS = {
+  TRAINER: PERSON_FUNCTIONS.HEAD_COACH,
+  ASSISTANT: PERSON_FUNCTIONS.ASSISTANT_COACH,
+  PHYSIO: PERSON_FUNCTIONS.PHYSIO,
+  CARE: "CARE",
+  EQUIPMENT: "EQUIPMENT",
+} as const;
+
 export type PersonFunctionKey = (typeof PERSON_FUNCTIONS)[keyof typeof PERSON_FUNCTIONS];
 
 export const PERSON_FUNCTION_LABELS: Record<PersonFunctionKey, string> = {

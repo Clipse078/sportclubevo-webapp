@@ -10,7 +10,7 @@ const MAX_PARENT_PAGE = 100;
 // Resolve candidates against the whole active tenant before restricting a display
 // window. Otherwise a parent outside that window could hide a duplicate contact.
 // Read-only navigation, not consent, payer authority, account access or sending.
-function familyEdgeScope(tenantId:string, today:string) {
+export function familyEdgeScope(tenantId:string, today:string) {
   return Prisma.sql`
     WITH children AS (
       SELECT id, "firstName", "lastName", "displayName", "imageUrl" FROM "Person"

@@ -7,7 +7,7 @@
 
 import { prisma } from "@/lib/db/prisma";
 import { currentTeamSeasonWhere } from "@/lib/teams/current-season";
-import { PersonAssignmentStatus } from "@prisma/client";
+import { PersonAssignmentStatus, type Prisma } from "@prisma/client";
 import { personAssignmentTenantWhere, personMembershipTenantWhere } from "./person-assignment-boundary";
 
 // ── Shared select shapes ──────────────────────────────────────────────────────
@@ -36,28 +36,30 @@ export type PersonListFilter = {
   quickFilter?: "spieler" | "trainer_staff" | "vereinsleitung" | "freiwillige" | "ohne_zuordnung";
 };
 
-import { PERSON_FUNCTION_GROUPS, PERSON_FUNCTIONS } from "./functions";
+import { PERSON_FUNCTION_GROUPS, PERSON_FUNCTIONS, DIRECTORY_STAFF_FUNCTION_KEYS } from "./functions";
 
-// Internal staff roles describe a team assignment, never an account permission.
-const directoryStaffKeys = {
-  TRAINER: PERSON_FUNCTIONS.HEAD_COACH,
-  ASSISTANT: PERSON_FUNCTIONS.ASSISTANT_COACH,
-  PHYSIO: PERSON_FUNCTIONS.PHYSIO,
-  CARE: "CARE",
-  EQUIPMENT: "EQUIPMENT",
-} as const;
 
 /** The directory only needs display and filter fields. Keep the full API contract separate. */
 import { clubLabelSelect, mapClubLabels } from "./directory-labels";
-export async function getPersonDirectoryRows(tenantId: string, day?:string, includeContact = false, includeImages = true) {
+import { DIRECTORY_PAGE_SIZE } from "./directory-window";
+
+type DirectoryRowsOptions = {
+  ids?: readonly string[];
+  db?: Pick<Prisma.TransactionClient, "person">;
+};
+export async function getPersonDirectoryRows(tenantId: string, day?:string, includeContact = false, includeImages = true, options:DirectoryRowsOptions = {}) {
+  if (!tenantId) throw Error("Tenant required");
+  if (options.ids !== undefined && (options.ids.length > DIRECTORY_PAGE_SIZE || options.ids.some(id => typeof id !== "string" || !id))) throw Error("Invalid directory page IDs");
+  if (options.ids?.length === 0) return [];
+  const db = options.db ?? prisma;
   const currentTeamSeason = {
     team: { tenantId, isActive: true },
     ...currentTeamSeasonWhere(),
     status: "ACTIVE",
   } as const;
   const teamSeason = { select: { team: PERSON_ASSIGNMENT_SELECT.team, season:{select:{name:true}} } } as const;
-  const rows = await prisma.person.findMany({
-    where: { tenantId },
+  const rows = await db.person.findMany({
+    where: { tenantId, ...(options.ids ? { id: { in: [...new Set(options.ids)] } } : {}) },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
     select: {
       ...clubLabelSelect(tenantId,day ?? new Date().toISOString().slice(0,10)),
@@ -102,7 +104,7 @@ export async function getPersonDirectoryRows(tenantId: string, day?:string, incl
       addTeamRole("squad:" + squad.id, PERSON_FUNCTIONS.PLAYER, squad.teamSeason.team,squad.teamSeason.season);
     }
     for (const staff of person.staffAssignments) {
-      addTeamRole("staff:" + staff.id, directoryStaffKeys[staff.role], staff.teamSeason.team,staff.teamSeason.season);
+      addTeamRole("staff:" + staff.id, DIRECTORY_STAFF_FUNCTION_KEYS[staff.role], staff.teamSeason.team,staff.teamSeason.season);
     }
     return {
       id: person.id,
