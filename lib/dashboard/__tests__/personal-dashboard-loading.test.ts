@@ -37,7 +37,7 @@ describe("Personal dashboard loading UX", () => {
     expect(view.indexOf("prepareAuthorizedClubDashboardWorkspace({")).toBeLessThan(view.indexOf("const [profile, tWelcome]"));
     expect(view).toContain("preparedWorkspace={preparedWorkspace}");
     // The panel budget must already be running during tenant resolution.
-    const cap = view.indexOf("Math.min(routeDeadline, performance.now() + 6)");
+    const cap = view.indexOf("Math.min(routeDeadline, performance.now() + 50)");
     expect(cap).toBeGreaterThan(-1);
     expect(cap).toBeLessThan(view.indexOf("getActiveTenant(),"));
     expect(view).toContain("await settlePreparedClubDashboardWorkspace(preparedWorkspace, initialWorkspaceDeadline)");

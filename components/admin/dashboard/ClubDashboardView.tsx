@@ -37,12 +37,12 @@ export async function loadClubDashboardViewNode({
   if (sceHotfixLogin01TraceEnabled()) {
     logSceHotfixLogin01Step("tenant");
   }
-  // Spend at most one short coalescing window from the start of the read.
-  // Tenant and profile work consume it too. Once the greeting is ready, slow
-  // panels stream through their own boundary without holding up the shell.
+  // Include tenant resolution in the same bounded wait. Authorized reads that
+  // finish within 50 ms can ship in the first HTML, avoiding a second browser
+  // reveal. Never restart the timer or extend a shorter route deadline.
   const initialWorkspaceDeadline = routeDeadline === undefined
     ? undefined
-    : Math.min(routeDeadline, performance.now() + 6);
+    : Math.min(routeDeadline, performance.now() + 50);
   const sessionPromise = authenticatedSession === undefined
     ? getRequestAuthSession()
     : Promise.resolve(authenticatedSession);
